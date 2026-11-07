@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // Cells of the full layout the focus test reads: the top left corners of the sidebar and of the
@@ -44,24 +45,24 @@ func foregroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 func TestFindInList(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	tui.Press("f")
-	tui.WaitForFunc(t, "the find", containsAll("gofi › Search", "Local · albums ▾"), screenTimeout)
+	tui.WaitForFunc(t, "the find", suite.ContainsAll("gofi › Search", "Local · albums ▾"), suite.ScreenTimeout)
 
 	tui.Type("blue")
 	tui.WaitForFunc(t, "the local album",
-		containsAll("Local 1", "ALBUMS 1", "Blue Lines", "Massive Attack · 1991"), screenTimeout)
+		suite.ContainsAll("Local 1", "ALBUMS 1", "Blue Lines", "Massive Attack · 1991"), suite.ScreenTimeout)
 	tui.Snapshot("find-albums")
 
 	assert.NotContains(t, tui.Text(), "TRACKS", "the find asks for albums alone")
 	assert.NotContains(t, tui.Text(), "Safe from Harm", "the album's tracks stay out")
 
 	tui.Press("esc")
-	tui.WaitForFunc(t, "the albums", containsAll("gofi › Albums", "╭─ Albums 3 "), screenTimeout)
+	tui.WaitForFunc(t, "the albums", suite.ContainsAll("gofi › Albums", "╭─ Albums 3 "), suite.ScreenTimeout)
 
 	tui.Press("/")
-	tui.WaitForFunc(t, "a search of every source", containsAll("gofi › Search", "all sources ▾"), screenTimeout)
+	tui.WaitForFunc(t, "a search of every source", suite.ContainsAll("gofi › Search", "all sources ▾"), suite.ScreenTimeout)
 }
 
 // TestPanelFocus covers tab in the full layout:
@@ -72,30 +73,30 @@ func TestFindInList(t *testing.T) {
 func TestPanelFocus(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	focused := foregroundAt(t, tui, mainCornerCol, panelTopRow)
 	idle := foregroundAt(t, tui, sidebarCornerCol, panelTopRow)
-	require.False(t, sameColor(focused, idle), "the focused panel's border stands out")
+	require.False(t, suite.SameColor(focused, idle), "the focused panel's border stands out")
 
 	// sidebarFocused reports whether the sidebar has the focus colors and the main panel not.
 	sidebarFocused := func([]string) bool {
-		return sameColor(foregroundAt(t, tui, sidebarCornerCol, panelTopRow), focused) &&
-			sameColor(foregroundAt(t, tui, mainCornerCol, panelTopRow), idle)
+		return suite.SameColor(foregroundAt(t, tui, sidebarCornerCol, panelTopRow), focused) &&
+			suite.SameColor(foregroundAt(t, tui, mainCornerCol, panelTopRow), idle)
 	}
 
 	tui.Press("tab")
-	tui.WaitForFunc(t, "the sidebar in focus", sidebarFocused, screenTimeout)
+	tui.WaitForFunc(t, "the sidebar in focus", sidebarFocused, suite.ScreenTimeout)
 	tui.Snapshot("sidebar-focus")
 
 	// Past Tracks and Playlists to Radio, then back to Queue.
 	tui.Press("j", "j", "j", "j", "k", "enter")
-	tui.WaitForFunc(t, "the Queue view", containsAll("gofi › Queue", "╭─ Queue "), screenTimeout)
+	tui.WaitForFunc(t, "the Queue view", suite.ContainsAll("gofi › Queue", "╭─ Queue "), suite.ScreenTimeout)
 	assert.True(t, sidebarFocused(nil), "the sidebar keeps the focus")
 
 	tui.Press("tab")
 	tui.WaitForFunc(t, "the main panel in focus", func([]string) bool {
-		return sameColor(foregroundAt(t, tui, mainCornerCol, panelTopRow), focused) &&
-			sameColor(foregroundAt(t, tui, sidebarCornerCol, panelTopRow), idle)
-	}, screenTimeout)
+		return suite.SameColor(foregroundAt(t, tui, mainCornerCol, panelTopRow), focused) &&
+			suite.SameColor(foregroundAt(t, tui, sidebarCornerCol, panelTopRow), idle)
+	}, suite.ScreenTimeout)
 }

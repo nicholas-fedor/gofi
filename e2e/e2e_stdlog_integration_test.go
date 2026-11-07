@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // hiResFixture is a FLAC file at 176.4 kHz, tagged as Down by 311 from 311. Each of its frames
@@ -38,7 +39,7 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(root, hiResFixture))
 	require.NoError(t, err)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		dir := filepath.Join(sb.Music, "311", "311")
 
 		err := os.MkdirAll(dir, 0o700)
@@ -56,9 +57,9 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	})
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › 311", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › 311", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Down playing", elapsedAtLeast(time.Second, 3*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "Down playing", suite.ElapsedAtLeast(time.Second, 3*time.Second), suite.ScreenTimeout)
 
 	assert.NotContains(t, tui.Text(), flacWarning)
 	assert.Contains(t, tui.Text(), "Down")

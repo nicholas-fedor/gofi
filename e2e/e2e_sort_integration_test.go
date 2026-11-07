@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -79,27 +80,27 @@ func inOrder(texts ...string) func(screen []string) bool {
 func TestLocalSortMenu(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
-	tui.WaitForFunc(t, "the newest album first", inOrder("Mezzanine", "Blue Lines", "Homogenic"), screenTimeout)
+	tui := suite.StartFull(t, "", nil)
+	tui.WaitForFunc(t, "the newest album first", inOrder("Mezzanine", "Blue Lines", "Homogenic"), suite.ScreenTimeout)
 
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the local orders", func(screen []string) bool {
-		return containsAll(sortAdded, sortName, sortArtist, sortYear)(screen) &&
+		return suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear)(screen) &&
 			!terminal.Contains(screen, "Most played") && !terminal.Contains(screen, "Random")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the menu closed", func(screen []string) bool {
 		return !terminal.Contains(screen, sortAdded) && terminal.Contains(screen, "sort Recently added ▾")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("ctrl+o")
-	tui.WaitFor(t, sortName, screenTimeout)
+	tui.WaitFor(t, sortName, suite.ScreenTimeout)
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the albums by name", func(screen []string) bool {
 		return terminal.Contains(screen, "sort Name ▾") && !terminal.Contains(screen, sortName) &&
 			inOrder("Blue Lines", "Homogenic", "Mezzanine")(screen)
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }
 
 // TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists all six orders.
@@ -114,22 +115,22 @@ func TestServerSortMenu(t *testing.T) {
 	server := subsonictest.New(albums)
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's newest album first", func(screen []string) bool {
 		return terminal.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the server's orders",
-		containsAll(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortRandom), screenTimeout)
+		suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortRandom), suite.ScreenTimeout)
 
 	tui.Press("j", "j", "j", "enter")
 	tui.WaitForFunc(t, "the albums by year", func(screen []string) bool {
 		return terminal.Contains(screen, "sort Year ▾") && !terminal.Contains(screen, sortYear) &&
 			inOrder("Geogaddi", "Heligoland")(screen)
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }

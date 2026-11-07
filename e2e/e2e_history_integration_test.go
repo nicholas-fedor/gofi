@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // TestHistoryRecordsPlays covers the running gofi recording a play once a track has been heard
@@ -21,11 +23,11 @@ import (
 func TestHistoryRecordsPlays(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
-	playMezzanine(t, tui)
-	tui.WaitForFunc(t, "Angel heard for 30 seconds", elapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
+	tui := suite.StartFull(t, "", nil)
+	suite.PlayMezzanine(t, tui)
+	tui.WaitForFunc(t, "Angel heard for 30 seconds", suite.ElapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
 
-	ctx, cancel := context.WithTimeout(t.Context(), screenTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), suite.ScreenTimeout)
 	defer cancel()
 
 	sb := tui.Sandbox()
@@ -34,7 +36,7 @@ func TestHistoryRecordsPlays(t *testing.T) {
 		out, err := sb.Run(ctx, "", "history")
 
 		return err == nil && strings.Contains(out, "Angel")
-	}, screenTimeout, 200*time.Millisecond, "gofi history lists the play")
+	}, suite.ScreenTimeout, 200*time.Millisecond, "gofi history lists the play")
 
 	_, err := sb.Run(ctx, "", "favorite", "add", "--current")
 	require.NoError(t, err)

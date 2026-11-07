@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // notifications is a notification service on a private bus that hands on each summary and body
@@ -92,14 +93,14 @@ func TestDesktopIntegrations(t *testing.T) {
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
-		Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{"DBUS_SESSION_BUS_ADDRESS=" + address},
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	waitOwned(t, client, true)
 
-	playMezzanine(t, tui)
+	suite.PlayMezzanine(t, tui)
 
 	player := client.Object(mprisName, mprisPath)
 	waitProperty(t, player, "PlaybackStatus", "Playing")
@@ -115,7 +116,7 @@ func TestDesktopIntegrations(t *testing.T) {
 	assert.Equal(t, "Angel · Massive Attack\nMezzanine · 1998", next(t, service.shown))
 
 	require.NoError(t, player.CallWithContext(t.Context(), playerIface+".Next", 0).Err)
-	tui.WaitForFunc(t, "Risingson playing", containsAll("Now playing", "Risingson"), screenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("Now playing", "Risingson"), suite.ScreenTimeout)
 	assert.Equal(t, "Risingson · Massive Attack\nMezzanine · 1998", next(t, service.shown))
 
 	gofi := client.Object(gofiName, mprisPath)
@@ -128,7 +129,7 @@ func TestDesktopIntegrations(t *testing.T) {
 		up, ok := titles.Value().([]string)
 
 		return err == nil && ok && len(up) > 0 && up[0] == "Teardrop"
-	}, screenTimeout, 10*time.Millisecond, "the extension lists Teardrop up next")
+	}, suite.ScreenTimeout, 10*time.Millisecond, "the extension lists Teardrop up next")
 
 	var canRaise dbus.Variant
 
@@ -175,7 +176,7 @@ func property(t *testing.T, player dbus.BusObject, name string) any {
 func waitProperty(t *testing.T, player dbus.BusObject, name string, want any) {
 	t.Helper()
 
-	require.Eventually(t, func() bool { return property(t, player, name) == want }, screenTimeout,
+	require.Eventually(t, func() bool { return property(t, player, name) == want }, suite.ScreenTimeout,
 		10*time.Millisecond, "%s is %v", name, want)
 }
 
@@ -194,7 +195,7 @@ func waitOwned(t *testing.T, client *dbus.Conn, owned bool) {
 			"org.freedesktop.DBus.NameHasOwner", 0, mprisName).Store(&has))
 
 		return has == owned
-	}, screenTimeout, 10*time.Millisecond)
+	}, suite.ScreenTimeout, 10*time.Millisecond)
 }
 
 // next waits for the next notification.
@@ -211,7 +212,7 @@ func next(t *testing.T, shown <-chan string) string {
 	select {
 	case text := <-shown:
 		return text
-	case <-time.After(screenTimeout):
+	case <-time.After(suite.ScreenTimeout):
 		require.FailNow(t, "no notification")
 
 		return ""

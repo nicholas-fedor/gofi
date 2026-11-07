@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -37,28 +38,28 @@ func TestRadioLive(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Groove Salad"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "Radio 1 station", "Groove Salad"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll(
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll(
 		"Bonobo - Kerala", liveBadge, "listening", "Ambient beats & grooves", "● Internet radio",
 		"MP3 · 128 kbps · ICY",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 
 	tui.WaitForFunc(t, "the station's details", func(screen []string) bool {
 		row := rowWith(screen, "▶ Groove Salad")
 
 		return strings.Contains(row, "Ambient") && strings.Contains(row, "MP3") && strings.Contains(row, "128") &&
 			strings.Contains(row, "✓ native")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.WaitForFunc(t, "the NOW STREAMING block",
-		containsAll("NOW STREAMING", "Groove Salad · MP3 128 kbps · title updated"), screenTimeout)
+		suite.ContainsAll("NOW STREAMING", "Groove Salad · MP3 128 kbps · title updated"), suite.ScreenTimeout)
 
 	tui.Snapshot("radio-live")
 
@@ -88,22 +89,22 @@ func TestRadioReconnects(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	station.DropOnce(3*time.Second, 1)
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "Groove Salad"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
-	tui.WaitForFunc(t, "the reconnecting mark", containsAll("Bonobo - Kerala", liveBadge, "◐ reconnecting"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll("Bonobo - Kerala", liveBadge, "listening"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the reconnecting mark", suite.ContainsAll("Bonobo - Kerala", liveBadge, "◐ reconnecting"),
+		suite.ScreenTimeout)
 	tui.WaitForFunc(t, "the station back", func(screen []string) bool {
-		return containsAll("Bonobo - Kerala", liveBadge, "listening")(screen) && !terminal.Contains(screen, "reconnecting")
-	}, screenTimeout)
+		return suite.ContainsAll("Bonobo - Kerala", liveBadge, "listening")(screen) && !terminal.Contains(screen, "reconnecting")
+	}, suite.ScreenTimeout)
 
 	assert.GreaterOrEqual(t, station.Connections(), 3, "the station dropped, refused and answered again")
 }
@@ -116,27 +117,27 @@ func TestRadioPauseReconnects(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "Groove Salad"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll("Bonobo - Kerala", liveBadge, "listening"), suite.ScreenTimeout)
 	require.Equal(t, 1, station.Listeners())
 
 	tui.Press("space")
-	require.Eventually(t, func() bool { return station.Listeners() == 0 }, screenTimeout, 10*time.Millisecond,
+	require.Eventually(t, func() bool { return station.Listeners() == 0 }, suite.ScreenTimeout, 10*time.Millisecond,
 		"pausing hangs up on the station")
 	assert.Equal(t, 1, station.Connections(), "a paused station is not dialed again")
 	assert.True(t, terminal.Contains(tui.Screen(), "Bonobo - Kerala"), "the title stays while paused")
 
 	tui.Press("space")
 	require.Eventually(t, func() bool { return station.Listeners() == 1 && station.Connections() == 2 },
-		screenTimeout, 10*time.Millisecond, "resuming connects again")
-	tui.WaitForFunc(t, "the station back", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+		suite.ScreenTimeout, 10*time.Millisecond, "resuming connects again")
+	tui.WaitForFunc(t, "the station back", suite.ContainsAll("Bonobo - Kerala", liveBadge, "listening"), suite.ScreenTimeout)
 }
 
 // rowWith returns the first screen row that holds text.

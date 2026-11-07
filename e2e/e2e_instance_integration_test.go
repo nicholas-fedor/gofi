@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -44,26 +45,26 @@ func TestCommandsWhileRunning(t *testing.T) {
 	station := stationtest.New()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 	sb := tui.Sandbox()
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the source cards", containsAll("Sources 2 configured", "Navidrome ─ Subsonic", "in search"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the source cards", suite.ContainsAll("Sources 2 configured", "Navidrome ─ Subsonic", "in search"),
+		suite.ScreenTimeout)
 
 	out, err := sb.Run(t.Context(), "", "source", "search", "Navidrome", "off")
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome: not in search\n", out)
 
-	tui.WaitFor(t, "not in search", screenTimeout)
+	tui.WaitFor(t, "not in search", suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "source", "list")
 	require.NoError(t, err)
 	assert.Regexp(t, `^Navidrome +subsonic +\S+ +\S+ +not in search\n$`, out)
 
-	out, err = sb.Run(t.Context(), passphrase+"\n", "source", "test", "Navidrome")
+	out, err = sb.Run(t.Context(), suite.Passphrase+"\n", "source", "test", "Navidrome")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Navidrome works")
 
@@ -73,23 +74,23 @@ func TestCommandsWhileRunning(t *testing.T) {
 
 	tui.Press("/")
 	tui.Type("massive")
-	tui.WaitForFunc(t, "the local matches alone", containsAll("1 of 1 source", "Local 8"), screenTimeout)
+	tui.WaitForFunc(t, "the local matches alone", suite.ContainsAll("1 of 1 source", "Local 8"), suite.ScreenTimeout)
 	tui.Press("esc")
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitFor(t, "gofi › Radio", screenTimeout)
+	tui.WaitFor(t, "gofi › Radio", suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "Groove Salad", station.URL())
 	require.NoError(t, err)
 	assert.Equal(t, "Added Groove Salad.\n", out)
 
-	tui.WaitForFunc(t, "the station listed", containsAll("Radio 1 station", "Groove Salad"), screenTimeout)
+	tui.WaitForFunc(t, "the station listed", suite.ContainsAll("Radio 1 station", "Groove Salad"), suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Groove Salad")
 
-	waitLog(t, sb, "rescanned the music folders", watchTimeout)
+	suite.WaitLog(t, sb, "rescanned the music folders", suite.WatchTimeout)
 
 	out, err = sb.Run(t.Context(), "", "local", "scan")
 	require.NoError(t, err)

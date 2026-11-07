@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -36,11 +37,11 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 	t.Helper()
 
 	tui.Press(",")
-	tui.WaitForFunc(t, "the Settings view", containsAll("gofi › Settings › Appearance", "New theme…"), screenTimeout)
+	tui.WaitForFunc(t, "the Settings view", suite.ContainsAll("gofi › Settings › Appearance", "New theme…"), suite.ScreenTimeout)
 
 	tui.Press("n")
-	tui.WaitForFunc(t, "the theme editor", containsAll("╭─ New theme ─", "Name   gofi Dark copy", "✓ Readable"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the theme editor", suite.ContainsAll("╭─ New theme ─", "Name   gofi Dark copy", "✓ Readable"),
+		suite.ScreenTimeout)
 
 	for range accentRow {
 		tui.Press("down")
@@ -48,7 +49,7 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 
 	tui.Press("enter", "ctrl+u")
 	tui.Type(editorAccent)
-	tui.WaitFor(t, "accent           "+editorAccent+"▏", screenTimeout)
+	tui.WaitFor(t, "accent           "+editorAccent+"▏", suite.ScreenTimeout)
 }
 
 // TestThemeEditorSaves covers making a theme in the TUI:
@@ -61,7 +62,7 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 func TestThemeEditorSaves(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	openThemeEditor(t, tui)
 	tui.Snapshot("theme-editor")
 
@@ -70,14 +71,14 @@ func TestThemeEditorSaves(t *testing.T) {
 		title, ok := tui.Cell(col, row)
 
 		return ok && isRGB(title.Fg, 0x7B, 0xD8, 0x8F)
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("ctrl+s")
 	tui.WaitForFunc(t, "the theme saved", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ New theme ─") && terminal.Contains(screen, "Saved theme gofi Dark copy") &&
 			terminal.Contains(screen, "gofi/themes/gofi-dark-copy.toml") &&
 			terminal.Contains(screen, "● gofi Dark copy") && terminal.Contains(screen, "gofi Dark copy ▾")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	tui.Snapshot("theme-saved")
 
 	data, err := os.ReadFile(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
@@ -94,24 +95,24 @@ func TestThemeEditorSaves(t *testing.T) {
 func TestThemeEditorDiscards(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	openThemeEditor(t, tui)
 
 	tui.Press("esc")
-	tui.WaitForFunc(t, "the discard confirm", containsAll("╭─ Discard changes ─",
-		"gofi Dark copy · 1 colour changed", "Cancel    Discard"), screenTimeout) //nolint:misspell // The board spells it so.
+	tui.WaitForFunc(t, "the discard confirm", suite.ContainsAll("╭─ Discard changes ─",
+		"gofi Dark copy · 1 colour changed", "Cancel    Discard"), suite.ScreenTimeout) //nolint:misspell // The board spells it so.
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the editor again", func(screen []string) bool {
 		return !terminal.Contains(screen, "Discard changes") && terminal.Contains(screen, editorAccent+"▏")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("esc")
-	tui.WaitFor(t, "╭─ Discard changes ─", screenTimeout)
+	tui.WaitFor(t, "╭─ Discard changes ─", suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the editor closed", func(screen []string) bool {
 		return !terminal.Contains(screen, "New theme ─") && terminal.Contains(screen, "gofi › Settings › Appearance")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	_, err := os.Stat(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
 	assert.ErrorIs(t, err, os.ErrNotExist, "nothing was saved")

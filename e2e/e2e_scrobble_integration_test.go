@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -60,25 +61,25 @@ func TestScrobbleListenBrainz(t *testing.T) {
 				return err
 			}
 
-			return setup.LinkListenBrainz(ctx, sb, scrobbleToken, passphrase)
+			return setup.LinkListenBrainz(ctx, sb, scrobbleToken, suite.Passphrase)
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.ListenBrainzEnv + "=" + fake.URL()},
-		Width: fullWidth, Height: fullHeight, Keep: true,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.ListenBrainzEnv + "=" + fake.URL()},
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
 
 	// The sandbox outlives gofi, for the status and the files to be read after it quits.
 	sb := tui.Sandbox()
 
-	tui.WaitFor(t, "Protection", startTimeout)
+	tui.WaitFor(t, "Protection", suite.StartTimeout)
 
 	started := time.Now()
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Karmacoma playing", containsAll("Now playing", "Karmacoma"), screenTimeout)
+	tui.WaitForFunc(t, "Karmacoma playing", suite.ContainsAll("Now playing", "Karmacoma"), suite.ScreenTimeout)
 
-	require.Eventually(t, func() bool { return len(fake.Submissions()) >= 1 }, screenTimeout, 50*time.Millisecond,
+	require.Eventually(t, func() bool { return len(fake.Submissions()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now arrives as the track starts")
 	assert.Equal(t, "playing_now", fake.Submissions()[0].Type)
 
@@ -96,8 +97,8 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	assert.Len(t, fake.Submissions(), 2, "one play is one listen")
 
 	tui.Press("o")
-	tui.WaitForFunc(t, "the listen marked sent", containsAll("gofi › Now playing", "Scrobble    ✓ ListenBrainz"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the listen marked sent", suite.ContainsAll("gofi › Now playing", "Scrobble    ✓ ListenBrainz"),
+		suite.ScreenTimeout)
 	assert.False(t, terminal.Contains(tui.Screen(), "Last.fm"), "Last.fm is not linked")
 
 	tui.Close()
@@ -121,7 +122,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 		}))
 	}
 
-	leaks, err := sb.Leaks(scrobbleToken, passphrase)
+	leaks, err := sb.Leaks(scrobbleToken, suite.Passphrase)
 	require.NoError(t, err)
 	assert.Empty(t, leaks, "the token reaches no file of the sandbox, the caches and the config among them")
 }
@@ -140,7 +141,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	album := fixture.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Karmacoma", Length: 40 * time.Second},
 	}}
-	secrets := []string{lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, passphrase}
+	secrets := []string{lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, suite.Passphrase}
 
 	var login string
 
@@ -151,7 +152,7 @@ func TestScrobbleLastfm(t *testing.T) {
 				return err
 			}
 
-			login, err = setup.LinkLastfm(ctx, sb, passphrase)
+			login, err = setup.LinkLastfm(ctx, sb, suite.Passphrase)
 			if err != nil {
 				return err
 			}
@@ -165,8 +166,8 @@ func TestScrobbleLastfm(t *testing.T) {
 
 			return nil
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.LastfmEnv + "=" + fake.URL()},
-		Width: fullWidth, Height: fullHeight, Keep: true,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.LastfmEnv + "=" + fake.URL()},
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
 
 	// The sandbox outlives gofi, for its files to be read after it quits.
@@ -175,13 +176,13 @@ func TestScrobbleLastfm(t *testing.T) {
 	assert.Contains(t, login, lastfmAuthPage+"?api_key="+lastfmtest.Key, "the user is shown the page")
 	assert.Contains(t, login, "Linked Last.fm as "+lastfmtest.User)
 
-	tui.WaitFor(t, "Protection", startTimeout)
+	tui.WaitFor(t, "Protection", suite.StartTimeout)
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Karmacoma playing", containsAll("Now playing", "Karmacoma"), screenTimeout)
+	tui.WaitForFunc(t, "Karmacoma playing", suite.ContainsAll("Now playing", "Karmacoma"), suite.ScreenTimeout)
 
-	require.Eventually(t, func() bool { return len(fake.Playing()) >= 1 }, screenTimeout, 50*time.Millisecond,
+	require.Eventually(t, func() bool { return len(fake.Playing()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now reaches Last.fm as the track starts")
 	assert.Equal(t, "Karmacoma", fake.Playing()[0].Track)
 
@@ -204,20 +205,20 @@ func TestScrobbleServer(t *testing.T) {
 	}})
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Protection"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Protection"), suite.ScreenTimeout)
 
 	started := time.Now()
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Protection", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Protection", suite.ScreenTimeout)
 	tui.Press("enter")
 
-	require.Eventually(t, func() bool { return len(server.Scrobbles()) >= 1 }, screenTimeout, 50*time.Millisecond,
+	require.Eventually(t, func() bool { return len(server.Scrobbles()) >= 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"playing now arrives as the song starts")
 	assert.False(t, server.Scrobbles()[0].Submission)
 

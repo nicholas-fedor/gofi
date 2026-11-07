@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -37,7 +38,7 @@ func TestFailedPlay(t *testing.T) {
 		t.Cleanup(station.Close)
 
 		dead := deadURL(t)
-		tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+		tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 			_, err := sb.Run(ctx, "", "radio", "add", "Dead Air", dead)
 			if err != nil {
 				return err
@@ -47,24 +48,24 @@ func TestFailedPlay(t *testing.T) {
 		})
 
 		tui.Press(terminal.ViewRadio)
-		tui.WaitForFunc(t, "the stations", containsAll("Radio 2 stations", "Dead Air", "Groove Salad"), screenTimeout)
+		tui.WaitForFunc(t, "the stations", suite.ContainsAll("Radio 2 stations", "Dead Air", "Groove Salad"), suite.ScreenTimeout)
 
 		tui.Press("end", "enter")
-		tui.WaitForFunc(t, "the live station", containsAll("Bonobo - Kerala", liveBadge), screenTimeout)
+		tui.WaitForFunc(t, "the live station", suite.ContainsAll("Bonobo - Kerala", liveBadge), suite.ScreenTimeout)
 
 		tui.Press("home", "enter")
 		tui.WaitForFunc(t, "the failure", func(screen []string) bool {
 			return terminal.Contains(screen, "Could not play Dead Air") && !terminal.Contains(screen, "Bonobo - Kerala")
-		}, screenTimeout)
+		}, suite.ScreenTimeout)
 
-		status := statusOf(t, tui)
+		status := suite.StatusOf(t, tui)
 		assert.True(t, strings.HasPrefix(status, "stopped  Dead Air\n"), "the old station stopped: %s", status)
 		assert.Contains(t, status, `error  open "Dead Air"`)
 		assert.Contains(t, status, "HTTP 503")
 
 		tui.Press(terminal.ViewQueue)
-		tui.WaitForFunc(t, "the queue", containsAll("Queue 1 station", "played 0 · up next 0", "live"),
-			screenTimeout)
+		tui.WaitForFunc(t, "the queue", suite.ContainsAll("Queue 1 station", "played 0 · up next 0", "live"),
+			suite.ScreenTimeout)
 	})
 
 	t.Run("an unreadable track after another album's", func(t *testing.T) {
@@ -74,8 +75,8 @@ func TestFailedPlay(t *testing.T) {
 			t.Skip("root reads a file whatever its mode")
 		}
 
-		tui := startFull(t, "", nil)
-		playMezzanine(t, tui)
+		tui := suite.StartFull(t, "", nil)
+		suite.PlayMezzanine(t, tui)
 
 		locked := filepath.Join(tui.Sandbox().Music, "Massive Attack", "Blue Lines", "01 Safe from Harm.wav")
 		require.NoError(t, os.Chmod(locked, 0))
@@ -83,41 +84,21 @@ func TestFailedPlay(t *testing.T) {
 		t.Cleanup(func() { _ = os.Chmod(locked, 0o600) })
 
 		tui.Press("esc", "down", "enter")
-		tui.WaitForFunc(t, "Blue Lines", containsAll("gofi › Albums › Blue Lines", "Safe from Harm"), screenTimeout)
+		tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
 
 		tui.Press("enter")
 		// The next track shows while it opens, so the wait lasts until it has opened.
 		tui.WaitForFunc(t, "the next track", func(screen []string) bool {
-			return containsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
+			return suite.ContainsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
 				!terminal.Contains(screen, "Angel") && !terminal.Contains(screen, "◐ loading")
-		}, screenTimeout)
+		}, suite.ScreenTimeout)
 
-		status := statusOf(t, tui)
+		status := suite.StatusOf(t, tui)
 		assert.True(t, strings.HasPrefix(status, "playing  Unfinished Sympathy · Massive Attack · Blue Lines\n"),
 			"the readable track plays and the old one stopped: %s", status)
 		assert.Contains(t, status, `error  open "Safe from Harm"`)
 		assert.Contains(t, status, "permission denied")
 	})
-}
-
-// statusOf returns what gofi status prints for the running gofi.
-//
-// Parameters:
-//   - t: the test.
-//   - tui: the running gofi.
-//
-// Returns:
-//   - string: the status.
-func statusOf(t *testing.T, tui *harness.TUI) string {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(t.Context(), screenTimeout)
-	defer cancel()
-
-	out, err := tui.Sandbox().Run(ctx, "", "status")
-	require.NoError(t, err)
-
-	return out
 }
 
 // deadURL returns the address of a station that answers every request with 503 Service

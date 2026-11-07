@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -21,7 +22,7 @@ import (
 func TestSidebarCountsFollowView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	// views lists each view's key with its panel title and the count of the seeded library.
 	views := []struct {
@@ -37,7 +38,7 @@ func TestSidebarCountsFollowView(t *testing.T) {
 		tui.Press(view.key)
 		tui.WaitForFunc(t, view.panel+"with Local counting "+view.count, func(screen []string) bool {
 			return terminal.Contains(screen, view.panel) && localCount(screen) == view.count
-		}, screenTimeout)
+		}, suite.ScreenTimeout)
 	}
 
 	assert.Equal(t, "3", localCount(tui.Screen()))

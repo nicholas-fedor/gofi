@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package main
 
 import (
 	"context"
@@ -48,6 +48,22 @@ func cell(term *harness.Process, args []string, out io.Writer) error {
 	}
 
 	return nil
+}
+
+// commandErr names the command that a failure of the terminal comes from.
+//
+// Parameters:
+//   - name: the command name.
+//   - err: the terminal's result.
+//
+// Returns:
+//   - error: err with the command's name, or nil when err is nil.
+func commandErr(name string, err error) error {
+	if err == nil {
+		return nil
+	}
+
+	return fmt.Errorf("%s: %w", name, err)
 }
 
 // hexColor writes a color as #rrggbb.
@@ -110,10 +126,10 @@ func point(term *harness.Process, name string, args []string) error {
 		}
 
 		if name == "dclick" {
-			return term.DoubleClick(col, row)
+			return commandErr(name, term.DoubleClick(col, row))
 		}
 
-		return term.Click(col, row)
+		return commandErr(name, term.Click(col, row))
 	}
 
 	if len(args) == 0 {
@@ -127,9 +143,9 @@ func point(term *harness.Process, name string, args []string) error {
 
 	switch args[0] {
 	case "up":
-		return term.WheelUp(col, row)
+		return commandErr(name, term.WheelUp(col, row))
 	case "down":
-		return term.WheelDown(col, row)
+		return commandErr(name, term.WheelDown(col, row))
 	default:
 		return fmt.Errorf("%w: want up or down, got %q", ErrBadArguments, args[0])
 	}
@@ -149,7 +165,7 @@ func resize(term *harness.Process, args []string) error {
 		return err
 	}
 
-	return term.Resize(width, height)
+	return commandErr("resize", term.Resize(width, height))
 }
 
 // sleep pauses for a duration.
@@ -204,5 +220,5 @@ func wait(ctx context.Context, term *harness.Process, args []string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	return term.WaitFor(ctx, strings.Join(args, " "))
+	return commandErr("wait", term.WaitFor(ctx, strings.Join(args, " ")))
 }

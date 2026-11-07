@@ -3,7 +3,7 @@
 
 //go:build e2e
 
-package e2e
+package main
 
 import (
 	"bufio"
@@ -38,7 +38,7 @@ var (
 	ErrBadArguments = errors.New("bad arguments")
 )
 
-// Drive runs driver commands, one per line, against a running gofi. After each one, once the
+// runCommands runs driver commands, one per line, against a running gofi. After each one, once the
 // output pauses, it writes the screen to out. A failed command prints its error and the
 // screen, and the driver carries on. The commands are:
 //
@@ -66,7 +66,7 @@ var (
 //
 // Returns:
 //   - error: the [terminal.Term.Close] failure, or the read or write failure.
-func Drive(ctx context.Context, term *harness.Process, in io.Reader, out io.Writer) error {
+func runCommands(ctx context.Context, term *harness.Process, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 
 	err := printScreen(ctx, out, term, "start", nil)
@@ -77,7 +77,7 @@ func Drive(ctx context.Context, term *harness.Process, in io.Reader, out io.Writ
 			continue
 		}
 
-		cmdErr := run(ctx, term, line, out)
+		cmdErr := runCommand(ctx, term, line, out)
 		if errors.Is(cmdErr, errQuit) {
 			break
 		}
@@ -147,7 +147,7 @@ func printScreen(ctx context.Context, out io.Writer, term *harness.Process, line
 	return nil
 }
 
-// run runs one driver command: the commands that act on gofi here, and the rest through
+// runCommand runs one driver command: the commands that act on gofi here, and the rest through
 // inspect.
 //
 // Parameters:
@@ -159,15 +159,15 @@ func printScreen(ctx context.Context, out io.Writer, term *harness.Process, line
 // Returns:
 //   - error: a failure that ends the driver loop for quit, [ErrUnknownCommand],
 //     [ErrBadArguments], or the failure.
-func run(ctx context.Context, term *harness.Process, line string, out io.Writer) error {
+func runCommand(ctx context.Context, term *harness.Process, line string, out io.Writer) error {
 	name, rest, _ := strings.Cut(line, " ")
 	args := strings.Fields(rest)
 
 	switch name {
 	case "keys":
-		return term.Press(args...)
+		return commandErr(name, term.Press(args...))
 	case "type":
-		return term.Type(rest)
+		return commandErr(name, term.Type(rest))
 	case "click", "dclick", "wheel":
 		return point(term, name, args)
 	case "resize":
@@ -203,7 +203,7 @@ func inspect(ctx context.Context, term *harness.Process, name, rest string, out 
 	case "cell":
 		return cell(term, args, out)
 	case "snapshot":
-		return term.Snapshot(strings.TrimSpace(rest))
+		return commandErr(name, term.Snapshot(strings.TrimSpace(rest)))
 	case "log":
 		_, err := io.WriteString(out, term.Sandbox().LogReport()+"\n")
 		if err != nil {

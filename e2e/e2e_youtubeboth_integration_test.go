@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -52,28 +53,28 @@ func TestYouTubeBoth(t *testing.T) {
 				return seedErr
 			}
 
-			return setup.AddYouTubeGoogle(ctx, sb, passphrase, googletest.ClientID, googletest.ClientSecret,
+			return setup.AddYouTubeGoogle(ctx, sb, suite.Passphrase, googletest.ClientID, googletest.ClientSecret,
 				"--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewPlaylists)
-	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the account's playlists through both ways", containsAll(
+	tui.WaitForFunc(t, "the account's playlists through both ways", suite.ContainsAll(
 		"source YouTube ▾", "Playlists 5", "Liked Music", "Liked Videos", "Watch later", "History", "Playlist 0",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 	tui.Snapshot("youtube-both-playlists")
 
 	assert.Contains(t, fake.Calls(), "GET /youtube/v3/playlists", "the Data API listed the playlists")
 
 	tui.Press("j", "j", "enter")
-	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
-		screenTimeout)
+	tui.WaitForFunc(t, "Watch later's videos", suite.ContainsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
+		suite.ScreenTimeout)
 
 	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)
@@ -140,34 +141,34 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 				return seedErr
 			}
 
-			seedErr = sb.InitSecrets(ctx, passphrase)
+			seedErr = sb.InitSecrets(ctx, suite.Passphrase)
 			if seedErr != nil {
 				return seedErr
 			}
 
 			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
-		Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the YouTube card", containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
-		"youtube.com · cookies from Firefox · in search"), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube card", suite.ContainsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
+		"youtube.com · cookies from Firefox · in search"), suite.ScreenTimeout)
 
 	tui.Press("down", "e")
-	tui.WaitForFunc(t, "the Edit YouTube dialog", containsAll("╭─ Edit YouTube ─", "YouTube▏", "■ Browser cookies",
-		"□ Google account"), screenTimeout)
+	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube▏", "■ Browser cookies",
+		"□ Google account"), suite.ScreenTimeout)
 
 	tui.Press("tab", "tab", "tab", "tab", "space")
-	tui.WaitFor(t, "■ Google account", screenTimeout)
+	tui.WaitFor(t, "■ Google account", suite.ScreenTimeout)
 
 	tui.Press("tab")
 	typeClient(t, tui)
-	tui.Answer(t, secretsPrompt, passphrase)
-	tui.WaitForFunc(t, "the Edit YouTube dialog again", containsAll("╭─ Edit YouTube ─", "■ Browser cookies",
-		"■ Google account"), screenTimeout)
+	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
+	tui.WaitForFunc(t, "the Edit YouTube dialog again", suite.ContainsAll("╭─ Edit YouTube ─", "■ Browser cookies",
+		"■ Google account"), suite.ScreenTimeout)
 	tui.Snapshot("edit-youtube-google-on")
 
 	typeClient(t, tui)
@@ -175,7 +176,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 		return !terminal.Contains(screen, "Edit YouTube") &&
 			terminal.Contains(screen, "youtube.com · cookies from Firefox · Google account · nick") &&
 			terminal.Contains(screen, "Test    Sign in    Edit    Remove")
-	}, startTimeout)
+	}, suite.StartTimeout)
 	tui.Snapshot("edit-youtube-both")
 
 	assert.Contains(t, fake.Calls(), "POST /device/code", "the edit signed in through the device flow")
@@ -202,6 +203,6 @@ func typeClient(t *testing.T, tui *harness.TUI) {
 	tui.Type(googletest.ClientID)
 	tui.Press("tab")
 	tui.Type(googletest.ClientSecret)
-	tui.WaitFor(t, strings.Repeat("•", secretShown)+"▏", screenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", secretShown)+"▏", suite.ScreenTimeout)
 	tui.Press("enter")
 }

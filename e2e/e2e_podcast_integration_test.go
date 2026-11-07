@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -36,7 +37,7 @@ func TestPodcastResumes(t *testing.T) {
 	host := podcasttest.New()
 	t.Cleanup(host.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddPodcast(ctx, sb, host)
 	})
 	sb := tui.Sandbox()
@@ -51,8 +52,8 @@ func TestPodcastResumes(t *testing.T) {
 	assert.Equal(t, "Playing Owls at Dusk from Night Sounds.\n", out)
 
 	tui.WaitForFunc(t, "the episode playing", func(screen []string) bool {
-		return terminal.Contains(screen, "Owls at Dusk") && elapsedAtLeast(4*time.Second, time.Minute)(screen)
-	}, screenTimeout)
+		return terminal.Contains(screen, "Owls at Dusk") && suite.ElapsedAtLeast(4*time.Second, time.Minute)(screen)
+	}, suite.ScreenTimeout)
 
 	_, err = sb.Run(t.Context(), "", "pause")
 	require.NoError(t, err)
@@ -63,7 +64,7 @@ func TestPodcastResumes(t *testing.T) {
 		episodes, err = sb.Run(t.Context(), "", "podcast", "episodes", "Night Sounds")
 
 		return err == nil && regexp.MustCompile(`1 +2026-10-09 +1:00 +at \d+:\d\d +Owls at Dusk`).MatchString(episodes)
-	}, screenTimeout, 100*time.Millisecond, "the pause saved how far the episode played")
+	}, suite.ScreenTimeout, 100*time.Millisecond, "the pause saved how far the episode played")
 	assert.Regexp(t, `2 +2026-10-02 +1:00 +new +Rain on Tin`, episodes)
 
 	out, err = sb.Run(t.Context(), "", "podcast", "play", "Night Sounds")
@@ -82,8 +83,8 @@ func TestPodcastResumes(t *testing.T) {
 	assert.Positive(t, resumed)
 
 	tui.WaitForFunc(t, "the episode playing on from where it stopped", func(screen []string) bool {
-		return terminal.Contains(screen, "Owls at Dusk") && elapsedAtLeast(resumed, resumed+20*time.Second)(screen)
-	}, screenTimeout)
+		return terminal.Contains(screen, "Owls at Dusk") && suite.ElapsedAtLeast(resumed, resumed+20*time.Second)(screen)
+	}, suite.ScreenTimeout)
 
 	assert.Positive(t, host.Ranges(), "the resume asked for part of the file")
 }

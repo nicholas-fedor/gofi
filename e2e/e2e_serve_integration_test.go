@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // TestServe covers gofi serve, which runs the player with no terminal:
@@ -23,7 +24,7 @@ import (
 func TestServe(t *testing.T) {
 	t.Parallel()
 
-	sb, err := harness.NewSandbox(binary, nil)
+	sb, err := harness.NewSandbox(suite.Binary, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
 

@@ -7,8 +7,6 @@ package e2e_test
 
 import (
 	"context"
-	"regexp"
-	"strconv"
 	"testing"
 	"time"
 
@@ -19,51 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
-
-// progressTime finds the elapsed time at the start of the player's progress row, before the
-// bar's first cell.
-var progressTime = regexp.MustCompile(`(\d+):(\d\d) [━●]`)
-
-// elapsed reads the elapsed time the player's progress row shows.
-//
-// Parameters:
-//   - screen: the screen rows.
-//
-// Returns:
-//   - time.Duration: the elapsed time.
-//   - bool: whether a progress row shows.
-func elapsed(screen []string) (time.Duration, bool) {
-	for _, row := range screen {
-		match := progressTime.FindStringSubmatch(row)
-		if match == nil {
-			continue
-		}
-
-		minutes, _ := strconv.Atoi(match[1])
-		seconds, _ := strconv.Atoi(match[2])
-
-		return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second, true
-	}
-
-	return 0, false
-}
-
-// elapsedAtLeast returns a check that the progress row shows at least from, and less than to.
-//
-// Parameters:
-//   - from: the least elapsed time.
-//   - to: the time the elapsed time stays below.
-//
-// Returns:
-//   - func([]string) bool: the check.
-func elapsedAtLeast(from, to time.Duration) func(screen []string) bool {
-	return func(screen []string) bool {
-		at, ok := elapsed(screen)
-
-		return ok && at >= from && at < to
-	}
-}
 
 // TestSeekRemote covers seeking in a song from a Subsonic server, which streams forward only.
 // shift+right reopens the song 30 seconds on with a byte range of its file. The position jumps
@@ -74,25 +29,25 @@ func TestSeekRemote(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "Music Is Math playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
 
 	tui.Press("shift+right")
-	tui.WaitForFunc(t, "the position after the seek", elapsedAtLeast(31*time.Second, 40*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Screen())
 	require.True(t, ok)
 
-	tui.WaitForFunc(t, "the song playing on", elapsedAtLeast(at+2*time.Second, time.Minute), screenTimeout)
+	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)
 
 	assert.NotEmpty(t, server.Ranges(), "the seek asked for part of the file")
 }
@@ -108,25 +63,25 @@ func TestSeekRemoteTranscode(t *testing.T) {
 	t.Cleanup(server.Close)
 	server.ServeFLAC()
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "Music Is Math playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
 
 	tui.Press("shift+right")
-	tui.WaitForFunc(t, "the position after the seek", elapsedAtLeast(31*time.Second, 40*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Screen())
 	require.True(t, ok)
 
-	tui.WaitForFunc(t, "the song playing on", elapsedAtLeast(at+2*time.Second, time.Minute), screenTimeout)
+	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)
 
 	transcodes := server.Transcodes()
 	require.NotEmpty(t, transcodes, "the seek asked for a transcode")

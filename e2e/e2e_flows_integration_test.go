@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -38,21 +39,21 @@ func TestAddSubsonicDialog(t *testing.T) {
 	t.Cleanup(first.Close)
 	t.Cleanup(second.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", first, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", first, suite.Passphrase)
 	})
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitFor(t, "Sources 2 configured", screenTimeout)
+	tui.WaitFor(t, "Sources 2 configured", suite.ScreenTimeout)
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the add source menu",
-		containsAll("│ Jellyfin             │", "│ Navidrome / Subsonic │", "│ Plex                 │"), screenTimeout)
+		suite.ContainsAll("│ Jellyfin             │", "│ Navidrome / Subsonic │", "│ Plex                 │"), suite.ScreenTimeout)
 	tui.Snapshot("add-source-menu")
 
 	tui.Press("j", "enter")
-	tui.WaitForFunc(t, "the dialog", containsAll("╭─ Add Navidrome / Subsonic ─", "Server URL", "Username"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the dialog", suite.ContainsAll("╭─ Add Navidrome / Subsonic ─", "Server URL", "Username"),
+		suite.ScreenTimeout)
 	assert.NotContains(t, tui.Text(), "│ Plex                 │", "the menu closed as the dialog opened")
 
 	tui.Type(second.URL())
@@ -60,22 +61,22 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.Type(second.User)
 	tui.Press("tab")
 	tui.Type(second.Password)
-	tui.WaitFor(t, strings.Repeat("•", len(second.Password))+"▏", screenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(second.Password))+"▏", suite.ScreenTimeout)
 
 	tui.Press("tab", "enter")
-	tui.WaitFor(t, "✓ Connected · E2e 1.0 · 2 albums", screenTimeout)
+	tui.WaitFor(t, "✓ Connected · E2e 1.0 · 2 albums", suite.ScreenTimeout)
 	tui.Snapshot("add-subsonic-tested")
 
 	// From Test, past Use API key and Cancel, to Add source.
 	tui.Press("tab", "tab", "tab", "enter")
-	tui.WaitForFunc(t, "the new server", containsAll("Sources 3 configured", "E2e ─ Subsonic", "● E2e"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the new server", suite.ContainsAll("Sources 3 configured", "E2e ─ Subsonic", "● E2e"),
+		suite.ScreenTimeout)
 
 	assert.NotContains(t, tui.Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
 	assert.NotContains(t, tui.Text(), second.Password)
 
 	tui.Press(terminal.ViewAlbums, "]")
-	tui.WaitForFunc(t, "the new server's albums", containsAll("E2e ▾", "Geogaddi", "Heligoland"), screenTimeout)
+	tui.WaitForFunc(t, "the new server's albums", suite.ContainsAll("E2e ▾", "Geogaddi", "Heligoland"), suite.ScreenTimeout)
 	tui.Snapshot("add-subsonic-albums")
 
 	assert.NotContains(t, tui.Sandbox().Log(), second.Password, "the password never reaches the log")
@@ -103,34 +104,34 @@ func TestFirstRun(t *testing.T) {
 		Setup: func(_ context.Context, sb *harness.Sandbox) error {
 			return fixture.WriteLibrary(sb.Music, fixture.DefaultLibrary())
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
 
-	tui.WaitForFunc(t, "the Welcome dialog", containsAll(
+	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll(
 		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Sandbox().Music+"▏",
 		strconv.Itoa(tracks)+" audio files found", "+ Jellyfin", "+ Navidrome", "Start ▸",
-	), startTimeout)
+	), suite.StartTimeout)
 	tui.Snapshot("first-run")
 
 	tui.Press("tab", "tab", "tab", "tab", "tab", "enter")
-	tui.WaitFor(t, "╭─ Add station ─", screenTimeout)
+	tui.WaitFor(t, "╭─ Add station ─", suite.ScreenTimeout)
 	tui.Type("Test FM")
 	tui.Press("enter")
 	tui.Type(station.URL())
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "Add station")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.ClickText("⚙ Settings")
 	tui.ClickText("Light")
 	tui.ClickText("Start ▸")
-	tui.WaitForFunc(t, "the scanned albums", containsAll("gofi › Albums", "Albums 3", "Mezzanine"), startTimeout)
+	tui.WaitForFunc(t, "the scanned albums", suite.ContainsAll("gofi › Albums", "Albums 3", "Mezzanine"), suite.StartTimeout)
 	assert.NotContains(t, tui.Text(), "gofi › Settings", "the click on the sidebar was dropped")
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("Radio 1 station", "Test FM"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("Radio 1 station", "Test FM"), suite.ScreenTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the kept folder", containsAll("╭─ Local ─ files", tui.Sandbox().Music), screenTimeout)
+	tui.WaitForFunc(t, "the kept folder", suite.ContainsAll("╭─ Local ─ files", tui.Sandbox().Music), suite.ScreenTimeout)
 }

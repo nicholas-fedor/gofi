@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -50,19 +51,19 @@ func TestYouTubeWarm(t *testing.T) {
 
 			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewPlaylists)
-	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the account's playlists", containsAll("source YouTube ▾", "Watch later"), screenTimeout)
+	tui.WaitForFunc(t, "the account's playlists", suite.ContainsAll("source YouTube ▾", "Watch later"), suite.ScreenTimeout)
 
 	tui.Press("j", "j", "enter")
-	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
-		screenTimeout)
+	tui.WaitForFunc(t, "Watch later's videos", suite.ContainsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
+		suite.ScreenTimeout)
 
 	waitResolve(t, tui.Sandbox(), youtubetest.YouTubeFirst)
 
@@ -74,8 +75,8 @@ func TestYouTubeWarm(t *testing.T) {
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the last video playing",
 		func(screen []string) bool {
-			return containsAll(youtubetest.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
-		}, screenTimeout)
+			return suite.ContainsAll(youtubetest.YouTubeSecondTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
+		}, suite.ScreenTimeout)
 
 	assert.Equal(t, before, resolveCount(t, tui.Sandbox()), "the warmed video plays with no new resolve")
 }

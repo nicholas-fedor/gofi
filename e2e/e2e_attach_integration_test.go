@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -27,7 +28,7 @@ import (
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
-	sb, err := harness.NewSandbox(binary, nil)
+	sb, err := harness.NewSandbox(suite.Binary, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
 
@@ -37,12 +38,12 @@ func TestAttach(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
 
-	first := harness.StartIn(t, sb, harness.Options{Binary: binary, Width: 120, Height: 36})
-	first.WaitFor(t, "Mezzanine", startTimeout)
+	first := harness.StartIn(t, sb, harness.Options{Binary: suite.Binary, Width: 120, Height: 36})
+	first.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	first.Press(terminal.ViewTracks)
-	first.WaitFor(t, "gofi › Tracks", screenTimeout)
+	first.WaitFor(t, "gofi › Tracks", suite.ScreenTimeout)
 	first.Press("q")
-	first.WaitExit(t, startTimeout)
+	first.WaitExit(t, suite.StartTimeout)
 
 	_, err = sb.Run(t.Context(), "", "status")
 	require.NoError(t, err, "gofi serve plays on after q")
@@ -56,11 +57,11 @@ func TestAttach(t *testing.T) {
 	_, err = sb.Run(t.Context(), "", "config", "set", "ui.resume", "false")
 	require.NoError(t, err)
 
-	third := harness.StartIn(t, sb, harness.Options{Binary: binary, Width: 80, Height: 24})
-	third.WaitFor(t, "Mezzanine", startTimeout)
+	third := harness.StartIn(t, sb, harness.Options{Binary: suite.Binary, Width: 80, Height: 24})
+	third.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	assert.False(t, terminal.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 
-	ctx, cancel := context.WithTimeout(t.Context(), startTimeout)
+	ctx, cancel := context.WithTimeout(t.Context(), suite.StartTimeout)
 	defer cancel()
 
 	require.Error(t, second.WaitExit(ctx), "the replaced gofi exits with the reason")
@@ -68,7 +69,7 @@ func TestAttach(t *testing.T) {
 	_ = second.Close()
 
 	third.Press("Q")
-	third.WaitExit(t, startTimeout)
+	third.WaitExit(t, suite.StartTimeout)
 
 	_, err = sb.Run(t.Context(), "", "status")
 	require.Error(t, err, "Q quits gofi serve")

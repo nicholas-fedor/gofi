@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -37,26 +38,26 @@ func TestServerPlaylists(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press(terminal.ViewPlaylists)
-	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "the server's playlists",
-		containsAll("source Navidrome ▾", "Playlists 1", subsonictest.SubsonicPlaylistTitle, "Tracks", "14:11"), screenTimeout)
+		suite.ContainsAll("source Navidrome ▾", "Playlists 1", subsonictest.SubsonicPlaylistTitle, "Tracks", "14:11"), suite.ScreenTimeout)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the playlist's detail",
-		containsAll("gofi › Playlists › "+subsonictest.SubsonicPlaylistTitle, "3 tracks", "Paradise Circus", "Dawn Chorus"),
-		screenTimeout)
+		suite.ContainsAll("gofi › Playlists › "+subsonictest.SubsonicPlaylistTitle, "3 tracks", "Paradise Circus", "Dawn Chorus"),
+		suite.ScreenTimeout)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the playlist playing", func(screen []string) bool {
-		return containsAll("Queue 3", "● Navidrome")(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
-	}, screenTimeout)
+		return suite.ContainsAll("Queue 3", "● Navidrome")(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
+	}, suite.ScreenTimeout)
 
 	tui.Snapshot("server-playlist-playing")
 }
@@ -70,30 +71,30 @@ func TestServerPlaylists(t *testing.T) {
 func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	sb := tui.Sandbox()
 
-	playMezzanine(t, tui)
+	suite.PlayMezzanine(t, tui)
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's built-in lists alone",
-		containsAll("source gofi ▾", "Playlists 2", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
+		suite.ContainsAll("source gofi ▾", "Playlists 2", "Favorites", "Recently played", "+ New playlist"), suite.ScreenTimeout)
 
 	out, err := sb.Run(t.Context(), "", "playlist", "create", "Road Trip")
 	require.NoError(t, err)
 	assert.Equal(t, "Created Road Trip.\n", out)
 
-	tui.WaitForFunc(t, "the new playlist", containsAll("Playlists 3", "Road Trip"), screenTimeout)
+	tui.WaitForFunc(t, "the new playlist", suite.ContainsAll("Playlists 3", "Road Trip"), suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "playlist", "add", "Road Trip", "--queue")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Added 3 tracks to Road Trip.")
 
-	tui.WaitForFunc(t, "the playlist's tracks counted", containsAll("Road Trip", "gofi", "16:46"), screenTimeout)
+	tui.WaitForFunc(t, "the playlist's tracks counted", suite.ContainsAll("Road Trip", "gofi", "16:46"), suite.ScreenTimeout)
 
 	tui.Press("j", "j", "enter")
 	tui.WaitForFunc(t, "the playlist's entries",
-		containsAll("gofi › Playlists › Road Trip", "3 tracks", "Source", "Risingson", "Local"), screenTimeout)
+		suite.ContainsAll("gofi › Playlists › Road Trip", "3 tracks", "Source", "Risingson", "Local"), suite.ScreenTimeout)
 
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the playlist playing from its second entry", func(screen []string) bool {
@@ -101,5 +102,5 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 
 		return strings.Contains(player, "Risingson") && strings.Contains(player, "Teardrop") &&
 			!strings.Contains(player, "Angel")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }

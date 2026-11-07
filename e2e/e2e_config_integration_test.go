@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -46,12 +47,12 @@ func themeBackground(t *testing.T, name string) color.Color {
 func TestConfigWhileRunning(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	sb := tui.Sandbox()
 
 	gofiBackground, nordBackground := themeBackground(t, "gofi"), themeBackground(t, "nord")
-	require.False(t, sameColor(gofiBackground, nordBackground))
-	assert.True(t, sameColor(gofiBackground, backgroundAt(t, tui, panelBlankCol, panelBlankRow)),
+	require.False(t, suite.SameColor(gofiBackground, nordBackground))
+	assert.True(t, suite.SameColor(gofiBackground, suite.BackgroundAt(t, tui, suite.PanelBlankCol, suite.PanelBlankRow)),
 		"the TUI starts in the gofi theme")
 
 	out, err := sb.Run(t.Context(), "", "config", "set", "audio.replaygain", "track")
@@ -67,26 +68,26 @@ func TestConfigWhileRunning(t *testing.T) {
 	assert.Equal(t, "ui.theme = nord\n", out)
 
 	tui.WaitForFunc(t, "the Nord repaint", func([]string) bool {
-		return sameColor(nordBackground, backgroundAt(t, tui, panelBlankCol, panelBlankRow))
-	}, screenTimeout)
+		return suite.SameColor(nordBackground, suite.BackgroundAt(t, tui, suite.PanelBlankCol, suite.PanelBlankRow))
+	}, suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "config", "set", "audio.sample_rate", "48000")
 	require.NoError(t, err)
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n", out)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the Local card", containsAll("Sources 1 configured", "╭─ Local ─ files", "in search"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Local card", suite.ContainsAll("Sources 1 configured", "╭─ Local ─ files", "in search"),
+		suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "config", "set", "search.local", "false")
 	require.NoError(t, err)
 	assert.Equal(t, "search.local = false\n", out)
 
-	tui.WaitFor(t, "not in search", screenTimeout)
+	tui.WaitFor(t, "not in search", suite.ScreenTimeout)
 
 	tui.Press("/")
 	tui.Type("massive")
-	tui.WaitFor(t, "0 results · 0 of 0 sources", screenTimeout)
+	tui.WaitFor(t, "0 results · 0 of 0 sources", suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "config", "set", "search.local", "true")
 	require.NoError(t, err)
@@ -94,5 +95,5 @@ func TestConfigWhileRunning(t *testing.T) {
 
 	tui.Press("backspace")
 	tui.Type("e")
-	tui.WaitForFunc(t, "the local matches", containsAll("1 of 1 source", "Local 8"), screenTimeout)
+	tui.WaitForFunc(t, "the local matches", suite.ContainsAll("1 of 1 source", "Local 8"), suite.ScreenTimeout)
 }

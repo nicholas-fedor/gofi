@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -128,28 +129,28 @@ func TestImportThemeDialog(t *testing.T) {
 			return err
 		},
 		// The sandbox outlives gofi, so the test can read the setting gofi kept once it quits.
-		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: true,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(",")
-	tui.WaitForFunc(t, "the Settings view", containsAll("gofi › Settings › Appearance", "Import…"), screenTimeout)
+	tui.WaitForFunc(t, "the Settings view", suite.ContainsAll("gofi › Settings › Appearance", "Import…"), suite.ScreenTimeout)
 	tui.ClickText("Import…")
-	tui.WaitFor(t, "╭─ Import theme ─", screenTimeout)
+	tui.WaitFor(t, "╭─ Import theme ─", suite.ScreenTimeout)
 
 	tui.Type("~/rose-pine-moon")
-	tui.WaitForFunc(t, "the theme read", containsAll("Format    Ghostty", "Name      Rose Pine Moon 2",
-		"Variant   dark", "✓ Readable"), screenTimeout)
+	tui.WaitForFunc(t, "the theme read", suite.ContainsAll("Format    Ghostty", "Name      Rose Pine Moon 2",
+		"Variant   dark", "✓ Readable"), suite.ScreenTimeout)
 	tui.Snapshot("import-theme")
 
 	tui.Press("tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the theme listed", func(screen []string) bool {
 		return !terminal.Contains(screen, "Import theme") && terminal.Contains(screen, "Rose Pine Moon 2") &&
 			terminal.Contains(screen, "Tomorrow Night")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	tui.WaitForFunc(t, "the theme's background", func([]string) bool {
-		return isRGB(backgroundAt(t, tui, panelBlankCol, panelBlankRow), 0x23, 0x21, 0x36)
-	}, screenTimeout)
+		return isRGB(suite.BackgroundAt(t, tui, suite.PanelBlankCol, suite.PanelBlankRow), 0x23, 0x21, 0x36)
+	}, suite.ScreenTimeout)
 
 	kept := filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "rose-pine-moon-2.toml")
 	assert.FileExists(t, kept)
@@ -173,7 +174,7 @@ func TestImportThemeDialog(t *testing.T) {
 func TestThemeImportWhileRunning(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	sb := tui.Sandbox()
 
 	path := filepath.Join(sb.Home, "dusk.yaml")
@@ -197,10 +198,10 @@ func TestThemeImportWhileRunning(t *testing.T) {
 
 	background := imported.Adjusted.Color(theme.Background)
 	tui.WaitForFunc(t, "the imported theme's repaint", func([]string) bool {
-		return sameColor(background, backgroundAt(t, tui, panelBlankCol, panelBlankRow))
-	}, screenTimeout)
+		return suite.SameColor(background, suite.BackgroundAt(t, tui, suite.PanelBlankCol, suite.PanelBlankRow))
+	}, suite.ScreenTimeout)
 
 	tui.Press(",")
-	tui.WaitForFunc(t, "the theme listed", containsAll("gofi › Settings › Appearance", "Ærøskøbing Dusk"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the theme listed", suite.ContainsAll("gofi › Settings › Appearance", "Ærøskøbing Dusk"),
+		suite.ScreenTimeout)
 }

@@ -4,7 +4,7 @@
 //go:build e2e
 
 // Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read
-// one per line. It prints the screen as text after each one. See [e2e.Drive] for the commands.
+// one per line. It prints the screen as text after each one. See [runCommands] for the commands.
 //
 //	go run -tags e2e ./tools/tuidrive [flags] < commands
 package main
@@ -19,7 +19,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
@@ -163,7 +162,7 @@ func drive(ctx context.Context, cfg *config) error {
 		_, _ = fmt.Fprintln(os.Stderr, "tuidrive: sandbox", term.Sandbox().Root)
 	}
 
-	return e2e.Drive(ctx, term, in, os.Stdout) //nolint:wrapcheck // Drive names what failed.
+	return runCommands(ctx, term, in, os.Stdout)
 }
 
 // seed returns the sandbox setup the flags ask for.
@@ -174,7 +173,7 @@ func drive(ctx context.Context, cfg *config) error {
 //   - passphrase: locks the secrets file of the server's credentials.
 //
 // Returns:
-//   - func(context.Context, *e2e.Sandbox) error: the setup.
+//   - func(context.Context, *harness.Sandbox) error: the setup.
 func seed(cfg *config, server *subsonictest.Fake, passphrase string) func(context.Context, *harness.Sandbox) error {
 	return func(ctx context.Context, sb *harness.Sandbox) error {
 		if cfg.library {

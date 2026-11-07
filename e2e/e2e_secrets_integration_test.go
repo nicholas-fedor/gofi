@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -57,11 +58,11 @@ func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb
 
 			return seed(ctx, sb)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
 	// The buttons the tests click draw below the dialog's title, so the tests wait for them too.
-	tui.WaitForFunc(t, "the Welcome dialog", containsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
-		"Start ▸"), startTimeout)
+	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
+		"Start ▸"), suite.StartTimeout)
 
 	return tui
 }
@@ -83,9 +84,9 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=http://127.0.0.1:1"}, nil)
 
 	tui.ClickText("+ Plex")
-	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─",
+	tui.WaitForFunc(t, "the No keyring available dialog", suite.ContainsAll("╭─ No keyring available ─",
 		"× No Secret Service on this session.", "● Encrypted file", "○ Skip for now", "gofi doctor", "Continue"),
-		screenTimeout)
+		suite.ScreenTimeout)
 	tui.Snapshot("no-keyring")
 
 	tui.ClickText("Skip for now")
@@ -93,15 +94,15 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "No keyring available") &&
 			terminal.Contains(screen, "+ Jellyfin")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	assert.NotContains(t, tui.Text(), "Link Plex")
 
 	tui.ClickText("+ Jellyfin")
-	tui.WaitFor(t, "╭─ No keyring available ─", screenTimeout)
+	tui.WaitFor(t, "╭─ No keyring available ─", suite.ScreenTimeout)
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "No keyring available")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	assert.NotContains(t, tui.Text(), "Add Jellyfin")
 	assert.Empty(t, server.Token(), "no sign-in reached the server")
 }
@@ -122,29 +123,29 @@ func TestFirstRunKeepsFile(t *testing.T) {
 	tui := startFirstRun(t, nil, nil)
 
 	tui.ClickText("+ Jellyfin")
-	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─", "Continue"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the No keyring available dialog", suite.ContainsAll("╭─ No keyring available ─", "Continue"),
+		suite.ScreenTimeout)
 	tui.ClickText("Continue")
-	tui.Answer(t, newPassphrasePrompt, passphrase)
-	tui.Answer(t, repeatPassphrasePrompt, passphrase)
+	tui.Answer(t, newPassphrasePrompt, suite.Passphrase)
+	tui.Answer(t, repeatPassphrasePrompt, suite.Passphrase)
 
-	tui.WaitFor(t, "╭─ Add Jellyfin ─", screenTimeout)
+	tui.WaitFor(t, "╭─ Add Jellyfin ─", suite.ScreenTimeout)
 	tui.Type(server.URL())
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the Quick Connect code", containsAll("3 1 4 1 5 9", "Waiting for approval in Jellyfin"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Quick Connect code", suite.ContainsAll("3 1 4 1 5 9", "Waiting for approval in Jellyfin"),
+		suite.ScreenTimeout)
 
 	server.Approve()
 	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "Add Jellyfin") &&
 			!terminal.Contains(screen, "none yet") && terminal.Contains(screen, "Start ▸")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.ClickText("Start ▸")
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Jellyfin ─ Jellyfin", "● connected",
-		"Credentials encrypted file"), screenTimeout)
+	tui.WaitForFunc(t, "the server's card", suite.ContainsAll("╭─ Jellyfin ─ Jellyfin", "● connected",
+		"Credentials encrypted file"), suite.ScreenTimeout)
 	tui.Snapshot("first-run-jellyfin-file")
 
 	info, err := os.Stat(filepath.Join(tui.Sandbox().Data, "secrets.age"))
@@ -152,7 +153,7 @@ func TestFirstRunKeepsFile(t *testing.T) {
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 
 	log := tui.Sandbox().Log()
-	for _, secret := range []string{passphrase, server.Token(), server.Secret} {
+	for _, secret := range []string{suite.Passphrase, server.Token(), server.Secret} {
 		assert.NotContains(t, log, secret, "no credential reaches the log")
 		assert.NotContains(t, tui.Term().Output(), secret, "no credential reaches the screen")
 	}
@@ -169,27 +170,27 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	fake.Hold(math.MaxInt)
 
 	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *harness.Sandbox) error {
-		return sb.InitSecrets(ctx, passphrase)
+		return sb.InitSecrets(ctx, suite.Passphrase)
 	})
 
 	tui.ClickText("+ Plex")
-	tui.Answer(t, passphrasePrompt, passphrase)
-	tui.WaitForFunc(t, "the Link Plex dialog", containsAll("╭─ Link Plex ─", "K 7 Q 4"), screenTimeout)
+	tui.Answer(t, passphrasePrompt, suite.Passphrase)
+	tui.WaitForFunc(t, "the Link Plex dialog", suite.ContainsAll("╭─ Link Plex ─", "K 7 Q 4"), suite.ScreenTimeout)
 
 	fake.Hold(0)
 	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "Link Plex") &&
 			!terminal.Contains(screen, "none yet") && terminal.Contains(screen, "Start ▸")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.ClickText("Start ▸")
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the server's card", suite.ContainsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
+		suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Sandbox().Log(), passphrase)
-	assert.NotContains(t, tui.Term().Output(), passphrase)
+	assert.NotContains(t, tui.Sandbox().Log(), suite.Passphrase)
+	assert.NotContains(t, tui.Term().Output(), suite.Passphrase)
 }
 
 // TestDatabaseFilesPrivate covers the data directory, the database and its WAL and
@@ -208,9 +209,9 @@ func TestDatabaseFilesPrivate(t *testing.T) {
 
 			return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	sb := tui.Sandbox()
 

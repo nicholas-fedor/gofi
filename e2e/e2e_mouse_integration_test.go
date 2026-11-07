@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -44,34 +45,34 @@ const (
 func TestMouse(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	x, y := tui.Locate("Mezzanine")
-	selected := backgroundAt(t, tui, x, y)
+	selected := suite.BackgroundAt(t, tui, x, y)
 
 	x, y = tui.Locate("Blue Lines")
-	require.NotEqual(t, selected, backgroundAt(t, tui, x, y), "the cursor starts on the first album")
+	require.NotEqual(t, selected, suite.BackgroundAt(t, tui, x, y), "the cursor starts on the first album")
 
 	tui.Click(x, y)
 	tui.WaitForFunc(t, "Blue Lines selected", func([]string) bool {
-		return backgroundAt(t, tui, x, y) == selected
-	}, screenTimeout)
+		return suite.BackgroundAt(t, tui, x, y) == selected
+	}, suite.ScreenTimeout)
 
 	time.Sleep(clickApart)
 	tui.DoubleClick(x, y)
 	tui.WaitForFunc(t, "the album detail",
-		containsAll("gofi › Albums › Blue Lines", "1  Safe from Harm", "2  Unfinished Sympathy"), screenTimeout)
+		suite.ContainsAll("gofi › Albums › Blue Lines", "1  Safe from Harm", "2  Unfinished Sympathy"), suite.ScreenTimeout)
 
 	x, y = tui.Locate("Unfinished Sympathy")
 	tui.DoubleClick(x, y)
 	tui.WaitForFunc(t, "Unfinished Sympathy playing",
-		containsAll("▶  2  Unfinished Sympathy", "Now playing", "0:01"), screenTimeout)
+		suite.ContainsAll("▶  2  Unfinished Sympathy", "Now playing", "0:01"), suite.ScreenTimeout)
 
 	tui.ClickText("▐ ▌")
-	tui.WaitFor(t, "│  ▶  │", screenTimeout)
+	tui.WaitFor(t, "│  ▶  │", suite.ScreenTimeout)
 
 	tui.ClickText("≡ Queue")
-	tui.WaitForFunc(t, "the queue", containsAll("gofi › Queue", "Queue 2 tracks"), screenTimeout)
+	tui.WaitForFunc(t, "the queue", suite.ContainsAll("gofi › Queue", "Queue 2 tracks"), suite.ScreenTimeout)
 }
 
 // TestMouseWheelAndSeek covers the wheel and the progress bar through the terminal: the wheel
@@ -80,8 +81,8 @@ func TestMouse(t *testing.T) {
 func TestMouseWheelAndSeek(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
-	playMezzanine(t, tui)
+	tui := suite.StartFull(t, "", nil)
+	suite.PlayMezzanine(t, tui)
 
 	y := lastRow(t, tui.Screen(), "%")
 	x, _, ok := terminal.Locate([]string{tui.Screen()[y]}, "♪ ")
@@ -92,7 +93,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	require.NoError(t, err)
 
 	tui.WheelDown(x, y)
-	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", screenTimeout)
+	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", suite.ScreenTimeout)
 
 	row := lastRow(t, tui.Screen(), angelLength)
 	knob, _, ok := terminal.Locate([]string{tui.Screen()[row]}, "●")
@@ -105,7 +106,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 		elapsed := strings.Fields(screen[row])
 
 		return len(elapsed) > 1 && (strings.HasPrefix(elapsed[1], "3:") || strings.HasPrefix(elapsed[1], "2:5"))
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }
 
 // TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal. A click
@@ -115,8 +116,8 @@ func TestMouseWheelAndSeek(t *testing.T) {
 func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
-	playMezzanine(t, tui)
+	tui := suite.StartFull(t, "", nil)
+	suite.PlayMezzanine(t, tui)
 
 	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by
 	// the skip controls beside them.
@@ -132,7 +133,7 @@ func TestMouseModeIcons(t *testing.T) {
 
 	time.Sleep(clickApart)
 	tui.Click(x+repeatFromNext+1, y)
-	tui.WaitFor(t, "▶▕  ↻1", screenTimeout)
+	tui.WaitFor(t, "▶▕  ↻1", suite.ScreenTimeout)
 	waitStatus(t, tui, "repeat one")
 }
 
@@ -145,10 +146,10 @@ func TestMouseModeIcons(t *testing.T) {
 func waitStatus(t *testing.T, tui *harness.TUI, text string) {
 	t.Helper()
 
-	deadline := time.Now().Add(screenTimeout)
+	deadline := time.Now().Add(suite.ScreenTimeout)
 
 	for {
-		status := statusOf(t, tui)
+		status := suite.StatusOf(t, tui)
 		if strings.Contains(status, text) {
 			return
 		}

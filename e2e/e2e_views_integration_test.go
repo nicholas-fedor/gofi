@@ -19,55 +19,16 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
-
-// Sizes of the full layout the view tests run at.
-const (
-	// fullWidth is the width of the 120x36 boards.
-	fullWidth = 120
-	// fullHeight is the height of the 120x36 boards.
-	fullHeight = 36
-)
-
-// startFull starts gofi at the 120x36 board's size with the default library, after setup. Then
-// it waits for its albums.
-func startFull(t *testing.T, passphrase string, seed func(ctx context.Context, sb *harness.Sandbox) error) *harness.TUI {
-	t.Helper()
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil || seed == nil {
-				return err
-			}
-
-			return seed(ctx, sb)
-		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: nil, Width: fullWidth, Height: fullHeight,
-		Keep: false,
-	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
-
-	return tui
-}
-
-// playMezzanine opens Mezzanine, the newest album, and plays it from its first track.
-func playMezzanine(t *testing.T, tui *harness.TUI) {
-	t.Helper()
-
-	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", screenTimeout)
-	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", containsAll("Now playing", "Angel", "0:01"), screenTimeout)
-}
 
 // TestFullViewKeys covers the keys 1 to 7 that open each view of the full layout. It also covers
 // ? and esc, which open and close the help overlay over the open view.
 func TestFullViewKeys(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	// views lists each view key with the breadcrumb and the panel title it shows.
 	views := []struct {
@@ -86,17 +47,17 @@ func TestFullViewKeys(t *testing.T) {
 
 	for _, view := range views {
 		tui.Press(view.key)
-		tui.WaitForFunc(t, view.crumb, containsAll(view.crumb, view.panel), screenTimeout)
+		tui.WaitForFunc(t, view.crumb, suite.ContainsAll(view.crumb, view.panel), suite.ScreenTimeout)
 	}
 
 	tui.Press("?")
-	tui.WaitForFunc(t, "the help overlay", containsAll("Keyboard shortcuts", "GLOBAL", "PLAYBACK", "esc close"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the help overlay", suite.ContainsAll("Keyboard shortcuts", "GLOBAL", "PLAYBACK", "esc close"),
+		suite.ScreenTimeout)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the help overlay closed", func(screen []string) bool {
 		return !terminal.Contains(screen, "Keyboard shortcuts") && terminal.Contains(screen, "╭─ Albums 3 ")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }
 
 // TestQueueView covers the Queue view on a playing album:
@@ -106,18 +67,18 @@ func TestFullViewKeys(t *testing.T) {
 func TestQueueView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
-	playMezzanine(t, tui)
+	tui := suite.StartFull(t, "", nil)
+	suite.PlayMezzanine(t, tui)
 
 	tui.Press(terminal.ViewQueue)
 	tui.WaitForFunc(t, "the queue",
-		containsAll("Queue 3 tracks", "▶  1  Angel", "   2  Risingson", "   3  Teardrop", "up next 2"), screenTimeout)
+		suite.ContainsAll("Queue 3 tracks", "▶  1  Angel", "   2  Risingson", "   3  Teardrop", "up next 2"), suite.ScreenTimeout)
 
 	tui.Press("J")
-	tui.WaitForFunc(t, "Angel moved down", containsAll("   1  Risingson", "▶  2  Angel", "played 1"), screenTimeout)
+	tui.WaitForFunc(t, "Angel moved down", suite.ContainsAll("   1  Risingson", "▶  2  Angel", "played 1"), suite.ScreenTimeout)
 
 	tui.Press("c")
-	tui.WaitForFunc(t, "the queue cleared", containsAll("Queue 1 track ", "▶  1  Angel", "up next 0"), screenTimeout)
+	tui.WaitForFunc(t, "the queue cleared", suite.ContainsAll("Queue 1 track ", "▶  1  Angel", "up next 0"), suite.ScreenTimeout)
 
 	assert.False(t, terminal.Contains(tui.Screen(), "Risingson"), "the cleared entries are gone")
 }
@@ -129,18 +90,18 @@ func TestQueueView(t *testing.T) {
 func TestAlbumDetailView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the album detail",
-		containsAll("gofi › Albums › Mezzanine", "╭─ Mezzanine ─", "esc back", "1  Angel", "3  Teardrop", "3 tracks"),
-		screenTimeout)
+		suite.ContainsAll("gofi › Albums › Mezzanine", "╭─ Mezzanine ─", "esc back", "1  Angel", "3  Teardrop", "3 tracks"),
+		suite.ScreenTimeout)
 
 	tui.Press("j", "enter")
-	tui.WaitForFunc(t, "Risingson playing", containsAll("▶  2  Risingson", "Next", "0:01"), screenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("▶  2  Risingson", "Next", "0:01"), suite.ScreenTimeout)
 
 	tui.Press("esc")
-	tui.WaitForFunc(t, "the albums", containsAll("╭─ Albums 3 ", "▶ Mezzanine"), screenTimeout)
+	tui.WaitForFunc(t, "the albums", suite.ContainsAll("╭─ Albums 3 ", "▶ Mezzanine"), suite.ScreenTimeout)
 }
 
 // TestRadioView covers the Radio view listing the station added with gofi radio add before
@@ -149,19 +110,19 @@ func TestAlbumDetailView(t *testing.T) {
 func TestRadioView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "FIP", "https://fip.example/stream.mp3")
 
 		return err
 	})
-	playMezzanine(t, tui)
+	suite.PlayMezzanine(t, tui)
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Station", "FIP"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "Radio 1 station", "Station", "FIP"), suite.ScreenTimeout)
 
 	// Had n skipped the track, Risingson would play and no row would name Angel.
 	tui.Press("n")
-	tui.WaitForFunc(t, "Angel still playing", containsAll("FIP", "Angel", "0:04"), screenTimeout)
+	tui.WaitForFunc(t, "Angel still playing", suite.ContainsAll("FIP", "Angel", "0:04"), suite.ScreenTimeout)
 }
 
 // TestSourcesView covers the Sources view listing the local files and a Subsonic server added
@@ -173,20 +134,20 @@ func TestSourcesView(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the source cards",
-		containsAll("Sources 2 configured", "╭─ Local ─ files", "Navidrome ─ Subsonic", "in search"), screenTimeout)
+		suite.ContainsAll("Sources 2 configured", "╭─ Local ─ files", "Navidrome ─ Subsonic", "in search"), suite.ScreenTimeout)
 
 	tui.Press("j", "i")
-	tui.WaitFor(t, "not in search", screenTimeout)
+	tui.WaitFor(t, "not in search", suite.ScreenTimeout)
 
 	tui.Press("/")
 	tui.Type("massive")
-	tui.WaitForFunc(t, "the local matches alone", containsAll("1 of 1 source", "Local 8"), screenTimeout)
+	tui.WaitForFunc(t, "the local matches alone", suite.ContainsAll("1 of 1 source", "Local 8"), suite.ScreenTimeout)
 }
 
 // Sizes of the long album the Tracks test pages through.
@@ -232,27 +193,27 @@ func progressRow(t *testing.T, screen []string) string {
 func TestArtistsView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	tui.Press(terminal.ViewArtists)
 	tui.WaitForFunc(t, "the local artists",
-		containsAll("gofi › Artists › Björk", "╭─ Artists 2 ", "Björk", "Massive Attack", "Hunter", "Jóga"),
-		screenTimeout)
+		suite.ContainsAll("gofi › Artists › Björk", "╭─ Artists 2 ", "Björk", "Massive Attack", "Hunter", "Jóga"),
+		suite.ScreenTimeout)
 
 	tui.Press("down")
 	tui.WaitForFunc(t, "Massive Attack's albums by year", func(screen []string) bool {
-		return containsAll("gofi › Artists › Massive Attack", "Safe from Harm", "Unfinished Sympathy")(screen) &&
+		return suite.ContainsAll("gofi › Artists › Massive Attack", "Safe from Harm", "Unfinished Sympathy")(screen) &&
 			inOrder("Blue Lines", "Mezzanine")(screen)
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("right", "right", "enter")
 	tui.WaitForFunc(t, "Safe from Harm playing",
-		containsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy", "0:01"), screenTimeout)
+		suite.ContainsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy", "0:01"), suite.ScreenTimeout)
 
 	tui.Press("left", "left", "A", terminal.ViewQueue)
-	tui.WaitForFunc(t, "the artist's albums queued by year", containsAll(
+	tui.WaitForFunc(t, "the artist's albums queued by year", suite.ContainsAll(
 		"Queue 7 tracks", "   3  Safe from Harm", "   4  Unfinished Sympathy", "   5  Angel", "   7  Teardrop",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 }
 
 // TestTracksView covers the Tracks view over more tracks than one page:
@@ -267,25 +228,25 @@ func TestTracksView(t *testing.T) {
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return setup.SeedLibrary(ctx, sb, longAlbum())
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: 80, Height: 24, Keep: false,
 	})
-	tui.WaitFor(t, "Long Player", startTimeout)
+	tui.WaitFor(t, "Long Player", suite.StartTimeout)
 
 	tui.Press(terminal.ViewTracks)
-	tui.WaitForFunc(t, "the first tracks", containsAll("gofi › Tracks", "Tracks 120", "Song 001", "1–13 of 120"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the first tracks", suite.ContainsAll("gofi › Tracks", "Tracks 120", "Song 001", "1–13 of 120"),
+		suite.ScreenTimeout)
 
 	for range 8 {
 		tui.Press("pgdown")
 	}
 
-	tui.WaitForFunc(t, "the second page", containsAll("Song 105", "93–105 of 120"), screenTimeout)
+	tui.WaitForFunc(t, "the second page", suite.ContainsAll("Song 105", "93–105 of 120"), suite.ScreenTimeout)
 
 	tui.Press("end")
-	tui.WaitForFunc(t, "the last track", containsAll("Song 120", "108–120 of 120"), screenTimeout)
+	tui.WaitForFunc(t, "the last track", suite.ContainsAll("Song 120", "108–120 of 120"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the last track playing", containsAll("▶ Song 120", "0:01"), screenTimeout)
+	tui.WaitForFunc(t, "the last track playing", suite.ContainsAll("▶ Song 120", "0:01"), suite.ScreenTimeout)
 }
 
 // TestAlbumGridView covers the Albums grid:
@@ -296,31 +257,31 @@ func TestTracksView(t *testing.T) {
 func TestAlbumGridView(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	// The list's header names the Length column, which the cards leave out.
 	tui.Press("v")
 	tui.WaitForFunc(t, "the album cards", func(screen []string) bool {
-		return containsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !terminal.Contains(screen, "Length")
-	}, screenTimeout)
+		return suite.ContainsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !terminal.Contains(screen, "Length")
+	}, suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Angel playing", containsAll("Angel", "0:01"), screenTimeout)
+	tui.WaitForFunc(t, "Angel playing", suite.ContainsAll("Angel", "0:01"), suite.ScreenTimeout)
 
 	tui.Press("space")
-	tui.WaitFor(t, "│  ▶  │", screenTimeout)
+	tui.WaitFor(t, "│  ▶  │", suite.ScreenTimeout)
 
 	paused := progressRow(t, tui.Screen())
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the cards again", func(screen []string) bool {
-		return containsAll("▶ Mezzanine", "Homogenic")(screen) && !terminal.Contains(screen, "› Mezzanine")
-	}, screenTimeout)
+		return suite.ContainsAll("▶ Mezzanine", "Homogenic")(screen) && !terminal.Contains(screen, "› Mezzanine")
+	}, suite.ScreenTimeout)
 
 	tui.Press("right", "enter")
-	tui.WaitForFunc(t, "Blue Lines", containsAll("gofi › Albums › Blue Lines", "Safe from Harm"), screenTimeout)
+	tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
 
 	assert.Equal(t, paused, progressRow(t, tui.Screen()), "right moved the cursor rather than seek")
 }
@@ -338,32 +299,32 @@ func TestBrowseSourceKeys(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press(terminal.ViewArtists)
-	tui.WaitForFunc(t, "the local artists", containsAll("source Local ▾", "Björk"), screenTimeout)
+	tui.WaitForFunc(t, "the local artists", suite.ContainsAll("source Local ▾", "Björk"), suite.ScreenTimeout)
 
 	tui.Press("down", "]")
 	tui.WaitForFunc(t, "the server's artists", func(screen []string) bool {
-		return containsAll("source Navidrome ▾", "gofi › Artists › Boards of Canada", "Massive Attack", "Geogaddi")(
+		return suite.ContainsAll("source Navidrome ▾", "gofi › Artists › Boards of Canada", "Massive Attack", "Geogaddi")(
 			screen,
 		) && !terminal.Contains(screen, "Björk")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("[")
-	tui.WaitForFunc(t, "the local artists from the top", containsAll("gofi › Artists › Björk", "source Local ▾"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the local artists from the top", suite.ContainsAll("gofi › Artists › Björk", "source Local ▾"),
+		suite.ScreenTimeout)
 
 	tui.Press(terminal.ViewTracks)
-	tui.WaitForFunc(t, "the local tracks", containsAll("Tracks 7", "source Local ▾"), screenTimeout)
+	tui.WaitForFunc(t, "the local tracks", suite.ContainsAll("Tracks 7", "source Local ▾"), suite.ScreenTimeout)
 
 	tui.Press("ctrl+s", "j", "enter")
 	tui.WaitForFunc(t, "the server's tracks", func(screen []string) bool {
-		return containsAll("source Navidrome ▾", "Music Is Math", "Dawn Chorus", "Paradise Circus")(screen) &&
+		return suite.ContainsAll("source Navidrome ▾", "Music Is Math", "Dawn Chorus", "Paradise Circus")(screen) &&
 			!terminal.Contains(screen, "Teardrop")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }
 
 // TestWideAlbumColumns covers the 200x50 layout over the seeded library:
@@ -376,14 +337,14 @@ func TestBrowseSourceKeys(t *testing.T) {
 func TestWideAlbumColumns(t *testing.T) {
 	t.Parallel()
 
-	tui := startLibrary(t, 200, 50)
+	tui := suite.StartLibrary(t, 200, 50)
 	tui.WaitForFunc(t, "the genre and added columns", func(screen []string) bool {
 		row := rowOf(screen, "Mezzanine")
 
-		return containsAll("Genre", "Year", "Trk", "Length", "Added")(screen) && row >= 0 &&
+		return suite.ContainsAll("Genre", "Year", "Trk", "Length", "Added")(screen) && row >= 0 &&
 			strings.Contains(screen[row], " ago │")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
-	playMezzanine(t, tui)
-	tui.WaitFor(t, "● Local  WAV · 8-bit · 8 kHz", screenTimeout)
+	suite.PlayMezzanine(t, tui)
+	tui.WaitFor(t, "● Local  WAV · 8-bit · 8 kHz", suite.ScreenTimeout)
 }

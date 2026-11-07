@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 )
 
 // TestNowPlayingDetails covers the details of the Now playing view on a seeded album, with
@@ -24,18 +25,18 @@ import (
 func TestNowPlayingDetails(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Mezzanine", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
 	tui.Press("j", "enter")
-	tui.WaitForFunc(t, "Risingson playing", containsAll("▶  2  Risingson", "0:01"), screenTimeout)
+	tui.WaitForFunc(t, "Risingson playing", suite.ContainsAll("▶  2  Risingson", "0:01"), suite.ScreenTimeout)
 
 	tui.Press("o")
-	tui.WaitForFunc(t, "the details", containsAll(
+	tui.WaitForFunc(t, "the details", suite.ContainsAll(
 		"gofi › Now playing", "Mezzanine · 1998 · track 2 of 3", "Format      WAV · 8-bit · 8 kHz",
 		"Source      Local", "Output      null · 8 kHz · float32",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 }
 
 // TestNowPlayingServerHost covers the Source line of a track from a Subsonic server: the
@@ -47,20 +48,20 @@ func TestNowPlayingServerHost(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonic(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "gofi › Albums › Geogaddi", screenTimeout)
+	tui.WaitFor(t, "gofi › Albums › Geogaddi", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "Music Is Math playing", containsAll("Music Is Math", "0:01"), screenTimeout)
+	tui.WaitForFunc(t, "Music Is Math playing", suite.ContainsAll("Music Is Math", "0:01"), suite.ScreenTimeout)
 
 	tui.Press("o")
-	tui.WaitForFunc(t, "the server's details", containsAll(
+	tui.WaitForFunc(t, "the server's details", suite.ContainsAll(
 		"gofi › Now playing", "Geogaddi · 2002 · track 1 of 2", "Source      Navidrome · 127.0.0.1",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 }

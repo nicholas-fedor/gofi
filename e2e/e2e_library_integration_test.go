@@ -9,7 +9,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,27 +16,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
-
-// watchTimeout covers the watch's debounce, the rescan and the frame that lists its albums.
-const watchTimeout = 15 * time.Second
-
-// waitLog waits until the gofi log holds text, failing the test with the log when it does not
-// within timeout.
-func waitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Duration) {
-	t.Helper()
-
-	deadline := time.Now().Add(timeout)
-
-	for !strings.Contains(sb.Log(), text) {
-		if time.Now().After(deadline) {
-			t.Fatalf("the log never said %q:\n%s", text, sb.Log())
-		}
-
-		time.Sleep(50 * time.Millisecond)
-	}
-}
 
 // TestLibraryWatch covers the running gofi keeping the local files current:
 //   - it rescans the music folder once it starts.
@@ -48,11 +29,11 @@ func waitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Durati
 func TestLibraryWatch(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	sb := tui.Sandbox()
 
-	tui.WaitFor(t, "╭─ Albums 3 ", screenTimeout)
-	waitLog(t, sb, "rescanned the music folders", watchTimeout)
+	tui.WaitFor(t, "╭─ Albums 3 ", suite.ScreenTimeout)
+	suite.WaitLog(t, sb, "rescanned the music folders", suite.WatchTimeout)
 
 	album := fixture.Album{Title: "Dummy", Artist: "Portishead", Year: 1994, Plays: 0, Tracks: []fixture.Track{
 		{Title: "Mysterons", Length: 5*time.Minute + 2*time.Second},
@@ -64,17 +45,17 @@ func TestLibraryWatch(t *testing.T) {
 	require.NoError(t, fixture.WriteLibrary(staging, []fixture.Album{album}))
 	require.NoError(t, os.CopyFS(filepath.Join(sb.Music, album.Artist), os.DirFS(filepath.Join(staging, album.Artist))))
 
-	tui.WaitForFunc(t, "the copied album", containsAll("╭─ Albums 4 ", "Dummy", "Portishead"), watchTimeout)
+	tui.WaitForFunc(t, "the copied album", suite.ContainsAll("╭─ Albums 4 ", "Dummy", "Portishead"), suite.WatchTimeout)
 
 	require.NoError(t, os.RemoveAll(filepath.Join(sb.Music, album.Artist)))
 
 	tui.WaitForFunc(t, "the deleted album gone", func(screen []string) bool {
 		return terminal.Contains(screen, "╭─ Albums 3 ") && !terminal.Contains(screen, "Dummy")
-	}, watchTimeout)
+	}, suite.WatchTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the Local card", containsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Local card", suite.ContainsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
+		suite.ScreenTimeout)
 }
 
 // TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index
@@ -83,7 +64,7 @@ func TestLibraryWatch(t *testing.T) {
 func TestLibraryMissingFolder(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", func(_ context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(_ context.Context, sb *harness.Sandbox) error {
 		// The share's files go elsewhere and its empty mount point stays, as when it is
 		// unmounted.
 		err := os.Rename(sb.Music, sb.Music+"-share")
@@ -95,9 +76,9 @@ func TestLibraryMissingFolder(t *testing.T) {
 	})
 	sb := tui.Sandbox()
 
-	waitLog(t, sb, "rescanned the music folders", watchTimeout)
+	suite.WaitLog(t, sb, "rescanned the music folders", suite.WatchTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the missing folder", containsAll("╭─ Local ─ files", "3 albums", "folder missing · tracks kept"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the missing folder", suite.ContainsAll("╭─ Local ─ files", "3 albums", "folder missing · tracks kept"),
+		suite.ScreenTimeout)
 }

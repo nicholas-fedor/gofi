@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -64,14 +65,14 @@ func startYouTubeSources(t *testing.T) *harness.TUI {
 
 			return setup.AddYouTube(ctx, sb)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card",
-		containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube", "n add · e edit · t test · i in search · x remove"),
-		screenTimeout)
+		suite.ContainsAll("Sources 2 configured", "╭─ YouTube ─ YouTube", "n add · e edit · t test · i in search · x remove"),
+		suite.ScreenTimeout)
 	tui.Press("down")
 
 	return tui
@@ -90,26 +91,26 @@ func TestEditYouTubeCookies(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.Press("e")
-	tui.WaitForFunc(t, "the Edit YouTube dialog", containsAll("╭─ Edit YouTube ─", "YouTube▏", "Browser cookies"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube▏", "Browser cookies"),
+		suite.ScreenTimeout)
 
 	tui.Press("tab", "enter")
-	tui.WaitFor(t, "■ Browser cookies", screenTimeout)
+	tui.WaitFor(t, "■ Browser cookies", suite.ScreenTimeout)
 
 	tui.Press("tab")
-	tui.WaitForFunc(t, "the browser picker", containsAll("Brave", "← → change · enter list"), screenTimeout)
+	tui.WaitForFunc(t, "the browser picker", suite.ContainsAll("Brave", "← → change · enter list"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the browser menu", containsAll("│ Brave     │", "│ Firefox   │"), screenTimeout)
+	tui.WaitForFunc(t, "the browser menu", suite.ContainsAll("│ Brave     │", "│ Firefox   │"), suite.ScreenTimeout)
 
 	tui.Press("enter", "tab", "tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the card with the cookies", func(screen []string) bool {
 		return !terminal.Contains(screen, "Edit YouTube") && terminal.Contains(screen, "cookies from Brave")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", youtubetest.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
 
 	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)
@@ -133,17 +134,17 @@ func TestRenameSource(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.Press("e")
-	tui.WaitFor(t, "YouTube▏", screenTimeout)
+	tui.WaitFor(t, "YouTube▏", suite.ScreenTimeout)
 
 	tui.Press("backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace")
 	tui.Type("Tubes")
-	tui.WaitFor(t, "Tubes▏", screenTimeout)
+	tui.WaitFor(t, "Tubes▏", suite.ScreenTimeout)
 
 	tui.Press("shift+tab", "enter")
 	tui.WaitForFunc(t, "the renamed source", func(screen []string) bool {
 		return !terminal.Contains(screen, "Edit YouTube") && terminal.Contains(screen, "╭─ Tubes ─ YouTube") &&
 			terminal.Contains(screen, "● Tubes")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err, out)
@@ -160,10 +161,10 @@ func TestRemoveSourceButton(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.ClickText("Remove")
-	tui.WaitForFunc(t, "the remove dialog", containsAll("╭─ Remove YouTube ─", "Cancel"), screenTimeout)
+	tui.WaitForFunc(t, "the remove dialog", suite.ContainsAll("╭─ Remove YouTube ─", "Cancel"), suite.ScreenTimeout)
 
 	tui.Press("y")
 	tui.WaitForFunc(t, "the source removed", func(screen []string) bool {
 		return terminal.Contains(screen, "Sources 1 configured") && !terminal.Contains(screen, "╭─ YouTube ─")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }

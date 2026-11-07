@@ -6,7 +6,6 @@
 package e2e_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,9 +17,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
-	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
-	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -30,8 +28,6 @@ const (
 	// settingsToken is the ListenBrainz token the Settings view links, distinctive so the test
 	// can look for it.
 	settingsToken = "lb-settings-token-SECRET-4c2e"
-	// secretsPrompt is what gofi asks before it unlocks the secrets file.
-	secretsPrompt = "Secrets passphrase:"
 	// settingPoll is how often a test reads a setting while it waits for a change.
 	settingPoll = 50 * time.Millisecond
 )
@@ -43,10 +39,10 @@ func openSection(t *testing.T, tui *harness.TUI, crumb string, keys ...string) {
 	t.Helper()
 
 	tui.Press(",")
-	tui.WaitFor(t, "gofi › Settings › Appearance", screenTimeout)
+	tui.WaitFor(t, "gofi › Settings › Appearance", suite.ScreenTimeout)
 	tui.Press("esc")
 	tui.Press(keys...)
-	tui.WaitFor(t, "gofi › Settings › "+crumb, screenTimeout)
+	tui.WaitFor(t, "gofi › Settings › "+crumb, suite.ScreenTimeout)
 	tui.Press("enter")
 }
 
@@ -58,48 +54,7 @@ func settingIs(t *testing.T, sb *harness.Sandbox, key, want string) {
 		out, err := sb.Run(t.Context(), "", "config", "get", key)
 
 		return err == nil && out == want+"\n"
-	}, screenTimeout, settingPoll, "%s reads %s", key, want)
-}
-
-// startSecrets starts gofi with the default library and an encrypted secrets file. Nothing
-// unlocks the file at start, since nothing is linked yet. gofi reaches the fakes the environment
-// names. The sandbox outlives gofi so its files can be read after it quits. It goes when the test
-// ends, once gofi has closed.
-func startSecrets(t *testing.T, env ...string) *harness.TUI {
-	t.Helper()
-
-	tui := harness.Start(t, harness.Options{
-		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
-			err := setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
-			if err != nil {
-				return err
-			}
-
-			return sb.InitSecrets(ctx, passphrase)
-		},
-		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: true,
-	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
-
-	return tui
-}
-
-// noLeaks quits gofi. Then it checks that no credential reached the screen, the log or any file
-// of the sandbox, the database and the caches among them.
-func noLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
-	t.Helper()
-
-	tui.Close()
-
-	output, log := tui.Term().Output(), tui.Sandbox().Log()
-	for _, credential := range credentials {
-		assert.NotContains(t, output, credential, "no credential reaches the screen")
-		assert.NotContains(t, log, credential, "no credential reaches the log")
-	}
-
-	leaks, err := tui.Sandbox().Leaks(credentials...)
-	require.NoError(t, err)
-	assert.Empty(t, leaks, "no credential reaches a file of the sandbox")
+	}, suite.ScreenTimeout, settingPoll, "%s reads %s", key, want)
 }
 
 // TestSettingsReplayGain covers the Playback section through the real binary:
@@ -110,11 +65,11 @@ func noLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 func TestSettingsReplayGain(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 
 	openSection(t, tui, "Playback", "up", "up")
 	tui.WaitForFunc(t, "the Playback section",
-		containsAll("Sample rate", "ReplayGain", "Off   Track   Album   Auto", "‹ 0.0 dB ›"), screenTimeout)
+		suite.ContainsAll("Sample rate", "ReplayGain", "Off   Track   Album   Auto", "‹ 0.0 dB ›"), suite.ScreenTimeout)
 
 	tui.Press("down", "right", "right")
 	settingIs(t, tui.Sandbox(), "audio.replaygain", "album")
@@ -130,7 +85,7 @@ func TestSettingsReplayGain(t *testing.T) {
 func TestSettingsMusicFolders(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := suite.StartFull(t, "", nil)
 	sb := tui.Sandbox()
 
 	// The folder is typed under ~, which the dialog expands. The section shows it so.
@@ -138,35 +93,35 @@ func TestSettingsMusicFolders(t *testing.T) {
 	require.NoError(t, os.MkdirAll(more, 0o700))
 
 	openSection(t, tui, "Library", "up")
-	tui.WaitForFunc(t, "the Library section", containsAll("Music folders", "Add folder…", "Rescan now"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Library section", suite.ContainsAll("Music folders", "Add folder…", "Rescan now"),
+		suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the Add folder dialog", containsAll("╭─ Add folder ─", "Folder"), screenTimeout)
+	tui.WaitForFunc(t, "the Add folder dialog", suite.ContainsAll("╭─ Add folder ─", "Folder"), suite.ScreenTimeout)
 	tui.Type(shown)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the new folder", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Add folder ─") && terminal.Contains(screen, "   "+shown+" ")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	settingIs(t, sb, "local.paths", sb.Music+"\n"+more)
 
 	tui.Press("down", "down", "enter")
 	tui.WaitForFunc(t, "the remove dialog",
-		containsAll("╭─ Remove "+shown+" ─", "gofi stops scanning this folder.", "Its tracks leave the library."),
-		screenTimeout)
+		suite.ContainsAll("╭─ Remove "+shown+" ─", "gofi stops scanning this folder.", "Its tracks leave the library."),
+		suite.ScreenTimeout)
 	tui.Snapshot("settings-remove-folder")
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the dialog closed", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Remove ") && terminal.Contains(screen, "   "+shown+" ")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitFor(t, "╭─ Remove "+shown+" ─", screenTimeout)
+	tui.WaitFor(t, "╭─ Remove "+shown+" ─", suite.ScreenTimeout)
 	tui.Press("y")
 	tui.WaitForFunc(t, "the folder removed", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Remove ") && !terminal.Contains(screen, "   "+shown+" ")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	settingIs(t, sb, "local.paths", sb.Music)
 }
 
@@ -183,30 +138,30 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
 
 	fake := listenbrainztest.New(t, settingsToken, "nick")
-	tui := startSecrets(t, e2eenv.ListenBrainzEnv+"="+fake.URL())
+	tui := suite.StartSecrets(t, e2eenv.ListenBrainzEnv+"="+fake.URL())
 
 	openSection(t, tui, "Scrobbling", "down", "down")
-	tui.WaitForFunc(t, "the Scrobbling section", containsAll("ListenBrainz", "not linked   Link…", "Music servers"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the Scrobbling section", suite.ContainsAll("ListenBrainz", "not linked   Link…", "Music servers"),
+		suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.Answer(t, secretsPrompt, passphrase)
+	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link ListenBrainz dialog",
-		containsAll("╭─ Link ListenBrainz ─", "listenbrainz.org/settings", "User token"), screenTimeout)
+		suite.ContainsAll("╭─ Link ListenBrainz ─", "listenbrainz.org/settings", "User token"), suite.ScreenTimeout)
 
 	tui.Type(settingsToken)
-	tui.WaitFor(t, strings.Repeat("•", len(settingsToken))+"▏", screenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(settingsToken))+"▏", suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "ListenBrainz linked", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Link ListenBrainz ─") && terminal.Contains(screen, "✓ linked as nick · 0 queued")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	tui.Snapshot("settings-listenbrainz-linked")
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `listenbrainz\s+linked as nick`, out)
 
-	noLeaks(t, tui, settingsToken, passphrase)
+	suite.NoLeaks(t, tui, settingsToken, suite.Passphrase)
 }
 
 // TestSettingsLinkLastfm covers linking Last.fm from the Scrobbling section through the real
@@ -223,40 +178,40 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	t.Parallel()
 
 	fake := lastfmtest.New(t, lastfmtest.E2EAccount())
-	tui := startSecrets(t, e2eenv.LastfmEnv+"="+fake.URL())
+	tui := suite.StartSecrets(t, e2eenv.LastfmEnv+"="+fake.URL())
 
 	openSection(t, tui, "Scrobbling", "down", "down")
 	tui.Press("down", "down", "enter")
-	tui.Answer(t, secretsPrompt, passphrase)
+	tui.Answer(t, suite.SecretsPrompt, suite.Passphrase)
 	tui.WaitForFunc(t, "the Link Last.fm dialog",
-		containsAll("╭─ Link Last.fm ─", "last.fm/api/account/create", "API key", "Shared secret"), screenTimeout)
+		suite.ContainsAll("╭─ Link Last.fm ─", "last.fm/api/account/create", "API key", "Shared secret"), suite.ScreenTimeout)
 
 	tui.Type(lastfmtest.Key)
 	tui.Press("tab")
 	tui.Type(lastfmtest.Secret)
-	tui.WaitFor(t, strings.Repeat("•", len(lastfmtest.Secret))+"▏", screenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(lastfmtest.Secret))+"▏", suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the wait for approval",
-		containsAll("Open last.fm/api/auth and allow gofi to scrobble.", "◐ Waiting for approval", "Copy link"),
-		screenTimeout)
+		suite.ContainsAll("Open last.fm/api/auth and allow gofi to scrobble.", "◐ Waiting for approval", "Copy link"),
+		suite.ScreenTimeout)
 	tui.Snapshot("settings-lastfm-authorize")
 
 	// gofi asks Last.fm every 2 seconds whether the user allowed it. Once it has the session, it
 	// stores the three credentials before the dialog shows the account linked. Each phase gets
 	// its own wait, so a slow store under load does not eat into the wait for the ask.
 	fake.Allow()
-	require.Eventually(t, func() bool { return fake.Sessions() == 1 }, screenTimeout, settingPoll,
+	require.Eventually(t, func() bool { return fake.Sessions() == 1 }, suite.ScreenTimeout, settingPoll,
 		"gofi asks for the session once the user allows it")
-	tui.WaitFor(t, "✓ Linked as "+lastfmtest.User, screenTimeout)
+	tui.WaitFor(t, "✓ Linked as "+lastfmtest.User, suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Last.fm linked", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Link Last.fm ─") &&
 			terminal.Contains(screen, "✓ linked as "+lastfmtest.User+" · 0 queued   Unlink")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
 	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `lastfm\s+linked as `+lastfmtest.User, out)
 
-	noLeaks(t, tui, lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, passphrase)
+	suite.NoLeaks(t, tui, lastfmtest.Key, lastfmtest.Secret, lastfmtest.Session, lastfmAuthPage, suite.Passphrase)
 }

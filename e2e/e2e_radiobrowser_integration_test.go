@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -48,10 +49,10 @@ func TestRadioBrowser(t *testing.T) {
 		Setup: func(ctx context.Context, sb *harness.Sandbox) error {
 			return setup.SeedLibrary(ctx, sb, fixture.DefaultLibrary())
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
-		Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: []string{e2eenv.RadioBrowserEnv + "=" + directory.URL()},
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	sb := tui.Sandbox()
 
@@ -64,23 +65,23 @@ func TestRadioBrowser(t *testing.T) {
 	assert.Regexp(t, `SomaFM Groove Salad +MP3 +128 kbps +US +ambient, chillout, downtempo +960e57c5\n`, out)
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitFor(t, "gofi › Radio", screenTimeout)
+	tui.WaitFor(t, "gofi › Radio", suite.ScreenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "--from-browser", "960e57c5", "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, "Added Groove Salad.\n", out)
 
 	tui.WaitForFunc(t, "the station listed", func(screen []string) bool {
-		return containsAll("Radio 1 station")(screen) && strings.Contains(rowWith(screen, "Groove Salad"), "ambient")
-	}, screenTimeout)
+		return suite.ContainsAll("Radio 1 station")(screen) && strings.Contains(rowWith(screen, "Groove Salad"), "ambient")
+	}, suite.ScreenTimeout)
 
 	assert.Zero(t, directory.Clicks(directorytest.GrooveSalad), "a search and an add count no play")
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll("Bonobo - Kerala", liveBadge, "listening"), suite.ScreenTimeout)
 
 	require.Eventually(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) == 1 },
-		screenTimeout, clickPoll, "playing the station tells the directory")
+		suite.ScreenTimeout, clickPoll, "playing the station tells the directory")
 
 	_, err = sb.Run(t.Context(), "", "pause")
 	require.NoError(t, err)
@@ -97,7 +98,7 @@ func TestRadioBrowser(t *testing.T) {
 		out, err = sb.Run(t.Context(), "", "status")
 
 		return err == nil && strings.HasPrefix(out, "playing  ")
-	}, screenTimeout, clickPoll, "the station plays again")
+	}, suite.ScreenTimeout, clickPoll, "the station plays again")
 
 	assert.Never(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) > 1 }, time.Second, clickPoll,
 		"pausing and resuming start nothing")

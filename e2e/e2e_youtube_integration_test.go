@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -49,25 +50,25 @@ func TestYouTube(t *testing.T) {
 
 			return setup.AddYouTube(ctx, sb)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
 
 	tui.Press("enter", "enter")
-	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
-	tui.WaitFor(t, youtubetest.YouTubeFirstTitle, screenTimeout)
+	tui.WaitForFunc(t, "the video playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
+	tui.WaitFor(t, youtubetest.YouTubeFirstTitle, suite.ScreenTimeout)
 
 	tui.Press("esc", "esc", "shift+right")
-	tui.WaitForFunc(t, "the position after the seek", elapsedAtLeast(31*time.Second, 40*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Screen())
 	require.True(t, ok)
 
-	tui.WaitForFunc(t, "the video playing on", elapsedAtLeast(at+2*time.Second, 45*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "the video playing on", suite.ElapsedAtLeast(at+2*time.Second, 45*time.Second), suite.ScreenTimeout)
 
 	partway := false
 
@@ -82,8 +83,8 @@ func TestYouTube(t *testing.T) {
 
 	tui.WaitForFunc(t, "the linked video playing",
 		func(screen []string) bool {
-			return containsAll(youtubetest.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
-		}, screenTimeout)
+			return suite.ContainsAll(youtubetest.YouTubeSecondTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
+		}, suite.ScreenTimeout)
 
 	out, err = tui.Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err)
@@ -117,32 +118,32 @@ func TestYouTubePlaylists(t *testing.T) {
 
 			return setup.AddYouTube(ctx, sb)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the local files kept", containsAll("source Local ▾", "Mezzanine"), screenTimeout)
+	tui.WaitForFunc(t, "the local files kept", suite.ContainsAll("source Local ▾", "Mezzanine"), suite.ScreenTimeout)
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists",
-		containsAll("gofi › Playlists", "source gofi ▾", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
+		suite.ContainsAll("gofi › Playlists", "source gofi ▾", "Favorites", "Recently played", "+ New playlist"), suite.ScreenTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "YouTube's playlists", containsAll("source YouTube ▾", "Playlists 0", "No playlists yet"),
-		screenTimeout)
+	tui.WaitForFunc(t, "YouTube's playlists", suite.ContainsAll("source YouTube ▾", "Playlists 0", "No playlists yet"),
+		suite.ScreenTimeout)
 
 	tui.Press("f")
-	tui.WaitFor(t, "YouTube · playlists", screenTimeout)
+	tui.WaitFor(t, "YouTube · playlists", suite.ScreenTimeout)
 
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the playlist found", containsAll("PLAYLISTS 1", youtubetest.YouTubePlaylistTitle), screenTimeout)
+	tui.WaitForFunc(t, "the playlist found", suite.ContainsAll("PLAYLISTS 1", youtubetest.YouTubePlaylistTitle), suite.ScreenTimeout)
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the playlist playing",
 		func(screen []string) bool {
-			return containsAll("Queue 2", youtubetest.YouTubeFirstTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
-		}, screenTimeout)
+			return suite.ContainsAll("Queue 2", youtubetest.YouTubeFirstTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
+		}, suite.ScreenTimeout)
 }
 
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
@@ -175,25 +176,25 @@ func TestYouTubeCookies(t *testing.T) {
 
 			return setup.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press("/")
 	tui.Type("fake drive")
-	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), screenTimeout)
+	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", "VIDEOS 2", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
 
 	tui.Press("enter", "enter")
-	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+	tui.WaitForFunc(t, "the video playing", suite.ElapsedAtLeast(time.Second, 5*time.Second), suite.ScreenTimeout)
 
 	tui.Press("esc", "esc", terminal.ViewPlaylists)
-	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+	tui.WaitForFunc(t, "gofi's own playlists", suite.ContainsAll("gofi › Playlists", "source gofi ▾"), suite.ScreenTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the account's playlists", containsAll(
+	tui.WaitForFunc(t, "the account's playlists", suite.ContainsAll(
 		"source YouTube ▾", "Playlists 5", "Liked Music", "Liked Videos", "Watch later", "History",
 		youtubetest.YouTubePlaylistTitle,
-	), screenTimeout)
+	), suite.ScreenTimeout)
 
 	runs, err := youtubetest.Runs(tui.Sandbox().Home)
 	require.NoError(t, err)

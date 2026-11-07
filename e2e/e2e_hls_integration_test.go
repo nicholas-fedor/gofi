@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/stationtest"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -29,19 +30,19 @@ func TestHLSRadio(t *testing.T) {
 	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "BBC Test", station.URL())
 
 		return err
 	})
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "BBC Test"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll(
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll(
 		"Boards of Canada - Roygbiv", liveBadge, "listening", "● Internet radio", "MP3 · 128 kbps",
-	), screenTimeout)
+	), suite.ScreenTimeout)
 
 	assert.False(t, terminal.Contains(tui.Screen(), "MP3 · 128 kbps · ICY"), "an HLS station sends no ICY metadata")
 
@@ -49,9 +50,9 @@ func TestHLSRadio(t *testing.T) {
 		row := rowWith(screen, "▶ BBC Test")
 
 		return strings.Contains(row, "MP3") && strings.Contains(row, "128")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 
-	assert.Eventually(t, func() bool { return station.Loads() > 1 }, screenTimeout, 50*time.Millisecond,
+	assert.Eventually(t, func() bool { return station.Loads() > 1 }, suite.ScreenTimeout, 50*time.Millisecond,
 		"the live playlist reloads as it plays")
 }
 
@@ -64,24 +65,24 @@ func TestHLSRadioReconnects(t *testing.T) {
 	station := stationtest.NewHLS()
 	t.Cleanup(station.Close)
 
-	tui := startFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
+	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		_, err := sb.Run(ctx, "", "radio", "add", "BBC Test", station.URL())
 
 		return err
 	})
 
 	tui.Press(terminal.ViewRadio)
-	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
+	tui.WaitForFunc(t, "the station", suite.ContainsAll("gofi › Radio", "BBC Test"), suite.ScreenTimeout)
 
 	station.DropOnce(3*time.Second, 1)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the live player", containsAll("Boards of Canada - Roygbiv", liveBadge, "listening"),
-		screenTimeout)
-	tui.WaitForFunc(t, "the reconnecting mark", containsAll("Boards of Canada - Roygbiv", liveBadge, "◐ reconnecting"),
-		2*screenTimeout)
+	tui.WaitForFunc(t, "the live player", suite.ContainsAll("Boards of Canada - Roygbiv", liveBadge, "listening"),
+		suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the reconnecting mark", suite.ContainsAll("Boards of Canada - Roygbiv", liveBadge, "◐ reconnecting"),
+		2*suite.ScreenTimeout)
 	tui.WaitForFunc(t, "the station back", func(screen []string) bool {
-		return containsAll("Boards of Canada - Roygbiv", liveBadge, "listening")(screen) &&
+		return suite.ContainsAll("Boards of Canada - Roygbiv", liveBadge, "listening")(screen) &&
 			!terminal.Contains(screen, "reconnecting")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 }

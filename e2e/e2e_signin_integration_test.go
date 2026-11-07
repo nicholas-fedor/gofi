@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
@@ -44,7 +45,7 @@ func TestLinkPlex(t *testing.T) {
 				return err
 			}
 
-			err = setup.AddPlex(ctx, sb, "Den", passphrase)
+			err = setup.AddPlex(ctx, sb, "Den", suite.Passphrase)
 
 			// The server refuses the stored token, and plex.tv the account token that would
 			// renew it. So the server needs a new sign-in, which waits for the test to approve.
@@ -54,32 +55,32 @@ func TestLinkPlex(t *testing.T) {
 
 			return err
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.PlexTVEnv + "=" + fake.URL()},
-		Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: suite.Passphrase, Args: nil, Env: []string{e2eenv.PlexTVEnv + "=" + fake.URL()},
+		Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Plex", "Test"), screenTimeout)
+	tui.WaitForFunc(t, "the card", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Plex", "Test"), suite.ScreenTimeout)
 
 	tui.Press("down", "enter")
-	tui.WaitForFunc(t, "the card to sign in to", containsAll("▲ not linked", "Not linked", "Sign in"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("▲ not linked", "Not linked", "Sign in"),
+		suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the Link Plex dialog", containsAll("╭─ Link Plex ─", "plex.tv/link", "K 7 Q 4",
-		"Waiting for approval"), screenTimeout)
+	tui.WaitForFunc(t, "the Link Plex dialog", suite.ContainsAll("╭─ Link Plex ─", "plex.tv/link", "K 7 Q 4",
+		"Waiting for approval"), suite.ScreenTimeout)
 	tui.Snapshot("link-plex")
 
 	fake.Hold(0)
 	tui.WaitForFunc(t, "the linked server", func(screen []string) bool {
 		return !terminal.Contains(screen, "Link Plex") && !terminal.Contains(screen, "not linked") &&
 			terminal.Contains(screen, "╭─ Den ─ Plex") && terminal.Contains(screen, "● connected")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	tui.Snapshot("link-plex-linked")
 
 	tui.Press(terminal.ViewAlbums, "]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Album 3-0", "Album 3-1"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("Den ▾", "Album 3-0", "Album 3-1"), suite.ScreenTimeout)
 	tui.Snapshot("link-plex-albums")
 
 	// The fake's account, server and transient tokens each start the same way.
@@ -107,8 +108,8 @@ func TestJellyfinQuickConnect(t *testing.T) {
 
 	var revoked string
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		err := setup.AddJellyfin(ctx, sb, "Den", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		err := setup.AddJellyfin(ctx, sb, "Den", server, suite.Passphrase)
 
 		revoked = server.Token()
 		server.Revoke()
@@ -117,30 +118,30 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	})
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Jellyfin", "Test"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the card", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Jellyfin", "Test"),
+		suite.ScreenTimeout)
 
 	tui.Press("down", "enter")
-	tui.WaitForFunc(t, "the card to sign in to", containsAll("▲ sign in", "Sign in"), screenTimeout)
+	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("▲ sign in", "Sign in"), suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the sign-in dialog", containsAll("╭─ Sign in to Den ─", server.URL(), "Use password"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the sign-in dialog", suite.ContainsAll("╭─ Sign in to Den ─", server.URL(), "Use password"),
+		suite.ScreenTimeout)
 
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the Quick Connect code", containsAll("Quick Connect code", "3 1 4 1 5 9",
-		"Waiting for approval in Jellyfin"), screenTimeout)
+	tui.WaitForFunc(t, "the Quick Connect code", suite.ContainsAll("Quick Connect code", "3 1 4 1 5 9",
+		"Waiting for approval in Jellyfin"), suite.ScreenTimeout)
 	tui.Snapshot("jellyfin-quick-connect")
 
 	server.Approve()
 	tui.WaitForFunc(t, "the signed-in server", func(screen []string) bool {
 		return !terminal.Contains(screen, "Sign in to Den") && !terminal.Contains(screen, "▲ sign in") &&
 			terminal.Contains(screen, "╭─ Den ─ Jellyfin") && terminal.Contains(screen, "● connected")
-	}, screenTimeout)
+	}, suite.ScreenTimeout)
 	tui.Snapshot("jellyfin-signed-in")
 
 	tui.Press(terminal.ViewAlbums, "]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Geogaddi", "Heligoland"), screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("Den ▾", "Geogaddi", "Heligoland"), suite.ScreenTimeout)
 	tui.Snapshot("jellyfin-quick-connect-albums")
 
 	log := tui.Sandbox().Log()
@@ -157,11 +158,11 @@ func TestAddSubsonicAPIKey(t *testing.T) {
 	server := subsonictest.New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFull(t, passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
-		return setup.AddSubsonicKey(ctx, sb, "Navidrome", server, passphrase)
+	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
+		return setup.AddSubsonicKey(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the server's albums", containsAll("source Navidrome ▾", "Geogaddi", "Heligoland"),
-		screenTimeout)
+	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("source Navidrome ▾", "Geogaddi", "Heligoland"),
+		suite.ScreenTimeout)
 }

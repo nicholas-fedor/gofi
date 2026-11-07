@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/setup"
+	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
@@ -39,26 +40,6 @@ const (
 // coverColor is the color of the seeded album's cover, which no theme draws.
 var coverColor = color.RGBA{R: 0xE0, G: 0x11, B: 0x5F, A: 0xFF}
 
-// sameColor reports whether two colors have the same red, green and blue values. The terminal
-// default, nil, matches no color.
-//
-// Parameters:
-//   - a: one color, or nil.
-//   - b: the other color, or nil.
-//
-// Returns:
-//   - bool: whether they match.
-func sameColor(a, b color.Color) bool {
-	if a == nil || b == nil {
-		return false
-	}
-
-	ar, ag, ab, _ := a.RGBA()
-	br, bg, bb, _ := b.RGBA()
-
-	return ar == br && ag == bg && ab == bb
-}
-
 // TestCoverArt covers album covers from a local album whose files embed one, in a truecolor
 // terminal at 120x36:
 //   - the player's art tile is the art placeholder while nothing plays.
@@ -75,41 +56,41 @@ func TestCoverArt(t *testing.T) {
 				Tracks: []fixture.Track{{Title: "Angel", Length: time.Minute}},
 			}}, coverColor)
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	// The startup rescan can redraw the screen after the first frame, so the tile is read once it
 	// has its color rather than at the first sight of the album.
 	var placeholder color.Color
 
 	require.Eventually(t, func() bool {
-		placeholder = backgroundAt(t, tui, playerArtCol, playerArtRow)
+		placeholder = suite.BackgroundAt(t, tui, playerArtCol, playerArtRow)
 
 		return placeholder != nil
-	}, screenTimeout, 20*time.Millisecond, "the art placeholder has a color of its own")
-	assert.False(t, sameColor(placeholder, coverColor), "the placeholder shows while nothing plays")
+	}, suite.ScreenTimeout, 20*time.Millisecond, "the art placeholder has a color of its own")
+	assert.False(t, suite.SameColor(placeholder, coverColor), "the placeholder shows while nothing plays")
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the album detail's cover", func(screen []string) bool {
 		return terminal.Contains(screen, "gofi › Albums › Mezzanine") &&
-			sameColor(backgroundAt(t, tui, detailArtCol, detailArtRow), coverColor)
-	}, screenTimeout)
+			suite.SameColor(suite.BackgroundAt(t, tui, detailArtCol, detailArtRow), coverColor)
+	}, suite.ScreenTimeout)
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the player's cover", func([]string) bool {
-		return sameColor(backgroundAt(t, tui, playerArtCol, playerArtRow), coverColor)
-	}, screenTimeout)
+		return suite.SameColor(suite.BackgroundAt(t, tui, playerArtCol, playerArtRow), coverColor)
+	}, suite.ScreenTimeout)
 
 	for _, at := range [][2]int{{playerArtCol, playerArtRow}, {playerArtEndCol, playerArtEndRow}} {
 		cell, ok := tui.Cell(at[0], at[1])
 		require.True(t, ok)
 		assert.Equal(t, "▀", cell.Text, "cell %d,%d draws two pixels", at[0], at[1])
-		assert.True(t, sameColor(cell.Fg, coverColor), "the upper pixel of cell %d,%d", at[0], at[1])
-		assert.True(t, sameColor(cell.Bg, coverColor), "the lower pixel of cell %d,%d", at[0], at[1])
-		assert.False(t, sameColor(cell.Bg, placeholder), "cell %d,%d shows the cover, not the placeholder", at[0], at[1])
+		assert.True(t, suite.SameColor(cell.Fg, coverColor), "the upper pixel of cell %d,%d", at[0], at[1])
+		assert.True(t, suite.SameColor(cell.Bg, coverColor), "the lower pixel of cell %d,%d", at[0], at[1])
+		assert.False(t, suite.SameColor(cell.Bg, placeholder), "cell %d,%d shows the cover, not the placeholder", at[0], at[1])
 	}
 
-	assert.False(t, sameColor(backgroundAt(t, tui, playerArtEndCol+1, playerArtRow), coverColor),
+	assert.False(t, suite.SameColor(suite.BackgroundAt(t, tui, playerArtEndCol+1, playerArtRow), coverColor),
 		"the cover stays inside its tile")
 }
