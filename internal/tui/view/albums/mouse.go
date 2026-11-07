@@ -9,10 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // RowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel

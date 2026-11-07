@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.

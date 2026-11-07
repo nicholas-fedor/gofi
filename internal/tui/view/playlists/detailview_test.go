@@ -19,14 +19,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel, with no

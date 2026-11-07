@@ -16,12 +16,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // errFake is a failure the tests hand the dialog.

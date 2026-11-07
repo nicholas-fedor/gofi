@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // folderRig returns the Add folder dialog over the music folders setting's own check, with the

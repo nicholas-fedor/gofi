@@ -9,10 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Keeper reads the theme files the dialog names and keeps the themes it imports. Its calls run

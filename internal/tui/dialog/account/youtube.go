@@ -7,10 +7,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
 )
 
 // Copy of the YouTube dialogs, from their boards and in their voice.

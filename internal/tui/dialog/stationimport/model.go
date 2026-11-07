@@ -9,10 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Importer reads the playlists the Import dialog names and adds the stations it checks. Its

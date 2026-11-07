@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // TestNew covers the name dialogs as they open, both with the focus on the field:

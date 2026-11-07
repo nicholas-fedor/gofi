@@ -12,9 +12,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // start starts the shown method's sign-in, which waits on a code or for the browser. It takes the

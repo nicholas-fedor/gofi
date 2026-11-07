@@ -6,9 +6,9 @@ package artists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // RowZone is a row of a column of the Artists view. A click selects it and a double-click acts

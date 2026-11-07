@@ -22,12 +22,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // fakeLineup is a lineup the Tracks view lists under: one of its sources is active, and it

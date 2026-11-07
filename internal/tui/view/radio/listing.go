@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"

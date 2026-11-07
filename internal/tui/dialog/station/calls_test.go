@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // TestSubmit covers the calls the dialogs start:

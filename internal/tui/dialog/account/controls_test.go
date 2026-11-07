@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // keyServer returns the Navidrome server of the API key boards, which signs in with an API key

@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -22,8 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
-	widget "github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // narrowestInside is the narrowest inside of a panel a detail draws in, from the album detail

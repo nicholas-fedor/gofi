@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

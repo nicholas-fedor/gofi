@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // errWindowLoad stands in for a source that cannot be reached.

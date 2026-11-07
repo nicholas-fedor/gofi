@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 )
 

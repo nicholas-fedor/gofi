@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"

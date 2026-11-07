@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.

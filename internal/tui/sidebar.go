@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 )
 
 // sidebarList returns what the sidebar lists: the Library views with their icons, the length of the

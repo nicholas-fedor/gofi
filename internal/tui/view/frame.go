@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 )
 
 // Frame is what the TUI hands each view's draw beside the view's own state: what plays, which rows

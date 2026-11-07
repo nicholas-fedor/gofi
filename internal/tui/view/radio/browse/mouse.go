@@ -6,8 +6,8 @@ package browse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/menu"
 )
 
 // FoundZone is a station row of Browse. A click selects the station, and a double-click plays it.

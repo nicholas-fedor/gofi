@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // board returns the dialog its board shows. The server's address and user are filled in, and the

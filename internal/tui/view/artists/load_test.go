@@ -13,9 +13,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
 )
 
 // TestArtistsAsk covers what asks a source for rows:

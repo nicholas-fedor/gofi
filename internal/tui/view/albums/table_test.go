@@ -14,12 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // TestAddedFits covers the added time column holding the longest texts [format.AddedAgo] gives,

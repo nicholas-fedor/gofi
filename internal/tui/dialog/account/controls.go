@@ -7,8 +7,8 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the

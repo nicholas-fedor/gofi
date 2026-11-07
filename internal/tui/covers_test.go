@@ -16,17 +16,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/nowplaying"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
 )
 
 // Where the art tiles of the 120x36 boards start.

@@ -6,8 +6,8 @@ package account
 import (
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter

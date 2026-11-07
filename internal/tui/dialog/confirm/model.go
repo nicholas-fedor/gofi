@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Dialog is a confirm dialog, such as the one that asks before a music folder is removed. It

@@ -6,9 +6,9 @@ package stationimport
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Key handles a key press. Esc closes the dialog, and enter presses the control in focus. In the

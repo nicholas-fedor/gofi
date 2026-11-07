@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight

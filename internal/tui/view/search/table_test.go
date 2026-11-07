@@ -13,10 +13,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // Keys and refs of the SoundCloud tracks the tests find.

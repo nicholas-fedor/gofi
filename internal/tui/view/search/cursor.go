@@ -6,7 +6,7 @@ package search
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // rowKey identifies one result row, so the cursor stays on the same match when answers

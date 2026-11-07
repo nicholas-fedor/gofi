@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // TestKeep covers the save: an empty name is refused with the field it needs, and a name starts

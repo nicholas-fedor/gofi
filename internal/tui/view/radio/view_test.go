@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -20,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/radio/browse"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // drawnRadio draws the Radio panel alone on a canvas of its own size.

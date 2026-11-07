@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.

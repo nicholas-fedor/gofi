@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/tui/marks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 )
 
 // loadMarks asks the favorites two questions:

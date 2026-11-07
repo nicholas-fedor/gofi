@@ -19,15 +19,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/marks"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	queueview "github.com/nicholas-fedor/gofi/internal/tui/view/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // boardQueueState returns the Queue view state the Queue board shows: opened on the playing

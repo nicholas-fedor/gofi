@@ -9,13 +9,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/albums/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/grid"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/table"
 )
 
 // Artist is the artist whose albums the Albums view lists, on the active source.

@@ -6,8 +6,8 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
 )
 
 // RowZone is a row of the Playlists list. A click selects it and a double-click opens it. The

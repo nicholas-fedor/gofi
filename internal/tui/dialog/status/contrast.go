@@ -5,8 +5,8 @@ package status
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Status lines of a theme's contrast check, which the Import theme dialog and the theme editor

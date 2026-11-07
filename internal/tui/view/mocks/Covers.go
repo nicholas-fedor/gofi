@@ -10,7 +10,7 @@ package mocks
 import (
 	"image/color"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	mock "github.com/stretchr/testify/mock"
 )
 

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
 
 // youTubeForm is the form of the YouTube dialogs that add and edit a source. It has two rows the

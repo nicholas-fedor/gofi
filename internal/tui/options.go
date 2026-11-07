@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/station"

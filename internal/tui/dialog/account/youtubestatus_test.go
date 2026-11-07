@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and

@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/view/mocks"
-	widget "github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
 )
 
 // TestDetailClick covers these clicks:

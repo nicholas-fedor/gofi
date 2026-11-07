@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/view/playlists/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
 )
 
 // TestLoadBuiltin covers loading Favorites and Recently played for their details, one track per

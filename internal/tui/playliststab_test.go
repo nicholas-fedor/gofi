@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -23,8 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/menu"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and

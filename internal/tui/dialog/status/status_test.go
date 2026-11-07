@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
 
 // TestFailed covers the failures the dialogs name in their own words, by the sign-in category a

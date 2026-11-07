@@ -6,10 +6,10 @@ package themeeditor
 import (
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // contrastStatus returns the status line of the contrast check. The line says readable, or hard

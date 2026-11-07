@@ -10,10 +10,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's

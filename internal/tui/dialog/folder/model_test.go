@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
 
 // TestNew covers the dialog as it opens: an empty path in focus and no status line.

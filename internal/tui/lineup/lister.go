@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 )
 
 // lister is the lineup as one view lists from it, counting what that view lists.

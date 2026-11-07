@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
 
 // Status lines the dialogs share.

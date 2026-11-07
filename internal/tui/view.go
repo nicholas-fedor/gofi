@@ -6,9 +6,9 @@ package tui
 import (
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/help"
-	"github.com/nicholas-fedor/gofi/internal/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/toast"
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"

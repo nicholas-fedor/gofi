@@ -6,8 +6,8 @@ package account
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/sourcecard"
 )
 
 // Copy of the SoundCloud dialogs. The boards show the title, the form's lines and the wait's.

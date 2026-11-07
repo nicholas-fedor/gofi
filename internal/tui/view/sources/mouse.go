@@ -6,7 +6,7 @@ package sources
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )

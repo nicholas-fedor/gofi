@@ -5,8 +5,8 @@ package browse
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // filters are what a query of Browse asks for besides its search text. A filter left "" matches

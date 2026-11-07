@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/dialog/keyring"
@@ -41,7 +42,6 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/tui/view"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // flowRig is a model wired to fake adders, at the full layout's size.

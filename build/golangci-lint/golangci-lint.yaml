@@ -419,6 +419,12 @@ linters:
           files:
             - "**/internal/tui/widget/*.go"
             - "**/internal/tui/widget/**/*.go"
+            - "**/internal/tui/components/detail/*.go"
+            - "**/internal/tui/components/form/*.go"
+            - "**/internal/tui/components/grid/*.go"
+            - "**/internal/tui/components/list/*.go"
+            - "**/internal/tui/components/menu/*.go"
+            - "**/internal/tui/components/table/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -426,13 +432,19 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/catalog$
             - github.com/nicholas-fedor/gofi/internal/format$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
-            - github.com/nicholas-fedor/gofi/internal/tui/artwork$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/artwork$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/layout$
-            - github.com/nicholas-fedor/gofi/internal/tui/paging$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/paging$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
             - github.com/nicholas-fedor/gofi/internal/tui/widget
+            - github.com/nicholas-fedor/gofi/internal/tui/components/detail$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/form$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/grid$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/list$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/menu$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/table$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the widgets draw the catalog vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
@@ -534,8 +546,8 @@ linters:
           files:
             - "**/internal/tui/chrome/*.go"
             - "**/internal/tui/player/*.go"
-            - "**/internal/tui/marks/*.go"
-            - "**/internal/tui/paging/*.go"
+            - "**/internal/tui/components/marks/*.go"
+            - "**/internal/tui/components/paging/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source

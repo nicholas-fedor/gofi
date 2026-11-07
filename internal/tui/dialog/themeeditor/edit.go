@@ -6,8 +6,8 @@ package themeeditor
 import (
 	"image/color"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/form"
 )
 
 // changes returns how many tokens have a color other than the one the editor opened with.

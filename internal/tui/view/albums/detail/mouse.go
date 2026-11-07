@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 )
 
 // Click acts on a click of one of the album detail's zones:

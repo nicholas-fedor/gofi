@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // TracksBrowser is a source's browser that lists tracks from memory and records the pages it is
