@@ -55,7 +55,7 @@ const (
 // Returns:
 //   - []string: each tile as its album ref, a space and its width in cells divided by 8.
 func wantedOf(m *Model) []string {
-	wanted := m.wantedArt()
+	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panelArt)
 	out := make([]string, 0, len(wanted))
 
 	for _, want := range wanted {
@@ -155,14 +155,14 @@ func TestWantedArtGridScroll(t *testing.T) {
 
 	cols, rows := m.view.albums.GridSize()
 	require.Positive(t, cols*rows)
-	assert.Len(t, m.wantedArt(), cols*rows, "a full grid shows a cover per card")
-	assert.Equal(t, coverRef, m.wantedArt()[0].Album)
+	assert.Len(t, chrome.Art(m.width, m.height, &m.state, m.view.panelArt), cols*rows, "a full grid shows a cover per card")
+	assert.Equal(t, coverRef, chrome.Art(m.width, m.height, &m.state, m.view.panelArt)[0].Album)
 
 	for range rows {
 		landing(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 
-	wanted := m.wantedArt()
+	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panelArt)
 	require.NotEmpty(t, wanted)
 	assert.NotEqual(t, coverRef, wanted[0].Album, "the first row scrolled away")
 	assert.Equal(t, theme.Background, wanted[0].BG)
@@ -591,7 +591,7 @@ func TestGraphicsMsgWithoutArtwork(t *testing.T) {
 	_, ok := m.graphicsMsg(tea.EnvMsg{})
 	assert.False(t, ok)
 
-	_, ok = m.artMsg(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	_, ok = m.graphicsMsg(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	assert.False(t, ok)
 }
 

@@ -51,3 +51,22 @@ func (s *Lineup) Availability(key, ref string) media.Availability {
 		return media.Available
 	}
 }
+
+// ArtFetcher returns the source with a key when it fetches album covers.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.ArtFetcher: the source, or nil for a source the lineup does not list, such as
+//     internet radio, or one that fetches no covers.
+//
+//nolint:ireturn // The connection holds its fetcher as the interface.
+func (s *Lineup) ArtFetcher(key string) source.ArtFetcher {
+	src, ok := s.ByKey(key)
+	if !ok {
+		return nil
+	}
+
+	return src.Art
+}

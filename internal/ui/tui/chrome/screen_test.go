@@ -8,10 +8,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
@@ -183,4 +185,31 @@ func TestTrackFormat(t *testing.T) {
 	assert.Empty(t, trackFormat(&live))
 
 	assert.Empty(t, trackFormat(&playback.State{}))
+}
+
+// TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at
+// the Now playing panel's size and the main panel's, and none in a smaller one.
+func TestArt(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	item, ok := st.NowPlaying()
+	require.True(t, ok)
+
+	var asked layout.Rect
+
+	panel := func(area layout.Rect) []artwork.Want {
+		asked = area
+
+		return []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: PlayerTile()}}
+	}
+
+	wanted := Art(120, 36, &st, panel)
+	require.Len(t, wanted, 2)
+	assert.Equal(t, artwork.Want{Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: PlayerTile()},
+		wanted[0])
+	assert.Equal(t, MainPanel(120, 36), asked)
+
+	assert.Len(t, Art(120, 36, &playback.State{}, panel), 1, "nothing plays")
+	assert.Nil(t, Art(80, 24, &st, panel), "the compact layout draws no cover")
 }

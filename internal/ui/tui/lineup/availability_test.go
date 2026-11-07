@@ -67,4 +67,7 @@ func TestAvailability(t *testing.T) {
 
 	_, ok = listed.Warmer(source.LocalKey)
 	assert.False(t, ok)
+
+	assert.Nil(t, listed.ArtFetcher("nowhere:1"), "a source the lineup does not list fetches no covers")
+	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
 }

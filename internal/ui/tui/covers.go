@@ -6,17 +6,15 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/live"
 )
 
-// loadArt loads the covers of the art tiles the frame shows, each from its album's source, as
-// [artwork.Artwork.Fetch] picks them. A source the TUI does not list, such as internet radio, or
-// one that fetches no covers keeps the placeholder.
+// loadArt loads the covers of the art tiles the frame shows, as [chrome.Art] lists them, each from
+// its album's source, as [artwork.Artwork.Fetch] picks them. A source the TUI does not list, such
+// as internet radio, or one that fetches no covers keeps the placeholder.
 //
 // Returns:
 //   - tea.Cmd: one command per cover to load, or nil.
@@ -26,81 +24,40 @@ func (m *Model) loadArt() tea.Cmd {
 		return nil
 	}
 
-	return covers.Fetch(m.palette.Theme, m.wantedArt(), func(key string) source.ArtFetcher {
-		src, found := m.lineup.ByKey(key)
-		if !found {
-			return nil
-		}
+	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panelArt)
 
-		return src.Art
-	})
+	return covers.Fetch(m.palette.Theme, wanted, m.lineup.ArtFetcher)
 }
 
-// wantedArt returns the art tiles the frame shows, as render draws them. In the full layout, those
-// are the current entry's cover in the Now playing panel and the covers of the main panel. The main
-// panel shows the cover of the Now playing view or of the album or playlist detail. It also shows
-// the cover of every card the Albums or Playlists grid shows. The compact and mini layouts draw no
-// cover.
+// panelArt returns the art tiles the main panel shows in its area: those of the part it shows, as
+// the part's [tuiview.View.Art] gives them.
 //
-// Returns:
-//   - []artwork.Want: the tiles, in no particular order.
-func (m *Model) wantedArt() []artwork.Want {
-	if layout.For(m.width, m.height) != layout.Full {
-		return nil
-	}
-
-	var wanted []artwork.Want
-
-	if item, playing := m.state.NowPlaying(); playing {
-		wanted = append(wanted, artwork.Want{
-			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: chrome.PlayerTile(),
-		})
-	}
-
-	return append(wanted, m.panelArt()...)
-}
-
-// panelArt returns the art tiles the main panel shows: those of the part it shows, as the part's
-// [tuiview.View.Art] gives them.
+// Parameters:
+//   - area: the main panel.
 //
 // Returns:
 //   - []artwork.Want: the tiles, or nil when the main panel shows none.
-func (m *Model) panelArt() []artwork.Want {
-	part := m.view.shownPart()
+func (vw *view) panelArt(area layout.Rect) []artwork.Want {
+	part := vw.shownPart()
 	if part == nil {
 		return nil
 	}
 
-	return part.Art(chrome.MainPanel(m.width, m.height))
+	return part.Art(area)
 }
 
-// artMsg takes in the terminal's color depth and the tiles loads drew, as
-// [artwork.Artwork.Take] does.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the upload of a kitty graphics image a load drew, or nil.
-//   - bool: whether the message was one of the covers'.
-func (m *Model) artMsg(msg tea.Msg) (tea.Cmd, bool) {
-	if m.view.artwork == nil {
-		return nil, false
-	}
-
-	return m.view.artwork.Take(msg)
-}
-
-// graphicsMsg handles the messages that set up how covers are drawn:
+// graphicsMsg handles the messages of the covers:
 //   - what finds how the terminal draws covers, as [artwork.Artwork.Probe] does.
 //   - the ui.cover_art setting after a change.
 //   - the paint of the frame's sixel images.
+//   - the terminal's color depth and the tiles loads drew, as [artwork.Artwork.Take] takes them.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the probe and its wait, or the paint, or nil.
+//   - tea.Cmd: the probe and its wait, the paint, the upload of a kitty graphics image a load
+//     drew, or nil.
 //   - bool: whether the message was one of them.
 func (m *Model) graphicsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	covers := m.view.artwork
@@ -114,7 +71,11 @@ func (m *Model) graphicsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case artwork.SixelPaintMsg:
 		return m.sixel.Paint(msg), true
 	default:
-		return covers.Probe(msg)
+		if cmd, ok := covers.Probe(msg); ok {
+			return cmd, true
+		}
+
+		return covers.Take(msg)
 	}
 }
 

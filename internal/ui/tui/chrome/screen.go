@@ -4,7 +4,9 @@
 package chrome
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -136,4 +138,32 @@ func drawCompact(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 
 	screen.Main(cv, &main, pal)
 	drawCompactPlayer(cv, &screen.Playing, pal)
+}
+
+// Art returns the art tiles a frame of a size shows, as Draw draws them. In the full layout,
+// those are the current entry's cover in the Now playing panel and the covers of the main panel.
+// The compact and mini layouts draw no cover.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//   - st: the playback state.
+//   - panel: returns the tiles the main panel shows in its area.
+//
+// Returns:
+//   - []artwork.Want: the tiles, in no particular order.
+func Art(width, height int, st *playback.State, panel func(area layout.Rect) []artwork.Want) []artwork.Want {
+	if layout.For(width, height) != layout.Full {
+		return nil
+	}
+
+	var wanted []artwork.Want
+
+	if item, playing := st.NowPlaying(); playing {
+		wanted = append(wanted, artwork.Want{
+			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: PlayerTile(),
+		})
+	}
+
+	return append(wanted, panel(MainPanel(width, height))...)
 }

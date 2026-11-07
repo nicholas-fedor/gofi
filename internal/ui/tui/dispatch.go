@@ -52,7 +52,7 @@ func (m *Model) parts() []part {
 		m.typed, m.searchMsg,
 		m.landWarm,
 		m.dialogAsk, m.addToMsg, m.navigate, m.told,
-		m.settingsMsg, m.view.partsMsg, m.artMsg, m.reported, m.liveMsg,
+		m.settingsMsg, m.view.partsMsg, m.reported, m.liveMsg,
 	}
 }
 
