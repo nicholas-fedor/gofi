@@ -104,6 +104,10 @@ type once struct {
 // UnknownCount is a count a service does not give.
 const UnknownCount = -1
 
+// DefaultWait is how long a sign-in waits for the user's approval when its service names no
+// expiry, as Jellyfin's Quick Connect does not.
+const DefaultWait = 5 * time.Minute
+
 // The names of the fields most sign-in methods take.
 const (
 	// FieldURL is the address of the service, as typed.
@@ -175,6 +179,22 @@ func Finish(ctx context.Context, flow Flow) (Result, error) {
 	}
 
 	return done.Result, nil
+}
+
+// ApprovalWait returns how long a sign-in waits for the user to do what its prompt asks: as long
+// as the service says the prompt's code stays valid, or five minutes when it names no expiry.
+//
+// Parameters:
+//   - prompt: the prompt the user was shown.
+//
+// Returns:
+//   - [time.Duration]: the wait.
+func ApprovalWait(prompt *Prompt) time.Duration {
+	if prompt.Expires > 0 {
+		return prompt.Expires
+	}
+
+	return DefaultWait
 }
 
 // HasSecret reports whether the user gave a secret, such as a password.

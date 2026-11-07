@@ -54,7 +54,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing happens before the first step.
-//   - method: [soundcloudkind.MethodApp].
+//   - method: [signin.MethodApp].
 //   - in: the app's client ID and client secret, or none for a source signed in to again.
 //   - existing: the source signed in to again, or nil for a new one.
 //   - creds: the secrets store with the existing source's app, or nil for a new one.
@@ -69,11 +69,11 @@ func (k Kind) Begin(
 	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store,
 	client *http.Client,
 ) (signin.Flow, error) {
-	if method != soundcloudkind.MethodApp {
+	if method != signin.MethodApp {
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
 
-	id, secret := in.Secrets[soundcloudkind.FieldClientID], in.Secrets[soundcloudkind.FieldClientSecret]
+	id, secret := in.Secrets[signin.FieldClientID], in.Secrets[signin.FieldClientSecret]
 	start := func(ctx context.Context) (*Link, error) { return StartAt(ctx, client, k.Base, id, secret, k.Listen) }
 
 	if existing != nil && id.Empty() && secret.Empty() {
@@ -184,10 +184,19 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: the user's own app.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: soundcloudkind.MethodApp, Label: "Your SoundCloud app", Fields: []signin.Field{
-			{Name: soundcloudkind.FieldClientID, Label: "Client ID", Secret: true, Optional: false},
-			{Name: soundcloudkind.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
-		}},
+		{
+			Name: signin.MethodApp, Label: "Your SoundCloud app", Page: "", Redirect: soundcloudkind.RedirectURI,
+			Fields: []signin.Field{
+				{
+					Name: signin.FieldClientID, Label: "Client ID", Secret: true, Optional: false,
+					EditRequired: false, Kept: false,
+				},
+				{
+					Name: signin.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false,
+					EditRequired: false, Kept: false,
+				},
+			},
+		},
 	}
 }
 

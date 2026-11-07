@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
@@ -109,7 +110,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	acct, err := accounts.Find(ctx, sess.Store, youTubeName)
 	require.NoError(t, err)
 	assert.Equal(t, "nick", acct.User)
-	assert.ElementsMatch(t, []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken},
+	assert.ElementsMatch(t, []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken},
 		acct.Fields)
 	assert.Len(t, store.Items(), 3)
 
@@ -118,16 +119,16 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	opts.Connector = accounts.NewConnector(map[string]accounts.Kind{
 		accounts.KindYouTube: describing(youTubeKind(true, 0), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
 			nil, func(creds secrets.Store) {
-				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
+				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
 				require.NoError(t, getErr)
 				assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
-				assert.NoError(t, creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, youtubekind.FieldRefreshToken): secrets.New("x")}))
+				assert.NoError(t, creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldRefreshToken): secrets.New("x")}))
 			}),
 	})
 	require.NoError(t, testAccount(ctx, &out, sess, youTubeName, opts))
 	assert.Equal(t, "YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).\n", out.String())
 
-	kept, err := store.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldRefreshToken))
+	kept, err := store.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 

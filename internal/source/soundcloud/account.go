@@ -11,13 +11,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // fields are the account's credential fields.
-var fields = []string{soundcloudkind.FieldClientID, soundcloudkind.FieldClientSecret, soundcloudkind.FieldRefreshToken}
+var fields = []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}
 
 // Connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
 // stored credentials. It sends no request: the first call renews the access token.
@@ -55,12 +56,12 @@ func Connect(
 
 	endpoints, api := addresses(base)
 	app := auth.NewClient(
-		client, endpoints, values[soundcloudkind.FieldClientID], values[soundcloudkind.FieldClientSecret],
+		client, endpoints, values[signin.FieldClientID], values[signin.FieldClientSecret],
 		redirectOf(acct),
 	)
-	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken)}
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, signin.FieldRefreshToken)}
 	token := oauth.Token{
-		Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[soundcloudkind.FieldRefreshToken],
+		Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[signin.FieldRefreshToken],
 	}
 
 	return newSource(client, oauth.NewSession(app, keeper, &token), api, acct.Key())

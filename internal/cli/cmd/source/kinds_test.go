@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
@@ -323,7 +324,7 @@ func TestAdditions(t *testing.T) {
 					continue
 				}
 
-				declared, declErr := methodOf(kind.Methods(), method)
+				declared, declErr := signin.MethodNamed(kind.Methods(), method)
 				require.NoError(t, declErr)
 
 				for _, field := range declared.Fields {

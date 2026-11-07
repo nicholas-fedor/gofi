@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -69,7 +68,7 @@ func passwordInputs(rawURL, password string) *signin.Inputs {
 func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 	t.Helper()
 
-	flow, err := Kind{}.Begin(t.Context(), subsonickind.MethodPassword, passwordInputs(rawURL, password), nil, nil, httpx.NewClient())
+	flow, err := Kind{}.Begin(t.Context(), signin.MethodPassword, passwordInputs(rawURL, password), nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	return signin.Finish(t.Context(), flow)
@@ -148,7 +147,7 @@ func addThrough(
 ) (source.Connection, signin.Result, error) {
 	t.Helper()
 
-	flow, err := accts.Begin(t.Context(), accounts.KindSubsonic, subsonickind.MethodPassword, in)
+	flow, err := accts.Begin(t.Context(), accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
 	return accts.Add(t.Context(), accounts.KindSubsonic, flow)
@@ -169,7 +168,7 @@ func addThrough(
 func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *signin.Inputs) (source.Connection, error) {
 	t.Helper()
 
-	flow, err := accts.BeginAgain(t.Context(), key, subsonickind.MethodPassword, in)
+	flow, err := accts.BeginAgain(t.Context(), key, signin.MethodPassword, in)
 	require.NoError(t, err)
 
 	return accts.SignInAgain(t.Context(), key, flow)
@@ -217,7 +216,7 @@ func TestKindBegin(t *testing.T) {
 	noUser := passwordInputs(server.URL, tokenPassword)
 	noUser.Text[signin.FieldUser] = ""
 
-	_, err = Kind{}.Begin(t.Context(), subsonickind.MethodPassword, noUser, nil, nil, nil)
+	_, err = Kind{}.Begin(t.Context(), signin.MethodPassword, noUser, nil, nil, nil)
 	require.ErrorIs(t, err, ErrNoUser)
 
 	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), nil, nil, httpx.NewClient())
@@ -230,11 +229,11 @@ func TestKindAPIKey(t *testing.T) {
 
 	in := &signin.Inputs{
 		Text: map[string]string{signin.FieldURL: "https://music.example"}, Secrets: map[string]secrets.Secret{
-			subsonickind.FieldAPIKey: secrets.New("key-1"),
+			signin.FieldAPIKey: secrets.New("key-1"),
 		},
 	}
 
-	flow, err := Kind{}.Begin(t.Context(), subsonickind.MethodAPIKey, in, nil, nil, nil)
+	flow, err := Kind{}.Begin(t.Context(), signin.MethodAPIKey, in, nil, nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, flow.Close())
 }
@@ -317,7 +316,7 @@ func TestKindThroughManager(t *testing.T) {
 	})
 	accts, db, enlisted := m.accts, m.db, m.enlisted
 
-	tested, err := accts.Test(ctx, accounts.KindSubsonic, subsonickind.MethodPassword, passwordInputs(server.URL, tokenPassword))
+	tested, err := accts.Test(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 	assert.Equal(t, managedTotal, tested.Albums)
 	assert.Empty(t, creds.Items(), "a test stores nothing")
@@ -371,18 +370,18 @@ func TestKindEdit(t *testing.T) {
 
 	key := first.Key
 
-	found, err := m.accts.TestEdit(ctx, key, subsonickind.MethodPassword, keptInputs(server.URL))
+	found, err := m.accts.TestEdit(ctx, key, signin.MethodPassword, keptInputs(server.URL))
 	require.NoError(t, err)
 	assert.Equal(t, managedTotal, found.Albums, "the stored token logs in")
 
-	_, err = m.accts.TestEdit(ctx, key, subsonickind.MethodPassword, passwordInputs(server.URL, tokenPassword))
+	_, err = m.accts.TestEdit(ctx, key, signin.MethodPassword, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 
 	before := creds.Items()
 
 	m.enlisted.Remove(key)
 
-	edited, err := m.accts.Edit(ctx, key, "Home", subsonickind.MethodPassword, keptInputs(moved.URL))
+	edited, err := m.accts.Edit(ctx, key, "Home", signin.MethodPassword, keptInputs(moved.URL))
 	require.NoError(t, err)
 	assert.Equal(t, "Home", edited.Name)
 
@@ -394,10 +393,10 @@ func TestKindEdit(t *testing.T) {
 	require.NoError(t, err, "the server plays again")
 	assert.Equal(t, before, creds.Items(), "a new address keeps the token")
 
-	_, err = m.accts.Edit(ctx, key, second.Name, subsonickind.MethodPassword, keptInputs(moved.URL))
+	_, err = m.accts.Edit(ctx, key, second.Name, signin.MethodPassword, keptInputs(moved.URL))
 	require.ErrorIs(t, err, accounts.ErrExists)
 
-	_, err = m.accts.Edit(ctx, key, "Other", subsonickind.MethodPassword, passwordInputs(moved.URL, "wrong"))
+	_, err = m.accts.Edit(ctx, key, "Other", signin.MethodPassword, passwordInputs(moved.URL, "wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 
 	all, err := accounts.List(ctx, m.db)
@@ -405,13 +404,13 @@ func TestKindEdit(t *testing.T) {
 	assert.Equal(t, []string{"Home", second.Name}, []string{all[0].Name, all[1].Name},
 		"a failed edit renames nothing")
 
-	_, err = m.accts.TestEdit(ctx, "subsonic:99", subsonickind.MethodPassword, keptInputs(server.URL))
+	_, err = m.accts.TestEdit(ctx, "subsonic:99", signin.MethodPassword, keptInputs(server.URL))
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	closed := openManager(t, nil)
 	kept := addServer(t, closed.db, secretstest.NewMemory(), "Navidrome", server.URL)
 
-	_, err = closed.accts.TestEdit(ctx, kept.Key(), subsonickind.MethodPassword, keptInputs(server.URL))
+	_, err = closed.accts.TestEdit(ctx, kept.Key(), signin.MethodPassword, keptInputs(server.URL))
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
@@ -484,11 +483,11 @@ func TestMethods(t *testing.T) {
 	t.Parallel()
 
 	values := map[string]string{signin.FieldURL: "https://music.example.com", signin.FieldUser: "nick"}
-	given := map[string]secrets.Secret{signin.FieldPassword: secrets.New("hunter2"), subsonickind.FieldAPIKey: secrets.New("key")}
+	given := map[string]secrets.Secret{signin.FieldPassword: secrets.New("hunter2"), signin.FieldAPIKey: secrets.New("key")}
 	kind := Kind{}
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{subsonickind.MethodPassword, subsonickind.MethodAPIKey}, methodNames(methods))
+	assert.Equal(t, []string{signin.MethodPassword, signin.MethodAPIKey}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(

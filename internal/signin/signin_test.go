@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -123,4 +124,14 @@ func TestInputsHasSecret(t *testing.T) {
 			assert.Equal(t, test.want, test.in.HasSecret())
 		})
 	}
+}
+
+// TestApprovalWait covers how long a sign-in waits for approval: the prompt's own expiry, or five
+// minutes for a prompt that names none.
+func TestApprovalWait(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 10*time.Minute, ApprovalWait(&Prompt{Expires: 10 * time.Minute}))
+	assert.Equal(t, DefaultWait, ApprovalWait(&Prompt{Expires: 0}))
+	assert.Equal(t, 5*time.Minute, DefaultWait)
 }

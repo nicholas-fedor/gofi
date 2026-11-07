@@ -58,7 +58,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [jellyfinkind.MethodPassword] or [jellyfinkind.MethodQuickConnect].
+//   - method: [signin.MethodPassword] or [signin.MethodQuickConnect].
 //   - in: the address, with the user and password for a password.
 //   - existing: the server signed in to again, or nil for a new one.
 //   - _: the secrets store, which the sign-in does not read.
@@ -81,7 +81,7 @@ func (k Kind) Begin(
 	rawURL := in.Text[signin.FieldURL]
 
 	switch method {
-	case jellyfinkind.MethodPassword:
+	case signin.MethodPassword:
 		user, password := in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword]
 
 		return signin.Once(func(ctx context.Context) (signin.Result, error) {
@@ -92,7 +92,7 @@ func (k Kind) Begin(
 
 			return result(&login), nil
 		}), nil
-	case jellyfinkind.MethodQuickConnect:
+	case signin.MethodQuickConnect:
 		return &quickConnect{
 			client: client, started: nil, rawURL: rawURL, deviceID: deviceID, poll: k.Poll, done: false,
 		}, nil
@@ -183,13 +183,22 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: a password, then a Quick Connect code.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: jellyfinkind.MethodPassword, Label: "Password", Fields: []signin.Field{
-			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
-			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false},
-			{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
+		{Name: signin.MethodPassword, Label: "Password", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false,
+				EditRequired: true, Kept: false,
+			},
+			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false, EditRequired: true, Kept: false},
+			{
+				Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false,
+				EditRequired: false, Kept: true,
+			},
 		}},
-		{Name: jellyfinkind.MethodQuickConnect, Label: "Quick Connect", Fields: []signin.Field{
-			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
+		{Name: signin.MethodQuickConnect, Label: "Quick Connect", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false,
+				EditRequired: true, Kept: false,
+			},
 		}},
 	}
 }

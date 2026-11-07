@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
@@ -294,7 +293,7 @@ func subsonicKeyBoard(t *testing.T) *accountdialog.Dialog {
 	_, _, ok := d.Land(test())
 	require.True(t, ok)
 
-	d.Click(d.Control(subsonickind.FieldAPIKey))
+	d.Click(d.Control(signin.FieldAPIKey))
 
 	return d
 }

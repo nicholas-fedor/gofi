@@ -7,18 +7,14 @@ import (
 	"errors"
 	"fmt"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	"github.com/spf13/pflag"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // addition is how source add adds one kind of source. It holds:
@@ -75,9 +71,6 @@ const (
 	googlePrompt = "Go to %s and enter:\n\n  %s\n\nWaiting for approval · expires in %s\n"
 )
 
-// fieldServer is the field the --server flag of source add plex fills.
-const fieldServer = plexkind.FieldServer
-
 var (
 	// ErrAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
 	// socket, so the running gofi's Sources view adds its sources.
@@ -105,8 +98,8 @@ var additions = []addition{
 		defaultName: "", args: []string{signin.FieldURL}, running: ErrAddWhileRunning,
 		bind: (*sourceflags.AddFlags).BindSubsonic, method: subsonicMethod,
 		questions: map[string]question{
-			signin.FieldPassword:     passwordQuestion,
-			subsonickind.FieldAPIKey: {prompt: "API key: ", failure: "ask for API key"},
+			signin.FieldPassword: passwordQuestion,
+			signin.FieldAPIKey:   {prompt: "API key: ", failure: "ask for API key"},
 		},
 		steps: stepper{prompt: nil, several: nil, wait: 0}, prepare: nil,
 		failed: addFailed, added: addedSummary,
@@ -121,7 +114,7 @@ var additions = []addition{
 		questions: map[string]question{signin.FieldPassword: passwordQuestion},
 		steps: stepper{
 			prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
-			several: nil, wait: defaultWait,
+			several: nil, wait: signin.DefaultWait,
 		},
 		prepare: nil, failed: logInFailed, added: addedSummary,
 	},
@@ -130,11 +123,11 @@ var additions = []addition{
 		long:        "",
 		example:     "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
 		defaultName: "", args: nil, running: ErrAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
-		method:    func(*sourceflags.AddFlags) (string, error) { return plexkind.MethodLink, nil },
+		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodLink, nil },
 		questions: nil,
 		steps: stepper{
 			prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
-			several: plexkind.ErrSeveralServers, wait: defaultWait,
+			several: plexkind.ErrSeveralServers, wait: signin.DefaultWait,
 		},
 		prepare: nil, failed: plexFailed, added: addedPlex,
 	},
@@ -156,7 +149,7 @@ var additions = []addition{
 			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
 		defaultName: youTubeName, args: nil, running: ErrAddYouTubeWhileRunning,
 		bind: (*sourceflags.AddFlags).BindYouTube, method: youTubeMethod,
-		questions: clientQuestions(youtubekind.FieldClientID, youtubekind.FieldClientSecret),
+		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
 		steps: stepper{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
@@ -177,8 +170,8 @@ var additions = []addition{
 			"called SoundCloud unless you name it, and shows in gofi from its next start.",
 		example:     "  gofi source add soundcloud\n  gofi source add soundcloud work",
 		defaultName: soundcloudkind.Name, args: nil, running: ErrAddWhileRunning, bind: nil,
-		method:    func(*sourceflags.AddFlags) (string, error) { return soundcloudkind.MethodApp, nil },
-		questions: clientQuestions(soundcloudkind.FieldClientID, soundcloudkind.FieldClientSecret),
+		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodApp, nil },
+		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
 		steps: stepper{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
@@ -229,16 +222,16 @@ func additionOf(kind string) *addition {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [subsonickind.MethodAPIKey] or [subsonickind.MethodPassword].
+//   - string: [signin.MethodAPIKey] or [signin.MethodPassword].
 //   - error: [ErrNoUser] for a password with no user.
 func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.APIKey:
-		return subsonickind.MethodAPIKey, nil
+		return signin.MethodAPIKey, nil
 	case af.User == "":
 		return "", ErrNoUser
 	default:
-		return subsonickind.MethodPassword, nil
+		return signin.MethodPassword, nil
 	}
 }
 
@@ -248,16 +241,16 @@ func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [jellyfinkind.MethodQuickConnect] or [jellyfinkind.MethodPassword].
+//   - string: [signin.MethodQuickConnect] or [signin.MethodPassword].
 //   - error: a refusal of a password with no user.
 func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.QuickConnect:
-		return jellyfinkind.MethodQuickConnect, nil
+		return signin.MethodQuickConnect, nil
 	case af.User == "":
 		return "", errNoJellyfinUser
 	default:
-		return jellyfinkind.MethodPassword, nil
+		return signin.MethodPassword, nil
 	}
 }
 
@@ -268,16 +261,16 @@ func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 //   - af: the flags.
 //
 // Returns:
-//   - string: [youtubekind.MethodGoogle], [youtubekind.MethodCookies] or [youtubekind.MethodNone].
+//   - string: [signin.MethodGoogle], [signin.MethodCookies] or [signin.MethodNone].
 //   - error: always nil.
 func youTubeMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.Google:
-		return youtubekind.MethodGoogle, nil
+		return signin.MethodGoogle, nil
 	case af.Cookies != "":
-		return youtubekind.MethodCookies, nil
+		return signin.MethodCookies, nil
 	default:
-		return youtubekind.MethodNone, nil
+		return signin.MethodNone, nil
 	}
 }
 
@@ -338,7 +331,7 @@ func plexFailed(name, _ string, err error) error {
 //   - error: the failure, wrapped.
 func youTubeFailed(name, method string, err error) error {
 	switch {
-	case method != youtubekind.MethodGoogle:
+	case method != signin.MethodGoogle:
 		return fmt.Errorf("add %s: %w", name, err)
 	case errors.Is(err, errNotApproved), errors.Is(err, signin.ErrNeedsUser):
 		return err

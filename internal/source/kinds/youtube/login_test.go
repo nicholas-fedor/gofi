@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
@@ -121,7 +122,7 @@ func TestKeepsGoogle(t *testing.T) {
 	kept := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: GoogleFields()}
 	assert.True(t, KeepsGoogle(&kept))
 
-	partial := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: []string{FieldClientID}}
+	partial := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: []string{signin.FieldClientID}}
 	assert.False(t, KeepsGoogle(&partial))
 	assert.False(t, KeepsGoogle(&accounts.Account{Kind: accounts.KindYouTube, Name: "yt"}))
 }

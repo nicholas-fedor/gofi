@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -170,7 +169,7 @@ func TestEditSave(t *testing.T) {
 	d.inputs[urlField] = form.NewInput("https://music.home.lan")
 	d.inputs[passwordField].Insert(designtest.BoardPassword)
 
-	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonickind.MethodPassword,
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", signin.MethodPassword,
 		mock.MatchedBy(func(in *signin.Inputs) bool {
 			return in.Text[signin.FieldURL] == "https://music.home.lan" && in.Text[signin.FieldUser] == "nick" &&
 				in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
@@ -183,7 +182,7 @@ func TestEditSave(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, save))
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonickind.MethodPassword, mock.Anything).
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", signin.MethodPassword, mock.Anything).
 		Return(source.Connection{}, nil).Once()
 
 	d.focus.At = d.Control(signin.FieldPassword)
@@ -199,7 +198,7 @@ func TestEditTest(t *testing.T) {
 	editor := mocks.NewMockAccounts(t)
 	d := editDialog(t, editor)
 
-	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
 		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
 
 	d.focus.At = d.Control(TestControl)
@@ -208,7 +207,7 @@ func TestEditTest(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, cmd))
 	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
-	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
 		Return(signin.Result{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()
@@ -228,9 +227,9 @@ func TestStartFailures(t *testing.T) {
 	t.Parallel()
 
 	accts := mocks.NewMockAccounts(t)
-	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, subsonickind.MethodPassword, mock.Anything).
+	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, signin.MethodPassword, mock.Anything).
 		Return(nil, subsonic.ErrBadCredentials).Once()
-	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, subsonickind.MethodPassword, mock.Anything).
+	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
 		Return(nil, subsonic.ErrBadCredentials).Once()
 
 	d := filledDialog(t, accts)

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
@@ -19,7 +20,7 @@ import (
 func storedRefreshOf(t *testing.T, creds secrets.Store, acct *accounts.Account) string {
 	t.Helper()
 
-	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
+	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, signin.FieldRefreshToken))
 	require.NoError(t, err)
 
 	return value.Reveal()

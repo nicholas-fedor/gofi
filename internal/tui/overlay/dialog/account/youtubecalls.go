@@ -7,6 +7,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	tea "charm.land/bubbletea/v2"
@@ -115,9 +116,9 @@ func (f *youTubeForm) Submit() *formRequest {
 		return f.startGoogle(cookies, "")
 	}
 
-	method := youtubekind.MethodNone
+	method := signin.MethodNone
 	if cookies != nil {
-		method = youtubekind.MethodCookies
+		method = signin.MethodCookies
 	}
 
 	return &formRequest{in: youtubekind.CookiesInputs(cookies), method: method, name: "", code: false}
@@ -155,7 +156,7 @@ func (f *youTubeForm) save() *formRequest {
 		in.Text[youtubekind.FieldGoogle] = youtubekind.GoogleOn
 	}
 
-	return &formRequest{in: in, method: youtubekind.MethodNone, name: name, code: false}
+	return &formRequest{in: in, method: signin.MethodNone, name: name, code: false}
 }
 
 // startGoogle asks for a Google code for the client the fields hold, or puts in the status line
@@ -175,9 +176,9 @@ func (f *youTubeForm) startGoogle(cookies *browsers.Cookies, name string) *formR
 
 	in := youtubekind.CookiesInputs(cookies)
 
-	in.Secrets = map[string]secrets.Secret{youtubekind.FieldClientID: id, youtubekind.FieldClientSecret: secret}
+	in.Secrets = map[string]secrets.Secret{signin.FieldClientID: id, signin.FieldClientSecret: secret}
 
-	return &formRequest{in: in, method: youtubekind.MethodGoogle, name: name, code: true}
+	return &formRequest{in: in, method: signin.MethodGoogle, name: name, code: true}
 }
 
 // client returns the OAuth client the fields hold, or puts in the status line the first one left

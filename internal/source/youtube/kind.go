@@ -54,7 +54,7 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [youtubekind.MethodNone], [youtubekind.MethodCookies] or [youtubekind.MethodGoogle].
+//   - method: [signin.MethodNone], [signin.MethodCookies] or [signin.MethodGoogle].
 //   - in: the browser and profile, and for a Google account the OAuth client, or none for a
 //     source that keeps one.
 //   - existing: the source signed in to again, or nil for a new one.
@@ -77,16 +77,16 @@ func (k Kind) Begin(
 	}
 
 	switch method {
-	case youtubekind.MethodNone:
+	case signin.MethodNone:
 		return k.found(&youtubekind.Login{Cookies: nil, Channel: "", Google: false}), nil
-	case youtubekind.MethodCookies:
+	case signin.MethodCookies:
 		if cookies == nil {
 			return nil, fmt.Errorf("%w: no browser", browsers.ErrUnknown)
 		}
 
 		return k.found(&youtubekind.Login{Cookies: cookies, Channel: "", Google: false}), nil
-	case youtubekind.MethodGoogle:
-		id, secret := in.Secrets[youtubekind.FieldClientID], in.Secrets[youtubekind.FieldClientSecret]
+	case signin.MethodGoogle:
+		id, secret := in.Secrets[signin.FieldClientID], in.Secrets[signin.FieldClientSecret]
 		start := func(ctx context.Context) (*googleLink, error) {
 			return startGoogle(ctx, client, k.Ends.Google, id, secret)
 		}
@@ -205,7 +205,7 @@ func (k Kind) Connect(
 // Returns:
 //   - bool: whether the method keeps credentials.
 func (Kind) Keeps(method string) bool {
-	return method == youtubekind.MethodGoogle
+	return method == signin.MethodGoogle
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -215,17 +215,38 @@ func (Kind) Keeps(method string) bool {
 //     read a browser's cookies too.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: youtubekind.MethodNone, Label: "No account", Fields: []signin.Field{}},
-		{Name: youtubekind.MethodCookies, Label: "Browser cookies", Fields: []signin.Field{
-			{Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: false},
-			{Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true},
+		{Name: signin.MethodNone, Label: "No account", Page: "", Redirect: "", Fields: []signin.Field{}},
+		{Name: signin.MethodCookies, Label: "Browser cookies", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: false,
+				EditRequired: false, Kept: false,
+			},
+			{
+				Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true,
+				EditRequired: false, Kept: false,
+			},
 		}},
-		{Name: youtubekind.MethodGoogle, Label: "Google account", Fields: []signin.Field{
-			{Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: true},
-			{Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true},
-			{Name: youtubekind.FieldClientID, Label: "Client ID", Secret: true, Optional: false},
-			{Name: youtubekind.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
-		}},
+		{
+			Name: signin.MethodGoogle, Label: "Google account", Page: youtubekind.DevicePage, Redirect: "",
+			Fields: []signin.Field{
+				{
+					Name: youtubekind.FieldBrowser, Label: "Browser", Secret: false, Optional: true,
+					EditRequired: false, Kept: false,
+				},
+				{
+					Name: youtubekind.FieldProfile, Label: "Profile", Secret: false, Optional: true,
+					EditRequired: false, Kept: false,
+				},
+				{
+					Name: signin.FieldClientID, Label: "Client ID", Secret: true, Optional: false,
+					EditRequired: false, Kept: false,
+				},
+				{
+					Name: signin.FieldClientSecret, Label: "Client secret", Secret: true, Optional: false,
+					EditRequired: false, Kept: false,
+				},
+			},
+		},
 	}
 }
 

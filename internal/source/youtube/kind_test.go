@@ -187,14 +187,14 @@ func TestKindAdd(t *testing.T) {
 	}, nil)
 	require.NoError(t, err)
 
-	anon := f.add(t, youtubekind.MethodNone, cookieInputs("firefox", ""))
+	anon := f.add(t, signin.MethodNone, cookieInputs("firefox", ""))
 	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
 	assert.True(t, holds(t, f.registry, anon.Key))
 	assert.Same(t, anon.Browser, anon.Link, "the source reads links")
 	assert.True(t, anon.PlaylistsOnly)
 	assert.Equal(t, "no account", f.summaryOf(t, anon.Key), "no account reads no cookies")
 
-	cookies := f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", "work"))
+	cookies := f.add(t, signin.MethodCookies, cookieInputs("firefox", "work"))
 	assert.Equal(t, "YouTube-3", cookies.Name)
 	assert.True(t, holds(t, f.registry, cookies.Key))
 	assert.Equal(t, "cookies from Firefox (work)", f.summaryOf(t, cookies.Key))
@@ -220,9 +220,9 @@ func TestKindBeginRefusals(t *testing.T) {
 		// method is the sign-in method.
 		method string
 	}{
-		{name: "no browser", method: youtubekind.MethodCookies, in: none, want: browsers.ErrUnknown},
-		{name: "unknown browser", method: youtubekind.MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
-		{name: "fork path", method: youtubekind.MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
+		{name: "no browser", method: signin.MethodCookies, in: none, want: browsers.ErrUnknown},
+		{name: "unknown browser", method: signin.MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
+		{name: "fork path", method: signin.MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
 		{name: "unknown method", method: "oauth", in: none, want: signin.ErrUnknownMethod},
 	}
 
@@ -246,7 +246,7 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
 	ctx := t.Context()
 
-	for _, method := range []string{youtubekind.MethodNone, youtubekind.MethodCookies} {
+	for _, method := range []string{signin.MethodNone, signin.MethodCookies} {
 		flow, err := manager.Begin(ctx, accounts.KindYouTube, method, cookieInputs("firefox", ""))
 		require.NoError(t, err)
 
@@ -254,7 +254,7 @@ func TestKindWithoutYtdlp(t *testing.T) {
 		require.ErrorIs(t, err, youtubekind.ErrNoYtdlp, method)
 	}
 
-	flow, err := manager.Begin(ctx, accounts.KindYouTube, youtubekind.MethodGoogle, clientInputs())
+	flow, err := manager.Begin(ctx, accounts.KindYouTube, signin.MethodGoogle, clientInputs())
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -293,7 +293,7 @@ func TestKindConnectGoogle(t *testing.T) {
 	acct := googleAccount()
 
 	lost := secretstest.NewMemory()
-	require.NoError(t, lost.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, youtubekind.FieldClientID): secrets.New(googletest.ClientID)}))
+	require.NoError(t, lost.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldClientID): secrets.New(googletest.ClientID)}))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
 		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
@@ -321,7 +321,7 @@ func TestKindEdit(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
-	key := f.add(t, youtubekind.MethodNone, cookieInputs("", "")).Key
+	key := f.add(t, signin.MethodNone, cookieInputs("", "")).Key
 
 	edited, err := f.manager.Edit(ctx, key, "Tubes", "", cookieInputs("brave", ""))
 	require.NoError(t, err)
@@ -435,11 +435,11 @@ func TestMethods(t *testing.T) {
 	t.Parallel()
 
 	values := map[string]string{youtubekind.FieldBrowser: "firefox"}
-	given := map[string]secrets.Secret{youtubekind.FieldClientID: secrets.New("id"), youtubekind.FieldClientSecret: secrets.New("secret")}
+	given := map[string]secrets.Secret{signin.FieldClientID: secrets.New("id"), signin.FieldClientSecret: secrets.New("secret")}
 	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}, Poll: time.Millisecond}
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{youtubekind.MethodNone, youtubekind.MethodCookies, youtubekind.MethodGoogle}, methodNames(methods))
+	assert.Equal(t, []string{signin.MethodNone, signin.MethodCookies, signin.MethodGoogle}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(
@@ -477,7 +477,7 @@ func TestReviseForgottenGoogle(t *testing.T) {
 
 	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
-	key := f.add(t, youtubekind.MethodCookies, cookieInputs("firefox", "")).Key
+	key := f.add(t, signin.MethodCookies, cookieInputs("firefox", "")).Key
 
 	signInAgain(t, f, key, clientInputs())
 

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -43,8 +44,8 @@ func signedIn(t *testing.T, fake *soundcloudtest.Fake) *secretstest.Memory {
 	acct := testAccount()
 
 	for field, value := range map[string]string{
-		soundcloudkind.FieldClientID: soundcloudtest.ClientID, soundcloudkind.FieldClientSecret: soundcloudtest.ClientSecret,
-		soundcloudkind.FieldRefreshToken: fake.Issue(),
+		signin.FieldClientID: soundcloudtest.ClientID, signin.FieldClientSecret: soundcloudtest.ClientSecret,
+		signin.FieldRefreshToken: fake.Issue(),
 	} {
 		require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{secrets.Item(acct.ID, field): secrets.New(value)}))
 	}
@@ -86,7 +87,7 @@ func storedRefresh(t *testing.T, creds secrets.Store) string {
 
 	acct := testAccount()
 
-	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
+	value, err := creds.Get(t.Context(), secrets.Item(acct.ID, signin.FieldRefreshToken))
 	require.NoError(t, err)
 
 	return value.Reveal()

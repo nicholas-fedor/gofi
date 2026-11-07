@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 )
 
@@ -32,12 +33,12 @@ import (
 func StartAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*Link, error) {
-	id, err := creds.Get(ctx, secrets.Item(acct.ID, soundcloudkind.FieldClientID))
+	id, err := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldClientID))
 	if err != nil {
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
 	}
 
-	secret, err := creds.Get(ctx, secrets.Item(acct.ID, soundcloudkind.FieldClientSecret))
+	secret, err := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldClientSecret))
 	if err != nil {
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
 	}
@@ -68,8 +69,8 @@ func (l *Link) credentials(ctx context.Context) (map[string]secrets.Secret, stri
 	}
 
 	return map[string]secrets.Secret{
-		soundcloudkind.FieldClientID: l.id, soundcloudkind.FieldClientSecret: l.secret,
-		soundcloudkind.FieldRefreshToken: refresh,
+		signin.FieldClientID: l.id, signin.FieldClientSecret: l.secret,
+		signin.FieldRefreshToken: refresh,
 	}, l.User(), nil
 }
 

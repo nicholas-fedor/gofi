@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 )
 
 // TestPlex covers the fake showing its plex.tv's code and offering the account's one server. It
@@ -24,7 +23,7 @@ func TestPlex(t *testing.T) {
 
 	linker, ctx := NewPlex(t), t.Context()
 
-	flow, err := linker.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, nil)
+	flow, err := linker.Begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
 	require.NoError(t, err)
 
 	step, err := flow.Next(ctx)
@@ -47,7 +46,7 @@ func TestPlex(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindPlex, conn.Kind)
 
-	flow, err = linker.BeginAgain(ctx, "plex:4", plexkind.MethodCode, nil)
+	flow, err = linker.BeginAgain(ctx, "plex:4", signin.MethodCode, nil)
 	require.NoError(t, err)
 
 	_, err = linker.SignInAgain(ctx, "plex:4", flow)
@@ -62,7 +61,7 @@ func TestPlex(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	flow, err = linker.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, nil)
+	flow, err = linker.Begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
 	require.NoError(t, err)
 
 	_, err = flow.Next(held)

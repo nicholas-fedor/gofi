@@ -5,6 +5,7 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -47,7 +48,7 @@ func YouTube() Kind {
 		UserSignsIn: false, Renames: false, TitlesSignIn: true, StoreOnSignIn: true, Header: nil,
 		newForm: func(host *formHost) formHook { return newYouTubeForm(host) },
 		Methods: []Method{{
-			Name: youtubekind.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
+			Name: signin.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: youtubekind.DevicePage, Choose: "",

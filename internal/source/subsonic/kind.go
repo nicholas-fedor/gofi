@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // Kind signs in to Subsonic servers, such as Navidrome, for the accounts manager and the source
@@ -38,7 +37,7 @@ var _ accounts.Kind = Kind{}
 //
 // Parameters:
 //   - _: unused, since nothing happens before the step.
-//   - method: [subsonickind.MethodPassword] or [subsonickind.MethodAPIKey].
+//   - method: [signin.MethodPassword] or [signin.MethodAPIKey].
 //   - in: the address, with the user and password or the API key.
 //   - _: the server signed in to again, which a login does not need.
 //   - _: the secrets store, which the sign-in does not read.
@@ -56,7 +55,7 @@ func (Kind) Begin(
 	var auth Auth
 
 	switch method {
-	case subsonickind.MethodPassword:
+	case signin.MethodPassword:
 		user := in.Text[signin.FieldUser]
 		if user == "" {
 			return nil, ErrNoUser
@@ -68,8 +67,8 @@ func (Kind) Begin(
 		if err != nil {
 			return nil, fmt.Errorf("log in: %w", err)
 		}
-	case subsonickind.MethodAPIKey:
-		auth = APIKeyAuth(in.Secrets[subsonickind.FieldAPIKey])
+	case signin.MethodAPIKey:
+		auth = APIKeyAuth(in.Secrets[signin.FieldAPIKey])
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
@@ -158,14 +157,26 @@ func (Kind) Keeps(string) bool {
 //   - []signin.Method: a password, then an API key.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: subsonickind.MethodPassword, Label: "Password", Fields: []signin.Field{
-			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
-			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false},
-			{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
+		{Name: signin.MethodPassword, Label: "Password", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false,
+				EditRequired: true, Kept: false,
+			},
+			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false, EditRequired: false, Kept: false},
+			{
+				Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false,
+				EditRequired: false, Kept: true,
+			},
 		}},
-		{Name: subsonickind.MethodAPIKey, Label: "API key", Fields: []signin.Field{
-			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
-			{Name: subsonickind.FieldAPIKey, Label: "API key", Secret: true, Optional: false},
+		{Name: signin.MethodAPIKey, Label: "API key", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false,
+				EditRequired: true, Kept: false,
+			},
+			{
+				Name: signin.FieldAPIKey, Label: "API key", Secret: true, Optional: false,
+				EditRequired: false, Kept: true,
+			},
 		}},
 	}
 }

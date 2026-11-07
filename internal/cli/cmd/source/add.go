@@ -143,7 +143,7 @@ func addSource(
 		return err
 	}
 
-	values := map[string]string{signin.FieldUser: af.User, fieldServer: af.Server}
+	values := map[string]string{signin.FieldUser: af.User, signin.FieldServer: af.Server}
 
 	for i, field := range add.args {
 		if i < len(args) {
@@ -239,9 +239,9 @@ func signInNew(
 		return signin.Result{}, nil, err //nolint:wrapcheck // The accounts package says what failed.
 	}
 
-	declared, err := methodOf(kind.Methods(), method)
+	declared, err := signin.MethodNamed(kind.Methods(), method)
 	if err != nil {
-		return signin.Result{}, nil, err
+		return signin.Result{}, nil, err //nolint:wrapcheck // signin names the method it does not know.
 	}
 
 	var store secrets.Store

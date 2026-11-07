@@ -9,13 +9,12 @@ import (
 	"path/filepath"
 	"time"
 
-	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
-
 	"github.com/adrg/xdg"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
@@ -283,7 +282,7 @@ func boardAccount(id int64, kind, name, rawURL, server string) accounts.Account 
 // Returns:
 //   - []string: the fields.
 func googleFields() []string {
-	return []string{youtubekind.FieldClientID, youtubekind.FieldClientSecret, youtubekind.FieldRefreshToken}
+	return []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}
 }
 
 // youtubeAccount returns the YouTube source the YouTube boards list, reading Brave's cookies.

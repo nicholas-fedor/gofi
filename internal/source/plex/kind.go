@@ -89,8 +89,8 @@ var (
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
-//   - method: [plexkind.MethodCode] or [plexkind.MethodLink].
-//   - in: the name of the server to add under [plexkind.FieldServer], or none.
+//   - method: [signin.MethodCode] or [signin.MethodLink].
+//   - in: the name of the server to add under [signin.FieldServer], or none.
 //   - existing: the source signed in to again, or nil for a new one.
 //   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
@@ -110,9 +110,9 @@ func (k Kind) Begin(
 	)
 
 	switch method {
-	case plexkind.MethodCode:
+	case signin.MethodCode:
 		start, page = StartLink, func(*Link) string { return plexkind.LinkPage }
-	case plexkind.MethodLink:
+	case signin.MethodLink:
 		start, page = StartAuth, (*Link).AuthURL
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
@@ -130,7 +130,7 @@ func (k Kind) Begin(
 
 	return &linkFlow{
 		client: client, start: start, page: page, link: nil, chosen: nil, tv: k.TV, clientID: clientID,
-		server: in.Text[plexkind.FieldServer], machine: machine, choices: nil, poll: k.Poll, stage: stageStart,
+		server: in.Text[signin.FieldServer], machine: machine, choices: nil, poll: k.Poll, stage: stageStart,
 	}, nil
 }
 
@@ -206,11 +206,17 @@ func (Kind) Keeps(string) bool {
 //     server to add, which the account offers when it is left out.
 func (Kind) Methods() []signin.Method {
 	return []signin.Method{
-		{Name: plexkind.MethodCode, Label: "Code", Fields: []signin.Field{
-			{Name: plexkind.FieldServer, Label: "Server", Secret: false, Optional: true},
+		{Name: signin.MethodCode, Label: "Code", Page: plexkind.LinkPage, Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldServer, Label: "Server", Secret: false, Optional: true,
+				EditRequired: false, Kept: false,
+			},
 		}},
-		{Name: plexkind.MethodLink, Label: "Link", Fields: []signin.Field{
-			{Name: plexkind.FieldServer, Label: "Server", Secret: false, Optional: true},
+		{Name: signin.MethodLink, Label: "Link", Page: "", Redirect: "", Fields: []signin.Field{
+			{
+				Name: signin.FieldServer, Label: "Server", Secret: false, Optional: true,
+				EditRequired: false, Kept: false,
+			},
 		}},
 	}
 }

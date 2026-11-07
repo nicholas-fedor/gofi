@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -58,7 +59,7 @@ func TestAddSoundCloud(t *testing.T) {
 	require.NoError(t, testAccount(t.Context(), &out, sess, soundcloudkind.Name, opts))
 	assert.Equal(t, "SoundCloud works (nick, 5 playlists).\n", out.String())
 
-	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, soundcloudkind.FieldRefreshToken))
+	kept, err := store.Get(t.Context(), secrets.Item(acct.ID, signin.FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.Refresh(), kept.Reveal(), "the test stores the rotated refresh token")
 

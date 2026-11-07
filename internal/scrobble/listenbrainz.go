@@ -108,8 +108,8 @@ func (listenBrainzService) Label() string {
 // Returns:
 //   - []signin.Method: the method.
 func (listenBrainzService) Methods() []signin.Method {
-	return []signin.Method{{Name: MethodToken, Label: "user token", Fields: []signin.Field{
-		{Name: FieldToken, Label: "user token", Secret: true, Optional: false},
+	return []signin.Method{{Name: MethodToken, Label: "user token", Page: "", Redirect: "", Fields: []signin.Field{
+		{Name: FieldToken, Label: "user token", Secret: true, Optional: false, EditRequired: false, Kept: false},
 	}}}
 }
 

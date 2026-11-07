@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
@@ -194,7 +195,7 @@ func TestConnect(t *testing.T) {
 	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
-	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, youtubekind.FieldRefreshToken)))
+	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, signin.FieldRefreshToken)))
 
 	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, source.ErrSignIn)

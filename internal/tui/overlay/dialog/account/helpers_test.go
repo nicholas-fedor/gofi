@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -140,7 +139,7 @@ func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cm
 func boardServer() *signindialog.Source {
 	return &signindialog.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
-		Method: subsonickind.MethodPassword,
+		Method: signin.MethodPassword,
 	}
 }
 

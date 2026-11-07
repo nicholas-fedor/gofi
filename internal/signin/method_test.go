@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -30,4 +31,31 @@ func TestMethodInputs(t *testing.T) {
 
 	assert.Equal(t, map[string]string{FieldURL: "https://music.example", FieldUser: ""}, in.Text)
 	assert.Equal(t, map[string]secrets.Secret{FieldPassword: secrets.New("hunter2")}, in.Secrets)
+}
+
+// TestMethodNamed covers finding a kind's method by its name, and a name no method has.
+func TestMethodNamed(t *testing.T) {
+	t.Parallel()
+
+	methods := []Method{{Name: MethodPassword, Label: "Password"}, {Name: MethodAPIKey, Label: "API key"}}
+
+	found, err := MethodNamed(methods, MethodAPIKey)
+	require.NoError(t, err)
+	assert.Equal(t, "API key", found.Label)
+
+	_, err = MethodNamed(methods, "nothing")
+	require.ErrorIs(t, err, ErrUnknownMethod)
+}
+
+// TestCredentialFieldNames pins the names of the credential fields the kinds share. Each name also
+// names its item in the secrets store, so a change would orphan the credentials gofi stored.
+func TestCredentialFieldNames(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "password", FieldPassword)
+	assert.Equal(t, "apikey", FieldAPIKey)
+	assert.Equal(t, "client-id", FieldClientID)
+	assert.Equal(t, "client-secret", FieldClientSecret)
+	assert.Equal(t, "refresh-token", FieldRefreshToken)
+	assert.Equal(t, "source/3/client-id", secrets.Item(3, FieldClientID))
 }

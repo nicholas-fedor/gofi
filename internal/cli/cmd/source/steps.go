@@ -38,10 +38,6 @@ type question struct {
 	failure string
 }
 
-// defaultWait is how long the sign-ins the user approves on the server wait for approval. Those
-// are Jellyfin's Quick Connect and Plex.
-const defaultWait = 5 * time.Minute
-
 // errNotApproved is returned when the user did not approve a sign-in in time.
 var errNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 
@@ -84,25 +80,6 @@ func askSecrets(
 	}
 
 	return answers, nil
-}
-
-// methodOf returns the declaration of a kind's sign-in method.
-//
-// Parameters:
-//   - methods: the kind's methods.
-//   - name: the method's name.
-//
-// Returns:
-//   - *signin.Method: the method.
-//   - error: [signin.ErrUnknownMethod] for a method the kind does not declare.
-func methodOf(methods []signin.Method, name string) (*signin.Method, error) {
-	for i := range methods {
-		if methods[i].Name == name {
-			return &methods[i], nil
-		}
-	}
-
-	return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, name)
 }
 
 // choose takes the only option of a choice, which the terminal does not ask about.

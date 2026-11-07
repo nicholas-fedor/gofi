@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
@@ -62,18 +63,12 @@ const (
 	extraProfile = FieldProfile
 	// modeCookies is the part of the mode detail that names browser cookies, as the sign-in method
 	// does.
-	modeCookies = MethodCookies
+	modeCookies = signin.MethodCookies
 	// modeGoogle is the part of the mode detail that names a Google account, as the sign-in method
 	// does.
-	modeGoogle = MethodGoogle
+	modeGoogle = signin.MethodGoogle
 	// modeJoin joins the parts of the mode detail, such as cookies+google.
 	modeJoin = "+"
-	// FieldClientID is the credential field of the OAuth client ID.
-	FieldClientID = "client-id"
-	// FieldClientSecret is the credential field of the OAuth client secret.
-	FieldClientSecret = "client-secret"
-	// FieldRefreshToken is the credential field of the Google account's refresh token.
-	FieldRefreshToken = "refresh-token"
 	// summaryJoin joins the parts of a sign-in's summary.
 	summaryJoin = " · "
 )

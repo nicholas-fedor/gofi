@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -333,10 +334,10 @@ func googleSession(
 		values[field] = value
 	}
 
-	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[youtubekind.FieldRefreshToken]}
-	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, youtubekind.FieldRefreshToken)}
+	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[signin.FieldRefreshToken]}
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, signin.FieldRefreshToken)}
 
-	app := google.NewClient(client, base, values[youtubekind.FieldClientID], values[youtubekind.FieldClientSecret])
+	app := google.NewClient(client, base, values[signin.FieldClientID], values[signin.FieldClientSecret])
 
 	return app.Session(keeper, &token), nil
 }

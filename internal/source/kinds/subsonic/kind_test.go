@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestMethodOf covers reading an account's method from the credential fields it keeps: the API
@@ -21,9 +22,9 @@ func TestMethodOf(t *testing.T) {
 		fields []string
 		want   string
 	}{
-		{"api key", []string{FieldAPIKey}, MethodAPIKey},
-		{"salt and token", []string{"salt", "token"}, MethodPassword},
-		{"none", nil, MethodPassword},
+		{"api key", []string{signin.FieldAPIKey}, signin.MethodAPIKey},
+		{"salt and token", []string{"salt", "token"}, signin.MethodPassword},
+		{"none", nil, signin.MethodPassword},
 	}
 
 	for _, tt := range tests {

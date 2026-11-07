@@ -110,7 +110,7 @@ func TestKindFlow(t *testing.T) {
 	fake := plextest.New(t, 1, [2]int{1, 0})
 	kind := Kind{TV: fake.URL(), Poll: testPoll}
 
-	flow, err := kind.Begin(t.Context(), plexkind.MethodCode, noInputs(), nil, nil, httpx.NewClient())
+	flow, err := kind.Begin(t.Context(), signin.MethodCode, noInputs(), nil, nil, httpx.NewClient())
 	choose := chosen(t, flow, err)
 	assert.Equal(t, []string{plextest.ServerName}, choose.Options)
 	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
@@ -139,9 +139,9 @@ func TestKindLink(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 	kind := Kind{TV: fake.URL(), Poll: testPoll}
-	named := &signin.Inputs{Text: map[string]string{plexkind.FieldServer: "attic"}, Secrets: nil}
+	named := &signin.Inputs{Text: map[string]string{signin.FieldServer: "attic"}, Secrets: nil}
 
-	flow, err := kind.Begin(t.Context(), plexkind.MethodLink, named, nil, nil, httpx.NewClient())
+	flow, err := kind.Begin(t.Context(), signin.MethodLink, named, nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	step, err := flow.Next(t.Context())
@@ -167,7 +167,7 @@ func TestKindThroughManager(t *testing.T) {
 	creds, ctx := secretstest.NewMemory(), t.Context()
 	accts, db, enlisted := openManager(t, func(context.Context) (secrets.Store, error) { return creds, nil }, fake.URL())
 
-	flow, err := accts.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, noInputs())
+	flow, err := accts.Begin(ctx, accounts.KindPlex, signin.MethodCode, noInputs())
 	chosen(t, flow, err)
 
 	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
@@ -179,7 +179,7 @@ func TestKindThroughManager(t *testing.T) {
 
 	fake.Expire()
 
-	flow, err = accts.BeginAgain(ctx, added.Key, plexkind.MethodCode, noInputs())
+	flow, err = accts.BeginAgain(ctx, added.Key, signin.MethodCode, noInputs())
 	chosen(t, flow, err)
 
 	relinked, err := accts.SignInAgain(ctx, added.Key, flow)
@@ -198,7 +198,7 @@ func TestKindThroughManager(t *testing.T) {
 	_, err = accounts.Relink(ctx, db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, added.Key, plexkind.MethodCode, noInputs())
+	flow, err = accts.BeginAgain(ctx, added.Key, signin.MethodCode, noInputs())
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -209,7 +209,7 @@ func TestKindThroughManager(t *testing.T) {
 
 	closed, _, _ := openManager(t, nil, fake.URL())
 
-	_, err = closed.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, noInputs())
+	_, err = closed.Begin(ctx, accounts.KindPlex, signin.MethodCode, noInputs())
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
@@ -221,7 +221,7 @@ func TestKindCheck(t *testing.T) {
 	creds, ctx := secretstest.NewMemory(), t.Context()
 	accts, _, _ := openManager(t, func(context.Context) (secrets.Store, error) { return creds, nil }, fake.URL())
 
-	flow, err := accts.Begin(ctx, accounts.KindPlex, plexkind.MethodCode, noInputs())
+	flow, err := accts.Begin(ctx, accounts.KindPlex, signin.MethodCode, noInputs())
 	chosen(t, flow, err)
 
 	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
@@ -311,12 +311,12 @@ func TestKindRevise(t *testing.T) {
 func TestMethods(t *testing.T) {
 	t.Parallel()
 
-	values := map[string]string{plexkind.FieldServer: "Den"}
+	values := map[string]string{signin.FieldServer: "Den"}
 	given := map[string]secrets.Secret{}
 	kind := Kind{TV: "", Poll: time.Millisecond}
 	methods := kind.Methods()
 
-	assert.Equal(t, []string{plexkind.MethodCode, plexkind.MethodLink}, methodNames(methods))
+	assert.Equal(t, []string{signin.MethodCode, signin.MethodLink}, methodNames(methods))
 
 	for i := range methods {
 		flow, err := kind.Begin(

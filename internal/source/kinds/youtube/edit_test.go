@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -33,7 +34,7 @@ func TestForgetGoogle(t *testing.T) {
 		Added: time.Time{}, Kind: accounts.KindYouTube, Name: "yt", URL: "https://www.youtube.com", User: "nick",
 		Server: "", Extra: map[string]string{extraMode: modeGoogle}, Fields: nil, ID: 0, InSearch: true,
 	}, map[string]secrets.Secret{
-		FieldClientID: secrets.New("id"), FieldClientSecret: secrets.New("secret"), FieldRefreshToken: secrets.New("token"),
+		signin.FieldClientID: secrets.New("id"), signin.FieldClientSecret: secrets.New("secret"), signin.FieldRefreshToken: secrets.New("token"),
 	})
 	require.NoError(t, err)
 	require.True(t, KeepsGoogle(&acct))

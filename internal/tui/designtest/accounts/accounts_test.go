@@ -14,8 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -30,7 +28,7 @@ func TestAccounts(t *testing.T) {
 	accts, ctx := NewAccounts(t), t.Context()
 	in := &signin.Inputs{Text: map[string]string{signin.FieldURL: BoardJellyfinURL}, Secrets: nil}
 
-	flow, err := accts.Begin(ctx, accounts.KindJellyfin, jellyfinkind.MethodQuickConnect, in)
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, signin.MethodQuickConnect, in)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -39,37 +37,37 @@ func TestAccounts(t *testing.T) {
 	_, _, err = accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfinkind.MethodPassword, in)
+	flow, err = accts.BeginAgain(ctx, JellyfinKey, signin.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, err = accts.SignInAgain(ctx, JellyfinKey, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, JellyfinKey, "Den", jellyfinkind.MethodPassword, in)
+	_, err = accts.Edit(ctx, JellyfinKey, "Den", signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	flow, err = accts.Begin(ctx, accounts.KindSubsonic, subsonickind.MethodPassword, in)
+	flow, err = accts.Begin(ctx, accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, _, err = accts.Add(ctx, accounts.KindSubsonic, flow)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, designtest.ServerKey, subsonickind.MethodPassword, in)
+	flow, err = accts.BeginAgain(ctx, designtest.ServerKey, signin.MethodPassword, in)
 	require.NoError(t, err)
 
 	_, err = accts.SignInAgain(ctx, designtest.ServerKey, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, designtest.ServerKey, "Home", subsonickind.MethodPassword, in)
+	_, err = accts.Edit(ctx, designtest.ServerKey, "Home", signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, err = accts.Test(ctx, accounts.KindSubsonic, subsonickind.MethodPassword, in)
+	_, err = accts.Test(ctx, accounts.KindSubsonic, signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	_, err = accts.TestEdit(ctx, designtest.ServerKey, subsonickind.MethodPassword, in)
+	_, err = accts.TestEdit(ctx, designtest.ServerKey, signin.MethodPassword, in)
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, JellyfinKey, jellyfinkind.MethodQuickConnect, in)
+	flow, err = accts.BeginAgain(ctx, JellyfinKey, signin.MethodQuickConnect, in)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -86,16 +84,16 @@ func TestAccounts(t *testing.T) {
 
 	none := &signin.Inputs{Text: map[string]string{youtubekind.FieldBrowser: ""}, Secrets: nil}
 
-	flow, err = accts.Begin(ctx, accounts.KindYouTube, youtubekind.MethodNone, none)
+	flow, err = accts.Begin(ctx, accounts.KindYouTube, signin.MethodNone, none)
 	require.NoError(t, err)
 
 	_, _, err = accts.Add(ctx, accounts.KindYouTube, flow)
 	require.NoError(t, err)
 
-	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", youtubekind.MethodNone, none)
+	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", signin.MethodNone, none)
 	require.NoError(t, err)
 
-	_, err = accts.Kept(ctx, YouTubeKey, youtubekind.FieldClientID)
+	_, err = accts.Kept(ctx, YouTubeKey, signin.FieldClientID)
 	require.NoError(t, err)
 
 	for _, finish := range []func(signin.Flow) error{
@@ -110,7 +108,7 @@ func TestAccounts(t *testing.T) {
 			return editErr
 		},
 	} {
-		flow, err = accts.BeginAgain(ctx, YouTubeKey, youtubekind.MethodGoogle, none)
+		flow, err = accts.BeginAgain(ctx, YouTubeKey, signin.MethodGoogle, none)
 		require.NoError(t, err)
 
 		_, err = flow.Next(ctx)

@@ -9,18 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
-// The sign-in methods of a YouTube source, the edit's fields, and its name.
+// The name of a YouTube source and the fields of its edit.
 const (
 	// Name is what gofi calls a YouTube source named after its kind, and the name a YouTube
 	// source added gets.
 	Name = "YouTube"
-	// MethodNone reaches YouTube as an anonymous viewer.
-	MethodNone = "none"
-	// MethodCookies reaches YouTube through the session of the browser [FieldBrowser] names.
-	MethodCookies = "cookies"
-	// MethodGoogle signs in to a Google account through the device flow. It uses the OAuth client
-	// [FieldClientID] and [FieldClientSecret] give, or the one a source signed in to again keeps.
-	MethodGoogle = "google"
 	// FieldBrowser is the browser yt-dlp reads cookies from, or "" for none. An edit or a
 	// sign-in again that leaves it out keeps the source's cookies.
 	FieldBrowser = "browser"
@@ -40,7 +33,7 @@ const (
 // Returns:
 //   - []string: the client ID, the client secret and the refresh token.
 func GoogleFields() []string {
-	return []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
+	return []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}
 }
 
 // CookiesInputs returns the inputs of a sign-in or an edit, with no credentials yet. The inputs

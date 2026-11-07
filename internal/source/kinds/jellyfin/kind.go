@@ -3,12 +3,8 @@
 
 package jellyfin
 
-// The sign-in methods of a Jellyfin server, and the name of one.
+// The name of a Jellyfin server.
 const (
-	// MethodPassword signs in with the address, the user and the password.
-	MethodPassword = "password"
-	// MethodQuickConnect signs in with the address and a code the user approves in Jellyfin.
-	MethodQuickConnect = "quick-connect"
 	// Name names Jellyfin servers: on the first run's button and in the add source menu, and as
 	// the name of a server added.
 	Name = "Jellyfin"

@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
@@ -24,7 +23,7 @@ import (
 func keyServer() *signindialog.Source {
 	return &signindialog.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
-		Method: subsonickind.MethodAPIKey,
+		Method: signin.MethodAPIKey,
 	}
 }
 
@@ -42,14 +41,14 @@ func TestSubsonicSwitch(t *testing.T) {
 	_, closed := d.pressLeft(SwitchControl)
 	require.False(t, closed)
 
-	assert.Equal(t, subsonickind.MethodAPIKey, d.shown().Name)
-	assert.Equal(t, d.Control(subsonickind.FieldAPIKey), d.Focus(), "the focus moves to the key")
+	assert.Equal(t, signin.MethodAPIKey, d.shown().Name)
+	assert.Equal(t, d.Control(signin.FieldAPIKey), d.Focus(), "the focus moves to the key")
 	assert.Equal(t, "https://music.home.lan", d.input(signin.FieldURL).Text(), "the address stays")
 	assert.Equal(t, -1, d.Control(signin.FieldUser), "the key has no user")
 	assert.Equal(t, usePasswordCopy, d.shown().Switch)
 
 	d.pressLeft(SwitchControl)
-	assert.Equal(t, subsonickind.MethodPassword, d.shown().Name)
+	assert.Equal(t, signin.MethodPassword, d.shown().Name)
 }
 
 // TestOpenOnMethod covers the dialogs opening on the method the source signs in with: an edit and
@@ -59,13 +58,13 @@ func TestOpenOnMethod(t *testing.T) {
 	t.Parallel()
 
 	edit := NewEdit(deps(t, nil), Subsonic(), keyServer())
-	assert.Equal(t, subsonickind.MethodAPIKey, edit.shown().Name)
+	assert.Equal(t, signin.MethodAPIKey, edit.shown().Name)
 	assert.Equal(t, 0, edit.Focus(), "an edit starts on the name")
 	assert.Equal(t, edit.controls(), edit.focus.Count)
 
 	again := NewSignIn(deps(t, nil), Subsonic(), keyServer())
-	assert.Equal(t, subsonickind.MethodAPIKey, again.shown().Name)
-	assert.Equal(t, again.Control(subsonickind.FieldAPIKey), again.Focus(), "a sign-in starts on the key")
+	assert.Equal(t, signin.MethodAPIKey, again.shown().Name)
+	assert.Equal(t, again.Control(signin.FieldAPIKey), again.Focus(), "a sign-in starts on the key")
 	assert.Equal(t, again.controls(), again.focus.Count)
 
 	for _, method := range []string{"", "token"} {
@@ -73,7 +72,7 @@ func TestOpenOnMethod(t *testing.T) {
 		src.Method = method
 
 		d := NewEdit(deps(t, nil), Subsonic(), src)
-		assert.Equal(t, subsonickind.MethodPassword, d.shown().Name, method)
+		assert.Equal(t, signin.MethodPassword, d.shown().Name, method)
 		assert.True(t, d.keepsStored(), "a method not known keeps the stored secrets, %q", method)
 	}
 }
@@ -85,7 +84,7 @@ func TestEditKeepsOwnSecret(t *testing.T) {
 	t.Parallel()
 
 	editor := mocks.NewMockAccounts(t)
-	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonickind.MethodAPIKey,
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, signin.MethodAPIKey,
 		mock.MatchedBy(func(in *signin.Inputs) bool { return len(in.Secrets) == 1 })).
 		Return(source.Connection{}, nil).Once()
 

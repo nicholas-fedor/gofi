@@ -122,17 +122,3 @@ func TestStepperTake(t *testing.T) {
 	_, err = unasked.take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)
 	require.ErrorIs(t, err, signin.ErrNeedsUser)
 }
-
-// TestMethodOf covers finding a kind's method by its name, and a name no method has.
-func TestMethodOf(t *testing.T) {
-	t.Parallel()
-
-	methods := []signin.Method{{Name: "password", Label: "Password"}, {Name: "api-key", Label: "API key"}}
-
-	found, err := methodOf(methods, "api-key")
-	require.NoError(t, err)
-	assert.Equal(t, "API key", found.Label)
-
-	_, err = methodOf(methods, "nothing")
-	require.ErrorIs(t, err, signin.ErrUnknownMethod)
-}

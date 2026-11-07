@@ -8,7 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 	plexkind "github.com/nicholas-fedor/gofi/internal/source/kinds/plex"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -188,7 +187,7 @@ func Jellyfin() Kind {
 		newForm: nil,
 		Methods: []Method{
 			{
-				Name: jellyfinkind.MethodQuickConnect, Switch: usePasswordCopy, BesideTest: false,
+				Name: signin.MethodQuickConnect, Switch: usePasswordCopy, BesideTest: false,
 				Fields: []Field{fieldURL()}, Paste: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
@@ -196,7 +195,7 @@ func Jellyfin() Kind {
 				},
 			},
 			{
-				Name: jellyfinkind.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil, Paste: nil,
+				Name: signin.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
@@ -217,7 +216,7 @@ func Plex() Kind {
 		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false, StoreOnSignIn: false,
 		newForm: nil,
 		Methods: []Method{{
-			Name: plexkind.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
+			Name: signin.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: plexkind.LinkPage, Choose: chooseServerCopy,

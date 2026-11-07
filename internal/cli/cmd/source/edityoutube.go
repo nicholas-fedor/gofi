@@ -97,7 +97,7 @@ func reviseYouTube(
 	}
 
 	//nolint:wrapcheck // The caller names the source.
-	return accounts.Revise(ctx, sess.Store, nil, kind, acct, youtubekind.MethodNone, in, opts.HTTP)
+	return accounts.Revise(ctx, sess.Store, nil, kind, acct, signin.MethodNone, in, opts.HTTP)
 }
 
 // checkYouTubeEdit refuses a YouTube edit before anything is asked. It refuses an edit that both

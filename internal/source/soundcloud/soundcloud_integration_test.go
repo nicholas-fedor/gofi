@@ -42,11 +42,11 @@ func TestNoSecretsLeak(t *testing.T) {
 	t.Cleanup(func() { _ = db.Close() })
 
 	app := &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		soundcloudkind.FieldClientID:     secrets.New(soundcloudtest.ClientID),
-		soundcloudkind.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+		signin.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		signin.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}}
 
-	flow, err := soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""}.Begin(ctx, soundcloudkind.MethodApp, app, nil, nil,
+	flow, err := soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""}.Begin(ctx, signin.MethodApp, app, nil, nil,
 		fake.Client())
 	require.NoError(t, err)
 

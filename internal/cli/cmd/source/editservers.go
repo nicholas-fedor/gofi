@@ -13,8 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // editSubsonic changes a Subsonic server's address, user or password through
@@ -62,7 +60,7 @@ func editSubsonic(
 		}
 	}
 
-	updated, err := accounts.Revise(ctx, sess.Store, store, kind, acct, subsonickind.MethodPassword, &in, opts.HTTP)
+	updated, err := accounts.Revise(ctx, sess.Store, store, kind, acct, signin.MethodPassword, &in, opts.HTTP)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
@@ -118,7 +116,7 @@ func editJellyfin(
 	} else {
 		in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
 
-		updated, err = accounts.Revise(ctx, sess.Store, store, kind, acct, jellyfinkind.MethodPassword, &in, opts.HTTP)
+		updated, err = accounts.Revise(ctx, sess.Store, store, kind, acct, signin.MethodPassword, &in, opts.HTTP)
 	}
 
 	if err != nil {
@@ -150,7 +148,7 @@ func signInJellyfinAgain(
 	opts *options,
 ) (signin.Result, error) {
 	in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: map[string]secrets.Secret{}}
-	method := jellyfinkind.MethodQuickConnect
+	method := signin.MethodQuickConnect
 
 	if !change.QuickConnect {
 		user := cmp.Or(change.User, acct.User)
@@ -160,7 +158,7 @@ func signInJellyfinAgain(
 			return signin.Result{}, err
 		}
 
-		method, in.Text[signin.FieldUser], in.Secrets = jellyfinkind.MethodPassword, user, password
+		method, in.Text[signin.FieldUser], in.Secrets = signin.MethodPassword, user, password
 	}
 
 	flow, err := kind.Begin(ctx, method, &in, acct, nil, opts.HTTP)
@@ -213,8 +211,11 @@ func kindAndStore(ctx context.Context, name string, opts *options) (accounts.Kin
 //   - map[string]secrets.Secret: the password, under [signin.FieldPassword].
 //   - error: the prompt's failure.
 func askPassword(ctx context.Context, kind, user string, opts *options) (map[string]secrets.Secret, error) {
-	password := signin.Method{Name: "", Label: "", Fields: []signin.Field{
-		{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
+	password := signin.Method{Name: "", Label: "", Page: "", Redirect: "", Fields: []signin.Field{
+		{
+			Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false,
+			EditRequired: false, Kept: false,
+		},
 	}}
 
 	return askSecrets(ctx, &password, additionOf(kind).questions, user, opts)

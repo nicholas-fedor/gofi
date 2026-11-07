@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // Jellyfin is a manager of Jellyfin servers whose Quick Connect sign-ins show the board's code
@@ -100,13 +99,13 @@ func (f *Jellyfin) Add(ctx context.Context, _ string, flow signin.Flow) (source.
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
-	if method == jellyfinkind.MethodQuickConnect {
+	if method == signin.MethodQuickConnect {
 		f.record("start")
 	} else {
 		f.record("password " + in.Text[signin.FieldUser] + " " + in.Secrets[signin.FieldPassword].Reveal())
 	}
 
-	return &jellyfinFlow{fake: f, prompted: false, quick: method == jellyfinkind.MethodQuickConnect}, nil
+	return &jellyfinFlow{fake: f, prompted: false, quick: method == signin.MethodQuickConnect}, nil
 }
 
 // BeginAgain records the start with the server's key, and starts a sign-in.
@@ -122,14 +121,14 @@ func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs)
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
-	if method == jellyfinkind.MethodQuickConnect {
+	if method == signin.MethodQuickConnect {
 		f.record("start-again " + key)
 	} else {
 		f.record("password-again " + key + " " + in.Text[signin.FieldUser] + " " +
 			in.Secrets[signin.FieldPassword].Reveal())
 	}
 
-	return &jellyfinFlow{fake: f, prompted: false, quick: method == jellyfinkind.MethodQuickConnect}, nil
+	return &jellyfinFlow{fake: f, prompted: false, quick: method == signin.MethodQuickConnect}, nil
 }
 
 // Edit records the edit, with the user and password when it gives one. It returns Conn, or Err.

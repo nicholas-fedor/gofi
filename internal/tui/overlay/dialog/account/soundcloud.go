@@ -5,6 +5,7 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	soundcloudkind "github.com/nicholas-fedor/gofi/internal/source/kinds/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -58,7 +59,7 @@ func SoundCloud() Kind {
 		UserSignsIn: false, Renames: true, TitlesSignIn: false, StoreOnSignIn: false, newForm: nil,
 		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: soundcloudkind.RedirectURI},
 		Methods: []Method{{
-			Name: soundcloudkind.MethodApp, Switch: "", BesideTest: false, Code: nil,
+			Name: signin.MethodApp, Switch: "", BesideTest: false, Code: nil,
 			Paste:  &Paste{Page: authorizeCopy, After: allowCopy, Label: soundCloudPasteCopy},
 			Fields: []Field{fieldClientID(), fieldClientSecret()},
 		}},
@@ -80,7 +81,7 @@ func SoundCloud() Kind {
 //   - Field: the field.
 func fieldClientID() Field {
 	return Field{
-		Name: soundcloudkind.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
+		Name: signin.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
 		Secret: true, Visible: true, Address: false, EditRequired: false, Kept: false,
 	}
 }
@@ -91,7 +92,7 @@ func fieldClientID() Field {
 //   - Field: the field.
 func fieldClientSecret() Field {
 	return Field{
-		Name: soundcloudkind.FieldClientSecret, Label: signindialog.ClientSecretCopy,
+		Name: signin.FieldClientSecret, Label: signindialog.ClientSecretCopy,
 		What: signindialog.ClientSecretWhat, Secret: true, Visible: false, Address: false, EditRequired: false,
 		Kept: false,
 	}

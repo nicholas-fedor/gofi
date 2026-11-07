@@ -4,21 +4,14 @@
 package plex
 
 import (
-	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// The sign-in methods of a Plex server, the field that names its server, the page a code is
-// entered at, and the name of one.
+// The page a Plex code is entered at, and the name of a Plex server.
 const (
-	// MethodCode signs in with a short code the user enters at [LinkPage].
-	MethodCode = "code"
-	// MethodLink signs in with a link the user opens to approve gofi.
-	MethodLink = "link"
-	// FieldServer is the name of the server to add, given as text, or "" to offer the account's.
-	FieldServer = "server"
 	// LinkPage is where the user enters the code of a link PIN.
 	LinkPage = "https://plex.tv/link"
 	// Name names Plex servers: on the first run's button and in the add source menu, and as the
@@ -29,7 +22,7 @@ const (
 // The failures of a Plex sign-in that the frontends tell apart.
 var (
 	// ErrSeveralServers is returned when the account has several servers and no name picks one.
-	ErrSeveralServers = errors.New("the Plex account has several servers")
+	ErrSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
 	// ErrSignedOut is returned when plex.tv stops accepting gofi's sign-in, such as after the
 	// user removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
 	ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)

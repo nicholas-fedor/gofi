@@ -4,8 +4,6 @@
 package youtube
 
 import (
-	"errors"
-
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -17,18 +15,20 @@ var (
 	// ErrInvalidClient is returned when Google does not accept the OAuth client. That is a
 	// mistyped client ID or secret, or a client of another type that the device flow refuses,
 	// such as Desktop app.
-	ErrInvalidClient = errors.New(
-		"the OAuth client was refused: check the client ID and secret, and that the client's type is " +
-			"TVs and Limited Input devices",
+	ErrInvalidClient = signin.Failure(
+		"the OAuth client was refused: check the client ID and secret, and that the client's type is "+
+			"TVs and Limited Input devices", signin.ErrInvalidClient,
 	)
 	// ErrDenied is returned when the user refused the sign-in in the Google account.
-	ErrDenied = errors.New("the sign-in was refused in the Google account")
+	ErrDenied = signin.Failure("the sign-in was refused in the Google account", signin.ErrDenied)
 	// ErrCodeExpired is returned when the device code expired, or was used, before the user
 	// approved it. It matches [signin.ErrCodeExpired].
 	ErrCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
 	// ErrAPIDisabled is returned when the YouTube Data API v3 is not enabled in the project of
 	// the OAuth client.
-	ErrAPIDisabled = errors.New("the YouTube Data API v3 is not enabled in the Google Cloud project")
+	ErrAPIDisabled = signin.Failure(
+		"the YouTube Data API v3 is not enabled in the Google Cloud project", signin.ErrAPIDisabled,
+	)
 	// ErrQuota is returned when the project used up its YouTube Data API quota for the day.
-	ErrQuota = errors.New("the Google Cloud project used up its YouTube Data API quota for today")
+	ErrQuota = signin.Failure("the Google Cloud project used up its YouTube Data API quota for today", signin.ErrQuota)
 )

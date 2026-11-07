@@ -3,15 +3,25 @@
 
 package signin
 
-import "github.com/nicholas-fedor/gofi/internal/secrets"
+import (
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
 
 // Method is one way a kind of source signs in. It holds what the user gives for it, as a form or
 // a command asks for it.
 type Method struct {
-	// Name identifies the method, as the kind's Begin takes it.
+	// Name identifies the method, as the kind's Begin takes it, such as [MethodPassword].
 	Name string
 	// Label names the method as a form shows it, such as Password or Quick Connect.
 	Label string
+	// Page is the page the user enters the method's code at, such as https://plex.tv/link, or ""
+	// for a method that shows the user no page of its own.
+	Page string
+	// Redirect is the address the service sends the browser back to, which the user registers
+	// with their app, or "" for a method that takes no redirect.
+	Redirect string
 	// Fields are what the user gives for the method, in the order a form asks for them.
 	Fields []Field
 }
@@ -28,6 +38,71 @@ type Field struct {
 	Secret bool
 	// Optional reports whether the method signs in without the field.
 	Optional bool
+	// EditRequired reports whether an edit of a source needs the field filled. An add needs
+	// every field the method does not mark Optional.
+	EditRequired bool
+	// Kept reports whether the field, left empty in an edit, keeps the value the source stores,
+	// such as its password.
+	Kept bool
+}
+
+// The sign-in methods, by the names the kinds' Begin takes. Each kind declares the ones it offers.
+const (
+	// MethodPassword signs in with the address, the user and the password, and is named after the
+	// password field it takes.
+	MethodPassword = FieldPassword
+	// MethodAPIKey signs in with the address and an API key, as OpenSubsonic servers take.
+	MethodAPIKey = "api-key"
+	// MethodQuickConnect signs in with the address and a code the user approves in Jellyfin.
+	MethodQuickConnect = "quick-connect"
+	// MethodCode signs in with a short code the user enters at the method's Page.
+	MethodCode = "code"
+	// MethodLink signs in with a link the user opens to approve gofi.
+	MethodLink = "link"
+	// MethodApp signs in with the user's own app: its client ID and client secret under
+	// [FieldClientID] and [FieldClientSecret], or the app a source signed in to again keeps.
+	MethodApp = "app"
+	// MethodNone reaches the service as an anonymous viewer.
+	MethodNone = "none"
+	// MethodCookies reaches the service through the session of a browser the user names.
+	MethodCookies = "cookies"
+	// MethodGoogle signs in to a Google account through the device flow, with the OAuth client
+	// [FieldClientID] and [FieldClientSecret] give, or the one a source signed in to again keeps.
+	MethodGoogle = "google"
+)
+
+// The names of the fields the kinds share beyond the address, the user and the password. A
+// credential field's name also names its item in the secrets store, so a name never changes.
+const (
+	// FieldAPIKey is an API key, a secret. [MethodAPIKey] takes it and the secrets store keeps it.
+	FieldAPIKey = "apikey"
+	// FieldServer is the name of the server to add, given as text, or "" to offer the account's.
+	FieldServer = "server"
+	// FieldClientID is the client ID of the user's own app or OAuth client, a secret.
+	FieldClientID = "client-id"
+	// FieldClientSecret is the client secret of the user's own app or OAuth client, a secret.
+	FieldClientSecret = "client-secret"
+	// FieldRefreshToken is an account's refresh token, which every renewal replaces.
+	FieldRefreshToken = "refresh-token"
+)
+
+// MethodNamed returns the declaration of one of a kind's sign-in methods.
+//
+// Parameters:
+//   - methods: the kind's methods.
+//   - name: the method's name.
+//
+// Returns:
+//   - *Method: the method.
+//   - error: [ErrUnknownMethod] for a method the kind does not declare.
+func MethodNamed(methods []Method, name string) (*Method, error) {
+	for i := range methods {
+		if methods[i].Name == name {
+			return &methods[i], nil
+		}
+	}
+
+	return nil, fmt.Errorf("%w: %q", ErrUnknownMethod, name)
 }
 
 // Inputs returns what the user gives the method, by its declared fields. Each text field gets its

@@ -5,7 +5,7 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // Copy of the Navidrome / Subsonic dialogs, from their boards and in their voice.
@@ -38,11 +38,11 @@ func Subsonic() Kind {
 		newForm: nil,
 		Methods: []Method{
 			{
-				Name: subsonickind.MethodPassword, Switch: useAPIKeyCopy, BesideTest: true, Code: nil, Paste: nil,
+				Name: signin.MethodPassword, Switch: useAPIKeyCopy, BesideTest: true, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 			},
 			{
-				Name: subsonickind.MethodAPIKey, Switch: usePasswordCopy, BesideTest: true, Code: nil, Paste: nil,
+				Name: signin.MethodAPIKey, Switch: usePasswordCopy, BesideTest: true, Code: nil, Paste: nil,
 				Fields: []Field{fieldURL(), fieldAPIKey()},
 			},
 		},
@@ -56,7 +56,7 @@ func Subsonic() Kind {
 //   - Field: the field.
 func fieldAPIKey() Field {
 	return Field{
-		Name: subsonickind.FieldAPIKey, Label: apiKeyCopy, What: "API key", Secret: true, Visible: false,
+		Name: signin.FieldAPIKey, Label: apiKeyCopy, What: "API key", Secret: true, Visible: false,
 		Address: false, EditRequired: false, Kept: true,
 	}
 }

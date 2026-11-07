@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	youtubekind "github.com/nicholas-fedor/gofi/internal/source/kinds/youtube"
 
 	"github.com/stretchr/testify/assert"
@@ -50,8 +51,8 @@ func googleStore(t *testing.T, acct *accounts.Account) *secretstest.Memory {
 	creds := secretstest.NewMemory()
 
 	for field, value := range map[string]string{
-		youtubekind.FieldClientID: googletest.ClientID, youtubekind.FieldClientSecret: googletest.ClientSecret,
-		youtubekind.FieldRefreshToken: googletest.RefreshToken,
+		signin.FieldClientID: googletest.ClientID, signin.FieldClientSecret: googletest.ClientSecret,
+		signin.FieldRefreshToken: googletest.RefreshToken,
 	} {
 		require.NoError(t, creds.Set(t.Context(), map[string]secrets.Secret{secrets.Item(acct.ID, field): secrets.New(value)}))
 	}

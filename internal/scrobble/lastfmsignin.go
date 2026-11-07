@@ -107,10 +107,15 @@ func (s lastfmService) Begin(
 // Returns:
 //   - []signin.Method: the method.
 func (lastfmService) Methods() []signin.Method {
-	return []signin.Method{{Name: MethodAPIAccount, Label: "API account", Fields: []signin.Field{
-		{Name: FieldAPIKey, Label: "API key", Secret: true, Optional: false},
-		{Name: FieldSharedSecret, Label: "shared secret", Secret: true, Optional: false},
-	}}}
+	return []signin.Method{{
+		Name: MethodAPIAccount, Label: "API account", Page: "", Redirect: "", Fields: []signin.Field{
+			{Name: FieldAPIKey, Label: "API key", Secret: true, Optional: false, EditRequired: false, Kept: false},
+			{
+				Name: FieldSharedSecret, Label: "shared secret", Secret: true, Optional: false,
+				EditRequired: false, Kept: false,
+			},
+		},
+	}}
 }
 
 // Close drops the API account and the token.

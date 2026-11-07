@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -80,7 +79,7 @@ func TestDrawAPIKey(t *testing.T) {
 	add := New(deps(t, subsonicOver(t, adder)), Subsonic())
 	add.inputs[urlField] = form.NewInput("https://music.home.lan")
 	add.pressLeft(SwitchControl)
-	add.input(subsonickind.FieldAPIKey).Insert(strings.Repeat("k", 20))
+	add.input(signin.FieldAPIKey).Insert(strings.Repeat("k", 20))
 	add.status = loginStatus(nil, &adder.Found)
 
 	edit := NewEdit(deps(t, nil), Subsonic(), keyServer())

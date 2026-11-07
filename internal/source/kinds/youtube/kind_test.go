@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/kinds/youtube/browsers"
 )
 
@@ -29,8 +30,8 @@ func TestGoogleFields(t *testing.T) {
 	t.Parallel()
 
 	fields := GoogleFields()
-	assert.Equal(t, []string{FieldClientID, FieldClientSecret, FieldRefreshToken}, fields)
+	assert.Equal(t, []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken}, fields)
 
 	fields[0] = "changed"
-	assert.Equal(t, FieldClientID, GoogleFields()[0])
+	assert.Equal(t, signin.FieldClientID, GoogleFields()[0])
 }

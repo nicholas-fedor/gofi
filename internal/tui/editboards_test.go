@@ -8,14 +8,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser:
@@ -52,7 +52,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		require.True(t, ok)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
-			accountdialog.Subsonic(), &signin.Source{
+			accountdialog.Subsonic(), &signindialog.Source{
 				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
 				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
 			})
@@ -60,9 +60,9 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		boardSources(t).show(vw)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
-			accountdialog.Subsonic(), &signin.Source{
+			accountdialog.Subsonic(), &signindialog.Source{
 				Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
-				Method: subsonickind.MethodAPIKey,
+				Method: signin.MethodAPIKey,
 			})
 	case "sources-120x36-youtube-google-off":
 		youtubeGoogleOffBoard(t).show(vw)
@@ -122,7 +122,7 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	deps := testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow)
 	deps.Logins = board.view.YouTubeLogin
 
-	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
+	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &signindialog.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
 	landOpen(t, d)
 
 	// From the Name field, past the Browser cookies row and its pickers, to the Google account

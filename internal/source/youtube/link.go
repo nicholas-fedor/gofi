@@ -121,12 +121,12 @@ func startGoogle(
 func startGoogleAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*googleLink, error) {
-	id, err := creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldClientID))
+	id, err := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldClientID))
 	if err != nil {
 		return nil, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
 	}
 
-	secret, err := creds.Get(ctx, secrets.Item(acct.ID, youtubekind.FieldClientSecret))
+	secret, err := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldClientSecret))
 	if err != nil {
 		return nil, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
 	}
@@ -204,8 +204,8 @@ func (l *googleLink) approved() (map[string]secrets.Secret, string, error) {
 	}
 
 	return map[string]secrets.Secret{
-		youtubekind.FieldClientID: l.id, youtubekind.FieldClientSecret: l.secret,
-		youtubekind.FieldRefreshToken: l.refresh,
+		signin.FieldClientID: l.id, signin.FieldClientSecret: l.secret,
+		signin.FieldRefreshToken: l.refresh,
 	}, l.channel, nil
 }
 

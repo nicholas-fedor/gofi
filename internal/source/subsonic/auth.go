@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	subsonickind "github.com/nicholas-fedor/gofi/internal/source/kinds/subsonic"
 )
 
 // Auth is how requests prove who they are: a user with a salted token, or an API key.
@@ -92,7 +91,7 @@ func APIKeyAuth(key secrets.Secret) Auth {
 //   - Auth: the credentials.
 //   - error: [ErrNoCredentials] when the fields hold neither an API key nor a token and salt.
 func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
-	if key, ok := fields[subsonickind.FieldAPIKey]; ok && !key.Empty() {
+	if key, ok := fields[signin.FieldAPIKey]; ok && !key.Empty() {
 		return APIKeyAuth(key), nil
 	}
 
@@ -110,7 +109,7 @@ func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error)
 //   - map[string]secrets.Secret: the API key, or the salt and token.
 func (a *Auth) Fields() map[string]secrets.Secret {
 	if !a.APIKey.Empty() {
-		return map[string]secrets.Secret{subsonickind.FieldAPIKey: a.APIKey}
+		return map[string]secrets.Secret{signin.FieldAPIKey: a.APIKey}
 	}
 
 	return map[string]secrets.Secret{fieldSalt: a.Salt, fieldToken: a.Token}
