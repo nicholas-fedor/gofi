@@ -1,0 +1,53 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package lineup
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// Warmer returns the source with a key when it warms its items and knows which cannot play.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Warmer: the source.
+//   - bool: whether it is one.
+//
+//nolint:ireturn // The connection holds its warmer as the interface.
+func (s *Lineup) Warmer(key string) (source.Warmer, bool) {
+	src, ok := s.ByKey(key)
+	if !ok || src.Warm == nil {
+		return nil, false
+	}
+
+	return src.Warm, true
+}
+
+// Availability reports how much of a track its source lets gofi play: unavailable for a track
+// the source found cannot play, and what a source that keeps such tracks in its listings says of
+// it otherwise. It asks the source, which sends no request.
+//
+// Parameters:
+//   - key: the track's source.
+//   - ref: the track.
+//
+// Returns:
+//   - media.Availability: [media.Available] for a track not known to be held back.
+func (s *Lineup) Availability(key, ref string) media.Availability {
+	src, ok := s.ByKey(key)
+
+	switch {
+	case !ok:
+		return media.Available
+	case src.Warm != nil && src.Warm.Unavailable(ref):
+		return media.Unavailable
+	case src.Avail != nil:
+		return src.Avail.Availability(ref)
+	default:
+		return media.Available
+	}
+}

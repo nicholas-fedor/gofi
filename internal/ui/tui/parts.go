@@ -357,7 +357,7 @@ func (m *Model) viewRuntime() *tuiview.Runtime {
 		Call:      m.call,
 		Load:      m.loadItems,
 		State:     m.snapshot,
-		Gone:      m.unavailable,
+		Gone:      m.lineup.Availability,
 		Now:       m.view.now,
 	}
 }

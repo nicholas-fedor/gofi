@@ -1,0 +1,70 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package lineup
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// goneWarmer warms nothing and knows the item gone cannot play.
+type goneWarmer struct{}
+
+// heldChecker says the item preview plays only a preview.
+type heldChecker struct{}
+
+// The fakes stand in for a source's warmer and its availability.
+var (
+	_ source.Warmer              = goneWarmer{}
+	_ source.AvailabilityChecker = heldChecker{}
+)
+
+// Warm warms nothing.
+func (goneWarmer) Warm(context.Context, string) error { return nil }
+
+// Unavailable reports whether the item is gone.
+func (goneWarmer) Unavailable(ref string) bool { return ref == "gone" }
+
+// Availability says the item preview plays a preview.
+func (heldChecker) Availability(ref string) media.Availability {
+	if ref == "preview" {
+		return media.PreviewOnly
+	}
+
+	return media.Available
+}
+
+// TestAvailability covers what the lineup says of a track: unavailable when its source found it
+// cannot play, what the source's listings say otherwise, and available for a source that knows
+// nothing or is not listed. Only a source that warms is a warmer.
+func TestAvailability(t *testing.T) {
+	t.Parallel()
+
+	tube := source.Connection{
+		Key: "tube:1", Name: "YouTube",
+		Warm: goneWarmer{},
+	}
+	cloud := source.Connection{Key: "cloud:1", Name: "SoundCloud"}
+	cloud.Avail = heldChecker{}
+	local := source.Connection{Key: source.LocalKey, Name: "Local"}
+
+	listed := New(t.Context(), []source.Connection{local, tube, cloud})
+
+	assert.Equal(t, media.Unavailable, listed.Availability("tube:1", "gone"))
+	assert.Equal(t, media.Available, listed.Availability("tube:1", "here"))
+	assert.Equal(t, media.PreviewOnly, listed.Availability("cloud:1", "preview"))
+	assert.Equal(t, media.Available, listed.Availability(source.LocalKey, "a.flac"))
+	assert.Equal(t, media.Available, listed.Availability("nowhere:1", "gone"))
+
+	_, ok := listed.Warmer("tube:1")
+	assert.True(t, ok)
+
+	_, ok = listed.Warmer(source.LocalKey)
+	assert.False(t, ok)
+}

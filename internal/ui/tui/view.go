@@ -22,6 +22,7 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/warm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -65,7 +66,7 @@ type view struct {
 	nextList *queue.State
 	// warm readies the item under the cursor, and an open playlist's first entry, to start
 	// sooner.
-	warm warmState
+	warm *warm.Warms
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toast.Stack
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
@@ -136,7 +137,7 @@ func newView() view {
 		artists:    nil,
 		tracks:     nil,
 		help:       help.State{Open: false},
-		warm:       newWarmState(),
+		warm:       nil,
 		lineup:     nil,
 		addTo:      playlistsview.NewAddTo(nil, nil),
 		tab:        tabAlbums,

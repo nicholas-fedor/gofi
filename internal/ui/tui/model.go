@@ -28,6 +28,7 @@ import (
 	tuiview "github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/warm"
 )
 
 // errMsg reports a failed controller call.
@@ -160,6 +161,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
+	model.view.warm = warm.New(ctx, listed)
 
 	model.view.albums.Show()
 	model.listSources()

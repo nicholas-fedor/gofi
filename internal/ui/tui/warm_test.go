@@ -6,16 +6,23 @@ package tui
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/stretchr/testify/mock"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/warm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // warmLister is a YouTube source's browser that also warms its videos, recording each warm. It
@@ -101,7 +108,7 @@ func (w *warmLister) reset() {
 }
 
 // warmModel builds the playlists model over a YouTube source that warms. The Playlists view is open
-// on the detail of its first playlist, and the model's clock is stopped after it.
+// on the detail of its first playlist.
 //
 // Parameters:
 //   - t: the test.
@@ -111,8 +118,7 @@ func (w *warmLister) reset() {
 //   - *Model: the model.
 //   - *warmLister: the source's browser.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-//   - func(time.Duration): moves the model's clock on.
-func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockControls, func(time.Duration)) {
+func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockControls) {
 	t.Helper()
 
 	lister := &warmLister{fakePlaylists: newFakePlaylists(), gone: map[string]bool{}}
@@ -130,85 +136,193 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
-	at := time.Date(2026, time.October, 16, 12, 0, 0, 0, time.UTC)
-	m.view.now = func() time.Time { return at }
-
-	return m, lister, ctrl, func(by time.Duration) { at = at.Add(by) }
+	return m, lister, ctrl
 }
 
-// TestWarmPlaylist covers the warms of a YouTube playlist's detail. Its first entry warms as it
-// opens. A burst of cursor moves warms the last row alone, once it has rested for 400 ms by the
-// model's clock. The dwells of the rows the cursor left end with nothing.
+// TestWarmPlaylist covers the first entry of a YouTube playlist's detail warming as the detail
+// opens.
 func TestWarmPlaylist(t *testing.T) {
 	t.Parallel()
 
-	m, lister, _, advance := warmModel(t)
-	videos := lister.videos
+	_, lister, _ := warmModel(t)
 
 	warmed, _ := lister.seen()
-	assert.Contains(t, warmed, videos[0].Ref, "the first entry warms as the detail opens")
-
-	lister.reset()
-
-	for range 3 {
-		send(m, keyRune('j'))
-	}
-
-	gen := m.view.warm.gen
-
-	assert.Nil(t, send(m, warmDueMsg{gen: gen - 1}), "the dwell of a row the cursor left ends with nothing")
-	assert.NotNil(t, send(m, warmDueMsg{gen: gen}), "a row that has not rested long waits the rest")
-	assert.Empty(t, m.view.warm.row.target.ref)
-
-	advance(warmDwell)
-
-	cmd := send(m, warmDueMsg{gen: gen})
-	require.NotNil(t, cmd)
-	drain(t, m, cmd)
-
-	warmed, _ = lister.seen()
-	assert.Equal(t, []string{videos[3].Ref}, warmed, "only the last row warms")
-	assert.Nil(t, m.view.warm.row.cancel, "the warm's end frees it")
+	assert.Contains(t, warmed, lister.videos[0].Ref, "the first entry warms as the detail opens")
 }
 
-// TestWarmCanceled covers a warm that no longer matters: the cursor moving on cancels the warm
-// of the row it left, and closing the detail cancels the warm of its first entry.
-func TestWarmCanceled(t *testing.T) {
+// TestCursorItem covers the item the warms follow: the row under the cursor of the Playlists
+// view's detail and the entry under the Queue view's cursor, and none while the Settings view or
+// a dialog shows.
+func TestCursorItem(t *testing.T) {
 	t.Parallel()
 
-	m, lister, _, advance := warmModel(t)
-
-	lister.mu.Lock()
-	lister.hold = true
-	lister.mu.Unlock()
+	m, lister, _ := warmModel(t)
 
 	send(m, keyRune('j'))
-	advance(warmDwell)
+	assert.Equal(t, warm.Target{Source: boardYouTubeKey, Ref: lister.videos[1].Ref}, m.cursorItem())
 
-	warm := send(m, warmDueMsg{gen: m.view.warm.gen})
-	require.NotNil(t, warm)
+	m.state = designtest.State()
+	m.view.tab = tabQueue
+	assert.Equal(t, warm.Target{Source: m.state.Queue[0].Item.Source, Ref: m.state.Queue[0].Item.Ref}, m.cursorItem())
 
-	done := make(chan tea.Msg, 1)
+	m.view.welcome = welcomeBoard(t)
+	assert.Equal(t, warm.Target{}, m.cursorItem(), "the first run shows no row")
+}
 
-	go func() { done <- warm() }()
+// TestUnavailableRows covers a YouTube playlist's videos its source found unavailable. Their rows
+// dim with unavailable in place of the channel. Playing the playlist leaves them
+// out, starting from the next video that can play, so nothing asks for them.
+func TestUnavailableRows(t *testing.T) {
+	t.Parallel()
 
+	videos := designtest.LikedTracks()[:20]
+	m, lister, ctrl := warmModel(t, videos[1].Ref, videos[2].Ref)
+	playlist, _ := m.view.lists.Opened()
+
+	frame := render(m.width, m.height, &m.state, &m.view, &m.palette)
+	rows := strings.Split(frame.Plain(), "\n")
+	at := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, "  2  Glory Box") })
+	require.GreaterOrEqual(t, at, 0)
+	assert.Contains(t, rows[at], table.Unavailable)
+
+	col := len([]rune(rows[at][:strings.Index(rows[at], "Glory Box")]))
+	assert.Equal(t, m.palette.Dim.FG, frame.StyleAt(col, at).FG, "the row dims")
+
+	lister.reset()
 	send(m, keyRune('j'))
 
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the warm of the row the cursor left was not canceled")
+	kept := slices.Concat(videos[:1], videos[3:])
+	items := playlistItems(kept, media.Origin{Source: boardYouTubeKey, Ref: playlist.Ref})
+
+	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
+
+	drain(t, m, send(m, keyCode(tea.KeyEnter)))
+	assert.Nil(t, send(m, keyRune('a')), "an unavailable video is not queued either")
+
+	warmed, _ := lister.seen()
+	assert.NotContains(t, warmed, videos[1].Ref)
+}
+
+// heldIf returns the availability of a track that is unavailable when held is true.
+//
+// Parameters:
+//   - held: whether the track is held back.
+//
+// Returns:
+//   - media.Availability: [media.Unavailable] or [media.Available].
+func heldIf(held bool) media.Availability {
+	if held {
+		return media.Unavailable
 	}
 
-	_, canceled := lister.seen()
-	assert.Equal(t, []string{lister.videos[1].Ref}, canceled)
+	return media.Available
+}
 
-	m.view.warm.first.cancel, m.view.warm.first.target = nil, warmTarget{key: boardYouTubeKey, ref: "first"}
+// heldSearcher is a SoundCloud source that searches as [designtest.Searcher] does, and whose
+// listings keep the board's preview and blocked tracks.
+type heldSearcher struct {
+	designtest.Searcher
+}
 
-	stopped := false
-	m.view.warm.first.cancel = func() { stopped = true }
+// The searcher reports the tracks it does not play in full.
+var _ source.AvailabilityChecker = (*heldSearcher)(nil)
 
-	drain(t, m, send(m, keyCode(tea.KeyEscape)))
-	assert.False(t, m.view.lists.Detailed())
-	assert.True(t, stopped, "closing the detail cancels the warm of its first entry")
+// Availability reports the board's preview and blocked tracks.
+//
+// Parameters:
+//   - ref: the track.
+//
+// Returns:
+//   - media.Availability: the track's availability, as the SoundCloud source's listings say of it.
+func (*heldSearcher) Availability(ref string) media.Availability {
+	return boardAvailability(boardSoundCloudKey, ref)
+}
+
+// TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full. The
+// preview and the blocked track are dim throughout: title, uploader, label and length. Their
+// labels, preview only and unavailable, end at column 111, a space left of the length's column. The
+// tracks around them keep their colors.
+func TestSearchHeldBackRows(t *testing.T) {
+	t.Parallel()
+
+	file := "testdata/design/search-120x36-soundcloud.txt"
+	st := stateFor(file)
+	vw := designView(t, file)
+	pal := designtest.Palette(t)
+	cv := render(120, 36, &st, &vw, pal)
+	rows := strings.Split(cv.Plain(), "\n")
+
+	dim := pal.Style(theme.TextDim, theme.Background, false)
+
+	for _, held := range []struct {
+		title, uploader, label string
+		row                    int
+	}{
+		{title: "Massive Attack - Teardrop", uploader: "Massive Attack ", label: "preview only", row: 13},
+		{title: "Teardrop (Mad Professor Mix)", uploader: "Mad Professor ", label: "unavailable", row: 17},
+	} {
+		title := columnOf(t, rows[held.row], held.title, 0)
+		end := columnOf(t, rows[held.row], held.label, 0) + len(held.label) - 1
+		assert.Equal(t, 111, end, "%s ends at column 111", held.label)
+
+		for _, col := range []int{title, columnOf(t, rows[held.row], held.uploader, title+1), end, 116} {
+			assert.Equal(t, dim, cv.StyleAt(col, held.row), "%s at column %d", held.label, col)
+		}
+	}
+
+	assert.NotEqual(t, dim, cv.StyleAt(columnOf(t, rows[14], "Teardrop", 0), 14), "a track that plays keeps its colors")
+}
+
+// columnOf returns the column where text first shows on a row from column from on, failing the
+// test when it does not show.
+//
+// Parameters:
+//   - t: the test.
+//   - row: the row, one rune a cell.
+//   - text: the text.
+//   - from: the first column to look from.
+//
+// Returns:
+//   - int: the column.
+func columnOf(t *testing.T, row, text string, from int) int {
+	t.Helper()
+
+	runes := []rune(row)
+
+	for col := from; col < len(runes); col++ {
+		if strings.HasPrefix(string(runes[col:]), text) {
+			return col
+		}
+	}
+
+	require.Failf(t, "text not on the row", "%q in %q", text, row)
+
+	return 0
+}
+
+// TestSearchHeldBack covers the Search view checking the tracks a search found against what their
+// source plays. A source's preview counts as held back, so the cursor starts past it. A source the
+// TUI does not list holds nothing back.
+func TestSearchHeldBack(t *testing.T) {
+	t.Parallel()
+
+	m, _, _ := searchModel(t)
+
+	found := media.Results{Tracks: []media.Track{
+		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser"},
+		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive"},
+	}}
+
+	held := &heldSearcher{Reply: designtest.AnswerWith(0, found, nil)}
+	m.lineup.Add(&source.Connection{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: source.StatusConnected, InSearch: true, Avail: held})
+
+	assert.Equal(t, media.PreviewOnly, m.lineup.Availability(boardSoundCloudKey, boardPreviewRef))
+	assert.Equal(t, media.Available, m.lineup.Availability(boardSoundCloudKey, "soundcloud:tracks:1"))
+	assert.Equal(t, media.Available, m.lineup.Availability("nowhere:1", boardPreviewRef))
+
+	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+	searched(t, m, "t")
+	send(m, keyCode(tea.KeyDown))
+
+	assert.Equal(t, "Night Drive", focusedTitle(m.view.search), "the cursor starts past the preview")
 }
