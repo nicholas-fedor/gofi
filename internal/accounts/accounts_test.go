@@ -280,3 +280,15 @@ func TestIsService(t *testing.T) {
 	assert.False(t, IsService("subsonic"))
 	assert.False(t, IsService(""))
 }
+
+// TestAccountSummary covers how a server's account reads after an edit: its user at its address,
+// or its address alone.
+func TestAccountSummary(t *testing.T) {
+	t.Parallel()
+
+	withUser := Account{URL: "https://music.example", User: "nick"}
+	alone := Account{URL: "https://music.example"}
+
+	assert.Equal(t, "nick at https://music.example", withUser.Summary())
+	assert.Equal(t, "https://music.example", alone.Summary())
+}

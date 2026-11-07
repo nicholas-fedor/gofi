@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	jellyfinkind "github.com/nicholas-fedor/gofi/internal/source/kinds/jellyfin"
 )
 
 // Kind signs in to Jellyfin servers for the accounts manager and the source commands. It signs
@@ -45,6 +44,10 @@ type quickConnect struct {
 	// done reports whether the flow handed out its result.
 	done bool
 }
+
+// name names Jellyfin servers: on the first run's button and in the add source menu, and as the
+// name of a server added.
+const name = "Jellyfin"
 
 var (
 	// Jellyfin servers are a kind of source the accounts manager signs in to.
@@ -134,9 +137,27 @@ func (Kind) Check(
 	}
 
 	return signin.Result{
-		Secrets: stored, Extra: acct.Extra, Name: jellyfinkind.Name, URL: acct.URL, User: acct.User,
+		Secrets: stored, Extra: acct.Extra, Name: name, URL: acct.URL, User: acct.User,
 		Software: accounts.KindJellyfin, Summary: summary(&info), Albums: signin.UnknownCount,
 	}, nil
+}
+
+// CheckEdit refuses a new user that gives no password, since the server's token belongs to the
+// user it signed in as.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - error: [accounts.ErrNewUserSignsIn], or nil.
+func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
+	user, given := in.Text[signin.FieldUser]
+	if given && user != "" && user != acct.User && !in.HasSecret() {
+		return accounts.ErrNewUserSignsIn
+	}
+
+	return nil
 }
 
 // Connect builds a Jellyfin server from an account's token and details as [accounts.Serve] lists
@@ -166,6 +187,20 @@ func (k Kind) Connect(
 	})
 }
 
+// Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in
+// with Quick Connect or a password, and keeps a token that belongs to the user it signed in as.
+// An edit changes its address, or signs in again with a password or through Quick Connect.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+func (k Kind) Declaration() accounts.Declaration {
+	return accounts.Declaration{
+		Name: accounts.KindJellyfin, Label: name, Home: "", DefaultName: "", Methods: k.Methods(),
+		EditFields:    []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword, signin.MethodQuickConnect},
+		StoreOnSignIn: false, RenewsOnCheck: false, Renames: false, UserSignsIn: true, Relink: false,
+	}
+}
+
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
 // Parameters:
@@ -175,6 +210,14 @@ func (k Kind) Connect(
 //   - bool: true.
 func (Kind) Keeps(string) bool {
 	return true
+}
+
+// MethodOf tells no methods of a Jellyfin account apart, since both keep the same token.
+//
+// Returns:
+//   - string: "".
+func (Kind) MethodOf(*accounts.Account) string {
+	return ""
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -203,6 +246,37 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
+// PlanEdit plans an edit of a Jellyfin server. A new password signs in again as a password does.
+// An edit that asks to sign in again and gives no password signs in through Quick Connect. Any
+// other edit keeps the token, at the address the edit gives.
+//
+// Parameters:
+//   - _: the account, whose methods keep the same token.
+//   - in: what the edit gives.
+//   - kept: whether the edit keeps the server's sign-in.
+//
+// Returns:
+//   - accounts.EditPlan: the plan.
+//   - error: nil.
+//
+//nolint:revive // kept is what the user asked of the edit, which the plan reads, not a mode of the method.
+func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+	plan := accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}
+	if !kept && !in.HasSecret() {
+		plan.SignIn = signin.MethodQuickConnect
+	}
+
+	return plan, nil
+}
+
+// Ready reports a Jellyfin server ready to add, since it needs nothing of this computer.
+//
+// Returns:
+//   - error: nil.
+func (Kind) Ready(context.Context) error {
+	return nil
+}
+
 // Revise returns the account at the address and as the user the edit gives, as
 // [accounts.Readdress] works it out.
 //
@@ -215,6 +289,18 @@ func (Kind) Methods() []signin.Method {
 //   - error: [accounts.ErrBadURL] or [accounts.ErrURLSecrets].
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
+}
+
+// Summary describes a Jellyfin server by its user and address.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: as [accounts.Account.Summary] words it.
+//   - error: nil.
+func (Kind) Summary(acct *accounts.Account) (string, error) {
+	return acct.Summary(), nil
 }
 
 // Close drops the code, which the server forgets on its own.
@@ -293,7 +379,7 @@ func result(login *Login) signin.Result {
 	return signin.Result{
 		Secrets: map[string]secrets.Secret{FieldToken: login.Auth.Token},
 		Extra:   map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID},
-		Name:    jellyfinkind.Name, URL: login.URL, User: login.Auth.UserName, Software: accounts.KindJellyfin,
+		Name:    name, URL: login.URL, User: login.Auth.UserName, Software: accounts.KindJellyfin,
 		Summary: summary(&login.Info), Albums: signin.UnknownCount,
 	}
 }
@@ -306,5 +392,5 @@ func result(login *Login) signin.Result {
 // Returns:
 //   - string: the summary, or Jellyfin alone when the server names no version.
 func summary(info *Info) string {
-	return strings.TrimSpace(jellyfinkind.Name + " " + info.Version)
+	return strings.TrimSpace(name + " " + info.Version)
 }

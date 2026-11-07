@@ -15,7 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Kind signs in to the sources of one kind, such as Subsonic servers.
+// Kind signs in to the sources of one kind, such as Subsonic servers. It also declares the kind to
+// the frontends and plans the kind's edits, so no frontend repeats a kind's rules.
+//
+//nolint:interfacebloat // One kind's whole contract with the manager and the frontends, met by each driver.
 type Kind interface {
 	// Begin starts signing in with one of the kind's methods and what the user gave for it. It
 	// signs in to a new source when existing is nil. Otherwise it signs in to the existing source
@@ -43,6 +46,25 @@ type Kind interface {
 		ctx context.Context, acct *Account, stored map[string]secrets.Secret, creds secrets.Store,
 		client *http.Client,
 	) (signin.Result, error)
+	// Declaration tells the frontends of the kind: its names, its sign-in methods and the rules
+	// its add and edit follow.
+	Declaration() Declaration
+	// Ready refuses to add a source of the kind that could not play, such as a YouTube source on a
+	// computer without yt-dlp. A kind that needs nothing of the computer is always ready.
+	Ready(ctx context.Context) error
+	// MethodOf returns the sign-in method an account signs in with, as its stored credential fields
+	// tell, or "" for a kind whose edit does not tell its methods apart.
+	MethodOf(acct *Account) string
+	// Summary describes how a source signs in, as the frontends report it after an edit, such as
+	// nick at https://music.example.
+	Summary(acct *Account) (string, error)
+	// CheckEdit refuses what an edit gives that the kind cannot take, before anything is asked,
+	// such as a new user without a new sign-in for a server whose credentials belong to its user.
+	CheckEdit(acct *Account, in *signin.Inputs) error
+	// PlanEdit plans an edit of a source: the sign-in it takes again, the method it revises the
+	// source with, and the credentials it forgets. kept reports whether the edit keeps the
+	// sign-in the source has, rather than asking to sign in again.
+	PlanEdit(acct *Account, in *signin.Inputs, kept bool) (EditPlan, error)
 }
 
 // Record stores the account a sign-in found under name, with its credentials in the secrets

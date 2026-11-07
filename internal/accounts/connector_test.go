@@ -250,3 +250,56 @@ func TestConnectorKind(t *testing.T) {
 	_, err = connector.Kind(KindPlex)
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
+
+// Declaration declares nothing beyond the kind's name.
+//
+// Returns:
+//   - Declaration: the declaration.
+func (connectKind) Declaration() Declaration {
+	return Declaration{Name: "connect"}
+}
+
+// Ready reports the kind ready.
+//
+// Returns:
+//   - error: nil.
+func (connectKind) Ready(context.Context) error {
+	return nil
+}
+
+// MethodOf tells no methods apart.
+//
+// Returns:
+//   - string: "".
+func (connectKind) MethodOf(*Account) string {
+	return ""
+}
+
+// Summary describes the account as a server's.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: the summary.
+//   - error: nil.
+func (connectKind) Summary(acct *Account) (string, error) {
+	return acct.Summary(), nil
+}
+
+// CheckEdit takes every edit.
+//
+// Returns:
+//   - error: nil.
+func (connectKind) CheckEdit(*Account, *signin.Inputs) error {
+	return nil
+}
+
+// PlanEdit plans an edit that revises the account with no sign-in.
+//
+// Returns:
+//   - EditPlan: the plan.
+//   - error: nil.
+func (connectKind) PlanEdit(*Account, *signin.Inputs, bool) (EditPlan, error) {
+	return EditPlan{}, nil
+}

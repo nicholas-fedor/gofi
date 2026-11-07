@@ -235,3 +235,50 @@ func methodNames(methods []signin.Method) []string {
 
 	return names
 }
+
+// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, the
+// redirect address to register, a check that renews the sign-in, an edit that renames or signs in
+// again, and the credential items a sign-in keeps, whose names must never change so the stored
+// credentials stay readable.
+func TestKindDeclaration(t *testing.T) {
+	t.Parallel()
+
+	decl := testKind.Declaration()
+
+	assert.Equal(t, accounts.KindSoundCloud, decl.Name)
+	assert.Equal(t, "SoundCloud", decl.DefaultName)
+	assert.Equal(t, "https://soundcloud.com", decl.Home)
+	assert.True(t, decl.RenewsOnCheck)
+	assert.True(t, decl.Renames)
+	assert.False(t, decl.EditOpensStore(), "a rename reaches no store")
+	assert.Equal(t, []string{signin.MethodApp}, decl.EditFields)
+
+	app, err := signin.MethodNamed(decl.Methods, signin.MethodApp)
+	require.NoError(t, err)
+	assert.Equal(t, "http://127.0.0.1:8765/callback", app.Redirect)
+	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, fields)
+}
+
+// TestKindEdits covers a SoundCloud edit: a rename alone, or a sign-in again with the app.
+func TestKindEdits(t *testing.T) {
+	t.Parallel()
+
+	acct := accounts.Account{Kind: accounts.KindSoundCloud, User: "nick"}
+	none := signin.Inputs{Text: nil, Secrets: nil}
+
+	require.NoError(t, testKind.Ready(t.Context()))
+	assert.Empty(t, testKind.MethodOf(&acct))
+	require.NoError(t, testKind.CheckEdit(&acct, &none))
+
+	summary, err := testKind.Summary(&acct)
+	require.NoError(t, err)
+	assert.Equal(t, "SoundCloud · nick", summary)
+
+	plan, err := testKind.PlanEdit(&acct, &none, true)
+	require.NoError(t, err)
+	assert.Empty(t, plan.SignIn)
+
+	plan, err = testKind.PlanEdit(&acct, &none, false)
+	require.NoError(t, err)
+	assert.Equal(t, signin.MethodApp, plan.SignIn)
+}

@@ -340,3 +340,15 @@ func scanAccount(rows *sql.Rows) (Account, error) {
 
 	return acct, nil
 }
+
+// Summary describes a server's account as the frontends report it after an edit.
+//
+// Returns:
+//   - string: such as nick at https://music.example, or the address alone with no user.
+func (a *Account) Summary() string {
+	if a.User == "" {
+		return a.URL
+	}
+
+	return a.User + " at " + a.URL
+}

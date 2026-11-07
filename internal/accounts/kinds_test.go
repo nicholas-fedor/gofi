@@ -4,10 +4,12 @@
 package accounts
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -69,4 +71,43 @@ func TestNames(t *testing.T) {
 	names := Names{Registry: registry}
 	assert.Equal(t, "Navidrome", names.Name("subsonic:3"))
 	assert.Equal(t, "Internet radio", names.Name(source.RadioKey))
+}
+
+// TestDeclarationOpensStore covers when the secrets store opens before a kind's dialogs: before
+// every add and edit of a kind that keeps credentials, before an edit that renames only when it
+// also links again, and never first for a kind that reaches the store only for a sign-in the user
+// chooses.
+func TestDeclarationOpensStore(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		decl       Declaration
+		add, edits bool
+	}{
+		{"server", Declaration{Name: KindSubsonic}, true, true},
+		{"renames", Declaration{Name: KindSoundCloud, Renames: true}, true, false},
+		{"renames and links", Declaration{Name: KindPlex, Renames: true, Relink: true}, true, true},
+		{"on sign-in", Declaration{Name: KindYouTube, StoreOnSignIn: true}, false, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.add, tt.decl.AddOpensStore())
+			assert.Equal(t, tt.edits, tt.decl.EditOpensStore())
+		})
+	}
+}
+
+// TestStoreClosed covers the failures opening the secrets store fixes, wrapped or not, and one it
+// does not.
+func TestStoreClosed(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, StoreClosed(secrets.ErrUnavailable))
+	assert.True(t, StoreClosed(fmt.Errorf("open: %w", secrets.ErrLocked)))
+	assert.True(t, StoreClosed(secrets.ErrNoFile))
+	assert.False(t, StoreClosed(secrets.ErrNotFound))
 }

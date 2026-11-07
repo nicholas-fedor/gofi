@@ -117,6 +117,14 @@ func (k Kind) Check(
 	}, nil
 }
 
+// CheckEdit takes every edit of a SoundCloud source, which renames it or signs it in again.
+//
+// Returns:
+//   - error: nil.
+func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
+	return nil
+}
+
 // Connect builds the source of a SoundCloud account from its stored sign-in, without contacting
 // SoundCloud. The source keeps playlists alone and lists them in the order they were added. It
 // searches and fetches covers. It tells how much of each track SoundCloud lets gofi play. A
@@ -167,6 +175,20 @@ func (k Kind) Connect(
 	return conn
 }
 
+// Declaration tells the frontends of SoundCloud sources: a source is called SoundCloud unless the
+// user names it, and signs in with the user's own app. A check renews the sign-in, which spends
+// the refresh token. An edit renames the source, or signs it in again with the app it keeps.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+func (k Kind) Declaration() accounts.Declaration {
+	return accounts.Declaration{
+		Name: accounts.KindSoundCloud, Label: soundcloudkind.Name, Home: soundcloudkind.Home,
+		DefaultName: soundcloudkind.Name, Methods: k.Methods(), EditFields: []string{signin.MethodApp},
+		StoreOnSignIn: false, RenewsOnCheck: true, Renames: true, UserSignsIn: false, Relink: false,
+	}
+}
+
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
 // Parameters:
@@ -176,6 +198,14 @@ func (k Kind) Connect(
 //   - bool: true.
 func (Kind) Keeps(string) bool {
 	return true
+}
+
+// MethodOf tells no methods of a SoundCloud account apart, since it has one.
+//
+// Returns:
+//   - string: "".
+func (Kind) MethodOf(*accounts.Account) string {
+	return ""
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -200,6 +230,37 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
+// PlanEdit plans an edit of a SoundCloud source. An edit that asks to sign in again signs in
+// with the user's app, the one the source keeps unless the edit gives another. Any other edit
+// renames it alone.
+//
+// Parameters:
+//   - _: the account.
+//   - _: what the edit gives, which the sign-in reads.
+//   - kept: whether the edit keeps the source's sign-in.
+//
+// Returns:
+//   - accounts.EditPlan: the plan.
+//   - error: nil.
+//
+//nolint:revive // kept is what the user asked of the edit, which the plan reads, not a mode of the method.
+func (Kind) PlanEdit(_ *accounts.Account, _ *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+	plan := accounts.EditPlan{SignIn: "", Method: "", Forget: nil}
+	if !kept {
+		plan.SignIn = signin.MethodApp
+	}
+
+	return plan, nil
+}
+
+// Ready reports a SoundCloud source ready to add, since it needs nothing of this computer.
+//
+// Returns:
+//   - error: nil.
+func (Kind) Ready(context.Context) error {
+	return nil
+}
+
 // Revise returns the account as it is, since an edit of a SoundCloud source changes its name alone.
 //
 // Parameters:
@@ -211,6 +272,18 @@ func (Kind) Methods() []signin.Method {
 //   - error: nil.
 func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
 	return *acct, nil
+}
+
+// Summary describes a SoundCloud source by its user.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: such as SoundCloud · nick.
+//   - error: nil.
+func (Kind) Summary(acct *accounts.Account) (string, error) {
+	return soundcloudkind.Name + " · " + acct.User, nil
 }
 
 // Close stops listening for the browser and drops the refresh token, which only the sign-in holds

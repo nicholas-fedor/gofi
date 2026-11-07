@@ -230,6 +230,63 @@ func (_c *MockKind_Check_Call) RunAndReturn(run func(ctx context.Context, acct *
 	return _c
 }
 
+// CheckEdit provides a mock function for the type MockKind
+func (_mock *MockKind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
+	ret := _mock.Called(acct, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckEdit")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs) error); ok {
+		r0 = returnFunc(acct, in)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockKind_CheckEdit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckEdit'
+type MockKind_CheckEdit_Call struct {
+	*mock.Call
+}
+
+// CheckEdit is a helper method to define mock.On call
+//   - acct *accounts.Account
+//   - in *signin.Inputs
+func (_e *MockKind_Expecter) CheckEdit(acct any, in any) *MockKind_CheckEdit_Call {
+	return &MockKind_CheckEdit_Call{Call: _e.mock.On("CheckEdit", acct, in)}
+}
+
+func (_c *MockKind_CheckEdit_Call) Run(run func(acct *accounts.Account, in *signin.Inputs)) *MockKind_CheckEdit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		var arg1 *signin.Inputs
+		if args[1] != nil {
+			arg1 = args[1].(*signin.Inputs)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_CheckEdit_Call) Return(err error) *MockKind_CheckEdit_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockKind_CheckEdit_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs) error) *MockKind_CheckEdit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Connect provides a mock function for the type MockKind
 func (_mock *MockKind) Connect(ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client) source.Connection {
 	ret := _mock.Called(ctx, acct, creds, client)
@@ -299,6 +356,50 @@ func (_c *MockKind_Connect_Call) RunAndReturn(run func(ctx context.Context, acct
 	return _c
 }
 
+// Declaration provides a mock function for the type MockKind
+func (_mock *MockKind) Declaration() accounts.Declaration {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Declaration")
+	}
+
+	var r0 accounts.Declaration
+	if returnFunc, ok := ret.Get(0).(func() accounts.Declaration); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(accounts.Declaration)
+	}
+	return r0
+}
+
+// MockKind_Declaration_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Declaration'
+type MockKind_Declaration_Call struct {
+	*mock.Call
+}
+
+// Declaration is a helper method to define mock.On call
+func (_e *MockKind_Expecter) Declaration() *MockKind_Declaration_Call {
+	return &MockKind_Declaration_Call{Call: _e.mock.On("Declaration")}
+}
+
+func (_c *MockKind_Declaration_Call) Run(run func()) *MockKind_Declaration_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockKind_Declaration_Call) Return(declaration accounts.Declaration) *MockKind_Declaration_Call {
+	_c.Call.Return(declaration)
+	return _c
+}
+
+func (_c *MockKind_Declaration_Call) RunAndReturn(run func() accounts.Declaration) *MockKind_Declaration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Keeps provides a mock function for the type MockKind
 func (_mock *MockKind) Keeps(method string) bool {
 	ret := _mock.Called(method)
@@ -350,6 +451,57 @@ func (_c *MockKind_Keeps_Call) RunAndReturn(run func(method string) bool) *MockK
 	return _c
 }
 
+// MethodOf provides a mock function for the type MockKind
+func (_mock *MockKind) MethodOf(acct *accounts.Account) string {
+	ret := _mock.Called(acct)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MethodOf")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account) string); ok {
+		r0 = returnFunc(acct)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockKind_MethodOf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MethodOf'
+type MockKind_MethodOf_Call struct {
+	*mock.Call
+}
+
+// MethodOf is a helper method to define mock.On call
+//   - acct *accounts.Account
+func (_e *MockKind_Expecter) MethodOf(acct any) *MockKind_MethodOf_Call {
+	return &MockKind_MethodOf_Call{Call: _e.mock.On("MethodOf", acct)}
+}
+
+func (_c *MockKind_MethodOf_Call) Run(run func(acct *accounts.Account)) *MockKind_MethodOf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_MethodOf_Call) Return(s string) *MockKind_MethodOf_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockKind_MethodOf_Call) RunAndReturn(run func(acct *accounts.Account) string) *MockKind_MethodOf_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Methods provides a mock function for the type MockKind
 func (_mock *MockKind) Methods() []signin.Method {
 	ret := _mock.Called()
@@ -392,6 +544,129 @@ func (_c *MockKind_Methods_Call) Return(methods []signin.Method) *MockKind_Metho
 }
 
 func (_c *MockKind_Methods_Call) RunAndReturn(run func() []signin.Method) *MockKind_Methods_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PlanEdit provides a mock function for the type MockKind
+func (_mock *MockKind) PlanEdit(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error) {
+	ret := _mock.Called(acct, in, kept)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PlanEdit")
+	}
+
+	var r0 accounts.EditPlan
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs, bool) (accounts.EditPlan, error)); ok {
+		return returnFunc(acct, in, kept)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs, bool) accounts.EditPlan); ok {
+		r0 = returnFunc(acct, in, kept)
+	} else {
+		r0 = ret.Get(0).(accounts.EditPlan)
+	}
+	if returnFunc, ok := ret.Get(1).(func(*accounts.Account, *signin.Inputs, bool) error); ok {
+		r1 = returnFunc(acct, in, kept)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockKind_PlanEdit_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PlanEdit'
+type MockKind_PlanEdit_Call struct {
+	*mock.Call
+}
+
+// PlanEdit is a helper method to define mock.On call
+//   - acct *accounts.Account
+//   - in *signin.Inputs
+//   - kept bool
+func (_e *MockKind_Expecter) PlanEdit(acct any, in any, kept any) *MockKind_PlanEdit_Call {
+	return &MockKind_PlanEdit_Call{Call: _e.mock.On("PlanEdit", acct, in, kept)}
+}
+
+func (_c *MockKind_PlanEdit_Call) Run(run func(acct *accounts.Account, in *signin.Inputs, kept bool)) *MockKind_PlanEdit_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		var arg1 *signin.Inputs
+		if args[1] != nil {
+			arg1 = args[1].(*signin.Inputs)
+		}
+		var arg2 bool
+		if args[2] != nil {
+			arg2 = args[2].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_PlanEdit_Call) Return(editPlan accounts.EditPlan, err error) *MockKind_PlanEdit_Call {
+	_c.Call.Return(editPlan, err)
+	return _c
+}
+
+func (_c *MockKind_PlanEdit_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs, kept bool) (accounts.EditPlan, error)) *MockKind_PlanEdit_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Ready provides a mock function for the type MockKind
+func (_mock *MockKind) Ready(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Ready")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockKind_Ready_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Ready'
+type MockKind_Ready_Call struct {
+	*mock.Call
+}
+
+// Ready is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockKind_Expecter) Ready(ctx any) *MockKind_Ready_Call {
+	return &MockKind_Ready_Call{Call: _e.mock.On("Ready", ctx)}
+}
+
+func (_c *MockKind_Ready_Call) Run(run func(ctx context.Context)) *MockKind_Ready_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_Ready_Call) Return(err error) *MockKind_Ready_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockKind_Ready_Call) RunAndReturn(run func(ctx context.Context) error) *MockKind_Ready_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -458,6 +733,66 @@ func (_c *MockKind_Revise_Call) Return(account accounts.Account, err error) *Moc
 }
 
 func (_c *MockKind_Revise_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error)) *MockKind_Revise_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Summary provides a mock function for the type MockKind
+func (_mock *MockKind) Summary(acct *accounts.Account) (string, error) {
+	ret := _mock.Called(acct)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Summary")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account) (string, error)); ok {
+		return returnFunc(acct)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account) string); ok {
+		r0 = returnFunc(acct)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(*accounts.Account) error); ok {
+		r1 = returnFunc(acct)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockKind_Summary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Summary'
+type MockKind_Summary_Call struct {
+	*mock.Call
+}
+
+// Summary is a helper method to define mock.On call
+//   - acct *accounts.Account
+func (_e *MockKind_Expecter) Summary(acct any) *MockKind_Summary_Call {
+	return &MockKind_Summary_Call{Call: _e.mock.On("Summary", acct)}
+}
+
+func (_c *MockKind_Summary_Call) Run(run func(acct *accounts.Account)) *MockKind_Summary_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_Summary_Call) Return(s string, err error) *MockKind_Summary_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockKind_Summary_Call) RunAndReturn(run func(acct *accounts.Account) (string, error)) *MockKind_Summary_Call {
 	_c.Call.Return(run)
 	return _c
 }

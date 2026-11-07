@@ -26,6 +26,9 @@ const (
 	GoogleOn = "on"
 	// GoogleOff keeps the Google account unused, as [FieldGoogle]'s value.
 	GoogleOff = "off"
+	// GoogleForget leaves the Google account and deletes its client and refresh token, as
+	// [FieldGoogle]'s value.
+	GoogleForget = "forget"
 )
 
 // GoogleFields returns the credential fields of a Google account, which the secrets store keeps.

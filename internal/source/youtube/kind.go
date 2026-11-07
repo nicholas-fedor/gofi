@@ -255,6 +255,7 @@ func (Kind) Methods() []signin.Method {
 // account it keeps or not, as [youtubekind.FieldGoogle] says. A field the edit leaves out keeps
 // the account's choice. An account that records a sign-in gofi cannot read starts again from no
 // account. Turning Google off keeps its client and refresh token, unused, and the channel name.
+// Forgetting it drops the channel name, and the plan of the edit deletes the rest.
 //
 // Parameters:
 //   - acct: the account.
@@ -280,13 +281,17 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 		login.Google = google == youtubekind.GoogleOn
 	}
 
+	if in.Text[youtubekind.FieldGoogle] == youtubekind.GoogleForget {
+		login.Channel = ""
+	}
+
 	if login.Google && !youtubekind.KeepsGoogle(acct) {
 		return accounts.Account{}, ErrGoogleLink
 	}
 
 	edited := *acct
 
-	edited.Extra = login.Extra()
+	edited.User, edited.Extra = login.Channel, login.Extra()
 
 	return edited, nil
 }

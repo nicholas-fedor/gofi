@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -120,6 +121,15 @@ func (Kind) Check(
 	return result(acct.URL, &auth, &login), nil
 }
 
+// CheckEdit takes every edit of a Subsonic server, whose address and user are signed in at with
+// the stored credentials before the edit is recorded.
+//
+// Returns:
+//   - error: nil.
+func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
+	return nil
+}
+
 // Connect builds a Subsonic server from an account's stored credentials as [accounts.Serve]
 // lists it. It does not contact the server.
 //
@@ -140,6 +150,19 @@ func (Kind) Connect(
 	})
 }
 
+// Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in
+// with a password or an API key, and an edit changes its address, its user or its password.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+func (k Kind) Declaration() accounts.Declaration {
+	return accounts.Declaration{
+		Name: accounts.KindSubsonic, Label: Name, Home: "", DefaultName: "", Methods: k.Methods(),
+		EditFields:    []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword},
+		StoreOnSignIn: false, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
+	}
+}
+
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
 // Parameters:
@@ -149,6 +172,23 @@ func (Kind) Connect(
 //   - bool: true.
 func (Kind) Keeps(string) bool {
 	return true
+}
+
+// MethodOf returns the method a Subsonic account signs in with, from the credential fields the
+// database records of it.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: [signin.MethodAPIKey] for an account that keeps an API key, and
+//     [signin.MethodPassword] for any other.
+func (Kind) MethodOf(acct *accounts.Account) string {
+	if slices.Contains(acct.Fields, signin.FieldAPIKey) {
+		return signin.MethodAPIKey
+	}
+
+	return signin.MethodPassword
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -181,6 +221,34 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
+// PlanEdit plans an edit of a Subsonic server. A new password signs in again as a password does.
+// Any other edit keeps the method the server signs in with.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//   - _: whether the edit keeps the sign-in, since a server signs in again only with a password.
+//
+// Returns:
+//   - accounts.EditPlan: the plan, which signs in through no flow.
+//   - error: nil.
+func (k Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs, _ bool) (accounts.EditPlan, error) {
+	method := k.MethodOf(acct)
+	if password, ok := in.Secrets[signin.FieldPassword]; ok && !password.Empty() {
+		method = signin.MethodPassword
+	}
+
+	return accounts.EditPlan{SignIn: "", Method: method, Forget: nil}, nil
+}
+
+// Ready reports a Subsonic server ready to add, since it needs nothing of this computer.
+//
+// Returns:
+//   - error: nil.
+func (Kind) Ready(context.Context) error {
+	return nil
+}
+
 // Revise returns the account at the address and as the user the edit gives, as
 // [accounts.Readdress] works it out.
 //
@@ -193,4 +261,16 @@ func (Kind) Methods() []signin.Method {
 //   - error: [accounts.ErrBadURL] or [accounts.ErrURLSecrets].
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
+}
+
+// Summary describes a Subsonic server by its user and address.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: as [accounts.Account.Summary] words it.
+//   - error: nil.
+func (Kind) Summary(acct *accounts.Account) (string, error) {
+	return acct.Summary(), nil
 }

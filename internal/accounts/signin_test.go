@@ -340,3 +340,56 @@ func TestManagerTestEdit(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKind)
 	assert.Len(t, kind.checked, 1, "only the first edit that keeps the credentials was checked")
 }
+
+// Declaration declares nothing beyond the kind's name.
+//
+// Returns:
+//   - Declaration: the declaration.
+func (*fakeKind) Declaration() Declaration {
+	return Declaration{Name: "fake"}
+}
+
+// Ready reports the kind ready.
+//
+// Returns:
+//   - error: nil.
+func (*fakeKind) Ready(context.Context) error {
+	return nil
+}
+
+// MethodOf tells no methods apart.
+//
+// Returns:
+//   - string: "".
+func (*fakeKind) MethodOf(*Account) string {
+	return ""
+}
+
+// Summary describes the account as a server's.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: the summary.
+//   - error: nil.
+func (*fakeKind) Summary(acct *Account) (string, error) {
+	return acct.Summary(), nil
+}
+
+// CheckEdit takes every edit.
+//
+// Returns:
+//   - error: nil.
+func (*fakeKind) CheckEdit(*Account, *signin.Inputs) error {
+	return nil
+}
+
+// PlanEdit plans an edit that revises the account with no sign-in.
+//
+// Returns:
+//   - EditPlan: the plan.
+//   - error: nil.
+func (*fakeKind) PlanEdit(*Account, *signin.Inputs, bool) (EditPlan, error) {
+	return EditPlan{}, nil
+}

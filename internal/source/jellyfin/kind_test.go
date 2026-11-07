@@ -412,3 +412,61 @@ func methodNames(methods []signin.Method) []string {
 
 	return names
 }
+
+// TestKindDeclaration covers what a Jellyfin server tells the frontends: a server whose token
+// belongs to its user, the fields and methods an edit takes, and the credential item a sign-in
+// keeps, whose name must never change so the stored token stays readable.
+func TestKindDeclaration(t *testing.T) {
+	t.Parallel()
+
+	decl := Kind{}.Declaration()
+
+	assert.Equal(t, accounts.KindJellyfin, decl.Name)
+	assert.Equal(t, "Jellyfin", decl.Label)
+	assert.True(t, decl.UserSignsIn)
+	assert.Equal(t, Kind{}.Methods(), decl.Methods)
+	assert.Contains(t, decl.EditFields, signin.MethodQuickConnect)
+	assert.Equal(t, "token", FieldToken)
+
+	password, err := signin.MethodNamed(decl.Methods, signin.MethodPassword)
+	require.NoError(t, err)
+	assert.True(t, password.Fields[1].EditRequired, "a new password signs in as the user")
+}
+
+// TestKindEdits covers a Jellyfin edit: a new user refused without a password, and an edit that
+// signs in again through Quick Connect unless it gives a password.
+func TestKindEdits(t *testing.T) {
+	t.Parallel()
+
+	kind := Kind{}
+	acct := accounts.Account{Kind: accounts.KindJellyfin, URL: "https://jf.example", User: "nick"}
+	newUser := signin.Inputs{Text: map[string]string{signin.FieldUser: "ana"}, Secrets: nil}
+	withPassword := signin.Inputs{
+		Text: map[string]string{signin.FieldUser: "ana"}, Secrets: map[string]secrets.Secret{
+			signin.FieldPassword: secrets.New("pw"),
+		},
+	}
+	sameUser := signin.Inputs{Text: map[string]string{signin.FieldUser: "nick"}, Secrets: nil}
+
+	require.NoError(t, kind.Ready(t.Context()))
+	assert.Empty(t, kind.MethodOf(&acct))
+	require.ErrorIs(t, kind.CheckEdit(&acct, &newUser), accounts.ErrNewUserSignsIn)
+	require.NoError(t, kind.CheckEdit(&acct, &withPassword))
+	require.NoError(t, kind.CheckEdit(&acct, &sameUser))
+
+	summary, err := kind.Summary(&acct)
+	require.NoError(t, err)
+	assert.Equal(t, "nick at https://jf.example", summary)
+
+	plan, err := kind.PlanEdit(&acct, &sameUser, false)
+	require.NoError(t, err)
+	assert.Equal(t, signin.MethodQuickConnect, plan.SignIn)
+
+	plan, err = kind.PlanEdit(&acct, &withPassword, false)
+	require.NoError(t, err)
+	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodPassword, Forget: nil}, plan)
+
+	plan, err = kind.PlanEdit(&acct, &sameUser, true)
+	require.NoError(t, err)
+	assert.Empty(t, plan.SignIn)
+}

@@ -33,6 +33,9 @@ var (
 	// that holds a user name, a password, a query or a fragment. The database would keep the address
 	// as it is, while credentials belong in the secrets store.
 	ErrURLSecrets = errors.New("server URL must not hold a user name, password or query")
+	// ErrNewUserSignsIn is returned for an edit that gives a server a new user without a new
+	// sign-in, when the server's credentials belong to the user it signed in as.
+	ErrNewUserSignsIn = errors.New("a new user signs in again")
 )
 
 // CheckURL checks a server address as the server clients do when a source is added: http or

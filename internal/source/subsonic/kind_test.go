@@ -525,3 +525,58 @@ func TestKindErrorCategories(t *testing.T) {
 	require.ErrorIs(t, ErrNoUser, signin.ErrNoUser)
 	require.ErrorIs(t, ErrKeyHasNoUser, signin.ErrUserNotTaken)
 }
+
+// TestKindDeclaration covers what a Subsonic server tells the frontends: its names, its methods,
+// the fields an edit changes, and the credential items a sign-in keeps, whose names must never
+// change so the stored credentials stay readable.
+func TestKindDeclaration(t *testing.T) {
+	t.Parallel()
+
+	decl := Kind{}.Declaration()
+
+	assert.Equal(t, accounts.KindSubsonic, decl.Name)
+	assert.Equal(t, "Subsonic", decl.Label)
+	assert.Empty(t, decl.DefaultName, "the user names every server")
+	assert.Equal(t, Kind{}.Methods(), decl.Methods)
+	assert.Equal(t, []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword}, decl.EditFields)
+	assert.True(t, decl.AddOpensStore())
+	assert.True(t, decl.EditOpensStore())
+	assert.False(t, decl.RenewsOnCheck)
+
+	password, err := signin.MethodNamed(decl.Methods, signin.MethodPassword)
+	require.NoError(t, err)
+	assert.True(t, password.Fields[0].EditRequired, "an edit needs the address")
+	assert.True(t, password.Fields[2].Kept, "an edit keeps the stored password")
+
+	assert.Equal(t, "salt", fieldSalt)
+	assert.Equal(t, "token", fieldToken)
+	assert.Equal(t, "apikey", signin.FieldAPIKey)
+}
+
+// TestKindEdits covers how a Subsonic server's edit goes: always ready, its method read from the
+// stored fields, a summary of its user and address, every edit taken, and a new password signing
+// in again with a password even for a server that keeps an API key.
+func TestKindEdits(t *testing.T) {
+	t.Parallel()
+
+	kind := Kind{}
+	key := accounts.Account{Kind: accounts.KindSubsonic, URL: "https://music.example", Fields: []string{"apikey"}}
+	salted := accounts.Account{Kind: accounts.KindSubsonic, URL: "https://music.example", User: "nick"}
+
+	require.NoError(t, kind.Ready(t.Context()))
+	assert.Equal(t, signin.MethodAPIKey, kind.MethodOf(&key))
+
+	summary, err := kind.Summary(&salted)
+	require.NoError(t, err)
+	assert.Equal(t, "nick at https://music.example", summary)
+	require.NoError(t, kind.CheckEdit(&key, &signin.Inputs{Text: nil, Secrets: nil}))
+
+	plan, err := kind.PlanEdit(&key, &signin.Inputs{Text: nil, Secrets: nil}, true)
+	require.NoError(t, err)
+	assert.Equal(t, accounts.EditPlan{SignIn: "", Method: signin.MethodAPIKey, Forget: nil}, plan)
+
+	given := signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")}}
+	plan, err = kind.PlanEdit(&key, &given, true)
+	require.NoError(t, err)
+	assert.Equal(t, signin.MethodPassword, plan.Method)
+}
