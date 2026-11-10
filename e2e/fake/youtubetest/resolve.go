@@ -5,7 +5,9 @@ package youtubetest
 
 import (
 	"encoding/json"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -24,6 +26,26 @@ func ResolveOutput(tb testing.TB, ext string, size int) string {
 	tb.Helper()
 
 	return ResolveLine(tb, ResolvedFormat(ext, size))
+}
+
+// FreshOutput prints a resolve whose URL expires six hours after a time, and carries sig={{n}}.
+//
+// Parameters:
+//   - tb: the test.
+//   - size: the file's size.
+//   - from: the time the URL's lifetime counts from.
+//
+// Returns:
+//   - string: the output.
+func FreshOutput(tb testing.TB, size int, from time.Time) string {
+	tb.Helper()
+
+	format := ResolvedFormat("webm", size)
+
+	format["url"] = "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=" +
+		strconv.FormatInt(from.Add(youtubeURLLife).Unix(), 10) + "&sig={{n}}"
+
+	return ResolveLine(tb, format)
 }
 
 // ResolvedFormat returns the format a resolve prints, for a test to change before it is printed

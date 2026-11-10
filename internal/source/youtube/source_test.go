@@ -89,6 +89,7 @@ func TestOpenFails(t *testing.T) {
 
 	_, err = src.OpenAt(t.Context(), "dQw4w9WgXcQ", 1)
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
+	assert.Len(t, yt.Runs(t), 1, "a video marked unavailable opens and seeks without yt-dlp")
 
 	data := audioFixture(t, "dash.webm")
 	blocked := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
@@ -100,7 +101,9 @@ func TestOpenFails(t *testing.T) {
 		return nil, context.Canceled
 	})}
 
-	_, err = New(blocked.Runner(), client, testKey).Open(ctx, "dQw4w9WgXcQ")
+	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
+
+	_, err = New(blocked.Runner(), client, testKey, anonymous, Endpoints{}).Open(ctx, "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -219,12 +222,13 @@ func TestConnect(t *testing.T) {
 func TestMediaClientPinned(t *testing.T) {
 	t.Parallel()
 
-	src := New(ytdlptest.New(t).Runner(), &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody, Request: req}, nil
-	})}, testKey)
+	})}
+	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 
-	// get requests an address through the source's media client.
-	get := func(target string) error {
+	// get requests an address through a source's media client.
+	get := func(src *Source, target string) error {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, http.NoBody)
 		require.NoError(t, err)
 
@@ -236,12 +240,14 @@ func TestMediaClientPinned(t *testing.T) {
 		return err
 	}
 
-	require.NoError(t, get("https://rr3---sn-abc.googlevideo.com/videoplayback"))
-	require.ErrorIs(t, get("https://media.example/videoplayback"), httpx.ErrOffHost)
-	require.ErrorIs(t, get("http://127.0.0.1:8080/media"), httpx.ErrOffHost)
+	src := New(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
 
-	src.ends = Endpoints{Google: "", LoopbackMedia: true}
-	require.NoError(t, get("http://127.0.0.1:8080/media"))
+	require.NoError(t, get(src, "https://rr3---sn-abc.googlevideo.com/videoplayback"))
+	require.ErrorIs(t, get(src, "https://media.example/videoplayback"), httpx.ErrOffHost)
+	require.ErrorIs(t, get(src, "http://127.0.0.1:8080/media"), httpx.ErrOffHost)
+
+	loopback := New(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
+	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 
 // TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
@@ -285,4 +291,36 @@ func TestSourceArgs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, ytdlp.Args{}, args)
 	assert.NotContains(t, args.Search("night drive", 1), "--cookies-from-browser")
+}
+
+// TestResolverCookies covers the resolver of each source reading the account's cookies. For a
+// cookie account that Connect builds, an age-restricted video resolves without the cookies
+// first, then with the account's browser and profile. A source with no account never reads them.
+func TestResolverCookies(t *testing.T) {
+	t.Parallel()
+
+	refusal := "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm your age. This video may be inappropriate " +
+		"for some users.\n"
+
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", 4096)},
+		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: refusal},
+	)
+
+	_, _, err := newCookieSource(t, yt, nil).resolver.Format(t.Context(), "dQw4w9WgXcQ")
+	require.NoError(t, err)
+
+	runs := yt.Runs(t)
+	require.Len(t, runs, 2)
+	assert.NotContains(t, runs[0], "--cookies-from-browser", "the first resolve reads no cookies")
+	assertCookies(t, runs[1], testCookies)
+
+	anonymous := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: refusal})
+
+	_, _, err = newTestSource(t, anonymous, nil).resolver.Format(t.Context(), "dQw4w9WgXcQ")
+	require.Error(t, err)
+
+	runs = anonymous.Runs(t)
+	require.Len(t, runs, 1, "a source with no account has no cookies to resolve with")
+	assert.NotContains(t, runs[0], "--cookies-from-browser")
 }

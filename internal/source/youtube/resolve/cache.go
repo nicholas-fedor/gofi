@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package resolve
 
 import (
 	"net/url"
@@ -41,7 +41,7 @@ type cacheEntry struct {
 	// expires is when the signed URL stops working.
 	expires time.Time
 	// file is the format, which no one changes once it is kept.
-	file *resolvedAudio
+	file *Audio
 	// seq is when the entry was kept, in the cache's numbering.
 	seq uint64
 }
@@ -53,7 +53,7 @@ type flight struct {
 	// done closes once the resolve ends.
 	done chan struct{}
 	// file is the resolved format, set before done closes.
-	file *resolvedAudio
+	file *Audio
 	// abandoned reports whether the resolve ended because its own caller stopped waiting, so a
 	// caller still waiting resolves again itself.
 	abandoned bool
@@ -92,10 +92,10 @@ func newResolveCache(now func() time.Time) *resolveCache {
 //   - ref: the video ID.
 //
 // Returns:
-//   - *media: the fresh format, or nil.
+//   - *Audio: the fresh format, or nil.
 //   - *flight: the resolve to wait for or to run, or nil with a fresh format.
 //   - bool: whether the caller runs the resolve.
-func (c *resolveCache) begin(ref string) (*resolvedAudio, *flight, bool) {
+func (c *resolveCache) begin(ref string) (*Audio, *flight, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -114,13 +114,22 @@ func (c *resolveCache) begin(ref string) (*resolvedAudio, *flight, bool) {
 	return nil, running, true
 }
 
+// botChecked records that YouTube's bot check refused a resolve without cookies, so every video
+// resolves with them for ten minutes.
+func (c *resolveCache) botChecked() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.botUntil = c.now().Add(botPause)
+}
+
 // drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
 // another open kept stays.
 //
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format whose URL was refused.
-func (c *resolveCache) drop(ref string, file *resolvedAudio) {
+func (c *resolveCache) drop(ref string, file *Audio) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -137,7 +146,7 @@ func (c *resolveCache) drop(ref string, file *resolvedAudio) {
 //   - file: the format, or nil.
 //   - err: why the resolve failed, or nil.
 //   - abandoned: whether it failed because its caller stopped waiting.
-func (c *resolveCache) finish(ref string, run *flight, file *resolvedAudio, err error, abandoned bool) {
+func (c *resolveCache) finish(ref string, run *flight, file *Audio, err error, abandoned bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -160,9 +169,9 @@ func (c *resolveCache) finish(ref string, run *flight, file *resolvedAudio, err 
 //   - ref: the video ID.
 //
 // Returns:
-//   - *resolvedAudio: the format.
+//   - *Audio: the format.
 //   - bool: whether a fresh one is kept.
-func (c *resolveCache) fresh(ref string) (*resolvedAudio, bool) {
+func (c *resolveCache) fresh(ref string) (*Audio, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -175,9 +184,9 @@ func (c *resolveCache) fresh(ref string) (*resolvedAudio, bool) {
 //   - ref: the video ID.
 //
 // Returns:
-//   - *resolvedAudio: the format.
+//   - *Audio: the format.
 //   - bool: whether a fresh one is kept.
-func (c *resolveCache) freshLocked(ref string) (*resolvedAudio, bool) {
+func (c *resolveCache) freshLocked(ref string) (*Audio, bool) {
 	kept, ok := c.entries[ref]
 	if !ok {
 		return nil, false
@@ -211,7 +220,7 @@ func (c *resolveCache) isGone(ref string) bool {
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format.
-func (c *resolveCache) keep(ref string, file *resolvedAudio) {
+func (c *resolveCache) keep(ref string, file *Audio) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -225,8 +234,8 @@ func (c *resolveCache) keep(ref string, file *resolvedAudio) {
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format.
-func (c *resolveCache) keepLocked(ref string, file *resolvedAudio) {
-	expires, ok := urlExpiry(file.url)
+func (c *resolveCache) keepLocked(ref string, file *Audio) {
+	expires, ok := urlExpiry(file.URL)
 	if !ok || !c.now().Add(freshMargin).Before(expires) {
 		return
 	}
@@ -260,6 +269,17 @@ func (c *resolveCache) markGone(ref string) {
 	delete(c.entries, ref)
 }
 
+// needCookies records that a video needed the browser cookies, for the session.
+//
+// Parameters:
+//   - ref: the video ID.
+func (c *resolveCache) needCookies(ref string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.cookied[ref] = true
+}
+
 // pending reports whether the video has a fresh format or a resolve in flight, which a warm
 // joins without a slot of its own.
 //
@@ -276,6 +296,21 @@ func (c *resolveCache) pending(ref string) bool {
 	_, kept := c.freshLocked(ref)
 
 	return running || kept
+}
+
+// wantsCookies reports whether a video resolves with the browser cookies first: one that
+// needed them before, or any while the bot check's pause lasts.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - bool: whether to skip the resolve without cookies.
+func (c *resolveCache) wantsCookies(ref string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.cookied[ref] || c.now().Before(c.botUntil)
 }
 
 // urlExpiry reads when a signed media URL expires from its expire parameter.

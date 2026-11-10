@@ -1,19 +1,21 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package resolve
 
 import (
 	"fmt"
+	"net/url"
+	"os"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -35,6 +37,44 @@ const (
 	goneMessage = "ERROR: [youtube] " + testVideo + ": Video unavailable\n"
 )
 
+// TestMain runs the test binary as the fake yt-dlp when a test's resolver starts it as one, so
+// no test runs the real yt-dlp or reaches YouTube.
+func TestMain(m *testing.M) {
+	if code, faking := ytdlptest.AnswerRun(); faking {
+		os.Exit(code)
+	}
+
+	os.Exit(m.Run())
+}
+
+// trustsMedia trusts https addresses on YouTube's media hosts, as a source's own endpoints do.
+//
+// Parameters:
+//   - target: the media URL.
+//
+// Returns:
+//   - bool: whether gofi fetches from it.
+func trustsMedia(target *url.URL) bool {
+	return target.Scheme == "https" && httpx.InDomains(target.Hostname(), []string{"googlevideo.com", "youtube.com"})
+}
+
+// newTestResolver returns a resolver that runs the fake and trusts YouTube's media hosts.
+//
+// Parameters:
+//   - yt: the fake yt-dlp.
+//   - cookies: whether the source reads the browser cookies of Firefox's work profile.
+//
+// Returns:
+//   - *Resolver: the resolver.
+func newTestResolver(yt *ytdlptest.Fake, cookies bool) *Resolver {
+	var args func() (ytdlp.Args, error)
+	if cookies {
+		args = func() (ytdlp.Args, error) { return ytdlp.Cookies("firefox:work"), nil }
+	}
+
+	return New(yt.Runner(), args, trustsMedia)
+}
+
 // withCookies reports whether a run carries the cookie pair.
 //
 // Parameters:
@@ -52,36 +92,32 @@ func withCookies(run []string) bool {
 func TestResolveWithoutCookiesFirst(t *testing.T) {
 	t.Parallel()
 
-	data := audioFixture(t, "dash.webm")
-	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t,
-		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
+		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", 4096)},
 		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: ageMessage},
 	)
-	src := newCookieSource(t, yt, server)
+	resolver := newTestResolver(yt, true)
 
-	stream, err := src.Open(t.Context(), testVideo)
+	file, _, err := resolver.Format(t.Context(), testVideo)
 	require.NoError(t, err)
-	readAll(t, stream.Body, data)
+	assert.Equal(t, int64(4096), file.Size)
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 2)
 	assert.False(t, withCookies(runs[0]), "the first resolve reads no cookies")
 	assert.True(t, withCookies(runs[1]), "the second resolve reads them")
 
-	stream, err = src.Open(t.Context(), testVideo)
+	_, _, err = resolver.Format(t.Context(), testVideo)
 	require.NoError(t, err)
-	drain(t, stream.Body)
 
 	runs = yt.Runs(t)
 	require.Len(t, runs, 3, "the URL is not cached, so the video resolves again")
 	assert.True(t, withCookies(runs[2]), "a video that needed the cookies goes straight to them")
 
-	plain := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
+	plain := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", 4096)})
 
-	stream, err = newCookieSource(t, plain, server).Open(t.Context(), testVideo)
+	_, _, err = newTestResolver(plain, true).Format(t.Context(), testVideo)
 	require.NoError(t, err)
-	drain(t, stream.Body)
 
 	runs = plain.Runs(t)
 	require.Len(t, runs, 1)
@@ -97,15 +133,15 @@ func TestResolveBotCheck(t *testing.T) {
 		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", 100)},
 		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: botMessage},
 	)
-	src := newCookieSource(t, yt, nil)
+	resolver := newTestResolver(yt, true)
 	clock := newTestClock()
 
-	src.cache.now = clock.now
+	resolver.cache.now = clock.now
 
-	_, err := src.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+	_, err := resolver.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 	require.NoError(t, err)
 
-	_, err = src.resolvePlay(t.Context(), "aaaaaaaaaaa", ytdlp.AudioFormat)
+	_, err = resolver.resolvePlay(t.Context(), "aaaaaaaaaaa", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
@@ -114,7 +150,7 @@ func TestResolveBotCheck(t *testing.T) {
 
 	clock.advance(botPause)
 
-	_, err = src.resolvePlay(t.Context(), "bbbbbbbbbbb", ytdlp.AudioFormat)
+	_, err = resolver.resolvePlay(t.Context(), "bbbbbbbbbbb", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	runs = yt.Runs(t)
@@ -123,34 +159,26 @@ func TestResolveBotCheck(t *testing.T) {
 }
 
 // TestUnavailableVideos covers the videos YouTube reports unavailable. A removed one on a
-// source with cookies runs no resolve with them and is marked. So opening, seeking and warming
-// it again run no yt-dlp. A private one the account cannot see either is marked after both
-// resolves.
+// source with cookies runs no resolve with them and is marked. So warming it again runs no
+// yt-dlp. A private one the account cannot see either is marked after both resolves.
 func TestUnavailableVideos(t *testing.T) {
 	t.Parallel()
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: goneMessage})
-	src := newCookieSource(t, yt, nil)
+	resolver := newTestResolver(yt, true)
 
-	assert.False(t, src.Unavailable(testVideo))
+	assert.False(t, resolver.Unavailable(testVideo))
 
-	_, err := src.Open(t.Context(), testVideo)
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
-	assert.True(t, src.Unavailable(testVideo))
-
-	_, err = src.Open(t.Context(), testVideo)
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
-
-	_, err = src.OpenAt(t.Context(), testVideo, time.Second)
-	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
-	require.ErrorIs(t, src.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
+	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
+	assert.True(t, resolver.Unavailable(testVideo))
+	require.ErrorIs(t, resolver.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 1, "a marked video runs no yt-dlp")
 	assert.False(t, withCookies(runs[0]), "a removed video runs no resolve with cookies")
 
 	private := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: privateMessage})
-	shared := newCookieSource(t, private, nil)
+	shared := newTestResolver(private, true)
 
 	require.ErrorIs(t, shared.Warm(t.Context(), testVideo), ytdlp.ErrUnavailable)
 	assert.Len(t, private.Runs(t), 2, "a private video tries the account's cookies")
@@ -171,15 +199,15 @@ func TestSignInIsNotUnavailable(t *testing.T) {
 			t.Parallel()
 
 			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: message})
-			src := newTestSource(t, yt, nil)
+			resolver := newTestResolver(yt, false)
 
-			_, err := src.Open(t.Context(), testVideo)
+			_, _, err := resolver.Format(t.Context(), testVideo)
 			require.Error(t, err)
 			require.NotErrorIs(t, err, ytdlp.ErrUnavailable)
 
-			_, err = src.Open(t.Context(), testVideo)
+			_, _, err = resolver.Format(t.Context(), testVideo)
 			require.Error(t, err)
-			assert.False(t, src.Unavailable(testVideo))
+			assert.False(t, resolver.Unavailable(testVideo))
 			assert.Len(t, yt.Runs(t), 2)
 		})
 	}
@@ -191,17 +219,17 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	t.Parallel()
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: ageMessage})
-	src := newCookieSource(t, yt, nil)
+	resolver := newTestResolver(yt, true)
 
 	for range 2 {
-		_, err := src.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
+		_, err := resolver.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 		require.ErrorIs(t, err, ytdlp.ErrSignIn)
 	}
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 4)
 	assert.False(t, withCookies(runs[2]), "a failed resolve with cookies leaves nothing behind")
-	assert.False(t, src.cache.wantsCookies(testVideo))
+	assert.False(t, resolver.cache.wantsCookies(testVideo))
 }
 
 // TestFailureFixes covers which failures another way can fix. A sign-in refusal is no gone

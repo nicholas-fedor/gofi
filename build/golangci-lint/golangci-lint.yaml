@@ -316,6 +316,8 @@ linters:
             - "**/internal/source/plex/*.go"
             - "**/internal/source/soundcloud/*.go"
             - "**/internal/source/youtube/*.go"
+            - "**/internal/source/youtube/links/*.go"
+            - "**/internal/source/youtube/resolve/*.go"
             - "**/internal/source/radio/*.go"
             - "**/internal/source/podcast/*.go"
             - "**/internal/source/local/*.go"
@@ -4389,6 +4391,8 @@ linters:
         - source.UnknownTrack(
         # YouTube's link rules name the link or ref they refuse, which already says what failed.
         - youtube/links.
+        # YouTube's resolver hands back its resolves' failures, which name the video and what failed.
+        - resolve.Resolver).
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

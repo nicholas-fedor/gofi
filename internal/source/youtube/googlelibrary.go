@@ -123,7 +123,7 @@ func (s *Source) googleTracks(ctx context.Context, playlist string) ([]catalog.T
 		s.thumbs.keep(items[i].Video, thumbnailsOf(items[i].Thumbnails))
 
 		if _, listed := lengths[items[i].Video]; !listed {
-			s.cache.markGone(items[i].Video)
+			s.resolver.MarkGone(items[i].Video)
 		}
 
 		tracks = append(tracks, s.googleTrack(&items[i], lengths[items[i].Video]))

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
 // testChunk is the range size the tests read in, small so a fixture takes many ranges.
@@ -28,12 +29,12 @@ const testChunk = 16 << 10
 //   - sig: the URL's sig value.
 //
 // Returns:
-//   - *resolvedAudio: the format.
-func testMedia(data []byte, sig string) *resolvedAudio {
-	return &resolvedAudio{
-		header: http.Header{"User-Agent": {"Mozilla/5.0 (fake)"}}, formatID: "251", ext: "webm", protocol: "https",
-		url: "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=" + sig, size: int64(len(data)),
-		chunk: testChunk,
+//   - *resolve.Audio: the format.
+func testMedia(data []byte, sig string) *resolve.Audio {
+	return &resolve.Audio{
+		Header: http.Header{"User-Agent": {"Mozilla/5.0 (fake)"}}, FormatID: "251",
+		URL: "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=" + sig, Size: int64(len(data)),
+		Chunk: testChunk,
 	}
 }
 
@@ -66,7 +67,7 @@ func TestRangedReaderFrom(t *testing.T) {
 	data := audioFixture(t, "dash.m4a")
 	server := youtubetest.NewMedia(t, data)
 	file := testMedia(data, "0")
-	file.size = -1
+	file.Size = -1
 
 	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", file, 1000)
 	t.Cleanup(func() { _ = reader.Close() })

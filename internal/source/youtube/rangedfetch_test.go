@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
 // TestRangedReaderRenews covers a signed URL that expires while the stream plays. The next range
@@ -63,7 +64,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		t.Cleanup(func() { _ = reader.Close() })
 
 		_, err := io.ReadAll(reader)
-		require.ErrorIs(t, err, ErrFormatChanged)
+		require.ErrorIs(t, err, resolve.ErrFormatChanged)
 	})
 
 	t.Run("refused again", func(t *testing.T) {

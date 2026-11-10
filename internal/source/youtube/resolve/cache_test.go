@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package resolve
 
 import (
 	"strconv"
@@ -103,7 +103,7 @@ func TestResolveCacheFresh(t *testing.T) {
 
 	clock := newTestClock()
 	cache := newResolveCache(clock.now)
-	file := &resolvedAudio{url: signedURL(testEpoch.Add(time.Hour))}
+	file := &Audio{URL: signedURL(testEpoch.Add(time.Hour))}
 
 	cache.keep("a", file)
 
@@ -116,8 +116,8 @@ func TestResolveCacheFresh(t *testing.T) {
 	_, ok = cache.fresh("a")
 	assert.False(t, ok, "an entry stops inside the margin")
 
-	cache.keep("b", &resolvedAudio{url: "https://example.com/a?sig=1"})
-	cache.keep("c", &resolvedAudio{url: signedURL(clock.now().Add(freshMargin / 2))})
+	cache.keep("b", &Audio{URL: "https://example.com/a?sig=1"})
+	cache.keep("c", &Audio{URL: signedURL(clock.now().Add(freshMargin / 2))})
 
 	for _, ref := range []string{"b", "c"} {
 		_, ok = cache.fresh(ref)
@@ -133,7 +133,7 @@ func TestResolveCacheEvicts(t *testing.T) {
 	url := signedURL(testEpoch.Add(time.Hour))
 
 	for i := range cacheEntries + 1 {
-		cache.keep(strconv.Itoa(i), &resolvedAudio{url: url})
+		cache.keep(strconv.Itoa(i), &Audio{URL: url})
 	}
 
 	_, ok := cache.fresh("0")
@@ -151,8 +151,8 @@ func TestResolveCacheDrop(t *testing.T) {
 	t.Parallel()
 
 	cache := newResolveCache(newTestClock().now)
-	older := &resolvedAudio{url: signedURL(testEpoch.Add(time.Hour))}
-	newer := &resolvedAudio{url: signedURL(testEpoch.Add(2 * time.Hour))}
+	older := &Audio{URL: signedURL(testEpoch.Add(time.Hour))}
+	newer := &Audio{URL: signedURL(testEpoch.Add(2 * time.Hour))}
 
 	cache.keep("a", newer)
 	cache.drop("a", older)
@@ -189,7 +189,7 @@ func TestResolveCacheFlights(t *testing.T) {
 	assert.False(t, second)
 	assert.Same(t, run, joined)
 
-	file := &resolvedAudio{url: signedURL(testEpoch.Add(time.Hour))}
+	file := &Audio{URL: signedURL(testEpoch.Add(time.Hour))}
 	cache.finish("a", run, file, nil, false)
 
 	<-joined.done

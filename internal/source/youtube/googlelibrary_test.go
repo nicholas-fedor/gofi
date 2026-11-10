@@ -245,6 +245,6 @@ func TestGoogleGoneVideos(t *testing.T) {
 	require.Len(t, tracks, 4, "only the private title is left out")
 
 	for i := range tracks {
-		assert.Equal(t, tracks[i].Ref == gone, src.Unavailable(tracks[i].Ref), tracks[i].Ref)
+		assert.Equal(t, tracks[i].Ref == gone, src.resolver.Unavailable(tracks[i].Ref), tracks[i].Ref)
 	}
 }

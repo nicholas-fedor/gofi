@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -142,7 +143,8 @@ func fixturePath(t *testing.T, name string) string {
 func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
 	t.Helper()
 
-	return New(yt.Runner(), testClient(t, server), testKey)
+	return New(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
+		Endpoints{Google: "", LoopbackMedia: false})
 }
 
 // testClient returns the client a test source fetches with: one that sends every request to

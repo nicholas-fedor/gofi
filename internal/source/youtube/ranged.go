@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
 // rangedReader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
@@ -27,7 +28,7 @@ type rangedReader struct {
 	// src requests the ranges and renews the URL.
 	src *Source
 	// file is the format, whose URL a renewal replaces.
-	file *resolvedAudio
+	file *resolve.Audio
 	// body is the response of the range being read, or nil between ranges. Close closes it from
 	// another goroutine, to end a read that waits on the network.
 	body io.ReadCloser
@@ -71,12 +72,12 @@ var _ io.ReadCloser = (*rangedReader)(nil)
 //
 // Returns:
 //   - *rangedReader: the reader, which the caller closes.
-func newRangedReader(ctx context.Context, src *Source, ref string, file *resolvedAudio, first int64) *rangedReader {
+func newRangedReader(ctx context.Context, src *Source, ref string, file *resolve.Audio, first int64) *rangedReader {
 	ctx, cancel := context.WithCancel(ctx)
 
 	return &rangedReader{
 		ctx: ctx, cancel: cancel, src: src, file: file, body: nil, ref: ref, pos: first, end: first,
-		size: file.size, idle: src.idle, drops: 0, mu: sync.Mutex{},
+		size: file.Size, idle: src.idle, drops: 0, mu: sync.Mutex{},
 	}
 }
 

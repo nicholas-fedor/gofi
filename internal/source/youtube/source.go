@@ -8,12 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -39,7 +39,7 @@ import (
 type Source struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
-	// http fetches the audio, from the hosts ends trusts alone.
+	// http fetches the audio, from the hosts the endpoints trust alone.
 	http *http.Client
 	// art fetches the thumbnails, from YouTube's image hosts alone.
 	art *http.Client
@@ -49,20 +49,15 @@ type Source struct {
 	session *google.Session
 	// library remembers the account's last listing of playlists.
 	library *library
-	// cache keeps the resolved formats while their URLs are fresh, and the videos YouTube reports
-	// unavailable.
-	cache *resolveCache
-	// slots holds a token for each warm that resolves, two at most.
-	slots chan struct{}
+	// resolver resolves the videos to the formats the source plays, and keeps them while their
+	// URLs are fresh.
+	resolver *resolve.Resolver
 	// where finds the browser profile a source that reads cookies reads them from, for each run.
 	where browsers.Places
 	// key is the source's key in a [source.Registry], such as youtube:4.
 	key string
 	// login is how the source reaches the account.
 	login youtubelogin.Login
-	// ends are where the source reaches Google and the media, which only the end-to-end tests
-	// change.
-	ends Endpoints
 	// idle is how long a stream of audio may send nothing before its read gives up on it:
 	// [readahead.StreamIdle].
 	idle time.Duration
@@ -74,30 +69,36 @@ var (
 	_ source.Browser         = (*Source)(nil)
 	_ source.PlaylistBrowser = (*Source)(nil)
 	_ source.ArtFetcher      = (*Source)(nil)
-	_ source.Warmer          = (*Source)(nil)
+	_ source.Warmer          = (*resolve.Resolver)(nil)
 )
 
-// New returns a source that reads YouTube as an anonymous viewer, through runner and client.
+// New returns a source that reaches YouTube as login says, through runner and client. It sends
+// no request.
 //
 // Parameters:
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, usually [httpx.NewClient].
 //   - key: the key the source is registered under, which its items carry.
+//   - login: how the source reaches the account, the zero Login for an anonymous viewer.
+//   - ends: where the source reaches the media, the zero Endpoints for YouTube's own hosts.
 //
 // Returns:
 //   - *Source: the source.
-func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
+func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints) *Source {
 	src := &Source{
-		runner: runner, http: nil, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
-		library: newLibrary(), key: key, login: youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
-		where: browsers.System(), cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false},
-		idle: readahead.StreamIdle,
-		// The buffer is the cap on the warms that resolve at once.
-		slots: make(chan struct{}, warmSlots),
+		runner: runner, http: httpx.Pinned(client, ends.trusts), art: httpx.Pinned(client, onImageHost),
+		thumbs: newThumbs(), session: nil, library: newLibrary(), resolver: nil, where: browsers.System(),
+		key: key, login: login, idle: readahead.StreamIdle,
 	}
 
-	// The audio comes from the hosts the endpoints trust, which Connect sets after New.
-	src.http = httpx.Pinned(client, func(target *url.URL) bool { return src.ends.trusts(target) })
+	// A source without cookies resolves every video as an anonymous viewer.
+	var cookies func() (ytdlp.Args, error)
+
+	if login.Cookies != nil {
+		cookies = src.args
+	}
+
+	src.resolver = resolve.New(runner, cookies, ends.trusts)
 
 	return src
 }
@@ -131,9 +132,7 @@ func Connect(
 		return nil, err //nolint:wrapcheck // The error says what of the sign-in gofi cannot read.
 	}
 
-	src := New(runner, client, acct.Key())
-
-	src.login, src.ends = login, ends
+	src := New(runner, client, acct.Key(), login, ends)
 
 	if login.Google {
 		src.session, err = googleSession(ctx, creds, acct, client, ends.Google)
@@ -238,7 +237,7 @@ func (s *Source) Login() youtubelogin.Login {
 //   - *audio.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
 //   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*audio.Stream, error) {
+	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		body := newRangedReader(ctx, s, ref, file, 0)
 
 		err := body.request()
@@ -251,8 +250,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
 		// stall guard of its own.
 		return &audio.Stream{
-			Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: 0,
-			Length: file.duration,
+			Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.Codec(), Path: "", Start: 0,
+			Length: file.Duration,
 		}, nil
 	})
 }

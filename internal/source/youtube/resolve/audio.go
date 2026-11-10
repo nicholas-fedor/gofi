@@ -1,0 +1,267 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package resolve
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+)
+
+// Audio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives in
+// memory only. It lives in the open that uses it, and in the resolve cache until ten minutes
+// before it expires. It is never written to disk, logged, sent over IPC or passed in argv. Only
+// the yt-dlp download that takes over from gofi's fetch reads it back, on its stdin. No one
+// changes it once it is resolved, so the opens of a video share it.
+type Audio struct {
+	// Header holds the request headers yt-dlp gives for the URL, which the requests repeat.
+	Header http.Header
+	// trusts reports whether gofi fetches media from an address itself.
+	trusts func(target *url.URL) bool
+	// URL is the signed media URL, or "" for a format yt-dlp gives none for.
+	URL string
+	// FormatID names the format, so a renewal resolves the same file.
+	FormatID string
+	// ext is the file extension of the format, such as webm or m4a.
+	ext string
+	// protocol is how the format is fetched, such as https or m3u8_native.
+	protocol string
+	// Info is the video with the format alone, as yt-dlp's --load-info-json reads it. It serves
+	// a download that skips extracting the video again. It is nil when yt-dlp printed too little
+	// to build it. It holds the signed URL, so it lives in memory as the URL does.
+	Info []byte
+	// Size is the file's size in bytes, or -1 when yt-dlp does not give it.
+	Size int64
+	// Chunk is the most bytes one request asks for.
+	Chunk int64
+	// Duration is the video's length, or 0 when unknown.
+	Duration time.Duration
+}
+
+// resolved is what the media template prints.
+type resolved struct {
+	// Video is the video's own details that a download from them needs, as yt-dlp prints them.
+	Video json.RawMessage `json:"video"`
+	// Format is the chosen format, as yt-dlp prints it.
+	Format json.RawMessage `json:"format"`
+}
+
+// format is a format as yt-dlp prints it.
+//
+//nolint:tagliatelle // The fields match yt-dlp's info dictionary.
+type format struct {
+	// Headers are the request headers to repeat.
+	Headers map[string]string `json:"http_headers"`
+	// FormatID names the format.
+	FormatID string `json:"format_id"`
+	// URL is the signed media URL.
+	URL string `json:"url"`
+	// Ext is the file extension.
+	Ext string `json:"ext"`
+	// Protocol is how the format is fetched.
+	Protocol string `json:"protocol"`
+	// Options are the downloader's options for the format.
+	Options downloaderOptions `json:"downloader_options"`
+	// Filesize is the file's size in bytes, or 0 when unknown.
+	Filesize int64 `json:"filesize"`
+	// Duration is the video's length in seconds.
+	Duration float64 `json:"duration"`
+}
+
+// downloaderOptions are yt-dlp's downloader options for a format.
+//
+//nolint:tagliatelle // The fields match yt-dlp's info dictionary.
+type downloaderOptions struct {
+	// ChunkSize is the most bytes one request may ask for, or 0.
+	ChunkSize int64 `json:"http_chunk_size"`
+}
+
+// Fetching the media.
+const (
+	// maxChunk is the most bytes one request asks for: YouTube throttles larger requests.
+	maxChunk = 10 << 20
+	// defaultExt names a stream whose format yt-dlp does not name, which ffmpeg probes.
+	defaultExt = "webm"
+	// resolveLimit bounds resolving a video's audio, which yt-dlp does in a few seconds.
+	resolveLimit = 30 * time.Second
+)
+
+// The keys of yt-dlp's info dictionary that a download from it reads or gofi leaves out.
+const (
+	// infoID is the key of the video's ID, without which yt-dlp refuses the info.
+	infoID = "id"
+	// infoFormats is the key of the formats yt-dlp picks the download's from.
+	infoFormats = "formats"
+	// infoHeaders is the key of a format's request headers.
+	infoHeaders = "http_headers"
+	// infoCookies is the key yt-dlp keeps a format's cookies under, which gofi never passes on.
+	infoCookies = "cookies"
+)
+
+var (
+	// ErrFormatChanged is returned when a renewed media URL serves another file than the stream
+	// was reading.
+	ErrFormatChanged = errors.New("the renewed stream is another file")
+	// direct lists the protocols gofi fetches itself.
+	direct = []string{"https", "http"}
+)
+
+// Codec returns the format the audio arrives in, which ffmpeg decodes.
+//
+// Returns:
+//   - audio.Codec: such as WebM, or the default format's when yt-dlp named none.
+func (a *Audio) Codec() audio.Codec {
+	ext := a.ext
+	if ext == "" {
+		ext = defaultExt
+	}
+
+	return audio.CodecForExtension("." + ext)
+}
+
+// Fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an
+// address the resolver trusts, such as an https address on one of YouTube's media hosts. Its URL
+// is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host. A URL
+// YouTube refuses without them goes to yt-dlp's download instead. So does media anywhere else,
+// which gofi does not fetch on yt-dlp's word.
+//
+// Returns:
+//   - bool: whether the direct path plays it.
+func (a *Audio) Fetchable() bool {
+	if a.URL == "" || !slices.Contains(direct, a.protocol) {
+		return false
+	}
+
+	target, err := url.Parse(a.URL)
+
+	return err == nil && target.User == nil && a.trusts(target)
+}
+
+// resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with
+// the cookie pair args holds or none.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - ref: the video ID.
+//   - selector: the format selector, such as [ytdlp.AudioFormat], or a format ID to renew.
+//   - args: the run's arguments, with the source's cookie pair or without one.
+//
+// Returns:
+//   - *Audio: the format.
+//   - error: [links.ErrBadRef], [ytdlp.ErrBadOutput], or the run's failure.
+func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp.Args) (*Audio, error) {
+	page, err := links.VideoPage(ref)
+	if err != nil {
+		return nil, err
+	}
+
+	// The controller opens a track on its own goroutine, so a slow resolve must not hold it
+	// for long. The stream itself outlives this bound.
+	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
+	defer cancel()
+
+	out, err := r.runner.Output(ctx, args.Resolve(page, selector))
+	if err != nil {
+		return nil, fmt.Errorf("resolve %s: %w", ref, err)
+	}
+
+	var (
+		found  resolved
+		chosen format
+	)
+
+	err = json.Unmarshal(ytdlp.LastLine(out), &found)
+	if err == nil {
+		err = json.Unmarshal(found.Format, &chosen)
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("resolve %s: %w: %w", ref, ytdlp.ErrBadOutput, err)
+	}
+
+	header := make(http.Header, len(chosen.Headers))
+	for name, value := range chosen.Headers {
+		header.Set(name, value)
+	}
+
+	// yt-dlp leaves cookies out of the headers it prints, and gofi never sends one.
+	header.Del("Cookie")
+
+	chunk := int64(maxChunk)
+	if size := chosen.Options.ChunkSize; size > 0 {
+		chunk = min(size, maxChunk)
+	}
+
+	size := chosen.Filesize
+	if size <= 0 {
+		size = -1
+	}
+
+	// A length yt-dlp leaves out is 0, and one too long for a Duration is the longest.
+	length, _ := audio.SecondsTime(chosen.Duration)
+
+	return &Audio{
+		Header: header, URL: chosen.URL, FormatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
+		Size: size, Chunk: chunk, Duration: length, Info: downloadInfo(&found, header), trusts: r.trusts,
+	}, nil
+}
+
+// downloadInfo builds the info dictionary yt-dlp's --load-info-json reads for a download that
+// skips extracting the video again. It holds the video's own details, with the chosen format as
+// its only one. The format's headers are the ones gofi requests the media with, so no Cookie
+// header and no cookies pass back to yt-dlp. yt-dlp reads the browser's cookies itself.
+//
+// Parameters:
+//   - found: what the resolve printed.
+//   - header: the format's request headers, without cookies.
+//
+// Returns:
+//   - []byte: the info as JSON, or nil when the resolve printed no video ID or no format.
+func downloadInfo(found *resolved, header http.Header) []byte {
+	var video, chosen map[string]json.RawMessage
+
+	if json.Unmarshal(found.Video, &video) != nil || json.Unmarshal(found.Format, &chosen) != nil {
+		return nil
+	}
+
+	if len(video[infoID]) == 0 || len(chosen) == 0 {
+		return nil
+	}
+
+	headers := make(map[string]string, len(header))
+	for name := range header {
+		headers[name] = header.Get(name)
+	}
+
+	// A map of strings always encodes.
+	encoded, _ := json.Marshal(headers)
+
+	delete(video, infoCookies)
+	delete(chosen, infoCookies)
+
+	chosen[infoHeaders] = encoded
+
+	formats, err := json.Marshal([]map[string]json.RawMessage{chosen})
+	if err != nil {
+		return nil
+	}
+
+	video[infoFormats] = formats
+
+	info, err := json.Marshal(video)
+	if err != nil {
+		return nil
+	}
+
+	return info
+}

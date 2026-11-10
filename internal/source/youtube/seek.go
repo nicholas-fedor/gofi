@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
@@ -27,7 +28,7 @@ type formatFetcher struct {
 	// src requests the ranges.
 	src *Source
 	// file is the format.
-	file *resolvedAudio
+	file *resolve.Audio
 }
 
 var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
@@ -52,7 +53,7 @@ var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 //   - *audio.Stream: the audio, read ahead, starting at or before offset.
 //   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*audio.Stream, error) {
+	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		cut, err := seek.Find(ctx, formatFetcher{src: s, file: file}, offset)
 
 		var (
@@ -95,8 +96,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
 		// stall guard of its own.
 		return &audio.Stream{
-			Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: start,
-			Length: file.duration,
+			Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: file.Codec(), Path: "", Start: start,
+			Length: file.Duration,
 		}, nil
 	})
 }

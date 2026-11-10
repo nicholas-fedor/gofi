@@ -12,6 +12,7 @@ import (
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -57,31 +58,15 @@ func (r *rangedReader) open() error {
 	return err
 }
 
-// renew replaces the refused URL with a fresh one of the same format: the one the cache keeps
-// when another open renewed it already, or a new resolve, which the cache then keeps. The
-// refused URL leaves the cache.
+// renew replaces the refused URL with a fresh one of the same format, as the resolver renews it.
 //
 // Returns:
-//   - error: [ErrFormatChanged] when the format now serves another file, or the run's failure.
+//   - error: [resolve.ErrFormatChanged] when the format now serves another file, or the run's
+//     failure.
 func (r *rangedReader) renew() error {
-	cache := r.src.cache
-
-	cache.drop(r.ref, r.file)
-
-	fresh, ok := cache.fresh(r.ref)
-	if !ok || fresh.formatID != r.file.formatID {
-		var err error
-
-		fresh, err = r.src.resolvePlay(r.ctx, r.ref, r.file.formatID)
-		if err != nil {
-			return fmt.Errorf("renew audio link: %w", err)
-		}
-
-		cache.keep(r.ref, fresh)
-	}
-
-	if !fresh.fetchable() || (r.size >= 0 && fresh.size >= 0 && fresh.size != r.size) {
-		return fmt.Errorf("renew audio link: %w", ErrFormatChanged)
+	fresh, err := r.src.resolver.Renew(r.ctx, r.ref, r.file, r.size)
+	if err != nil {
+		return err
 	}
 
 	r.file = fresh
@@ -98,7 +83,7 @@ func (r *rangedReader) renew() error {
 //   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
 //     the request failure.
 func (r *rangedReader) request() error {
-	last := r.pos + r.file.chunk - 1
+	last := r.pos + r.file.Chunk - 1
 	if r.size >= 0 {
 		last = min(last, r.size-1)
 	}
@@ -149,7 +134,7 @@ func (r *rangedReader) take(resp *http.Response, last int64) error {
 	if r.size >= 0 && size >= 0 && size != r.size {
 		_ = resp.Body.Close()
 
-		return fmt.Errorf("read audio: %w", ErrFormatChanged)
+		return fmt.Errorf("read audio: %w", resolve.ErrFormatChanged)
 	}
 
 	if size >= 0 {

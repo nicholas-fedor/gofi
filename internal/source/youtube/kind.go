@@ -200,7 +200,7 @@ func (k Kind) Connect(
 
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}
-	conn.Player = source.Player{Open: src, Seek: src, Warm: src, Report: nil, Live: false}
+	conn.Player = source.Player{Open: src, Seek: src, Warm: src.resolver, Report: nil, Live: false}
 
 	return conn
 }

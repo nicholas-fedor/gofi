@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -30,13 +31,13 @@ import (
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
 //   - error: [links.ErrBadRef], or the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*audio.Stream, error) {
+func (s *Source) openPipe(ctx context.Context, ref string, file *resolve.Audio) (*audio.Stream, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
 	}
 
-	selector := file.formatID
+	selector := file.FormatID
 	if selector == "" {
 		selector = ytdlp.AudioFormat
 	}
@@ -47,11 +48,11 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 	}
 
 	run := args.Pipe(page, selector)
-	if file.info != nil {
+	if file.Info != nil {
 		run = args.PipeInfo(selector)
 	}
 
-	body, err := s.runner.Pipe(ctx, run, file.info)
+	body, err := s.runner.Pipe(ctx, run, file.Info)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
@@ -59,7 +60,7 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 	// yt-dlp's output cannot be asked for again from a byte, so a download that sends nothing
 	// ends the read rather than resuming.
 	return &audio.Stream{
-		Body: readahead.New(readahead.NewStallGuard(body, s.idle), 0), Redial: nil, Live: nil, Codec: file.codec(),
-		Path: "", Start: 0, Length: file.duration,
+		Body: readahead.New(readahead.NewStallGuard(body, s.idle), 0), Redial: nil, Live: nil, Codec: file.Codec(),
+		Path: "", Start: 0, Length: file.Duration,
 	}, nil
 }
