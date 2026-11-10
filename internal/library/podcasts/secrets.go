@@ -11,23 +11,26 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// feedSource is where a podcast's feed is fetched from, and how a failure shows the address.
-type feedSource struct {
-	// client sends the request: a [httpx.Private] client for a private feed.
-	client *http.Client
-	// redact hides the address in a failure. For a public feed it hides the query string and
-	// user info. For a private one it hides everything but the address a private podcast's row
-	// shows.
-	redact func(err error) error
-	// address is the feed's full address.
-	address string
+// StartOptions is what [Start] readies the podcasts with.
+type StartOptions struct {
+	// Creds is the secrets store startup opened, or nil when none was opened.
+	Creds secrets.Store
+	// OpenNow opens the secrets store the settings name before the TUI takes the terminal. It
+	// asks for the secrets file's passphrase on the terminal.
+	OpenNow func(ctx context.Context) (secrets.Store, error)
+	// OpenLater opens the secrets store the settings name without asking for anything, once the
+	// TUI holds the terminal.
+	OpenLater func(ctx context.Context) (secrets.Store, error)
+	// HTTP is the HTTP client the podcasts fetch their feeds over.
+	HTTP *http.Client
 }
 
 // AddPrivate subscribes to a private podcast, whose feed's token can be anywhere in its address,
@@ -88,20 +91,6 @@ func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error
 	return Get(ctx, l.db, id)
 }
 
-// UseSecrets names how the library opens the secrets store, where it keeps the addresses of the
-// private feeds. The library opens it once a private feed needs it, never for a public one. It
-// keeps the store once it opens. A library that is given no way to open it refuses every private
-// feed with [private.ErrNoSecrets].
-//
-// Parameters:
-//   - open: opens the store the user chose, failing when it is not available.
-func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, error)) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	l.open = open
-}
-
 // Seal moves the feed address of each podcast whose row still holds one with credentials, as
 // [private.Is] tells, into the secrets store. [private.Seal] says what each row keeps then.
 //
@@ -139,6 +128,20 @@ func (l *Library) Seal(ctx context.Context) (private.Sealed, error) {
 	}
 
 	return private.Seal(ctx, l.db, creds, open)
+}
+
+// UseSecrets names how the library opens the secrets store, where it keeps the addresses of the
+// private feeds. The library opens it once a private feed needs it, never for a public one. It
+// keeps the store once it opens. A library that is given no way to open it refuses every private
+// feed with [private.ErrNoSecrets].
+//
+// Parameters:
+//   - open: opens the store the user chose, failing when it is not available.
+func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, error)) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.open = open
 }
 
 // CountPrivate counts the private podcasts. They are those whose address is in the secrets
@@ -249,35 +252,6 @@ func (l *Library) secretsStore(ctx context.Context) (secrets.Store, error) {
 	return creds, nil
 }
 
-// sourceOf returns where a podcast's feed is fetched from. For a public feed it is the address
-// its row keeps. For a private feed it is the full one from the secrets store, fetched by a
-// client that passes it to no other server.
-//
-// Parameters:
-//   - ctx: bounds opening the store and reading the address.
-//   - podcast: the podcast.
-//
-// Returns:
-//   - feedSource: the address, the client and how a failure hides the address.
-//   - error: [private.ErrNoSecrets], or the store's failure.
-func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, error) {
-	if !podcast.Private {
-		return feedSource{client: l.client, redact: httpx.Redact, address: podcast.FeedURL}, nil
-	}
-
-	creds, err := l.secretsStore(ctx)
-	if err != nil {
-		return feedSource{}, err
-	}
-
-	full, err := creds.Get(ctx, private.FeedItem(podcast.ID))
-	if err != nil {
-		return feedSource{}, fmt.Errorf("read the feed's address: %w", err)
-	}
-
-	return feedSource{client: l.private, redact: hiding(private.Shown(podcast.FeedURL)), address: full.Reveal()}, nil
-}
-
 // hiding returns how a failure to fetch a private feed hides its address. The failure shows
 // shown in its place.
 //
@@ -288,4 +262,87 @@ func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, e
 //   - func(error) error: replaces the address in a [*url.Error].
 func hiding(shown string) func(err error) error {
 	return func(err error) error { return private.Hide(err, shown) }
+}
+
+// Start readies the podcasts in db at startup and returns them. The source that plays their
+// episodes, the refresher and the socket's commands use them. The private feeds' addresses live
+// in the secrets store. That is the one startup opened. Without one, when there are private
+// podcasts, it is the one opts.OpenNow opens, so the secrets file can ask for its passphrase.
+// Without private podcasts, or when that fails, the store opens on first need through
+// opts.OpenLater. The secrets file then fails closed. The rows that still hold a private feed's
+// address move to the store before anything fetches a feed.
+//
+// Parameters:
+//   - ctx: bounds the count, the open and the move.
+//   - db: the database with the podcasts.
+//   - opts: the secrets store startup opened, how to open it now and later, and the HTTP client.
+//   - log: receives the move and its failure, and the failure to open the store.
+//
+// Returns:
+//   - *Library: the podcasts.
+//   - secrets.Store: the secrets store startup opened, now or before, or nil.
+//
+//nolint:ireturn // The store is the backend the user chose.
+func Start(ctx context.Context, db *store.Store, opts *StartOptions, log *zerolog.Logger) (*Library, secrets.Store) {
+	pods := NewLibrary(db, opts.HTTP)
+	creds := useSecrets(ctx, db, pods, opts, log)
+
+	sealed, err := pods.Seal(ctx)
+
+	switch {
+	case err != nil && sealed.Left > 0:
+		log.Warn().Err(err).Int("podcasts", sealed.Left).Msg("private podcast feeds stay in the database")
+	case err != nil:
+		log.Warn().Err(err).Msg("moved the private podcast feeds, but could not rewrite the database")
+	case sealed.Moved > 0:
+		log.Info().Int("podcasts", sealed.Moved).Msg("moved the private podcast feeds to the secrets store")
+	default:
+	}
+
+	return pods, creds
+}
+
+// useSecrets gives the podcasts the secrets store their private feeds' addresses live in, as
+// [Start] describes.
+//
+// Parameters:
+//   - ctx: bounds the count and the open.
+//   - db: the database with the podcasts.
+//   - pods: the podcasts.
+//   - opts: the secrets store startup opened, and how to open it now and later.
+//   - log: receives the failure to open the store.
+//
+// Returns:
+//   - secrets.Store: the store opened, now or before, or nil.
+//
+//nolint:ireturn // The store is the backend the user chose.
+func useSecrets(
+	ctx context.Context, db *store.Store, pods *Library, opts *StartOptions, log *zerolog.Logger,
+) secrets.Store {
+	creds := opts.Creds
+
+	if creds == nil {
+		count, err := CountPrivate(ctx, db)
+		if err == nil && count > 0 {
+			creds, err = opts.OpenNow(ctx)
+		}
+
+		if err != nil {
+			creds = nil
+
+			log.Warn().Err(err).Int("podcasts", count).Msg("private podcasts are off")
+		}
+	}
+
+	if creds == nil {
+		pods.UseSecrets(opts.OpenLater)
+
+		return nil
+	}
+
+	opened := creds
+
+	pods.UseSecrets(func(context.Context) (secrets.Store, error) { return opened, nil })
+
+	return creds
 }

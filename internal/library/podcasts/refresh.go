@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"sync"
 	"time"
@@ -38,6 +39,18 @@ type refresher struct {
 	lib *Library
 	// tried is when each podcast's refresh last failed, by its ID.
 	tried map[int64]time.Time
+}
+
+// feedSource is where a podcast's feed is fetched from, and how a failure shows the address.
+type feedSource struct {
+	// client sends the request: a [httpx.Private] client for a private feed.
+	client *http.Client
+	// redact hides the address in a failure. For a public feed it hides the query string and
+	// user info. For a private one it hides everything but the address a private podcast's row
+	// shows.
+	redact func(err error) error
+	// address is the feed's full address.
+	address string
 }
 
 // Refreshing feeds.
@@ -232,6 +245,35 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 	}
 
 	return result
+}
+
+// sourceOf returns where a podcast's feed is fetched from. For a public feed it is the address
+// its row keeps. For a private feed it is the full one from the secrets store, fetched by a
+// client that passes it to no other server.
+//
+// Parameters:
+//   - ctx: bounds opening the store and reading the address.
+//   - podcast: the podcast.
+//
+// Returns:
+//   - feedSource: the address, the client and how a failure hides the address.
+//   - error: [private.ErrNoSecrets], or the store's failure.
+func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, error) {
+	if !podcast.Private {
+		return feedSource{client: l.client, redact: httpx.Redact, address: podcast.FeedURL}, nil
+	}
+
+	creds, err := l.secretsStore(ctx)
+	if err != nil {
+		return feedSource{}, err
+	}
+
+	full, err := creds.Get(ctx, private.FeedItem(podcast.ID))
+	if err != nil {
+		return feedSource{}, fmt.Errorf("read the feed's address: %w", err)
+	}
+
+	return feedSource{client: l.private, redact: hiding(private.Shown(podcast.FeedURL)), address: full.Reveal()}, nil
 }
 
 // next returns when a podcast is due to refresh: an interval after its last refresh, or after

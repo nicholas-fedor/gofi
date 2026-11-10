@@ -7,10 +7,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"sync"
+	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // places are where a private feed's audio and cover art are, as a fetch of the feed gave them.
@@ -34,6 +40,12 @@ type memory struct {
 // ErrNotInFeed is returned for an episode of a private feed that the feed does not list anymore,
 // so the address of its audio is not known.
 var ErrNotInFeed = errors.New("the feed no longer lists the episode")
+
+// ErrBadRef is returned for a queue item's ref that is no episode's ID.
+var ErrBadRef = errors.New("not an episode reference")
+
+// The library tells the playback controller where episodes resume.
+var _ queue.Resumer = (*Library)(nil)
 
 // Enclosure returns the address of an episode's audio. A public feed's episode keeps it in the
 // database. A private feed's keeps none, so it is found by the episode's GUID. Enclosure looks
@@ -106,6 +118,41 @@ func (l *Library) Image(ctx context.Context, podcast *Podcast) (string, error) {
 	image, _ = l.places.imageOf(podcast.ID)
 
 	return image, nil
+}
+
+// ResumeAt returns where an episode resumes: where the user stopped it, as the progress follower
+// recorded it. These start from their start:
+//   - a finished episode.
+//   - an episode never started.
+//   - every item that is no episode.
+//   - an episode whose progress cannot be read.
+//
+// The controller asks on the goroutine that opens the item. The episode then resumes there
+// however it starts: from a command, from the queue, or by playing on into it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - item: the queue item.
+//
+// Returns:
+//   - [time.Duration]: where the episode resumes.
+//   - bool: whether it resumes partway through.
+func (l *Library) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
+	if item.Source != source.PodcastKey {
+		return 0, false
+	}
+
+	id, err := ParseRef(item.Ref)
+	if err != nil {
+		return 0, false
+	}
+
+	episode, err := EpisodeByID(ctx, l.db, id)
+	if err != nil || episode.Finished || episode.Position <= 0 {
+		return 0, false
+	}
+
+	return episode.Position, true
 }
 
 // fetchPlaces fetches a private podcast's whole feed, without asking whether it changed, and
@@ -232,4 +279,57 @@ func (m *memory) remember(podcastID int64, found *places) {
 	defer m.mu.Unlock()
 
 	m.byPodcast[podcastID] = found
+}
+
+// Item returns the queue item that plays an episode. Its ref is the episode's ID, which holds no
+// address. Its album is the podcast, and its artist is the podcast's author.
+//
+// Parameters:
+//   - podcast: the episode's podcast.
+//   - episode: the episode.
+//
+// Returns:
+//   - queue.Item: the item.
+func Item(podcast *Podcast, episode *Episode) queue.Item {
+	codec := audio.CodecForMIME(episode.EnclosureType).String()
+
+	year := 0
+	if !episode.Published.IsZero() {
+		year = episode.Published.Year()
+	}
+
+	return queue.Item{
+		Source: source.PodcastKey, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
+		Album: podcast.Title, AlbumRef: Ref(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
+		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:   audio.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
+	}
+}
+
+// ParseRef reads the ID in an episode's or a podcast's ref.
+//
+// Parameters:
+//   - ref: the ref.
+//
+// Returns:
+//   - int64: the ID.
+//   - error: [ErrBadRef].
+func ParseRef(ref string) (int64, error) {
+	id, err := strconv.ParseInt(ref, 10, 64)
+	if err != nil || id <= 0 {
+		return 0, fmt.Errorf("%w: %q", ErrBadRef, ref)
+	}
+
+	return id, nil
+}
+
+// Ref returns the ref of an episode or a podcast: its ID in decimal.
+//
+// Parameters:
+//   - id: the ID.
+//
+// Returns:
+//   - string: the ref.
+func Ref(id int64) string {
+	return strconv.FormatInt(id, 10)
 }

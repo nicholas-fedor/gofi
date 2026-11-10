@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -41,6 +42,9 @@ const secretsLimit = 2560
 
 // errStoreBroken is the failure of a secrets store that cannot keep an item.
 var errStoreBroken = errors.New("store broken")
+
+// errLockedStore is the failure of a secrets store that cannot be opened now.
+var errLockedStore = errors.New("store locked")
 
 // TestAddPrivate covers subscribing to a private podcast. Its token is in the query string or the
 // user info, which Add tells by itself, or in the path, which AddPrivate is told. It covers:
@@ -485,4 +489,67 @@ func insertLegacy(t *testing.T, db *store.Store, rawURL string, enclosures ...st
 	}))
 
 	return id
+}
+
+// TestStart covers readying the podcasts at startup:
+//   - a row that still holds a private feed's address moves to the secrets store startup opened.
+//   - the log counts it without the address.
+//   - without private podcasts, no store is opened or asked for.
+//   - a store that cannot be opened turns the private podcasts off with a warning.
+func TestStart(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	token := "tok-55c0e1d7a2"
+
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+
+	var logged bytes.Buffer
+
+	log := zerolog.New(&logged)
+	opts := &StartOptions{
+		Creds: nil,
+		OpenNow: func(context.Context) (secrets.Store, error) {
+			require.Fail(t, "no private podcast, so no store is opened")
+
+			return nil, errLockedStore
+		},
+		OpenLater: func(context.Context) (secrets.Store, error) { return nil, errLockedStore },
+		HTTP:      httpx.NewClient(),
+	}
+
+	pods, creds := Start(ctx, db, opts, &log)
+	assert.NotNil(t, pods)
+	assert.Nil(t, creds)
+	assert.Empty(t, logged.String())
+
+	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `INSERT INTO podcasts (feed_url, title, added) VALUES (?, 'Legacy', 1)`,
+			"https://feeds.example/show?auth="+token)
+
+		return execErr
+	}))
+
+	memory := secretstest.NewMemory()
+	opts.Creds = memory
+
+	_, creds = Start(ctx, db, opts, &log)
+	assert.Equal(t, memory, creds)
+	assert.Len(t, memory.Items(), 1)
+	assert.Contains(t, logged.String(), "moved the private podcast feeds to the secrets store")
+	assert.NotContains(t, logged.String(), token)
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	assert.True(t, all[0].Private)
+
+	opts.Creds = nil
+	opts.OpenNow = func(context.Context) (secrets.Store, error) { return nil, errLockedStore }
+
+	_, creds = Start(ctx, db, opts, &log)
+	assert.Nil(t, creds)
+	assert.Contains(t, logged.String(), "private podcasts are off")
 }
