@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"net/http"
@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
@@ -19,7 +20,7 @@ import (
 // reports records the reports a dispatcher hands over.
 type reports struct {
 	// got holds the reports, in order.
-	got []Report
+	got []scrobble.Report
 	// mu guards got.
 	mu sync.Mutex
 }
@@ -28,7 +29,7 @@ type reports struct {
 //
 // Parameters:
 //   - report: the report.
-func (r *reports) add(report Report) {
+func (r *reports) add(report scrobble.Report) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -42,7 +43,7 @@ func (r *reports) add(report Report) {
 //
 // Returns:
 //   - Report: the report.
-func (r *reports) latest(t *testing.T) Report {
+func (r *reports) latest(t *testing.T) scrobble.Report {
 	t.Helper()
 
 	r.mu.Lock()
@@ -51,7 +52,7 @@ func (r *reports) latest(t *testing.T) Report {
 	if len(r.got) == 0 {
 		require.Fail(t, "no report")
 
-		return Report{Stream: "", Services: nil, Entry: 0}
+		return scrobble.Report{Stream: "", Services: nil, Entry: 0}
 	}
 
 	return r.got[len(r.got)-1]
@@ -64,8 +65,8 @@ func (r *reports) latest(t *testing.T) Report {
 //
 // Returns:
 //   - map[string]PlayState: the states by service.
-func playsOf(report *Report) map[string]PlayState {
-	plays := map[string]PlayState{}
+func playsOf(report *scrobble.Report) map[string]scrobble.PlayState {
+	plays := map[string]scrobble.PlayState{}
 	for _, service := range report.Services {
 		plays[service.Service] = service.Play
 	}
@@ -98,31 +99,31 @@ func TestTracker(t *testing.T) {
 	track := newTracker()
 	first := playEvent(eventStarted, 1, at)
 
-	track.see(&first, []string{ListenBrainz, Lastfm})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, track.states)
+	track.see(&first, []string{scrobble.ListenBrainz, scrobble.Lastfm})
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayPlaying, scrobble.Lastfm: scrobble.PlayPlaying}, track.states)
 
-	track.queued(ListenBrainz, 10)
-	track.queued(Lastfm, 11)
-	track.settled(ListenBrainz, []queue.Entry{queueEntry(ListenBrainz, at, 9, 0)}, nil, nil)
-	assert.Equal(t, PlayCounted, track.states[ListenBrainz], "another play's row")
+	track.queued(scrobble.ListenBrainz, 10)
+	track.queued(scrobble.Lastfm, 11)
+	track.settled(scrobble.ListenBrainz, []queue.Entry{queueEntry(scrobble.ListenBrainz, at, 9, 0)}, nil, nil)
+	assert.Equal(t, scrobble.PlayCounted, track.states[scrobble.ListenBrainz], "another play's row")
 
-	track.settled(ListenBrainz, []queue.Entry{queueEntry(ListenBrainz, at, 10, 0)}, nil, nil)
-	track.settled(Lastfm, nil, nil, []queue.Entry{queueEntry(Lastfm, at, 11, 0)})
+	track.settled(scrobble.ListenBrainz, []queue.Entry{queueEntry(scrobble.ListenBrainz, at, 10, 0)}, nil, nil)
+	track.settled(scrobble.Lastfm, nil, nil, []queue.Entry{queueEntry(scrobble.Lastfm, at, 11, 0)})
 	track.settled("subsonic:3", nil, nil, nil)
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayQueued}, track.states)
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlaySent, scrobble.Lastfm: scrobble.PlayQueued}, track.states)
 
 	again := playEvent(eventStarted, 1, at)
-	track.see(&again, []string{ListenBrainz, Lastfm})
-	track.settled(Lastfm, nil, []queue.Entry{queueEntry(Lastfm, at, 11, 1)}, nil)
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayRefused}, track.states,
+	track.see(&again, []string{scrobble.ListenBrainz, scrobble.Lastfm})
+	track.settled(scrobble.Lastfm, nil, []queue.Entry{queueEntry(scrobble.Lastfm, at, 11, 1)}, nil)
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlaySent, scrobble.Lastfm: scrobble.PlayRefused}, track.states,
 		"a play that plays again after a stop")
 
-	radio := event{at: at, track: Track{
+	radio := event{at: at, track: scrobble.Track{
 		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0, Radio: true,
 	}, stream: "Bonobo - Kiara", position: 0, entry: 1, kind: eventStarted}
 
-	track.see(&radio, []string{ListenBrainz})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying}, track.states, "a title on a stream")
+	track.see(&radio, []string{scrobble.ListenBrainz})
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayPlaying}, track.states, "a title on a stream")
 	assert.Equal(t, "Bonobo - Kiara", track.stream)
 	assert.Empty(t, track.rows)
 }
@@ -148,10 +149,10 @@ func TestDispatcherReports(t *testing.T) {
 
 	report := got.latest(t)
 	require.Len(t, report.Services, 2)
-	assert.Equal(t, ServiceReport{
-		Service: ListenBrainz, Queued: 0, Play: PlayNone, Linked: true, On: true, Failing: false, Refused: false,
+	assert.Equal(t, scrobble.ServiceReport{
+		Service: scrobble.ListenBrainz, Queued: 0, Play: scrobble.PlayNone, Linked: true, On: true, Failing: false, Refused: false,
 	}, report.Services[0])
-	assert.Equal(t, Lastfm, report.Services[1].Service)
+	assert.Equal(t, scrobble.Lastfm, report.Services[1].Service)
 
 	at := time.Now()
 
@@ -161,28 +162,28 @@ func TestDispatcherReports(t *testing.T) {
 
 	report = got.latest(t)
 	assert.Equal(t, uint64(7), report.Entry)
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlaySent}, playsOf(&report))
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlaySent, scrobble.Lastfm: scrobble.PlaySent}, playsOf(&report))
 
 	d.handle(ctx, []event{playEvent(eventStarted, 8, at.Add(time.Minute))})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, playsOf(new(got.latest(t))))
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayPlaying, scrobble.Lastfm: scrobble.PlayPlaying}, playsOf(new(got.latest(t))))
 
 	lb.Fail(http.StatusServiceUnavailable)
 	d.handle(ctx, []event{playEvent(eventCounted, 8, at.Add(time.Minute))})
 
 	report = got.latest(t)
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayQueued, Lastfm: PlaySent}, playsOf(&report))
-	assert.Equal(t, ServiceReport{
-		Service: ListenBrainz, Queued: 1, Play: PlayQueued, Linked: true, On: true, Failing: true, Refused: false,
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayQueued, scrobble.Lastfm: scrobble.PlaySent}, playsOf(&report))
+	assert.Equal(t, scrobble.ServiceReport{
+		Service: scrobble.ListenBrainz, Queued: 1, Play: scrobble.PlayQueued, Linked: true, On: true, Failing: true, Refused: false,
 	}, report.Services[0])
 
 	lb.Fail(http.StatusBadRequest)
 	fm.Ignore(lastfm.IgnoredTooOld)
 	d.handle(ctx, []event{playEvent(eventCounted, 9, at.Add(2*time.Minute))})
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayRefused, Lastfm: PlayRefused}, playsOf(new(got.latest(t))))
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayRefused, scrobble.Lastfm: scrobble.PlayRefused}, playsOf(new(got.latest(t))))
 
 	d.handle(ctx, []event{playEvent(eventCounted, 10, at.Add(3*time.Minute)), playEvent(eventStarted, 11, at)})
 
 	report = got.latest(t)
 	assert.Equal(t, uint64(11), report.Entry, "the play that started last")
-	assert.Equal(t, map[string]PlayState{ListenBrainz: PlayPlaying, Lastfm: PlayPlaying}, playsOf(&report))
+	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayPlaying, scrobble.Lastfm: scrobble.PlayPlaying}, playsOf(&report))
 }

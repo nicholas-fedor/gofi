@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"bytes"
@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	playqueue "github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -114,7 +115,7 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// linkListenBrainz links ListenBrainz through [Link] with a token, as a sign-in ListenBrainz took.
+// linkListenBrainz links ListenBrainz through [scrobble.Link] with a token, as a sign-in ListenBrainz took.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -126,13 +127,18 @@ func openStore(t *testing.T) *store.Store {
 // Returns:
 //   - error: the secrets or database failure.
 func linkListenBrainz(ctx context.Context, db *store.Store, creds secrets.Store, token secrets.Secret, user string) error {
-	return Link(ctx, db, creds, listenBrainzService{root: ""}, &signin.Result{
-		Secrets: map[string]secrets.Secret{itemListenBrainzToken: token},
+	service, err := builtin.Named(scrobble.ListenBrainz)
+	if err != nil {
+		return err
+	}
+
+	return scrobble.Link(ctx, db, creds, service, &signin.Result{
+		Secrets: map[string]secrets.Secret{service.Items()[0]: token},
 		Extra:   nil, Name: "", URL: "", User: user, Software: "", Summary: "", Albums: 0,
 	})
 }
 
-// linkLastfm links Last.fm through [Link] with an API account and a session key, as a sign-in
+// linkLastfm links Last.fm through [scrobble.Link] with an API account and a session key, as a sign-in
 // Last.fm took.
 //
 // Parameters:
@@ -149,14 +155,21 @@ func linkListenBrainz(ctx context.Context, db *store.Store, creds secrets.Store,
 func linkLastfm(
 	ctx context.Context, db *store.Store, creds secrets.Store, key, secret, session secrets.Secret, user string,
 ) error {
-	return Link(ctx, db, creds, lastfmService{root: "", poll: 0}, &signin.Result{
-		Secrets: map[string]secrets.Secret{itemLastfmKey: key, itemLastfmSecret: secret, itemLastfmSession: session},
+	service, err := builtin.Named(scrobble.Lastfm)
+	if err != nil {
+		return err
+	}
+
+	items := service.Items()
+
+	return scrobble.Link(ctx, db, creds, service, &signin.Result{
+		Secrets: map[string]secrets.Secret{items[0]: key, items[1]: secret, items[2]: session},
 		Extra:   nil, Name: "", URL: "", User: user, Software: "", Summary: "", Albums: 0,
 	})
 }
 
 // builtin are the built-in services on their default roots.
-var builtin = Builtin(DefaultEndpoints())
+var builtin = scrobble.Builtin(scrobble.DefaultEndpoints())
 
 // named returns the built-in service with a name.
 //
@@ -166,7 +179,7 @@ var builtin = Builtin(DefaultEndpoints())
 //
 // Returns:
 //   - Service: the service.
-func named(t *testing.T, name string) Service {
+func named(t *testing.T, name string) scrobble.Service {
 	t.Helper()
 
 	service, err := builtin.Named(name)
@@ -208,7 +221,7 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 		deps: &Deps{
 			Store: db, Settings: cfg, HTTP: client, Log: &log, Players: players,
 			Secrets:  secrets.NewHolder(creds, nil, nil),
-			Services: Builtin(Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}),
+			Services: scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}),
 		},
 		players: players, creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,
 	}
@@ -314,12 +327,12 @@ func queueEntry(service string, at time.Time, id int64, attempts int) queue.Entr
 //
 // Returns:
 //   - event: the event.
-func counted(track Track, at time.Time) event {
+func counted(track scrobble.Track, at time.Time) event {
 	return event{at: at, track: track, stream: "", position: 0, entry: 0, kind: eventCounted}
 }
 
 // angel is a local track of known length with its tags.
-var angel = Track{
+var angel = scrobble.Track{
 	Source: "local", Ref: "/music/angel.flac", Artist: "Massive Attack", Title: "Angel", Album: "Mezzanine",
 	Length: 6*time.Minute + 19*time.Second, Radio: false,
 }

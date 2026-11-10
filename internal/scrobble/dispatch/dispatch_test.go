@@ -1,12 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -18,12 +19,19 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // fakes starts both fake services. Tests that run in a synctest bubble start them outside it,
 // since a server's goroutines there would keep time from moving.
@@ -116,18 +124,18 @@ func TestRetryBackoff(t *testing.T) {
 		box := startDispatcher(t, r)
 		box.post([]event{counted(angel, time.Now())})
 		synctest.Wait()
-		assert.Equal(t, []int{1}, attempts(t, r, ListenBrainz))
+		assert.Equal(t, []int{1}, attempts(t, r, scrobble.ListenBrainz))
 
 		for i, wait := range []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute} {
 			time.Sleep(wait - time.Second)
 			synctest.Wait()
-			assert.Equal(t, []int{i + 1}, attempts(t, r, ListenBrainz), "not before the wait of %s ends", wait)
+			assert.Equal(t, []int{i + 1}, attempts(t, r, scrobble.ListenBrainz), "not before the wait of %s ends", wait)
 
 			time.Sleep(time.Second)
 			synctest.Wait()
 		}
 
-		assert.Empty(t, attempts(t, r, ListenBrainz), "the fourth try went out")
+		assert.Empty(t, attempts(t, r, scrobble.ListenBrainz), "the fourth try went out")
 		require.Len(t, lb.Submissions(), 1)
 		assert.Equal(t, "single", lb.Submissions()[0].Type)
 		assert.Equal(t, 1, strings.Count(r.log.String(), "scrobbling failed"), "a failing service is logged once")
@@ -149,7 +157,7 @@ func TestWakeKeepsDueTime(t *testing.T) {
 		box := startDispatcher(t, r)
 		box.post([]event{counted(angel, time.Now())})
 		synctest.Wait()
-		require.Equal(t, []int{1}, attempts(t, r, ListenBrainz), "the play waits a minute")
+		require.Equal(t, []int{1}, attempts(t, r, scrobble.ListenBrainz), "the play waits a minute")
 
 		time.Sleep(30 * time.Second)
 		box.post(nil)
@@ -157,7 +165,7 @@ func TestWakeKeepsDueTime(t *testing.T) {
 
 		time.Sleep(30 * time.Second)
 		synctest.Wait()
-		assert.Empty(t, attempts(t, r, ListenBrainz), "the play went out when its wait ended")
+		assert.Empty(t, attempts(t, r, scrobble.ListenBrainz), "the play went out when its wait ended")
 		assert.Len(t, lb.Submissions(), 1)
 	})
 }
@@ -181,7 +189,7 @@ func TestBatches(t *testing.T) {
 
 	assert.Equal(t, []int{50, 50, 20}, fm.Batches())
 	assert.Len(t, fm.Scrobbles(), 120)
-	assert.Zero(t, r.queued(t, Lastfm))
+	assert.Zero(t, r.queued(t, scrobble.Lastfm))
 	assert.Empty(t, lb.Submissions(), "ListenBrainz is off")
 }
 
@@ -199,7 +207,7 @@ func TestExpiry(t *testing.T) {
 
 	assert.Empty(t, fm.Scrobbles())
 	assert.Empty(t, lb.Submissions())
-	assert.Zero(t, r.queued(t, Lastfm)+r.queued(t, ListenBrainz))
+	assert.Zero(t, r.queued(t, scrobble.Lastfm)+r.queued(t, scrobble.ListenBrainz))
 	assert.Contains(t, r.log.String(), "dropped scrobbles older than 14 days")
 }
 
@@ -220,8 +228,8 @@ func TestRefused(t *testing.T) {
 	d.handle(t.Context(), []event{counted(angel, time.Now().Add(-2*time.Hour)), counted(angel, time.Now())})
 
 	assert.Empty(t, fm.Scrobbles())
-	assert.Equal(t, []int{1}, attempts(t, r, Lastfm), "the play over the daily limit waits")
-	assert.Zero(t, r.queued(t, ListenBrainz), "refused listens are dropped")
+	assert.Equal(t, []int{1}, attempts(t, r, scrobble.Lastfm), "the play over the daily limit waits")
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz), "refused listens are dropped")
 	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
 }
 
@@ -235,7 +243,7 @@ func TestSettingsOff(t *testing.T) {
 	d := newDispatcher(r.deps)
 	before := counted(angel, time.Now().Add(-time.Hour))
 
-	mustAdd(t, d.queue, ListenBrainz, &before, time.Now())
+	mustAdd(t, d.queue, scrobble.ListenBrainz, &before, time.Now())
 	r.set(t, settings.ListenBrainzKey, "false")
 
 	started := counted(angel, time.Now())
@@ -243,7 +251,7 @@ func TestSettingsOff(t *testing.T) {
 
 	d.handle(t.Context(), []event{started, counted(angel, time.Now())})
 
-	assert.Equal(t, 1, r.queued(t, ListenBrainz), "the play from before waits, and no new one is queued")
+	assert.Equal(t, 1, r.queued(t, scrobble.ListenBrainz), "the play from before waits, and no new one is queued")
 	assert.Empty(t, lb.Submissions())
 	assert.Len(t, fm.Playing(), 1)
 	assert.Len(t, fm.Scrobbles(), 1)
@@ -252,7 +260,7 @@ func TestSettingsOff(t *testing.T) {
 	d.flush(t.Context())
 
 	require.Len(t, lb.Submissions(), 1)
-	assert.Zero(t, r.queued(t, ListenBrainz))
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz))
 }
 
 // TestNotLinked covers services that are not linked, or whose credentials went missing. No play
@@ -264,13 +272,13 @@ func TestNotLinked(t *testing.T) {
 	r := newRig(t, lb, fm)
 	d := newDispatcher(r.deps)
 
-	require.NoError(t, Unlink(t.Context(), r.deps.Store, r.creds, named(t, Lastfm)))
-	require.NoError(t, r.creds.Delete(t.Context(), itemListenBrainzToken))
+	require.NoError(t, scrobble.Unlink(t.Context(), r.deps.Store, r.creds, named(t, scrobble.Lastfm)))
+	require.NoError(t, r.creds.Delete(t.Context(), named(t, scrobble.ListenBrainz).Items()[0]))
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
 
-	assert.Zero(t, r.queued(t, Lastfm))
-	assert.Equal(t, []int{1}, attempts(t, r, ListenBrainz), "the play waits for the token")
+	assert.Zero(t, r.queued(t, scrobble.Lastfm))
+	assert.Equal(t, []int{1}, attempts(t, r, scrobble.ListenBrainz), "the play waits for the token")
 	assert.NotContains(t, r.log.String(), "scrobbling failed", "a missing link is quiet")
 }
 
@@ -286,7 +294,7 @@ func TestNowPlaying(t *testing.T) {
 	d := newDispatcher(r.deps)
 
 	started := event{at: time.Now(), track: angel, stream: "", position: 0, entry: 0, kind: eventStarted}
-	radio := event{at: time.Now(), kind: eventStarted, stream: "Bonobo - Kiara", position: 0, entry: 0, track: Track{
+	radio := event{at: time.Now(), kind: eventStarted, stream: "Bonobo - Kiara", position: 0, entry: 0, track: scrobble.Track{
 		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0, Radio: true,
 	}}
 	stopped := event{at: time.Now(), track: angel, stream: "", position: time.Minute, entry: 0, kind: eventStopped}
@@ -318,8 +326,8 @@ func TestSecretsUnavailable(t *testing.T) {
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
 	d.handle(t.Context(), []event{counted(angel, time.Now().Add(time.Minute))})
 
-	assert.Equal(t, []int{1, 1}, attempts(t, r, ListenBrainz))
-	assert.Equal(t, []int{1, 1}, attempts(t, r, Lastfm))
+	assert.Equal(t, []int{1, 1}, attempts(t, r, scrobble.ListenBrainz))
+	assert.Equal(t, []int{1, 1}, attempts(t, r, scrobble.Lastfm))
 	assert.Equal(t, 2, strings.Count(r.log.String(), "scrobbling failed"), "once for each service")
 	assert.Contains(t, r.log.String(), secrets.ErrUnavailable.Error())
 }
@@ -337,12 +345,12 @@ func TestSecretsSwitched(t *testing.T) {
 	d := newDispatcher(r.deps)
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
-	require.Equal(t, 1, r.queued(t, ListenBrainz), "the credentials are not in the store held")
+	require.Equal(t, 1, r.queued(t, scrobble.ListenBrainz), "the credentials are not in the store held")
 
 	holder.Keep(r.creds)
-	d.send(t.Context(), ListenBrainz, time.Now().Add(time.Hour))
+	d.send(t.Context(), scrobble.ListenBrainz, time.Now().Add(time.Hour))
 
-	assert.Zero(t, r.queued(t, ListenBrainz), "the play went out with the store the holder holds now")
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz), "the play went out with the store the holder holds now")
 	assert.Len(t, lb.Submissions(), 1)
 }
 
@@ -356,33 +364,33 @@ func TestSignInRefused(t *testing.T) {
 	r := newRig(t, lb, fm)
 	r.set(t, settings.LastfmKey, "false")
 	require.NoError(t, r.creds.Set(t.Context(), map[string]secrets.Secret{
-		itemListenBrainzToken: secrets.New("revoked-token"),
+		named(t, scrobble.ListenBrainz).Items()[0]: secrets.New("revoked-token"),
 	}))
 
 	d := newDispatcher(r.deps)
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
-	require.Equal(t, 1, r.queued(t, ListenBrainz), "the play waits")
+	require.Equal(t, 1, r.queued(t, scrobble.ListenBrainz), "the play waits")
 	assert.Equal(t, 1, strings.Count(r.log.String(), "plays wait for a new sign-in"))
 
-	statuses, err := Statuses(t.Context(), r.deps.Store, r.deps.Services)
+	statuses, err := scrobble.Statuses(t.Context(), r.deps.Store, r.deps.Services)
 	require.NoError(t, err)
 	assert.True(t, statuses[0].Refused, "the status says to sign in again")
 
 	d.handle(t.Context(), []event{playEvent(eventStarted, 2, time.Now()), counted(angel, time.Now().Add(time.Minute))})
-	d.send(t.Context(), ListenBrainz, time.Now().Add(time.Hour))
-	assert.Equal(t, 2, r.queued(t, ListenBrainz))
+	d.send(t.Context(), scrobble.ListenBrainz, time.Now().Add(time.Hour))
+	assert.Equal(t, 2, r.queued(t, scrobble.ListenBrainz))
 	assert.Empty(t, lb.Submissions(), "nothing went to ListenBrainz")
 	assert.Equal(t, 1, strings.Count(r.log.String(), "plays wait for a new sign-in"), "logged once")
 
 	require.NoError(t, linkListenBrainz(t.Context(), r.deps.Store, r.creds, secrets.New(lbToken), lbUser))
 
-	statuses, err = Statuses(t.Context(), r.deps.Store, r.deps.Services)
+	statuses, err = scrobble.Statuses(t.Context(), r.deps.Store, r.deps.Services)
 	require.NoError(t, err)
 	assert.False(t, statuses[0].Refused, "a new login clears it")
 
 	d.flush(t.Context())
-	assert.Zero(t, r.queued(t, ListenBrainz), "the waiting plays went out")
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz), "the waiting plays went out")
 	require.Len(t, lb.Submissions(), 1)
 	assert.Len(t, lb.Submissions()[0].Listens, 2)
 }
@@ -398,7 +406,7 @@ func TestSettingUnreadable(t *testing.T) {
 
 	d.handle(t.Context(), []event{counted(angel, time.Now())})
 
-	assert.Zero(t, r.queued(t, ListenBrainz)+r.queued(t, Lastfm))
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz)+r.queued(t, scrobble.Lastfm))
 	assert.Contains(t, r.log.String(), "could not read whether scrobbling is on")
 }
 
@@ -419,8 +427,8 @@ func TestFinish(t *testing.T) {
 
 	newDispatcher(r.deps).run(ctx, box)
 
-	assert.Equal(t, 1, r.queued(t, ListenBrainz))
-	assert.Equal(t, 1, r.queued(t, Lastfm))
+	assert.Equal(t, 1, r.queued(t, scrobble.ListenBrainz))
+	assert.Equal(t, 1, r.queued(t, scrobble.Lastfm))
 	assert.Empty(t, lb.Submissions(), "nothing goes out once stopped")
 }
 
@@ -439,13 +447,13 @@ func TestOffServiceWaits(t *testing.T) {
 	r.deps.Settings = reads
 
 	play := counted(angel, time.Now())
-	mustAdd(t, queue.New(r.deps.Store), ListenBrainz, &play, time.Now())
+	mustAdd(t, queue.New(r.deps.Store), scrobble.ListenBrainz, &play, time.Now())
 
 	startDispatcher(t, r)
 	time.Sleep(200 * time.Millisecond)
 
 	assert.Less(t, reads.reads.Load(), int64(10), "the dispatcher keeps looking at a play it cannot send")
-	assert.Equal(t, 1, r.queued(t, ListenBrainz))
+	assert.Equal(t, 1, r.queued(t, scrobble.ListenBrainz))
 	assert.Empty(t, lb.Submissions())
 }
 
@@ -485,4 +493,30 @@ var errSettings = errors.New("settings are broken")
 //   - error: a settings failure.
 func (brokenSettings) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errSettings
+}
+
+// TestLastfmSignInRefused covers Last.fm refusing the session as a play starts, which pauses it
+// until a new login. Its status says to sign in again, and a play that counts later stays queued
+// without a call to Last.fm.
+func TestLastfmSignInRefused(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.set(t, settings.ListenBrainzKey, "false")
+	session := named(t, scrobble.Lastfm).Items()[2]
+	require.NoError(t, r.creds.Set(t.Context(), map[string]secrets.Secret{session: secrets.New("old")}))
+
+	d := newDispatcher(r.deps)
+
+	d.handle(t.Context(), []event{playEvent(eventStarted, 1, time.Now())})
+
+	statuses, err := scrobble.Statuses(t.Context(), r.deps.Store, r.deps.Services)
+	require.NoError(t, err)
+	assert.True(t, statuses[1].Refused)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+	assert.Equal(t, 1, r.queued(t, scrobble.Lastfm))
+	assert.Empty(t, fm.Scrobbles())
+	assert.Empty(t, fm.Playing())
 }

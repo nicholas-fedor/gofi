@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"context"
 	"errors"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
 
@@ -95,7 +96,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 // Returns:
 //   - bool: whether every play was settled for good, so the next batch may go.
 func (d *dispatcher) settle(
-	ctx context.Context, service string, plays []queue.Entry, outcomes []Outcome, err error,
+	ctx context.Context, service string, plays []queue.Entry, outcomes []scrobble.Outcome, err error,
 ) bool {
 	done, dropped, later := split(plays, outcomes, err)
 	d.current.settled(service, done, dropped, later)
@@ -103,9 +104,9 @@ func (d *dispatcher) settle(
 	switch {
 	case err == nil:
 		delete(d.failing, service)
-	case errors.Is(err, ErrSignIn):
+	case errors.Is(err, scrobble.ErrSignIn):
 		d.refused(ctx, service, err)
-	case !errors.Is(err, ErrRejected):
+	case !errors.Is(err, scrobble.ErrRejected):
 		d.failed(service, err)
 	default:
 	}
@@ -140,12 +141,12 @@ func (d *dispatcher) settle(
 //   - later: the plays to send again later.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func split(plays []queue.Entry, outcomes []Outcome, err error) (done, dropped, later []queue.Entry) {
+func split(plays []queue.Entry, outcomes []scrobble.Outcome, err error) (done, dropped, later []queue.Entry) {
 	for i, result := range outcomes {
 		switch result {
-		case OutcomeSent:
+		case scrobble.OutcomeSent:
 			done = append(done, plays[i])
-		case OutcomeDropped:
+		case scrobble.OutcomeDropped:
 			dropped = append(dropped, plays[i])
 		default:
 			later = append(later, plays[i])
@@ -154,7 +155,7 @@ func split(plays []queue.Entry, outcomes []Outcome, err error) (done, dropped, l
 
 	rest := plays[len(outcomes):]
 
-	if errors.Is(err, ErrRejected) {
+	if errors.Is(err, scrobble.ErrRejected) {
 		return done, append(dropped, rest...), later
 	}
 
@@ -165,16 +166,16 @@ func split(plays []queue.Entry, outcomes []Outcome, err error) (done, dropped, l
 // queue keeps of it, with the service's own Ref for a server.
 //
 // Parameters:
-//   - rows: the entries.
+//   - entries: the entries.
 //
 // Returns:
-//   - []Play: the plays, in the order of rows.
-func asPlays(rows []queue.Entry) []Play {
-	plays := make([]Play, 0, len(rows))
-	for i := range rows {
-		plays = append(plays, Play{At: rows[i].At, Track: Track{
-			Source: "", Ref: rows[i].Ref, Artist: rows[i].Artist, Title: rows[i].Title, Album: rows[i].Album,
-			Length: rows[i].Length, Radio: false,
+//   - []scrobble.Play: the plays, in the order of the entries.
+func asPlays(entries []queue.Entry) []scrobble.Play {
+	plays := make([]scrobble.Play, 0, len(entries))
+	for i := range entries {
+		plays = append(plays, scrobble.Play{At: entries[i].At, Track: scrobble.Track{
+			Source: "", Ref: entries[i].Ref, Artist: entries[i].Artist, Title: entries[i].Title,
+			Album: entries[i].Album, Length: entries[i].Length, Radio: false,
 		}})
 	}
 

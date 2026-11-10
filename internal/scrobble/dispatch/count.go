@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"strings"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/plays"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -22,7 +23,7 @@ type event struct {
 	// stream is the stream title the play is for, or "" for a track.
 	stream string
 	// track is the play's track.
-	track Track
+	track scrobble.Track
 	// position is how far the track played, for a stop.
 	position time.Duration
 	// entry is the queue entry's ID.
@@ -39,7 +40,7 @@ type play struct {
 	// stream is the stream title the play is for, or "" for a track.
 	stream string
 	// track is the play's track.
-	track Track
+	track scrobble.Track
 	// entry is the queue entry's ID.
 	entry uint64
 	// played is how long the play has played.
@@ -147,7 +148,7 @@ func newPlay(snap *plays.Snapshot) *play {
 		return nil
 	}
 
-	track := Track{
+	track := scrobble.Track{
 		Source: item.Source, Ref: item.Ref, Artist: item.Artist, Title: item.Title, Album: item.Album,
 		Length: snap.Length, Radio: item.Source == source.RadioKey,
 	}

@@ -27,7 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/dispatch"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -53,7 +53,7 @@ func follow(
 ) {
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(scrobble.Start(ctx, ctrl, &scrobble.Deps{
+	wg.Go(dispatch.Start(ctx, ctrl, &dispatch.Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: srcs.secrets, HTTP: srcs.http, Players: srcs.registry,
 		Log: log, Report: events.ScrobbleReport, Services: srcs.scrobbling,
 	}, srcs.terminal))

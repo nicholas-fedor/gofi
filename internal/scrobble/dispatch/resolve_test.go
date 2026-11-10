@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -144,7 +145,7 @@ func TestServerReports(t *testing.T) {
 
 	fake := newNavidrome(t)
 	_, key := addNavidrome(t, r, fake)
-	song := Track{
+	song := scrobble.Track{
 		Source: key, Ref: navidromeSong, Artist: "Massive Attack", Title: "Angel", Album: "",
 		Length: time.Minute, Radio: false,
 	}
@@ -178,7 +179,7 @@ func TestServerGone(t *testing.T) {
 
 	fake := newNavidrome(t)
 	acct, key := addNavidrome(t, r, fake)
-	missing := Track{Source: key, Ref: "song-9", Artist: "", Title: "Gone", Album: "", Length: 0, Radio: false}
+	missing := scrobble.Track{Source: key, Ref: "song-9", Artist: "", Title: "Gone", Album: "", Length: 0, Radio: false}
 
 	d := newDispatcher(r.deps)
 	d.handle(t.Context(), []event{counted(missing, time.Now())})
@@ -213,7 +214,7 @@ func TestServerNotConnected(t *testing.T) {
 
 	r.deps.Players = source.NewRegistry()
 
-	song := Track{Source: key, Ref: navidromeSong, Artist: "", Title: "Angel", Album: "", Length: 0, Radio: false}
+	song := scrobble.Track{Source: key, Ref: navidromeSong, Artist: "", Title: "Angel", Album: "", Length: 0, Radio: false}
 	newDispatcher(r.deps).handle(t.Context(), []event{counted(song, time.Now())})
 
 	assert.Equal(t, []int{1}, attempts(t, r, key))
@@ -293,10 +294,10 @@ func TestServerSender(t *testing.T) {
 
 	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", source.ErrUnknownTrack), errDown}, refs: nil}
 	send := serverSender{server: server}
-	plays := make([]Play, 4)
+	plays := make([]scrobble.Play, 4)
 
 	for i := range plays {
-		plays[i] = Play{At: time.Now(), Track: Track{
+		plays[i] = scrobble.Play{At: time.Now(), Track: scrobble.Track{
 			Source: "subsonic:3", Ref: strconv.Itoa(i), Artist: "", Title: "T",
 			Album: "", Length: 0, Radio: false,
 		}}
@@ -304,7 +305,7 @@ func TestServerSender(t *testing.T) {
 
 	outcomes, err := send.Submit(t.Context(), plays)
 	require.ErrorIs(t, err, errDown)
-	assert.Equal(t, []Outcome{OutcomeSent, OutcomeDropped}, outcomes)
+	assert.Equal(t, []scrobble.Outcome{scrobble.OutcomeSent, scrobble.OutcomeDropped}, outcomes)
 	assert.Equal(t, []string{"0", "1", "2"}, server.refs, "the batch ends at the failure")
 
 	require.NoError(t, send.Playing(t.Context(), &plays[0]))

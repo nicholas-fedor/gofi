@@ -6,7 +6,6 @@ package scrobble
 import (
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,29 +35,4 @@ func TestLastfmService(t *testing.T) {
 
 	_, err = lastfmService{root: "ftp://last.fm"}.Open(creds, nil)
 	require.Error(t, err)
-}
-
-// TestLastfmSignInRefused covers Last.fm refusing the session as a play starts, which pauses it
-// until a new login. Its status says to sign in again, and a play that counts later stays queued
-// without a call to Last.fm.
-func TestLastfmSignInRefused(t *testing.T) {
-	t.Parallel()
-
-	lb, fm := fakes(t)
-	r := newRig(t, lb, fm)
-	r.set(t, settings.ListenBrainzKey, "false")
-	require.NoError(t, r.creds.Set(t.Context(), map[string]secrets.Secret{itemLastfmSession: secrets.New("old")}))
-
-	d := newDispatcher(r.deps)
-
-	d.handle(t.Context(), []event{playEvent(eventStarted, 1, time.Now())})
-
-	statuses, err := Statuses(t.Context(), r.deps.Store, r.deps.Services)
-	require.NoError(t, err)
-	assert.True(t, statuses[1].Refused)
-
-	d.handle(t.Context(), []event{counted(angel, time.Now())})
-	assert.Equal(t, 1, r.queued(t, Lastfm))
-	assert.Empty(t, fm.Scrobbles())
-	assert.Empty(t, fm.Playing())
 }

@@ -31,7 +31,7 @@ func TestLinks(t *testing.T) {
 	creds := secretstest.NewMemory()
 	q := queue.New(db)
 
-	linked, err := anyLinked(ctx, db)
+	linked, err := AnyLinked(ctx, db)
 	require.NoError(t, err)
 	assert.False(t, linked)
 
@@ -44,9 +44,12 @@ func TestLinks(t *testing.T) {
 		itemLastfmKey, itemLastfmSecret, itemLastfmSession, itemListenBrainzToken,
 	}, keys(creds.Items()))
 
-	play := counted(angel, time.Now())
 	for _, service := range []string{ListenBrainz, ListenBrainz, Lastfm, "subsonic:3", "jellyfin:4"} {
-		mustAdd(t, q, service, &play, time.Now())
+		_, err = q.Add(ctx, &queue.Entry{
+			At: time.Now(), Service: service, Artist: "Massive Attack", Title: "Angel", Album: "Mezzanine",
+			Ref: "/music/angel.flac", Length: 6*time.Minute + 19*time.Second, ID: 0, Attempts: 0,
+		}, time.Now())
+		require.NoError(t, err)
 	}
 
 	statuses, err := Statuses(ctx, db, builtin)
@@ -66,7 +69,7 @@ func TestLinks(t *testing.T) {
 	assert.Equal(t, Status{Setting: settings.ListenBrainz, Service: ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
 	assert.Empty(t, creds.Items())
 
-	linked, err = anyLinked(ctx, db)
+	linked, err = AnyLinked(ctx, db)
 	require.NoError(t, err)
 	assert.False(t, linked, "nothing is linked")
 
@@ -113,7 +116,7 @@ func TestLinkFailures(t *testing.T) {
 	_, err = Statuses(ctx, db, builtin)
 	require.Error(t, err)
 
-	_, err = anyLinked(ctx, db)
+	_, err = AnyLinked(ctx, db)
 	require.Error(t, err)
 }
 
@@ -147,4 +150,18 @@ func TestStatusOf(t *testing.T) {
 	assert.Equal(t, Status{Service: Lastfm, User: "", Queued: 2, Linked: false},
 		StatusOf(Lastfm, nil, reports), "the report alone before the links are read")
 	assert.Equal(t, Status{Service: Servers, User: "", Queued: 0, Linked: false}, StatusOf(Servers, nil, nil))
+}
+
+// TestIsServer covers telling a music server's source key from the sources that hear of no
+// plays. Those are the local files, radio, and a YouTube or SoundCloud source. A YouTube or
+// SoundCloud key looks like a server's.
+func TestIsServer(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, IsServer("subsonic:3"))
+	assert.True(t, IsServer("plex:4"))
+	assert.False(t, IsServer("youtube:7"))
+	assert.False(t, IsServer("soundcloud:8"))
+	assert.False(t, IsServer("local"))
+	assert.False(t, IsServer("radio"))
 }

@@ -1,19 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // resolver finds the sender of each service, with its credentials read afresh each time from
@@ -23,25 +23,20 @@ type resolver struct {
 	deps *Deps
 }
 
-// linkState is how a scrobbling service's link stands.
-type linkState int
+// serverSender reports to the music server the plays of its own tracks.
+type serverSender struct {
+	// server is the server.
+	server source.Reporter
+}
 
-// Link states.
-const (
-	// linkNone is a service that is not linked.
-	linkNone linkState = iota
-	// linkActive is a linked service that took its sign-in when last called.
-	linkActive
-	// linkRefused is a linked service that refused the sign-in, which waits for a new login.
-	linkRefused
-)
+var _ scrobble.Sender = serverSender{server: nil}
 
 var (
 	// errNotLinked is matched for a service that is not linked or whose credentials are
 	// missing. Such a service is skipped quietly.
 	errNotLinked = errors.New("not linked")
 	// errGone is returned for a server whose source was removed, so its plays can never go.
-	errGone = fmt.Errorf("%w: the music server was removed", ErrRejected)
+	errGone = fmt.Errorf("%w: the music server was removed", scrobble.ErrRejected)
 	// errNotConnected is returned for a server gofi has not connected, so its plays wait.
 	errNotConnected = errors.New("the music server is not connected")
 	// errPaused is returned for a service that refused the sign-in, so its plays wait quietly
@@ -72,15 +67,15 @@ func newResolver(deps *Deps) *resolver {
 //   - error: a failure that skips the service quietly, for a service without a link or a
 //     credential or one that refused the sign-in, or the secrets failure.
 func (r *resolver) credentials(ctx context.Context, service string, items ...string) ([]secrets.Secret, error) {
-	state, err := r.link(ctx, service)
+	state, err := scrobble.LinkOf(ctx, r.deps.Store, service)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The links say what they read.
 	}
 
 	switch state {
-	case linkNone:
+	case scrobble.LinkNone:
 		return nil, errNotLinked
-	case linkRefused:
+	case scrobble.LinkRefused:
 		return nil, errPaused
 	default:
 	}
@@ -108,55 +103,6 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 	return values, nil
 }
 
-// link returns how a service's link stands.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - service: the service.
-//
-// Returns:
-//   - linkState: the link's state.
-//   - error: the query failure.
-func (r *resolver) link(ctx context.Context, service string) (linkState, error) {
-	var refused bool
-
-	err := r.deps.Store.Read().QueryRowContext(ctx,
-		`SELECT refused IS NOT NULL FROM scrobble_links WHERE service = ?`, service).Scan(&refused)
-
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return linkNone, nil
-	case err != nil:
-		return linkNone, fmt.Errorf("read scrobble links: %w", err)
-	case refused:
-		return linkRefused, nil
-	default:
-		return linkActive, nil
-	}
-}
-
-// refuse records that a service refused the link's sign-in, so it waits for a new login.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - service: the service.
-//
-// Returns:
-//   - error: the write failure.
-func (r *resolver) refuse(ctx context.Context, service string) error {
-	err := r.deps.Store.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `UPDATE scrobble_links SET refused = ? WHERE service = ?`,
-			time.Now().Unix(), service)
-
-		return execErr //nolint:wrapcheck // Wrapped below.
-	})
-	if err != nil {
-		return fmt.Errorf("record the refused sign-in: %w", err)
-	}
-
-	return nil
-}
-
 // sender returns the sender of a service: a linked service by its name, or a music server by
 // its source key.
 //
@@ -165,12 +111,12 @@ func (r *resolver) refuse(ctx context.Context, service string) error {
 //   - name: the service's name, or the server's source key.
 //
 // Returns:
-//   - Sender: the sender.
+//   - scrobble.Sender: the sender.
 //   - error: a failure that skips the service quietly when it is not linked, a refusal for a
 //     removed music server, whose plays can never go, or the secrets or connection failure.
 //
 //nolint:ireturn // Each service has its own sender.
-func (r *resolver) sender(ctx context.Context, name string) (Sender, error) {
+func (r *resolver) sender(ctx context.Context, name string) (scrobble.Sender, error) {
 	service, ok := r.deps.service(name)
 	if !ok {
 		return r.server(ctx, name)
@@ -214,17 +160,73 @@ func (r *resolver) server(ctx context.Context, key string) (serverSender, error)
 	return serverSender{server: player.Report}, nil
 }
 
-// isServer reports whether a source names a music server by a source key, such as subsonic:3.
-// Local files, radio and streaming services hear of no plays. A streaming service's key, such as
-// youtube:7 or soundcloud:8, looks like a server's but names no music server.
+// Playing shows the play as playing now on the server.
 //
 // Parameters:
-//   - key: the track's source.
+//   - ctx: bounds the calls.
+//   - play: the play.
 //
 // Returns:
-//   - bool: whether the source is a music server.
-func isServer(key string) bool {
-	kind, _, keyed := strings.Cut(key, ":")
+//   - error: the call failure.
+func (s serverSender) Playing(ctx context.Context, play *scrobble.Play) error {
+	err := s.server.ReportPlaying(ctx, &source.Play{
+		At: play.At, Ref: play.Track.Ref, Title: play.Track.Title, Position: 0, Length: play.Track.Length,
+	})
+	if err != nil {
+		return fmt.Errorf("now playing: %w", err)
+	}
 
-	return keyed && !accounts.IsService(kind)
+	return nil
+}
+
+// Submit adds each play to the server's play counts, one call each. A track the server does not
+// have is dropped.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - plays: the plays.
+//
+// Returns:
+//   - []scrobble.Outcome: the outcome of each play up to the first failure.
+//   - error: the first failure other than an unknown track.
+func (s serverSender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.Outcome, error) {
+	outcomes := make([]scrobble.Outcome, 0, len(plays))
+
+	for i := range plays {
+		err := s.server.ReportPlayed(ctx, &source.Play{
+			At: plays[i].At, Ref: plays[i].Track.Ref, Title: plays[i].Track.Title, Position: 0,
+			Length: plays[i].Track.Length,
+		})
+
+		switch {
+		case errors.Is(err, source.ErrUnknownTrack):
+			outcomes = append(outcomes, scrobble.OutcomeDropped)
+		case err != nil:
+			return outcomes, err //nolint:wrapcheck // The server names the call.
+		default:
+			outcomes = append(outcomes, scrobble.OutcomeSent)
+		}
+	}
+
+	return outcomes, nil
+}
+
+// stopped clears the play from playing now on the server. Only a music server hears of a stop.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - play: the play.
+//   - position: how far the track played.
+//
+// Returns:
+//   - error: the call failure.
+func (s serverSender) stopped(ctx context.Context, play *scrobble.Play, position time.Duration) error {
+	err := s.server.ReportStopped(ctx, &source.Play{
+		At: play.At, Ref: play.Track.Ref, Title: play.Track.Title, Position: position, Length: play.Track.Length,
+	})
+	if err != nil {
+		return fmt.Errorf("stopped: %w", err)
+	}
+
+	return nil
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"testing"
@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
 // TestSettlePartial covers settling a batch that failed partway: the plays before the failure
@@ -28,7 +30,7 @@ func TestSettlePartial(t *testing.T) {
 	plays, err := d.queue.Due(t.Context(), "subsonic:3", time.Now())
 	require.NoError(t, err)
 
-	assert.False(t, d.settle(t.Context(), "subsonic:3", plays, []Outcome{OutcomeSent}, errDown))
+	assert.False(t, d.settle(t.Context(), "subsonic:3", plays, []scrobble.Outcome{scrobble.OutcomeSent}, errDown))
 	assert.Equal(t, []int{1, 1}, attempts(t, r, "subsonic:3"))
 	assert.Contains(t, r.log.String(), errDown.Error())
 }

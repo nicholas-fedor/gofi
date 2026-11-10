@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble_test
+package dispatch_test
 
 import (
 	"bytes"
@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/dispatch"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -260,7 +261,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		}
 
 		go func() {
-			done <- scrobble.Run(ctx, states, &scrobble.Deps{
+			done <- dispatch.Run(ctx, states, &dispatch.Deps{
 				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
 				Secrets:  secrets.NewHolder(creds, nil, nil),
 				HTTP:     client,

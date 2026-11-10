@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package dispatch
 
 import (
 	"context"
 	"errors"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -81,9 +82,9 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 			continue
 		}
 
-		if !isServer(service) {
-			state, err := d.resolve.link(ctx, service)
-			if err != nil || state == linkNone {
+		if !scrobble.IsServer(service) {
+			state, err := scrobble.LinkOf(ctx, d.deps.Store, service)
+			if err != nil || state == scrobble.LinkNone {
 				continue
 			}
 		}
@@ -184,7 +185,7 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 //   - ctx: bounds the calls.
 //   - ev: the play's start.
 func (d *dispatcher) playing(ctx context.Context, ev *event) {
-	play := Play{At: ev.at, Track: ev.track}
+	play := scrobble.Play{At: ev.at, Track: ev.track}
 
 	for _, service := range d.deps.targets(&ev.track) {
 		if !d.enabled(ctx, service) {
@@ -201,7 +202,7 @@ func (d *dispatcher) playing(ctx context.Context, ev *event) {
 		err = send.Playing(ctx, &play)
 
 		switch {
-		case errors.Is(err, ErrSignIn):
+		case errors.Is(err, scrobble.ErrSignIn):
 			d.refused(ctx, service, err)
 		case err != nil:
 			d.deps.Log.Debug().Err(err).Str(logService, service).Msg("could not report what plays now")
@@ -220,7 +221,7 @@ func (d *dispatcher) playing(ctx context.Context, ev *event) {
 func (d *dispatcher) refused(ctx context.Context, service string, err error) {
 	delete(d.failing, service)
 
-	writeErr := d.resolve.refuse(ctx, service)
+	writeErr := scrobble.RefuseLink(ctx, d.deps.Store, service)
 	if writeErr != nil {
 		d.deps.Log.Warn().Err(writeErr).Str(logService, service).Msg("could not record a refused sign-in")
 	}
@@ -278,7 +279,7 @@ func (d *dispatcher) run(ctx context.Context, box *mailbox) {
 //   - ev: the play's end.
 func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 	key := ev.track.Source
-	if !isServer(key) || ev.track.Ref == "" || !d.enabled(ctx, key) {
+	if !scrobble.IsServer(key) || ev.track.Ref == "" || !d.enabled(ctx, key) {
 		return
 	}
 
@@ -289,7 +290,7 @@ func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 		return
 	}
 
-	err = send.stopped(ctx, &Play{At: ev.at, Track: ev.track}, ev.position)
+	err = send.stopped(ctx, &scrobble.Play{At: ev.at, Track: ev.track}, ev.position)
 	if err != nil {
 		d.deps.Log.Debug().Err(err).Str(logService, key).Msg("could not report what plays now")
 	}

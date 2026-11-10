@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -34,6 +36,19 @@ type Status struct {
 	// sign in again.
 	Refused bool
 }
+
+// LinkState is how a scrobbling service's link stands.
+type LinkState int
+
+// Link states.
+const (
+	// LinkNone is a service that is not linked.
+	LinkNone LinkState = iota
+	// LinkActive is a linked service that took its sign-in when last called.
+	LinkActive
+	// LinkRefused is a linked service that refused the sign-in, which waits for a new login.
+	LinkRefused
+)
 
 // StatusOf returns how a service stands. Whether it is linked, whether it refused the sign-in, and
 // its account, come from the links read. The waiting plays come from the scrobbler's latest report.
@@ -70,7 +85,7 @@ func StatusOf(service string, links []Status, reports []ServiceReport) Status {
 	return status
 }
 
-// anyLinked reports whether a scrobbling service is linked, so gofi opens the secrets store at
+// AnyLinked reports whether a scrobbling service is linked, so gofi opens the secrets store at
 // start even without a music server.
 //
 // Parameters:
@@ -80,7 +95,7 @@ func StatusOf(service string, links []Status, reports []ServiceReport) Status {
 // Returns:
 //   - bool: whether ListenBrainz or Last.fm is linked.
 //   - error: the query failure.
-func anyLinked(ctx context.Context, db *store.Store) (bool, error) {
+func AnyLinked(ctx context.Context, db *store.Store) (bool, error) {
 	var links int
 
 	err := db.Read().QueryRowContext(ctx, `SELECT count(*) FROM scrobble_links`).Scan(&links)
@@ -89,6 +104,72 @@ func anyLinked(ctx context.Context, db *store.Store) (bool, error) {
 	}
 
 	return links > 0, nil
+}
+
+// LinkOf returns how a service's link stands.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - service: the service.
+//
+// Returns:
+//   - LinkState: the link's state.
+//   - error: the query failure.
+func LinkOf(ctx context.Context, db *store.Store, service string) (LinkState, error) {
+	var refused bool
+
+	err := db.Read().QueryRowContext(ctx,
+		`SELECT refused IS NOT NULL FROM scrobble_links WHERE service = ?`, service).Scan(&refused)
+
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return LinkNone, nil
+	case err != nil:
+		return LinkNone, fmt.Errorf("read scrobble links: %w", err)
+	case refused:
+		return LinkRefused, nil
+	default:
+		return LinkActive, nil
+	}
+}
+
+// RefuseLink records that a service refused the link's sign-in, so it waits for a new login.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - service: the service.
+//
+// Returns:
+//   - error: the write failure.
+func RefuseLink(ctx context.Context, db *store.Store, service string) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `UPDATE scrobble_links SET refused = ? WHERE service = ?`,
+			time.Now().Unix(), service)
+
+		return execErr //nolint:wrapcheck // Wrapped below.
+	})
+	if err != nil {
+		return fmt.Errorf("record the refused sign-in: %w", err)
+	}
+
+	return nil
+}
+
+// IsServer reports whether a source names a music server by a source key, such as subsonic:3.
+// Local files, radio and streaming services hear of no plays. A streaming service's key, such as
+// youtube:7 or soundcloud:8, looks like a server's but names no music server.
+//
+// Parameters:
+//   - key: the track's source.
+//
+// Returns:
+//   - bool: whether the source is a music server.
+func IsServer(key string) bool {
+	kind, _, keyed := strings.Cut(key, ":")
+
+	return keyed && !accounts.IsService(kind)
 }
 
 // Statuses reports whether each service is linked and to which account. It counts the plays that
@@ -136,7 +217,7 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 
 	for _, each := range counts {
 		at := slices.IndexFunc(statuses, func(status Status) bool { return status.Service == each.Service })
-		if isServer(each.Service) {
+		if IsServer(each.Service) {
 			at = len(statuses) - 1
 		}
 
