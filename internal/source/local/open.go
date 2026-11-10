@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-// openRegular opens a file for reading only when it is a regular file. It opens without
+// OpenRegular opens a file for reading only when it is a regular file. It opens without
 // waiting. So a named pipe or a device is refused rather than holding up the open until
 // something writes to it. That holds for one in a music folder and for one put in a file's place
 // since the scan.
@@ -19,7 +19,7 @@ import (
 // Returns:
 //   - *[os.File]: the file, which the caller closes.
 //   - error: [ErrNotRegular], or the open failure.
-func openRegular(path string) (*os.File, error) {
+func OpenRegular(path string) (*os.File, error) {
 	file, err := os.OpenFile(path, os.O_RDONLY|openNoWait, 0)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The caller says what it opened.

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -133,7 +133,7 @@ func localBoardAlbums(t *testing.T, width, height int) *albumsview.State {
 	t.Helper()
 
 	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
-	s := boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, width, height)
+	s := boardAlbumsView(t, source.LocalKey, localName, index.AlbumSorts(), files, width, height)
 
 	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: library.AlbumsCursor}))
 

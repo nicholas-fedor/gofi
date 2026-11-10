@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -139,7 +139,7 @@ func TestIndexerKeepAndScan(t *testing.T) {
 	assert.Empty(t, heard.progress)
 	assert.Empty(t, heard.scanned)
 
-	page, err := local.NewCatalog(db, source.LocalKey).Albums(ctx, catalog.AlbumQuery{
+	page, err := index.NewCatalog(db, source.LocalKey).Albums(ctx, catalog.AlbumQuery{
 		Sort: catalog.SortAdded, Artist: "", Offset: 0, Limit: 10,
 	})
 	require.NoError(t, err)

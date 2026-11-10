@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -47,7 +47,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	library := stations.NewLibrary(sess.Store)
 
 	registry := source.NewRegistry()
-	registry.Put(new(local.NewConnection(sess.Store)))
+	registry.Put(new(index.NewConnection(sess.Store)))
 
 	return sess, &Options{
 		Log: log, Sources: registry,

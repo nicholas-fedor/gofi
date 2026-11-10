@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package index
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -25,20 +27,20 @@ var ErrNoTrack = errors.New("track not in the library")
 // Returns:
 //   - Track: the track.
 //   - error: [ErrNoTrack] for a path the index does not hold, or the query failure.
-func TrackAt(ctx context.Context, db *store.Store, path string) (Track, error) {
+func TrackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t WHERE t.path = ?`, []byte(path))
 	if err != nil {
-		return Track{}, fmt.Errorf("find track: %w", err)
+		return local.Track{}, fmt.Errorf("find track: %w", err)
 	}
 
 	tracks, err := collectTracks(rows)
 	if err != nil {
-		return Track{}, err
+		return local.Track{}, err
 	}
 
 	if len(tracks) == 0 {
-		return Track{}, fmt.Errorf("%w: %s", ErrNoTrack, path)
+		return local.Track{}, fmt.Errorf("%w: %s", ErrNoTrack, path)
 	}
 
 	return tracks[0], nil
@@ -62,7 +64,7 @@ func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, erro
 
 		switch {
 		case errors.Is(err, ErrNoTrack):
-			items = append(items, Item(path))
+			items = append(items, local.Item(path))
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
 		default:
@@ -71,4 +73,26 @@ func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, erro
 	}
 
 	return items, nil
+}
+
+// NewConnection returns the source of the local files, listed under [source.LocalKey]. One
+// catalog of the index browses and searches it. The catalog lists its albums in the orders the
+// index supports and fetches the covers the files hold. The files open from their paths. It is
+// in search, as the search.local setting is by default. The TUI applies the setting itself.
+//
+// Parameters:
+//   - db: the index.
+//
+// Returns:
+//   - source.Connection: the source.
+func NewConnection(db *store.Store) source.Connection {
+	catalog := NewCatalog(db, source.LocalKey)
+
+	return source.Connection{
+		Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
+		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
+		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: AlbumSorts(),
+		Key: source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
+		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
+	}
 }

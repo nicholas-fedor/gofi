@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -112,7 +112,7 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 		Listed: []source.Connection{
 			withCapabilities(source.Connection{
 				Browser: browser, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
-				Sorts: local.AlbumSorts(), Status: source.StatusConnected, InSearch: true,
+				Sorts: index.AlbumSorts(), Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
 				Browser: server, Searcher: tested, Test: tested.Test, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic", Label: "Subsonic",

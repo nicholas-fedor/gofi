@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
@@ -71,7 +71,7 @@ func registerSources(
 	servers := kinds(&over, ff)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
-	registry.Put(new(local.NewConnection(sess.Store)))
+	registry.Put(new(index.NewConnection(sess.Store)))
 	registry.Register(source.RadioKey, source.Player{
 		Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil, Live: true,
 	})

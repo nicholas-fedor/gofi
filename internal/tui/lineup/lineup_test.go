@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -161,7 +161,7 @@ func TestLineupRefresh(t *testing.T) {
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
 		set := New(t.Context(), sourcelist.NewFollower([]source.Connection{
-			local.NewConnection(nil), accountstest.Served(t, &acct, server, nil),
+			index.NewConnection(nil), accountstest.Served(t, &acct, server, nil),
 		}))
 		require.True(t, set.Next(), "the server follows the local files")
 

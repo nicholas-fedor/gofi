@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -82,7 +82,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Listed: []source.Connection{
 			withCapabilities(source.Connection{
-				Browser: files, Sorts: local.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
+				Browser: files, Sorts: index.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
@@ -120,7 +120,7 @@ func TestSortMenuKeys(t *testing.T) {
 
 	press(t, m, ctrlKey('o'))
 	require.True(t, m.view.albums.Menu())
-	assert.Equal(t, local.AlbumSorts(), m.view.albums.Orders())
+	assert.Equal(t, index.AlbumSorts(), m.view.albums.Orders())
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "│ Recently added │")

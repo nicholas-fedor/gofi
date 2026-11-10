@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -59,7 +59,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
 		files := &library.AlbumsBrowser{Listing: albums, Total: len(albums), Counted: true}
-		vw.albums = boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, layout.FullMinWidth, 36)
+		vw.albums = boardAlbumsView(t, source.LocalKey, localName, index.AlbumSorts(), files, layout.FullMinWidth, 36)
 
 		settleAlbums(t, vw.albums, vw.albums.ListFavorites())
 		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: 4}))

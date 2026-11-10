@@ -5,6 +5,8 @@ package local
 
 import (
 	"cmp"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -63,9 +65,13 @@ const (
 	IndexUnknown = "unknown"
 )
 
-// AlbumRef returns the ref of the album the catalog groups the track under, which
-// [Catalog.AlbumTracks] and [Catalog.Art] take. The ref joins its album artist, or its artist
-// when that tag is empty, with its album title.
+// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
+// separator, a control character that tags do not hold.
+const albumRefSep = "\x1f"
+
+// AlbumRef returns the ref of the album the catalog groups the track under, which the
+// catalog's album tracks and cover take. The ref joins its album artist, or its artist when that
+// tag is empty, with its album title.
 //
 // Returns:
 //   - string: the ref, or "" for a track without an album title, which belongs to no album.
@@ -74,7 +80,7 @@ func (t *Track) AlbumRef() string {
 		return ""
 	}
 
-	return albumRef(cmp.Or(t.AlbumArtist, t.Artist), t.Album)
+	return AlbumRef(cmp.Or(t.AlbumArtist, t.Artist), t.Album)
 }
 
 // Format returns how the track's file is encoded, for display. The codec is the one its stream
@@ -109,4 +115,55 @@ func (t *Track) Item() queue.Item {
 	item.Gain = t.Gain
 
 	return item
+}
+
+// AlbumRef returns the ref of an album: its artist and its title, joined by the ASCII unit
+// separator.
+//
+// Parameters:
+//   - artist: the album artist, or the track artist of tracks without one.
+//   - title: the album title.
+//
+// Returns:
+//   - string: the ref.
+func AlbumRef(artist, title string) string {
+	return artist + albumRefSep + title
+}
+
+// SplitAlbumRef splits an album ref that [AlbumRef] joined back into its artist and its title.
+//
+// Parameters:
+//   - ref: the album ref.
+//
+// Returns:
+//   - artist: the album artist, which may be empty.
+//   - title: the album title.
+//   - ok: false when the ref holds no separator or no title, which no album's ref lacks.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func SplitAlbumRef(ref string) (artist, title string, ok bool) {
+	artist, title, ok = strings.Cut(ref, albumRefSep)
+	if !ok || title == "" {
+		return "", "", false
+	}
+
+	return artist, title, true
+}
+
+// codecName names an indexed track's codec for display, in upper case, when its stream header
+// named none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension,
+// such as M4A or OPUS. Its decoder's name says nothing about the file.
+//
+// Parameters:
+//   - track: the indexed track.
+//
+// Returns:
+//   - string: the name, or "" when the file has no extension.
+func codecName(track *Track) string {
+	switch track.Codec {
+	case IndexFFmpeg, IndexUnknown:
+		return strings.ToUpper(strings.TrimPrefix(filepath.Ext(track.Path), "."))
+	default:
+		return strings.ToUpper(track.Codec)
+	}
 }

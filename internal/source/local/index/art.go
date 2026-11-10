@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package index
 
 import (
 	"bytes"
@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
@@ -55,7 +56,7 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 		return nil, "", fmt.Errorf("album cover: %w", source.ErrNoArt)
 	}
 
-	file, err := openRegular(path)
+	file, err := local.OpenRegular(path)
 	if err != nil {
 		return nil, "", fmt.Errorf("album cover: %w", err)
 	}
@@ -97,7 +98,7 @@ func imageTypes() map[string]string {
 //   - string: its media type, from the tag or its extension, or "" when the tag names neither.
 //   - bool: whether the tags hold a picture.
 func embeddedCover(path string) ([]byte, string, bool) {
-	file, err := openRegular(path)
+	file, err := local.OpenRegular(path)
 	if err != nil {
 		return nil, "", false
 	}

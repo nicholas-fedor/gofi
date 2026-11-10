@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package index
 
 import (
 	"context"
@@ -11,10 +11,11 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// trackColumns lists the columns of a track row, in the order they are read into a [Track]. A
+// trackColumns lists the columns of a track row, in the order they are read into a [local.Track]. A
 // format column the header did not give reads as an empty string or 0, and a gain column the tags
 // did not give as NULL.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
@@ -24,7 +25,7 @@ const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t
 
 // Search returns up to limit tracks matching every word of query, best matches first. Each
 // word matches as a prefix, so partial words find results while typing.
-func Search(ctx context.Context, db *store.Store, query string, limit int) ([]Track, error) {
+func Search(ctx context.Context, db *store.Store, query string, limit int) ([]local.Track, error) {
 	words := strings.Fields(query)
 	if len(words) == 0 || limit <= 0 {
 		return nil, nil
@@ -59,7 +60,7 @@ func ftsQuery(words []string) string {
 }
 
 // likeSearch matches every word as a substring of the title, artist or album.
-func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]Track, error) {
+func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]local.Track, error) {
 	match, args := likeMatch(words, "t.title", "t.artist", "t.album")
 
 	rows, err := db.Read().QueryContext(ctx, `
@@ -123,12 +124,12 @@ func hasCJK(s string) bool {
 
 // collectTracks reads every row and closes rows. A row holds the track row columns, from the
 // track's ID to its album peak, then the columns extra scans into.
-func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
+func collectTracks(rows *sql.Rows, extra ...any) ([]local.Track, error) {
 	defer rows.Close()
 
 	var (
-		tracks   []Track
-		track    Track
+		tracks   []local.Track
+		track    local.Track
 		path     []byte
 		mtime    int64
 		duration int64

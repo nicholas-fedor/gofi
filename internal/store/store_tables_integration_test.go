@@ -21,7 +21,7 @@ import (
 // owners names, for each table, the packages under internal that may query it. Every other
 // package reaches the table's rows through one of them.
 var owners = map[string][]string{
-	"albums":           {"source/local", "source/local/scan"},
+	"albums":           {"source/local/index", "source/local/scan"},
 	"episodes":         {"library/podcasts", "library/podcasts/private"},
 	"favorites":        {"library/favorites"},
 	"player_state":     {"playback/resume"},
@@ -35,8 +35,8 @@ var owners = map[string][]string{
 	"scrobble_queue":   {"scrobble"},
 	"settings":         {"settings"},
 	"sources":          {"accounts"},
-	"tracks":           {"source/local", "source/local/scan"},
-	"tracks_fts":       {"source/local", "source/local/scan"},
+	"tracks":           {"source/local/index", "source/local/scan"},
+	"tracks_fts":       {"source/local/index", "source/local/scan"},
 }
 
 // tableName matches a table an SQL statement names, after the uppercase keyword that names it.

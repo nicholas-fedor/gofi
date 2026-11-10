@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -87,7 +87,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Listed: []source.Connection{{
-			Browser: files, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Sorts: local.AlbumSorts(),
+			Browser: files, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Sorts: index.AlbumSorts(),
 			Status: source.StatusConnected, InSearch: true,
 		}},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radioOpts,

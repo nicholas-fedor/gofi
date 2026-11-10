@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package index
 
 import (
 	"bytes"
@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 // artArtist is the album artist of every album the cover art tests index.
@@ -41,7 +42,7 @@ func newArtLibrary(t *testing.T) (*Catalog, string) {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "art")
-	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("testdata", "art"))))
+	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("..", "testdata", "art"))))
 
 	db := newStore(t)
 	row := func(album, path string, trackNo int) indexRow {
@@ -75,7 +76,7 @@ func newArtLibrary(t *testing.T) (*Catalog, string) {
 func readArt(t *testing.T, catalog *Catalog, album string) ([]byte, string) {
 	t.Helper()
 
-	body, mediaType, err := catalog.Art(t.Context(), artArtist+albumRefSep+album)
+	body, mediaType, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, album))
 	require.NoError(t, err)
 
 	data, err := io.ReadAll(body)
@@ -126,7 +127,7 @@ func TestArtFolder(t *testing.T) {
 
 	catalog, root := newArtLibrary(t)
 
-	body, mediaType, err := catalog.Art(t.Context(), artArtist+albumRefSep+"Folder")
+	body, mediaType, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, "Folder"))
 	require.NoError(t, err)
 
 	defer func() { assert.NoError(t, body.Close()) }()
@@ -154,7 +155,7 @@ func TestArtMissing(t *testing.T) {
 	catalog, _ := newArtLibrary(t)
 
 	for _, album := range []string{"None", "Missing", "Unknown"} {
-		_, _, err := catalog.Art(t.Context(), artArtist+albumRefSep+album)
+		_, _, err := catalog.Art(t.Context(), local.AlbumRef(artArtist, album))
 		require.ErrorIs(t, err, source.ErrNoArt, album)
 	}
 
@@ -165,7 +166,7 @@ func TestArtMissing(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, _, err = catalog.Art(ctx, artArtist+albumRefSep+"Embedded")
+	_, _, err = catalog.Art(ctx, local.AlbumRef(artArtist, "Embedded"))
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -234,9 +235,9 @@ func TestEmbeddedCover(t *testing.T) {
 	t.Parallel()
 
 	for _, path := range []string{
-		filepath.Join("testdata", "art", "None", "01 Plain.flac"),
-		filepath.Join("testdata", "music", "Loose", "notes.txt"),
-		filepath.Join("testdata", "art", "gone.flac"),
+		filepath.Join("..", "testdata", "art", "None", "01 Plain.flac"),
+		filepath.Join("..", "scan", "testdata", "music", "Loose", "notes.txt"),
+		filepath.Join("..", "testdata", "art", "gone.flac"),
 	} {
 		_, _, ok := embeddedCover(path)
 		assert.False(t, ok, path)

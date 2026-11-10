@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -84,7 +84,7 @@ func designView(t *testing.T, file string) view {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)
 	src := source.Connection{
-		Browser: &library.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
+		Browser: &library.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: index.AlbumSorts(),
 	}
 
 	if strings.HasPrefix(board, "albums-80x24-") {

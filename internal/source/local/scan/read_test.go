@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -236,7 +236,7 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
 	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
 
-	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
+	found, err := index.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 1)
 	assert.Equal(t, gainTagged, queue.ItemOf(found.Tracks[0]).Gain)

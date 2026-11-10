@@ -58,7 +58,7 @@ func (*Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 		return nil, fmt.Errorf("open %q: %w", ref, ErrRelativePath)
 	}
 
-	file, err := openRegular(ref)
+	file, err := OpenRegular(ref)
 	if err != nil {
 		return nil, fmt.Errorf("open file: %w", err)
 	}

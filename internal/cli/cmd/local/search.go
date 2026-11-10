@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 )
 
 // searchLimit is how many results search prints.
@@ -47,7 +48,7 @@ func searchLibrary(ctx context.Context, out io.Writer, sess *session.Session, qu
 // Returns:
 //   - error: the query or write failure.
 func printMatches(ctx context.Context, out io.Writer, sess *session.Session, query string) error {
-	tracks, err := local.Search(ctx, sess.Store, query, searchLimit)
+	tracks, err := index.Search(ctx, sess.Store, query, searchLimit)
 	if err != nil {
 		return fmt.Errorf("search the local files: %w", err)
 	}

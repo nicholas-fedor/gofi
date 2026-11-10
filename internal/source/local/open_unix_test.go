@@ -39,7 +39,7 @@ func TestOpenRegularRefusesPipes(t *testing.T) {
 	go func() {
 		defer close(done)
 
-		_, pipeErr := openRegular(pipe)
+		_, pipeErr := OpenRegular(pipe)
 		assert.ErrorIs(t, pipeErr, ErrNotRegular)
 
 		_, pipeErr = OpenRegularIn(root, "track.flac")
@@ -55,7 +55,7 @@ func TestOpenRegularRefusesPipes(t *testing.T) {
 		t.Fatal("an open waited on the pipe")
 	}
 
-	file, err := openRegular(plain)
+	file, err := OpenRegular(plain)
 	require.NoError(t, err)
 
 	read := make([]byte, 4)

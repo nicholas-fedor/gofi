@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -86,7 +87,7 @@ func indexedTracks(t *testing.T, db *store.Store) []local.Track {
 }
 
 // tracksWhere returns the indexed tracks a SQL condition on the tracks table picks, by path, as
-// [local.TrackAt] reads each.
+// [index.TrackAt] reads each.
 //
 // Parameters:
 //   - t: the test, failed on a query error.
@@ -111,7 +112,7 @@ func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []loc
 
 		require.NoError(t, rows.Scan(&path))
 
-		track, findErr := local.TrackAt(t.Context(), db, string(path))
+		track, findErr := index.TrackAt(t.Context(), db, string(path))
 		require.NoError(t, findErr)
 
 		tracks = append(tracks, track)

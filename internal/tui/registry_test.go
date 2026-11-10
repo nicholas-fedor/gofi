@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
@@ -352,7 +352,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	files := library.ArtistsBoard()
 	m, _ := tabsModel(t, layout.FullMinWidth, 36, files)
 
-	editSource(m, 0, func(src *source.Connection) { src.Sorts = local.AlbumSorts() })
+	editSource(m, 0, func(src *source.Connection) { src.Sorts = index.AlbumSorts() })
 	m.view.albums.Show()
 
 	// artistOrder chooses the order of one artist's albums on the Albums tab.

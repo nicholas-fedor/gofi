@@ -1,20 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package index
 
 import (
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -46,9 +45,22 @@ const (
 	// genre is the greatest of the tracks' genres. That is the one genre they share when they
 	// agree. An empty genre loses to any other.
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
-	// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
-	// separator, a control character that tags do not hold.
-	albumRefSep = "\x1f"
+)
+
+// The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
+// order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
+// then exactly.
+const (
+	// artistOrder lists the albums by artist and then title.
+	artistOrder = "a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
+	// addedOrder lists the albums with the latest change to any of their files first.
+	addedOrder = "a.added DESC, " + artistOrder
+	// nameOrder lists the albums by title.
+	nameOrder = "a.album COLLATE NOCASE, a.album, " + artistOrder
+	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
+	// carries. It lists the oldest first and then by title. Albums without a year have year 0, so
+	// they come first.
+	yearOrder = "a.year, " + nameOrder
 )
 
 var (
@@ -91,8 +103,8 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //   - []catalog.Track: the tracks, or none when the index does not hold the album.
 //   - error: [ErrBadAlbumRef] for a ref no listing returns, or the query failure.
 func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
-	artist, title, ok := strings.Cut(album, albumRefSep)
-	if !ok || title == "" {
+	artist, title, ok := local.SplitAlbumRef(album)
+	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrBadAlbumRef, album)
 	}
 
@@ -198,7 +210,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]catalog.Album, 
 		}
 
 		album.Source = c.key
-		album.Ref = albumRef(album.Artist, album.Title)
+		album.Ref = local.AlbumRef(album.Artist, album.Title)
 		album.Added = time.Unix(0, mtimeNS)
 		// The tracks' lengths can add up past the longest Duration, which the length then is.
 		album.Duration, _ = audio.FrameTime(durationMS, int(time.Second/time.Millisecond))
@@ -242,7 +254,7 @@ func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (i
 //
 // Returns:
 //   - []catalog.Track: the tracks, in the same order.
-func (c *Catalog) sourceTracks(tracks []Track) []catalog.Track {
+func (c *Catalog) sourceTracks(tracks []local.Track) []catalog.Track {
 	out := make([]catalog.Track, 0, len(tracks))
 
 	for i := range tracks {
@@ -284,33 +296,36 @@ func albumFilter(artist string) (string, []any) {
 	return "a.album != '' AND a.who = ?", []any{artist}
 }
 
-// albumRef returns the ref of an album: its artist and its title, joined by the ASCII unit
-// separator.
-//
-// Parameters:
-//   - artist: the album artist, or the track artist of tracks without one.
-//   - title: the album title.
+// AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
+// added, name, artist and year. The index keeps no play counts, so [catalog.SortPlays] is not
+// among them. Neither is [catalog.SortRandom].
 //
 // Returns:
-//   - string: the ref.
-func albumRef(artist, title string) string {
-	return artist + albumRefSep + title
+//   - []catalog.AlbumSort: the orders, in a new slice.
+func AlbumSorts() []catalog.AlbumSort {
+	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
 }
 
-// codecName names an indexed track's codec for display, in upper case, when its stream header
-// named none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension,
-// such as M4A or OPUS. Its decoder's name says nothing about the file.
+// albumOrderBy returns the ORDER BY terms that list albums in sort, grouped by the artist they
+// are filed under, aliased who, and their title.
 //
 // Parameters:
-//   - track: the indexed track.
+//   - sort: the order.
 //
 // Returns:
-//   - string: the name, or "" when the file has no extension.
-func codecName(track *Track) string {
-	switch track.Codec {
-	case IndexFFmpeg, IndexUnknown:
-		return strings.ToUpper(strings.TrimPrefix(filepath.Ext(track.Path), "."))
+//   - string: the terms.
+//   - error: [catalog.ErrUnsupportedSort] for an order the catalog does not support.
+func albumOrderBy(sort catalog.AlbumSort) (string, error) {
+	switch sort {
+	case catalog.SortAdded:
+		return addedOrder, nil
+	case catalog.SortName:
+		return nameOrder, nil
+	case catalog.SortArtist:
+		return artistOrder, nil
+	case catalog.SortYear:
+		return yearOrder, nil
 	default:
-		return strings.ToUpper(track.Codec)
+		return "", fmt.Errorf("%w: local files have no %s order", catalog.ErrUnsupportedSort, sort)
 	}
 }
