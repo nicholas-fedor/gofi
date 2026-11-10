@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -98,7 +99,7 @@ func DetailPlayback(key string) playback.State {
 
 	return playback.State{
 		Err: nil, StreamTitle: "", Queue: []queue.Entry{{ID: 1, Item: item}}, Stream: audio.Live{},
-		Gain: playback.AppliedGain{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1,
+		Gain: replaygain.Applied{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1,
 		Position: designtest.MinSec(2, 7), Duration: designtest.MinSec(6, 5), Volume: 0.72,
 		Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle: false, Reconnecting: false, Loading: false,

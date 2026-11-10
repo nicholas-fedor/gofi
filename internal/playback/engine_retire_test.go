@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // heard returns the track the device plays now, or nil when none.
@@ -47,17 +48,17 @@ func (h *harness) heard(t *testing.T) *engine.Track {
 //
 // Returns:
 //   - uint64: the entry the track plays.
-//   - AppliedGain: the gain the track plays at.
-func (h *harness) tracked(t *testing.T, track *engine.Track) (uint64, AppliedGain) {
+//   - replaygain.Applied: the gain the track plays at.
+func (h *harness) tracked(t *testing.T, track *engine.Track) (uint64, replaygain.Applied) {
 	t.Helper()
 
 	var (
 		id   uint64
-		gain AppliedGain
+		gain replaygain.Applied
 	)
 
 	require.NoError(t, h.c.view(t.Context(), func(context.Context) error {
-		id, gain = h.c.loaded[track], h.c.applied[track].gain
+		id, gain = h.c.loaded[track], h.c.gains.Of(track)
 
 		return nil
 	}))
@@ -74,7 +75,7 @@ func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 	h := newHarness(t, uniform(100, "a", "b"))
 	ctx := t.Context()
 
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
 	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", dbGain(-3, 0))}, 0))
 
 	st := h.settle(t)
@@ -102,7 +103,7 @@ func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 
 	id, gain = h.tracked(t, tail)
 	assert.Zero(t, id, "the heard track's entry is forgotten")
-	assert.Equal(t, AppliedGain{}, gain, "the heard track's gain is forgotten")
+	assert.Equal(t, replaygain.Applied{}, gain, "the heard track's gain is forgotten")
 }
 
 // contextOpener opens the fake's tracks with streams that note, as each one closes, whether the

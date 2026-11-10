@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -154,7 +155,7 @@ func localItem(track *BoardTrack) queue.Item {
 //nolint:mnd // The position and the length are the boards' data.
 func playing(queued []queue.Entry, current uint64) playback.State {
 	return playback.State{
-		Err: nil, StreamTitle: "", Queue: queued, Stream: audio.Live{}, Gain: playback.AppliedGain{},
+		Err: nil, StreamTitle: "", Queue: queued, Stream: audio.Live{}, Gain: replaygain.Applied{},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: BoardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle:      false,

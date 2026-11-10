@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -71,14 +72,14 @@ const (
 //
 // Returns:
 //   - []detail: the details, in display order.
-func detailsOf(item *queue.Item, gain playback.AppliedGain, source string, device output.Device) []detail {
+func detailsOf(item *queue.Item, gain replaygain.Applied, source string, device output.Device) []detail {
 	var details []detail
 
 	if encoding := caption.Encoding(item.Format); encoding != "" {
 		details = append(details, detail{label: caption.FormatLabel, value: encoding, note: ""})
 	}
 
-	if gain.Source != playback.GainNone {
+	if gain.Source != replaygain.SourceNone {
 		value, note := gainText(gain)
 
 		details = append(details, detail{label: caption.GainLabel, value: value, note: note})

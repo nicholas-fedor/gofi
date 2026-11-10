@@ -5,18 +5,13 @@ package playback
 
 import (
 	"context"
-	"math"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// trackGain is the gain a loaded track plays at, and the settings it was worked out under.
-type trackGain struct {
-	// gain is the gain the track plays at.
-	gain AppliedGain
-	// settings are the ReplayGain settings the gain was worked out under.
-	settings GainSettings
-}
+// The playback controller applies the settings the ReplayGain watch reads.
+var _ replaygain.Player = (*Controller)(nil)
 
 // SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain
 // over a short ramp, so the change makes no click. The track queued after it takes its new gain
@@ -28,90 +23,21 @@ type trackGain struct {
 //
 // Returns:
 //   - error: the controller has stopped or ctx ended.
-func (c *Controller) SetReplayGain(ctx context.Context, settings GainSettings) error {
+func (c *Controller) SetReplayGain(ctx context.Context, settings replaygain.Settings) error {
 	return c.do(ctx, func(context.Context) error {
-		c.gain = settings.sanitized()
+		c.gains.Set(settings)
 
 		return nil
 	})
 }
 
-// gainFor works out the gain entry id plays at under the current settings and queue.
-//
-// Parameters:
-//   - id: the entry.
-//
-// Returns:
-//   - AppliedGain: the gain, or the fallback gain for an entry that is not queued.
-func (c *Controller) gainFor(id uint64) AppliedGain {
-	entry, _ := c.queue.Entry(id)
-
-	prefer := c.gain.Mode
-	if prefer == GainAuto {
-		prefer = GainTrack
-
-		if c.queue.BesideAlbum(id) {
-			prefer = GainAlbum
-		}
-	}
-
-	return c.gain.applied(&entry.Item.Gain, prefer)
-}
-
 // syncGain brings the gain of the tracks the engine decodes in line with the settings and the
-// queue, which the last command or track change may have changed. The track being decoded keeps
-// its level from start to end through queue edits, such as a shuffle that leaves it without its
-// album beside it in auto mode. Only a change of the settings moves it, over the engine's ramp.
-// The track queued next is not heard yet, so it follows the queue as well. A track whose
-// entry has left the queue keeps its gain. While the current entry opens, the state shows the
+// queue, as [replaygain.Tracks.Sync] does. While the current entry opens, the state shows the
 // gain it plays at once it opens, under the settings now.
 func (c *Controller) syncGain() {
 	if c.loading != nil {
-		c.state.Gain = c.gainFor(c.loading.entry.ID)
+		c.state.Gain = c.gains.For(c.queue, c.loading.entry.ID)
 	}
 
-	cur, next := c.engine.Tracks()
-
-	for _, track := range []*engine.Track{cur, next} {
-		if track == nil {
-			continue
-		}
-
-		have := c.applied[track]
-		if track == cur && have.settings == c.gain {
-			continue
-		}
-
-		id := c.loaded[track]
-		if _, ok := c.queue.Entry(id); !ok {
-			continue
-		}
-
-		want := c.gainFor(id)
-
-		c.applied[track] = trackGain{gain: want, settings: c.gain}
-
-		if want != have.gain {
-			c.engine.SetGain(track, want.Multiplier())
-		}
-	}
-}
-
-// sanitized returns the settings with a preamp or fallback that is not finite set to 0 dB, so
-// that no gain turns to NaN.
-//
-// Returns:
-//   - GainSettings: the settings.
-func (s *GainSettings) sanitized() GainSettings {
-	out := *s
-
-	if math.IsNaN(out.Preamp) || math.IsInf(out.Preamp, 0) {
-		out.Preamp = 0
-	}
-
-	if math.IsNaN(out.Fallback) || math.IsInf(out.Fallback, 0) {
-		out.Fallback = 0
-	}
-
-	return out
+	c.gains.Sync(c.engine, c.queue, func(track *engine.Track) uint64 { return c.loaded[track] })
 }

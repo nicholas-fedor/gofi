@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // Status is the transport status.
@@ -35,7 +36,7 @@ type State struct {
 	Stream audio.Live
 	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
 	// While the entry opens, it is the gain the entry plays at once it opens.
-	Gain AppliedGain
+	Gain replaygain.Applied
 	// Version increases with every published snapshot.
 	Version uint64
 	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber

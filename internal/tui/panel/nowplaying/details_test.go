@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -32,32 +33,32 @@ func TestNowPlayingViewGain(t *testing.T) {
 	tests := []struct {
 		wants map[int]string
 		name  string
-		gain  playback.AppliedGain
+		gain  replaygain.Applied
 		width int
 	}{
 		{
 			name: "the board's album gain", width: nowViewBoardWidth,
-			gain:  playback.AppliedGain{DB: -7.1, Peak: 0.98, Source: playback.GainFromAlbum, Limited: false},
+			gain:  replaygain.Applied{DB: -7.1, Peak: 0.98, Source: replaygain.SourceAlbum, Limited: false},
 			wants: map[int]string{7: "Format FLAC · 16-bit · 44.1 kHz · 1,011 kbps", 8: "ReplayGain album −7.1 dB (peak 0.98)"},
 		},
 		{
 			name: "a track gain the clip limit lowered", width: nowViewBoardWidth,
-			gain:  playback.AppliedGain{DB: -0.34, Peak: 1.04, Source: playback.GainFromTrack, Limited: true},
+			gain:  replaygain.Applied{DB: -0.34, Peak: 1.04, Source: replaygain.SourceTrack, Limited: true},
 			wants: map[int]string{8: "ReplayGain track −0.3 dB (peak 1.04) · limited", 9: "Source Navidrome · music.home.lan"},
 		},
 		{
 			name: "a fallback gain with no peak", width: nowViewBoardWidth,
-			gain:  playback.AppliedGain{DB: -6, Peak: 0, Source: playback.GainFromFallback, Limited: false},
+			gain:  replaygain.Applied{DB: -6, Peak: 0, Source: replaygain.SourceFallback, Limited: false},
 			wants: map[int]string{8: "ReplayGain fallback −6.0 dB", 9: "Source Navidrome · music.home.lan"},
 		},
 		{
 			name: "a narrow panel", width: 85,
-			gain:  playback.AppliedGain{DB: 2.25, Peak: 0.5, Source: playback.GainFromTrack, Limited: true},
+			gain:  replaygain.Applied{DB: 2.25, Peak: 0.5, Source: replaygain.SourceTrack, Limited: true},
 			wants: map[int]string{8: "ReplayGain track +2.3 dB (peak 0.50) · l…"},
 		},
 		{
 			name: "ReplayGain off", width: nowViewBoardWidth,
-			gain: playback.AppliedGain{DB: 0, Peak: 0, Source: playback.GainNone, Limited: false},
+			gain: replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
 			wants: map[int]string{
 				7: "Format FLAC · 16-bit · 44.1 kHz · 1,011 kbps", 8: "Source Navidrome · music.home.lan",
 				9: "Output ALSA default · 44.1 kHz · float32", 10: "",
@@ -89,7 +90,7 @@ func TestNowPlayingViewGainColors(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	st := designtest.NowPlayingState()
-	st.Gain = playback.AppliedGain{DB: -0.3, Peak: 1.04, Source: playback.GainFromTrack, Limited: true}
+	st.Gain = replaygain.Applied{DB: -0.3, Peak: 1.04, Source: replaygain.SourceTrack, Limited: true}
 	row := strings.Split(nowViewCanvasOn(t, nowViewBoardWidth, nowViewBoardHeight, &st, designtest.NowPlayingOutput).Render(), "\n")[8]
 	on := func(fg theme.Token) string {
 		return designtest.StyleCode(t, pal.Style(fg, theme.Background, false))

@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // failLoad records why the current entry failed to open. Then it opens the entry after it in
@@ -36,7 +37,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 		c.state.Status = StatusStopped
 		c.state.Loading = false
 		c.state.Position = 0
-		c.state.Gain = AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
+		c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
 		c.state.Current, c.state.Duration = 0, 0
 
 		if chosen, ok := c.queue.Entry(pending.chosen); ok {
@@ -53,7 +54,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 	c.state.Current = next
 	c.state.Position = 0
 	c.state.Duration = entry.Item.Duration
-	c.state.Gain = c.gainFor(next)
+	c.state.Gain = c.gains.For(c.queue, next)
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
@@ -86,7 +87,7 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 
 	c.state.Position = start
 	c.state.Duration = c.length(id, track)
-	c.state.Gain = c.applied[track].gain
+	c.state.Gain = c.gains.Of(track)
 
 	if pending.seek && pending.target != start {
 		err := c.seekHeard(ctx, pending.target, nil)
@@ -149,7 +150,7 @@ func (c *Controller) promote() {
 	c.state.Loading = true
 	c.state.Position = 0
 	c.state.Duration = pending.entry.Item.Duration
-	c.state.Gain = c.gainFor(pending.entry.ID)
+	c.state.Gain = c.gains.For(c.queue, pending.entry.ID)
 }
 
 // seekLoading makes a seek wait for the current entry, which is opening, to open, and shows its

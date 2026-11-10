@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // collect closes the tracks the engine finished with on a worker. It records the failures of
@@ -71,7 +72,7 @@ func (c *Controller) follow(pos engine.Position) {
 
 		c.state.Position = pos.Elapsed
 		c.state.Duration = c.length(c.state.Current, pos.Track)
-		c.state.Gain = c.applied[pos.Track].gain
+		c.state.Gain = c.gains.Of(pos.Track)
 
 		if c.reopening != nil {
 			c.state.Position = c.reopening.target
@@ -165,7 +166,7 @@ func (c *Controller) pruneRetired(heard *engine.Track) {
 		if track != heard {
 			delete(c.retired, track)
 			delete(c.loaded, track)
-			delete(c.applied, track)
+			c.gains.Forget(track)
 		}
 	}
 }
@@ -313,7 +314,7 @@ func (c *Controller) stopPlayback() {
 	c.state.Status = StatusStopped
 	c.state.Loading = false
 	c.state.Position = 0
-	c.state.Gain = AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
+	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
 }
 
 // seekDecoded moves a decoder that is not yet playing to offset.

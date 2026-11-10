@@ -9,14 +9,13 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // Player applies ReplayGain settings to playback.
 type Player interface {
 	// SetReplayGain changes the ReplayGain settings.
-	SetReplayGain(ctx context.Context, gain playback.GainSettings) error
+	SetReplayGain(ctx context.Context, gain Settings) error
 }
 
 // watcher hands the settings on as they change.
@@ -28,13 +27,10 @@ type watcher struct {
 	// log receives the failures.
 	log *zerolog.Logger
 	// applied is what the player was last handed.
-	applied playback.GainSettings
+	applied Settings
 	// have reports whether the player was handed any settings yet.
 	have bool
 }
-
-// The playback controller applies the settings, and gofi's settings are what the watch reads.
-var _ Player = (*playback.Controller)(nil)
 
 // keys are the ReplayGain settings, which the watch follows.
 var keys = []string{
@@ -49,34 +45,34 @@ var keys = []string{
 //   - cfg: the settings.
 //
 // Returns:
-//   - playback.GainSettings: the settings.
+//   - Settings: the settings.
 //   - error: a read failure, or a mode that is not one.
-func Read(ctx context.Context, cfg settings.Reader) (playback.GainSettings, error) {
+func Read(ctx context.Context, cfg settings.Reader) (Settings, error) {
 	mode, err := settings.Get(ctx, cfg, settings.ReplayGain)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
+		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
 	}
 
-	gain := playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: false}
+	gain := Settings{Mode: ModeOff, Preamp: 0, Fallback: 0, Clip: false}
 
-	gain.Mode, err = playback.ParseGainMode(mode)
+	gain.Mode, err = ParseMode(mode)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
+		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
 	}
 
 	gain.Preamp, err = settings.Get(ctx, cfg, settings.ReplayGainPreamp)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainPreamp.Name(), err)
+		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGainPreamp.Name(), err)
 	}
 
 	gain.Clip, err = settings.Get(ctx, cfg, settings.ReplayGainClip)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainClip.Name(), err)
+		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGainClip.Name(), err)
 	}
 
 	gain.Fallback, err = settings.Get(ctx, cfg, settings.ReplayGainFallback)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainFallback.Name(), err)
+		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGainFallback.Name(), err)
 	}
 
 	return gain, nil
@@ -95,7 +91,7 @@ func Watch(ctx context.Context, cfg settings.Watcher, player Player, log *zerolo
 	changes := cfg.Changes(ctx, keys...)
 	watch := watcher{
 		cfg: cfg, player: player, log: log,
-		applied: playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: false}, have: false,
+		applied: Settings{Mode: ModeOff, Preamp: 0, Fallback: 0, Clip: false}, have: false,
 	}
 
 	for {

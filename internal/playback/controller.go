@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
@@ -51,7 +52,7 @@ type Options struct {
 	Rand *rand.Rand
 	// Gain configures ReplayGain until [Controller.SetReplayGain] changes it. The zero value
 	// turns it off.
-	Gain GainSettings
+	Gain replaygain.Settings
 	// Tick is how often the position is refreshed. Zero means 250 ms.
 	Tick time.Duration
 }
@@ -86,8 +87,6 @@ type Controller struct {
 	done    chan struct{}
 	loaded  map[*engine.Track]uint64
 	retired map[*engine.Track]bool
-	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
-	applied map[*engine.Track]trackGain
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
@@ -111,13 +110,13 @@ type Controller struct {
 	ahead *opening
 	// opened receives what each open's goroutine opened.
 	opened chan openResult
+	// gains keeps the ReplayGain settings and the gain each loaded track plays at.
+	gains *replaygain.Tracks
 	// ended holds the failures of streams that failed while they played, since the current
 	// entry changed last.
 	ended []error
 	subs  []*subscriber
 	state State
-	// gain configures ReplayGain.
-	gain GainSettings
 	// workers tracks the open and reopen goroutines and the closes of finished tracks.
 	workers sync.WaitGroup
 	tick    time.Duration
@@ -180,7 +179,6 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		done:      make(chan struct{}),
 		loaded:    make(map[*engine.Track]uint64),
 		retired:   make(map[*engine.Track]bool),
-		applied:   make(map[*engine.Track]trackGain),
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
@@ -190,7 +188,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		state:     startState(),
 		tick:      tick,
 		resumeAt:  atResume,
-		gain:      opts.Gain.sanitized(),
+		gains:     replaygain.NewTracks(opts.Gain),
 		resumer:   opts.Resumer,
 		reopening: nil,
 		reopened:  make(chan reopenResult),
@@ -451,7 +449,7 @@ func startState() State {
 		Err:          nil,
 		StreamTitle:  "",
 		Stream:       audio.Live{},
-		Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
+		Gain:         replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
 		Queue:        nil,
 		Version:      0,
 		QueueVersion: 0,

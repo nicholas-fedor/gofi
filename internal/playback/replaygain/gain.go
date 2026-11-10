@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package replaygain
 
 import (
 	"errors"
@@ -11,13 +11,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// GainMode is the ReplayGain mode: which gain plays, if any.
-type GainMode int
+// Mode is the ReplayGain mode: which gain plays, if any.
+type Mode int
 
-// GainSettings configure ReplayGain.
-type GainSettings struct {
+// Settings configure ReplayGain.
+type Settings struct {
 	// Mode is the ReplayGain mode.
-	Mode GainMode
+	Mode Mode
 	// Preamp is added to every gain a track has, in dB.
 	Preamp float64
 	// Fallback is the gain in dB of a track that has none. It replaces the gain and the preamp.
@@ -26,17 +26,17 @@ type GainSettings struct {
 	Clip bool
 }
 
-// GainSource names the gain applied to a track.
-type GainSource int
+// Source names the gain applied to a track.
+type Source int
 
-// AppliedGain is the ReplayGain applied to a track.
-type AppliedGain struct {
+// Applied is the ReplayGain applied to a track.
+type Applied struct {
 	// DB is the gain applied in dB, with the preamp and the clip limit, or 0 when none is.
 	DB float64
 	// Peak is the peak sample level the clip limit used, or 0 when it is unknown.
 	Peak float64
 	// Source names the gain applied.
-	Source GainSource
+	Source Source
 	// Limited reports whether the clip limit lowered the gain.
 	Limited bool
 }
@@ -49,67 +49,72 @@ type candidate struct {
 	// peak is the peak level that goes with the gain.
 	peak float64
 	// source names the gain.
-	source GainSource
+	source Source
 	// gainKnown reports whether db was given.
 	gainKnown bool
 	// peakKnown reports whether peak was given.
 	peakKnown bool
 }
 
-// ReplayGain modes. GainOff is the zero value.
+// ReplayGain modes. ModeOff is the zero value.
 const (
-	// GainOff plays every track as it is.
-	GainOff GainMode = iota
-	// GainTrack plays each track's own gain, so every track plays at the same loudness.
-	GainTrack
-	// GainAlbum plays each album's gain, so an album keeps its own dynamics.
-	GainAlbum
-	// GainAuto plays album gain while the queue plays tracks of one album in a row, and track
+	// ModeOff plays every track as it is.
+	ModeOff Mode = iota
+	// ModeTrack plays each track's own gain, so every track plays at the same loudness.
+	ModeTrack
+	// ModeAlbum plays each album's gain, so an album keeps its own dynamics.
+	ModeAlbum
+	// ModeAuto plays album gain while the queue plays tracks of one album in a row, and track
 	// gain otherwise.
-	GainAuto
+	ModeAuto
 )
 
-// Gain sources. GainNone is the zero value.
+// Gain sources. SourceNone is the zero value.
 const (
-	// GainNone means no gain applies, because ReplayGain is off or nothing plays.
-	GainNone GainSource = iota
-	// GainFromTrack means the track gain applies.
-	GainFromTrack
-	// GainFromAlbum means the album gain applies.
-	GainFromAlbum
-	// GainFromFallback means the track has no gain, so the fallback gain applies.
-	GainFromFallback
+	// SourceNone means no gain applies, because ReplayGain is off or nothing plays.
+	SourceNone Source = iota
+	// SourceTrack means the track gain applies.
+	SourceTrack
+	// SourceAlbum means the album gain applies.
+	SourceAlbum
+	// SourceFallback means the track has no gain, so the fallback gain applies.
+	SourceFallback
 )
 
-// decibelsPerDecade converts between dB and an amplitude ratio.
-const decibelsPerDecade = 20
+// Names and units.
+const (
+	// decibelsPerDecade converts between dB and an amplitude ratio.
+	decibelsPerDecade = 20
+	// unknownName is what a String method returns for a value that names nothing it knows.
+	unknownName = "unknown"
+)
 
-// ErrUnknownGainMode is returned by [ParseGainMode] for a name that is not a mode.
-var ErrUnknownGainMode = errors.New("unknown ReplayGain mode")
+// ErrUnknownMode is returned by [ParseMode] for a name that is not a mode.
+var ErrUnknownMode = errors.New("unknown ReplayGain mode")
 
-// ParseGainMode returns the mode a name names.
+// ParseMode returns the mode a name names.
 //
 // Parameters:
 //   - name: off, track, album or auto.
 //
 // Returns:
-//   - GainMode: the mode.
-//   - error: [ErrUnknownGainMode] for any other name.
-func ParseGainMode(name string) (GainMode, error) {
-	for _, mode := range []GainMode{GainOff, GainTrack, GainAlbum, GainAuto} {
+//   - Mode: the mode.
+//   - error: [ErrUnknownMode] for any other name.
+func ParseMode(name string) (Mode, error) {
+	for _, mode := range []Mode{ModeOff, ModeTrack, ModeAlbum, ModeAuto} {
 		if mode.String() == name {
 			return mode, nil
 		}
 	}
 
-	return GainOff, fmt.Errorf("%w: %q", ErrUnknownGainMode, name)
+	return ModeOff, fmt.Errorf("%w: %q", ErrUnknownMode, name)
 }
 
 // Multiplier returns the factor the gain multiplies each sample by.
 //
 // Returns:
 //   - float64: 10 to the power of DB/20, which is exactly 1 for 0 dB.
-func (a AppliedGain) Multiplier() float64 {
+func (a Applied) Multiplier() float64 {
 	if a.DB == 0 {
 		return 1
 	}
@@ -121,15 +126,15 @@ func (a AppliedGain) Multiplier() float64 {
 //
 // Returns:
 //   - string: off, track, album, auto, or unknown.
-func (m GainMode) String() string {
+func (m Mode) String() string {
 	switch m {
-	case GainOff:
+	case ModeOff:
 		return "off"
-	case GainTrack:
+	case ModeTrack:
 		return "track"
-	case GainAlbum:
+	case ModeAlbum:
 		return "album"
-	case GainAuto:
+	case ModeAuto:
 		return "auto"
 	default:
 		return unknownName
@@ -140,15 +145,15 @@ func (m GainMode) String() string {
 //
 // Returns:
 //   - string: off, track, album, fallback, or unknown.
-func (s GainSource) String() string {
+func (s Source) String() string {
 	switch s {
-	case GainNone:
+	case SourceNone:
 		return "off"
-	case GainFromTrack:
+	case SourceTrack:
 		return "track"
-	case GainFromAlbum:
+	case SourceAlbum:
 		return "album"
-	case GainFromFallback:
+	case SourceFallback:
 		return "fallback"
 	default:
 		return unknownName
@@ -162,13 +167,13 @@ func (s GainSource) String() string {
 //
 // Parameters:
 //   - gain: the track's gain data.
-//   - prefer: [GainTrack] or [GainAlbum], or [GainOff] for no gain.
+//   - prefer: [ModeTrack] or [ModeAlbum], or [ModeOff] for no gain.
 //
 // Returns:
-//   - AppliedGain: the gain, with no gain at all for [GainOff].
-func (s *GainSettings) applied(gain *audio.Gain, prefer GainMode) AppliedGain {
-	if prefer == GainOff {
-		return AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
+//   - Applied: the gain, with no gain at all for [ModeOff].
+func (s *Settings) applied(gain *audio.Gain, prefer Mode) Applied {
+	if prefer == ModeOff {
+		return Applied{DB: 0, Peak: 0, Source: SourceNone, Limited: false}
 	}
 
 	first, second := candidates(gain, prefer)
@@ -176,7 +181,7 @@ func (s *GainSettings) applied(gain *audio.Gain, prefer GainMode) AppliedGain {
 		first, second = second, first
 	}
 
-	out := AppliedGain{DB: s.Fallback, Peak: 0, Source: GainFromFallback, Limited: false}
+	out := Applied{DB: s.Fallback, Peak: 0, Source: SourceFallback, Limited: false}
 
 	if first.gainKnown {
 		out.DB, out.Source = first.db+s.Preamp, first.source
@@ -200,8 +205,8 @@ func (s *GainSettings) applied(gain *audio.Gain, prefer GainMode) AppliedGain {
 //   - gain: the gain.
 //
 // Returns:
-//   - AppliedGain: the gain, lowered and marked limited when the peak would clip.
-func (s *GainSettings) limited(gain AppliedGain) AppliedGain {
+//   - Applied: the gain, lowered and marked limited when the peak would clip.
+func (s *Settings) limited(gain Applied) Applied {
 	if !s.Clip || gain.Peak <= 0 {
 		return gain
 	}
@@ -214,8 +219,27 @@ func (s *GainSettings) limited(gain AppliedGain) AppliedGain {
 	return gain
 }
 
+// sanitized returns the settings with a preamp or fallback that is not finite set to 0 dB, so
+// that no gain turns to NaN.
+//
+// Returns:
+//   - Settings: the settings.
+func (s *Settings) sanitized() Settings {
+	out := *s
+
+	if math.IsNaN(out.Preamp) || math.IsInf(out.Preamp, 0) {
+		out.Preamp = 0
+	}
+
+	if math.IsNaN(out.Fallback) || math.IsInf(out.Fallback, 0) {
+		out.Fallback = 0
+	}
+
+	return out
+}
+
 // candidates returns a track's two gains in the order a mode weighs them: the album gain first
-// for [GainAlbum], and the track gain first otherwise.
+// for [ModeAlbum], and the track gain first otherwise.
 //
 // Parameters:
 //   - gain: the track's gain data.
@@ -226,17 +250,17 @@ func (s *GainSettings) limited(gain AppliedGain) AppliedGain {
 //   - second: the other gain.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func candidates(gain *audio.Gain, prefer GainMode) (first, second candidate) {
+func candidates(gain *audio.Gain, prefer Mode) (first, second candidate) {
 	track := candidate{
-		db: gain.TrackGain, peak: gain.TrackPeak, source: GainFromTrack,
+		db: gain.TrackGain, peak: gain.TrackPeak, source: SourceTrack,
 		gainKnown: gain.TrackGainKnown, peakKnown: gain.TrackPeakKnown,
 	}
 	album := candidate{
-		db: gain.AlbumGain, peak: gain.AlbumPeak, source: GainFromAlbum,
+		db: gain.AlbumGain, peak: gain.AlbumPeak, source: SourceAlbum,
 		gainKnown: gain.AlbumGainKnown, peakKnown: gain.AlbumPeakKnown,
 	}
 
-	if prefer == GainAlbum {
+	if prefer == ModeAlbum {
 		return album, track
 	}
 

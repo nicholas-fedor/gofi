@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -153,7 +154,7 @@ func Playback() playback.State {
 			Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 		}, ID: RadioEntry}},
-		Stream: audio.Live{}, Gain: playback.AppliedGain{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: RadioEntry,
+		Stream: audio.Live{}, Gain: replaygain.Applied{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: RadioEntry,
 		Position: 0, Duration: 0, Volume: designtest.BoardVolume, Status: playback.StatusPlaying,
 		Repeat: queue.RepeatOff, Shuffle: false, Loading: false, Reconnecting: false,
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},

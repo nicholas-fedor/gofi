@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
@@ -50,8 +51,8 @@ func NowPlayingState() playback.State {
 		Codec: nowPlayingCodec, BitDepth: nowPlayingBits, SampleRate: nowPlayingRate, Bitrate: nowPlayingKbps,
 	}
 	item.Number, item.TrackCount = nowPlayingNumber, nowPlayingCount
-	st.Gain = playback.AppliedGain{
-		DB: nowPlayingGain, Peak: nowPlayingPeak, Source: playback.GainFromAlbum, Limited: false,
+	st.Gain = replaygain.Applied{
+		DB: nowPlayingGain, Peak: nowPlayingPeak, Source: replaygain.SourceAlbum, Limited: false,
 	}
 
 	return st

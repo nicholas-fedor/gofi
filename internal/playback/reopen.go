@@ -135,11 +135,12 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 // Returns:
 //   - *engine.Track: the track.
 func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.CancelFunc) *engine.Track {
-	gain := c.gainFor(id)
+	gain := c.gains.For(c.queue, id)
 	track := engine.NewTrack(dec, gain.Multiplier())
 
 	c.loaded[track] = id
-	c.applied[track] = trackGain{gain: gain, settings: c.gain}
+	c.gains.Keep(track, gain)
+
 	c.cancels[track] = cancel
 
 	c.recordLive(id, dec)

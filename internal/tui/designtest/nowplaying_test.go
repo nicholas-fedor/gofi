@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
@@ -27,7 +27,7 @@ func TestNowPlayingState(t *testing.T) {
 	assert.Equal(t, "FLAC", item.Format.Codec)
 	assert.Equal(t, 6, item.Number)
 	assert.Equal(t, 11, item.TrackCount)
-	assert.Equal(t, playback.GainFromAlbum, st.Gain.Source)
+	assert.Equal(t, replaygain.SourceAlbum, st.Gain.Source)
 	assert.Equal(t, 44100, NowPlayingOutput.SampleRate)
 }
 

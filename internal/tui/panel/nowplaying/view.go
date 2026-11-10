@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -359,7 +360,7 @@ func trackPlace(item *queue.Item) string {
 //   - note: the limited note, or "" for a gain the clip limit left as it was.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func gainText(gain playback.AppliedGain) (value, note string) {
+func gainText(gain replaygain.Applied) (value, note string) {
 	value = gain.Source.String() + gainGap + format.Decibels(gain.DB)
 
 	if gain.Peak > 0 {

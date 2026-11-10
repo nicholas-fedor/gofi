@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -501,23 +502,23 @@ func TestGainText(t *testing.T) {
 		name  string
 		value string
 		note  string
-		gain  playback.AppliedGain
+		gain  replaygain.Applied
 	}{
 		{
 			name: "the board", value: "album  −7.1 dB  (peak 0.98)", note: "",
-			gain: playback.AppliedGain{DB: -7.1, Peak: 0.98, Source: playback.GainFromAlbum, Limited: false},
+			gain: replaygain.Applied{DB: -7.1, Peak: 0.98, Source: replaygain.SourceAlbum, Limited: false},
 		},
 		{
 			name: "a track gain", value: "track  +3.2 dB  (peak 0.71)", note: "",
-			gain: playback.AppliedGain{DB: 3.2, Peak: 0.712, Source: playback.GainFromTrack, Limited: false},
+			gain: replaygain.Applied{DB: 3.2, Peak: 0.712, Source: replaygain.SourceTrack, Limited: false},
 		},
 		{
 			name: "a fallback gain", value: "fallback  −6.0 dB", note: "",
-			gain: playback.AppliedGain{DB: -6, Peak: 0, Source: playback.GainFromFallback, Limited: false},
+			gain: replaygain.Applied{DB: -6, Peak: 0, Source: replaygain.SourceFallback, Limited: false},
 		},
 		{
 			name: "a limited gain", value: "track  −0.4 dB  (peak 1.05)", note: " · limited",
-			gain: playback.AppliedGain{DB: -0.42, Peak: 1.05, Source: playback.GainFromTrack, Limited: true},
+			gain: replaygain.Applied{DB: -0.42, Peak: 1.05, Source: replaygain.SourceTrack, Limited: true},
 		},
 	}
 

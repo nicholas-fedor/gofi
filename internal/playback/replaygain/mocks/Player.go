@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,7 +51,7 @@ func (_m *MockPlayer) EXPECT() *MockPlayer_Expecter {
 }
 
 // SetReplayGain provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) SetReplayGain(ctx context.Context, gain playback.GainSettings) error {
+func (_mock *MockPlayer) SetReplayGain(ctx context.Context, gain replaygain.Settings) error {
 	ret := _mock.Called(ctx, gain)
 
 	if len(ret) == 0 {
@@ -59,7 +59,7 @@ func (_mock *MockPlayer) SetReplayGain(ctx context.Context, gain playback.GainSe
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, playback.GainSettings) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, replaygain.Settings) error); ok {
 		r0 = returnFunc(ctx, gain)
 	} else {
 		r0 = ret.Error(0)
@@ -74,20 +74,20 @@ type MockPlayer_SetReplayGain_Call struct {
 
 // SetReplayGain is a helper method to define mock.On call
 //   - ctx context.Context
-//   - gain playback.GainSettings
+//   - gain replaygain.Settings
 func (_e *MockPlayer_Expecter) SetReplayGain(ctx any, gain any) *MockPlayer_SetReplayGain_Call {
 	return &MockPlayer_SetReplayGain_Call{Call: _e.mock.On("SetReplayGain", ctx, gain)}
 }
 
-func (_c *MockPlayer_SetReplayGain_Call) Run(run func(ctx context.Context, gain playback.GainSettings)) *MockPlayer_SetReplayGain_Call {
+func (_c *MockPlayer_SetReplayGain_Call) Run(run func(ctx context.Context, gain replaygain.Settings)) *MockPlayer_SetReplayGain_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 playback.GainSettings
+		var arg1 replaygain.Settings
 		if args[1] != nil {
-			arg1 = args[1].(playback.GainSettings)
+			arg1 = args[1].(replaygain.Settings)
 		}
 		run(
 			arg0,
@@ -102,7 +102,7 @@ func (_c *MockPlayer_SetReplayGain_Call) Return(err error) *MockPlayer_SetReplay
 	return _c
 }
 
-func (_c *MockPlayer_SetReplayGain_Call) RunAndReturn(run func(ctx context.Context, gain playback.GainSettings) error) *MockPlayer_SetReplayGain_Call {
+func (_c *MockPlayer_SetReplayGain_Call) RunAndReturn(run func(ctx context.Context, gain replaygain.Settings) error) *MockPlayer_SetReplayGain_Call {
 	_c.Call.Return(run)
 	return _c
 }

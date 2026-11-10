@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // onAlbum returns a queue item of the test source on an album, with gain data.
@@ -61,7 +62,7 @@ func TestReplayGainAuto(t *testing.T) {
 	h := newHarness(t, uniform(100, "x1", "x2", "y1", "z1", "z2"))
 	ctx := t.Context()
 
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainAuto, Preamp: 1, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeAuto, Preamp: 1, Fallback: 0, Clip: false}))
 	require.NoError(t, h.c.Play(ctx, []queue.Item{
 		onAlbum("x1", "X", dbGain(-7, -6)), onAlbum("x2", "X", dbGain(-5, -6)), onAlbum("y1", "Y", dbGain(-3, -2)),
 		onAlbum("z1", "Z", dbGain(-9, -8)), onAlbum("z2", "Z", dbGain(-4, -8)),
@@ -70,14 +71,14 @@ func TestReplayGainAuto(t *testing.T) {
 	// want lists each track with the source and dB it plays at.
 	want := []struct {
 		ref    string
-		source GainSource
+		source replaygain.Source
 		db     float64
 	}{
-		{ref: "x1", source: GainFromAlbum, db: -5},
-		{ref: "x2", source: GainFromAlbum, db: -5},
-		{ref: "y1", source: GainFromTrack, db: -2},
-		{ref: "z1", source: GainFromAlbum, db: -7},
-		{ref: "z2", source: GainFromAlbum, db: -7},
+		{ref: "x1", source: replaygain.SourceAlbum, db: -5},
+		{ref: "x2", source: replaygain.SourceAlbum, db: -5},
+		{ref: "y1", source: replaygain.SourceTrack, db: -2},
+		{ref: "z1", source: replaygain.SourceAlbum, db: -7},
+		{ref: "z2", source: replaygain.SourceAlbum, db: -7},
 	}
 
 	st := h.settle(t)
@@ -88,13 +89,13 @@ func TestReplayGainAuto(t *testing.T) {
 		}
 
 		require.Equal(t, w.ref, current(&st))
-		assert.Equal(t, AppliedGain{DB: w.db, Peak: 0, Source: w.source, Limited: false}, st.Gain, w.ref)
+		assert.Equal(t, replaygain.Applied{DB: w.db, Peak: 0, Source: w.source, Limited: false}, st.Gain, w.ref)
 	}
 
 	require.NoError(t, h.c.Stop(ctx))
 
 	st = h.settle(t)
-	assert.Equal(t, AppliedGain{}, st.Gain, "a stopped player applies no gain")
+	assert.Equal(t, replaygain.Applied{}, st.Gain, "a stopped player applies no gain")
 }
 
 // TestReplayGainSamples covers the gain reaching the samples. A track plays at its gain from its
@@ -106,7 +107,7 @@ func TestReplayGainSamples(t *testing.T) {
 	h := newHarness(t, uniform(100, "a", "b"))
 	ctx := t.Context()
 
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: -12, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: -12, Clip: false}))
 	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", audio.Gain{})}, 0))
 	h.settle(t)
 
@@ -141,10 +142,10 @@ func TestSetReplayGainLive(t *testing.T) {
 		require.InDelta(t, 1, before[i][1], 0, "frame %d: ReplayGain starts off", i)
 	}
 
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
 
 	st := h.settle(t)
-	assert.Equal(t, AppliedGain{DB: -6, Peak: 0, Source: GainFromTrack, Limited: false}, st.Gain)
+	assert.Equal(t, replaygain.Applied{DB: -6, Peak: 0, Source: replaygain.SourceTrack, Limited: false}, st.Gain)
 
 	out := h.sink.Advance(300)
 	target := factor(-6)
@@ -181,14 +182,14 @@ func TestQueueEditsKeepPlayingGain(t *testing.T) {
 
 	h := newHarness(t, uniform(1000, "x1", "x2", "y1"))
 	ctx := t.Context()
-	auto := GainSettings{Mode: GainAuto, Preamp: 0, Fallback: 0, Clip: false}
+	auto := replaygain.Settings{Mode: replaygain.ModeAuto, Preamp: 0, Fallback: 0, Clip: false}
 
 	require.NoError(t, h.c.SetReplayGain(ctx, auto))
 	require.NoError(t, h.c.Play(ctx, []queue.Item{
 		onAlbum("x1", "X", dbGain(-7, -6)), onAlbum("x2", "X", dbGain(-5, -6)), onAlbum("y1", "Y", dbGain(-3, -2)),
 	}, 0))
 
-	album := AppliedGain{DB: -6, Peak: 0, Source: GainFromAlbum, Limited: false}
+	album := replaygain.Applied{DB: -6, Peak: 0, Source: replaygain.SourceAlbum, Limited: false}
 
 	st := h.settle(t)
 	require.Equal(t, album, st.Gain)
@@ -212,7 +213,7 @@ func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	require.NoError(t, h.c.SetReplayGain(ctx, auto))
 
 	st = h.settle(t)
-	assert.Equal(t, AppliedGain{DB: -5, Peak: 0, Source: GainFromTrack, Limited: false}, st.Gain,
+	assert.Equal(t, replaygain.Applied{DB: -5, Peak: 0, Source: replaygain.SourceTrack, Limited: false}, st.Gain,
 		"a settings change works the gain out again, now without the album beside it")
 
 	out = h.sink.Advance(200)
@@ -228,24 +229,24 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 	h := newHarness(t, uniform(400, "a"))
 	ctx := t.Context()
 
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainTrack, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
 	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, -3))}, 0))
 	h.settle(t)
 
 	// Clearing keeps the current entry, so the queue holds a and its gain still follows it.
 	require.NoError(t, h.c.Clear(ctx))
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainAlbum, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeAlbum, Preamp: 0, Fallback: 0, Clip: false}))
 
 	st := h.settle(t)
-	assert.Equal(t, AppliedGain{DB: -3, Peak: 0, Source: GainFromAlbum, Limited: false}, st.Gain)
+	assert.Equal(t, replaygain.Applied{DB: -3, Peak: 0, Source: replaygain.SourceAlbum, Limited: false}, st.Gain)
 
 	err := h.c.do(ctx, func(context.Context) error {
 		cur, _ := h.c.engine.Tracks()
 		h.c.queue.Keep(0)
-		h.c.gain = GainSettings{Mode: GainTrack}
+		h.c.gains.Set(replaygain.Settings{Mode: replaygain.ModeTrack})
 		h.c.syncGain()
 
-		assert.Equal(t, AppliedGain{DB: -3, Peak: 0, Source: GainFromAlbum, Limited: false}, h.c.applied[cur].gain,
+		assert.Equal(t, replaygain.Applied{DB: -3, Peak: 0, Source: replaygain.SourceAlbum, Limited: false}, h.c.gains.Of(cur),
 			"a track whose entry left the queue keeps its gain")
 
 		return nil

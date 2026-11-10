@@ -9,23 +9,60 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/replaygain/mocks"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // errBroken is the failure the fakes inject.
 var errBroken = errors.New("broken")
+
+// fakePlayer records the settings it is handed, failing a set number of times first.
+type fakePlayer struct {
+	// handed are the settings each call was handed, in order, failed calls among them.
+	handed []Settings
+	// failures is how many more calls fail.
+	failures int
+	// mu guards handed and failures.
+	mu sync.Mutex
+}
+
+var _ Player = (*fakePlayer)(nil)
+
+// SetReplayGain records gain, and fails while failures remain.
+func (f *fakePlayer) SetReplayGain(_ context.Context, gain Settings) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.handed = append(f.handed, gain)
+
+	if f.failures > 0 {
+		f.failures--
+
+		return errBroken
+	}
+
+	return nil
+}
+
+// calls returns a copy of the settings the player was handed.
+//
+// Returns:
+//   - []Settings: the settings, in the order they were handed.
+func (f *fakePlayer) calls() []Settings {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return slices.Clone(f.handed)
+}
 
 // newSettings opens an empty store in a temporary folder and returns gofi's settings over it.
 // The store closes when the test ends.
@@ -55,7 +92,7 @@ func TestRead(t *testing.T) {
 
 	gain, err := Read(ctx, cfg)
 	require.NoError(t, err)
-	assert.Equal(t, playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: true}, gain)
+	assert.Equal(t, Settings{Mode: ModeOff, Preamp: 0, Fallback: 0, Clip: true}, gain)
 
 	for key, value := range map[string]string{
 		settings.ReplayGainKey: "auto", settings.ReplayGainPreampKey: "-2.5", settings.ReplayGainClipKey: "false", settings.ReplayGainFallbackKey: "-6",
@@ -66,7 +103,7 @@ func TestRead(t *testing.T) {
 
 	gain, err = Read(ctx, cfg)
 	require.NoError(t, err)
-	assert.Equal(t, playback.GainSettings{Mode: playback.GainAuto, Preamp: -2.5, Fallback: -6, Clip: false}, gain)
+	assert.Equal(t, Settings{Mode: ModeAuto, Preamp: -2.5, Fallback: -6, Clip: false}, gain)
 }
 
 // fakeSettings reads gofi's settings from texts, failing a key a set number of times. It hands
@@ -157,16 +194,12 @@ func TestWatchAppliesLive(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		cfg := newSettings(t)
-		player := mocks.NewMockPlayer(t)
+		player := &fakePlayer{handed: nil, failures: 0, mu: sync.Mutex{}}
 		log := zerolog.Nop()
 
-		off := playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: true}
-		album := playback.GainSettings{Mode: playback.GainAlbum, Preamp: 0, Fallback: 0, Clip: true}
-		louder := playback.GainSettings{Mode: playback.GainAlbum, Preamp: 3, Fallback: 0, Clip: true}
-
-		player.EXPECT().SetReplayGain(mock.Anything, off).Return(nil).Once()
-		player.EXPECT().SetReplayGain(mock.Anything, album).Return(nil).Once()
-		player.EXPECT().SetReplayGain(mock.Anything, louder).Return(nil).Once()
+		off := Settings{Mode: ModeOff, Preamp: 0, Fallback: 0, Clip: true}
+		album := Settings{Mode: ModeAlbum, Preamp: 0, Fallback: 0, Clip: true}
+		louder := Settings{Mode: ModeAlbum, Preamp: 3, Fallback: 0, Clip: true}
 
 		ctx, stop := context.WithCancel(t.Context())
 
@@ -188,6 +221,7 @@ func TestWatchAppliesLive(t *testing.T) {
 
 		stop()
 		wg.Wait()
+		assert.Equal(t, []Settings{off, album, louder}, player.calls())
 	})
 }
 
@@ -202,15 +236,12 @@ func TestWatchFailures(t *testing.T) {
 			texts:   map[string]string{settings.ReplayGainKey: "track"},
 			changes: changes, fail: settings.ReplayGainKey, failures: 1, mu: sync.Mutex{},
 		}
-		player := mocks.NewMockPlayer(t)
+		player := &fakePlayer{handed: nil, failures: 1, mu: sync.Mutex{}}
 
 		var logged bytes.Buffer
 
 		log := zerolog.New(&logged)
-		track := playback.GainSettings{Mode: playback.GainTrack, Preamp: 0, Fallback: 0, Clip: true}
-
-		player.EXPECT().SetReplayGain(mock.Anything, track).Return(errBroken).Once()
-		player.EXPECT().SetReplayGain(mock.Anything, track).Return(nil).Once()
+		track := Settings{Mode: ModeTrack, Preamp: 0, Fallback: 0, Clip: true}
 
 		var wg sync.WaitGroup
 
@@ -229,5 +260,6 @@ func TestWatchFailures(t *testing.T) {
 
 		close(changes)
 		wg.Wait()
+		assert.Equal(t, []Settings{track, track}, player.calls(), "the failed apply is tried again")
 	})
 }

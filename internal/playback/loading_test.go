@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
 // TestSlowOpenAnswers covers a source that takes long to open the entry to play. Every command
@@ -26,9 +27,9 @@ func TestSlowOpenAnswers(t *testing.T) {
 	queued := items("a")
 	queued[0].Duration = 3 * time.Second
 	queued[0].Gain = dbGain(-6, -3)
-	trackGain := AppliedGain{DB: -6, Peak: 0, Source: GainFromTrack, Limited: false}
+	trackGain := replaygain.Applied{DB: -6, Peak: 0, Source: replaygain.SourceTrack, Limited: false}
 
-	require.NoError(t, h.c.SetReplayGain(t.Context(), GainSettings{Mode: GainTrack, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.SetReplayGain(t.Context(), replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
 	require.NoError(t, h.c.Play(t.Context(), queued, 0), "play answers once the open starts")
 	assert.Equal(t, "a", <-starts)
 
@@ -45,8 +46,8 @@ func TestSlowOpenAnswers(t *testing.T) {
 	assert.Equal(t, 3*time.Second, st.Duration, "the queue item's length shows")
 	assert.Equal(t, trackGain, st.Gain, "the gain the entry plays at shows")
 
-	albumGain := AppliedGain{DB: -3, Peak: 0, Source: GainFromAlbum, Limited: false}
-	require.NoError(t, h.c.SetReplayGain(ctx, GainSettings{Mode: GainAlbum, Preamp: 0, Fallback: 0, Clip: false}))
+	albumGain := replaygain.Applied{DB: -3, Peak: 0, Source: replaygain.SourceAlbum, Limited: false}
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeAlbum, Preamp: 0, Fallback: 0, Clip: false}))
 
 	st, err = h.c.State(ctx)
 	require.NoError(t, err)

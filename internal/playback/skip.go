@@ -49,7 +49,7 @@ func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration,
 	c.state.Current = id
 	c.state.Position = max(offset, 0)
 	c.state.Duration = entry.Item.Duration
-	c.state.Gain = c.gainFor(id)
+	c.state.Gain = c.gains.For(c.queue, id)
 
 	c.openCurrent(ctx, &entry, offset, nil, id)
 
