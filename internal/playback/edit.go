@@ -5,6 +5,8 @@ package playback
 
 import (
 	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 )
 
 // Clear removes every queue entry except the current one, which is left as it is, whether
@@ -119,8 +121,8 @@ func (c *Controller) removeCurrent(ctx context.Context) error {
 	}
 
 	if c.state.Status == StatusPaused {
-		return c.startPaused(ctx, next, atResume)
+		return c.startPaused(ctx, next, open.AtResume)
 	}
 
-	return c.startPlaying(ctx, next, atResume)
+	return c.startPlaying(ctx, next, open.AtResume)
 }

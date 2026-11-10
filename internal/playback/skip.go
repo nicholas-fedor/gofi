@@ -7,8 +7,6 @@ import (
 	"context"
 	"errors"
 	"time"
-
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // maxFailures is how many entries in a row may fail to open before playback gives up, so a
@@ -146,18 +144,6 @@ func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Dur
 //   - error: [ErrNotFound] for an entry that is not queued.
 func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Duration) error {
 	return c.begin(ctx, id, offset, StatusPlaying)
-}
-
-// openError wraps an entry's open failure as a [queue.PlayError].
-//
-// Parameters:
-//   - entry: the entry.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the *PlayError.
-func openError(entry *queue.Entry, err error) error {
-	return &queue.PlayError{Err: err, Op: "open", Title: entry.Item.Title, ID: entry.ID}
 }
 
 // joined returns failures as one error: nil for none, the failure itself for one, and their

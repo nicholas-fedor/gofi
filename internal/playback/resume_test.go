@@ -165,7 +165,7 @@ func (h *harness) reopened(t *testing.T) {
 		waiting := true
 
 		err := h.c.view(t.Context(), func(context.Context) error {
-			waiting = h.c.reopening != nil
+			waiting = h.c.jobs.Reopening() != nil
 
 			return nil
 		})

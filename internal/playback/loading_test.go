@@ -142,7 +142,7 @@ func TestSeekWhileOpening(t *testing.T) {
 			swapped := false
 
 			err := h.c.view(t.Context(), func(context.Context) error {
-				swapped = h.c.reopening == nil
+				swapped = h.c.jobs.Reopening() == nil
 
 				return nil
 			})

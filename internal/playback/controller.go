@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -22,17 +21,8 @@ import (
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
 type Opener interface {
-	// Open returns a decoder for item. The controller closes it when done. A live stream's
-	// decoder carries the stream's [audio.LiveFeed] in Live.
-	Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error)
-	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
-	// as a song a media server streams. It returns a decoder that starts at offset, or as near
-	// it as the stream allows, with its read-ahead filled. It also returns the position in the
-	// track the decoder starts at. The controller closes the decoder when done.
-	OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
-	// CanOpenAt reports whether item's source can open it partway through at all. It must answer
-	// at once, without I/O.
-	CanOpenAt(item *queue.Item) bool
+	open.ItemOpener
+
 	// Unavailable reports whether item is known to be unable to play, such as a video its source
 	// found removed or private. Playback passes over such an item as it moves forward. It does
 	// not open the item or count it toward the failures in a row that end playback. It must
@@ -80,12 +70,10 @@ type subscriber struct {
 type Controller struct {
 	sink   output.DeviceSink
 	opener Opener
-	// resumer says where items resume, or is nil.
-	resumer queue.Resumer
-	engine  *engine.Engine
-	queue   *queue.Queue
-	cmds    chan command
-	done    chan struct{}
+	engine *engine.Engine
+	queue  *queue.Queue
+	cmds   chan command
+	done   chan struct{}
 	// tracks keeps the loaded tracks, the entry each one plays and its stream's context.
 	tracks *open.Tracks
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
@@ -94,16 +82,9 @@ type Controller struct {
 	unsubs   chan *subscriber
 	// streams keeps what each live stream the queue plays said about itself.
 	streams *open.Streams
-	// reopening is the seek waiting for its track to reopen, or nil.
-	reopening *reopen
-	// reopened receives what each reopen's goroutine opened.
-	reopened chan reopenResult
-	// loading is the open of the current entry while it opens, or nil.
-	loading *opening
-	// ahead is the open of the entry to follow the decoding track while it opens, or nil.
-	ahead *opening
-	// opened receives what each open's goroutine opened.
-	opened chan openResult
+	// jobs runs the opens of the current entry and of the entry to follow it, and the reopen of a
+	// seek.
+	jobs *open.Jobs
 	// gains keeps the ReplayGain settings and the gain each loaded track plays at.
 	gains *replaygain.Tracks
 	// workers tracks the open and reopen goroutines and the closes of finished tracks.
@@ -117,10 +98,6 @@ type Controller struct {
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
 	// gave, or -1 to start it where its item resumes.
 	resumeAt time.Duration
-	// reopenSeq numbers the reopens, so a result can be matched to its seek.
-	reopenSeq uint64
-	// openGen numbers the opens, so a result can be matched to its open.
-	openGen uint64
 }
 
 // Refresh timing.
@@ -137,9 +114,6 @@ var (
 	ErrClosed = errors.New("playback controller closed")
 	// ErrNotFound is returned for a queue entry that does not exist.
 	ErrNotFound = errors.New("queue entry not found")
-	// ErrOpenPanic is wrapped by the failure of an entry whose source or decoder panicked while
-	// it opened, such as on a malformed file.
-	ErrOpenPanic = errors.New("opening the entry panicked")
 )
 
 // The controller opens items through the opener that decodes them from their sources.
@@ -169,31 +143,24 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 	workers := &sync.WaitGroup{}
 
 	return &Controller{
-		sink:      sink,
-		opener:    opener,
-		engine:    eng,
-		queue:     queue.New(rng),
-		cmds:      make(chan command),
-		unsubs:    make(chan *subscriber),
-		done:      make(chan struct{}),
-		failures:  make(map[uint64]error),
-		ended:     nil,
-		subs:      nil,
-		streams:   open.NewStreams(),
-		tracks:    open.NewTracks(workers),
-		state:     startState(),
-		tick:      tick,
-		resumeAt:  atResume,
-		gains:     replaygain.NewTracks(opts.Gain),
-		resumer:   opts.Resumer,
-		reopening: nil,
-		reopened:  make(chan reopenResult),
-		loading:   nil,
-		ahead:     nil,
-		opened:    make(chan openResult),
-		workers:   workers,
-		reopenSeq: 0,
-		openGen:   0,
+		sink:     sink,
+		opener:   opener,
+		engine:   eng,
+		queue:    queue.New(rng),
+		cmds:     make(chan command),
+		unsubs:   make(chan *subscriber),
+		done:     make(chan struct{}),
+		failures: make(map[uint64]error),
+		ended:    nil,
+		subs:     nil,
+		streams:  open.NewStreams(),
+		tracks:   open.NewTracks(workers),
+		state:    startState(),
+		tick:     tick,
+		jobs:     open.NewJobs(opener, opts.Resumer, workers),
+		resumeAt: open.AtResume,
+		gains:    replaygain.NewTracks(opts.Gain),
+		workers:  workers,
 	}
 }
 
@@ -222,10 +189,10 @@ func (c *Controller) Run(ctx context.Context) error {
 			c.execute(ctx, &cmd)
 		case sub := <-c.unsubs:
 			c.unsubscribe(sub)
-		case res := <-c.opened:
+		case res := <-c.jobs.Opened():
 			c.finishOpen(ctx, &res)
 			c.changed()
-		case res := <-c.reopened:
+		case res := <-c.jobs.Reopened():
 			c.finishReopen(ctx, &res)
 			c.changed()
 		case <-c.engine.Events():
@@ -390,8 +357,8 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 // for their goroutines, which close what they opened. Then it closes every track and waits for
 // the closes. Last, it closes the subscriber channels.
 func (c *Controller) shutdown() {
-	c.cancelReopen(ErrClosed)
-	c.cancelOpens()
+	c.jobs.CancelReopen(ErrClosed)
+	c.jobs.CancelOpens()
 	c.workers.Wait()
 
 	c.sink.Pause()

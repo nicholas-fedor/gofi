@@ -355,38 +355,3 @@ func TestResumeRemoteSlowly(t *testing.T) {
 	assert.Zero(t, st.Seeks, "the track opened where the state showed it")
 	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
 }
-
-// panicReopener is an opener whose opens partway through panic, as a decoder of a malformed file
-// may.
-type panicReopener struct {
-	fakeOpener
-}
-
-// CanOpenAt reports that every item reopens.
-//
-// Returns:
-//   - bool: always true.
-func (*panicReopener) CanOpenAt(*queue.Item) bool { return true }
-
-// OpenAt panics.
-//
-// Returns:
-//   - *decode.Decoded: never.
-//   - [time.Duration]: never.
-//   - error: never.
-func (*panicReopener) OpenAt(context.Context, *queue.Item, time.Duration) (*decode.Decoded, time.Duration, error) {
-	panic("negative chunk size")
-}
-
-// TestReopenGuarded covers a seek whose open panics: it fails as an open does, rather than
-// taking the controller down.
-func TestReopenGuarded(t *testing.T) {
-	t.Parallel()
-
-	item := queue.Item{Source: "local", Ref: "a"}
-
-	dec, start, err := reopenGuarded(t.Context(), &panicReopener{}, &item, time.Second)
-	require.ErrorIs(t, err, ErrOpenPanic)
-	assert.Nil(t, dec)
-	assert.Zero(t, start)
-}

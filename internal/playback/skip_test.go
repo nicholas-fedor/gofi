@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -314,7 +315,7 @@ func TestOpenPanicFailsEntry(t *testing.T) {
 
 	st := h.settle(t)
 	assert.Equal(t, "a", current(&st))
-	require.ErrorIs(t, st.Err, ErrOpenPanic)
+	require.ErrorIs(t, st.Err, open.ErrPanic)
 
 	failure, ok := errors.AsType[*queue.PlayError](st.Err)
 	require.True(t, ok)

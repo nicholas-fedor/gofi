@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
@@ -40,8 +40,8 @@ func (c *Controller) collect() {
 // opens, nothing is heard and the state stands. Once the last decoded track has been heard while
 // the entry to follow it still opens, that entry becomes current and loading.
 func (c *Controller) follow(pos engine.Position) {
-	if r := c.reopening; r != nil && pos.Track != r.heard {
-		c.cancelReopen(engine.ErrNotCurrent)
+	if r := c.jobs.Reopening(); r != nil && pos.Track != r.Heard {
+		c.jobs.CancelReopen(engine.ErrNotCurrent)
 	}
 
 	c.state.Reconnecting = pos.Track != nil && pos.Track.Reconnecting()
@@ -56,10 +56,10 @@ func (c *Controller) follow(pos engine.Position) {
 		c.state.Duration = c.length(c.state.Current, pos.Track)
 		c.state.Gain = c.gains.Of(pos.Track)
 
-		if c.reopening != nil {
-			c.state.Position = c.reopening.target
+		if r := c.jobs.Reopening(); r != nil {
+			c.state.Position = r.Target
 		}
-	case c.loading != nil:
+	case c.jobs.Loading() != nil:
 		// The current entry opens, so nothing of it plays yet.
 	case c.state.Status == StatusPlaying:
 		c.heardAll()
@@ -78,7 +78,7 @@ func (c *Controller) heardAll() {
 	switch {
 	case cur != nil:
 		// The decoding track's first frames are still on their way to the device.
-	case c.ahead != nil:
+	case c.jobs.Ahead() != nil:
 		c.promote()
 	default:
 		// The queue ran out and its last audio has been heard. Resume starts over.
@@ -124,8 +124,8 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 
 	c.state.Status = StatusPaused
 
-	if c.ahead != nil && c.opener.Live(&c.ahead.entry.Item) {
-		c.cancelAhead()
+	if ahead := c.jobs.Ahead(); ahead != nil && c.opener.Live(&ahead.Entry.Item) {
+		c.jobs.CancelAhead()
 	}
 
 	id, pos := c.state.Current, c.state.Position
@@ -169,10 +169,10 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:
 		if c.released() {
-			return c.startPlaying(ctx, c.state.Current, atResume)
+			return c.startPlaying(ctx, c.state.Current, open.AtResume)
 		}
 
-		if c.loading == nil {
+		if c.jobs.Loading() == nil {
 			c.sink.Play()
 		}
 
@@ -186,7 +186,7 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	case StatusStopped:
 		id, offset := c.state.Current, c.resumeAt
 		if _, ok := c.queue.Entry(id); !ok {
-			id, offset = c.queue.Following(0, queue.RepeatOff, false), atResume
+			id, offset = c.queue.Following(0, queue.RepeatOff, false), open.AtResume
 		}
 
 		if id == 0 {
@@ -231,7 +231,7 @@ func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply c
 //   - error: the seek failure, [audio.ErrNotSeekable], or a failure that tells the command loop
 //     not to reply when reply will get the result of a reopen.
 func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
-	if c.loading != nil {
+	if c.jobs.Loading() != nil {
 		c.seekLoading(pos)
 
 		return nil
@@ -275,8 +275,8 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 // stopPlayback abandons a seek waiting for its track and every open. Then it unloads every
 // track and pauses output.
 func (c *Controller) stopPlayback() {
-	c.cancelReopen(engine.ErrNotCurrent)
-	c.cancelOpens()
+	c.jobs.CancelReopen(engine.ErrNotCurrent)
+	c.jobs.CancelOpens()
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })
 	c.collect()
@@ -285,20 +285,4 @@ func (c *Controller) stopPlayback() {
 	c.state.Loading = false
 	c.state.Position = 0
 	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
-}
-
-// seekDecoded moves a decoder that is not yet playing to offset.
-func seekDecoded(dec *decode.Decoded, offset time.Duration) error {
-	if !dec.Seekable {
-		return audio.ErrNotSeekable
-	}
-
-	frame := min(audio.FrameCount(offset, int(dec.Format.SampleRate)), dec.Frames)
-
-	err := dec.Stream.Seek(frame)
-	if err != nil {
-		return fmt.Errorf("seek: %w", err)
-	}
-
-	return nil
 }

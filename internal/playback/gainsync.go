@@ -34,8 +34,8 @@ func (c *Controller) SetReplayGain(ctx context.Context, settings replaygain.Sett
 // queue, as [replaygain.Tracks.Sync] does. While the current entry opens, the state shows the
 // gain it plays at once it opens, under the settings now.
 func (c *Controller) syncGain() {
-	if c.loading != nil {
-		c.state.Gain = c.gains.For(c.queue, c.loading.entry.ID)
+	if loading := c.jobs.Loading(); loading != nil {
+		c.state.Gain = c.gains.For(c.queue, loading.Entry.ID)
 	}
 
 	c.gains.Sync(c.engine, c.queue, c.tracks.ID)

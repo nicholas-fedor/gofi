@@ -6,16 +6,9 @@ package playback
 import (
 	"context"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 )
-
-// cancelAhead abandons the open of the entry to follow the decoding track, if any.
-func (c *Controller) cancelAhead() {
-	if c.ahead != nil {
-		c.ahead.cancel()
-
-		c.ahead = nil
-	}
-}
 
 // dropNext drops the track queued after the decoding one, if any.
 func (c *Controller) dropNext() {
@@ -30,27 +23,21 @@ func (c *Controller) dropNext() {
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
+//   - pending: the open the result is for.
 //   - res: what the open's goroutine opened.
-func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
-	pending := c.ahead
+func (c *Controller) finishAhead(ctx context.Context, pending *open.Opening, res *open.Result) {
+	if res.Err != nil {
+		at := pending.Entry.ID
 
-	c.ahead = nil
+		c.failures[at] = res.Err
 
-	if res.err != nil {
-		closeDecoded(res.dec)
-		pending.cancel()
-
-		at := pending.entry.ID
-
-		c.failures[at] = res.err
-
-		c.openAhead(ctx, c.queue.Following(at, c.state.Repeat, false), append(slices.Clip(pending.failures), res.err))
+		c.openAhead(ctx, c.queue.Following(at, c.state.Repeat, false), append(slices.Clip(pending.Failures), res.Err))
 
 		return
 	}
 
 	// If the decoding track finished meanwhile, the engine starts this one at once.
-	c.engine.EnqueueAt(c.newTrack(pending.entry.ID, res.dec, pending.cancel), res.start)
+	c.engine.EnqueueAt(c.newTrack(pending.Entry.ID, res.Dec, pending.Cancel), res.Start)
 	c.collect()
 }
 
@@ -95,7 +82,7 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 
 	want = c.upcoming(want)
 	if want == 0 || len(failures) >= maxFailures {
-		c.cancelAhead()
+		c.jobs.CancelAhead()
 		c.dropNext()
 
 		return
@@ -103,19 +90,19 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 
 	switch {
 	case next != nil && c.tracks.ID(next) == want:
-		c.cancelAhead()
-	case c.ahead != nil && c.ahead.entry.ID == want:
+		c.jobs.CancelAhead()
+	case c.jobs.Ahead() != nil && c.jobs.Ahead().Entry.ID == want:
 		// The open under way is for the right entry.
 	case c.liveWaits(want):
-		c.cancelAhead()
+		c.jobs.CancelAhead()
 		c.dropNext()
 	default:
 		entry, _ := c.queue.Entry(want)
 
-		c.cancelAhead()
+		c.jobs.CancelAhead()
 		c.dropNext()
 
-		c.ahead = c.startOpen(ctx, &entry, c.aheadOffset(&entry), failures)
+		c.jobs.StartAhead(ctx, &entry, c.aheadOffset(&entry), failures)
 	}
 }
 
@@ -135,7 +122,7 @@ func (c *Controller) syncNext(ctx context.Context) {
 	switch cur, _ := c.engine.Tracks(); {
 	case cur != nil:
 		from = c.tracks.ID(cur)
-	case c.ahead != nil, c.state.Status == StatusPlaying && c.loading == nil && c.liveFollows():
+	case c.jobs.Ahead() != nil, c.state.Status == StatusPlaying && c.jobs.Loading() == nil && c.liveFollows():
 		from = c.state.Current
 	default:
 		return

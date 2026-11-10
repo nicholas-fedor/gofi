@@ -8,6 +8,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -27,7 +28,7 @@ func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
 // Jump plays the queue entry with id without changing the queue, where its item resumes.
 func (c *Controller) Jump(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		return c.startPlaying(ctx, id, atResume)
+		return c.startPlaying(ctx, id, open.AtResume)
 	})
 }
 
@@ -42,7 +43,7 @@ func (c *Controller) Next(ctx context.Context) error {
 			return nil
 		}
 
-		return c.startPlaying(ctx, next, atResume)
+		return c.startPlaying(ctx, next, open.AtResume)
 	})
 }
 
@@ -63,7 +64,7 @@ func (c *Controller) Play(ctx context.Context, items []queue.Item, start int) er
 			return ErrNotFound
 		}
 
-		return c.startPlaying(ctx, id, atResume)
+		return c.startPlaying(ctx, id, open.AtResume)
 	})
 }
 
@@ -80,7 +81,7 @@ func (c *Controller) Prev(ctx context.Context) error {
 			return c.countedSeek(ctx, 0, nil)
 		}
 
-		return c.startPlaying(ctx, prev, atResume)
+		return c.startPlaying(ctx, prev, open.AtResume)
 	})
 }
 
@@ -116,7 +117,7 @@ func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 		c.state.Err = nil
 		c.state.Current = 0
 		c.state.Position = 0
-		c.resumeAt = atResume
+		c.resumeAt = open.AtResume
 
 		if saved.Current >= 0 && saved.Current < len(ids) {
 			c.state.Current = ids[saved.Current]

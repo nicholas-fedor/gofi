@@ -22,6 +22,6 @@ func (c *Controller) isLive(id uint64) bool {
 // Returns:
 //   - bool: whether the entry is paused and live, with nothing of it opening or being heard.
 func (c *Controller) released() bool {
-	return c.state.Status == StatusPaused && c.loading == nil && c.isLive(c.state.Current) &&
+	return c.state.Status == StatusPaused && c.jobs.Loading() == nil && c.isLive(c.state.Current) &&
 		c.engine.Position(c.sink.Buffered()).Track == nil
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
@@ -24,23 +25,23 @@ import (
 //   - ctx: the controller's context, which bounds the next open.
 //   - pending: the open that failed.
 //   - err: the failure, a [*queue.PlayError].
-func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) {
-	at := pending.entry.ID
-	failures := append(slices.Clip(pending.failures), err)
+func (c *Controller) failLoad(ctx context.Context, pending *open.Opening, err error) {
+	at := pending.Entry.ID
+	failures := append(slices.Clip(pending.Failures), err)
 
 	c.failures[at] = err
 	c.state.Err = joined(failures)
 
-	next := c.playable(c.queue.Following(at, c.state.Repeat, false), pending.chosen)
-	if next == 0 || next == pending.chosen || len(failures) >= maxFailures {
-		c.resumeAt = atResume
+	next := c.playable(c.queue.Following(at, c.state.Repeat, false), pending.Chosen)
+	if next == 0 || next == pending.Chosen || len(failures) >= maxFailures {
+		c.resumeAt = open.AtResume
 		c.state.Status = StatusStopped
 		c.state.Loading = false
 		c.state.Position = 0
 		c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
 		c.state.Current, c.state.Duration = 0, 0
 
-		if chosen, ok := c.queue.Entry(pending.chosen); ok {
+		if chosen, ok := c.queue.Entry(pending.Chosen); ok {
 			c.state.Current, c.state.Duration = chosen.ID, chosen.Item.Duration
 		}
 
@@ -49,12 +50,36 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 
 	entry, _ := c.queue.Entry(next)
 
-	c.openCurrent(ctx, &entry, atResume, failures, pending.chosen)
+	c.openCurrent(ctx, &entry, open.AtResume, failures, pending.Chosen)
 
 	c.state.Current = next
 	c.state.Position = 0
 	c.state.Duration = entry.Item.Duration
 	c.state.Gain = c.gains.For(c.queue, next)
+}
+
+// finishOpen takes in what an open's goroutine opened. For the current entry, it loads the entry,
+// or tries the next one when it failed. For the entry to follow the decoding track, it queues the
+// entry, or tries the next one. A result for an open that was abandoned is closed and dropped.
+//
+// Parameters:
+//   - ctx: the controller's context, which bounds the opens that follow.
+//   - res: what the open's goroutine opened.
+func (c *Controller) finishOpen(ctx context.Context, res *open.Result) {
+	pending, current := c.jobs.Take(res)
+
+	if pending == nil {
+		return
+	}
+
+	switch {
+	case !current:
+		c.finishAhead(ctx, pending, res)
+	case res.Err != nil:
+		c.failLoad(ctx, pending, res.Err)
+	default:
+		c.finishLoad(ctx, pending, res.Dec, res.Start)
+	}
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
@@ -68,9 +93,9 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 //   - pending: the open.
 //   - dec: the decoder it opened.
 //   - start: where dec starts in the track.
-func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *decode.Decoded, start time.Duration) {
-	id := pending.entry.ID
-	track := c.newTrack(id, dec, pending.cancel)
+func (c *Controller) finishLoad(ctx context.Context, pending *open.Opening, dec *decode.Decoded, start time.Duration) {
+	id := pending.Entry.ID
+	track := c.newTrack(id, dec, pending.Cancel)
 
 	c.sink.Flush(func() { c.engine.Load(track, start) })
 	c.collect()
@@ -78,9 +103,9 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 	delete(c.failures, id)
 
 	c.ended = nil
-	c.resumeAt = atResume
+	c.resumeAt = open.AtResume
 	c.state.Loading = false
-	c.state.Err = joined(pending.failures)
+	c.state.Err = joined(pending.Failures)
 	c.state.Current = id
 
 	shown := c.state.Position
@@ -89,8 +114,8 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 	c.state.Duration = c.length(id, track)
 	c.state.Gain = c.gains.Of(track)
 
-	if pending.seek && pending.target != start {
-		err := c.seekHeard(ctx, pending.target, nil)
+	if pending.Seek && pending.Target != start {
+		err := c.seekHeard(ctx, pending.Target, nil)
 		if err != nil {
 			// The seek was answered when it was made. So a track that cannot seek plays on from
 			// where it opened, as one that cannot seek at all stays where it is.
@@ -126,8 +151,7 @@ func (c *Controller) openCurrent(
 		return
 	}
 
-	c.loading = c.startOpen(ctx, entry, offset, failures)
-	c.loading.chosen = chosen
+	c.jobs.StartLoading(ctx, entry, offset, failures, chosen)
 
 	c.state.Loading = true
 }
@@ -137,20 +161,17 @@ func (c *Controller) openCurrent(
 // as loading. The failures of what playback skipped on the way show in the state, as when
 // playback moves on by itself.
 func (c *Controller) promote() {
-	pending := c.ahead
-
-	c.ahead = nil
+	pending := c.jobs.Promote()
 
 	c.sink.Pause()
 
-	pending.failures = c.moved(c.state.Current, pending.entry.ID)
-	pending.chosen = pending.entry.ID
-	c.loading = pending
+	pending.Failures = c.moved(c.state.Current, pending.Entry.ID)
+	pending.Chosen = pending.Entry.ID
 
 	c.state.Loading = true
 	c.state.Position = 0
-	c.state.Duration = pending.entry.Item.Duration
-	c.state.Gain = c.gains.For(c.queue, pending.entry.ID)
+	c.state.Duration = pending.Entry.Item.Duration
+	c.state.Gain = c.gains.For(c.queue, pending.Entry.ID)
 }
 
 // seekLoading makes a seek wait for the current entry, which is opening, to open, and shows its
@@ -159,6 +180,8 @@ func (c *Controller) promote() {
 // Parameters:
 //   - pos: the position to seek to.
 func (c *Controller) seekLoading(pos time.Duration) {
-	c.loading.seek, c.loading.target = true, pos
+	loading := c.jobs.Loading()
+
+	loading.Seek, loading.Target = true, pos
 	c.state.Position = pos
 }

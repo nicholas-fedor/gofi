@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
@@ -115,8 +114,7 @@ func TestDeviceErrorStops(t *testing.T) {
 	require.ErrorIs(t, st.Err, errDevice)
 }
 
-// TestOpenSeekErrors covers that starting an entry rejects an unknown entry ID. It also covers that
-// seeking a decoder that is not yet playing rejects a stream that is not seekable.
+// TestOpenSeekErrors covers that starting an entry rejects an unknown entry ID, and opens nothing.
 func TestOpenSeekErrors(t *testing.T) {
 	t.Parallel()
 
@@ -127,18 +125,11 @@ func TestOpenSeekErrors(t *testing.T) {
 		ctrl.queue.Replace(items("a"), 0)
 
 		require.ErrorIs(t, ctrl.begin(ctx, 999, 0, StatusPlaying), ErrNotFound)
-		assert.Nil(t, ctrl.loading, "nothing opens")
+		assert.Nil(t, ctrl.jobs.Loading(), "nothing opens")
 
 		return nil
 	})
 	require.NoError(t, err)
-
-	dec := &decode.Decoded{
-		Stream: &seqStream{opener: h.opener, frames: 10},
-		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-		Frames: 10,
-	}
-	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }
 
 // TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,

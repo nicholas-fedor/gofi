@@ -343,7 +343,7 @@ func (h *harness) queuedNext(t *testing.T) uint64 {
 		opening := false
 
 		err := h.c.view(t.Context(), func(context.Context) error {
-			opening = h.c.loading != nil || h.c.ahead != nil
+			opening = h.c.jobs.Loading() != nil || h.c.jobs.Ahead() != nil
 
 			if _, next := h.c.engine.Tracks(); next != nil {
 				id = h.c.tracks.ID(next)
@@ -378,7 +378,7 @@ func (h *harness) settle(t *testing.T) State {
 			h.c.collect()
 			h.c.syncNext(ctx)
 
-			opening = h.c.loading != nil || h.c.ahead != nil
+			opening = h.c.jobs.Loading() != nil || h.c.jobs.Ahead() != nil
 
 			return nil
 		})

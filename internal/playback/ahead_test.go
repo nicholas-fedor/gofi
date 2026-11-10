@@ -283,7 +283,7 @@ func TestPauseWhileLiveEntryOpensAhead(t *testing.T) {
 		opening := false
 
 		require.NoError(t, h.c.view(ctx, func(context.Context) error {
-			opening = h.c.ahead != nil
+			opening = h.c.jobs.Ahead() != nil
 
 			return nil
 		}))

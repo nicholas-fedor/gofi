@@ -6,4 +6,11 @@
 // seek in place opens again partway through, with the frames before the offset decoded and
 // dropped and its read-ahead filled before it plays. A live stream redials when its connection
 // ends.
+//
+// The package also holds what the playback controller keeps of its opens:
+//   - [Jobs] runs each open and each seek's reopen on a goroutine of its own.
+//   - [Tracks] keeps the loaded tracks.
+//   - [Streams] keeps what each live stream said about itself.
+//
+// Only the controller's goroutine uses them.
 package open

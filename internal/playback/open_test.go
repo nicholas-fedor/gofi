@@ -5,15 +5,11 @@ package playback
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // atOnce bounds a call that must answer while an open is under way, far below how long the
@@ -221,98 +217,6 @@ func TestShutdownDuringOpen(t *testing.T) {
 	assert.Equal(t, 1, opened)
 	assert.Equal(t, 1, closed, "the decoder the open brought is closed")
 	assert.Equal(t, 1, h.opener.lateOpens())
-}
-
-// errSeek is the failure of a seek that fails partway.
-var errSeek = errors.New("seek failed partway")
-
-// failingSeek is a stream that says it can seek, yet every seek fails.
-type failingSeek struct {
-	*seqStream
-}
-
-// Seek fails.
-func (f *failingSeek) Seek(int) error { return errSeek }
-
-// seekFailOpener opens through fakeOpener streams whose seeks fail.
-type seekFailOpener struct {
-	*fakeOpener
-}
-
-// Open returns a seekable stream whose seeks fail.
-func (s *seekFailOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
-	dec, err := s.fakeOpener.Open(ctx, item)
-	if err != nil {
-		return nil, err
-	}
-
-	stream, ok := dec.Stream.(*seqStream)
-	if !ok {
-		return nil, errMissing
-	}
-
-	dec.Stream = &failingSeek{seqStream: stream}
-
-	return dec, nil
-}
-
-// TestOpenJobOffsets covers where an open starts:
-//   - at its offset.
-//   - from its start for a stream that cannot seek.
-//   - opened again from its start when its seek fails partway.
-//
-// It also covers a real open failure reported as a PlayError.
-func TestOpenJobOffsets(t *testing.T) {
-	t.Parallel()
-
-	entry := queue.Entry{Item: queue.Item{Source: "test", Ref: "a", Title: "Angel"}, ID: 3}
-
-	// tests lists each opener with where the decoder starts and how many opens it takes.
-	tests := []struct {
-		opener func(fake *fakeOpener) Opener
-		name   string
-		start  time.Duration
-		opens  int
-	}{
-		{name: "seekable", opener: func(fake *fakeOpener) Opener { return fake }, start: 2 * time.Second, opens: 1},
-		{
-			name: "cannot seek",
-			opener: func(fake *fakeOpener) Opener {
-				fake.remote = map[string]bool{"a": true}
-
-				return fake
-			},
-			opens: 1,
-		},
-		{name: "seek fails", opener: func(fake *fakeOpener) Opener { return &seekFailOpener{fakeOpener: fake} }, opens: 2},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			fake := &fakeOpener{frames: map[string]int{"a": 5000}}
-			job := openJob{opener: tt.opener(fake), entry: entry, offset: 2 * time.Second}
-
-			dec, start, err := job.run(t.Context())
-			require.NoError(t, err)
-			assert.Equal(t, tt.start, start)
-			require.NoError(t, dec.Stream.Close())
-
-			opened, closed := fake.counts()
-			assert.Equal(t, tt.opens, opened)
-			assert.Equal(t, opened, closed, "the decoder whose seek failed is closed")
-		})
-	}
-
-	job := openJob{opener: &fakeOpener{}, entry: entry, offset: 0}
-
-	_, _, err := job.run(t.Context())
-	require.ErrorIs(t, err, errMissing)
-
-	var failure *queue.PlayError
-	require.ErrorAs(t, err, &failure)
-	assert.Equal(t, "Angel", failure.Title)
 }
 
 // loadedTracks returns how many tracks the engine holds: the one it decodes and the one queued

@@ -6,6 +6,7 @@ package open
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
@@ -28,6 +29,21 @@ type Recorder interface {
 	Record(ctx context.Context, item *queue.Item, live audio.Live)
 }
 
+// ItemOpener opens queue items for decoding.
+type ItemOpener interface {
+	// Open returns a decoder for item. The controller closes it when done. A live stream's
+	// decoder carries the stream's [audio.LiveFeed] in Live.
+	Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error)
+	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
+	// as a song a media server streams. It returns a decoder that starts at offset, or as near
+	// it as the stream allows, with its read-ahead filled. It also returns the position in the
+	// track the decoder starts at. The controller closes the decoder when done.
+	OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
+	// CanOpenAt reports whether item's source can open it partway through at all. It must answer
+	// at once, without I/O.
+	CanOpenAt(item *queue.Item) bool
+}
+
 // Opener opens the controller's items through their sources and decodes them, as the playback
 // controller's opener.
 type Opener struct {
@@ -38,6 +54,9 @@ type Opener struct {
 	// recorder keeps what live streams say about themselves, or is nil.
 	recorder Recorder
 }
+
+// The opener opens the controller's items as its jobs ask.
+var _ ItemOpener = (*Opener)(nil)
 
 // New returns an opener of the items of srcs, decoding through ff where gofi has no native
 // decoder.
