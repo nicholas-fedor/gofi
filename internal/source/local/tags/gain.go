@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package tags
 
 import (
 	"strconv"
@@ -39,7 +39,7 @@ const (
 	r128Offset = 5
 )
 
-// readGain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over
+// Gain reads a file's ReplayGain data from its tags. An Opus file's R128 gains win over
 // ReplayGain tags, because the Opus format defines only the R128 ones. Tags that do not parse
 // count as missing.
 //
@@ -48,7 +48,7 @@ const (
 //
 // Returns:
 //   - audio.Gain: the gain data, with every value missing for a file without loudness tags.
-func readGain(meta tag.Metadata) audio.Gain {
+func Gain(meta tag.Metadata) audio.Gain {
 	fields := gainFields(meta.Raw())
 
 	trackGain, albumGain := parseDB(fields[tagTrackGain]), parseDB(fields[tagAlbumGain])

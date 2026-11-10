@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package tags
 
 import (
 	"bytes"
@@ -188,7 +188,7 @@ func TestCheckPictures(t *testing.T) {
 func TestReadTags(t *testing.T) {
 	t.Parallel()
 
-	file, err := os.Open(filepath.Join("testdata", "art", "Embedded", "01 Picture.flac"))
+	file, err := os.Open(filepath.Join("..", "testdata", "art", "Embedded", "01 Picture.flac"))
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = file.Close() })
@@ -196,13 +196,13 @@ func TestReadTags(t *testing.T) {
 	_, err = file.Seek(100, 0)
 	require.NoError(t, err)
 
-	meta, err := ReadTags(file)
+	meta, err := Read(file)
 	require.NoError(t, err)
 	require.NotNil(t, meta.Picture())
 	assert.NotEmpty(t, meta.Picture().Data)
 
 	huge := flacOf([2][]byte{{flacPicture}, pictureBlockOf(1<<32-1, []byte("\x89PNG"))})
 
-	_, err = ReadTags(bytes.NewReader(huge))
+	_, err = Read(bytes.NewReader(huge))
 	require.ErrorIs(t, err, errPictureTooLong)
 }

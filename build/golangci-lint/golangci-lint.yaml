@@ -334,6 +334,28 @@ linters:
               desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
             - pkg: github.com/nicholas-fedor/gofi/internal/accounts/manager
               desc: a driver meets the accounts.Kind contract, and the accounts manager reaches it through the contract
+        local-apart:
+          list-mode: lax
+          files:
+            - "**/internal/source/local/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/plex$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/soundcloud$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/radio$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast$
+              desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
+            - pkg: github.com/nicholas-fedor/gofi/internal/accounts/manager
+              desc: a driver meets the accounts.Kind contract, and the accounts manager reaches it through the contract
         contract-above-drivers:
           list-mode: lax
           files:

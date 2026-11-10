@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
 // readTrack reads the format, tags and duration of the open file at path. It closes file.
@@ -73,7 +74,7 @@ func readTrack(
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
-	meta, err := local.ReadTags(file)
+	meta, err := tags.Read(file)
 	if err == nil {
 		applyTags(&track, meta)
 	}
@@ -227,7 +228,7 @@ func applyTags(track *local.Track, meta tag.Metadata) {
 	track.Year = meta.Year()
 	track.TrackNo, _ = meta.Track()
 	track.DiscNo, _ = meta.Disc()
-	track.Gain = readGain(meta)
+	track.Gain = tags.Gain(meta)
 
 	// dhowden/tag reads Vorbis comments with a plain Atoi, so the common "1/11" form comes back
 	// as 0. Parse the raw comment in that case.

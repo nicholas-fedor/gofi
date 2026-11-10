@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package local
+package tags
 
 import (
 	"bytes"
@@ -61,7 +61,7 @@ var errPictureTooLong = errors.New("a picture declares more bytes than the file 
 // commentMagics start the comment header of each Ogg codec whose comments the tag reader reads.
 var commentMagics = []string{"\x03vorbis", "OpusTags"}
 
-// ReadTags reads a file's tags, once its pictures are checked. The tag reader allocates the
+// Read reads a file's tags, once its pictures are checked. The tag reader allocates the
 // length a FLAC or Vorbis picture block declares before it reads the picture, so a small file
 // that declares gigabytes would take that much memory. A file whose picture declares more than
 // its block holds is refused.
@@ -75,7 +75,7 @@ var commentMagics = []string{"\x03vorbis", "OpusTags"}
 //     failure.
 //
 //nolint:ireturn // The tag reader returns its tags as an interface.
-func ReadTags(file io.ReadSeeker) (tag.Metadata, error) {
+func Read(file io.ReadSeeker) (tag.Metadata, error) {
 	_, err := file.Seek(0, io.SeekStart)
 	if err != nil {
 		return nil, fmt.Errorf("read tags: %w", err)

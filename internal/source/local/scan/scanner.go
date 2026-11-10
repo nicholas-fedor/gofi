@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -352,9 +353,9 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, er
 	}
 
 	if queued.refresh.gain {
-		meta, tagErr := local.ReadTags(file)
+		meta, tagErr := tags.Read(file)
 		if tagErr == nil {
-			track.Gain = readGain(meta)
+			track.Gain = tags.Gain(meta)
 		}
 	}
 

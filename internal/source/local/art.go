@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
 // The catalog fetches the cover art of the local albums.
@@ -103,7 +104,7 @@ func embeddedCover(path string) ([]byte, string, bool) {
 
 	defer func() { _ = file.Close() }()
 
-	meta, err := ReadTags(file)
+	meta, err := tags.Read(file)
 	if err != nil {
 		return nil, "", false
 	}

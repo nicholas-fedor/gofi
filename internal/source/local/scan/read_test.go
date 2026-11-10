@@ -5,6 +5,7 @@ package scan
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,18 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// gainTagged is the gain data of every fixture that carries ReplayGain tags.
+var gainTagged = audio.Gain{
+	TrackGain: -7.10, TrackPeak: 0.988831, AlbumGain: -6.50, AlbumPeak: 0.999969,
+	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
+}
 
 // TestLeadingNumber covers reading the number before an optional "/total" in track and disc
 // tag values. It covers "n/total" forms, padding, negative numbers, and non-string values.
@@ -149,4 +161,117 @@ func TestHeaderLength(t *testing.T) {
 		assert.Equal(t, tc.ok, ok, name)
 		assert.Equal(t, tc.want, got, name)
 	}
+}
+
+// gainLibrary copies the fixture tree to a temporary folder with the ReplayGain-tagged FLAC and
+// the plain FLAC added under Gain/, and opens an empty store.
+//
+// Parameters:
+//   - t: the test, which owns the folder and the store.
+//
+// Returns:
+//   - *store.Store: the empty store.
+//   - string: the root of the copied tree.
+func gainLibrary(t *testing.T) (*store.Store, string) {
+	t.Helper()
+
+	db, root := newLibrary(t)
+
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "Gain"), 0o700))
+
+	for _, name := range []string{"track.flac", "plain.flac"} {
+		data, err := os.ReadFile(filepath.Join("testdata", "gain", name))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "Gain", name), data, 0o600))
+	}
+
+	return db, root
+}
+
+// forgetGain makes the index hold tracks the way a database indexed before gain data was
+// recorded does: with no gain data and the loudness tags not read.
+//
+// Parameters:
+//   - t: the test, failed on a write error.
+//   - db: the index.
+func forgetGain(t *testing.T, db *store.Store) {
+	t.Helper()
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `UPDATE tracks SET track_gain = NULL, track_peak = NULL,
+			album_gain = NULL, album_peak = NULL, gain_read = 0`)
+
+		return err
+	}))
+}
+
+// unreadGains returns how many indexed tracks have not had their loudness tags read.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//
+// Returns:
+//   - int: the count.
+func unreadGains(t *testing.T, db *store.Store) int {
+	t.Helper()
+
+	var count int
+	require.NoError(t, db.Read().QueryRowContext(t.Context(),
+		"SELECT count(*) FROM tracks WHERE gain_read = 0").Scan(&count))
+
+	return count
+}
+
+// TestScanReadsGain covers a first scan recording each file's gain data, and the catalog handing
+// it on with the track, so the queue item carries it.
+func TestScanReadsGain(t *testing.T) {
+	t.Parallel()
+
+	db, root := gainLibrary(t)
+
+	res := scan(t, db, root)
+	assert.Equal(t, 6, res.Added)
+	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
+	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
+	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
+
+	found, err := local.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
+	require.NoError(t, err)
+	require.Len(t, found.Tracks, 1)
+	assert.Equal(t, gainTagged, queue.ItemOf(found.Tracks[0]).Gain)
+}
+
+// TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.
+// Each unchanged file has only its loudness tags read, once. So it counts as unchanged and keeps
+// the tags the index holds, even one edited since. A file that lacks both its format and its
+// gain data has both read in the same pass.
+func TestRescanBackfillsGain(t *testing.T) {
+	t.Parallel()
+
+	db, root := gainLibrary(t)
+	scan(t, db, root)
+
+	forgetGain(t, db)
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), "UPDATE tracks SET title = 'Gain (edited)' WHERE title = 'Gain'")
+
+		return err
+	}))
+
+	res := scan(t, db, root)
+	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
+	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain, "the other tags are not read again")
+	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
+	assert.Zero(t, unreadGains(t, db), "a file without loudness tags counts as read too")
+
+	forgetGain(t, db)
+	forget(t, db)
+
+	res = scan(t, db, root)
+	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res)
+	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain)
+	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true},
+		formatRows(t, db)["Gain (edited)"])
+	assert.Zero(t, unreadGains(t, db))
 }

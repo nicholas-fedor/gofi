@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
 
 // Limits of the tag fuzz targets.
@@ -70,7 +71,7 @@ func FuzzReadTags(f *testing.F) {
 
 		applyTags(&track, meta)
 		checkTagged(t, &track)
-		checkGain(t, readGain(meta))
+		checkGain(t, tags.Gain(meta))
 
 		_ = meta.Picture()
 	})
@@ -185,7 +186,7 @@ func readTagsRecovered(data []byte) (meta tag.Metadata, err error) {
 		}
 	}()
 
-	return local.ReadTags(bytes.NewReader(data))
+	return tags.Read(bytes.NewReader(data))
 }
 
 // checkTagged fails the run for a track whose tags were applied unsafely.
