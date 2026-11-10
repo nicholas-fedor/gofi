@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -51,7 +50,7 @@ func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confir
 		return output.Line(out, "Kept the history.\n")
 	}
 
-	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
+	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) history.Service { return history.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) history.Service { return history.NewLog(sess.Store) },
 		func(ctx context.Context, plays history.Service) error { return clearPlays(ctx, out, plays) },
@@ -88,7 +87,7 @@ func clearPlays(ctx context.Context, out io.Writer, svc history.Service) error {
 func countPlays(ctx context.Context, dataDir string) (int, error) {
 	var total int
 
-	err := owner.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
+	err := session.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
 		page, listErr := history.NewLog(sess.Store).List(ctx, catalog.ListQuery{Offset: 0, Limit: 1})
 
 		total = page.Total

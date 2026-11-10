@@ -8,10 +8,10 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // playEpisode plays an episode in the running gofi, from where it stopped. It plays the one
@@ -30,7 +30,7 @@ import (
 //     the connect or call failure.
 func playEpisode(ctx context.Context, out io.Writer, dataDir, name, episode string) error {
 	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
-	return owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+	return session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
 		played, err := podcasts.Remote{Client: client}.Play(ctx, name, episode)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's errors say what failed.

@@ -11,11 +11,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -78,7 +78,7 @@ func openAudio(ctx context.Context, opts output.Options, src output.FrameSource)
 }
 
 // askRunning returns how the doctor asks the gofi that runs on a data directory for its audio
-// output and ffmpeg checks, through [owner.Running].
+// output and ffmpeg checks, through [session.Running].
 //
 // Parameters:
 //   - dataDir: the data directory override, or "" for the default.
@@ -89,7 +89,7 @@ func askRunning(dataDir string) doctor.RunningProbe {
 	return func(ctx context.Context) ([]doctor.Check, error) {
 		var checks []doctor.Check
 
-		err := owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
 			found, err := doctor.Remote{Client: client}.Checks(ctx)
 			if err != nil {
 				return fmt.Errorf("ask the running gofi: %w", err)
@@ -105,7 +105,7 @@ func askRunning(dataDir string) doctor.RunningProbe {
 }
 
 // readSettings returns how the doctor reads the settings of a data directory, through
-// [owner.ReadSettings].
+// [session.ReadSettings].
 //
 // Parameters:
 //   - dataDir: the data directory override, or "" for the default.
@@ -114,7 +114,7 @@ func askRunning(dataDir string) doctor.RunningProbe {
 //   - doctor.Settings: the reader.
 func readSettings(dataDir string) doctor.Settings {
 	return func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error {
-		return owner.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg settings.Lister) error {
+		return session.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg settings.Lister) error {
 			return fn(ctx, cfg)
 		})
 	}

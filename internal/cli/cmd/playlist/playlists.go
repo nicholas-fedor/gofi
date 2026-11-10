@@ -6,7 +6,6 @@ package playlist
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -29,7 +28,7 @@ import (
 func withPlaylists(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc playlists.Service) error,
 ) error {
-	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
+	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) playlists.Service { return playlists.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) playlists.Service {
 			lib := playlists.NewLibrary(sess.Store)

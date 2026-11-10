@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -31,7 +30,7 @@ import (
 func withStations(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc stations.Service) error,
 ) error {
-	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
+	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) stations.Service { return stations.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) stations.Service {
 			return stations.NewLibrary(sess.Store)

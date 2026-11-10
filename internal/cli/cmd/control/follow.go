@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // Following the state.
@@ -82,7 +82,7 @@ func follow(
 	online := true
 
 	for {
-		err := owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
 			online = true
 
 			return remote.Remote{Client: client}.Follow(ctx, onState)

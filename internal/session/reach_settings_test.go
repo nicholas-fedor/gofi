@@ -1,64 +1,24 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package owner
+package session
 
 import (
 	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
-	"sync"
 	"testing"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
-
-// serveInstance plays the running gofi of a data directory. It holds the instance lock, as the
-// running gofi does. It serves cfg on the directory's socket until the test ends.
-//
-// Parameters:
-//   - t: the test.
-//   - dataDir: the data directory.
-//   - cfg: the settings the instance reads and changes.
-func serveInstance(t *testing.T, dataDir string, cfg *settings.Settings) {
-	t.Helper()
-
-	resolved, err := dirs.Resolve(dataDir)
-	require.NoError(t, err)
-	require.NoError(t, resolved.Ensure())
-
-	lock, err := instance.Acquire(t.Context(), resolved.Lock())
-	require.NoError(t, err)
-
-	ln, err := ipc.Listen(t.Context(), resolved.Socket())
-	require.NoError(t, err)
-
-	ctx, cancel := context.WithCancel(t.Context())
-	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{Takeover: nil, Quit: nil, Log: &log})
-	settings.Serve(srv, cfg)
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { _ = srv.Serve(ctx, ln) })
-
-	t.Cleanup(func() {
-		cancel()
-		wg.Wait()
-		assert.NoError(t, lock.Release())
-	})
-}
 
 // readTheme reads ui.theme through ReadSettings.
 //
@@ -183,7 +143,7 @@ func TestOpenFailures(t *testing.T) {
 
 	data := t.TempDir()
 
-	sess, err := session.Open(t.Context(), data)
+	sess, err := Open(t.Context(), data)
 	require.NoError(t, err)
 
 	require.NoError(t, sess.Store.Write(t.Context(), func(tx *sql.Tx) error {
@@ -221,27 +181,9 @@ func TestReadOutdated(t *testing.T) {
 
 			err = ReadSettings(t.Context(), data, func(context.Context, settings.Lister) error { return nil })
 			require.ErrorIs(t, err, store.ErrSchemaOutdated)
-			require.ErrorIs(t, err, session.ErrNotUpgraded)
+			require.ErrorIs(t, err, ErrNotUpgraded)
 			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 			assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 		})
 	}
-}
-
-// newSettings returns settings with the builtin registry, backed by a store in a temporary
-// directory that is closed when the test ends.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *settings.Settings: the settings.
-func newSettings(t *testing.T) *settings.Settings {
-	t.Helper()
-
-	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, st.Close()) })
-
-	return settings.New(st, settings.Builtin())
 }

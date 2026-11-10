@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
@@ -54,7 +53,7 @@ var errSomeFailed = errors.New("some feeds failed")
 func withPodcasts(
 	ctx context.Context, dataDir string, opts *options, fn func(ctx context.Context, svc podcasts.Service) error,
 ) error {
-	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
+	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) podcasts.Service { return podcasts.Remote{Client: client} },
 		func(ctx context.Context, sess *session.Session) podcasts.Service {
 			lib := podcasts.NewLibrary(sess.Store, httpx.NewClient())

@@ -9,9 +9,9 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // playPlaylist replaces the running gofi's queue with the entries of a playlist that can play,
@@ -60,7 +60,7 @@ func shufflePlaylist(ctx context.Context, out io.Writer, dataDir, name string) e
 //   - error: [ipc.ErrNotRunning], or the connect, call or write failure.
 func send(ctx context.Context, out io.Writer, dataDir, name string, shuffle bool) error {
 	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
-	return owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+	return session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
 		played, err := playlists.Remote{Client: client}.Play(ctx, name, shuffle)
 		if err != nil {
 			return err

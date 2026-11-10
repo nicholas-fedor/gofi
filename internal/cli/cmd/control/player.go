@@ -11,9 +11,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // Watcher reads what the running gofi plays: its state, once or as it changes, and its queue.
@@ -61,7 +61,7 @@ func withPlayer(
 	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, player Player) error,
 ) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
-		return owner.Running(cmd.Context(), rootFlags.DataDir, func(_ context.Context, client *ipc.Client) error {
+		return session.Running(cmd.Context(), rootFlags.DataDir, func(_ context.Context, client *ipc.Client) error {
 			return run(cmd, args, remote.Remote{Client: client})
 		})
 	}

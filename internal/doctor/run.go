@@ -18,7 +18,7 @@ import (
 )
 
 // Settings runs fn with the settings of the data directory the checks follow. The production
-// implementation reads them through [owner.ReadSettings]. It reads from the running gofi when one
+// implementation reads them through [session.ReadSettings]. It reads from the running gofi when one
 // owns the directory, and else from the database without the instance lock.
 type Settings func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error
 

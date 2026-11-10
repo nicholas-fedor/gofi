@@ -6,7 +6,6 @@ package favorite
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -28,7 +27,7 @@ import (
 func withFavorites(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc favorites.Service) error,
 ) error {
-	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
+	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) favorites.Service { return favorites.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) favorites.Service {
 			lib := favorites.NewLibrary(sess.Store)

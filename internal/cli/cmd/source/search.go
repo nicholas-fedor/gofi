@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -59,7 +58,7 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 		return setErr //nolint:wrapcheck // The running gofi's and the accounts errors say what failed.
 	}
 
-	err = owner.Through(ctx, dataDir,
+	err = session.Through(ctx, dataDir,
 		func(client *ipc.Client) manager.Picker { return manager.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) manager.Picker {
 			return manager.NewStorePicker(sess.Store, sess.Settings)

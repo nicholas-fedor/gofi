@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -104,7 +104,7 @@ func reading(rootFlags *root.Flags, run readAction) func(*cobra.Command, []strin
 			return run(cmd, args, cfg)
 		}
 
-		err := owner.ReadSettings(cmd.Context(), rootFlags.DataDir, body)
+		err := session.ReadSettings(cmd.Context(), rootFlags.DataDir, body)
 		if err != nil {
 			return fmt.Errorf("config %s: %w", cmd.Name(), err)
 		}
@@ -127,7 +127,7 @@ func writing(rootFlags *root.Flags, run writeAction) func(*cobra.Command, []stri
 			return run(cmd, args, cfg)
 		}
 
-		err := owner.WriteSettings(cmd.Context(), rootFlags.DataDir, body)
+		err := session.WriteSettings(cmd.Context(), rootFlags.DataDir, body)
 		if err != nil {
 			return fmt.Errorf("config %s: %w", cmd.Name(), err)
 		}

@@ -225,9 +225,11 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := strings.Join(args, " ")
 
-			return owner.Running(cmd.Context(), rootFlags.DataDir, func(ctx context.Context, client *ipc.Client) error {
+			play := func(ctx context.Context, client *ipc.Client) error {
 				return playStation(ctx, remote.Remote{Client: client}, name)
-			})
+			}
+
+			return session.Running(cmd.Context(), rootFlags.DataDir, play)
 		},
 	}
 }

@@ -13,10 +13,10 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	ipcattach "github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // Service is gofi's background service, as systemd runs it.
@@ -131,13 +131,13 @@ func attach(ctx context.Context, client *ipc.Client, in, out *os.File) error {
 //   - error: [ipc.ErrNotRunning] when nothing runs or can be started, [ErrNoStart], or the
 //     connection failure.
 func reach(ctx context.Context, dataDir string, service Service) (*ipc.Client, error) {
-	client, err := owner.Dial(ctx, dataDir)
+	client, err := session.Dial(ctx, dataDir)
 
 	switch {
 	case err == nil:
 		return client, nil
 	case !errors.Is(err, ipc.ErrNotRunning) || dataDir != "" || service == nil:
-		return nil, err //nolint:wrapcheck // owner says what failed, and callers check ErrNotRunning.
+		return nil, err //nolint:wrapcheck // session says what failed, and callers check ErrNotRunning.
 	default:
 	}
 
@@ -172,7 +172,7 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 	defer ticker.Stop()
 
 	for {
-		client, err := owner.Dial(ctx, dataDir)
+		client, err := session.Dial(ctx, dataDir)
 
 		switch {
 		case err == nil:
@@ -181,7 +181,7 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 			// The dial can meet the wait's deadline before ctx reports it.
 			return nil, ErrNoStart
 		case !errors.Is(err, ipc.ErrNotRunning):
-			return nil, err //nolint:wrapcheck // owner says what failed.
+			return nil, err //nolint:wrapcheck // session says what failed.
 		default:
 		}
 

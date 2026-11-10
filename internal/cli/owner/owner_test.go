@@ -4,26 +4,18 @@
 package owner
 
 import (
-	"context"
 	"errors"
 	"os"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
-	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
-
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // errRefused is the refusal the locking tests give.
@@ -119,93 +111,4 @@ func TestLocking(t *testing.T) {
 	err = command(Locking(flags, nil, never)).ExecuteContext(t.Context())
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
 	require.ErrorContains(t, err, "playlist: ")
-}
-
-// TestThrough covers a command run with whatever owns the data directory:
-//   - a session of its own without a running gofi, which it closes afterwards so the lock is
-//     free again.
-//   - the running gofi while one serves the directory's socket.
-//   - the lock's error for a gofi that holds the lock without serving the socket.
-func TestThrough(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	remote := func(client *ipc.Client) manager.Picker { return manager.Remote{Client: client} }
-	local := func(_ context.Context, sess *session.Session) manager.Picker {
-		return manager.NewStorePicker(sess.Store, sess.Settings)
-	}
-	leave := func(ctx context.Context, picker manager.Picker) error {
-		_, err := picker.SetInSearch(ctx, "local", false)
-
-		return err
-	}
-
-	data := t.TempDir()
-	require.NoError(t, Through(ctx, data, remote, local, leave))
-
-	sess, err := session.Open(ctx, data)
-	require.NoError(t, err, "the command's session let go of the lock")
-
-	on, err := settings.Get(ctx, sess.Settings, settings.SearchLocal)
-	require.NoError(t, err)
-	assert.False(t, on)
-
-	err = Through(ctx, data, remote, local, leave)
-	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
-	require.NoError(t, sess.Close())
-
-	running := t.TempDir()
-	picker := managermocks.NewMockPicker(t)
-	picker.EXPECT().SetInSearch(mock.Anything, "local", true).Return("local", nil).Once()
-
-	ipctest.ServeSearch(t, running, picker)
-
-	err = Through(ctx, running, remote,
-		func(context.Context, *session.Session) manager.Picker {
-			t.Error("the running gofi owns the directory")
-
-			return nil
-		},
-		func(ctx context.Context, picker manager.Picker) error {
-			_, callErr := picker.SetInSearch(ctx, "local", true)
-
-			return callErr
-		},
-	)
-	require.NoError(t, err)
-}
-
-// TestRunning covers a command that needs the running gofi: refused with [ipc.ErrNotRunning]
-// when none runs, and run with it while one serves the data directory's socket.
-func TestRunning(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	err := Running(ctx, t.TempDir(), func(context.Context, *ipc.Client) error {
-		t.Error("no gofi runs")
-
-		return nil
-	})
-	require.ErrorIs(t, err, ipc.ErrNotRunning)
-
-	running := t.TempDir()
-	picker := managermocks.NewMockPicker(t)
-	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
-
-	ipctest.ServeSearch(t, running, picker)
-
-	require.NoError(t, Running(ctx, running, func(ctx context.Context, client *ipc.Client) error {
-		_, callErr := manager.Remote{Client: client}.SetInSearch(ctx, "local", false)
-
-		return callErr
-	}))
-}
-
-// TestDial covers no gofi running, which is no client and [ipc.ErrNotRunning].
-func TestDial(t *testing.T) {
-	t.Parallel()
-
-	client, err := Dial(t.Context(), t.TempDir())
-	require.ErrorIs(t, err, ipc.ErrNotRunning)
-	assert.Nil(t, client)
 }

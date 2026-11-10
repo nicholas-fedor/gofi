@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -60,7 +59,7 @@ func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) err
 	start := time.Now()
 	progress := newProgressPrinter(errOut, start)
 
-	err := owner.Through(ctx, dataDir,
+	err := session.Through(ctx, dataDir,
 		func(client *ipc.Client) scan.LibraryScanner { return scan.Remote{Client: client} },
 		func(ctx context.Context, sess *session.Session) scan.LibraryScanner { return sessionIndexer(ctx, sess) },
 		func(ctx context.Context, scanner scan.LibraryScanner) error {

@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -72,7 +71,7 @@ func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, as
 func find(ctx context.Context, dataDir, name string) (playlists.Playlist, error) {
 	var playlist playlists.Playlist
 
-	err := owner.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
+	err := session.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
 		found, findErr := playlists.NewLibrary(sess.Store).Find(ctx, name)
 
 		playlist = found
