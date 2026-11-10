@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"sync"
 	"time"
 )
 
@@ -34,6 +35,84 @@ type Stream struct {
 	Length time.Duration
 }
 
+// LiveFeed carries what a live stream says about itself and what it has on air, from the readers
+// of its connections to the player. A stream keeps one feed across its redials. SetTitle never
+// blocks, so a reader calls it from its read-ahead goroutine. The player takes the latest title
+// when it looks.
+type LiveFeed struct {
+	// title is the latest title on air.
+	title string
+	// Info is what the stream said about itself as it opened. The source sets it before it hands
+	// the stream over, and it stays as it is after.
+	Info Live
+	// mu guards title and fresh.
+	mu sync.Mutex
+	// fresh reports whether title came since the player last took it.
+	fresh bool
+}
+
+// Format describes how a track's file is encoded as its source reports it, for display. A
+// source may transcode the file for playback, so the audio heard can differ. Each field is its
+// zero value when unknown.
+type Format struct {
+	// Codec names the codec in upper case, such as FLAC or MP3. When the source names no codec,
+	// it names the file format, such as M4A.
+	Codec string
+	// BitDepth is the number of bits per sample, such as 16.
+	BitDepth int
+	// SampleRate is the number of samples per second, such as 44100.
+	SampleRate int
+	// Bitrate is the number of kilobits per second, such as 320. For a variable bitrate it is
+	// the average or nominal rate the source gives.
+	Bitrate int
+}
+
+// Live is what a live stream says about itself when it opens, such as an internet radio
+// station's. Each field is its zero value when the stream does not say.
+type Live struct {
+	// Name is the stream's own name, such as SomaFM: Groove Salad.
+	Name string
+	// Genre is the stream's genre, such as Ambient.
+	Genre string
+	// Description is the stream's description, such as Ambient beats & grooves.
+	Description string
+	// Format is how the stream is encoded. A stream reports its codec and bitrate.
+	Format Format
+	// Variable reports whether the bitrate follows the music, as a lossless stream's does.
+	// Format.Bitrate is then only approximate.
+	Variable bool
+	// ICY reports whether the stream sends ICY metadata, which carries the titles of what is on
+	// air.
+	ICY bool
+}
+
 // ErrNotSeekable is returned for a stream that cannot seek. A seek of a live stream returns it,
 // and so does a source that cannot open a track partway through.
 var ErrNotSeekable = errors.New("track is not seekable")
+
+// SetTitle records what the stream has on air now, in place of a title the player has not taken.
+//
+// Parameters:
+//   - title: the title, such as Artist - Title.
+func (f *LiveFeed) SetTitle(title string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.title, f.fresh = title, true
+}
+
+// Title takes the title set since the last call.
+//
+// Returns:
+//   - string: the latest title.
+//   - bool: whether a title came since the last call.
+func (f *LiveFeed) Title() (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	fresh := f.fresh
+
+	f.fresh = false
+
+	return f.title, fresh
+}
