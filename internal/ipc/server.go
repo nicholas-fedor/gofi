@@ -34,6 +34,16 @@ type Server struct {
 	feeds map[string]subscription
 }
 
+// ServerOptions is what [NewServer] builds a server with.
+type ServerOptions struct {
+	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
+	Attacher tty.Attacher
+	// Quit stops gofi serve. It is nil when gofi runs its own TUI, which quits from there.
+	Quit func()
+	// Log receives connection failures.
+	Log *zerolog.Logger
+}
+
 // connState is what happens to a connection after a response.
 type connState int
 
