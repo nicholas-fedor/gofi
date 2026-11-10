@@ -2174,6 +2174,10 @@ linters:
         # driver's name before its own.
         - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube/login
           alias: youtubelogin
+        # The HLS playlist parser shares its name with the playlists a source lists, so a
+        # package that needs an alias takes hls before its name.
+        - pkg: github.com/nicholas-fedor/gofi/internal/stream/hls/playlist
+          alias: hlsplaylist
         # A command's package can share its name with the domain package it works on, such as
         # gofi source and the sources. So a command package that needs an alias takes its name
         # and cmd.
@@ -4335,6 +4339,9 @@ linters:
         # The private feed rules say which address they refuse and what failed in a seal, and
         # the podcasts library returns their errors as its own.
         - github.com/nicholas-fedor/gofi/internal/library/podcasts/private
+        # The HLS playlist parser's refusals say what the playlist breaks, and the HLS reader
+        # returns them as its own.
+        - github.com/nicholas-fedor/gofi/internal/stream/hls/playlist
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:

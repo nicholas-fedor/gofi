@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/stream/hls"
+	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // trackLength is how long the fake's audio lasts, a frame's worth either side.
@@ -218,7 +218,7 @@ func TestOpenRefuses(t *testing.T) {
 	}
 
 	_, err := src.Open(t.Context(), soundcloudtest.TrackURN(soundcloudtest.Sealed))
-	require.ErrorIs(t, err, hls.ErrEncrypted)
+	require.ErrorIs(t, err, hlsplaylist.ErrEncrypted)
 
 	_, err = src.PlaylistTracks(t.Context(), LikesRef)
 	require.NoError(t, err)

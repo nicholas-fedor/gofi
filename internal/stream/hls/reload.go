@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // queue takes in a loaded playlist: its target duration, whether it ends, and the segments it
@@ -20,18 +22,18 @@ import (
 //
 // Returns:
 //   - bool: whether any segment was queued.
-func (s *Stream) queue(list *mediaPlaylist, from int) bool {
-	s.ended, s.target = list.ended, list.target
+func (s *Stream) queue(list *playlist.Media, from int) bool {
+	s.ended, s.target = list.Ended, list.Target
 
 	queued := false
 
-	for _, next := range list.segments[from:] {
-		if next.sequence < s.next {
+	for _, next := range list.Segments[from:] {
+		if next.Sequence < s.next {
 			continue
 		}
 
 		s.pending = append(s.pending, next)
-		s.next, queued = next.sequence+1, true
+		s.next, queued = next.Sequence+1, true
 	}
 
 	return queued
@@ -45,12 +47,12 @@ func (s *Stream) queue(list *mediaPlaylist, from int) bool {
 //
 // Returns:
 //   - int: the index of the first segment to read.
-func startAt(list *mediaPlaylist) int {
-	if list.ended {
+func startAt(list *playlist.Media) int {
+	if list.Ended {
 		return 0
 	}
 
-	return liveEdge(list.segments, list.target)
+	return liveEdge(list.Segments, list.Target)
 }
 
 // startFrom returns where reading starts in a playlist that ends for a start partway through:
@@ -63,15 +65,15 @@ func startAt(list *mediaPlaylist) int {
 // Returns:
 //   - int: the index of the first segment to read.
 //   - [time.Duration]: where that segment starts in the playlist.
-func startFrom(segments []segment, at time.Duration) (int, time.Duration) {
+func startFrom(segments []playlist.Segment, at time.Duration) (int, time.Duration) {
 	var begins time.Duration
 
 	for i, next := range segments {
-		if at < begins+next.duration || i == len(segments)-1 {
+		if at < begins+next.Duration || i == len(segments)-1 {
 			return i, begins
 		}
 
-		begins += next.duration
+		begins += next.Duration
 	}
 
 	return 0, 0
@@ -84,11 +86,11 @@ func startFrom(segments []segment, at time.Duration) (int, time.Duration) {
 //
 // Returns:
 //   - [time.Duration]: the total.
-func playLength(segments []segment) time.Duration {
+func playLength(segments []playlist.Segment) time.Duration {
 	var total time.Duration
 
 	for _, next := range segments {
-		total += next.duration
+		total += next.Duration
 	}
 
 	return total
@@ -157,11 +159,11 @@ func (s *Stream) sleepUntil(due time.Time) error {
 //
 // Returns:
 //   - int: the index of the segment.
-func liveEdge(segments []segment, target time.Duration) int {
+func liveEdge(segments []playlist.Segment, target time.Duration) int {
 	var held time.Duration
 
 	for i, segment := range slices.Backward(segments) {
-		held += segment.duration
+		held += segment.Duration
 		if held >= edgeTargets*target {
 			return i
 		}

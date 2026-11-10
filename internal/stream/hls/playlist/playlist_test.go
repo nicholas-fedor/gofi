@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"net/url"
@@ -45,7 +45,7 @@ func TestParsePlaylist(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			parsed, err := parsePlaylist(base, []byte(tt.body))
+			parsed, err := Parse(base, []byte(tt.body))
 			if tt.err != nil {
 				require.ErrorIs(t, err, tt.err)
 
@@ -53,8 +53,8 @@ func TestParsePlaylist(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.master, parsed.master != nil)
-			assert.Equal(t, tt.media, parsed.media != nil)
+			assert.Equal(t, tt.master, parsed.Master != nil)
+			assert.Equal(t, tt.media, parsed.Media != nil)
 		})
 	}
 }

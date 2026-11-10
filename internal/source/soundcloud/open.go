@@ -41,7 +41,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //   - *audio.Stream: the audio, read ahead.
 //   - error: [ErrBadRef], [ErrPreviewOnly] for a track SoundCloud serves the account as a
 //     preview alone, [ErrUnavailable] for one it does not stream, [ErrDRM], an HLS refusal such
-//     as [hls.ErrEncrypted], or as the API calls return.
+//     as [hlsplaylist.ErrEncrypted], or as the API calls return.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	err := checkTrack(ref)
 	if err != nil {

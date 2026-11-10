@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // stalledBody is a response body that blocks until it is closed, as a server that stops
@@ -79,7 +80,7 @@ func TestGetRange(t *testing.T) {
 		"/whole": fixed(whole),
 		"/gone":  status(http.StatusGone),
 	})
-	part := segment{uri: nil, title: "", duration: 0, sequence: 0, offset: 2, length: 4, gap: false}
+	part := playlist.Segment{URI: nil, Title: "", Duration: 0, Sequence: 0, Offset: 2, Length: 4, Gap: false}
 
 	ranged := &http.Client{Transport: rangeHeaders{next: fake}}
 
@@ -94,7 +95,7 @@ func TestGetRange(t *testing.T) {
 	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/whole"), "", part) //nolint:bodyclose // get closes it.
 	require.ErrorIs(t, err, httpx.ErrNoRanges)
 
-	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/gone"), "", newSegment()) //nolint:bodyclose // get closes it.
+	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/gone"), "", playlist.NewSegment()) //nolint:bodyclose // get closes it.
 	require.ErrorIs(t, err, ErrRefused)
 	assert.Contains(t, err.Error(), "HTTP 410")
 }
@@ -107,7 +108,7 @@ func TestGetRedacts(t *testing.T) {
 	client := &http.Client{Transport: failing{}}
 	target := mustURL(t, "http://hls.example/a.m3u8?token=secret")
 
-	_, err := get(t.Context(), client, target, "", newSegment()) //nolint:bodyclose // get fails.
+	_, err := get(t.Context(), client, target, "", playlist.NewSegment()) //nolint:bodyclose // get fails.
 	require.ErrorIs(t, err, errBroken)
 	assert.NotContains(t, err.Error(), "secret")
 }
@@ -124,7 +125,7 @@ func TestReadPlaylist(t *testing.T) {
 	huge := io.NopCloser(bytes.NewReader(make([]byte, maxPlaylist+1)))
 
 	_, err = readPlaylist(&http.Response{Body: huge}, time.Second)
-	require.ErrorIs(t, err, ErrBadPlaylist)
+	require.ErrorIs(t, err, playlist.ErrBadPlaylist)
 
 	_, err = readPlaylist(&http.Response{Body: &stalledBody{closed: make(chan struct{})}}, 10*time.Millisecond)
 	require.Error(t, err)
@@ -190,7 +191,7 @@ func TestFragments(t *testing.T) {
 		{name: "refused", pages: pages(ended, status(http.StatusForbidden)), start: 0, want: "", err: ErrRefused},
 		{name: "too large", pages: pages(ended, func(int, *http.Request) (int, []byte) {
 			return http.StatusOK, bytes.Repeat([]byte("x"), maxInit+1)
-		}), start: 0, want: "", err: ErrBadPlaylist},
+		}), start: 0, want: "", err: playlist.ErrBadPlaylist},
 	}
 
 	for _, tt := range tests {

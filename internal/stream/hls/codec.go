@@ -3,7 +3,11 @@
 
 package hls
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
+)
 
 // Codec labels.
 const (
@@ -30,7 +34,7 @@ var codecLabels = map[string]string{
 //   - string: the label of the first audio codec, such as AAC or MP3, else the one the format
 //     implies, or "".
 func codecLabel(codecs []string, kind container) string {
-	for _, codec := range audioOnly(codecs) {
+	for _, codec := range playlist.AudioOnly(codecs) {
 		lower := strings.ToLower(codec)
 
 		if label, ok := codecLabels[lower]; ok {

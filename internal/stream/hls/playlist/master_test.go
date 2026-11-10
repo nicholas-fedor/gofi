@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"net/url"
@@ -22,18 +22,18 @@ const masterBase = "http://radio.example/live/master.m3u8"
 //   - body: the playlist text, header included.
 //
 // Returns:
-//   - *master: the playlist.
-func parseMasterText(t *testing.T, body string) *master {
+//   - *[Master]: the playlist.
+func parseMasterText(t *testing.T, body string) *Master {
 	t.Helper()
 
 	base, err := url.Parse(masterBase)
 	require.NoError(t, err)
 
-	parsed, err := parsePlaylist(base, []byte(body))
+	parsed, err := Parse(base, []byte(body))
 	require.NoError(t, err)
-	require.NotNil(t, parsed.master)
+	require.NotNil(t, parsed.Master)
 
-	return parsed.master
+	return parsed.Master
 }
 
 // TestParseMaster covers a master playlist's variants and audio renditions:
@@ -81,7 +81,7 @@ func TestParseMasterRefuses(t *testing.T) {
 		"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nftp://radio.example/a.m3u8\n",
 		"#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",URI=\"ftp://x/a.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=1\na.m3u8\n",
 	} {
-		_, err = parsePlaylist(base, []byte(body))
+		_, err = Parse(base, []byte(body))
 		require.ErrorIs(t, err, ErrBadPlaylist)
 	}
 }
@@ -142,11 +142,11 @@ func TestChoose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			picked, err := parseMasterText(t, "#EXTM3U\n"+tt.variants).choose()
+			picked, err := parseMasterText(t, "#EXTM3U\n"+tt.variants).Choose()
 			require.NoError(t, err)
 
-			assert.Equal(t, tt.want, picked.uri.String())
-			assert.Equal(t, tt.codecs, picked.codecs)
+			assert.Equal(t, tt.want, picked.URI.String())
+			assert.Equal(t, tt.codecs, picked.Codecs)
 		})
 	}
 }
@@ -155,9 +155,9 @@ func TestChoose(t *testing.T) {
 func TestChooseNothing(t *testing.T) {
 	t.Parallel()
 
-	empty := &master{variants: nil, audio: nil}
+	empty := &Master{variants: nil, audio: nil}
 
-	_, err := empty.choose()
+	_, err := empty.Choose()
 	require.ErrorIs(t, err, ErrNoAudio)
 }
 

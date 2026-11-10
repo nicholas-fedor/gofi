@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // playlistTypes are the media types servers send HLS playlists with, in lower case. Plain M3U
@@ -47,13 +48,16 @@ func IsPlaylistType(contentType string) bool {
 //   - target: the playlist's address.
 //
 // Returns:
-//   - *mediaPlaylist: the playlist, whose URIs resolve against the address it came from.
-//   - error: [ErrBadPlaylist] for a master playlist, a parse failure, or the request failure.
-func (s *Stream) fetchMedia(target *url.URL) (*mediaPlaylist, error) {
+//   - *[playlist.Media]: the playlist, whose URIs resolve against the address it came from.
+//   - error: [playlist.ErrBadPlaylist] for a master playlist, a parse failure, or the request
+//     failure.
+func (s *Stream) fetchMedia(target *url.URL) (*playlist.Media, error) {
 	ctx, cancel := context.WithTimeout(s.ctx, playlistTimeout)
 	defer cancel()
 
-	resp, err := get(ctx, s.client, target, s.opts.UserAgent, newSegment()) //nolint:bodyclose // readPlaylist closes.
+	resp, err := get( //nolint:bodyclose // readPlaylist closes.
+		ctx, s.client, target, s.opts.UserAgent, playlist.NewSegment(),
+	)
 	if err != nil {
 		return nil, s.failure("load playlist", err)
 	}
@@ -63,16 +67,16 @@ func (s *Stream) fetchMedia(target *url.URL) (*mediaPlaylist, error) {
 		return nil, s.failure("load playlist", err)
 	}
 
-	parsed, err := parsePlaylist(resp.Request.URL, body)
+	parsed, err := playlist.Parse(resp.Request.URL, body)
 	if err != nil {
 		return nil, err
 	}
 
-	if parsed.media == nil {
-		return nil, fmt.Errorf("%w: a variant's playlist is a master playlist", ErrBadPlaylist)
+	if parsed.Media == nil {
+		return nil, fmt.Errorf("%w: a variant's playlist is a master playlist", playlist.ErrBadPlaylist)
 	}
 
-	return parsed.media, nil
+	return parsed.Media, nil
 }
 
 // fragments fetches the initialization section of a playlist of fragmented MP4 segments, which
@@ -83,20 +87,20 @@ func (s *Stream) fetchMedia(target *url.URL) (*mediaPlaylist, error) {
 //
 // Returns:
 //   - error: [ErrFragmentedMP4] for a stream that did not ask for fragmented MP4 or a live one,
-//     [ErrBadPlaylist] for a section over 1 MiB, or the request failure.
-func (s *Stream) fragments(list *mediaPlaylist) error {
-	if list.init == nil {
+//     [playlist.ErrBadPlaylist] for a section over 1 MiB, or the request failure.
+func (s *Stream) fragments(list *playlist.Media) error {
+	if list.Init == nil {
 		return nil
 	}
 
-	if !s.opts.Fragmented || !list.ended {
+	if !s.opts.Fragmented || !list.Ended {
 		return ErrFragmentedMP4
 	}
 
 	ctx, cancel := context.WithTimeout(s.ctx, playlistTimeout)
 	defer cancel()
 
-	resp, err := get(ctx, s.client, list.init.uri, s.opts.UserAgent, *list.init)
+	resp, err := get(ctx, s.client, list.Init.URI, s.opts.UserAgent, *list.Init)
 	if err != nil {
 		return s.failure("fetch initialization section", err)
 	}
@@ -109,7 +113,7 @@ func (s *Stream) fragments(list *mediaPlaylist) error {
 	}
 
 	if len(section) > maxInit {
-		return fmt.Errorf("%w: the initialization section is over %d bytes", ErrBadPlaylist, maxInit)
+		return fmt.Errorf("%w: the initialization section is over %d bytes", playlist.ErrBadPlaylist, maxInit)
 	}
 
 	s.init, s.kind = section, containerMP4
@@ -132,7 +136,7 @@ func (s *Stream) fragments(list *mediaPlaylist) error {
 //   - error: [ErrRefused] for another status, [httpx.ErrNoRanges] for a server that ignores
 //     the range, or the request failure.
 func get(
-	ctx context.Context, client *http.Client, target *url.URL, userAgent string, part segment,
+	ctx context.Context, client *http.Client, target *url.URL, userAgent string, part playlist.Segment,
 ) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
 	if err != nil {
@@ -143,8 +147,8 @@ func get(
 		req.Header.Set("User-Agent", userAgent)
 	}
 
-	if part.length > 0 {
-		req.Header.Set("Range", httpx.RangeHeader(part.offset, part.offset+part.length-1))
+	if part.Length > 0 {
+		req.Header.Set("Range", httpx.RangeHeader(part.Offset, part.Offset+part.Length-1))
 	}
 
 	resp, err := client.Do(req)
@@ -159,8 +163,8 @@ func get(
 		return nil, fmt.Errorf("%w: HTTP %d", ErrRefused, resp.StatusCode)
 	}
 
-	if part.length > 0 {
-		_, err = httpx.Partial(resp, part.offset)
+	if part.Length > 0 {
+		_, err = httpx.Partial(resp, part.Offset)
 		if err != nil {
 			_ = resp.Body.Close()
 
@@ -180,7 +184,7 @@ func get(
 //
 // Returns:
 //   - []byte: the playlist text.
-//   - error: [ErrBadPlaylist] for a playlist over the limit, or the read failure.
+//   - error: [playlist.ErrBadPlaylist] for a playlist over the limit, or the read failure.
 func readPlaylist(resp *http.Response, timeout time.Duration) ([]byte, error) {
 	stop := time.AfterFunc(timeout, func() { _ = resp.Body.Close() })
 
@@ -196,7 +200,7 @@ func readPlaylist(resp *http.Response, timeout time.Duration) ([]byte, error) {
 	}
 
 	if len(body) > maxPlaylist {
-		return nil, fmt.Errorf("%w: the playlist is over %d bytes", ErrBadPlaylist, maxPlaylist)
+		return nil, fmt.Errorf("%w: the playlist is over %d bytes", playlist.ErrBadPlaylist, maxPlaylist)
 	}
 
 	return body, nil

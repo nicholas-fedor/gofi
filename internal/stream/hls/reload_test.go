@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // liveTarget is the target duration of the tests' live playlists, in seconds.
@@ -46,11 +48,11 @@ func readSegments(t *testing.T, stream io.Reader, n, frames int) {
 func TestLiveEdge(t *testing.T) {
 	t.Parallel()
 
-	six := func(n int) []segment {
-		segments := make([]segment, 0, n)
+	six := func(n int) []playlist.Segment {
+		segments := make([]playlist.Segment, 0, n)
 		for range n {
-			segments = append(segments, segment{
-				uri: nil, title: "", duration: 6 * time.Second, sequence: 0, offset: -1, length: 0, gap: false,
+			segments = append(segments, playlist.Segment{
+				URI: nil, Title: "", Duration: 6 * time.Second, Sequence: 0, Offset: -1, Length: 0, Gap: false,
 			})
 		}
 
@@ -62,8 +64,8 @@ func TestLiveEdge(t *testing.T) {
 	assert.Equal(t, 0, liveEdge(six(2), 6*time.Second))
 	assert.Equal(t, 0, liveEdge(nil, 6*time.Second))
 
-	assert.Equal(t, 0, startAt(&mediaPlaylist{segments: six(10), init: nil, target: 6 * time.Second, ended: true}))
-	assert.Equal(t, 7, startAt(&mediaPlaylist{segments: six(10), init: nil, target: 6 * time.Second, ended: false}))
+	assert.Equal(t, 0, startAt(&playlist.Media{Segments: six(10), Init: nil, Target: 6 * time.Second, Ended: true}))
+	assert.Equal(t, 7, startAt(&playlist.Media{Segments: six(10), Init: nil, Target: 6 * time.Second, Ended: false}))
 }
 
 // TestStartFrom covers where a playlist that ends starts for a start partway through:
@@ -73,10 +75,10 @@ func TestLiveEdge(t *testing.T) {
 func TestStartFrom(t *testing.T) {
 	t.Parallel()
 
-	segments := []segment{
-		{uri: nil, title: "", duration: 4 * time.Second, sequence: 0, offset: -1, length: 0, gap: false},
-		{uri: nil, title: "", duration: 4 * time.Second, sequence: 1, offset: -1, length: 0, gap: false},
-		{uri: nil, title: "", duration: 2 * time.Second, sequence: 2, offset: -1, length: 0, gap: false},
+	segments := []playlist.Segment{
+		{URI: nil, Title: "", Duration: 4 * time.Second, Sequence: 0, Offset: -1, Length: 0, Gap: false},
+		{URI: nil, Title: "", Duration: 4 * time.Second, Sequence: 1, Offset: -1, Length: 0, Gap: false},
+		{URI: nil, Title: "", Duration: 2 * time.Second, Sequence: 2, Offset: -1, Length: 0, Gap: false},
 	}
 
 	tests := []struct {
@@ -249,7 +251,7 @@ func TestReloadRefuses(t *testing.T) {
 		// err is the error expected.
 		err error
 	}{
-		{name: "encrypted", reload: text(livePlaylist(1, 2, liveTarget) + "#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n"), err: ErrEncrypted},
+		{name: "encrypted", reload: text(livePlaylist(1, 2, liveTarget) + "#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n"), err: playlist.ErrEncrypted},
 		{name: "gone", reload: status(http.StatusServiceUnavailable), err: ErrRefused},
 	}
 
@@ -322,11 +324,12 @@ func TestQueueSkipsKnown(t *testing.T) {
 	t.Parallel()
 
 	stream := &Stream{}
-	list := func(first, count int) *mediaPlaylist {
-		parsed, err := parseMedia(mustURL(t, mediaBase), playlistLines([]byte(livePlaylist(first, count, liveTarget)))[1:])
+	list := func(first, count int) *playlist.Media {
+		parsed, err := playlist.Parse(mustURL(t, fakeBase+"/index.m3u8"), []byte(livePlaylist(first, count, liveTarget)))
 		require.NoError(t, err)
+		require.NotNil(t, parsed.Media)
 
-		return parsed
+		return parsed.Media
 	}
 
 	assert.True(t, stream.queue(list(0, 3), 0))
@@ -336,7 +339,7 @@ func TestQueueSkipsKnown(t *testing.T) {
 
 	var sequences bytes.Buffer
 	for _, next := range stream.pending {
-		sequences.WriteByte(byte('0' + next.sequence))
+		sequences.WriteByte(byte('0' + next.Sequence))
 	}
 
 	assert.Equal(t, "0123", sequences.String())

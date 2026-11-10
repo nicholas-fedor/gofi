@@ -134,9 +134,9 @@ func TestSegmentDeadline(t *testing.T) {
 	t.Parallel()
 
 	for target, want := range map[time.Duration]time.Duration{
-		2 * time.Second:                 segmentFloor,
-		20 * time.Second:                80 * time.Second,
-		maxSegmentSeconds * time.Second: segmentCeiling,
+		2 * time.Second:  segmentFloor,
+		20 * time.Second: 80 * time.Second,
+		24 * time.Hour:   segmentCeiling,
 	} {
 		assert.Equal(t, want, segmentDeadline(target), "target %s", target)
 	}

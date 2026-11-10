@@ -13,6 +13,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // Open loads the playlist at rawURL and opens its first segment.
@@ -25,18 +27,21 @@ import (
 //
 // Returns:
 //   - *Stream: the stream, which the caller closes.
-//   - error: [ErrNotHLS], [ErrBadPlaylist], [ErrEncrypted], [ErrFragmentedMP4], [ErrNoAudio],
-//     [ErrUnknownSegment], [ErrRefused], or the redacted request failure.
+//   - error: [playlist.ErrNotHLS], [playlist.ErrBadPlaylist], [playlist.ErrEncrypted],
+//     [playlist.ErrNoAudio], [ErrFragmentedMP4], [ErrUnknownSegment], [ErrRefused], or the
+//     redacted request failure.
 func Open(ctx context.Context, client *http.Client, rawURL string, opts Options) (*Stream, error) {
 	target, err := url.Parse(rawURL)
 	if err != nil {
-		return nil, fmt.Errorf("%w: the address does not parse", ErrBadPlaylist)
+		return nil, fmt.Errorf("%w: the address does not parse", playlist.ErrBadPlaylist)
 	}
 
 	loadCtx, cancel := context.WithTimeout(ctx, playlistTimeout)
 	defer cancel()
 
-	resp, err := get(loadCtx, client, target, opts.UserAgent, newSegment()) //nolint:bodyclose // OpenResponse closes.
+	resp, err := get( //nolint:bodyclose // OpenResponse closes.
+		loadCtx, client, target, opts.UserAgent, playlist.NewSegment(),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("load playlist: %w", err)
 	}
@@ -63,10 +68,10 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 	}
 
 	if resp.Request == nil || resp.Request.URL == nil {
-		return nil, fmt.Errorf("%w: the response names no address", ErrBadPlaylist)
+		return nil, fmt.Errorf("%w: the response names no address", playlist.ErrBadPlaylist)
 	}
 
-	parsed, err := parsePlaylist(resp.Request.URL, body)
+	parsed, err := playlist.Parse(resp.Request.URL, body)
 	if err != nil {
 		return nil, err
 	}
@@ -100,19 +105,19 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 // Returns:
 //   - error: [ErrFragmentedMP4], or the failure to load the variant's playlist, the
 //     initialization section or the first segment.
-func (s *Stream) play(parsed playlist) error {
-	list := parsed.media
+func (s *Stream) play(parsed playlist.Playlist) error {
+	list := parsed.Media
 
-	if parsed.master != nil {
-		picked, err := parsed.master.choose()
+	if parsed.Master != nil {
+		picked, err := parsed.Master.Choose()
 		if err != nil {
 			return err
 		}
 
-		s.playlist, s.bandwidth, s.loaded = picked.uri, picked.bandwidth, time.Now()
-		s.codec = codecLabel(picked.codecs, 0)
+		s.playlist, s.bandwidth, s.loaded = picked.URI, picked.Bandwidth, time.Now()
+		s.codec = codecLabel(picked.Codecs, 0)
 
-		list, err = s.fetchMedia(picked.uri)
+		list, err = s.fetchMedia(picked.URI)
 		if err != nil {
 			return err
 		}
@@ -125,9 +130,9 @@ func (s *Stream) play(parsed playlist) error {
 
 	from := startAt(list)
 
-	if list.ended {
-		from, s.begins = startFrom(list.segments, s.opts.Start)
-		s.length = playLength(list.segments)
+	if list.Ended {
+		from, s.begins = startFrom(list.Segments, s.opts.Start)
+		s.length = playLength(list.Segments)
 	}
 
 	s.queue(list, from)
@@ -137,7 +142,7 @@ func (s *Stream) play(parsed playlist) error {
 	first, err := s.openNext()
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return fmt.Errorf("%w: the playlist holds no segments", ErrBadPlaylist)
+			return fmt.Errorf("%w: the playlist holds no segments", playlist.ErrBadPlaylist)
 		}
 
 		return err

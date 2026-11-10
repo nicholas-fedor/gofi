@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"cmp"
@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// master is a master playlist: the variants of one stream, and the audio renditions they share.
-type master struct {
+// Master is a master playlist: the variants of one stream, and the audio renditions they share.
+type Master struct {
 	// variants are the variant streams, in playlist order.
 	variants []variant
 	// audio are the audio renditions of the EXT-X-MEDIA tags, in playlist order.
@@ -43,14 +43,14 @@ type rendition struct {
 	isDefault bool
 }
 
-// choice is the media playlist a master playlist's variants lead to.
-type choice struct {
-	// uri is the address of the media playlist.
-	uri *url.URL
-	// codecs are the codecs of the variant chosen, or none when unknown.
-	codecs []string
-	// bandwidth is the variant's peak bitrate in bits per second, or 0 when unknown.
-	bandwidth int64
+// Choice is the media playlist a master playlist's variants lead to.
+type Choice struct {
+	// URI is the address of the media playlist.
+	URI *url.URL
+	// Codecs are the codecs of the variant chosen, or none when unknown.
+	Codecs []string
+	// Bandwidth is the variant's peak bitrate in bits per second, or 0 when unknown.
+	Bandwidth int64
 }
 
 // Variant classes, from the least to the most wanted.
@@ -69,18 +69,18 @@ var ErrNoAudio = errors.New("the playlist offers no audio gofi plays")
 // audioCodecs are the prefixes of the codecs that carry audio, in lower case.
 var audioCodecs = []string{"mp4a", "ac-3", "ec-3", "opus", "flac", "alac", "mp3"}
 
-// choose picks the variant to play. An audio-only variant beats one whose codecs are unknown,
+// Choose picks the variant to play. An audio-only variant beats one whose codecs are unknown,
 // which beats one with video. Among audio-only variants and among unknown ones, the highest
 // bandwidth wins, for the best sound. Among variants with video, the lowest wins, since only
 // their audio plays. A variant with video whose audio group has a rendition of its own plays
 // that rendition, which carries audio alone.
 //
 // Returns:
-//   - choice: the media playlist to play.
+//   - [Choice]: the media playlist to play.
 //   - error: [ErrNoAudio] when the playlist lists no variants.
-func (m *master) choose() (choice, error) {
+func (m *Master) Choose() (Choice, error) {
 	if len(m.variants) == 0 {
-		return choice{uri: nil, codecs: nil, bandwidth: 0}, ErrNoAudio
+		return Choice{URI: nil, Codecs: nil, Bandwidth: 0}, ErrNoAudio
 	}
 
 	best := slices.MaxFunc(m.variants, func(first, second variant) int {
@@ -95,11 +95,11 @@ func (m *master) choose() (choice, error) {
 		return cmp.Compare(first.bandwidth, second.bandwidth)
 	})
 
-	picked := choice{uri: best.uri, codecs: best.codecs, bandwidth: best.bandwidth}
+	picked := Choice{URI: best.uri, Codecs: best.codecs, Bandwidth: best.bandwidth}
 
 	if classOf(best.codecs) != classAudio {
 		if own := m.rendition(best.audio); own != nil {
-			picked.uri, picked.codecs = own, audioOnly(best.codecs)
+			picked.URI, picked.Codecs = own, AudioOnly(best.codecs)
 		}
 	}
 
@@ -114,7 +114,7 @@ func (m *master) choose() (choice, error) {
 //
 // Returns:
 //   - *[url.URL]: the rendition's media playlist, or nil when the group has none of its own.
-func (m *master) rendition(group string) *url.URL {
+func (m *Master) rendition(group string) *url.URL {
 	var found *url.URL
 
 	for _, entry := range m.audio {
@@ -141,10 +141,10 @@ func (m *master) rendition(group string) *url.URL {
 //   - lines: the lines after #EXTM3U.
 //
 // Returns:
-//   - *master: the playlist.
+//   - *[Master]: the playlist.
 //   - error: [ErrBadPlaylist] for a URI that does not resolve or a variant without one.
-func parseMaster(base *url.URL, lines []string) (*master, error) {
-	parsed := &master{variants: nil, audio: nil}
+func parseMaster(base *url.URL, lines []string) (*Master, error) {
+	parsed := &Master{variants: nil, audio: nil}
 
 	var pending *variant
 
@@ -153,7 +153,7 @@ func parseMaster(base *url.URL, lines []string) (*master, error) {
 
 		switch {
 		case name == streamTag:
-			attrs := parseAttributes(value)
+			attrs := ParseAttributes(value)
 
 			pending = &variant{
 				uri: nil, audio: attrs["AUDIO"], codecs: splitCodecs(attrs["CODECS"]),
@@ -196,7 +196,7 @@ func parseMaster(base *url.URL, lines []string) (*master, error) {
 //   - bool: false for a rendition that is not audio.
 //   - error: [ErrBadPlaylist] for a URI that does not resolve.
 func parseRendition(base *url.URL, value string) (rendition, bool, error) {
-	attrs := parseAttributes(value)
+	attrs := ParseAttributes(value)
 	if attrs["TYPE"] != "AUDIO" {
 		return rendition{uri: nil, group: "", isDefault: false}, false, nil
 	}
@@ -228,21 +228,21 @@ func classOf(codecs []string) int {
 		return classUnknown
 	}
 
-	if len(audioOnly(codecs)) == len(codecs) {
+	if len(AudioOnly(codecs)) == len(codecs) {
 		return classAudio
 	}
 
 	return classVideo
 }
 
-// audioOnly returns the codecs that carry audio.
+// AudioOnly returns the codecs that carry audio.
 //
 // Parameters:
 //   - codecs: the codecs.
 //
 // Returns:
 //   - []string: the audio codecs, in order.
-func audioOnly(codecs []string) []string {
+func AudioOnly(codecs []string) []string {
 	var kept []string
 
 	for _, codec := range codecs {

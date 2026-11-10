@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"cmp"
@@ -12,37 +12,37 @@ import (
 	"time"
 )
 
-// mediaPlaylist is a media playlist: the segments of one stream, in order.
-type mediaPlaylist struct {
-	// init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag
+// Media is a media playlist: the segments of one stream, in order.
+type Media struct {
+	// Init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag
 	// names, or nil.
-	init *segment
-	// segments are the segments, oldest first.
-	segments []segment
-	// target is the longest a segment lasts, which paces the reloads of a live playlist.
-	target time.Duration
-	// ended reports that the playlist holds an EXT-X-ENDLIST tag, so no segment follows the
+	Init *Segment
+	// Segments are the segments, oldest first.
+	Segments []Segment
+	// Target is the longest a segment lasts, which paces the reloads of a live playlist.
+	Target time.Duration
+	// Ended reports that the playlist holds an EXT-X-ENDLIST tag, so no segment follows the
 	// last.
-	ended bool
+	Ended bool
 }
 
-// segment is one media segment.
-type segment struct {
-	// uri is the segment's address.
-	uri *url.URL
-	// title is the title of its EXTINF tag, or "".
-	title string
-	// duration is how long the segment plays.
-	duration time.Duration
-	// sequence is the segment's media sequence number.
-	sequence int64
-	// offset is the first byte of the segment's sub-range of its resource, or -1 for the whole
+// Segment is one media segment.
+type Segment struct {
+	// URI is the segment's address.
+	URI *url.URL
+	// Title is the title of its EXTINF tag, or "".
+	Title string
+	// Duration is how long the segment plays.
+	Duration time.Duration
+	// Sequence is the segment's media sequence number.
+	Sequence int64
+	// Offset is the first byte of the segment's sub-range of its resource, or -1 for the whole
 	// resource.
-	offset int64
-	// length is the length of the sub-range, or 0 for the whole resource.
-	length int64
-	// gap reports that the segment is missing, as an EXT-X-GAP tag says, so it is skipped.
-	gap bool
+	Offset int64
+	// Length is the length of the sub-range, or 0 for the whole resource.
+	Length int64
+	// Gap reports that the segment is missing, as an EXT-X-GAP tag says, so it is skipped.
+	Gap bool
 }
 
 // mediaParser parses the lines of a media playlist.
@@ -50,9 +50,9 @@ type mediaParser struct {
 	// base is the playlist's address.
 	base *url.URL
 	// parsed is the playlist so far.
-	parsed *mediaPlaylist
+	parsed *Media
 	// next is the segment the tags since the last URI describe.
-	next segment
+	next Segment
 	// sequence is the media sequence number of the next segment.
 	sequence int64
 	// rangeEnd is the byte after the previous segment's sub-range.
@@ -107,12 +107,12 @@ var mediaTags = map[string]mediaTag{
 //   - lines: the lines after #EXTM3U.
 //
 // Returns:
-//   - *mediaPlaylist: the playlist.
+//   - *[Media]: the playlist.
 //   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment
 //     without an EXTINF tag, or a playlist without a target duration.
-func parseMedia(base *url.URL, lines []string) (*mediaPlaylist, error) {
+func parseMedia(base *url.URL, lines []string) (*Media, error) {
 	parser := &mediaParser{
-		base: base, parsed: &mediaPlaylist{segments: nil, init: nil, target: 0, ended: false}, next: newSegment(),
+		base: base, parsed: &Media{Segments: nil, Init: nil, Target: 0, Ended: false}, next: NewSegment(),
 		sequence: 0, rangeEnd: 0, described: false,
 	}
 
@@ -123,7 +123,7 @@ func parseMedia(base *url.URL, lines []string) (*mediaPlaylist, error) {
 		}
 	}
 
-	if parser.parsed.target <= 0 {
+	if parser.parsed.Target <= 0 {
 		return nil, fmt.Errorf("%w: no target duration", ErrBadPlaylist)
 	}
 
@@ -155,7 +155,7 @@ func (p *mediaParser) byteRange(value string) error {
 		}
 	}
 
-	p.next.offset, p.next.length = offset, length
+	p.next.Offset, p.next.Length = offset, length
 	p.rangeEnd = offset + length
 
 	return nil
@@ -166,7 +166,7 @@ func (p *mediaParser) byteRange(value string) error {
 // Returns:
 //   - error: nil.
 func (p *mediaParser) end(string) error {
-	p.parsed.ended = true
+	p.parsed.Ended = true
 
 	return nil
 }
@@ -182,7 +182,7 @@ func (p *mediaParser) end(string) error {
 //   - error: [ErrBadPlaylist] for a tag without a URI, a range that does not parse, or a second
 //     initialization section.
 func (p *mediaParser) fragmented(value string) error {
-	attrs := parseAttributes(value)
+	attrs := ParseAttributes(value)
 
 	uri, err := resolve(p.base, attrs[keyURI])
 	if attrs[keyURI] == "" || err != nil {
@@ -194,11 +194,11 @@ func (p *mediaParser) fragmented(value string) error {
 		return err
 	}
 
-	if had := p.parsed.init; had != nil && (had.uri.String() != uri.String() || had.offset != section.offset) {
+	if had := p.parsed.Init; had != nil && (had.URI.String() != uri.String() || had.Offset != section.Offset) {
 		return fmt.Errorf("%w: the playlist names more than one initialization section", ErrBadPlaylist)
 	}
 
-	p.parsed.init = &section
+	p.parsed.Init = &section
 
 	return nil
 }
@@ -211,12 +211,12 @@ func (p *mediaParser) fragmented(value string) error {
 //   - span: the tag's BYTERANGE attribute, such as 720@0, or "" for the whole resource.
 //
 // Returns:
-//   - segment: the section.
+//   - [Segment]: the section.
 //   - error: [ErrBadPlaylist] for a range that does not parse.
-func initSection(uri *url.URL, span string) (segment, error) {
-	section := newSegment()
+func initSection(uri *url.URL, span string) (Segment, error) {
+	section := NewSegment()
 
-	section.uri = uri
+	section.URI = uri
 
 	if span == "" {
 		return section, nil
@@ -228,10 +228,10 @@ func initSection(uri *url.URL, span string) (segment, error) {
 	offset, offsetErr := strconv.ParseInt(cmp.Or(offsetText, "0"), 10, 64)
 
 	if lengthErr != nil || offsetErr != nil || length <= 0 || offset < 0 {
-		return segment{}, fmt.Errorf("%w: initialization range %q", ErrBadPlaylist, span)
+		return Segment{}, fmt.Errorf("%w: initialization range %q", ErrBadPlaylist, span)
 	}
 
-	section.offset, section.length = offset, length
+	section.Offset, section.Length = offset, length
 
 	return section, nil
 }
@@ -252,8 +252,8 @@ func (p *mediaParser) inf(value string) error {
 		return fmt.Errorf("%w: segment duration %q", ErrBadPlaylist, durationText)
 	}
 
-	p.next.duration = time.Duration(seconds * float64(time.Second))
-	p.next.title = strings.TrimSpace(title)
+	p.next.Duration = time.Duration(seconds * float64(time.Second))
+	p.next.Title = strings.TrimSpace(title)
 	p.described = true
 
 	return nil
@@ -269,7 +269,7 @@ func (p *mediaParser) inf(value string) error {
 //   - error: [ErrEncrypted] for a method other than NONE, which also matches [ErrDRM] for a DRM
 //     key.
 func (*mediaParser) key(value string) error {
-	attrs := parseAttributes(value)
+	attrs := ParseAttributes(value)
 
 	method := attrs[keyMethod]
 
@@ -311,7 +311,7 @@ func (p *mediaParser) line(line string) error {
 // Returns:
 //   - error: nil.
 func (p *mediaParser) markGap(string) error {
-	p.next.gap = true
+	p.next.Gap = true
 
 	return nil
 }
@@ -325,7 +325,7 @@ func (p *mediaParser) markGap(string) error {
 //   - error: [ErrBadPlaylist] for a number that does not parse, or one after a segment.
 func (p *mediaParser) mediaSequence(value string) error {
 	sequence, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
-	if err != nil || sequence < 0 || len(p.parsed.segments) > 0 {
+	if err != nil || sequence < 0 || len(p.parsed.Segments) > 0 {
 		return fmt.Errorf("%w: media sequence %q", ErrBadPlaylist, value)
 	}
 
@@ -355,7 +355,7 @@ func (p *mediaParser) targetDuration(value string) error {
 		return fmt.Errorf("%w: target duration %q", ErrBadPlaylist, value)
 	}
 
-	p.parsed.target = time.Duration(seconds) * time.Second
+	p.parsed.Target = time.Duration(seconds) * time.Second
 
 	return nil
 }
@@ -378,20 +378,20 @@ func (p *mediaParser) uri(line string) error {
 		return err
 	}
 
-	p.next.uri, p.next.sequence = uri, p.sequence
-	p.parsed.segments = append(p.parsed.segments, p.next)
+	p.next.URI, p.next.Sequence = uri, p.sequence
+	p.parsed.Segments = append(p.parsed.Segments, p.next)
 
 	p.sequence++
 
-	p.next, p.described = newSegment(), false
+	p.next, p.described = NewSegment(), false
 
 	return nil
 }
 
-// newSegment returns a segment no tag has described yet: the whole of its resource.
+// NewSegment returns a segment no tag has described yet: the whole of its resource.
 //
 // Returns:
-//   - segment: the segment.
-func newSegment() segment {
-	return segment{uri: nil, title: "", duration: 0, sequence: 0, offset: -1, length: 0, gap: false}
+//   - [Segment]: the segment.
+func NewSegment() Segment {
+	return Segment{URI: nil, Title: "", Duration: 0, Sequence: 0, Offset: -1, Length: 0, Gap: false}
 }

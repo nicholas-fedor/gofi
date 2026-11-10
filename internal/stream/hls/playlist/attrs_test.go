@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"testing"
@@ -20,29 +20,29 @@ func TestParseAttributes(t *testing.T) {
 		// list is the attribute list.
 		list string
 		// want is the parsed attributes.
-		want attributes
+		want Attributes
 	}{
 		{
 			name: "plain and quoted",
 			list: `BANDWIDTH=96000,CODECS="mp4a.40.2,avc1.4d401f",AUDIO="aac"`,
-			want: attributes{"BANDWIDTH": "96000", "CODECS": "mp4a.40.2,avc1.4d401f", "AUDIO": "aac"},
+			want: Attributes{"BANDWIDTH": "96000", "CODECS": "mp4a.40.2,avc1.4d401f", "AUDIO": "aac"},
 		},
 		{
 			name: "blanks around names",
 			list: ` TYPE=AUDIO, DEFAULT=YES`,
-			want: attributes{"TYPE": "AUDIO", "DEFAULT": "YES"},
+			want: Attributes{"TYPE": "AUDIO", "DEFAULT": "YES"},
 		},
-		{name: "no equals sign", list: `NONE`, want: attributes{}},
-		{name: "empty", list: ``, want: attributes{}},
-		{name: "unterminated quote", list: `URI="seg.ts`, want: attributes{"URI": "seg.ts"}},
-		{name: "repeated name", list: `A=1,A=2`, want: attributes{"A": "2"}},
+		{name: "no equals sign", list: `NONE`, want: Attributes{}},
+		{name: "empty", list: ``, want: Attributes{}},
+		{name: "unterminated quote", list: `URI="seg.ts`, want: Attributes{"URI": "seg.ts"}},
+		{name: "repeated name", list: `A=1,A=2`, want: Attributes{"A": "2"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, parseAttributes(tt.list))
+			assert.Equal(t, tt.want, ParseAttributes(tt.list))
 		})
 	}
 }
@@ -52,7 +52,7 @@ func TestParseAttributes(t *testing.T) {
 func TestAttributesInteger(t *testing.T) {
 	t.Parallel()
 
-	attrs := parseAttributes(`BANDWIDTH=128000,BAD=12x,NEG=-5`)
+	attrs := ParseAttributes(`BANDWIDTH=128000,BAD=12x,NEG=-5`)
 
 	assert.Equal(t, int64(128000), attrs.integer("BANDWIDTH"))
 	assert.Zero(t, attrs.integer("MISSING"))

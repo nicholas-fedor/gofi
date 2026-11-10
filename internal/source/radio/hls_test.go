@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/stream/hls"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load. The
@@ -216,7 +216,7 @@ func TestOpenHLSRefuses(t *testing.T) {
 		{
 			name:     "encrypted",
 			playlist: "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:6,\na.ts\n",
-			err:      hls.ErrEncrypted,
+			err:      playlist.ErrEncrypted,
 		},
 	}
 

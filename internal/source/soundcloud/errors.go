@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
-	"github.com/nicholas-fedor/gofi/internal/stream/hls"
+	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // APIError is an answer of SoundCloud's API that gofi has no sentinel for.
@@ -138,7 +138,7 @@ func signedOut(err error) error {
 // Returns:
 //   - error: err, wrapped with [ErrDRM] for a DRM key.
 func streamFailure(err error) error {
-	if errors.Is(err, hls.ErrDRM) {
+	if errors.Is(err, hlsplaylist.ErrDRM) {
 		return fmt.Errorf("%w: %w", ErrDRM, err)
 	}
 

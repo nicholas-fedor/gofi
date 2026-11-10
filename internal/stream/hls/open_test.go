@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // TestOpenMaster covers a master playlist:
@@ -111,19 +112,19 @@ func TestOpenRefuses(t *testing.T) {
 	}{
 		{name: "encrypted", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:6,\na.ts\n"),
-		}, err: ErrEncrypted},
+		}, err: playlist.ErrEncrypted},
 		{name: "fmp4 segment", pages: map[string]page{
 			"/index.m3u8": text(media), "/seg.bin": fixed([]byte("\x00\x00\x00\x18ftypiso6")),
 		}, err: ErrFragmentedMP4},
 		{name: "plain m3u", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXTINF:-1,Groove Salad\nhttp://radio.example/groove.mp3\n"),
-		}, err: ErrNotHLS},
+		}, err: playlist.ErrNotHLS},
 		{name: "nested master", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nindex.m3u8\n"),
-		}, err: ErrBadPlaylist},
+		}, err: playlist.ErrBadPlaylist},
 		{name: "no segments", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-ENDLIST\n"),
-		}, err: ErrBadPlaylist},
+		}, err: playlist.ErrBadPlaylist},
 		{name: "unknown segment", pages: map[string]page{
 			"/index.m3u8": text(media), "/seg.bin": fixed([]byte("OggS\x00\x02\x00\x00")),
 		}, err: ErrUnknownSegment},
@@ -131,7 +132,7 @@ func TestOpenRefuses(t *testing.T) {
 		{name: "segment refused", pages: map[string]page{"/index.m3u8": text(media)}, err: ErrRefused},
 		{name: "empty master", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n"),
-		}, err: ErrNoAudio},
+		}, err: playlist.ErrNoAudio},
 		{name: "variant refused", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nvariant.m3u8\n"),
 		}, err: ErrRefused},
@@ -152,12 +153,12 @@ func TestOpenBadAddress(t *testing.T) {
 	t.Parallel()
 
 	_, err := Open(t.Context(), http.DefaultClient, "http://[::1", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
-	require.ErrorIs(t, err, ErrBadPlaylist)
+	require.ErrorIs(t, err, playlist.ErrBadPlaylist)
 
 	_, err = OpenResponse(t.Context(), http.DefaultClient, &http.Response{
 		Body: io.NopCloser(bytes.NewReader([]byte(vodPlaylist))),
 	}, Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
-	require.ErrorIs(t, err, ErrBadPlaylist, "a response without its request names no address")
+	require.ErrorIs(t, err, playlist.ErrBadPlaylist, "a response without its request names no address")
 }
 
 // TestOpenResponseRedirect covers a station whose address redirects to its playlist on another

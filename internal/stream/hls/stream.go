@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // Options configures a [Stream].
@@ -67,7 +68,7 @@ type Stream struct {
 	// read is sent after, or nil.
 	init []byte
 	// pending are the segments queued and not yet read, oldest first.
-	pending []segment
+	pending []playlist.Segment
 	// opts holds the title callback, the User-Agent and how the stream starts.
 	opts Options
 	// next is the media sequence number of the segment after the last one queued.

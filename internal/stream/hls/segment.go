@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // container is the format of a stream's segments.
@@ -66,8 +68,13 @@ const (
 	frameHead = 2
 )
 
-// ErrUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
-var ErrUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
+var (
+	// ErrFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did
+	// not ask to read with [Options.Fragmented], or a live one.
+	ErrFragmentedMP4 = errors.New("the stream sends fragmented MP4 segments, which gofi does not play")
+	// ErrUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
+	ErrUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
+)
 
 // mp4Boxes are the box types a fragmented MP4 segment starts with.
 var mp4Boxes = []string{"ftyp", "styp", "moof", "sidx"}
@@ -105,7 +112,7 @@ func (s *Stream) openNext() (*segmentBody, error) {
 
 		s.pending = s.pending[1:]
 
-		if next.gap {
+		if next.Gap {
 			continue
 		}
 
@@ -123,10 +130,10 @@ func (s *Stream) openNext() (*segmentBody, error) {
 //   - *segmentBody: the segment, after its ID3 tag.
 //   - error: [ErrRefused], [ErrFragmentedMP4], [ErrUnknownSegment], or the redacted request
 //     failure.
-func (s *Stream) openSegment(next segment) (*segmentBody, error) {
+func (s *Stream) openSegment(next playlist.Segment) (*segmentBody, error) {
 	ctx, cancel := context.WithTimeout(s.ctx, segmentDeadline(s.target))
 
-	resp, err := get(ctx, s.client, next.uri, s.opts.UserAgent, next) //nolint:bodyclose // The segment body closes it.
+	resp, err := get(ctx, s.client, next.URI, s.opts.UserAgent, next) //nolint:bodyclose // The segment body closes it.
 	if err != nil {
 		cancel()
 
@@ -150,7 +157,7 @@ func (s *Stream) openSegment(next segment) (*segmentBody, error) {
 		return nil, err
 	}
 
-	s.report(firstOf(title, extinfTitle(next.title)))
+	s.report(firstOf(title, extinfTitle(next.Title)))
 
 	return body, nil
 }
@@ -301,7 +308,7 @@ func extinfTitle(raw string) string {
 		return raw
 	}
 
-	attrs := parseAttributes(raw)
+	attrs := playlist.ParseAttributes(raw)
 
 	switch title, artist := attrs["title"], attrs["artist"]; {
 	case title == "":

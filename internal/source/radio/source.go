@@ -100,8 +100,8 @@ func NewSource(client *http.Client) *Source {
 // Returns:
 //   - *audio.Stream: the audio, read ahead, with its codec and its live feed.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], a failure for a
-//     station that sends no audio, the HLS reader's refusal, such as [hls.ErrEncrypted], or the
-//     redacted request failure.
+//     station that sends no audio, the HLS reader's refusal, such as [playlist.ErrEncrypted], or
+//     the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	feed := new(audio.LiveFeed)
 

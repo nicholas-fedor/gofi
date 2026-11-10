@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
-
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // Streaming a station over HLS.
@@ -54,7 +54,7 @@ var (
 // Returns:
 //   - *connection: the connection, whose stream is named for the decoder its segments need.
 //   - error: [ErrUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
-//     such as [hls.ErrEncrypted].
+//     such as [playlist.ErrEncrypted].
 func (s *Source) connectHLS(
 	ctx context.Context, ref string, resp *http.Response, feed *audio.LiveFeed,
 ) (*connection, error) {
@@ -73,7 +73,7 @@ func (s *Source) connectHLS(
 	stream, err := hls.OpenResponse(httpx.WithOrigin(ctx, ref), s.http, resp, opts)
 
 	switch {
-	case errors.Is(err, hls.ErrNotHLS):
+	case errors.Is(err, playlist.ErrNotHLS):
 		return nil, fmt.Errorf("%w: %w", ErrUnknownFormat, errNotHLS)
 	case err != nil:
 		return nil, fmt.Errorf("open HLS stream: %w", err)

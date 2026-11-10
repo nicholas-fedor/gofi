@@ -10,14 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/stream/hls"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
+	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
 // TestAPIAnswer covers reading the API's error answers: the statuses gofi tells apart, and any
@@ -59,6 +58,6 @@ func TestSignedOut(t *testing.T) {
 func TestStreamFailure(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, streamFailure(fmt.Errorf("%w: %w", hls.ErrEncrypted, hls.ErrDRM)), ErrDRM)
-	assert.NotErrorIs(t, streamFailure(hls.ErrEncrypted), ErrDRM)
+	require.ErrorIs(t, streamFailure(fmt.Errorf("%w: %w", hlsplaylist.ErrEncrypted, hlsplaylist.ErrDRM)), ErrDRM)
+	assert.NotErrorIs(t, streamFailure(hlsplaylist.ErrEncrypted), ErrDRM)
 }

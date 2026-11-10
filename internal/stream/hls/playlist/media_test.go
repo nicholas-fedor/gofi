@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"net/url"
@@ -23,22 +23,22 @@ const mediaBase = "http://radio.example/live/index.m3u8"
 //   - body: the playlist text, header included.
 //
 // Returns:
-//   - *mediaPlaylist: the playlist.
+//   - *[Media]: the playlist.
 //   - error: the parse failure.
-func parseMediaText(t *testing.T, body string) (*mediaPlaylist, error) {
+func parseMediaText(t *testing.T, body string) (*Media, error) {
 	t.Helper()
 
 	base, err := url.Parse(mediaBase)
 	require.NoError(t, err)
 
-	parsed, err := parsePlaylist(base, []byte(body))
+	parsed, err := Parse(base, []byte(body))
 	if err != nil {
 		return nil, err
 	}
 
-	require.NotNil(t, parsed.media)
+	require.NotNil(t, parsed.Media)
 
-	return parsed.media, nil
+	return parsed.Media, nil
 }
 
 // TestParseMediaLive covers a live playlist:
@@ -64,20 +64,20 @@ func TestParseMediaLive(t *testing.T) {
 	}, "\n"))
 	require.NoError(t, err)
 
-	assert.Equal(t, 6*time.Second, parsed.target)
-	assert.False(t, parsed.ended)
-	require.Len(t, parsed.segments, 2)
+	assert.Equal(t, 6*time.Second, parsed.Target)
+	assert.False(t, parsed.Ended)
+	require.Len(t, parsed.Segments, 2)
 
-	first, second := parsed.segments[0], parsed.segments[1]
+	first, second := parsed.Segments[0], parsed.Segments[1]
 
-	assert.Equal(t, "http://radio.example/live/seg1041.ts", first.uri.String())
-	assert.Equal(t, int64(1041), first.sequence)
-	assert.Equal(t, 5973*time.Millisecond, first.duration)
-	assert.Equal(t, "Bonobo - Kerala", first.title)
-	assert.Equal(t, int64(-1), first.offset)
-	assert.Equal(t, "https://edge.example/seg1042.ts", second.uri.String())
-	assert.Equal(t, int64(1042), second.sequence)
-	assert.Empty(t, second.title)
+	assert.Equal(t, "http://radio.example/live/seg1041.ts", first.URI.String())
+	assert.Equal(t, int64(1041), first.Sequence)
+	assert.Equal(t, 5973*time.Millisecond, first.Duration)
+	assert.Equal(t, "Bonobo - Kerala", first.Title)
+	assert.Equal(t, int64(-1), first.Offset)
+	assert.Equal(t, "https://edge.example/seg1042.ts", second.URI.String())
+	assert.Equal(t, int64(1042), second.Sequence)
+	assert.Empty(t, second.Title)
 }
 
 // TestParseMediaEvent covers an event playlist that ended and a video-on-demand playlist: both
@@ -90,10 +90,10 @@ func TestParseMediaEvent(t *testing.T) {
 			"\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\na.aac\n#EXTINF:4.5,\nb.aac\n#EXT-X-ENDLIST\n")
 		require.NoError(t, err)
 
-		assert.True(t, parsed.ended, kind)
-		require.Len(t, parsed.segments, 2, kind)
-		assert.Equal(t, int64(0), parsed.segments[0].sequence, kind)
-		assert.Equal(t, int64(1), parsed.segments[1].sequence, kind)
+		assert.True(t, parsed.Ended, kind)
+		require.Len(t, parsed.Segments, 2, kind)
+		assert.Equal(t, int64(0), parsed.Segments[0].Sequence, kind)
+		assert.Equal(t, int64(1), parsed.Segments[1].Sequence, kind)
 	}
 }
 
@@ -110,13 +110,13 @@ func TestParseMediaRanges(t *testing.T) {
 		"#EXT-X-GAP", "#EXTINF:6,", "gone.aac",
 	}, "\n"))
 	require.NoError(t, err)
-	require.Len(t, parsed.segments, 3)
+	require.Len(t, parsed.Segments, 3)
 
-	assert.Equal(t, [2]int64{200, 1000}, [2]int64{parsed.segments[0].offset, parsed.segments[0].length})
-	assert.Equal(t, [2]int64{1200, 500}, [2]int64{parsed.segments[1].offset, parsed.segments[1].length})
-	assert.False(t, parsed.segments[1].gap)
-	assert.True(t, parsed.segments[2].gap)
-	assert.Equal(t, int64(-1), parsed.segments[2].offset)
+	assert.Equal(t, [2]int64{200, 1000}, [2]int64{parsed.Segments[0].Offset, parsed.Segments[0].Length})
+	assert.Equal(t, [2]int64{1200, 500}, [2]int64{parsed.Segments[1].Offset, parsed.Segments[1].Length})
+	assert.False(t, parsed.Segments[1].Gap)
+	assert.True(t, parsed.Segments[2].Gap)
+	assert.Equal(t, int64(-1), parsed.Segments[2].Offset)
 }
 
 // TestParseMediaRefuses covers what gofi refuses to play:
@@ -177,7 +177,7 @@ func TestParseMediaKeyNone(t *testing.T) {
 
 	parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:6,\na.ts\n")
 	require.NoError(t, err)
-	assert.Len(t, parsed.segments, 1)
+	assert.Len(t, parsed.Segments, 1)
 }
 
 // TestParseMediaMap covers an EXT-X-MAP tag, which names the initialization section of
@@ -192,14 +192,14 @@ func TestParseMediaMap(t *testing.T) {
 	parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"44@5\"\n"+
 		"#EXTINF:6,\na.m4s\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"44@5\"\n#EXTINF:6,\nb.m4s\n#EXT-X-ENDLIST\n")
 	require.NoError(t, err)
-	require.NotNil(t, parsed.init)
-	assert.Equal(t, mediaBase[:strings.LastIndex(mediaBase, "/")+1]+"init.mp4", parsed.init.uri.String())
-	assert.Equal(t, [2]int64{5, 44}, [2]int64{parsed.init.offset, parsed.init.length})
-	assert.Len(t, parsed.segments, 2)
+	require.NotNil(t, parsed.Init)
+	assert.Equal(t, mediaBase[:strings.LastIndex(mediaBase, "/")+1]+"init.mp4", parsed.Init.URI.String())
+	assert.Equal(t, [2]int64{5, 44}, [2]int64{parsed.Init.Offset, parsed.Init.Length})
+	assert.Len(t, parsed.Segments, 2)
 
 	whole, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.m4s\n")
 	require.NoError(t, err)
-	assert.Equal(t, [2]int64{-1, 0}, [2]int64{whole.init.offset, whole.init.length})
+	assert.Equal(t, [2]int64{-1, 0}, [2]int64{whole.Init.Offset, whole.Init.Length})
 
 	_, err = parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n"+
 		"#EXT-X-KEY:METHOD=AES-128,URI=\"k\",KEYFORMAT=\"identity\"\n#EXTINF:6,\na.ts\n")

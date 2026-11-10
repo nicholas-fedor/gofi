@@ -1,18 +1,18 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package hls
+package playlist
 
 import (
 	"strconv"
 	"strings"
 )
 
-// attributes is a parsed attribute list (RFC 8216 section 4.2), by attribute name. Quoted
+// Attributes is a parsed attribute list (RFC 8216 section 4.2), by attribute name. Quoted
 // string values are kept without their quotes.
-type attributes map[string]string
+type Attributes map[string]string
 
-// parseAttributes parses an attribute list, such as BANDWIDTH=96000,CODECS="mp4a.40.2". A comma
+// ParseAttributes parses an attribute list, such as BANDWIDTH=96000,CODECS="mp4a.40.2". A comma
 // inside a quoted string belongs to the value. A pair without an equals sign is skipped, and a
 // name that repeats keeps its last value.
 //
@@ -20,9 +20,9 @@ type attributes map[string]string
 //   - list: the text after the tag's colon.
 //
 // Returns:
-//   - attributes: the values by name.
-func parseAttributes(list string) attributes {
-	attrs := attributes{}
+//   - [Attributes]: the values by name.
+func ParseAttributes(list string) Attributes {
+	attrs := Attributes{}
 
 	for rest := list; rest != ""; {
 		name, after, found := strings.Cut(rest, "=")
@@ -51,7 +51,7 @@ func parseAttributes(list string) attributes {
 //
 // Returns:
 //   - int64: the value, or 0 when the attribute is missing or not such an integer.
-func (a attributes) integer(name string) int64 {
+func (a Attributes) integer(name string) int64 {
 	value, err := strconv.ParseInt(a[name], 10, 64)
 	if err != nil || value < 0 {
 		return 0
