@@ -5,10 +5,13 @@ package remote
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // stateFilter picks the states a stream sends.
@@ -26,8 +29,67 @@ type stateFilter struct {
 	holding bool
 }
 
-// positionInterval is how often a stream reports a change of position alone.
-const positionInterval = time.Second
+// Intervals of following the state.
+const (
+	// positionInterval is how often a stream reports a change of position alone.
+	positionInterval = time.Second
+	// RetryInterval is how long a [Follow] waits before trying to reach gofi again.
+	RetryInterval = time.Second
+)
+
+// Follow streams the state of the gofi running on a data directory to onState, and reconnects
+// every retry until ctx is canceled. It calls onOffline once each time gofi goes away, and once
+// at the start while gofi is not running.
+//
+// Parameters:
+//   - ctx: cancellation for the follow.
+//   - dataDir: the data directory override, or "" for the default.
+//   - retry: how long to wait before reconnecting.
+//   - onState: receives each state.
+//   - onOffline: reports that gofi is not running.
+//
+// Returns:
+//   - error: nil when ctx was canceled, or a failure other than gofi going away.
+func Follow(
+	ctx context.Context, dataDir string, retry time.Duration,
+	onState func(st *Status) error, onOffline func() error,
+) error {
+	online := true
+
+	for {
+		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+			online = true
+
+			return Remote{Client: client}.Follow(ctx, onState)
+		})
+
+		switch {
+		case ctx.Err() != nil:
+			return nil //nolint:nilerr // Canceling ctx is how a follow ends, so its failure is expected.
+		case errors.Is(err, ipc.ErrNotRunning), errors.Is(err, ipc.ErrClosed):
+			// gofi quit or has not started yet. Say so once, then wait for it.
+		case err != nil:
+			return err //nolint:wrapcheck // The connect and stream failures say what failed.
+		default:
+			return nil
+		}
+
+		if online {
+			online = false
+
+			err = onOffline()
+			if err != nil {
+				return err
+			}
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(retry):
+		}
+	}
+}
 
 // feed sends the state of a client that subscribed for every change, until ctx ends or a send
 // fails. A change of position alone is sent at most once a second. The last one held back is

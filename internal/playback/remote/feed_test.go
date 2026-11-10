@@ -4,19 +4,148 @@
 package remote
 
 import (
+	"context"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
+
+// TestFollow covers a follow across restarts of gofi. It reports gofi offline at the start and
+// once each time gofi quits, picks up gofi's state each time gofi starts, and ends with nil once
+// canceled.
+func TestFollow(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var (
+		states, outages atomic.Int32
+		wg              sync.WaitGroup
+		followErr       error
+	)
+
+	wg.Go(func() {
+		followErr = Follow(ctx, data, 5*time.Millisecond,
+			func(*Status) error {
+				states.Add(1)
+
+				return nil
+			},
+			func() error {
+				outages.Add(1)
+
+				return nil
+			})
+	})
+
+	waitFor := func(count *atomic.Int32, want int32, what string) {
+		require.Eventually(t, func() bool { return count.Load() >= want }, 5*time.Second, 5*time.Millisecond, what)
+	}
+
+	waitFor(&outages, 1, "offline before gofi starts")
+
+	stop := serveState(t, data)
+	waitFor(&states, 1, "the state once gofi starts")
+
+	stop()
+	waitFor(&outages, 2, "offline once gofi quits")
+
+	heard := states.Load()
+
+	serveState(t, data)
+	waitFor(&states, heard+1, "the state once gofi starts again")
+
+	cancel()
+	wg.Wait()
+
+	require.NoError(t, followErr, "a canceled follow ends cleanly")
+	assert.Equal(t, int32(2), outages.Load(), "offline is reported once per outage")
+}
+
+// TestFollowFails covers a follow ending with the failure of its offline report while gofi is
+// not running, and with the failure of its state report while gofi runs.
+func TestFollowFails(t *testing.T) {
+	t.Parallel()
+
+	err := Follow(t.Context(), t.TempDir(), time.Millisecond,
+		func(*Status) error { return nil }, func() error { return errRefused })
+	require.ErrorIs(t, err, errRefused)
+
+	data := t.TempDir()
+	serveState(t, data)
+
+	err = Follow(t.Context(), data, time.Millisecond,
+		func(*Status) error { return errRefused }, func() error { return nil })
+	require.ErrorIs(t, err, errRefused)
+}
+
+// serveState serves the playback methods on the socket of the gofi running on a data directory,
+// until the returned func or the end of the test stops it. Each subscription gets one playing
+// state.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the data directory.
+//
+// Returns:
+//   - func(): stops serving, which hangs up on every client.
+func serveState(t *testing.T, data string) func() {
+	t.Helper()
+
+	resolved, err := dirs.Resolve(data)
+	require.NoError(t, err)
+	require.NoError(t, resolved.Ensure())
+
+	ln, err := ipc.Listen(t.Context(), resolved.Socket())
+	require.NoError(t, err)
+
+	ctrl := mocks.NewMockController(t)
+	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(ctx context.Context) (<-chan playback.State, error) {
+		states := make(chan playback.State, 1)
+		states <- playback.State{Status: playback.StatusPlaying, Volume: 1}
+
+		context.AfterFunc(ctx, func() { close(states) })
+
+		return states, nil
+	}).Maybe()
+
+	log := zerolog.Nop()
+	srv := ipc.NewServer(&ipc.ServerOptions{Log: &log})
+	Serve(srv, Deps{
+		Ctrl: ctrl, Folders: mocks.NewMockFolderExpander(t), Paths: mocks.NewMockPathResolver(t),
+		Stations: mocks.NewMockStationResolver(t), Links: mocks.NewMockLinkResolver(t),
+	})
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { _ = srv.Serve(ctx, ln) })
+
+	stop := sync.OnceFunc(func() {
+		cancel()
+		wg.Wait()
+	})
+
+	t.Cleanup(stop)
+
+	return stop
+}
 
 // TestFeed covers the state feed sending every change at once. It holds back changes of position
 // alone to one a second, and sends the last one held once its second is up, such as a seek while

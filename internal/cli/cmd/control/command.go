@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	statusflags "github.com/nicholas-fedor/gofi/internal/cli/flags/status"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
 // moveArgs is how many arguments queue move takes: the entry ID and the offset.
@@ -156,9 +157,9 @@ func statusCommand(rootFlags *root.Flags) *cobra.Command {
 
 			switch {
 			case flags.Follow && flags.JSON:
-				return followJSON(ctx, data, retryInterval, out)
+				return followJSON(ctx, data, remote.RetryInterval, out)
 			case flags.Follow:
-				return followText(ctx, data, retryInterval, out)
+				return followText(ctx, data, remote.RetryInterval, out)
 			default:
 				return show(cmd, args)
 			}
