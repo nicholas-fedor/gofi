@@ -287,7 +287,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	}
 
 	// A ui.q that cannot be read leaves q closing the TUI.
-	qQuits, err := live.ReadQuits(ctx, opts.Settings)
+	qQuits, err := settings.QuitsServe(ctx, opts.Settings)
 	if err != nil {
 		opts.Log.Warn().Err(err).Msg("could not read what q does")
 	}

@@ -15,9 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// quitsServe is the ui.q value that makes q quit gofi serve.
-const quitsServe = "quit"
-
 // ApplyLocalSearch puts the music folders in search or leaves them out of it in listed, as the
 // search.local setting says. A setting that cannot be read leaves them as listed, and the reason
 // goes to log.
@@ -28,7 +25,7 @@ const quitsServe = "quit"
 //   - cfg: the settings.
 //   - log: the logger for a setting that cannot be read.
 func ApplyLocalSearch(ctx context.Context, listed []source.Connection, cfg settings.Reader, log *zerolog.Logger) {
-	on, err := readLocalSearch(ctx, cfg)
+	on, err := settings.LocalSearch(ctx, cfg)
 	if err != nil {
 		log.Warn().Err(err).Msg("the music folders stay in search")
 
@@ -40,24 +37,6 @@ func ApplyLocalSearch(ctx context.Context, listed []source.Connection, cfg setti
 			listed[i].InSearch = on
 		}
 	}
-}
-
-// ReadQuits reads whether ui.q makes q quit gofi serve.
-//
-// Parameters:
-//   - ctx: bounds the read.
-//   - cfg: the settings.
-//
-// Returns:
-//   - bool: whether q quits gofi serve.
-//   - error: the read failure.
-func ReadQuits(ctx context.Context, cfg settings.Reader) (bool, error) {
-	action, err := settings.Get(ctx, cfg, settings.QAction)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.QAction.Name(), err)
-	}
-
-	return action == quitsServe, nil
 }
 
 // forwardSettings hands the program a [SettingsMsg], a [LocalSearchMsg], a [CoverArtMsg] and a
@@ -94,7 +73,7 @@ func forwardSettings(
 			send(SettingsMsg{Pick: pick})
 		}
 
-		on, err := readLocalSearch(ctx, cfg)
+		on, err := settings.LocalSearch(ctx, cfg)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read whether search asks the music folders")
 		} else {
@@ -108,31 +87,13 @@ func forwardSettings(
 			send(CoverArtMsg{Mode: mode})
 		}
 
-		quits, err := ReadQuits(ctx, cfg)
+		quits, err := settings.QuitsServe(ctx, cfg)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read what q does")
 		} else {
 			send(QuitsMsg{Quits: quits})
 		}
 	}
-}
-
-// readLocalSearch reads whether a search of every source asks the music folders.
-//
-// Parameters:
-//   - ctx: bounds the read.
-//   - cfg: the settings.
-//
-// Returns:
-//   - bool: the search.local value.
-//   - error: the read failure.
-func readLocalSearch(ctx context.Context, cfg settings.Reader) (bool, error) {
-	on, err := settings.Get(ctx, cfg, settings.SearchLocal)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.SearchLocal.Name(), err)
-	}
-
-	return on, nil
 }
 
 // readPick reads the theme and appearance the settings hold.

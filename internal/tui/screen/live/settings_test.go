@@ -61,26 +61,6 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errUnreadable
 }
 
-// TestReadLocalSearch covers reading search.local: a boolean reads as itself, and a failed read
-// or a value that is not a boolean is reported with the key.
-func TestReadLocalSearch(t *testing.T) {
-	t.Parallel()
-
-	on, err := readLocalSearch(t.Context(), fixedReader{text: "false"})
-	require.NoError(t, err)
-	assert.False(t, on)
-
-	on, err = readLocalSearch(t.Context(), fixedReader{text: "true"})
-	require.NoError(t, err)
-	assert.True(t, on)
-
-	_, err = readLocalSearch(t.Context(), fixedReader{text: "maybe"})
-	require.ErrorContains(t, err, settings.SearchLocalKey)
-
-	_, err = readLocalSearch(t.Context(), failingReader{})
-	require.ErrorIs(t, err, errUnreadable)
-}
-
 // TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
 // sources listed as search.local says. The servers are left as they are. A setting that cannot be
 // read leaves the folders as listed, with a warning in the log.
@@ -98,8 +78,12 @@ func TestApplyLocalSearch(t *testing.T) {
 
 	log := zerolog.New(&logged)
 
+	on := []source.Connection{{Key: source.LocalKey, InSearch: false}}
+	ApplyLocalSearch(t.Context(), on, fixedReader{text: settings.TextTrue}, &log)
+	assert.True(t, on[0].InSearch)
+
 	off := listed()
-	ApplyLocalSearch(t.Context(), off, fixedReader{text: "false"}, &log)
+	ApplyLocalSearch(t.Context(), off, fixedReader{text: settings.TextFalse}, &log)
 	assert.False(t, off[0].InSearch)
 	assert.True(t, off[1].InSearch, "a server keeps its own place in search")
 	assert.Empty(t, logged.String())
@@ -154,7 +138,7 @@ func TestForwardSettings(t *testing.T) {
 	_, err = cfg.Set(ctx, settings.CoverArtKey, []string{"sixel"})
 	require.NoError(t, err)
 
-	_, err = cfg.Set(ctx, settings.QActionKey, []string{quitsServe})
+	_, err = cfg.Set(ctx, settings.QActionKey, []string{"quit"})
 	require.NoError(t, err)
 
 	changes <- struct{}{}
