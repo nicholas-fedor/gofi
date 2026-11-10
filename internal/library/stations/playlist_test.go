@@ -72,3 +72,35 @@ func TestReadPlaylistFailures(t *testing.T) {
 	_, err = ReadPlaylist(iotest.ErrReader(iotest.ErrTimeout))
 	require.ErrorIs(t, err, iotest.ErrTimeout)
 }
+
+// TestAddAll covers a playlist added in order, with the names a station has already left out. It
+// also covers a bad URL stopping the import, with the stations before it kept.
+func TestAddAll(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	_, err := NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3", Details{})
+	require.NoError(t, err)
+
+	tally, err := NewLibrary(db).ImportStations(ctx, []Entry{
+		{Name: "Groove Salad", URL: "https://ice.somafm.com/groovesalad-256-mp3"},
+		{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"},
+		{Name: "FIP", URL: "https://icecast.radiofrance.fr/fip-midfi.mp3"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, Tally{Added: 2, Skipped: 1}, tally)
+
+	tally, err = NewLibrary(db).ImportStations(ctx, []Entry{
+		{Name: "Secret Agent", URL: "https://ice.somafm.com/secretagent-128-mp3"},
+		{Name: "Bad", URL: "ftp://example.com/stream"},
+		{Name: "Never", URL: "https://example.com/never"},
+	})
+	require.ErrorIs(t, err, ErrBadURL)
+	assert.Equal(t, Tally{Added: 1, Skipped: 0}, tally)
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	assert.Len(t, all, 4, "the stations before the failure stay")
+}
