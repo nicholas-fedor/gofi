@@ -192,6 +192,77 @@ func TestSkipForwardWhileOpening(t *testing.T) {
 	assert.Len(t, joinedErrors(st.Err), 2, "both failures show")
 }
 
+// TestPromotedOpenClosesLate covers an open that a command abandons after it became the current
+// entry's, once the track before it was heard to its end. The decoder it brings late is closed,
+// and what the command chose plays.
+func TestPromotedOpenClosesLate(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// act is the command that abandons the open.
+		act func(ctx context.Context, h *harness) error
+		// name names the case.
+		name string
+		// want is the ref current once the command is done.
+		want string
+		// status is the status once the command is done.
+		status Status
+	}{
+		{
+			name:   "stop",
+			act:    func(ctx context.Context, h *harness) error { return h.c.Stop(ctx) },
+			want:   "b",
+			status: StatusStopped,
+		},
+		{
+			name:   "next",
+			act:    func(ctx context.Context, h *harness) error { return h.c.Next(ctx) },
+			want:   "c",
+			status: StatusPlaying,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newHarness(t, map[string]int{"a": 100, "b": 1000, "c": 1000})
+			starts := holdOpens(h.opener, "b")
+
+			require.NoError(t, h.c.Play(t.Context(), items("a", "b", "c"), 0))
+			assert.Equal(t, "a", <-starts)
+			assert.Equal(t, "b", <-starts)
+
+			h.await(t, func(st *State) bool { return st.Heard() })
+
+			for range 6 {
+				h.sink.Advance(testAhead / 2)
+			}
+
+			h.await(t, func(st *State) bool { return current(st) == "b" && st.Loading })
+			require.NoError(t, tt.act(t.Context(), h))
+
+			release(h.opener, "b")
+
+			require.Eventually(t, func() bool { return h.opener.lateOpens() == 1 }, eventually, time.Millisecond,
+				"the promoted open is abandoned")
+
+			st := h.settle(t)
+			assert.Equal(t, tt.want, current(&st))
+			assert.Equal(t, tt.status, st.Status)
+			assert.False(t, st.Loading)
+
+			loaded := h.loadedTracks(t)
+
+			require.Eventually(t, func() bool {
+				opened, closed := h.opener.counts()
+
+				return opened-closed == loaded
+			}, eventually, time.Millisecond, "the decoder that came late is closed")
+		})
+	}
+}
+
 // joinedErrors returns the errors err joins, or err alone when it joins none.
 //
 // Parameters:
