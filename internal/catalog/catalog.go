@@ -92,3 +92,114 @@ type Results struct {
 	// YouTube. Sources organized around albums leave it empty.
 	Playlists []Playlist
 }
+
+// Availability says how much of a listed track its source lets gofi play.
+type Availability int
+
+// Kind narrows a search to one kind of match.
+type Kind int
+
+// Playlist is a playlist a source lists, such as a YouTube playlist or mix.
+type Playlist struct {
+	// Source is the key of the source that lists the playlist, such as "youtube:4".
+	Source string
+	// Ref identifies the playlist within its source, for listing its tracks and fetching its
+	// cover. It is opaque and never carries credentials.
+	Ref string
+	// Title is the playlist name.
+	Title string
+	// Owner is who made the playlist, such as a channel, or "" when unknown.
+	Owner string
+	// Count is how many tracks the playlist holds, or 0 when unknown.
+	Count int
+	// Duration is the total length of the playlist's tracks, or 0 when unknown.
+	Duration time.Duration
+}
+
+// Availabilities. The zero value is [Available].
+const (
+	// Available is a track the source plays in full.
+	Available Availability = iota
+	// PreviewOnly is a track the source serves only as a short preview, which gofi does not play.
+	PreviewOnly
+	// Unavailable is a track whose metadata the source shows but which it does not stream.
+	Unavailable
+)
+
+// Kinds of match. KindAll is the zero Kind.
+const (
+	// KindAll asks for every kind of match.
+	KindAll Kind = iota
+	// KindArtists asks for artists alone.
+	KindArtists
+	// KindAlbums asks for albums alone.
+	KindAlbums
+	// KindTracks asks for tracks alone.
+	KindTracks
+	// KindPlaylists asks for playlists alone. A source with playlists finds them, such as
+	// YouTube.
+	KindPlaylists
+)
+
+// String says what the TUI shows beside a track the source cannot play.
+//
+// Returns:
+//   - string: "", "preview only" or "unavailable".
+func (a Availability) String() string {
+	switch a {
+	case PreviewOnly:
+		return "preview only"
+	case Unavailable:
+		return "unavailable"
+	case Available:
+		return ""
+	default:
+		return ""
+	}
+}
+
+// Keep returns the matches of the kind in results, with the other kinds empty. [KindAll] keeps
+// every match.
+//
+// Parameters:
+//   - results: the matches of every kind.
+//
+// Returns:
+//   - Results: the matches kept. Their slices are results' own.
+func (k Kind) Keep(results Results) Results {
+	switch k {
+	case KindArtists:
+		return Results{Artists: results.Artists, Albums: nil, Tracks: nil, Playlists: nil}
+	case KindAlbums:
+		return Results{Artists: nil, Albums: results.Albums, Tracks: nil, Playlists: nil}
+	case KindTracks:
+		return Results{Artists: nil, Albums: nil, Tracks: results.Tracks, Playlists: nil}
+	case KindPlaylists:
+		return Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: results.Playlists}
+	case KindAll:
+		return results
+	default:
+		return results
+	}
+}
+
+// String names the kind, as the TUI shows it beside a search's scope.
+//
+// Returns:
+//   - string: artists, albums, tracks or playlists, or all for KindAll and any other value.
+func (k Kind) String() string {
+	switch k {
+	case KindArtists:
+		return "artists"
+	case KindAlbums:
+		return "albums"
+	case KindTracks:
+		return "tracks"
+	case KindPlaylists:
+		return "playlists"
+	case KindAll:
+		return "all"
+	default:
+		return "all"
+	}
+}

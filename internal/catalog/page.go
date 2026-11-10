@@ -5,48 +5,11 @@ package catalog
 
 import (
 	"context"
-	"fmt"
-	"slices"
 )
 
 // collectMost is the most entries [Collect] reads of one listing, as many as a playlist of gofi's
 // own holds.
 const collectMost = 100_000
-
-// CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
-// refuses an order outside [AlbumSorts] too. Neither then costs a request.
-//
-// Parameters:
-//   - query: the page.
-//
-// Returns:
-//   - error: [ErrBadAlbumQuery], [ErrUnsupportedSort], or nil.
-func CheckAlbumQuery(query AlbumQuery) error {
-	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
-	}
-
-	if !slices.Contains(AlbumSorts(), query.Sort) {
-		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
-	}
-
-	return nil
-}
-
-// CheckListQuery refuses a listing page that starts before the first entry or holds none.
-//
-// Parameters:
-//   - query: the page.
-//
-// Returns:
-//   - error: [ErrBadListQuery], or nil.
-func CheckListQuery(query ListQuery) error {
-	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
-	}
-
-	return nil
-}
 
 // Collect reads a whole listing one page at a time, from its first entry. It stops at a page
 // shorter than size, which ends the listing, or once it holds the total a page names. A page
