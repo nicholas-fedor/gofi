@@ -57,7 +57,7 @@ func serveSettings(t *testing.T, s *Settings) *ipc.Client {
 	require.NoError(t, err)
 
 	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	srv := ipc.NewServer(&ipc.ServerOptions{Takeover: nil, Quit: nil, Log: &log})
 	Serve(srv, s)
 
 	ctx, cancel := context.WithCancel(t.Context())

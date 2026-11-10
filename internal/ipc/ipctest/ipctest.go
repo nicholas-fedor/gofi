@@ -220,7 +220,7 @@ func serveSession(
 		Ctrl: ctrl, Folders: mocks.NewMockFolderExpander(t), Paths: mocks.NewMockPathResolver(t),
 		Stations: mocks.NewMockStationResolver(t), Links: mocks.NewMockLinkResolver(t),
 	}
-	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	srv := ipc.NewServer(&ipc.ServerOptions{Takeover: nil, Quit: nil, Log: &log})
 	settings.Serve(srv, sess.Settings)
 	remote.Serve(srv, playing)
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	ipcattach "github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
@@ -55,7 +56,7 @@ var ErrNoStart = errors.New("the gofi service did not start, see journalctl --us
 //     already.
 //   - error: the failure, such as [tty.ErrReplaced] after another terminal took the TUI over.
 func Open(ctx context.Context, dataDir string, service Service, in, out *os.File) (bool, error) {
-	if !ipc.CanAttach() || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
+	if !ipcattach.CanAttach() || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
 		return false, nil
 	}
 
@@ -109,7 +110,7 @@ func attach(ctx context.Context, client *ipc.Client, in, out *os.File) error {
 
 	size := tty.Size{Width: width, Height: height}
 
-	err = client.Attach(ctx, in, out, tty.TerminalEnv(os.Environ()), size, watchResizes(ctx, out))
+	err = ipcattach.Attach(ctx, client, in, out, tty.TerminalEnv(os.Environ()), size, watchResizes(ctx, out))
 	if err != nil {
 		return fmt.Errorf("open gofi: %w", err)
 	}

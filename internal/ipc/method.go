@@ -173,12 +173,12 @@ func RegisterStream[Params, Note, Result any](
 		}
 
 		result, err := run(ctx, params, func(note Note) error {
-			encoded, encodeErr := json.Marshal(note)
-			if encodeErr != nil {
-				return fmt.Errorf("encode %s: %w", method.Note, encodeErr)
+			framed, noteErr := newNote(method.Note, note)
+			if noteErr != nil {
+				return noteErr
 			}
 
-			return notify(streamNote{JSONRPC: jsonrpcVersion, Method: method.Note, Params: encoded})
+			return notify(framed)
 		})
 		if err != nil {
 			return nil, err

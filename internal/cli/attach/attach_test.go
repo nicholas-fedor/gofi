@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	ipcattach "github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
@@ -88,8 +89,8 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 	return a.got
 }
 
-// serveOn returns a function that runs an IPC server with attacher on the socket of dataDir,
-// stopped when the test ends.
+// serveOn returns a function that runs an IPC server on the socket of dataDir, stopped when the
+// test ends. The server hosts terminals with attacher, or none when attacher is nil.
 func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 
@@ -103,8 +104,15 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 
 		ctx, cancel := context.WithCancel(t.Context())
 		log := zerolog.Nop()
+
+		var takeover ipc.Takeover
+
+		if attacher != nil {
+			takeover = ipcattach.NewHost(attacher, &log)
+		}
+
 		srv := ipc.NewServer(&ipc.ServerOptions{
-			Attacher: attacher, Log: &log,
+			Takeover: takeover, Log: &log,
 		})
 
 		var wg sync.WaitGroup

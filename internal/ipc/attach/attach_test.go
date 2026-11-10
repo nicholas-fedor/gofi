@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package attach
 
 import (
 	"bufio"
@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
@@ -49,26 +50,34 @@ func (f *fakeAttacher) terminal() tty.Terminal {
 	return f.got
 }
 
-// serveAttach runs a server with attacher on a Unix socket in a temporary folder and returns a
-// greeted client of it. The server stops when the test ends.
-func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
+// serveAttach runs a server that hosts terminals with attacher, or none when attacher is nil, on
+// a Unix socket in a temporary folder. It returns a greeted client of it. The server stops when
+// the test ends.
+func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "s")
-	ln, err := Listen(t.Context(), path)
+	ln, err := ipc.Listen(t.Context(), path)
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Attacher: attacher, Log: &log,
+
+	var takeover ipc.Takeover
+
+	if attacher != nil {
+		takeover = NewHost(attacher, &log)
+	}
+
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Takeover: takeover, Log: &log,
 	})
 
 	var wg sync.WaitGroup
 
 	wg.Go(func() { assert.NoError(t, srv.Serve(ctx, ln)) })
 
-	client, err := Dial(t.Context(), path)
+	client, err := ipc.Dial(t.Context(), path)
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
@@ -130,7 +139,7 @@ func TestAttach(t *testing.T) {
 
 	env := []string{"TERM=xterm-kitty", "GITHUB_TOKEN=secret"}
 
-	err := client.Attach(t.Context(), side, side, env, tty.Size{Width: 80, Height: 24}, resized)
+	err := Attach(t.Context(), client, side, side, env, tty.Size{Width: 80, Height: 24}, resized)
 	require.NoError(t, err)
 
 	got := attacher.terminal()
@@ -150,7 +159,7 @@ func TestAttachReplaced(t *testing.T) {
 	client := serveAttach(t, &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return tty.ErrReplaced }})
 	side, _ := ptyTerminal(t)
 
-	err := client.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
+	err := Attach(t.Context(), client, side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
 	require.ErrorIs(t, err, tty.ErrReplaced)
 }
 
@@ -176,7 +185,7 @@ func TestAttachHangup(t *testing.T) {
 		cancel()
 	}()
 
-	require.NoError(t, client.Attach(ctx, side, side, nil, tty.Size{Width: 80, Height: 24}, nil))
+	require.NoError(t, Attach(ctx, client, side, side, nil, tty.Size{Width: 80, Height: 24}, nil))
 	<-ended
 }
 
@@ -194,46 +203,21 @@ func TestHostsTerminals(t *testing.T) {
 // TestAttachRefused covers the attaches a server refuses:
 //   - a server that runs its own TUI.
 //   - a terminal with no size or one too big to draw.
-//   - a connection that is not a Unix socket.
 func TestAttachRefused(t *testing.T) {
 	t.Parallel()
 
 	side, _ := ptyTerminal(t)
+	size := tty.Size{Width: 80, Height: 24}
 
-	err := serveAttach(t, nil).Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
+	err := Attach(t.Context(), serveAttach(t, nil), side, side, nil, size, nil)
 	require.ErrorContains(t, err, "unknown method attach")
 
 	never := &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return nil }}
-	err = serveAttach(t, never).Attach(t.Context(), side, side, nil, tty.Size{Width: 0, Height: 24}, nil)
+	err = Attach(t.Context(), serveAttach(t, never), side, side, nil, tty.Size{Width: 0, Height: 24}, nil)
 	require.ErrorContains(t, err, "attach needs a terminal size")
 
-	err = serveAttach(t, never).Attach(t.Context(), side, side, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
+	err = Attach(t.Context(), serveAttach(t, never), side, side, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
 	require.ErrorContains(t, err, "attach takes a terminal of at most 1000 columns and 1000 rows")
-
-	server, conn := net.Pipe()
-	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Attacher: never, Log: &log,
-	})
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { srv.serveConn(t.Context(), server) })
-	t.Cleanup(func() {
-		_ = conn.Close()
-		wg.Wait()
-	})
-
-	replies := exchange(t, conn,
-		`{"jsonrpc":"2.0","method":"hello","params":{"proto":17},"id":1}`,
-		`{"jsonrpc":"2.0","method":"attach","params":{"size":{"width":80,"height":24}},"id":2}`,
-	)
-	require.Len(t, replies, 2)
-	assert.Contains(t, replies[1], "attach needs a unix socket")
-
-	pipeClient, err := greet(t.Context(), serveOnPipe(t))
-	require.NoError(t, err)
-	require.ErrorIs(t, pipeClient.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
 }
 
 // TestFollowResizes covers resize notifications: the latest size is kept, cut to the 1000 cells

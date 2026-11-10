@@ -175,7 +175,7 @@ func serveQuit(t *testing.T, quit func()) *Client {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Attacher: nil, Quit: quit, Log: &log,
+		Takeover: nil, Quit: quit, Log: &log,
 	})
 
 	var wg sync.WaitGroup

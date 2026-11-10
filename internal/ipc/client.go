@@ -58,6 +58,8 @@ var (
 	ErrClosed = errors.New("connection closed")
 	// errMismatch is returned for a response to another request.
 	errMismatch = errors.New("response does not match the request")
+	// errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.
+	errNotUnix = errors.New("attach needs a unix socket")
 )
 
 // Dial connects to the instance listening at path and says hello. The instance must run as the
@@ -142,7 +144,7 @@ func (c *Client) Close() error {
 }
 
 // HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi
-// serve does. Then [Client.Attach] can hand it one.
+// serve does. Then [Client.TakeOver] can hand it one.
 //
 // Returns:
 //   - bool: whether the server hosts terminals.

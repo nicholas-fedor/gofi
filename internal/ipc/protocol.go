@@ -6,6 +6,7 @@ package ipc
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 )
 
 // Error is an error response from the server.
@@ -50,15 +51,17 @@ type notification struct {
 	Method string `json:"method"`
 }
 
-// streamNote is a notification a method sends ahead of its result, such as a scan's progress.
-// It encodes jsonrpc, method and params in that order.
+// streamNote is a notification a method sends ahead of its result, such as a scan's progress,
+// or one that either side of an attached connection sends. It encodes jsonrpc, method and params
+// in that order.
 type streamNote struct {
 	// JSONRPC is always "2.0".
 	JSONRPC string `json:"jsonrpc"`
 	// Method names the notification.
 	Method string `json:"method"`
-	// Params holds what the notification carries, encoded.
-	Params json.RawMessage `json:"params"`
+	// Params holds what the notification carries, encoded, or is empty for a notification that
+	// carries nothing, which leaves params out.
+	Params json.RawMessage `json:"params,omitempty"`
 }
 
 // helloParams opens a connection.
@@ -109,14 +112,11 @@ const (
 const (
 	// methodHello opens a connection.
 	methodHello = "hello"
-	// methodAttach hands the running gofi the caller's terminal, which then runs the TUI.
+	// methodAttach hands the connection to the server's takeover, which gofi serve runs the TUI
+	// on the caller's terminal with.
 	methodAttach = "attach"
 	// methodQuit stops gofi serve.
 	methodQuit = "quit"
-	// methodResize is the notification that carries an attached terminal's new size.
-	methodResize = "resize"
-	// methodReplaced is the notification that another terminal took the TUI over.
-	methodReplaced = "replaced"
 )
 
 // Error returns the message. The code is for programs, so it is left out.
@@ -173,6 +173,33 @@ func success(id int64, result any) *response {
 //   - *response: the response.
 func failure(id int64, rpcErr *Error) *response {
 	return &response{Error: rpcErr, JSONRPC: jsonrpcVersion, Result: nil, ID: id}
+}
+
+// newNote frames a notification: one a stream method sends, or one either side of an attached
+// connection sends.
+//
+// Parameters:
+//   - method: the notification's name.
+//   - params: what it carries, or nil for nothing.
+//
+// Returns:
+//   - streamNote: the notification, without params when params is nil.
+//   - error: the encode failure.
+func newNote(method string, params any) (streamNote, error) {
+	note := streamNote{JSONRPC: jsonrpcVersion, Method: method, Params: nil}
+
+	if params == nil {
+		return note, nil
+	}
+
+	encoded, err := json.Marshal(params)
+	if err != nil {
+		return streamNote{}, fmt.Errorf("encode %s: %w", method, err)
+	}
+
+	note.Params = encoded
+
+	return note, nil
 }
 
 // errorOf turns a handler failure into its wire form.

@@ -14,8 +14,6 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
 // Server answers clients on a listener.
@@ -24,8 +22,8 @@ type Server struct {
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
 	methods map[string]RawHandler
-	// attacher runs the TUI on the terminals that attach, or is nil.
-	attacher tty.Attacher
+	// takeover takes over the connections that attach a terminal, or is nil.
+	takeover Takeover
 	// quit stops gofi serve, or is nil when gofi runs its own TUI.
 	quit func()
 	// streams maps each method that sends notifications before its result to its streamer.
@@ -36,12 +34,32 @@ type Server struct {
 
 // ServerOptions is what [NewServer] builds a server with.
 type ServerOptions struct {
-	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
-	Attacher tty.Attacher
+	// Takeover takes over the connections that attach a terminal, or is nil when gofi runs its
+	// own TUI.
+	Takeover Takeover
 	// Quit stops gofi serve. It is nil when gofi runs its own TUI, which quits from there.
 	Quit func()
 	// Log receives connection failures.
 	Log *zerolog.Logger
+}
+
+// Takeover takes over the connection of a client that attaches its terminal, as gofi serve does
+// to run the TUI on it. It has no mock, since a mock of it would import this package back.
+//
+//mockery:generate: false
+type Takeover interface {
+	// Accept checks the params of an attach request before the server replies. It returns the
+	// refusal the server replies with, or nil to accept. The server itself refuses an attach on
+	// any connection but a Unix socket, so Accept sees only the attaches on a Unix socket.
+	Accept(params json.RawMessage) *Error
+	// Take runs on conn once the server has sent the reply that accepts the attach, until the
+	// attach ends. Canceling ctx ends it too. lines reads what the client sends next, and note
+	// sends the client a notification of method with params, or with none when params is nil.
+	// The server closes conn once Take returns.
+	Take(
+		ctx context.Context, conn *net.UnixConn, params json.RawMessage, lines *bufio.Scanner,
+		note func(method string, params any) error,
+	)
 }
 
 // connState is what happens to a connection after a response.
@@ -69,7 +87,7 @@ const (
 	connClosed
 	// connStreaming turns the connection into a stream of state notifications.
 	connStreaming
-	// connAttaching takes the client's terminal and runs the TUI on it.
+	// connAttaching hands the connection to the takeover.
 	connAttaching
 	// connQuitting stops gofi serve once the response is sent.
 	connQuitting
@@ -82,13 +100,13 @@ var errHangup = errors.New("client hung up")
 // rest of the methods on it.
 //
 // Parameters:
-//   - opts: the terminal host, the quit and the logger.
+//   - opts: the takeover, the quit and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	return &Server{
-		log: opts.Log, methods: map[string]RawHandler{}, attacher: opts.Attacher, quit: opts.Quit,
+		log: opts.Log, methods: map[string]RawHandler{}, takeover: opts.Takeover, quit: opts.Quit,
 		streams: map[string]RawStreamer{}, feeds: map[string]subscription{},
 	}
 }
@@ -164,7 +182,7 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 
 	switch req.Method {
 	case methodAttach:
-		return s.answerAttach(conn, &req)
+		return s.answerTakeover(conn, &req)
 	case methodQuit:
 		return s.answerQuit(&req)
 	default:
@@ -192,7 +210,7 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 }
 
 // finish ends a connection the way its last response says. The connection becomes a stream of
-// state notifications or hands its terminal over. Otherwise it closes.
+// state notifications or goes to the takeover. Otherwise it closes.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
@@ -210,9 +228,18 @@ func (s *Server) finish(
 		req, _ := decode(line)
 		s.runFeed(ctx, conn, out, s.feeds[req.Method])
 	case connAttaching:
-		// An attach is accepted only over a Unix socket.
+		// answerTakeover accepts an attach on no connection but a Unix socket, and only for a
+		// request answer decoded.
 		if unix, ok := conn.(*net.UnixConn); ok {
-			s.attach(ctx, unix, lines, out, line)
+			req, _ := decode(line)
+			s.takeover.Take(ctx, unix, req.Params, lines, func(method string, params any) error {
+				note, err := newNote(method, params)
+				if err != nil {
+					return err
+				}
+
+				return writeLine(conn, out, note)
+			})
 		}
 	case connQuitting:
 		s.quit()
@@ -251,7 +278,7 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 		return failure(req.ID, &Error{Message: message, Code: CodeProtocol}), connClosed
 	}
 
-	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.attacher != nil}), connOpen
+	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.takeover != nil}), connOpen
 }
 
 // serveConn answers one client until it hangs up or breaks the protocol. Canceling ctx ends it

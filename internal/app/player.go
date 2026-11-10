@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -145,13 +145,13 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 		devices: &devices, art: art, log: log, ctrl: ctrl, events: run.events,
 	}
 
-	var attacher tty.Attacher
+	var takeover ipc.Takeover
 
-	if run.stop != nil && ipc.CanAttach() {
-		attacher = hostOf(ctx, started, run.stop)
+	if run.stop != nil && attach.CanAttach() {
+		takeover = attach.NewHost(hostOf(ctx, started, run.stop), log)
 	}
 
-	srv := newServer(started, attacher, run.stop)
+	srv := newServer(started, takeover, run.stop)
 	watcher := watch.New(&watch.Options{
 		Indexer: started.keep.library, Settings: sess.Settings, Log: log, Report: run.events.WatchStatus,
 	})

@@ -4,14 +4,103 @@
 package ipc
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"sync"
 	"time"
 )
+
+// TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on
+// the connection until take returns. The connection carries nothing else meanwhile, and its
+// deadlines are lifted. Canceling ctx closes the connection, which is how a caller ends take.
+//
+// Parameters:
+//   - ctx: cancellation, which closes the connection.
+//   - params: the attach's params.
+//   - take: runs on the accepted connection. lines reads what the server sends next, and note
+//     sends the server a notification of method with params.
+//
+// Returns:
+//   - error: the failure of take as it returns it, the server's refusal as an [*Error], a
+//     failure for a connection that is not a Unix socket, or the connection failure. It is nil
+//     when ctx is canceled before the server replies.
+func (c *Client) TakeOver(
+	ctx context.Context, params any,
+	take func(conn *net.UnixConn, lines *bufio.Scanner, note func(method string, params any) error) error,
+) error {
+	unix, ok := c.conn.(*net.UnixConn)
+	if !ok {
+		return errNotUnix
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
+	defer stop()
+
+	err := c.conn.SetDeadline(time.Time{})
+	if err != nil {
+		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
+	}
+
+	resp, err := c.roundTrip(methodAttach, params, nil)
+	if err != nil {
+		return ignoreCanceled(ctx, err)
+	}
+
+	if resp.Error != nil {
+		return resp.Error
+	}
+
+	return take(unix, c.lines, func(method string, params any) error {
+		note, noteErr := newNote(method, params)
+		if noteErr != nil {
+			return noteErr
+		}
+
+		noteErr = c.out.Encode(note)
+		if noteErr != nil {
+			return fmt.Errorf("send %s: %w", method, noteErr)
+		}
+
+		return nil
+	})
+}
+
+// answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach
+// on a connection that is not a Unix socket is refused, since only a Unix socket carries the
+// terminal's descriptors. Otherwise the takeover accepts the attach or refuses it.
+//
+// Parameters:
+//   - conn: the connection the request came on.
+//   - req: the request.
+//
+// Returns:
+//   - *response: the reply.
+//   - connState: the state that hands the connection to the takeover next, or the one that keeps
+//     answering requests after a refusal.
+func (s *Server) answerTakeover(conn net.Conn, req *request) (*response, connState) {
+	if s.takeover == nil {
+		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
+	}
+
+	if _, unix := conn.(*net.UnixConn); !unix {
+		return failure(req.ID, &Error{Message: errNotUnix.Error(), Code: CodeInvalidParams}), connOpen
+	}
+
+	refused := s.takeover.Accept(req.Params)
+	if refused != nil {
+		return failure(req.ID, refused), connOpen
+	}
+
+	return success(req.ID, nil), connAttaching
+}
 
 // runFeed runs a subscription's feed on a connection and sends each notification it gives. It
 // runs until the client hangs up or the feed ends. Canceling ctx ends it too.

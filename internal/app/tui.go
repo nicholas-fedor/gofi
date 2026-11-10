@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/tui"
@@ -46,7 +46,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		Hooks: tui.SettingsHooks{
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
 			Terminals: terminal.NewFinder(terminal.SystemDirs()),
-			Platform:  platform.Features{Integrations: bus.Supported, Attach: ipc.CanAttach()},
+			Platform:  platform.Features{Integrations: bus.Supported, Attach: attach.CanAttach()},
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn:  keep.accounts,

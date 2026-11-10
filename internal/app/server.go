@@ -7,7 +7,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -29,20 +28,21 @@ import (
 //     session with the settings and the store, its sources and its keepers. It also uses the
 //     events that tell the TUI of a source a command puts in search, and the logger for the
 //     server's failures.
-//   - attacher: runs the TUI on the terminals that attach to gofi serve, or nil when gofi runs
-//     its own TUI.
+//   - takeover: hosts the terminals that attach to gofi serve, or nil when gofi runs its own TUI
+//     or the system cannot pass a terminal over the socket.
 //   - quit: stops gofi serve when a client asks, or nil when gofi runs its own TUI.
 //
 // Returns:
 //   - *ipc.Server: the server, not yet serving.
-func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server {
+func newServer(started *player, takeover ipc.Takeover, quit func()) *ipc.Server {
 	keep, srcs := started.keep, started.srcs
 
 	playing := remote.Deps{
 		Ctrl: started.ctrl, Folders: keep.library, Paths: index.NewCatalog(started.sess.Store, source.LocalKey),
 		Stations: keep.stations, Links: srcs.registry,
 	}
-	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: attacher, Quit: quit, Log: started.log})
+
+	srv := ipc.NewServer(&ipc.ServerOptions{Takeover: takeover, Quit: quit, Log: started.log})
 
 	settings.Serve(srv, started.sess.Settings)
 	remote.Serve(srv, playing)

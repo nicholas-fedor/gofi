@@ -3,7 +3,7 @@
 
 //go:build !unix
 
-package ipc
+package attach
 
 import (
 	"net"

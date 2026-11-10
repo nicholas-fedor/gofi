@@ -450,10 +450,22 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/dirs$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs
+        # The terminal handover runs on the transport and shares the terminal types with the TUI
+        # host, so it imports nothing of gofi's own but those two.
+        transport-attach:
+          list-mode: lax
+          files:
+            - "**/internal/ipc/attach/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/ipc$
             - github.com/nicholas-fedor/gofi/internal/ipc/tty$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
-              desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs and internal/ipc/tty
+              desc: the terminal handover imports nothing of gofi's own but internal/ipc and internal/ipc/tty
         widgets-toolkit:
           list-mode: lax
           files:
@@ -619,6 +631,8 @@ linters:
             - "**/internal/tui/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc$
+              desc: the TUI shares the terminal types of internal/ipc/tty, not the socket transport
+            - pkg: github.com/nicholas-fedor/gofi/internal/ipc/attach$
               desc: the TUI shares the terminal types of internal/ipc/tty, not the socket transport
         production-above-e2e:
           list-mode: lax
@@ -2203,6 +2217,10 @@ linters:
         # package that needs an alias takes hls before its name.
         - pkg: github.com/nicholas-fedor/gofi/internal/stream/hls/playlist
           alias: hlsplaylist
+        # The terminal handover shares its name with the command package that attaches a
+        # terminal, so it takes the transport's name before its own.
+        - pkg: github.com/nicholas-fedor/gofi/internal/ipc/attach
+          alias: ipcattach
         # A command's package can share its name with the domain package it works on, such as
         # gofi source and the sources. So a command package that needs an alias takes its name
         # and cmd.

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package attach
 
 import (
 	"bufio"
@@ -12,8 +12,20 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
+
+// Host takes over the connections of the terminals that attach to gofi serve, and runs the TUI
+// on each through its attacher.
+type Host struct {
+	// attacher runs the TUI on each terminal that attaches.
+	attacher tty.Attacher
+	// log receives the failures of the attaches.
+	log *zerolog.Logger
+}
 
 // attachParams are the params of the attach method.
 type attachParams struct {
@@ -33,14 +45,6 @@ type sizeNote struct {
 	Params tty.Size `json:"params"`
 }
 
-// replacedNote is the notification that another terminal took the TUI over.
-type replacedNote struct {
-	// JSONRPC is the JSON-RPC version.
-	JSONRPC string `json:"jsonrpc"`
-	// Method is "replaced".
-	Method string `json:"method"`
-}
-
 // Limits of an attach.
 const (
 	// fdTimeout is how long the server waits for the terminal after it accepts an attach.
@@ -52,64 +56,79 @@ const (
 	tooBig = "attach takes a terminal of at most 1000 columns and 1000 rows"
 )
 
+// Notifications of an attach.
+const (
+	// methodResize is the notification that carries an attached terminal's new size.
+	methodResize = "resize"
+	// methodReplaced is the notification that another terminal took the TUI over.
+	methodReplaced = "replaced"
+)
+
 // errNoTerminal is returned when an attach brings no terminal.
 var errNoTerminal = errors.New("no terminal attached")
 
-// answerAttach checks an attach request, which needs an attacher, a Unix socket and a terminal
-// of at least one cell and at most 1,000 cells each way.
+var _ ipc.Takeover = Host{}
+
+// NewHost returns the host that runs the TUI on the terminals that attach.
 //
 // Parameters:
-//   - conn: the connection the request came on.
-//   - req: the request.
+//   - attacher: runs the TUI on each terminal.
+//   - log: receives the failures of the attaches.
 //
 // Returns:
-//   - *response: the reply.
-//   - connState: the state that takes the client's terminal next, or the one that keeps answering
-//     requests after a refusal.
-func (s *Server) answerAttach(conn net.Conn, req *request) (*response, connState) {
-	var params attachParams
+//   - Host: the host, for [ipc.ServerOptions].
+func NewHost(attacher tty.Attacher, log *zerolog.Logger) Host {
+	return Host{attacher: attacher, log: log}
+}
 
-	_, unix := conn.(*net.UnixConn)
-	parsed := json.Unmarshal(req.Params, &params) == nil
-	fitted, sized := fit(params.Size)
+// Accept checks an attach request, which needs a terminal of at least one cell and at most
+// 1,000 cells each way.
+//
+// Parameters:
+//   - params: the request's params.
+//
+// Returns:
+//   - *ipc.Error: the refusal, or nil to take the client's terminal next.
+func (h Host) Accept(params json.RawMessage) *ipc.Error {
+	var attach attachParams
+
+	parsed := json.Unmarshal(params, &attach) == nil
+	fitted, sized := fit(attach.Size)
 
 	switch {
-	case s.attacher == nil:
-		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
-	case !unix:
-		return failure(req.ID, &Error{Message: "attach needs a unix socket", Code: CodeInvalidParams}), connOpen
 	case !parsed || !sized:
-		return failure(req.ID, &Error{Message: "attach needs a terminal size", Code: CodeInvalidParams}), connOpen
-	case fitted != params.Size:
-		return failure(req.ID, &Error{Message: tooBig, Code: CodeInvalidParams}), connOpen
+		return &ipc.Error{Message: "attach needs a terminal size", Code: ipc.CodeInvalidParams}
+	case fitted != attach.Size:
+		return &ipc.Error{Message: tooBig, Code: ipc.CodeInvalidParams}
 	default:
-		return success(req.ID, nil), connAttaching
+		return nil
 	}
 }
 
-// attach takes the terminal an attach request hands over and runs the TUI on it. The TUI runs
-// until it closes or the client hangs up. Canceling ctx ends it too. While it runs, the client's
-// resize notifications reach the TUI. When another terminal takes the TUI over, the client hears
-// of it before the connection closes.
+// Take takes the terminal an attach hands over and runs the TUI on it. The TUI runs until it
+// closes or the client hangs up. Canceling ctx ends it too. While it runs, the client's resize
+// notifications reach the TUI. When another terminal takes the TUI over, the client hears of it
+// before the connection closes.
 //
 // Parameters:
 //   - ctx: cancellation for the TUI.
 //   - conn: the connection.
+//   - params: the attach request's params, as [Host.Accept] accepted them.
 //   - lines: the scanner reading conn.
-//   - out: the encoder writing to conn.
-//   - line: the attach request, as the server accepted it.
-func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Scanner, out *json.Encoder, line []byte) {
-	req, _ := decode(line)
+//   - note: sends the client a notification.
+func (h Host) Take(
+	ctx context.Context, conn *net.UnixConn, params json.RawMessage, lines *bufio.Scanner,
+	note func(method string, params any) error,
+) {
+	var attach attachParams
 
-	var params attachParams
-
-	_ = json.Unmarshal(req.Params, &params) //nolint:errcheck // The server decoded the request before accepting it.
+	_ = json.Unmarshal(params, &attach) //nolint:errcheck // Accept decoded the params before the server took conn.
 
 	_ = conn.SetReadDeadline(time.Now().Add(fdTimeout)) //nolint:errcheck // The read below reports it.
 
 	in, screen, err := receiveTerminal(conn)
 	if err != nil {
-		s.log.Warn().Err(err).Msg("attach brought no terminal")
+		h.log.Warn().Err(err).Msg("attach brought no terminal")
 
 		return
 	}
@@ -128,16 +147,15 @@ func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Sc
 		followResizes(conn, lines, resized)
 	})
 
-	err = s.attacher.Attach(ctx, &tty.Terminal{
-		In: in, Out: screen, Resized: resized, Env: tty.TerminalEnv(params.Env), Size: params.Size,
+	err = h.attacher.Attach(ctx, &tty.Terminal{
+		In: in, Out: screen, Resized: resized, Env: tty.TerminalEnv(attach.Env), Size: attach.Size,
 	})
 
 	switch {
 	case errors.Is(err, tty.ErrReplaced):
-		//nolint:errcheck // The client may be gone already.
-		_ = writeLine(conn, out, replacedNote{JSONRPC: jsonrpcVersion, Method: methodReplaced})
+		_ = note(methodReplaced, nil) //nolint:errcheck // The client may be gone already.
 	case err != nil:
-		s.log.Error().Err(err).Msg("the attached tui failed")
+		h.log.Error().Err(err).Msg("the attached tui failed")
 	default:
 	}
 

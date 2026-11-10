@@ -36,7 +36,7 @@ func serveOnPipe(t *testing.T) net.Conn {
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
 
 	var wg sync.WaitGroup
 
