@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // api reads SoundCloud's API as the signed-in account. The account's token goes to the API's
@@ -149,47 +150,6 @@ func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	return a.authorized(ctx, func(access secrets.Secret) error {
 		return a.read(ctx, target, access, into)
 	})
-}
-
-// media resolves a stream link to the signed CDN address it redirects to. It sends the account's
-// token, which stays on the API's host. A link SoundCloud names off the API's host is already
-// such an address.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - raw: the stream link.
-//
-// Returns:
-//   - *[url.URL]: the CDN address, which holds its signature and lives in memory alone.
-//   - error: [ErrForeignLink] for an address that is not https, [ErrUnavailable] for a link the
-//     API refuses, [ErrBadResponse] for an answer without a redirect, or the API call's other
-//     failure, such as [ErrSignedOut] wrapped with [source.ErrSignIn].
-func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
-	target, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("%w: a stream link does not parse", ErrBadResponse)
-	}
-
-	if !a.onAPI(target) {
-		return a.cdn(target)
-	}
-
-	var found *url.URL
-
-	err = a.authorized(ctx, func(access secrets.Secret) error {
-		found, err = a.redirect(ctx, target, access)
-
-		return err
-	})
-
-	switch {
-	case errors.Is(err, ErrNotFound), errors.Is(err, errForbidden):
-		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
-	case err != nil:
-		return nil, err
-	default:
-		return a.cdn(found)
-	}
 }
 
 // onAPI reports whether an address is on the API's host, where the token may go.
@@ -348,48 +308,6 @@ func (a *api) send(
 	return resp, nil
 }
 
-// collect reads every page of a listing and follows each page's next address on the API's host.
-// It reads up to most entries or 25 pages.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - reader: the API.
-//   - first: the first page's address, which asks for linked_partitioning.
-//   - most: the most entries to read.
-//
-// Returns:
-//   - []T: the entries, in order.
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
-//     request failure with its URL redacted.
-func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
-	var all []T
-
-	target := first
-
-	for range maxPages {
-		var next page[T]
-
-		err := reader.get(ctx, target, &next)
-		if err != nil {
-			return nil, err
-		}
-
-		all = append(all, next.Collection...)
-
-		if next.NextHref == "" || len(all) >= most {
-			break
-		}
-
-		target, err = url.Parse(next.NextHref)
-		if err != nil {
-			return nil, fmt.Errorf("%w: a next page's address does not parse", ErrBadResponse)
-		}
-	}
-
-	return all[:min(len(all), most)], nil
-}
-
 // listQuery returns the query of a listing's first page.
 //
 // Parameters:
@@ -406,4 +324,21 @@ func listQuery(limit int, more ...string) url.Values {
 	}
 
 	return query
+}
+
+// addresses returns the addresses a source reaches: SoundCloud's own, or those of the server at
+// base with SoundCloud's paths, such as the end-to-end tests' fake.
+//
+// Parameters:
+//   - base: the server's base URL, or "" for SoundCloud.
+//
+// Returns:
+//   - auth.Endpoints: the sign-in's addresses.
+//   - string: the address of the API.
+func addresses(base string) (auth.Endpoints, string) {
+	if base == "" {
+		return auth.Endpoints{Authorize: authorizeURL, Token: tokenURL}, apiURL
+	}
+
+	return auth.Endpoints{Authorize: base + "/authorize", Token: base + "/oauth/token"}, base
 }

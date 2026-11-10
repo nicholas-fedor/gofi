@@ -6,6 +6,7 @@ package soundcloud
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"sync"
 	"time"
 
@@ -196,4 +197,46 @@ func (l *listing) keep(playlists []catalog.Playlist) {
 	defer l.mu.Unlock()
 
 	l.at, l.playlists = time.Now(), playlists
+}
+
+// collect reads every page of a listing and follows each page's next address on the API's host.
+// It reads up to most entries or 25 pages.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - reader: the API.
+//   - first: the first page's address, which asks for linked_partitioning.
+//   - most: the most entries to read.
+//
+// Returns:
+//   - []T: the entries, in order.
+//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     request failure with its URL redacted.
+func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
+	var all []T
+
+	target := first
+
+	for range maxPages {
+		var next page[T]
+
+		err := reader.get(ctx, target, &next)
+		if err != nil {
+			return nil, err
+		}
+
+		all = append(all, next.Collection...)
+
+		if next.NextHref == "" || len(all) >= most {
+			break
+		}
+
+		target, err = url.Parse(next.NextHref)
+		if err != nil {
+			return nil, fmt.Errorf("%w: a next page's address does not parse", ErrBadResponse)
+		}
+	}
+
+	return all[:min(len(all), most)], nil
 }

@@ -11,6 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // fakeHTTP returns an HTTP client for tests that send nothing.
@@ -65,4 +69,41 @@ func TestNotes(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "a", found.artwork)
 	assert.Len(t, kept.byRef, 1)
+}
+
+// TestConnect covers building the source from the stored sign-in, which sends nothing until its
+// first call. It covers a store that is missing a credential, which signing in again fixes. It
+// also covers no store at all.
+func TestConnect(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	acct := testAccount()
+
+	src, err := Connect(t.Context(), signedIn(t, fake), &acct, fake.Client(), "")
+	require.NoError(t, err)
+	assert.Equal(t, "soundcloud:7", src.key)
+	assert.Empty(t, fake.Calls())
+	assert.Zero(t, fake.Refreshes())
+
+	_, err = Connect(t.Context(), secretstest.NewMemory(), &acct, fake.Client(), "")
+	require.ErrorIs(t, err, source.ErrSignIn)
+	require.ErrorIs(t, err, secrets.ErrNotFound)
+
+	_, err = Connect(t.Context(), nil, &acct, fake.Client(), "")
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+}
+
+// TestRedirectOf covers the redirect address an account signed in with, and the default for an
+// account that records none.
+func TestRedirectOf(t *testing.T) {
+	t.Parallel()
+
+	acct := testAccount()
+	acct.Extra[extraRedirect] = "http://127.0.0.1:9000/callback"
+	assert.Equal(t, "http://127.0.0.1:9000/callback", redirectOf(&acct))
+
+	acct.Extra = nil
+	assert.Equal(t, auth.RedirectURI, redirectOf(&acct))
+	assert.Equal(t, "http://127.0.0.1:8765/callback", auth.RedirectURI)
 }

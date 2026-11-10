@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // TestGetRenews covers an access token the API refuses:
@@ -117,4 +118,18 @@ func TestListQuery(t *testing.T) {
 
 	_, err := newAPI(fakeHTTP(), nil, "http://[::1")
 	require.ErrorIs(t, err, ErrBadResponse)
+}
+
+// TestAddresses covers a source reaching SoundCloud itself, and a server at a base URL with
+// SoundCloud's paths.
+func TestAddresses(t *testing.T) {
+	t.Parallel()
+
+	ends, api := addresses("")
+	assert.Equal(t, auth.Endpoints{Authorize: authorizeURL, Token: tokenURL}, ends)
+	assert.Equal(t, apiURL, api)
+
+	ends, api = addresses("http://127.0.0.1:9")
+	assert.Equal(t, auth.Endpoints{Authorize: "http://127.0.0.1:9/authorize", Token: "http://127.0.0.1:9/oauth/token"}, ends)
+	assert.Equal(t, "http://127.0.0.1:9", api)
 }
