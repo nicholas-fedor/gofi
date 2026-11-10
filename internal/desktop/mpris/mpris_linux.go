@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -59,6 +60,9 @@ const (
 	// ifaceIntrospect is the standard introspection interface.
 	ifaceIntrospect = "org.freedesktop.DBus.Introspectable"
 )
+
+// propArtURL is the metadata entry that names the current entry's cover.
+const propArtURL = "mpris:artUrl"
 
 // Run puts gofi in the desktop's media controls on the shared session bus connection until
 // states closes or ctx is canceled. Then it releases the bus name and takes the player off the
@@ -187,6 +191,30 @@ func (s *server) follow(states <-chan playback.State, first *playback.State) err
 	}
 }
 
+// player returns the properties of the org.mpris.MediaPlayer2.Player interface for a snapshot,
+// with the file URL of the current entry's cover in its metadata once the art cache keeps it.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - map[string]dbus.Variant: the properties by name.
+func (s *server) player(st *playback.State) map[string]dbus.Variant {
+	props := playerProps(st)
+
+	link, ok := artURL(st, s.art)
+	if !ok {
+		return props
+	}
+
+	meta := metadata(st)
+
+	meta[propArtURL] = dbus.MakeVariant(link)
+	props[propMetadata] = dbus.MakeVariant(meta)
+
+	return props
+}
+
 // tell sends PropertiesChanged for the properties of st that differ from props, one signal for
 // each interface whose properties changed.
 //
@@ -221,4 +249,34 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 		ifacePlayer:   s.player(st),
 		ExtensionName: extension(st, s.anchor.Load(), s.names),
 	}
+}
+
+// artURL returns the file URL of the current entry's cover, from the file the art cache keeps
+// it in. It is never a server's URL, which would carry the server's address or its credentials.
+//
+// Parameters:
+//   - st: the snapshot.
+//   - covers: holds the covers, or nil.
+//
+// Returns:
+//   - string: the file URL.
+//   - bool: whether the current entry's cover is kept in a file. It is also false without a
+//     current entry, covers or an album ref, as for a radio station.
+func artURL(st *playback.State, covers Covers) (string, bool) {
+	idx := st.Index()
+	if covers == nil || idx < 0 {
+		return "", false
+	}
+
+	item := &st.Queue[idx].Item
+	if item.AlbumRef == "" {
+		return "", false
+	}
+
+	path, ok := covers.Path(item.Source, item.AlbumRef)
+	if !ok || !filepath.IsAbs(path) {
+		return "", false
+	}
+
+	return fileLink(path), true
 }
