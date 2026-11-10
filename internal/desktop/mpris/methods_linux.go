@@ -120,13 +120,13 @@ func (s *server) seekBy(ctx context.Context, offset int64) *dbus.Error {
 		return nil
 	}
 
-	target := st.Position + fromMicros(offset)
+	target := playback.SeekTarget(st.Position, fromMicros(offset))
 	if target >= st.Duration {
 		return s.command(ctx, "Seek", s.ctrl.Next)
 	}
 
 	return s.command(ctx, "Seek", func(ctx context.Context) error {
-		return s.ctrl.Seek(ctx, max(target, 0))
+		return s.ctrl.Seek(ctx, target)
 	})
 }
 

@@ -233,6 +233,52 @@ func (s *State) UpNext() []queue.Entry {
 	return s.Queue[idx+1:]
 }
 
+// NextRepeat returns the repeat mode a press of the repeat control moves to, cycling off, all,
+// one. An unknown mode moves to off.
+//
+// Parameters:
+//   - mode: the current repeat mode.
+//
+// Returns:
+//   - queue.Repeat: the mode after mode.
+func NextRepeat(mode queue.Repeat) queue.Repeat {
+	switch mode {
+	case queue.RepeatOff:
+		return queue.RepeatAll
+	case queue.RepeatAll:
+		return queue.RepeatOne
+	case queue.RepeatOne:
+		return queue.RepeatOff
+	default:
+		return queue.RepeatOff
+	}
+}
+
+// SeekTarget returns where a relative seek lands: step past pos, but never before the start.
+//
+// Parameters:
+//   - pos: the position now.
+//   - step: how far to seek, negative to seek back.
+//
+// Returns:
+//   - [time.Duration]: the position to seek to.
+func SeekTarget(pos, step time.Duration) time.Duration {
+	return max(pos+step, 0)
+}
+
+// VolumeTarget returns the volume a relative change gives: step added to volume, clamped to the
+// range 0 to 1.
+//
+// Parameters:
+//   - volume: the volume now.
+//   - step: how much to change it, negative to lower it.
+//
+// Returns:
+//   - float64: the volume to set.
+func VolumeTarget(volume, step float64) float64 {
+	return volumeOr(volume+step, volume)
+}
+
 // Describe tells what kind of trouble a failure is, and which entry would not play when it
 // names one.
 //

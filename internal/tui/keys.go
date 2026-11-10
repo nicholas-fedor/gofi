@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -113,7 +113,7 @@ func (m *Model) key(key string) tea.Cmd {
 			return m.ctrl.SetShuffle(ctx, !m.state.Shuffle)
 		})
 	case keymap.Repeat:
-		next := nextRepeat(m.state.Repeat)
+		next := playback.NextRepeat(m.state.Repeat)
 
 		return m.call(func(ctx context.Context) error { return m.ctrl.SetRepeat(ctx, next) })
 	default:
@@ -165,7 +165,7 @@ func (m *Model) seek(key string) tea.Cmd {
 	step := map[string]time.Duration{
 		keymap.Left: -seekStep, keymap.Right: seekStep, keymap.JumpBack: -seekJump, keymap.JumpForward: seekJump,
 	}[key]
-	target := max(m.state.Position+step, 0)
+	target := playback.SeekTarget(m.state.Position, step)
 
 	return m.call(func(ctx context.Context) error { return m.ctrl.Seek(ctx, target) })
 }
@@ -183,29 +183,9 @@ func (m *Model) volume(key string) tea.Cmd {
 		step = -volumeStep
 	}
 
-	target := min(max(m.state.Volume+step, 0), 1)
+	target := playback.VolumeTarget(m.state.Volume, step)
 
 	m.unmuted = 0
 
 	return m.call(func(ctx context.Context) error { return m.ctrl.SetVolume(ctx, target) })
-}
-
-// nextRepeat cycles off, all, one.
-//
-// Parameters:
-//   - mode: the current repeat mode.
-//
-// Returns:
-//   - queue.Repeat: the mode after mode.
-func nextRepeat(mode queue.Repeat) queue.Repeat {
-	switch mode {
-	case queue.RepeatOff:
-		return queue.RepeatAll
-	case queue.RepeatAll:
-		return queue.RepeatOne
-	case queue.RepeatOne:
-		return queue.RepeatOff
-	default:
-		return queue.RepeatOff
-	}
 }

@@ -46,17 +46,3 @@ func statusLine(state *playback.State) string {
 
 	return line
 }
-
-// nextRepeat cycles off, all, one.
-func nextRepeat(r queue.Repeat) queue.Repeat {
-	switch r {
-	case queue.RepeatOff:
-		return queue.RepeatAll
-	case queue.RepeatAll:
-		return queue.RepeatOne
-	case queue.RepeatOne:
-		return queue.RepeatOff
-	default:
-		return queue.RepeatOff
-	}
-}

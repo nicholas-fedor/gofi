@@ -135,11 +135,11 @@ func (p *player) applySetting(ctx context.Context, pressed key) error {
 
 	switch pressed {
 	case keyVolumeUp:
-		err = p.ctrl.SetVolume(ctx, p.state.Volume+volumeStep)
+		err = p.ctrl.SetVolume(ctx, playback.VolumeTarget(p.state.Volume, volumeStep))
 	case keyVolumeDown:
-		err = p.ctrl.SetVolume(ctx, p.state.Volume-volumeStep)
+		err = p.ctrl.SetVolume(ctx, playback.VolumeTarget(p.state.Volume, -volumeStep))
 	case keyRepeat:
-		err = p.ctrl.SetRepeat(ctx, nextRepeat(p.state.Repeat))
+		err = p.ctrl.SetRepeat(ctx, playback.NextRepeat(p.state.Repeat))
 	case keyShuffle:
 		err = p.ctrl.SetShuffle(ctx, !p.state.Shuffle)
 	default:
@@ -165,9 +165,9 @@ func (p *player) applyTransport(ctx context.Context, pressed key) error {
 	case keyPrev:
 		err = p.ctrl.Prev(ctx)
 	case keySeekBack:
-		err = p.ctrl.Seek(ctx, p.state.Position-seekStep)
+		err = p.ctrl.Seek(ctx, playback.SeekTarget(p.state.Position, -seekStep))
 	case keySeekForward:
-		err = p.ctrl.Seek(ctx, p.state.Position+seekStep)
+		err = p.ctrl.Seek(ctx, playback.SeekTarget(p.state.Position, seekStep))
 	default:
 		return p.applySetting(ctx, pressed)
 	}

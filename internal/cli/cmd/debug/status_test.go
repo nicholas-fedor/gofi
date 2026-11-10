@@ -37,14 +37,3 @@ func TestStatusLine(t *testing.T) {
 	st.Status, st.Loading = playback.StatusPlaying, true
 	assert.Equal(t, "loading 1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
 }
-
-// TestNextRepeat covers the repeat cycle off, all, one, and back to off, with unknown modes
-// falling back to off.
-func TestNextRepeat(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, queue.RepeatAll, nextRepeat(queue.RepeatOff))
-	assert.Equal(t, queue.RepeatOne, nextRepeat(queue.RepeatAll))
-	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.RepeatOne))
-	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.Repeat(9)))
-}

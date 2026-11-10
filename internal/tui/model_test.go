@@ -295,13 +295,3 @@ func TestStateReloadsStations(t *testing.T) {
 
 	assert.Nil(t, m.setState(&st), "the same snapshot loads nothing")
 }
-
-// TestNextRepeat covers the repeat cycle off, all, one and an unknown mode resetting to off.
-func TestNextRepeat(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, queue.RepeatAll, nextRepeat(queue.RepeatOff))
-	assert.Equal(t, queue.RepeatOne, nextRepeat(queue.RepeatAll))
-	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.RepeatOne))
-	assert.Equal(t, queue.RepeatOff, nextRepeat(queue.Repeat(9)))
-}

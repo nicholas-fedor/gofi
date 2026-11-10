@@ -9,6 +9,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -80,7 +81,7 @@ func (t *tray) scroll(delta int32) {
 
 	t.mu.Lock()
 
-	volume := min(max(t.volume+float64(notches)*volumeStep, 0), 1)
+	volume := playback.VolumeTarget(t.volume, float64(notches)*volumeStep)
 
 	t.volume = volume
 	t.mu.Unlock()

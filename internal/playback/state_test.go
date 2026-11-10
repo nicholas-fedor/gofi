@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -102,6 +103,36 @@ func TestNext(t *testing.T) {
 
 	_, ok = (&State{Queue: st.Queue}).Next()
 	assert.False(t, ok)
+}
+
+// TestNextRepeat covers the repeat cycle off, all, one, and back to off, with unknown modes
+// falling back to off.
+func TestNextRepeat(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, queue.RepeatAll, NextRepeat(queue.RepeatOff))
+	assert.Equal(t, queue.RepeatOne, NextRepeat(queue.RepeatAll))
+	assert.Equal(t, queue.RepeatOff, NextRepeat(queue.RepeatOne))
+	assert.Equal(t, queue.RepeatOff, NextRepeat(queue.Repeat(9)))
+}
+
+// TestSeekTarget covers a relative seek moving by its step and stopping at the start.
+func TestSeekTarget(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 15*time.Second, SeekTarget(10*time.Second, 5*time.Second))
+	assert.Equal(t, 5*time.Second, SeekTarget(10*time.Second, -5*time.Second))
+	assert.Zero(t, SeekTarget(3*time.Second, -5*time.Second), "a seek back stops at the start")
+}
+
+// TestVolumeTarget covers a relative volume change moving by its step and staying from 0 to 1.
+func TestVolumeTarget(t *testing.T) {
+	t.Parallel()
+
+	assert.InDelta(t, 0.55, VolumeTarget(0.5, 0.05), 1e-12)
+	assert.InDelta(t, 0.45, VolumeTarget(0.5, -0.05), 1e-12)
+	assert.InDelta(t, 1, VolumeTarget(0.98, 0.05), 0, "the volume stops at full")
+	assert.InDelta(t, 0, VolumeTarget(0.02, -0.05), 0, "the volume stops at silence")
 }
 
 // TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
