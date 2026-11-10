@@ -4,13 +4,17 @@
 package decode
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/gopxl/beep/v2"
 	"github.com/hajimehoshi/go-mp3"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
 // mp3Stream decodes MP3 with go-mp3, which always gives 16-bit stereo. It reads the decoder's
@@ -40,6 +44,17 @@ const (
 	mp3FrameBytes = mp3Channels * mp3SampleBytes
 	// mp3Scale turns a 16-bit sample into a float from -1 up to 1.
 	mp3Scale = 1 << 15
+)
+
+// Finding the first whole frame of an MP3 stream joined partway through.
+const (
+	// mp3SyncWindow is the most of a stream read while looking for the first frame. It holds
+	// dozens of frames at any bitrate, so a stream without a frame in it is not MP3.
+	mp3SyncWindow = 64 << 10
+	// mp3SyncChunk is how much is read at a time while looking.
+	mp3SyncChunk = 4 << 10
+	// id3Magic starts an ID3v2 tag, which go-mp3 skips on its own.
+	id3Magic = "ID3"
 )
 
 // errMP3Seek is returned for a seek past either end of an MP3 stream.
@@ -182,4 +197,55 @@ func (s *mp3Stream) Stream(samples [][2]float64) (int, bool) {
 func sample16(b []byte) float64 {
 	//nolint:gosec // The two bytes are a signed 16-bit sample.
 	return float64(int16(binary.LittleEndian.Uint16(b))) / mp3Scale
+}
+
+// syncMP3 starts a stream at its first whole MPEG layer III frame. A stream joined partway
+// through, such as an internet radio station, starts at any byte. go-mp3 takes the first bytes
+// that look like a frame header, and stops for good when they look like a layer I or II header.
+// So the stream starts at the first layer III header that a second header confirms, where the
+// first one's size says the next frame begins.
+//
+// A stream that starts with an ID3v2 tag comes back as it is, for go-mp3 to skip the tag. So does
+// a stream with no confirmed frame in its first 64 KiB, for go-mp3 to refuse.
+//
+// Parameters:
+//   - src: the stream.
+//
+// Returns:
+//   - [io.Reader]: the stream from its first confirmed frame.
+//   - error: the read failure while looking.
+func syncMP3(src io.Reader) (io.Reader, error) {
+	buf := make([]byte, 0, mp3SyncChunk)
+	from := 0
+
+	for len(buf) < mp3SyncWindow {
+		read, err := src.Read(buf[len(buf):min(cap(buf), mp3SyncWindow)])
+
+		buf = buf[:len(buf)+read]
+
+		if bytes.HasPrefix(buf, []byte(id3Magic)) {
+			return io.MultiReader(bytes.NewReader(buf), src), nil
+		}
+
+		at, _, found := header.FindMPEGFrame(buf[from:], nil)
+		if found {
+			return io.MultiReader(bytes.NewReader(buf[from+at:]), src), nil
+		}
+
+		from += at
+
+		switch {
+		case errors.Is(err, io.EOF):
+			return bytes.NewReader(buf), nil
+		case err != nil:
+			return nil, fmt.Errorf("read stream: %w", err)
+		default:
+		}
+
+		if len(buf) == cap(buf) {
+			buf = slices.Grow(buf, mp3SyncChunk)
+		}
+	}
+
+	return io.MultiReader(bytes.NewReader(buf), src), nil
 }
