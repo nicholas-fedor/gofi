@@ -661,6 +661,23 @@ linters:
               desc: the TUI shares the terminal types of internal/ipc/tty, not the socket transport
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc/attach$
               desc: the TUI shares the terminal types of internal/ipc/tty, not the socket transport
+        # The opens, the loaded tracks and the live streams' details belong to the playback
+        # controller, which alone calls them, on its own goroutine. internal/app builds the
+        # opener, and cmd/debug runs the debug player.
+        playback-open-below-the-controller:
+          list-mode: lax
+          files:
+            - "**/internal/**/*.go"
+            - "**/main.go"
+            - "!**/internal/playback/*.go"
+            - "!**/internal/playback/open/*.go"
+            - "!**/internal/playback/open/**/*.go"
+            - "!**/internal/app/*.go"
+            - "!**/internal/cli/cmd/debug/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback/open
+              desc: only the playback controller runs the opens and keeps the tracks, and only internal/app and cmd/debug build its opener
         production-above-e2e:
           list-mode: lax
           files:
