@@ -138,10 +138,8 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 	gain := c.gains.For(c.queue, id)
 	track := engine.NewTrack(dec, gain.Multiplier())
 
-	c.loaded[track] = id
+	c.tracks.Add(track, id, cancel)
 	c.gains.Keep(track, gain)
-
-	c.cancels[track] = cancel
 
 	c.recordLive(id, dec)
 
@@ -163,7 +161,7 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 //   - error: a failure that tells the command loop not to reply when reply will get the result,
 //     nil when nobody waits, or [audio.ErrNotSeekable] and [ErrNotFound] at once.
 func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos time.Duration, reply chan error) error {
-	id := c.loaded[heard]
+	id := c.tracks.ID(heard)
 
 	entry, ok := c.queue.Entry(id)
 	if !ok {

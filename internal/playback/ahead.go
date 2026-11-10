@@ -102,7 +102,7 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 	}
 
 	switch {
-	case next != nil && c.loaded[next] == want:
+	case next != nil && c.tracks.ID(next) == want:
 		c.cancelAhead()
 	case c.ahead != nil && c.ahead.entry.ID == want:
 		// The open under way is for the right entry.
@@ -134,7 +134,7 @@ func (c *Controller) syncNext(ctx context.Context) {
 
 	switch cur, _ := c.engine.Tracks(); {
 	case cur != nil:
-		from = c.loaded[cur]
+		from = c.tracks.ID(cur)
 	case c.ahead != nil, c.state.Status == StatusPlaying && c.loading == nil && c.liveFollows():
 		from = c.state.Current
 	default:

@@ -22,32 +22,14 @@ import (
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
 		if done.Err != nil {
-			entry, _ := c.queue.Entry(c.loaded[done.Track])
+			entry, _ := c.queue.Entry(c.tracks.ID(done.Track))
 			err := &queue.PlayError{Err: done.Err, Op: "play", Title: entry.Item.Title, ID: entry.ID}
 
 			c.ended = append(c.ended, err)
 			c.state.Err = err
 		}
 
-		cancel, ok := c.cancels[done.Track]
-		if ok {
-			delete(c.cancels, done.Track)
-		}
-
-		// Closing waits on an ffmpeg process or a live stream's decoder, so it runs off the
-		// controller goroutine. Its open's context ends once the decoder has closed. Close errors
-		// on a finished decoder leave nothing to recover.
-		track := done.Track
-
-		c.workers.Go(func() {
-			_ = track.Close()
-
-			if cancel != nil {
-				cancel()
-			}
-		})
-
-		c.retired[done.Track] = true
+		c.tracks.Retire(done.Track)
 	}
 }
 
@@ -66,7 +48,7 @@ func (c *Controller) follow(pos engine.Position) {
 
 	switch {
 	case pos.Track != nil:
-		if id := c.loaded[pos.Track]; id != c.state.Current {
+		if id := c.tracks.ID(pos.Track); id != c.state.Current {
 			c.moved(c.state.Current, id)
 		}
 
@@ -148,8 +130,8 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 
 	id, pos := c.state.Current, c.state.Position
 
-	if cur, _ := c.engine.Tracks(); cur != nil && c.loaded[cur] != id {
-		id, pos = c.loaded[cur], 0
+	if cur, _ := c.engine.Tracks(); cur != nil && c.tracks.ID(cur) != id {
+		id, pos = c.tracks.ID(cur), 0
 	}
 
 	if !c.isLive(id) {
@@ -157,18 +139,6 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 	}
 
 	return c.startPaused(ctx, id, pos)
-}
-
-// pruneRetired forgets retired tracks other than heard. Retired tracks stay mapped while their
-// buffered tail can still be heard.
-func (c *Controller) pruneRetired(heard *engine.Track) {
-	for track := range c.retired {
-		if track != heard {
-			delete(c.retired, track)
-			delete(c.loaded, track)
-			c.gains.Forget(track)
-		}
-	}
 }
 
 // refresh updates the state from the engine and sink. It reports whether anything changed.
@@ -185,7 +155,7 @@ func (c *Controller) refresh() bool {
 	pos := c.engine.Position(c.sink.Buffered())
 
 	c.follow(pos)
-	c.pruneRetired(pos.Track)
+	c.tracks.Prune(pos.Track, c.gains.Forget)
 
 	return c.state.Current != before.Current || c.state.Position != before.Position ||
 		c.state.Status != before.Status || c.state.Gain != before.Gain || !errors.Is(c.state.Err, before.Err) ||
@@ -293,10 +263,10 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
 		// of 0 restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
-			return c.startPlaying(ctx, c.loaded[heard], pos)
+			return c.startPlaying(ctx, c.tracks.ID(heard), pos)
 		}
 
-		return c.startPaused(ctx, c.loaded[heard], pos)
+		return c.startPaused(ctx, c.tracks.ID(heard), pos)
 	default:
 		return fmt.Errorf("seek: %w", err)
 	}

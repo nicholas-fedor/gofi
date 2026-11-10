@@ -346,7 +346,7 @@ func (h *harness) queuedNext(t *testing.T) uint64 {
 			opening = h.c.loading != nil || h.c.ahead != nil
 
 			if _, next := h.c.engine.Tracks(); next != nil {
-				id = h.c.loaded[next]
+				id = h.c.tracks.ID(next)
 			}
 
 			return nil

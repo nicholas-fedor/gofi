@@ -58,7 +58,7 @@ func (h *harness) tracked(t *testing.T, track *engine.Track) (uint64, replaygain
 	)
 
 	require.NoError(t, h.c.view(t.Context(), func(context.Context) error {
-		id, gain = h.c.loaded[track], h.c.gains.Of(track)
+		id, gain = h.c.tracks.ID(track), h.c.gains.Of(track)
 
 		return nil
 	}))

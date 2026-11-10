@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -29,8 +28,8 @@ type Recorder interface {
 	Record(ctx context.Context, item *queue.Item, live audio.Live)
 }
 
-// Opener opens the controller's items through their sources and decodes them, as the
-// controller's [playback.Opener].
+// Opener opens the controller's items through their sources and decodes them, as the playback
+// controller's opener.
 type Opener struct {
 	// sources look the items' sources up.
 	sources Sources
@@ -39,8 +38,6 @@ type Opener struct {
 	// recorder keeps what live streams say about themselves, or is nil.
 	recorder Recorder
 }
-
-var _ playback.Opener = (*Opener)(nil)
 
 // New returns an opener of the items of srcs, decoding through ff where gofi has no native
 // decoder.

@@ -6,7 +6,6 @@ package playback
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
@@ -39,5 +38,5 @@ func (c *Controller) syncGain() {
 		c.state.Gain = c.gains.For(c.queue, c.loading.entry.ID)
 	}
 
-	c.gains.Sync(c.engine, c.queue, func(track *engine.Track) uint64 { return c.loaded[track] })
+	c.gains.Sync(c.engine, c.queue, c.tracks.ID)
 }

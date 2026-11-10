@@ -61,7 +61,7 @@ func (c *Controller) released() bool {
 func (c *Controller) takeTitles() bool {
 	came := false
 
-	for track, id := range c.loaded {
+	for track, id := range c.tracks.All() {
 		feed := track.Decoded().Live
 		if feed == nil {
 			continue

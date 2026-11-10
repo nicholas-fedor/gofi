@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
@@ -85,8 +86,8 @@ type Controller struct {
 	queue   *queue.Queue
 	cmds    chan command
 	done    chan struct{}
-	loaded  map[*engine.Track]uint64
-	retired map[*engine.Track]bool
+	// tracks keeps the loaded tracks, the entry each one plays and its stream's context.
+	tracks *open.Tracks
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
@@ -97,9 +98,6 @@ type Controller struct {
 	// titles holds the latest title each live stream reported. It is keyed by the stream's source
 	// and ref, and holds only the streams that queue entries still play.
 	titles map[string]string
-	// cancels ends the context each loaded track's stream was opened under, once the track
-	// closes.
-	cancels map[*engine.Track]context.CancelFunc
 	// reopening is the seek waiting for its track to reopen, or nil.
 	reopening *reopen
 	// reopened receives what each reopen's goroutine opened.
@@ -112,14 +110,14 @@ type Controller struct {
 	opened chan openResult
 	// gains keeps the ReplayGain settings and the gain each loaded track plays at.
 	gains *replaygain.Tracks
+	// workers tracks the open and reopen goroutines and the closes of finished tracks.
+	workers *sync.WaitGroup
 	// ended holds the failures of streams that failed while they played, since the current
 	// entry changed last.
 	ended []error
 	subs  []*subscriber
 	state State
-	// workers tracks the open and reopen goroutines and the closes of finished tracks.
-	workers sync.WaitGroup
-	tick    time.Duration
+	tick  time.Duration
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
 	// gave, or -1 to start it where its item resumes.
 	resumeAt time.Duration
@@ -148,6 +146,9 @@ var (
 	ErrOpenPanic = errors.New("opening the entry panicked")
 )
 
+// The controller opens items through the opener that decodes them from their sources.
+var _ Opener = (*open.Opener)(nil)
+
 // New returns a controller. Call [Controller.Run] to start it.
 //
 // Params:
@@ -169,6 +170,8 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		tick = defaultTick
 	}
 
+	workers := &sync.WaitGroup{}
+
 	return &Controller{
 		sink:      sink,
 		opener:    opener,
@@ -177,14 +180,12 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		cmds:      make(chan command),
 		unsubs:    make(chan *subscriber),
 		done:      make(chan struct{}),
-		loaded:    make(map[*engine.Track]uint64),
-		retired:   make(map[*engine.Track]bool),
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
 		streams:   make(map[string]audio.Live),
 		titles:    make(map[string]string),
-		cancels:   make(map[*engine.Track]context.CancelFunc),
+		tracks:    open.NewTracks(workers),
 		state:     startState(),
 		tick:      tick,
 		resumeAt:  atResume,
@@ -195,7 +196,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		loading:   nil,
 		ahead:     nil,
 		opened:    make(chan openResult),
-		workers:   sync.WaitGroup{},
+		workers:   workers,
 		reopenSeq: 0,
 		openGen:   0,
 	}

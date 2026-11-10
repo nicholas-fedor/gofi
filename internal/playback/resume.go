@@ -28,7 +28,7 @@ func (c *Controller) aheadOffset(entry *queue.Entry) time.Duration {
 	id := c.state.Current
 
 	if cur, _ := c.engine.Tracks(); cur != nil {
-		id = c.loaded[cur]
+		id = c.tracks.ID(cur)
 	}
 
 	heard, ok := c.queue.Entry(id)
