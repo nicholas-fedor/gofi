@@ -95,13 +95,13 @@ func (k Kind) Begin(
 		return k.found(&youtubelogin.Login{Cookies: cookies, Channel: "", Google: false}), nil
 	case signin.MethodGoogle:
 		id, secret := in.Secrets[signin.FieldClientID], in.Secrets[signin.FieldClientSecret]
-		start := func(ctx context.Context) (*googleLink, error) {
-			return startGoogle(ctx, client, k.Ends.Google, id, secret)
+		start := func(ctx context.Context) (*google.Link, error) {
+			return google.Start(ctx, client, k.Ends.Google, id, secret)
 		}
 
 		if existing != nil && id.Empty() && secret.Empty() {
-			start = func(ctx context.Context) (*googleLink, error) {
-				return startGoogleAgain(ctx, client, k.Ends.Google, creds, existing)
+			start = func(ctx context.Context) (*google.Link, error) {
+				return google.StartAgain(ctx, client, k.Ends.Google, creds, existing)
 			}
 		}
 

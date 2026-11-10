@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 )
 
@@ -199,7 +198,7 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 		{name: "denied", opts: googletest.Options{Deny: true}, want: google.ErrDenied},
 		{name: "expired", opts: googletest.Options{Expire: true}, want: steps.ErrNotApproved},
 		{name: "wait ran out", opts: googletest.Options{Pending: 100000}, wait: 30 * time.Millisecond, want: steps.ErrNotApproved},
-		{name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: youtube.ErrNoClient},
+		{name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: google.ErrNoClient},
 		{name: "no answer", replies: []string{googletest.ClientID}, want: errNoAnswer},
 		{name: "store down", down: true, want: secrets.ErrUnavailable},
 	}

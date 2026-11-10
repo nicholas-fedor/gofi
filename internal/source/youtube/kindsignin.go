@@ -7,13 +7,35 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
+
+// googleFlow is a Google sign-in under way. Its first step starts it and hands out the code, and
+// its second waits for the user to approve it.
+type googleFlow struct {
+	// start starts the sign-in.
+	start func(ctx context.Context) (*google.Link, error)
+	// find looks for yt-dlp, which the source plays through.
+	find func() (*ytdlp.Runner, error)
+	// link is the sign-in once its first step started it, or nil.
+	link *google.Link
+	// cookies are the browser and profile the source reads cookies from beside the Google
+	// account, or nil.
+	cookies *browsers.Cookies
+	// poll is how long the wait sleeps between checks.
+	poll time.Duration
+	// done reports whether the flow handed out its result.
+	done bool
+}
 
 // CheckEdit refuses a browser or profile yt-dlp cannot read cookies from.
 //
@@ -69,13 +91,13 @@ func (Kind) MethodOf(*accounts.Account) string {
 //   - error: nil.
 func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
 	plan := accounts.EditPlan{SignIn: "", Method: signin.MethodNone, Forget: nil}
-	google := in.Text[youtubelogin.FieldGoogle]
+	googleMode := in.Text[youtubelogin.FieldGoogle]
 	newClient := !in.Secrets[signin.FieldClientID].Empty() || !in.Secrets[signin.FieldClientSecret].Empty()
 
 	switch {
-	case in.SignInAgain, google == youtubelogin.GoogleOn && (!youtubelogin.KeepsGoogle(acct) || newClient):
+	case in.SignInAgain, googleMode == youtubelogin.GoogleOn && (!youtubelogin.KeepsGoogle(acct) || newClient):
 		plan.SignIn = signin.MethodGoogle
-	case google == youtubelogin.GoogleForget:
+	case googleMode == youtubelogin.GoogleForget:
 		plan.Forget = slices.DeleteFunc(youtubelogin.GoogleFields(), func(field string) bool {
 			return !slices.Contains(acct.Fields, field)
 		})
@@ -122,4 +144,71 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 	}
 
 	return login.Summary(), nil
+}
+
+// Close drops the refresh token, which only the sign-in holds until a source keeps it.
+//
+// Returns:
+//   - error: nil.
+func (f *googleFlow) Close() error {
+	if f.link != nil {
+		f.link.Forget()
+	}
+
+	return nil
+}
+
+// Next takes the sign-in's next step. The first step finds yt-dlp and starts the sign-in. It
+// hands out the code to enter. The second step waits for the approval, checking as often as
+// Google asks or once every poll.
+//
+// Parameters:
+//   - ctx: bounds the start, or the wait.
+//
+// Returns:
+//   - signin.Step: [signin.Prompt] with the code and the page to enter it on, then
+//     [signin.Done] with the OAuth client, the refresh token and the channel.
+//   - error: [toolchain.ErrNoYtdlp], [google.ErrNoClient], the call failure, such as a sign-in the user
+//     refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
+	switch {
+	case f.done:
+		return nil, signin.ErrFlowDone
+	case f.link == nil:
+		_, err := f.find()
+		if err != nil {
+			return nil, err
+		}
+
+		link, err := f.start(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		f.link = link
+
+		return signin.Prompt{
+			Listening: nil, Paste: nil, Code: link.Code(), URL: link.Page(), Redirect: "",
+			Expires: time.Until(link.Expires()),
+		}, nil
+	default:
+		err := f.link.Wait(ctx, f.poll)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The google package says what failed.
+		}
+
+		fields, channel, err := f.link.Approved()
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The google package says what failed.
+		}
+
+		f.done = true
+		f.link.Forget()
+
+		login := youtubelogin.Login{Cookies: f.cookies, Channel: channel, Google: true}
+
+		return signin.Done{Result: result(&login, fields)}, nil
+	}
 }
