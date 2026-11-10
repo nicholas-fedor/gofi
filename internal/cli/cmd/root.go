@@ -9,13 +9,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/cli/attach"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/session/attach"
 )
 
 // Player builds the player and runs it until the user quits or ctx is canceled. The root command
