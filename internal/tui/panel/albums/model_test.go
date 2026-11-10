@@ -461,7 +461,7 @@ func TestOrders(t *testing.T) {
 			assert.Equal(t, tt.want, o.offered)
 			assert.Equal(t, tt.wantAll, o.inUse(every))
 			assert.Equal(t, tt.wantArtist, o.inUse(one))
-			assert.Equal(t, tt.wantArtist, o.supported(o.artist))
+			assert.Equal(t, tt.wantArtist, catalog.SupportedSort(o.offered, o.artist))
 			assert.Equal(t, tt.samplesAll, o.inUse(every) == catalog.SortRandom)
 			assert.Equal(t, tt.sampleArt, o.inUse(one) == catalog.SortRandom)
 

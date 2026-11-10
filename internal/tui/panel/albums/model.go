@@ -227,7 +227,7 @@ func (o *order) favoritesOnly(filter Artist, liked bool) bool {
 // Returns:
 //   - catalog.AlbumSort: the order.
 func (o *order) inUse(filter Artist) catalog.AlbumSort {
-	return o.supported(o.chosen(filter))
+	return catalog.SupportedSort(o.offered, o.chosen(filter))
 }
 
 // offer takes the orders the active source lists albums in. A source that names none offers
@@ -240,21 +240,6 @@ func (o *order) offer(orders []catalog.AlbumSort) {
 	if len(o.offered) == 0 {
 		o.offered = []catalog.AlbumSort{catalog.SortAdded}
 	}
-}
-
-// supported returns an order when the active source offers it, and recently added otherwise.
-//
-// Parameters:
-//   - chosen: the chosen order.
-//
-// Returns:
-//   - catalog.AlbumSort: the order to list in.
-func (o *order) supported(chosen catalog.AlbumSort) catalog.AlbumSort {
-	if slices.Contains(o.offered, chosen) {
-		return chosen
-	}
-
-	return catalog.SortAdded
 }
 
 // newOrder returns the session's orders at their defaults, with no orders offered yet. The

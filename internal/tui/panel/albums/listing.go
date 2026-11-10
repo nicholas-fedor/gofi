@@ -41,7 +41,7 @@ func (s *State) Artist() Artist {
 // Returns:
 //   - catalog.AlbumSort: the order.
 func (s *State) ArtistOrder() catalog.AlbumSort {
-	return s.order.supported(s.order.artist)
+	return catalog.SupportedSort(s.order.offered, s.order.artist)
 }
 
 // Cursor returns where the cursor is in the listing.
