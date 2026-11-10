@@ -73,6 +73,10 @@ type IndexerOptions struct {
 // ErrNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
 var ErrNoAudio = refusal.New("no audio files")
 
+// ErrNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder: the settings
+// hold none and the OS music folder is not there. It is the caller's mistake.
+var ErrNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
+
 // NewIndexer returns the indexer of the music folders, with no scan running.
 //
 // Parameters:
@@ -216,6 +220,26 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 	return nil
 }
 
+// MusicRoots returns the music folders: the ones the settings hold, or the OS music folder when
+// they hold none and it is there. The scans of the library and the watch of the folders cover
+// these.
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//
+// Returns:
+//   - []string: the folders, none when the settings hold none and the OS music folder is not
+//     there.
+//   - error: the settings failure.
+func (ix *Indexer) MusicRoots(ctx context.Context) ([]string, error) {
+	folders, err := settings.Get(ctx, ix.cfg, settings.LocalPaths)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
+	}
+
+	return rootsOrMusic(folders, ix.music), nil
+}
+
 // Scan indexes the folders [Indexer.MusicRoots] returns, as the first run does once it kept
 // them. It is refused while a scan runs already. It counts nothing first, and nothing hears of
 // it.
@@ -279,4 +303,30 @@ func (ix *Indexer) scanner() *scanner.Scanner {
 	}
 
 	return scan
+}
+
+// rootsOrMusic returns the music folders the settings hold, or the OS music folder when they
+// hold none and it is there.
+//
+// Parameters:
+//   - folders: the local.paths setting.
+//   - music: the OS music folder, or "" when the OS names none.
+//
+// Returns:
+//   - []string: the folders, or nil.
+func rootsOrMusic(folders []string, music string) []string {
+	if len(folders) > 0 {
+		return folders
+	}
+
+	if music == "" {
+		return nil
+	}
+
+	_, err := os.Stat(music)
+	if err != nil {
+		return nil
+	}
+
+	return []string{music}
 }
