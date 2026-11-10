@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -23,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
@@ -217,7 +217,7 @@ func TestFoundPlaylist(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	set := m.lineup.Tab(lineup.Albums, nil, "")
+	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
 	origin := catalog.Origin{Source: boardYouTubeKey, Ref: "PL1"}
 	items := playlistItems(lister.videos, origin)
 

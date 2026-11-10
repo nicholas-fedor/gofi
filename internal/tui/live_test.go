@@ -119,7 +119,7 @@ func TestLocalSearchInModel(t *testing.T) {
 	_, cmd := m.Update(live.LocalSearchMsg{On: false})
 	assert.Nil(t, cmd)
 
-	src, ok := m.lineup.ByKey(source.LocalKey)
+	src, ok := m.follower.ByKey(source.LocalKey)
 	require.True(t, ok)
 	assert.False(t, src.InSearch)
 	assert.False(t, m.lineup.Participants()[0].InSearch, "the search leaves the music folders out")
@@ -157,7 +157,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 
 	m.liveMsg(live.ListedMsg{Listing: <-m.listings})
 
-	_, ok = m.lineup.ByKey("subsonic:9")
+	_, ok = m.follower.ByKey("subsonic:9")
 	assert.True(t, ok, "a source added elsewhere shows")
 
 	m.view.albums.Filter(albumsview.Artist{Ref: "Air", Name: "Air"})
@@ -179,12 +179,12 @@ func TestLiveSearchChange(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	m.lineup.MarkInSearch(source.LocalKey, false)
+	m.follower.MarkInSearch(source.LocalKey, false)
 
 	_, took := m.liveMsg(live.SearchMsg{Key: source.LocalKey, On: true})
 	require.True(t, took)
 
-	src, ok := m.lineup.ByKey(source.LocalKey)
+	src, ok := m.follower.ByKey(source.LocalKey)
 	require.True(t, ok)
 	assert.True(t, src.InSearch)
 }

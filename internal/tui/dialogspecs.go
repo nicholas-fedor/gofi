@@ -74,7 +74,7 @@ func (m *Model) viewDialogs() []panel.DialogSpec {
 	accounts := accountdialog.Deps{
 		Parent: nil, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin, Tools: m.opts.YouTube,
 		Listed: func(key string) bool {
-			_, ok := m.lineup.ByKey(key)
+			_, ok := m.follower.ByKey(key)
 
 			return ok
 		},

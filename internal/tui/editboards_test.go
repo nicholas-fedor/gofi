@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
@@ -71,7 +71,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		vw.dialog = browserMenuBoard(t)
 	case "flow-edit-youtube-120x36":
 		board := boardSources(t, youtubeBoardSource(accounts.YouTubeCookiesAccount()))
-		board.set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
+		board.set.Tallied(boardYouTubeKey, sourcelist.CountPlaylists, boardPlaylistCount)
 		board.show(vw)
 		vw.dialog = editYouTubeBoard(t, board)
 	default:

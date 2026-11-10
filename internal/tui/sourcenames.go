@@ -5,26 +5,8 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 )
-
-// unlistedStatus returns the status of a source the sidebar does not list, such as internet
-// radio.
-//
-// Parameters:
-//   - key: the source name.
-//
-// Returns:
-//   - Status: [source.StatusConnected] for internet radio, whose station plays, so it is reachable,
-//     and [source.StatusUnchecked] for any other source.
-func unlistedStatus(key string) source.Status {
-	if key == source.RadioKey {
-		return source.StatusConnected
-	}
-
-	return source.StatusUnchecked
-}
 
 // sidebarName names a source as the sidebar lists it, without its host, or by its kind for a
 // source the sidebar does not list, such as Podcast.
@@ -36,7 +18,7 @@ func unlistedStatus(key string) source.Status {
 //
 // Returns:
 //   - string: the name.
-func sidebarName(lineup []panel.Choice, kinds accounts.Declarer, key string) string {
+func sidebarName(lineup []sourcelist.Choice, kinds accounts.Declarer, key string) string {
 	for i := range lineup {
 		if lineup[i].Key == key {
 			return lineup[i].Name

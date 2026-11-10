@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 
 	tea "charm.land/bubbletea/v2"
@@ -103,11 +104,11 @@ func (l *fakeLineup) Active() (source.Connection, bool) {
 // Choices returns every source, as the source menu offers them, with no count.
 //
 // Returns:
-//   - []panel.Choice: the sources, in order.
-func (l *fakeLineup) Choices() []panel.Choice {
-	choices := make([]panel.Choice, 0, len(l.list))
+//   - []sourcelist.Choice: the sources, in order.
+func (l *fakeLineup) Choices() []sourcelist.Choice {
+	choices := make([]sourcelist.Choice, 0, len(l.list))
 	for i := range l.list {
-		choices = append(choices, panel.Choice{
+		choices = append(choices, sourcelist.Choice{
 			Key: l.list[i].Key, Name: l.list[i].Name, Host: "", Count: 0, Status: l.list[i].Status, Counted: false,
 		})
 	}

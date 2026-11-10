@@ -242,8 +242,8 @@ func TestSignInToasts(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser("local", 5, 5), listingBrowser("server:1", 5, 5),
 		listingBrowser("server:2", 5, 5))
 
-	editSource(m.lineup, 1, func(src *source.Connection) { src.Status, src.Kind = source.StatusSignIn, accounts.KindPlex })
-	editSource(m.lineup, 2, func(src *source.Connection) { src.Kind = accounts.KindSubsonic })
+	editSource(m, 1, func(src *source.Connection) { src.Status, src.Kind = source.StatusSignIn, accounts.KindPlex })
+	editSource(m, 2, func(src *source.Connection) { src.Kind = accounts.KindSubsonic })
 	m.listSources()
 
 	require.NotNil(t, m.Init(), "the warnings have timers")

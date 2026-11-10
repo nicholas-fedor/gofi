@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -49,7 +50,7 @@ func TestCardSources(t *testing.T) {
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
 
-	shown := lineup.New(t.Context(), list).Tab(lineup.Albums, nil, "").Sources()
+	shown := lineup.New(t.Context(), sourcelist.NewFollower(list)).Tab(sourcelist.CountAlbums, nil, "").Sources()
 
 	require.Len(t, shown, 4)
 	require.NotNil(t, shown[2].Test, "the card tests the server as the source declares")
@@ -77,12 +78,13 @@ func TestCardSources(t *testing.T) {
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
-	set := lineup.New(t.Context(), boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
+	follower := sourcelist.NewFollower(boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
+	set := lineup.New(t.Context(), follower)
 	set.Add(new(youtubeBoardSource(accountstest.YouTubeGoogleAccount()).src))
-	set.Tallied(accountstest.JellyfinKey, lineup.Albums, accountstest.JellyfinAlbums)
-	set.Tallied(boardYouTubeKey, lineup.Playlists, boardPlaylistCount)
+	follower.Tallied(accountstest.JellyfinKey, sourcelist.CountAlbums, accountstest.JellyfinAlbums)
+	follower.Tallied(boardYouTubeKey, sourcelist.CountPlaylists, boardPlaylistCount)
 
-	lineup := set.Tab(lineup.Albums, nil, "")
+	lineup := set.Tab(sourcelist.CountAlbums, nil, "")
 
 	total, ok := lineup.Albums(accountstest.JellyfinKey)
 	assert.True(t, ok)
@@ -97,18 +99,18 @@ func TestSourcesSourceSet(t *testing.T) {
 
 	lineup.MarkInSearch(accountstest.PlexKey, true)
 
-	plex, _ := set.ByKey(accountstest.PlexKey)
+	plex, _ := follower.ByKey(accountstest.PlexKey)
 	assert.True(t, plex.InSearch)
 
 	lineup.Noted(accountstest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
-	jellyfin, _ := set.ByKey(accountstest.JellyfinKey)
+	jellyfin, _ := follower.ByKey(accountstest.JellyfinKey)
 	assert.Equal(t, source.StatusSignIn, jellyfin.Status)
 
 	require.True(t, set.Activate(accountstest.PlexKey))
 	assert.True(t, lineup.Drop(accountstest.PlexKey), "removing the active source switches it")
 
-	_, ok = set.ByKey(accountstest.PlexKey)
+	_, ok = follower.ByKey(accountstest.PlexKey)
 	assert.False(t, ok)
 }
 

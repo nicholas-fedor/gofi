@@ -318,9 +318,9 @@ func TestSearchHeldBack(t *testing.T) {
 	held := &heldSearcher{Reply: library.AnswerWith(0, found, nil)}
 	m.lineup.Add(&source.Connection{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: source.StatusConnected, InSearch: true, Avail: held})
 
-	assert.Equal(t, catalog.PreviewOnly, m.lineup.Availability(boardSoundCloudKey, boardPreviewRef))
-	assert.Equal(t, catalog.Available, m.lineup.Availability(boardSoundCloudKey, "soundcloud:tracks:1"))
-	assert.Equal(t, catalog.Available, m.lineup.Availability("nowhere:1", boardPreviewRef))
+	assert.Equal(t, catalog.PreviewOnly, m.follower.Availability(boardSoundCloudKey, boardPreviewRef))
+	assert.Equal(t, catalog.Available, m.follower.Availability(boardSoundCloudKey, "soundcloud:tracks:1"))
+	assert.Equal(t, catalog.Available, m.follower.Availability("nowhere:1", boardPreviewRef))
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	searched(t, m, "t")

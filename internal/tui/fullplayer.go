@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 )
@@ -34,7 +35,7 @@ func (vw *view) playing(st *playback.State, surface color.Color) chrome.Playing 
 		return shown
 	}
 
-	name, status, listed := "", unlistedStatus(item.Source), false
+	name, status, listed := "", sourcelist.UnlistedStatus(item.Source), false
 
 	for i := range vw.lineup {
 		if vw.lineup[i].Key == item.Source {

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -125,7 +126,7 @@ func (l *fakeLineup) Bump() {
 }
 
 // Choices returns no source, since the Playlists view offers its own.
-func (*fakeLineup) Choices() []panel.Choice {
+func (*fakeLineup) Choices() []sourcelist.Choice {
 	return nil
 }
 
@@ -473,7 +474,7 @@ func TestSources(t *testing.T) {
 	r.listed[1].Status, r.listed[1].Count, r.listed[1].Counted = source.StatusOffline, 14, true
 	side := sources{state: r.s}
 
-	assert.Equal(t, []panel.Choice{
+	assert.Equal(t, []sourcelist.Choice{
 		{Key: designtest.ServerKey, Name: "Navidrome", Host: "", Count: 0, Status: 0, Counted: false},
 		{Key: accounts.YouTubeKey, Name: "YouTube", Host: "", Count: 14, Status: source.StatusOffline, Counted: true},
 	}, side.Choices())

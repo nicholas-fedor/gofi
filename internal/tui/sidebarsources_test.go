@@ -15,11 +15,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
@@ -217,7 +216,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 
 		choices := m.runtime(tabAlbums).Lineup.Choices
 
-		want := []panel.Choice{
+		want := []sourcelist.Choice{
 			{Key: "local", Name: localName, Count: 40, Status: source.StatusConnected, Counted: true},
 			{Key: "server:1", Name: "server 1", Count: 0, Status: source.StatusSignIn, Counted: false},
 			{Key: "server:2", Name: "server 2", Count: 0, Status: source.StatusUnchecked, Counted: false},
@@ -251,17 +250,17 @@ func TestMenuEntries(t *testing.T) {
 	list[1].Status = source.StatusOffline
 	list[2].Host = "music.home.lan"
 
-	set := lineup.New(t.Context(), list)
-	set.Tallied("s0", lineup.Albums, 1046)
-	set.Tallied("s2", lineup.Albums, 0)
+	set := sourcelist.NewFollower(list)
+	set.Tallied("s0", sourcelist.CountAlbums, 1046)
+	set.Tallied("s2", sourcelist.CountAlbums, 0)
 
-	assert.Equal(t, []panel.Choice{
+	assert.Equal(t, []sourcelist.Choice{
 		{Key: "s0", Name: "source 0", Host: "", Count: 1046, Status: source.StatusUnchecked, Counted: true},
 		{Key: "s1", Name: "source 1", Host: "", Count: 0, Status: source.StatusOffline, Counted: false},
 		{Key: "s2", Name: "source 2", Host: "music.home.lan", Count: 0, Status: source.StatusUnchecked, Counted: true},
-	}, set.SidebarChoices(lineup.Albums))
+	}, set.SidebarChoices(sourcelist.CountAlbums))
 
-	assert.Empty(t, lineup.New(t.Context(), nil).SidebarChoices(lineup.Albums))
+	assert.Empty(t, sourcelist.NewFollower(nil).SidebarChoices(sourcelist.CountAlbums))
 }
 
 // plainFrame draws the model's current frame as plain text.
@@ -275,7 +274,7 @@ type countedBrowser struct {
 	// err fails the listing of failing when set.
 	err error
 	// failing is the kind of listing err fails.
-	failing lineup.Kind
+	failing sourcelist.CountKind
 	// albums, artists and tracks are the sizes the listings report.
 	albums, artists, tracks int
 }
@@ -297,7 +296,7 @@ var (
 //   - error: err while the albums fail.
 func (b *countedBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{Items: blankRows[catalog.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
-		b.fails(lineup.Albums)
+		b.fails(sourcelist.CountAlbums)
 }
 
 // AlbumTracks lists nothing.
@@ -319,7 +318,7 @@ func (*countedBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, er
 //   - error: err while the artists fail.
 func (b *countedBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	return catalog.Page[catalog.Artist]{Items: blankRows[catalog.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
-		b.fails(lineup.Artists)
+		b.fails(sourcelist.CountArtists)
 }
 
 // Tracks reports the track count.
@@ -332,7 +331,7 @@ func (b *countedBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalo
 //   - error: err while the tracks fail.
 func (b *countedBrowser) Tracks(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	return catalog.Page[catalog.Track]{Items: blankRows[catalog.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
-		b.fails(lineup.Tracks)
+		b.fails(sourcelist.CountTracks)
 }
 
 // fails returns err for the listing that fails.
@@ -342,7 +341,7 @@ func (b *countedBrowser) Tracks(_ context.Context, q catalog.ListQuery) (catalog
 //
 // Returns:
 //   - error: err for the failing listing, or nil.
-func (b *countedBrowser) fails(kind lineup.Kind) error {
+func (b *countedBrowser) fails(kind sourcelist.CountKind) error {
 	if kind == b.failing {
 		return b.err
 	}
@@ -374,7 +373,7 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 
 	drain(t, m, m.Init())
 
-	_, counted := m.lineup.Tally(source.LocalKey, lineup.Tracks)
+	_, counted := m.follower.Tally(source.LocalKey, sourcelist.CountTracks)
 	require.True(t, counted, "the local files are counted before any view lists them")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
@@ -402,7 +401,7 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 		assert.Equal(t, step.expected, localCount(), "after %c", step.key)
 	}
 
-	server, counted := m.lineup.Tally("server:1", lineup.Artists)
+	server, counted := m.follower.Tally("server:1", sourcelist.CountArtists)
 	assert.False(t, counted, "no server is asked only to count, %d", server)
 }
 
@@ -442,7 +441,7 @@ func TestArtistListingCounts(t *testing.T) {
 			_, albums := set.Total(source.LocalKey)
 			assert.False(t, albums, "the source counts albums, not artists")
 
-			count, counted := set.Tally(source.LocalKey, lineup.Artists)
+			count, counted := set.Tally(source.LocalKey, sourcelist.CountArtists)
 			if !counted {
 				count = -1
 			}
@@ -464,7 +463,7 @@ func TestTrackListingCounts(t *testing.T) {
 
 	landTrackPages(t, state, state.Open())
 
-	count, counted := set.Tally(source.LocalKey, lineup.Tracks)
+	count, counted := set.Tally(source.LocalKey, sourcelist.CountTracks)
 	require.True(t, counted)
 	assert.Equal(t, 30, count)
 
@@ -480,6 +479,6 @@ func TestTrackListingCounts(t *testing.T) {
 	landTrackPages(t, state, chosen)
 	require.True(t, state.FavoritesOnly())
 
-	_, counted = set.Tally(source.LocalKey, lineup.Tracks)
+	_, counted = set.Tally(source.LocalKey, sourcelist.CountTracks)
 	assert.False(t, counted, "the favorites alone are no track count")
 }

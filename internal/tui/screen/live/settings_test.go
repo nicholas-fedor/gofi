@@ -4,7 +4,6 @@
 package live
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"path/filepath"
@@ -17,37 +16,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // errUnreadable is the failure a failing reader returns.
 var errUnreadable = errors.New("database locked")
-
-// fixedReader is settings that hold one text for every key, under the key's definition.
-type fixedReader struct {
-	// text is the value of every key.
-	text string
-}
-
-// Get returns the fixed text.
-//
-// Parameters:
-//   - _: unused.
-//   - key: the setting.
-//
-// Returns:
-//   - settings.Value: the value, with the fixed text and the key's definition.
-//   - error: the lookup failure of a key no setting has.
-func (r fixedReader) Get(_ context.Context, key string) (settings.Value, error) {
-	def, err := settings.Builtin().Lookup(key)
-	if err != nil {
-		return settings.Value{}, err
-	}
-
-	return settings.Value{Text: r.text, Def: def, Default: false}, nil
-}
 
 // failingReader is settings that cannot be read.
 type failingReader struct{}
@@ -59,39 +33,6 @@ type failingReader struct{}
 //   - error: always the failure of a locked database.
 func (failingReader) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errUnreadable
-}
-
-// TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
-// sources listed as search.local says. The servers are left as they are. A setting that cannot be
-// read leaves the folders as listed, with a warning in the log.
-func TestApplyLocalSearch(t *testing.T) {
-	t.Parallel()
-
-	listed := func() []source.Connection {
-		return []source.Connection{
-			{Key: source.LocalKey, InSearch: true},
-			{Key: "subsonic:2", InSearch: true},
-		}
-	}
-
-	var logged bytes.Buffer
-
-	log := zerolog.New(&logged)
-
-	on := []source.Connection{{Key: source.LocalKey, InSearch: false}}
-	ApplyLocalSearch(t.Context(), on, fixedReader{text: settings.TextTrue}, &log)
-	assert.True(t, on[0].InSearch)
-
-	off := listed()
-	ApplyLocalSearch(t.Context(), off, fixedReader{text: settings.TextFalse}, &log)
-	assert.False(t, off[0].InSearch)
-	assert.True(t, off[1].InSearch, "a server keeps its own place in search")
-	assert.Empty(t, logged.String())
-
-	unread := listed()
-	ApplyLocalSearch(t.Context(), unread, failingReader{}, &log)
-	assert.True(t, unread[0].InSearch)
-	assert.Contains(t, logged.String(), "the music folders stay in search")
 }
 
 // TestForwardSettings covers each change signal reaching the program as the theme and appearance

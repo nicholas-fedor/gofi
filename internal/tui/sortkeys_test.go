@@ -327,7 +327,7 @@ func TestRandomSample(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 
-	count, ok := m.lineup.Total("server:1")
+	count, ok := m.follower.Total("server:1")
 	require.True(t, ok)
 	require.Equal(t, 150, count)
 
@@ -345,7 +345,7 @@ func TestRandomSample(t *testing.T) {
 	assert.Equal(t, paging.DefaultPageSize, length)
 	assert.False(t, more)
 
-	count, _ = m.lineup.Total("server:1")
+	count, _ = m.follower.Total("server:1")
 	assert.Equal(t, 150, count, "a sample does not count the source")
 
 	_, gen := m.lineup.Generation()

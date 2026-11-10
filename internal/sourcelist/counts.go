@@ -1,35 +1,35 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package sourcelist
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
-// Kind is what a source's count counts: its albums, artists, tracks or playlists.
-type Kind int
+// CountKind is what a source's count counts: its albums, artists, tracks or playlists. The zero
+// CountKind counts nothing.
+type CountKind int
 
 // sourceCount names one count of one source.
 type sourceCount struct {
 	// key is the key of the source.
 	key string
 	// kind is what the count counts.
-	kind Kind
+	kind CountKind
 }
 
 // The kinds a source's listings count.
 const (
-	// Albums counts the albums a source lists.
-	Albums Kind = iota + 1
-	// Artists counts the artists a source lists.
-	Artists
-	// Tracks counts the tracks a source lists.
-	Tracks
-	// Playlists counts the playlists a source lists.
-	Playlists
+	// CountAlbums counts the albums a source lists.
+	CountAlbums CountKind = iota + 1
+	// CountArtists counts the artists a source lists.
+	CountArtists
+	// CountTracks counts the tracks a source lists.
+	CountTracks
+	// CountPlaylists counts the playlists a source lists.
+	CountPlaylists
 )
 
 // Tallied records how many of a kind a source lists, once a listing of them has told: a page
@@ -39,8 +39,8 @@ const (
 //   - key: the key of the source.
 //   - kind: what the listing lists.
 //   - total: how many it holds.
-func (s *Lineup) Tallied(key string, kind Kind, total int) {
-	s.counts[sourceCount{key: key, kind: kind}] = total
+func (f *Follower) Tallied(key string, kind CountKind, total int) {
+	f.counts[sourceCount{key: key, kind: kind}] = total
 }
 
 // Tally returns how many of a kind a source lists.
@@ -52,8 +52,8 @@ func (s *Lineup) Tallied(key string, kind Kind, total int) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *Lineup) Tally(key string, kind Kind) (int, bool) {
-	n, ok := s.counts[sourceCount{key: key, kind: kind}]
+func (f *Follower) Tally(key string, kind CountKind) (int, bool) {
+	n, ok := f.counts[sourceCount{key: key, kind: kind}]
 
 	return n, ok
 }
@@ -62,9 +62,9 @@ func (s *Lineup) Tally(key string, kind Kind) (int, bool) {
 //
 // Parameters:
 //   - key: the key of the source.
-func (s *Lineup) Forget(key string) {
-	for _, kind := range []Kind{Albums, Artists, Tracks, Playlists} {
-		delete(s.counts, sourceCount{key: key, kind: kind})
+func (f *Follower) Forget(key string) {
+	for _, kind := range []CountKind{CountAlbums, CountArtists, CountTracks, CountPlaylists} {
+		delete(f.counts, sourceCount{key: key, kind: kind})
 	}
 }
 
@@ -76,8 +76,8 @@ func (s *Lineup) Forget(key string) {
 // Returns:
 //   - int: the number of albums, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *Lineup) Total(key string) (int, bool) {
-	return s.Tally(key, Albums)
+func (f *Follower) Total(key string) (int, bool) {
+	return f.Tally(key, CountAlbums)
 }
 
 // PlaylistTotal returns how many playlists a source lists.
@@ -88,8 +88,26 @@ func (s *Lineup) Total(key string) (int, bool) {
 // Returns:
 //   - int: the number of playlists, or 0 when it is not known.
 //   - bool: whether a listing of the source's playlists has told it.
-func (s *Lineup) PlaylistTotal(key string) (int, bool) {
-	return s.Tally(key, Playlists)
+func (f *Follower) PlaylistTotal(key string) (int, bool) {
+	return f.Tally(key, CountPlaylists)
+}
+
+// OwnTotal returns the count a source's own listing gives it, which its card in the Sources view
+// shows. The count is how many albums it lists, or how many playlists for a source that keeps
+// playlists alone, such as YouTube.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - int: the count, or 0 when it is not known.
+//   - bool: whether a listing of the source has told it.
+func (f *Follower) OwnTotal(src *source.Connection) (int, bool) {
+	if src.PlaylistsOnly {
+		return f.PlaylistTotal(src.Key)
+	}
+
+	return f.Total(src.Key)
 }
 
 // SidebarChoices lists every source as the sidebar shows them, each with its count of the kind the
@@ -100,15 +118,15 @@ func (s *Lineup) PlaylistTotal(key string) (int, bool) {
 //   - kind: what the open view counts.
 //
 // Returns:
-//   - []panel.Choice: one entry per source, in display order.
-func (s *Lineup) SidebarChoices(kind Kind) []panel.Choice {
-	all := s.All()
-	entries := make([]panel.Choice, 0, len(all))
+//   - []Choice: one entry per source, in display order.
+func (f *Follower) SidebarChoices(kind CountKind) []Choice {
+	all := f.All()
+	entries := make([]Choice, 0, len(all))
 
 	for i := range all {
-		count, counted := s.sidebarCount(&all[i], kind)
+		count, counted := f.sidebarCount(&all[i], kind)
 
-		entries = append(entries, choiceOf(&all[i], func(string) (int, bool) { return count, counted }))
+		entries = append(entries, ChoiceOf(&all[i], func(string) (int, bool) { return count, counted }))
 	}
 
 	return entries
@@ -124,12 +142,12 @@ func (s *Lineup) SidebarChoices(kind Kind) []panel.Choice {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether the sidebar shows a count.
-func (s *Lineup) sidebarCount(src *source.Connection, kind Kind) (int, bool) {
-	if src.PlaylistsOnly && kind != Playlists {
+func (f *Follower) sidebarCount(src *source.Connection, kind CountKind) (int, bool) {
+	if src.PlaylistsOnly && kind != CountPlaylists {
 		return 0, false
 	}
 
-	return s.Tally(src.Key, kind)
+	return f.Tally(src.Key, kind)
 }
 
 // CountsOf returns the counts a source's listings reported, by what they count, leaving out the
@@ -139,14 +157,14 @@ func (s *Lineup) sidebarCount(src *source.Connection, kind Kind) (int, bool) {
 //   - totals: the listings' sizes.
 //
 // Returns:
-//   - map[countKind]int: how many of each kind the source holds, for each listing that reported
+//   - map[CountKind]int: how many of each kind the source holds, for each listing that reported
 //     its size.
-func CountsOf(totals source.Totals) map[Kind]int {
-	counts := make(map[Kind]int)
+func CountsOf(totals source.Totals) map[CountKind]int {
+	counts := make(map[CountKind]int)
 
-	keepTotal(counts, Albums, totals.Albums)
-	keepTotal(counts, Artists, totals.Artists)
-	keepTotal(counts, Tracks, totals.Tracks)
+	keepTotal(counts, CountAlbums, totals.Albums)
+	keepTotal(counts, CountArtists, totals.Artists)
+	keepTotal(counts, CountTracks, totals.Tracks)
 
 	return counts
 }
@@ -157,24 +175,8 @@ func CountsOf(totals source.Totals) map[Kind]int {
 //   - counts: the counts to add to.
 //   - kind: what the listing lists.
 //   - total: the size it reported, or [catalog.TotalUnknown].
-func keepTotal(counts map[Kind]int, kind Kind, total int) {
+func keepTotal(counts map[CountKind]int, kind CountKind, total int) {
 	if total != catalog.TotalUnknown {
 		counts[kind] = total
-	}
-}
-
-// choiceOf returns how the sidebar and the source menu list a source.
-//
-// Parameters:
-//   - src: the source.
-//   - total: reads the count the entry shows, by the source's key.
-//
-// Returns:
-//   - panel.Choice: the entry.
-func choiceOf(src *source.Connection, total func(key string) (int, bool)) panel.Choice {
-	count, counted := total(src.Key)
-
-	return panel.Choice{
-		Key: src.Key, Name: src.Name, Host: src.Host, Count: count, Status: src.Status, Counted: counted,
 	}
 }

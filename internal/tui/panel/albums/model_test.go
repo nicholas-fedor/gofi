@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -116,10 +117,10 @@ func (l *fakeLineup) Bump() {
 }
 
 // Choices returns every source, as the source menu offers them, with no count.
-func (l *fakeLineup) Choices() []panel.Choice {
-	choices := make([]panel.Choice, 0, len(l.list))
+func (l *fakeLineup) Choices() []sourcelist.Choice {
+	choices := make([]sourcelist.Choice, 0, len(l.list))
 	for i := range l.list {
-		choices = append(choices, panel.Choice{
+		choices = append(choices, sourcelist.Choice{
 			Key: l.list[i].Key, Name: l.list[i].Name, Host: "", Count: 0, Status: l.list[i].Status, Counted: false,
 		})
 	}

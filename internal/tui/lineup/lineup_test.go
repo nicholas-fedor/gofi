@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
@@ -62,7 +63,7 @@ func TestLineupStep(t *testing.T) {
 			t.Parallel()
 
 			list := mockSources(t, tt.size)
-			set := New(t.Context(), list)
+			set := New(t.Context(), sourcelist.NewFollower(list))
 			set.index = tt.start
 
 			before, gen := set.Generation()
@@ -120,7 +121,7 @@ func TestLineupGeneration(t *testing.T) {
 			parent, cancel := context.WithCancel(t.Context())
 			defer cancel()
 
-			set := New(parent, mockSources(t, 2))
+			set := New(parent, sourcelist.NewFollower(mockSources(t, 2)))
 
 			first, gen := set.Generation()
 			require.NoError(t, first.Err())
@@ -159,9 +160,9 @@ func TestLineupRefresh(t *testing.T) {
 		server.EXPECT().Source().Return(nil).Once()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
-		set := New(t.Context(), []source.Connection{
+		set := New(t.Context(), sourcelist.NewFollower([]source.Connection{
 			local.NewConnection(nil), accountstest.Served(t, &acct, server, nil),
-		})
+		}))
 		require.True(t, set.Next(), "the server follows the local files")
 
 		// browse asks the active source for the first page, in the current generation.
@@ -187,7 +188,7 @@ func TestLineupRefresh(t *testing.T) {
 	t.Run("uncached", func(t *testing.T) {
 		t.Parallel()
 
-		set := New(t.Context(), mockSources(t, 1))
+		set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 1)))
 
 		set.Refresh()
 
@@ -243,7 +244,7 @@ func TestLineupReport(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := New(t.Context(), mockSources(t, 2))
+			set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 2)))
 
 			_, gen := set.Generation()
 			if tt.stale {
@@ -253,7 +254,7 @@ func TestLineupReport(t *testing.T) {
 			set.Report(gen, tt.key, tt.err)
 
 			got := make([]source.Status, 0, len(tt.want))
-			for _, src := range set.All() {
+			for _, src := range set.follower.All() {
 				got = append(got, src.Status)
 			}
 
@@ -277,7 +278,7 @@ func TestLineupParticipants(t *testing.T) {
 		Status: source.StatusOffline, InSearch: true,
 	})
 
-	set := New(t.Context(), list)
+	set := New(t.Context(), sourcelist.NewFollower(list))
 
 	want := []search.Participant{
 		{Searcher: list[0].Searcher, Key: "s0", Name: "source 0", InSearch: true},
@@ -291,7 +292,7 @@ func TestLineupParticipants(t *testing.T) {
 	got[0].Name = "changed"
 	assert.Equal(t, want, set.Participants(), "the participants are a new slice")
 
-	assert.Empty(t, New(t.Context(), nil).Participants())
+	assert.Empty(t, New(t.Context(), sourcelist.NewFollower(nil)).Participants())
 }
 
 // TestLineupCopies covers the lineup keeping its own copy of the sources it is given and
@@ -300,14 +301,14 @@ func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
 	list := mockSources(t, 2)
-	set := New(t.Context(), list)
+	set := New(t.Context(), sourcelist.NewFollower(list))
 
 	list[0].Name = "changed"
 
-	all := set.All()
+	all := set.follower.All()
 	all[1].Name = "changed"
 
-	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.All()[0].Name, set.All()[1].Name})
+	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.follower.All()[0].Name, set.follower.All()[1].Name})
 }
 
 // TestLineupChoose covers choosing a source by its key. Another source becomes active in a new
@@ -337,8 +338,11 @@ func TestLineupChoose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := New(t.Context(), mockSources(t, 4))
-			set.index, set.list[3].PlaylistsOnly = 1, true
+			list := mockSources(t, 4)
+			list[3].PlaylistsOnly = true
+
+			set := New(t.Context(), sourcelist.NewFollower(list))
+			set.index = 1
 
 			before, gen := set.Generation()
 
@@ -358,7 +362,7 @@ func TestLineupChoose(t *testing.T) {
 		})
 	}
 
-	assert.False(t, New(t.Context(), nil).Choose("s0"), "an empty set has nothing to choose")
+	assert.False(t, New(t.Context(), sourcelist.NewFollower(nil)).Choose("s0"), "an empty set has nothing to choose")
 }
 
 // TestLineupTotals covers the lineup remembering each source's album count once told. The last
@@ -366,20 +370,20 @@ func TestLineupChoose(t *testing.T) {
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
-	set := New(t.Context(), mockSources(t, 2))
+	set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 2)))
 
-	_, ok := set.Total("s0")
+	_, ok := set.follower.Total("s0")
 	assert.False(t, ok)
 
-	set.Tallied("s0", Albums, 500)
-	set.Tallied("s0", Albums, 1046)
-	set.Tallied("s1", Albums, 0)
+	set.follower.Tallied("s0", sourcelist.CountAlbums, 500)
+	set.follower.Tallied("s0", sourcelist.CountAlbums, 1046)
+	set.follower.Tallied("s1", sourcelist.CountAlbums, 0)
 
-	n, ok := set.Total("s0")
+	n, ok := set.follower.Total("s0")
 	assert.True(t, ok)
 	assert.Equal(t, 1046, n)
 
-	n, ok = set.Total("s1")
+	n, ok = set.follower.Total("s1")
 	assert.True(t, ok, "an empty listing counts")
 	assert.Zero(t, n)
 }
@@ -389,9 +393,9 @@ func TestLineupTotals(t *testing.T) {
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 
-	set := New(t.Context(), mockSources(t, 3))
+	set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 3)))
 	_, gen := set.Generation()
-	src, ok := set.ByKey("s2")
+	src, ok := set.follower.ByKey("s2")
 	assert.Equal(t, "source 2", src.Name)
 	assert.True(t, ok)
 	assert.False(t, set.Activate("gone"))

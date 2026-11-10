@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -37,11 +38,11 @@ import (
 //
 // Returns:
 //   - *artists.State: the view.
-//   - *lineup: the lineup it lists under.
+//   - *sourcelist.Follower: the sources it lists from.
 //   - *mocks.MockControls: the controller mock.
 func newModelArtists(
 	t *testing.T, height int, browsers ...source.Browser,
-) (*artists.State, *lineup.Lineup, *mocks.MockControls) {
+) (*artists.State, *sourcelist.Follower, *mocks.MockControls) {
 	t.Helper()
 
 	list := make([]source.Connection, 0, len(browsers))
@@ -57,14 +58,15 @@ func newModelArtists(
 		}))
 	}
 
-	set := lineup.New(t.Context(), list)
+	follower := sourcelist.NewFollower(list)
+	set := lineup.New(t.Context(), follower)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 	run := testRun(t)
 
 	s := artists.New(&panel.Runtime{
 		Player:    ctrl,
-		Lineup:    set.Tab(lineup.Artists, &log, artists.Title),
+		Lineup:    set.Tab(sourcelist.CountArtists, &log, artists.Title),
 		Favorites: nil,
 		Call:      testCall(t),
 		Load: func(
@@ -85,7 +87,7 @@ func newModelArtists(
 	}, func() catalog.AlbumSort { return catalog.SortYear })
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
 
-	return s, set, ctrl
+	return s, follower, ctrl
 }
 
 // openModelArtists opens an Artists view on its lineup's active source, as the model does.

@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 )
 
 // TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
@@ -28,7 +28,7 @@ func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	set := m.lineup.Tab(lineup.Albums, nil, "")
+	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
 
 	assert.Equal(t, m.lineup.Participants(), set.Participants())
 
@@ -254,7 +254,7 @@ func TestSearchPlaylists(t *testing.T) {
 	m, ctrl := playlistsModel(t, lister)
 
 	found := library.YouTubeSearchResults()
-	youtube, ok := m.lineup.All()[1].Searcher.(*library.Searcher)
+	youtube, ok := m.follower.All()[1].Searcher.(*library.Searcher)
 	require.True(t, ok)
 
 	youtube.Reply = library.AnswerWith(0, found, nil)

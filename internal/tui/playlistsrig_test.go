@@ -166,7 +166,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	m, _ = playlistsModel(t, failing)
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
-	assert.Equal(t, source.StatusOffline, m.lineup.All()[1].Status)
+	assert.Equal(t, source.StatusOffline, m.follower.All()[1].Status)
 
 	lister := newFakePlaylists()
 

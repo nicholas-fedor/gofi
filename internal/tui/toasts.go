@@ -8,9 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // signInToasts pushes a warning for each server that needs signing in to and did not before, such
@@ -22,21 +21,12 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the timers of the warnings, or nil when none was pushed.
-func (m *Model) signInToasts(before []panel.Choice) tea.Cmd {
-	was := make(map[string]source.Status, len(before))
-	for _, entry := range before {
-		was[entry.Key] = entry.Status
-	}
+func (m *Model) signInToasts(before []sourcelist.Choice) tea.Cmd {
+	signIns := m.follower.NewSignIns(before)
+	cmds := make([]tea.Cmd, 0, len(signIns))
 
-	all := m.lineup.All()
-	cmds := make([]tea.Cmd, 0, len(all))
-
-	for i := range all {
-		if all[i].Status != source.StatusSignIn || was[all[i].Key] == source.StatusSignIn {
-			continue
-		}
-
-		title := toast.SignInTitle(all[i].Kind, all[i].Name)
+	for i := range signIns {
+		title := toast.SignInTitle(signIns[i].Kind, signIns[i].Name)
 
 		cmds = append(cmds, m.view.toasts.Push(toast.Warning, title, toast.SignInBody))
 	}

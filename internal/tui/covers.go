@@ -26,7 +26,7 @@ func (m *Model) loadArt() tea.Cmd {
 
 	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panelArt)
 
-	return covers.Fetch(m.palette.Theme, wanted, m.lineup.ArtFetcher)
+	return covers.Fetch(m.palette.Theme, wanted, m.follower.ArtFetcher)
 }
 
 // panelArt returns the art tiles the main panel shows in its area: those of the part it shows, as

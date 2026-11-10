@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -25,7 +26,7 @@ type Tab struct {
 }
 
 // The lineup serves the tabs that list the active source.
-var _ panel.Catalog = Tab{lineup: nil, kind: Tracks, log: nil, title: ""}
+var _ panel.Catalog = Tab{lineup: nil, kind: sourcelist.CountTracks, log: nil, title: ""}
 
 // Tab returns the lineup as a tab or a view reads it, counting kind and logging the failures its
 // calls report under title.
@@ -37,7 +38,7 @@ var _ panel.Catalog = Tab{lineup: nil, kind: Tracks, log: nil, title: ""}
 //
 // Returns:
 //   - Tab: the lineup as the tab reads it.
-func (s *Lineup) Tab(kind Kind, log *zerolog.Logger, title string) Tab {
+func (s *Lineup) Tab(kind sourcelist.CountKind, log *zerolog.Logger, title string) Tab {
 	if log == nil {
 		nop := zerolog.Nop()
 
@@ -61,14 +62,14 @@ func (l Tab) Active() (source.Connection, bool) {
 // playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
 // Returns:
-//   - []panel.Choice: the sources, in the lineup's order.
-func (l Tab) Choices() []panel.Choice {
-	all := l.lineup.All()
-	entries := make([]panel.Choice, 0, len(all))
+//   - []sourcelist.Choice: the sources, in the lineup's order.
+func (l Tab) Choices() []sourcelist.Choice {
+	all := l.lineup.follower.All()
+	entries := make([]sourcelist.Choice, 0, len(all))
 
 	for i := range all {
 		if !all[i].PlaylistsOnly {
-			entries = append(entries, choiceOf(&all[i], l.lineup.Total))
+			entries = append(entries, sourcelist.ChoiceOf(&all[i], l.lineup.follower.Total))
 		}
 	}
 

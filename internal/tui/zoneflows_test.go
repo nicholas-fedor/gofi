@@ -122,9 +122,9 @@ func TestFlowDialogClicks(t *testing.T) {
 	rig.clickZone(t, dialog.ControlZone{Index: d.Control(accountdialog.TestControl)})
 	assert.Equal(t, "Connected · Navidrome 0.58 · 2,104 albums", d.Status().Text)
 
-	active := activeIndex(rig.model.lineup)
+	active := activeIndex(rig.model)
 	rig.clickZone(t, chrome.SourceZone{Index: 1})
-	assert.Equal(t, active, activeIndex(rig.model.lineup), "a click outside the dialog is dropped")
+	assert.Equal(t, active, activeIndex(rig.model), "a click outside the dialog is dropped")
 	assert.NotNil(t, rig.model.view.dialog)
 
 	rig.send(t, tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})

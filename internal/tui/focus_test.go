@@ -157,7 +157,7 @@ func TestSidebarFocusKeys(t *testing.T) {
 	pressAndLoad(t, rig.m, keyRune('k'))
 	pressAndLoad(t, rig.m, keyRune('k'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
-	assert.Equal(t, 1, activeIndex(rig.m.lineup), "enter on a source makes it active")
+	assert.Equal(t, 1, activeIndex(rig.m), "enter on a source makes it active")
 
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))

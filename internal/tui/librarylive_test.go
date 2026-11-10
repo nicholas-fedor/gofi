@@ -54,7 +54,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 	assert.Equal(t, "5", album.Ref, "the cursor stays on its album")
 	assert.Equal(t, 6, m.view.albums.Cursor())
 
-	total, ok := m.lineup.Total(source.LocalKey)
+	total, ok := m.follower.Total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 31, total)
 }
@@ -97,7 +97,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 
 	assert.Len(t, server.queries, before, "the server is not listed again")
 
-	total, ok := m.lineup.Total(source.LocalKey)
+	total, ok := m.follower.Total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 5, total)
 
@@ -105,7 +105,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 
 	scanned(t, m)
 
-	total, _ = m.lineup.Total(source.LocalKey)
+	total, _ = m.follower.Total(source.LocalKey)
 	assert.Equal(t, 5, total, "a failed count keeps the count")
 	assert.Nil(t, m.relistLocal())
 }

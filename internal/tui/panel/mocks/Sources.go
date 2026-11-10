@@ -9,7 +9,7 @@ package mocks
 
 import (
 	"charm.land/bubbletea/v2"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,19 +50,19 @@ func (_m *MockSources) EXPECT() *MockSources_Expecter {
 }
 
 // Choices provides a mock function for the type MockSources
-func (_mock *MockSources) Choices() []panel.Choice {
+func (_mock *MockSources) Choices() []sourcelist.Choice {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Choices")
 	}
 
-	var r0 []panel.Choice
-	if returnFunc, ok := ret.Get(0).(func() []panel.Choice); ok {
+	var r0 []sourcelist.Choice
+	if returnFunc, ok := ret.Get(0).(func() []sourcelist.Choice); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]panel.Choice)
+			r0 = ret.Get(0).([]sourcelist.Choice)
 		}
 	}
 	return r0
@@ -85,12 +85,12 @@ func (_c *MockSources_Choices_Call) Run(run func()) *MockSources_Choices_Call {
 	return _c
 }
 
-func (_c *MockSources_Choices_Call) Return(choices []panel.Choice) *MockSources_Choices_Call {
+func (_c *MockSources_Choices_Call) Return(choices []sourcelist.Choice) *MockSources_Choices_Call {
 	_c.Call.Return(choices)
 	return _c
 }
 
-func (_c *MockSources_Choices_Call) RunAndReturn(run func() []panel.Choice) *MockSources_Choices_Call {
+func (_c *MockSources_Choices_Call) RunAndReturn(run func() []sourcelist.Choice) *MockSources_Choices_Call {
 	_c.Call.Return(run)
 	return _c
 }

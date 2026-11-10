@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
@@ -158,7 +159,7 @@ func radioViewOf(
 	log := zerolog.Nop()
 	rs := radio.New(&panel.Runtime{
 		Ctx: t.Context(), Run: testRun(t), Player: nil,
-		Lineup:    lineup.New(t.Context(), nil).Tab(lineup.Albums, &log, radio.Title),
+		Lineup:    lineup.New(t.Context(), sourcelist.NewFollower(nil)).Tab(sourcelist.CountAlbums, &log, radio.Title),
 		Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: clock.now,
 	}, &radio.Deps{
 		Stations: lister, Favorites: lister, Decoder: radiotest.Decoder, Directory: dir, Noter: nil, Adder: nil,

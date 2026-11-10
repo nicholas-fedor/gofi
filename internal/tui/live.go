@@ -116,12 +116,12 @@ func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
 // Parameters:
 //   - msg: whether a search of every source asks the music folders.
 func (m *Model) followLocalSearch(msg *live.LocalSearchMsg) {
-	src, ok := m.lineup.ByKey(source.LocalKey)
+	src, ok := m.follower.ByKey(source.LocalKey)
 	if !ok || src.InSearch == msg.On {
 		return
 	}
 
-	m.lineup.MarkInSearch(source.LocalKey, msg.On)
+	m.follower.MarkInSearch(source.LocalKey, msg.On)
 }
 
 // takeListing lists the sources as the registry lists them now. A removed active source makes

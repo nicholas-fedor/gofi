@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package sourcelist
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
-// TestPlaylistSourceSet covers the lineup's side of the Playlists view. Its sources come in the
+// TestPlaylistSourceSet covers the follower's side of the Playlists view. Its sources come in the
 // menu's order, gofi first and YouTube after the servers. The counts of playlists are kept apart
 // from the counts of albums. The test also covers the status a playlist call reports and a refresh
 // of one source's cache.
@@ -31,7 +31,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 	server := &refreshingPlaylists{PlaylistLister: &playliststest.PlaylistLister{}}
 	youtube := &playliststest.PlaylistLister{}
 	files := source.Connection{Browser: &librarytest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName}
-	set := New(t.Context(), []source.Connection{
+	set := NewFollower([]source.Connection{
 		files,
 		{Browser: &librarytest.AlbumsBrowser{}, Lists: youtube, Key: youtubeKey, Name: "YouTube", PlaylistsOnly: true},
 		{Browser: &librarytest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
@@ -48,7 +48,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	assert.Equal(t, []string{source.PlaylistsKey, "subsonic:1", youtubeKey}, keys, "the local files keep no playlists")
 
-	set.Tallied("subsonic:1", Playlists, 11)
+	set.Tallied("subsonic:1", CountPlaylists, 11)
 
 	count, counted := set.PlaylistTotal("subsonic:1")
 	assert.True(t, counted)
@@ -57,15 +57,15 @@ func TestPlaylistSourceSet(t *testing.T) {
 	_, counted = set.Total("subsonic:1")
 	assert.False(t, counted, "a count of playlists is no count of albums")
 
-	set.Noted("subsonic:1", errors.New("fake: refused"))
+	set.Report("subsonic:1", errors.New("fake: refused"))
 	assert.Equal(t, source.StatusOffline, set.list[2].Status)
 
-	set.Noted("subsonic:1", context.Canceled)
+	set.Report("subsonic:1", context.Canceled)
 	assert.Equal(t, source.StatusOffline, set.list[2].Status, "a canceled call says nothing")
 
-	set.refreshKey("subsonic:1")
-	set.refreshKey(youtubeKey)
-	set.refreshKey("gone:1")
+	set.RefreshKey("subsonic:1")
+	set.RefreshKey(youtubeKey)
+	set.RefreshKey("gone:1")
 	assert.Equal(t, 1, server.refreshed, "only the source asked for drops what it keeps")
 
 	assert.Equal(t, []catalog.ListQuery(nil), server.Pages, "nothing was listed")

@@ -175,7 +175,7 @@ func TestFindPlaylists(t *testing.T) {
 
 	m, _ := playlistsModel(t, newFakePlaylists())
 
-	youtube, ok := m.lineup.All()[1].Searcher.(*library.Searcher)
+	youtube, ok := m.follower.All()[1].Searcher.(*library.Searcher)
 	require.True(t, ok)
 
 	youtube.Reply = library.AnswerWith(0, library.YouTubeSearchResults(), nil)

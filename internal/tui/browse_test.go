@@ -122,7 +122,7 @@ func TestRefreshSource(t *testing.T) {
 	files := listingBrowser(source.LocalKey, 40, 40)
 	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
 	m, _ := browsingModel(t, files)
-	editSource(m.lineup, 0, func(src *source.Connection) {
+	editSource(m, 0, func(src *source.Connection) {
 		src.Browser = cached
 		*src = withCapabilities(*src)
 	})

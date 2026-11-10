@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
@@ -26,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // The SoundCloud source of the SoundCloud boards. No fake SoundCloud's catalog holds its sample
@@ -176,9 +176,9 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 // the Playlists view listed them, as Navidrome's 11 and SoundCloud's 6 are.
 //
 // Returns:
-//   - []panel.Choice: the sources.
-func soundcloudLineup() []panel.Choice {
-	lineup := append(designMenu(), panel.Choice{
+//   - []sourcelist.Choice: the sources.
+func soundcloudLineup() []sourcelist.Choice {
+	lineup := append(designMenu(), sourcelist.Choice{
 		Key: boardSoundCloudKey, Name: "SoundCloud", Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 

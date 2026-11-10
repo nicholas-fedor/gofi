@@ -124,13 +124,13 @@ func ownLists(opts *modelOptions) *library.Lists {
 // Returns:
 //   - []playlistsview.Source: the sources.
 func (m *Model) playlistSources() []playlistsview.Source {
-	listed := m.lineup.PlaylistSources()
+	listed := m.follower.PlaylistSources()
 	offered := make([]playlistsview.Source, 0, len(listed))
 
 	for i := range listed {
 		src := &listed[i]
 
-		count, counted := m.lineup.PlaylistTotal(src.Key)
+		count, counted := m.follower.PlaylistTotal(src.Key)
 
 		offered = append(offered, playlistsview.Source{
 			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Key: src.Key, Name: src.Name, Count: count,

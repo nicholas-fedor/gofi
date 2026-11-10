@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -58,10 +59,10 @@ func (c fakeCatalog) Active() (source.Connection, bool) {
 }
 
 // Choices returns every source.
-func (c fakeCatalog) Choices() []Choice {
-	choices := make([]Choice, 0, len(c.list))
+func (c fakeCatalog) Choices() []sourcelist.Choice {
+	choices := make([]sourcelist.Choice, 0, len(c.list))
 	for i := range c.list {
-		choices = append(choices, Choice{
+		choices = append(choices, sourcelist.Choice{
 			Key: c.list[i].Key, Name: c.list[i].Name, Host: "", Count: 0, Status: c.list[i].Status, Counted: false,
 		})
 	}

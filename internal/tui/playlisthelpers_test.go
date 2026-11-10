@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
@@ -204,10 +205,10 @@ func boardPlaylistsView(
 	}
 
 	log := zerolog.Nop()
-	set := lineup.New(t.Context(), nil)
+	set := lineup.New(t.Context(), sourcelist.NewFollower(nil))
 	s := playlistsview.New(&panel.Runtime{
 		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
-		Lineup:    set.Tab(lineup.Playlists, &log, playlistsview.Title),
+		Lineup:    set.Tab(sourcelist.CountPlaylists, &log, playlistsview.Title),
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{
 		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },

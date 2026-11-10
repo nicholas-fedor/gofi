@@ -336,13 +336,13 @@ func TestAddSourceFlow(t *testing.T) {
 	assert.Equal(t, designtest.BoardPassword, rig.adder.Forms[0].Password.Reveal())
 
 	keys := make([]string, 0, 3)
-	for _, src := range rig.model.lineup.All() {
+	for _, src := range rig.model.follower.All() {
 		keys = append(keys, src.Key)
 	}
 
 	assert.Equal(t, []string{source.LocalKey, "subsonic:4", "zed:9"}, keys)
 
-	total, ok := rig.model.lineup.Total("subsonic:4")
+	total, ok := rig.model.follower.Total("subsonic:4")
 	assert.True(t, ok)
 	assert.Equal(t, menuServerCount, total)
 	assert.Equal(t, "Navidrome", rig.model.view.lineup[1].Name)
@@ -370,7 +370,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardPassword})
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.Status())
-	assert.Len(t, rig.model.lineup.All(), 2)
+	assert.Len(t, rig.model.follower.All(), 2)
 	assert.Contains(t, rig.log.String(), "could not add the source")
 	assert.NotContains(t, rig.log.String(), designtest.BoardPassword)
 
@@ -378,9 +378,9 @@ func TestAddSourceFlowFails(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
-	assert.Len(t, rig.model.lineup.All(), 3)
+	assert.Len(t, rig.model.follower.All(), 3)
 
-	_, counted := rig.model.lineup.Total("subsonic:4")
+	_, counted := rig.model.follower.Total("subsonic:4")
 	assert.False(t, counted, "a server that counts nothing has no count yet")
 }
 
@@ -716,7 +716,7 @@ func openFlow(t *testing.T, m *Model, msg tea.Msg) tea.Cmd {
 func sourceAccount(t *testing.T, m *Model, key string) (string, signindialog.Source) {
 	t.Helper()
 
-	src, ok := m.lineup.ByKey(key)
+	src, ok := m.follower.ByKey(key)
 	require.True(t, ok, "the lineup lists %s", key)
 
 	details := m.view.sources.Server(key)
@@ -954,7 +954,7 @@ func TestRelinkedServer(t *testing.T) {
 	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
-	src, ok := rig.model.lineup.ByKey(accountstest.PlexKey)
+	src, ok := rig.model.follower.ByKey(accountstest.PlexKey)
 	require.True(t, ok)
 	assert.Equal(t, source.StatusOffline, src.Status, "the new connection replaces the old one")
 
@@ -1011,7 +1011,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog, "the sign-in closed the dialog")
 
-	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
+	src, ok := rig.model.follower.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Same(t, renewed, src.Searcher, "the source built anew took the old one's place")
 	assert.Equal(t, 1, renewed.Tests)
@@ -1100,7 +1100,7 @@ func TestLandEdit(t *testing.T) {
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
 	rig.send(t, signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
 
-	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
+	src, ok := rig.model.follower.ByKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Equal(t, "Aardvark", src.Name)
 	assert.Equal(t, 1, rig.model.view.sources.Cursor(), "the cursor follows the renamed card")

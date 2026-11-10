@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -169,15 +170,15 @@ func New(rt *panel.Runtime, deps Deps) *State {
 // Choices returns the sources that keep playlists, in the source menu's order.
 //
 // Returns:
-//   - []panel.Choice: the sources.
-func (o sources) Choices() []panel.Choice {
+//   - []sourcelist.Choice: the sources.
+func (o sources) Choices() []sourcelist.Choice {
 	listed := o.state.deps.Sources()
-	choices := make([]panel.Choice, 0, len(listed))
+	choices := make([]sourcelist.Choice, 0, len(listed))
 
 	for i := range listed {
 		src := &listed[i]
 
-		choices = append(choices, panel.Choice{
+		choices = append(choices, sourcelist.Choice{
 			Key: src.Key, Name: src.Name, Host: "", Count: src.Count, Status: src.Status, Counted: src.Counted,
 		})
 	}

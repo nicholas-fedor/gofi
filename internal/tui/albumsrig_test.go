@@ -36,7 +36,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
 
-	count, counted := m.lineup.Total(source.LocalKey)
+	count, counted := m.follower.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 10, count, "the local files count their albums from the start")
 

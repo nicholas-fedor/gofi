@@ -186,7 +186,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the source's first pages, or nil.
 func (m *Model) pickSource(index int) tea.Cmd {
-	all := m.lineup.All()
+	all := m.follower.All()
 	if index < 0 || index >= len(all) {
 		return nil
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -49,8 +50,10 @@ type Model struct {
 	ctrl Controls
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-	// lineup holds the sources, which one is active, and the generation of its requests.
+	// lineup holds which source is active, and the generation of its requests.
 	lineup *lineup.Lineup
+	// follower holds the sources and what the TUI learns of each, which lineup shares.
+	follower *sourcelist.Follower
 	// changes signals each change of the settings, which [Run] forwards. [New] takes it before it
 	// reads the settings. It is nil for a model built without settings.
 	changes <-chan struct{}
@@ -120,15 +123,19 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	listed, lists := lineup.New(ctx, opts.Listed), ownLists(opts)
+	follower, lists := sourcelist.NewFollower(opts.Listed), ownLists(opts)
 
-	listed.Own(lists)
+	// A nil *library.Lists handed over as the interface would read as lists of gofi's own.
+	if lists != nil {
+		follower.Own(lists)
+	}
 
 	model := &Model{
 		ctx:      ctx,
 		ctrl:     ctrl,
 		run:      runUnder(ctx),
-		lineup:   listed,
+		lineup:   lineup.New(ctx, follower),
+		follower: follower,
 		changes:  nil,
 		listings: nil,
 		events:   nil,
@@ -161,7 +168,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
-	model.view.warm = warm.New(ctx, listed)
+	model.view.warm = warm.New(ctx, follower)
 
 	model.view.albums.Show()
 	model.listSources()

@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
@@ -163,4 +165,39 @@ func TestNewSources(t *testing.T) {
 	again, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
 	assert.Len(t, again.opts.Listed, 1, "a server removed since is gone")
+}
+
+// TestNewLocalSearch covers the music folders' place in search as the model is built: search.local
+// set off leaves them out. A search.local that cannot be read leaves them in search as listed, with a
+// warning in the log.
+func TestNewLocalSearch(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	var out strings.Builder
+
+	sess, opts := sessionOptions(t, zerolog.New(&out))
+
+	_, err := sess.Settings.Set(ctx, settings.SearchLocalKey, []string{"false"})
+	require.NoError(t, err)
+
+	off, err := New(ctx, nil, opts)
+	require.NoError(t, err)
+	require.NotEmpty(t, off.opts.Listed)
+	assert.Equal(t, source.LocalKey, off.opts.Listed[0].Key)
+	assert.False(t, off.opts.Listed[0].InSearch)
+	assert.NotContains(t, out.String(), "the music folders stay in search")
+
+	require.NoError(t, sess.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, "UPDATE settings SET value = 'maybe' WHERE key = ?", settings.SearchLocalKey)
+
+		return execErr
+	}))
+
+	unread, err := New(ctx, nil, opts)
+	require.NoError(t, err)
+	require.NotEmpty(t, unread.opts.Listed)
+	assert.True(t, unread.opts.Listed[0].InSearch, "the music folders stay as listed")
+	assert.Contains(t, out.String(), "the music folders stay in search")
 }

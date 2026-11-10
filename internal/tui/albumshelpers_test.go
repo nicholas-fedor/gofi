@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -40,15 +41,15 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 	t.Helper()
 
 	log := zerolog.Nop()
-	set := lineup.New(t.Context(), []source.Connection{withCapabilities(source.Connection{
+	set := lineup.New(t.Context(), sourcelist.NewFollower([]source.Connection{withCapabilities(source.Connection{
 		Browser: src.Browser, Searcher: nil, Err: nil, Key: src.Key, Name: src.Name, Kind: src.Key,
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
-	})})
+	})}))
 
 	s := albumsview.New(&panel.Runtime{
 		Player: mocks.NewMockControls(t),
 		Lineup: albumsBoardLineup{
-			Tab: set.Tab(lineup.Albums, &log, albumsview.Title),
+			Tab: set.Tab(sourcelist.CountAlbums, &log, albumsview.Title),
 		},
 		Favorites: boardFavorites(src),
 		Call:      testCall(t),
@@ -72,7 +73,7 @@ type albumsBoardLineup struct {
 }
 
 // Choices returns the sources the source menu boards list.
-func (albumsBoardLineup) Choices() []panel.Choice {
+func (albumsBoardLineup) Choices() []sourcelist.Choice {
 	return designMenu()
 }
 

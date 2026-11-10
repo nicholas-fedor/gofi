@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -290,8 +291,8 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // designMenu returns the sources the source menu boards list: the local files and Navidrome
 // connected with the counts the boards show, Navidrome at its host, Jellyfin not checked yet,
 // and Plex waiting to be signed in to.
-func designMenu() []panel.Choice {
-	return []panel.Choice{
+func designMenu() []sourcelist.Choice {
+	return []sourcelist.Choice{
 		{Key: source.LocalKey, Name: localName, Count: menuLocalCount, Status: source.StatusConnected, Counted: true},
 		{Key: "jellyfin:1", Name: "Jellyfin", Count: 0, Status: source.StatusUnchecked, Counted: false},
 		{

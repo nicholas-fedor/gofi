@@ -320,7 +320,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog, "the add closed the dialog")
 
-	src, ok := rig.model.lineup.ByKey(boardYouTubeKey)
+	src, ok := rig.model.follower.ByKey(boardYouTubeKey)
 	require.True(t, ok, "the source joined the sources")
 	assert.Equal(t, "YouTube", src.Name)
 	assert.Equal(t, source.StatusConnected, src.Status, "the test answered")

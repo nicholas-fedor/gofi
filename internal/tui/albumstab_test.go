@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
@@ -31,7 +32,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
@@ -43,7 +43,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	set := m.lineup.Tab(lineup.Albums, nil, "")
+	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
 
 	_, gen := set.Generation()
 	set.Bump()
@@ -58,7 +58,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, source.StatusConnected, src.Status)
 
-	count, counted := m.lineup.Total(source.LocalKey)
+	count, counted := m.follower.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 3, count)
 }

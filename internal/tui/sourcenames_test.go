@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestClock covers clock formatting hours and clamping negative durations to zero.
@@ -28,9 +28,9 @@ func TestClock(t *testing.T) {
 func TestUnlistedStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, source.StatusConnected, unlistedStatus(source.RadioKey))
-	assert.Equal(t, source.StatusUnchecked, unlistedStatus(source.LocalKey))
-	assert.Equal(t, source.StatusUnchecked, unlistedStatus("subsonic:9"))
+	assert.Equal(t, source.StatusConnected, sourcelist.UnlistedStatus(source.RadioKey))
+	assert.Equal(t, source.StatusUnchecked, sourcelist.UnlistedStatus(source.LocalKey))
+	assert.Equal(t, source.StatusUnchecked, sourcelist.UnlistedStatus("subsonic:9"))
 }
 
 // TestSidebarName covers a source named as the sidebar lists it, and one the sidebar does not list,
@@ -38,7 +38,7 @@ func TestUnlistedStatus(t *testing.T) {
 func TestSidebarName(t *testing.T) {
 	t.Parallel()
 
-	lineup := []panel.Choice{{Key: "subsonic:3", Name: "Home server", Status: source.StatusConnected}}
+	lineup := []sourcelist.Choice{{Key: "subsonic:3", Name: "Home server", Status: source.StatusConnected}}
 
 	kinds := (*accountstest.Accounts)(nil)
 

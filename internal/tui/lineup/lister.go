@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 )
 
@@ -16,7 +17,7 @@ type lister struct {
 	// lineup holds the sources and their generations.
 	lineup *Lineup
 	// kind is what the view lists, which its tallies count.
-	kind Kind
+	kind sourcelist.CountKind
 }
 
 // Add adds a new source in display order, as [Lineup.Add] does.
@@ -36,7 +37,7 @@ func (l lister) Add(src *source.Connection) {
 //   - int: the count.
 //   - bool: whether a listing has counted them.
 func (l lister) Albums(key string) (int, bool) {
-	return l.lineup.Total(key)
+	return l.lineup.follower.Total(key)
 }
 
 // Bump starts a new generation and cancels the requests of the current one.
@@ -53,7 +54,7 @@ func (l lister) Bump() {
 //   - source.Connection: the source.
 //   - bool: whether the lineup lists it.
 func (l lister) Connection(key string) (source.Connection, bool) {
-	return l.lineup.ByKey(key)
+	return l.lineup.follower.ByKey(key)
 }
 
 // Drop removes the source with key, as after its removal.
@@ -82,7 +83,7 @@ func (l lister) Generation() (context.Context, uint64) {
 //   - key: the key of the source.
 //   - on: whether it is in search.
 func (l lister) MarkInSearch(key string, on bool) {
-	l.lineup.MarkInSearch(key, on)
+	l.lineup.follower.MarkInSearch(key, on)
 }
 
 // Noted sets the status of the source with key from the outcome of a call made for it, such as a
@@ -113,12 +114,12 @@ func (l lister) Participants() []search.Participant {
 //   - int: the count.
 //   - bool: whether a listing has counted them.
 func (l lister) Playlists(key string) (int, bool) {
-	src, ok := l.lineup.ByKey(key)
+	src, ok := l.lineup.follower.ByKey(key)
 	if !ok {
 		return 0, false
 	}
 
-	return l.lineup.ownTotal(&src)
+	return l.lineup.follower.OwnTotal(&src)
 }
 
 // Refresh drops what the browser of the source with key keeps, so its listings are asked for
@@ -127,7 +128,7 @@ func (l lister) Playlists(key string) (int, bool) {
 // Parameters:
 //   - key: the source's key.
 func (l lister) Refresh(key string) {
-	l.lineup.refreshKey(key)
+	l.lineup.follower.RefreshKey(key)
 }
 
 // Replace puts a source signed in to again or edited in its old connection's place, as
@@ -157,7 +158,7 @@ func (l lister) Report(gen uint64, key string, err error) {
 // Returns:
 //   - []sourcecard.Source: the sources.
 func (l lister) Sources() []sourcecard.Source {
-	listed := l.lineup.list
+	listed := l.lineup.follower.All()
 	shown := make([]sourcecard.Source, 0, len(listed))
 
 	for i := range listed {
@@ -178,5 +179,5 @@ func (l lister) Sources() []sourcecard.Source {
 //   - key: the source's key.
 //   - total: how many it holds.
 func (l lister) Tallied(key string, total int) {
-	l.lineup.Tallied(key, l.kind, total)
+	l.lineup.follower.Tallied(key, l.kind, total)
 }

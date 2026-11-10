@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 )
 
@@ -211,24 +210,24 @@ func withCapabilities(conn source.Connection) source.Connection {
 // editSource changes the listed source at index, as a sign-in again would replace it.
 //
 // Parameters:
-//   - l: the lineup.
+//   - m: the model.
 //   - index: the source's place in display order.
 //   - edit: changes the source.
-func editSource(l *lineup.Lineup, index int, edit func(src *source.Connection)) {
-	src := l.All()[index]
+func editSource(m *Model, index int, edit func(src *source.Connection)) {
+	src := m.follower.All()[index]
 	edit(&src)
-	l.Replace(&src)
+	m.lineup.Replace(&src)
 }
 
 // activeIndex returns where the active source sits in display order.
 //
 // Parameters:
-//   - l: the lineup.
+//   - m: the model.
 //
 // Returns:
 //   - int: the position, or -1 when the lineup holds no source.
-func activeIndex(l *lineup.Lineup) int {
-	active, _ := l.Active()
+func activeIndex(m *Model) int {
+	active, _ := m.lineup.Active()
 
-	return slices.IndexFunc(l.All(), func(src source.Connection) bool { return src.Key == active.Key })
+	return slices.IndexFunc(m.follower.All(), func(src source.Connection) bool { return src.Key == active.Key })
 }

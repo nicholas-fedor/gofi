@@ -10,17 +10,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
-// Names of the sources the tests list.
-const (
-	// localName is what the local files are called.
-	localName = "Local"
-	// youtubeKey is the key of the YouTube account the tests list.
-	youtubeKey = accounts.YouTubeKey
-)
+// localName is what the local files are called.
+const localName = "Local"
 
 // errUnreachable is the failure of a call to a server that does not answer.
 var errUnreachable = errors.New("connection refused")

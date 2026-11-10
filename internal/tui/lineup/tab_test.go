@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
@@ -50,8 +51,8 @@ func TestTabReport(t *testing.T) {
 			var logs bytes.Buffer
 
 			log := zerolog.New(&logs)
-			set := New(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil)})
-			tabs := Tab{lineup: set, kind: Tracks, log: &log, title: "Tracks"}
+			set := New(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil)}))
+			tabs := Tab{lineup: set, kind: sourcelist.CountTracks, log: &log, title: "Tracks"}
 			_, gen := tabs.Generation()
 
 			if tt.stale {
@@ -64,7 +65,7 @@ func TestTabReport(t *testing.T) {
 
 			if tt.logged {
 				assert.Contains(t, logs.String(), `"tab":"Tracks"`)
-				assert.Equal(t, source.StatusOffline, set.All()[0].Status)
+				assert.Equal(t, source.StatusOffline, set.follower.All()[0].Status)
 			}
 		})
 	}
@@ -79,14 +80,14 @@ func TestTabSources(t *testing.T) {
 	lists := trackSource("lists:1", "lists", nil)
 	lists.PlaylistsOnly = true
 
-	set := New(t.Context(), []source.Connection{trackSource(source.LocalKey, localName, nil), lists})
-	tabs := Tab{lineup: set, kind: Tracks, log: nil, title: "Tracks"}
+	set := New(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil), lists}))
+	tabs := Tab{lineup: set, kind: sourcelist.CountTracks, log: nil, title: "Tracks"}
 
 	active, ok := tabs.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.LocalKey, active.Key)
 
-	set.Tallied(source.LocalKey, Albums, 12)
+	set.follower.Tallied(source.LocalKey, sourcelist.CountAlbums, 12)
 
 	choices := tabs.Choices()
 	require.Len(t, choices, 1)
@@ -94,7 +95,7 @@ func TestTabSources(t *testing.T) {
 	assert.Equal(t, 12, choices[0].Count)
 	assert.True(t, choices[0].Counted)
 
-	_, ok = Tab{lineup: New(t.Context(), nil), kind: Tracks}.Active()
+	_, ok = Tab{lineup: New(t.Context(), sourcelist.NewFollower(nil)), kind: sourcelist.CountTracks}.Active()
 	assert.False(t, ok, "no source")
 }
 
@@ -104,21 +105,21 @@ func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{PlaylistLister: &playlists.PlaylistLister{}}
-	set := New(t.Context(), []source.Connection{
+	set := New(t.Context(), sourcelist.NewFollower([]source.Connection{
 		{Browser: &library.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
-	})
-	tab := set.Tab(Playlists, nil, "")
+	}))
+	tab := set.Tab(sourcelist.CountPlaylists, nil, "")
 
 	_, gen := tab.Generation()
 	_, want := set.Generation()
 	assert.Equal(t, want, gen)
 
 	tab.Report(gen, "subsonic:1", context.DeadlineExceeded)
-	assert.Equal(t, source.StatusOffline, set.list[0].Status)
+	assert.Equal(t, source.StatusOffline, set.follower.All()[0].Status)
 
 	tab.Tallied("subsonic:1", 11)
 
-	count, counted := set.PlaylistTotal("subsonic:1")
+	count, counted := set.follower.PlaylistTotal("subsonic:1")
 	assert.True(t, counted)
 	assert.Equal(t, 11, count)
 

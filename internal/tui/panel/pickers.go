@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -20,7 +21,7 @@ import (
 // tab lists, and what a pick or a step does.
 type Sources interface {
 	// Choices returns the sources the source menu offers, in order.
-	Choices() []Choice
+	Choices() []sourcelist.Choice
 	// Listed returns the key of the source the tab lists, or "" for none.
 	Listed() string
 	// Choose returns the command that lists the source with key.
@@ -69,8 +70,8 @@ var _ Sources = ActiveSources{Lineup: nil}
 // Choices returns the lineup's sources, as a source menu offers them.
 //
 // Returns:
-//   - []Choice: the sources.
-func (a ActiveSources) Choices() []Choice {
+//   - []sourcelist.Choice: the sources.
+func (a ActiveSources) Choices() []sourcelist.Choice {
 	return a.Lineup.Choices()
 }
 
@@ -364,7 +365,7 @@ func (p *Pickers) open(which menu.Which) {
 	}
 
 	listed := p.sources.Listed()
-	at := slices.IndexFunc(p.sources.Choices(), func(choice Choice) bool { return choice.Key == listed })
+	at := slices.IndexFunc(p.sources.Choices(), func(choice sourcelist.Choice) bool { return choice.Key == listed })
 
 	p.bar.Open(menu.Sources, at)
 }

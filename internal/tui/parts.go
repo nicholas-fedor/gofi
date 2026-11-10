@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
@@ -70,7 +71,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	admin := m.opts.Admin
 
 	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
-		Lineup:   m.lineup.Tab(lineup.Albums, &m.log, sourcesview.Title),
+		Lineup:   m.lineup.Tab(sourcelist.CountAlbums, &m.log, sourcesview.Title),
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(m.opts.SignIn),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
@@ -78,7 +79,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 		SourceName: func(key string) string { return sourceTitle(m.view.lineup, m.view.kinds, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
-		Lineup:       m.lineup.Tab(lineup.Albums, &m.log, searchview.Title),
+		Lineup:       m.lineup.Tab(sourcelist.CountAlbums, &m.log, searchview.Title),
 		Asker:        nil,
 		LoadPlaylist: m.loadPlaylistItems,
 	})
@@ -361,7 +362,7 @@ func (m *Model) viewRuntime() *panel.Runtime {
 		Call:      m.call,
 		Load:      m.loadItems,
 		State:     m.snapshot,
-		Gone:      m.lineup.Availability,
+		Gone:      m.follower.Availability,
 		Now:       m.view.now,
 	}
 }

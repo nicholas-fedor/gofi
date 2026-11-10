@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -138,19 +138,19 @@ func (_c *MockCatalog_Bump_Call) RunAndReturn(run func()) *MockCatalog_Bump_Call
 }
 
 // Choices provides a mock function for the type MockCatalog
-func (_mock *MockCatalog) Choices() []panel.Choice {
+func (_mock *MockCatalog) Choices() []sourcelist.Choice {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Choices")
 	}
 
-	var r0 []panel.Choice
-	if returnFunc, ok := ret.Get(0).(func() []panel.Choice); ok {
+	var r0 []sourcelist.Choice
+	if returnFunc, ok := ret.Get(0).(func() []sourcelist.Choice); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]panel.Choice)
+			r0 = ret.Get(0).([]sourcelist.Choice)
 		}
 	}
 	return r0
@@ -173,12 +173,12 @@ func (_c *MockCatalog_Choices_Call) Run(run func()) *MockCatalog_Choices_Call {
 	return _c
 }
 
-func (_c *MockCatalog_Choices_Call) Return(choices []panel.Choice) *MockCatalog_Choices_Call {
+func (_c *MockCatalog_Choices_Call) Return(choices []sourcelist.Choice) *MockCatalog_Choices_Call {
 	_c.Call.Return(choices)
 	return _c
 }
 
-func (_c *MockCatalog_Choices_Call) RunAndReturn(run func() []panel.Choice) *MockCatalog_Choices_Call {
+func (_c *MockCatalog_Choices_Call) RunAndReturn(run func() []sourcelist.Choice) *MockCatalog_Choices_Call {
 	_c.Call.Return(run)
 	return _c
 }

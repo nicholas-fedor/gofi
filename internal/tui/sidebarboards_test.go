@@ -5,9 +5,9 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // The counts the boards' sidebars show beside the album counts of the source menu boards.
@@ -29,9 +29,9 @@ const (
 //   - counts: the counts to show, by source key.
 //
 // Returns:
-//   - []panel.Choice: the sources with their counts.
-func withCounts(entries []panel.Choice, counts map[string]int) []panel.Choice {
-	shown := make([]panel.Choice, 0, len(entries))
+//   - []sourcelist.Choice: the sources with their counts.
+func withCounts(entries []sourcelist.Choice, counts map[string]int) []sourcelist.Choice {
+	shown := make([]sourcelist.Choice, 0, len(entries))
 
 	for _, entry := range entries {
 		entry.Count, entry.Counted = counts[entry.Key]
@@ -45,8 +45,8 @@ func withCounts(entries []panel.Choice, counts map[string]int) []panel.Choice {
 // from their index, and no count for Navidrome, whose Artists view was not browsed in this run.
 //
 // Returns:
-//   - []panel.Choice: the sources.
-func artistsLineup() []panel.Choice {
+//   - []sourcelist.Choice: the sources.
+func artistsLineup() []sourcelist.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount})
 }
 
@@ -54,8 +54,8 @@ func artistsLineup() []panel.Choice {
 // Artists view was browsed too, so it counts Navidrome's artists as well.
 //
 // Returns:
-//   - []panel.Choice: the sources.
-func browsedArtistsLineup() []panel.Choice {
+//   - []sourcelist.Choice: the sources.
+func browsedArtistsLineup() []sourcelist.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount, designtest.ServerKey: boardServerArtists})
 }
 
@@ -63,7 +63,7 @@ func browsedArtistsLineup() []panel.Choice {
 // Navidrome, whose Tracks view was browsed to its end.
 //
 // Returns:
-//   - []panel.Choice: the sources.
-func tracksLineup() []panel.Choice {
+//   - []sourcelist.Choice: the sources.
+func tracksLineup() []sourcelist.Choice {
 	return withCounts(designMenu(), map[string]int{source.LocalKey: boardLocalTracks, designtest.ServerKey: boardServerTracks})
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package sourcelist
 
 import (
 	"context"
@@ -40,7 +40,7 @@ func (heldChecker) Availability(ref string) catalog.Availability {
 	return catalog.Available
 }
 
-// TestAvailability covers what the lineup says of a track: unavailable when its source found it
+// TestAvailability covers what the follower says of a track: unavailable when its source found it
 // cannot play, what the source's listings say otherwise, and available for a source that knows
 // nothing or is not listed. Only a source that warms is a warmer.
 func TestAvailability(t *testing.T) {
@@ -54,7 +54,7 @@ func TestAvailability(t *testing.T) {
 	cloud.Avail = heldChecker{}
 	local := source.Connection{Key: source.LocalKey, Name: "Local"}
 
-	listed := New(t.Context(), []source.Connection{local, tube, cloud})
+	listed := NewFollower([]source.Connection{local, tube, cloud})
 
 	assert.Equal(t, catalog.Unavailable, listed.Availability("tube:1", "gone"))
 	assert.Equal(t, catalog.Available, listed.Availability("tube:1", "here"))
@@ -68,6 +68,6 @@ func TestAvailability(t *testing.T) {
 	_, ok = listed.Warmer(source.LocalKey)
 	assert.False(t, ok)
 
-	assert.Nil(t, listed.ArtFetcher("nowhere:1"), "a source the lineup does not list fetches no covers")
+	assert.Nil(t, listed.ArtFetcher("nowhere:1"), "a source the follower does not hold fetches no covers")
 	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
 }

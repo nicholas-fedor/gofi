@@ -67,7 +67,7 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
-	total, ok := m.lineup.Total(source.LocalKey)
+	total, ok := m.follower.Total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 40, total, "the artist's total does not count the source")
 }
@@ -208,7 +208,7 @@ func TestSearchOpensArtist(t *testing.T) {
 		{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortYear},
 	}, navidrome.queries)
 
-	_, counted := m.lineup.Total(navidromeKey)
+	_, counted := m.follower.Total(navidromeKey)
 	assert.False(t, counted, "an artist's albums do not count the source")
 
 	frame := plainFrame(m)

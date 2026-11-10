@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package sourcelist
 
 import (
 	"testing"
@@ -24,16 +24,16 @@ func TestSidebarCounts(t *testing.T) {
 	list := mockSources(t, 3)
 	list[2].PlaylistsOnly = true
 
-	set := New(t.Context(), list)
-	set.Tallied("s0", Albums, 1046)
-	set.Tallied("s0", Artists, 336)
-	set.Tallied("s0", Tracks, 8412)
-	set.Tallied("s1", Playlists, 11)
-	set.Tallied("s2", Albums, 0)
-	set.Tallied("s2", Playlists, 14)
+	set := NewFollower(list)
+	set.Tallied("s0", CountAlbums, 1046)
+	set.Tallied("s0", CountArtists, 336)
+	set.Tallied("s0", CountTracks, 8412)
+	set.Tallied("s1", CountPlaylists, 11)
+	set.Tallied("s2", CountAlbums, 0)
+	set.Tallied("s2", CountPlaylists, 14)
 
 	// shown describes the counts the sidebar shows, -1 where it shows none.
-	shown := func(kind Kind) []int {
+	shown := func(kind CountKind) []int {
 		entries := set.SidebarChoices(kind)
 		counts := make([]int, 0, len(entries))
 
@@ -48,12 +48,12 @@ func TestSidebarCounts(t *testing.T) {
 		return counts
 	}
 
-	assert.Equal(t, []int{1046, -1, -1}, shown(Albums))
-	assert.Equal(t, []int{336, -1, -1}, shown(Artists))
-	assert.Equal(t, []int{8412, -1, -1}, shown(Tracks))
-	assert.Equal(t, []int{-1, 11, 14}, shown(Playlists))
+	assert.Equal(t, []int{1046, -1, -1}, shown(CountAlbums))
+	assert.Equal(t, []int{336, -1, -1}, shown(CountArtists))
+	assert.Equal(t, []int{8412, -1, -1}, shown(CountTracks))
+	assert.Equal(t, []int{-1, 11, 14}, shown(CountPlaylists))
 
-	count, counted := set.ownTotal(&list[2])
+	count, counted := set.OwnTotal(&list[2])
 	assert.True(t, counted)
 	assert.Equal(t, 14, count, "the YouTube card still counts its playlists")
 }
@@ -64,8 +64,8 @@ func TestForgetEveryCount(t *testing.T) {
 	t.Parallel()
 
 	list := mockSources(t, 3)
-	set := New(t.Context(), list)
-	kinds := []Kind{Albums, Artists, Tracks, Playlists}
+	set := NewFollower(list)
+	kinds := []CountKind{CountAlbums, CountArtists, CountTracks, CountPlaylists}
 
 	for _, key := range []string{"s1", "s2"} {
 		for _, kind := range kinds {
@@ -89,8 +89,8 @@ func TestForgetEveryCount(t *testing.T) {
 func TestCountsOf(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, map[Kind]int{Albums: 1046, Artists: 336, Tracks: 8412},
+	assert.Equal(t, map[CountKind]int{CountAlbums: 1046, CountArtists: 336, CountTracks: 8412},
 		CountsOf(source.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
-	assert.Equal(t, map[Kind]int{Albums: 2},
+	assert.Equal(t, map[CountKind]int{CountAlbums: 2},
 		CountsOf(source.Totals{Albums: 2, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}))
 }

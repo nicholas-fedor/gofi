@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
@@ -72,7 +72,7 @@ type view struct {
 	toasts toast.Stack
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
-	lineup []panel.Choice
+	lineup []sourcelist.Choice
 	// kinds declares the label of each kind of source, which names a source the sidebar does not
 	// list, such as one removed while its tracks stay queued. It is nil to declare none.
 	kinds accounts.Declarer

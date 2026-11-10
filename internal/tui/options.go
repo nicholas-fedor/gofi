@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
@@ -36,7 +37,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
@@ -293,7 +293,14 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	}
 
 	listed := opts.Sources.All()
-	live.ApplyLocalSearch(ctx, listed, opts.Settings, &opts.Log)
+
+	// A search.local that cannot be read leaves the music folders as listed.
+	localSearch, err := settings.LocalSearch(ctx, opts.Settings)
+	if err != nil {
+		opts.Log.Warn().Err(err).Msg("the music folders stay in search")
+	} else {
+		sourcelist.ApplyLocalSearch(listed, localSearch)
+	}
 
 	// The first run shows only while gofi has no servers, the local files alone listed.
 	welcome := false

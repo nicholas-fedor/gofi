@@ -103,7 +103,7 @@ func TestPartMenuPointer(t *testing.T) {
 
 	r.clickText(t, "Local ▾", 0)
 
-	names := r.m.lineup.All()
+	names := r.m.follower.All()
 	require.Greater(t, len(names), 1)
 
 	col, row = r.cellOf(t, names[1].Name, fullTop)

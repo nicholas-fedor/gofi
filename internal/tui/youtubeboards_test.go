@@ -10,12 +10,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
@@ -85,8 +85,8 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 // playlistsLineup returns the sources the Playlists boards' sidebar lists. They are the source menu
 // boards' sources with YouTube after them, connected. Each counts its playlists once the Playlists
 // view listed them, as Navidrome's 11 and YouTube's 14 are. The local files keep no playlists.
-func playlistsLineup() []panel.Choice {
-	lineup := append(designMenu(), panel.Choice{
+func playlistsLineup() []sourcelist.Choice {
+	lineup := append(designMenu(), sourcelist.Choice{
 		Key: boardYouTubeKey, Name: "YouTube", Count: 0, Status: source.StatusConnected, Counted: false,
 	})
 
@@ -96,10 +96,10 @@ func playlistsLineup() []panel.Choice {
 // boardPlaylistMenu returns the sources the Playlists view's source menu board lists. gofi's own
 // playlists come first, connected and not counted yet. The servers follow, which count their
 // playlists once listed, as Navidrome's 11 are. YouTube comes last with its 14.
-func boardPlaylistMenu() []panel.Choice {
+func boardPlaylistMenu() []sourcelist.Choice {
 	lineup := playlistsLineup()
-	menu := make([]panel.Choice, 0, len(lineup))
-	menu = append(menu, panel.Choice{Key: source.PlaylistsKey, Name: source.PlaylistsKey, Count: 0, Status: source.StatusConnected, Counted: false})
+	menu := make([]sourcelist.Choice, 0, len(lineup))
+	menu = append(menu, sourcelist.Choice{Key: source.PlaylistsKey, Name: source.PlaylistsKey, Count: 0, Status: source.StatusConnected, Counted: false})
 
 	for _, entry := range lineup[1:] {
 		entry.Count, entry.Counted = 0, false

@@ -481,7 +481,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	rig := newFlowRig(t, true)
 	browser := listingBrowser(source.LocalKey, 3, 3)
-	editSource(rig.model.lineup, 0, func(src *source.Connection) { src.Browser = browser })
+	editSource(rig.model, 0, func(src *source.Connection) { src.Browser = browser })
 
 	focusWelcome(t, welcomeOf(t, rig.model), welcomedialog.Start)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -509,7 +509,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Len(t, browser.queries, before+1, "a server that is active lists nothing, and the files are counted")
 
-	total, ok := rig.model.lineup.Total(source.LocalKey)
+	total, ok := rig.model.follower.Total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 3, total, "the sidebar counts the local files")
 }

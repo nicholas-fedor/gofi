@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -65,14 +66,15 @@ func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowse
 //
 // Returns:
 //   - *tracks.State: the view.
-//   - *lineup: the lineup it lists under.
+//   - *sourcelist.Follower: the sources it lists from.
 //   - *mocks.MockControls: the controller mock.
 func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...source.Connection) (
-	*tracks.State, *lineup.Lineup, *mocks.MockControls,
+	*tracks.State, *sourcelist.Follower, *mocks.MockControls,
 ) {
 	t.Helper()
 
-	set := lineup.New(t.Context(), srcs)
+	follower := sourcelist.NewFollower(srcs)
+	set := lineup.New(t.Context(), follower)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
@@ -83,7 +85,7 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 
 	state := tracks.New(&panel.Runtime{
 		Player: ctrl,
-		Lineup: set.Tab(lineup.Tracks, &log, tracks.Title),
+		Lineup: set.Tab(sourcelist.CountTracks, &log, tracks.Title),
 		Call:   testCall(t),
 		Load: func(
 			string, uint64, func(ctx context.Context) ([]queue.Item, error),
@@ -101,7 +103,7 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height}
 	require.Nil(t, state.Resize(area), "a view that is not open asks nothing")
 
-	return state, set, ctrl
+	return state, follower, ctrl
 }
 
 // landTrackPages runs cmd and every command the pages it delivers start, landing each page in
@@ -283,7 +285,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	pressAndLoad(t, m, keyRune('A'))
 
 	assert.Equal(t, []string{"al-1"}, albums.refs)
-	assert.Equal(t, source.StatusConnected, m.lineup.All()[0].Status)
+	assert.Equal(t, source.StatusConnected, m.follower.All()[0].Status)
 }
 
 // TestTrackRowZones covers the rows of the Tracks view. A click selects a track, and the wheel
@@ -350,7 +352,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	files := library.ArtistsBoard()
 	m, _ := tabsModel(t, layout.FullMinWidth, 36, files)
 
-	editSource(m.lineup, 0, func(src *source.Connection) { src.Sorts = local.AlbumSorts() })
+	editSource(m, 0, func(src *source.Connection) { src.Sorts = local.AlbumSorts() })
 	m.view.albums.Show()
 
 	// artistOrder chooses the order of one artist's albums on the Albums tab.
@@ -488,20 +490,20 @@ func TestCountKind(t *testing.T) {
 		name     string
 		open     tab
 		covered  func(vw *view)
-		expected lineup.Kind
+		expected sourcelist.CountKind
 	}{
-		{name: "artists", open: tabArtists, expected: lineup.Artists},
-		{name: "albums", open: tabAlbums, expected: lineup.Albums},
-		{name: "tracks", open: tabTracks, expected: lineup.Tracks},
-		{name: "playlists", open: tabPlaylists, expected: lineup.Playlists},
-		{name: "queue", open: tabQueue, expected: lineup.Albums},
-		{name: "radio", open: tabRadio, expected: lineup.Albums},
-		{name: "sources", open: tabSources, expected: lineup.Albums},
-		{name: "search", open: tabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: lineup.Albums},
+		{name: "artists", open: tabArtists, expected: sourcelist.CountArtists},
+		{name: "albums", open: tabAlbums, expected: sourcelist.CountAlbums},
+		{name: "tracks", open: tabTracks, expected: sourcelist.CountTracks},
+		{name: "playlists", open: tabPlaylists, expected: sourcelist.CountPlaylists},
+		{name: "queue", open: tabQueue, expected: sourcelist.CountAlbums},
+		{name: "radio", open: tabRadio, expected: sourcelist.CountAlbums},
+		{name: "sources", open: tabSources, expected: sourcelist.CountAlbums},
+		{name: "search", open: tabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: sourcelist.CountAlbums},
 		{name: "now playing", open: tabTracks, covered: func(vw *view) {
 			vw.nowPlaying = nowplaying.New(nil, nowplaying.Deps{})
 			vw.nowPlaying.Show()
-		}, expected: lineup.Albums},
+		}, expected: sourcelist.CountAlbums},
 	}
 
 	for _, tt := range tests {
