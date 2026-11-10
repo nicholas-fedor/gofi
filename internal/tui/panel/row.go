@@ -5,6 +5,7 @@ package panel
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -68,4 +69,25 @@ func ItemRow(item *queue.Item) Row {
 	row.Item = new(*item)
 
 	return row
+}
+
+// Subject returns what the row's favorite is made of. A play becomes its queue item, which keeps
+// the play's Ref, so a station's play still names the station by its ID. A station Browse found
+// has no subject of its own, so its subject holds the row's kind alone.
+//
+// Returns:
+//   - favorites.Subject: the subject.
+func (r *Row) Subject() favorites.Subject {
+	var play *queue.Item
+
+	if r.Play != nil {
+		item := library.PlayItem(r.Play)
+
+		play = &item
+	}
+
+	return favorites.Subject{
+		Favorite: r.Favorite, Play: play, Item: r.Item, Station: r.Station, Artist: r.Artist, Album: r.Album,
+		Track: r.Track, Kind: r.Kind,
+	}
 }

@@ -18,8 +18,8 @@ import (
 type Lookup interface {
 	// Is reports which of a set of keys are favorites.
 	Is(ctx context.Context, keys []favorites.Key) (map[favorites.Key]bool, error)
-	// Current returns the favorite of a queue item of a kind.
-	Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)
+	// CurrentIs reports whether a queue item is a favorite.
+	CurrentIs(ctx context.Context, item *queue.Item) (bool, error)
 }
 
 // Run turns work into a command that runs outside the update loop.
@@ -82,7 +82,7 @@ func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run Run) tea.Cmd {
 }
 
 // AskPlaying asks whether the current item is a favorite, unless that was asked about it in the
-// current generation. A radio stream is its station, as [favorites.Library.Current] finds it.
+// current generation. A radio stream is its station, as [favorites.Library.CurrentIs] finds it.
 // A stream of no station the user added is no favorite. With nothing current, the mark clears.
 //
 // Parameters:
@@ -117,20 +117,14 @@ func (m *Marks) AskPlaying(lib Lookup, st *playback.State, run Run) tea.Cmd {
 	return run(func(ctx context.Context) tea.Msg {
 		msg := playingMsg{err: nil, source: item.Source, ref: item.Ref, gen: gen, favorite: false}
 
-		fav, err := lib.Current(ctx, &item, favorites.KindTrack)
-		if err != nil {
-			// An item gofi keeps no favorite of, such as a stream of no station, is none.
-			return msg
-		}
-
-		found, err := lib.Is(ctx, []favorites.Key{fav.Key()})
+		favorite, err := lib.CurrentIs(ctx, &item)
 		if err != nil {
 			msg.err = fmt.Errorf("find favorites: %w", err)
 
 			return msg
 		}
 
-		msg.favorite = found[fav.Key()]
+		msg.favorite = favorite
 
 		return msg
 	})

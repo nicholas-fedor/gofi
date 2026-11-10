@@ -59,22 +59,25 @@ func (f *fakeLookup) Is(_ context.Context, keys []favorites.Key) (map[favorites.
 	return found, nil
 }
 
-// Current returns the favorite of a track, and fails for a stream.
+// CurrentIs reports whether a track is a favorite the fake holds. A stream is no station's, so
+// it is none.
 //
 // Parameters:
-//   - _: unused.
+//   - ctx: bounds the question.
 //   - item: the item.
-//   - kind: what of it to mark.
 //
 // Returns:
-//   - favorites.Favorite: the favorite.
-//   - error: for a stream.
-func (*fakeLookup) Current(_ context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error) {
+//   - bool: whether it is a favorite.
+//   - error: f.err.
+func (f *fakeLookup) CurrentIs(ctx context.Context, item *queue.Item) (bool, error) {
 	if item.Source == source.RadioKey {
-		return favorites.Favorite{}, errors.New("no station")
+		return false, nil
 	}
 
-	return favorites.FromItem(item, kind)
+	key := favorites.TrackKey(item.Source, item.Ref)
+	found, err := f.Is(ctx, []favorites.Key{key})
+
+	return found[key], err
 }
 
 // runNow returns a runner whose commands run work under the test's context, as the update loop's

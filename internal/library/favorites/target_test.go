@@ -11,8 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errQueue is the failure of a queue that cannot be read.
@@ -88,4 +90,102 @@ func TestMark(t *testing.T) {
 
 	_, _, err = lib.Mark(ctx, Target{Station: "nope", Kind: KindStation})
 	require.ErrorIs(t, err, stations.ErrNoStation)
+}
+
+// TestResolve covers the favorite each kind of subject is: a favorite itself, a queue item, a
+// played track, a played station where gofi keeps no stations, a listed album, and a listed track.
+func TestResolve(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+	angel := song("Angel")
+	held := FromAlbum(&catalog.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine"})
+
+	// subject returns a subject of a kind that holds nothing yet.
+	subject := func(kind Kind) Subject {
+		return Subject{
+			Favorite: nil, Play: nil, Item: nil, Station: nil, Artist: catalog.Artist{}, Album: catalog.Album{},
+			Track: catalog.Track{}, Kind: kind,
+		}
+	}
+
+	sub := subject(KindAlbum)
+	sub.Favorite = &held
+
+	fav, err := Resolve(ctx, lib, nil, &sub)
+	require.NoError(t, err)
+	assert.Equal(t, held, fav)
+
+	sub = subject(KindTrack)
+	sub.Item = &angel
+
+	fav, err = Resolve(ctx, lib, nil, &sub)
+	require.NoError(t, err)
+	assert.Equal(t, TrackKey(source.LocalKey, angel.Ref), fav.Key())
+
+	sub = subject(KindTrack)
+	sub.Play = &angel
+
+	fav, err = Resolve(ctx, lib, nil, &sub)
+	require.NoError(t, err)
+	assert.Equal(t, KindTrack, fav.Kind)
+
+	sub.Kind = KindStation
+
+	_, err = Resolve(ctx, lib, nil, &sub)
+	require.ErrorIs(t, err, ErrNoStations)
+
+	sub = subject(KindAlbum)
+	sub.Album = catalog.Album{Source: source.LocalKey, Ref: "blue-lines", Title: "Blue Lines"}
+
+	fav, err = Resolve(ctx, lib, nil, &sub)
+	require.NoError(t, err)
+	assert.Equal(t, "Blue Lines", fav.Title)
+
+	sub = subject(AnyKind)
+	sub.Track = catalog.Track{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A"}
+
+	fav, err = Resolve(ctx, lib, nil, &sub)
+	require.NoError(t, err)
+	assert.Equal(t, KindTrack, fav.Kind)
+}
+
+// TestCurrentIs covers whether a queue item is a favorite: a track once it is marked, a radio
+// stream as its station, and a stream of no station the user added, which is none.
+func TestCurrentIs(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+	angel := song("Angel")
+
+	is, err := lib.CurrentIs(ctx, &angel)
+	require.NoError(t, err)
+	assert.False(t, is)
+
+	added(t, lib, angel, KindTrack)
+
+	is, err = lib.CurrentIs(ctx, &angel)
+	require.NoError(t, err)
+	assert.True(t, is)
+
+	station, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad",
+		stations.Details{})
+	require.NoError(t, err)
+
+	_, err = lib.Add(ctx, new(FromStation(&station)))
+	require.NoError(t, err)
+
+	stream := queue.Item{Source: source.RadioKey, Ref: station.URL, Title: "Groove Salad"}
+
+	is, err = lib.CurrentIs(ctx, &stream)
+	require.NoError(t, err)
+	assert.True(t, is, "a stream is its station")
+
+	unknown := queue.Item{Source: source.RadioKey, Ref: "https://dead.example/air", Title: "Dead Air"}
+
+	is, err = lib.CurrentIs(ctx, &unknown)
+	require.NoError(t, err)
+	assert.False(t, is, "a stream of no station is no favorite")
 }

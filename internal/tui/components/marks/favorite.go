@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
@@ -76,9 +75,6 @@ const (
 	// favoriteFailedTitle reports a favorite that could not change. No board shows it.
 	favoriteFailedTitle = "Could not change favorites"
 )
-
-// errNoStations is the failure of a station favorite in a TUI that keeps no stations.
-var errNoStations = errors.New("gofi keeps no stations here")
 
 // NewFavorites returns the favorites the favorite key changes.
 //
@@ -180,10 +176,10 @@ func (f *Favorites) Toggle(row *panel.Row) tea.Cmd {
 		stream = row.Item.Ref
 	}
 
-	shown := *row
+	sub := row.Subject()
 
 	return f.run(func(ctx context.Context) tea.Msg {
-		fav, err := favoriteOf(ctx, lib, kept, &shown)
+		fav, err := favorites.Resolve(ctx, lib, kept, &sub)
 		if err != nil {
 			return toggledMsg{err: err, fav: fav, stream: stream, added: false}
 		}
@@ -213,7 +209,7 @@ func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 	entry, details := stations.Listed(found)
 
 	return f.run(func(ctx context.Context) tea.Msg {
-		station, err := stations.Station{}, errNoStations
+		station, err := stations.Station{}, favorites.ErrNoStations
 		if kept != nil {
 			station, err = kept.Keep(ctx, &entry, details)
 		}
@@ -244,72 +240,4 @@ func toggled(ctx context.Context, lib Library, fav *favorites.Favorite) toggledM
 	added, err := lib.Toggle(ctx, fav)
 
 	return toggledMsg{err: err, fav: *fav, stream: "", added: added}
-}
-
-// favoriteOf returns the favorite a row is, or would be once marked.
-//
-// Parameters:
-//   - ctx: bounds the lookups a station or the current item needs.
-//   - lib: the favorites.
-//   - kept: the stations the user keeps, which find a played station by its ID, or nil.
-//   - row: the row.
-//
-// Returns:
-//   - favorites.Favorite: the favorite.
-//   - error: why the row is no favorite gofi keeps.
-func favoriteOf(ctx context.Context, lib Library, kept Stations, row *panel.Row) (favorites.Favorite, error) {
-	switch {
-	case row.Favorite != nil:
-		return *row.Favorite, nil
-	case row.Item != nil:
-		fav, err := lib.Current(ctx, row.Item, favorites.KindTrack)
-		if err != nil {
-			return favorites.Favorite{}, fmt.Errorf("find favorite: %w", err)
-		}
-
-		return fav, nil
-	case row.Play != nil && row.Kind == favorites.KindStation:
-		if kept == nil {
-			return favorites.Favorite{}, errNoStations
-		}
-
-		station, err := kept.Find(ctx, row.Play.Ref)
-		if err != nil {
-			return favorites.Favorite{}, fmt.Errorf("find station: %w", err)
-		}
-
-		return favorites.FromStation(&station), nil
-	case row.Play != nil:
-		item := library.PlayItem(row.Play)
-
-		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
-	default:
-		return listedFavorite(row)
-	}
-}
-
-// listedFavorite returns the favorite of a row a listing shows: a track, an album, an artist or
-// a station of the Radio view.
-//
-// Parameters:
-//   - row: the row.
-//
-// Returns:
-//   - favorites.Favorite: the favorite.
-//   - error: why the row is no favorite gofi keeps.
-func listedFavorite(row *panel.Row) (favorites.Favorite, error) {
-	switch row.Kind {
-	case favorites.KindAlbum:
-		return favorites.FromAlbum(&row.Album), nil
-	case favorites.KindArtist:
-		return favorites.FromArtist(&row.Artist), nil
-	case favorites.KindStation:
-		return favorites.FromStation(row.Station), nil
-	case favorites.KindTrack, favorites.AnyKind:
-		item := queue.ItemOf(row.Track)
-
-		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
-	default:
-		return favorites.Favorite{}, favorites.ErrBadKind
-	}
 }

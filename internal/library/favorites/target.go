@@ -5,8 +5,11 @@ package favorites
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -32,8 +35,71 @@ type Service interface {
 	Unmark(ctx context.Context, target Target) (Favorite, bool, error)
 }
 
+// Subject is what a favorite is made of: a row a view shows, such as a favorite of Favorites, a
+// play of Recently played, a queue entry or what plays, or a track, an album, an artist or a
+// station a listing shows. Kind says what it is. Exactly one of the other fields holds it.
+type Subject struct {
+	// Favorite is the favorite itself, for a row of Favorites.
+	Favorite *Favorite
+	// Play is the queue item of a play, for a row of Recently played. Its Ref is the play's, so a
+	// station's play names the station by its ID.
+	Play *queue.Item
+	// Item is the queue item, for a queue entry or what plays.
+	Item *queue.Item
+	// Station is the station, for a station the user added.
+	Station *stations.Station
+	// Artist is the artist a listing shows.
+	Artist catalog.Artist
+	// Album is the album a listing shows.
+	Album catalog.Album
+	// Track is the track a listing shows.
+	Track catalog.Track
+	// Kind is what the subject is.
+	Kind Kind
+}
+
+// Currenter finds the favorite of a queue item, as [Library.Current] does.
+type Currenter interface {
+	// Current returns the favorite of a queue item of a kind.
+	Current(ctx context.Context, item *queue.Item, kind Kind) (Favorite, error)
+}
+
+// StationFinder finds a station the user keeps by the ID a play names it with.
+type StationFinder interface {
+	// Find returns the station the user keeps with an ID, as a play names it.
+	Find(ctx context.Context, ref string) (stations.Station, error)
+}
+
 // The library marks the favorites of its own database.
 var _ Service = (*Library)(nil)
+
+// ErrNoStations is the failure of a station's favorite where gofi keeps no stations.
+var ErrNoStations = errors.New("gofi keeps no stations here")
+
+// CurrentIs reports whether a queue item is a favorite. A radio stream is its station, as
+// [Library.Current] finds it. An item gofi keeps no favorite of, such as a stream of no station
+// the user added, is none.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - item: the queue item, such as the current one.
+//
+// Returns:
+//   - bool: whether it is a favorite.
+//   - error: the failure to ask the favorites.
+func (l *Library) CurrentIs(ctx context.Context, item *queue.Item) (bool, error) {
+	fav, err := l.Current(ctx, item, KindTrack)
+	if err != nil {
+		return false, nil //nolint:nilerr // An item gofi keeps no favorite of is none.
+	}
+
+	found, err := l.Is(ctx, []Key{fav.Key()})
+	if err != nil {
+		return false, err
+	}
+
+	return found[fav.Key()], nil
+}
 
 // Mark marks what a target names as a favorite. That is a station by its name, or the current item
 // of the queue the library reads. The current item is marked as a track, or as its album or artist.
@@ -122,6 +188,73 @@ func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) 
 	}
 
 	return l.Current(ctx, &items[0], target.Kind)
+}
+
+// Resolve returns the favorite a subject is, or would be once marked.
+//
+// Parameters:
+//   - ctx: bounds the lookups a station or a queue item needs.
+//   - lib: finds the favorite of a queue item.
+//   - kept: the stations the user keeps, which find a played station by its ID, or nil.
+//   - sub: the subject.
+//
+// Returns:
+//   - Favorite: the favorite.
+//   - error: [ErrNoStations] for a played station without kept, or why the subject is no
+//     favorite gofi keeps.
+func Resolve(ctx context.Context, lib Currenter, kept StationFinder, sub *Subject) (Favorite, error) {
+	switch {
+	case sub.Favorite != nil:
+		return *sub.Favorite, nil
+	case sub.Item != nil:
+		fav, err := lib.Current(ctx, sub.Item, KindTrack)
+		if err != nil {
+			return Favorite{}, fmt.Errorf("find favorite: %w", err)
+		}
+
+		return fav, nil
+	case sub.Play != nil && sub.Kind == KindStation:
+		if kept == nil {
+			return Favorite{}, ErrNoStations
+		}
+
+		station, err := kept.Find(ctx, sub.Play.Ref)
+		if err != nil {
+			return Favorite{}, fmt.Errorf("find station: %w", err)
+		}
+
+		return FromStation(&station), nil
+	case sub.Play != nil:
+		return FromItem(sub.Play, KindTrack)
+	default:
+		return listed(sub)
+	}
+}
+
+// listed returns the favorite of a subject a listing shows: a track, an album, an artist or a
+// station of the Radio view.
+//
+// Parameters:
+//   - sub: the subject.
+//
+// Returns:
+//   - Favorite: the favorite.
+//   - error: why the subject is no favorite gofi keeps.
+func listed(sub *Subject) (Favorite, error) {
+	switch sub.Kind {
+	case KindAlbum:
+		return FromAlbum(&sub.Album), nil
+	case KindArtist:
+		return FromArtist(&sub.Artist), nil
+	case KindStation:
+		return FromStation(sub.Station), nil
+	case KindTrack, AnyKind:
+		item := queue.ItemOf(sub.Track)
+
+		return FromItem(&item, KindTrack)
+	default:
+		return Favorite{}, ErrBadKind
+	}
 }
 
 // noQueue reads an empty queue, for a library that was given none.

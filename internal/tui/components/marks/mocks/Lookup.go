@@ -51,46 +51,45 @@ func (_m *MockLookup) EXPECT() *MockLookup_Expecter {
 	return &MockLookup_Expecter{mock: &_m.Mock}
 }
 
-// Current provides a mock function for the type MockLookup
-func (_mock *MockLookup) Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error) {
-	ret := _mock.Called(ctx, item, kind)
+// CurrentIs provides a mock function for the type MockLookup
+func (_mock *MockLookup) CurrentIs(ctx context.Context, item *queue.Item) (bool, error) {
+	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
-		panic("no return value specified for Current")
+		panic("no return value specified for CurrentIs")
 	}
 
-	var r0 favorites.Favorite
+	var r0 bool
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, favorites.Kind) (favorites.Favorite, error)); ok {
-		return returnFunc(ctx, item, kind)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) (bool, error)); ok {
+		return returnFunc(ctx, item)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item, favorites.Kind) favorites.Favorite); ok {
-		r0 = returnFunc(ctx, item, kind)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *queue.Item) bool); ok {
+		r0 = returnFunc(ctx, item)
 	} else {
-		r0 = ret.Get(0).(favorites.Favorite)
+		r0 = ret.Get(0).(bool)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item, favorites.Kind) error); ok {
-		r1 = returnFunc(ctx, item, kind)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *queue.Item) error); ok {
+		r1 = returnFunc(ctx, item)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockLookup_Current_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Current'
-type MockLookup_Current_Call struct {
+// MockLookup_CurrentIs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CurrentIs'
+type MockLookup_CurrentIs_Call struct {
 	*mock.Call
 }
 
-// Current is a helper method to define mock.On call
+// CurrentIs is a helper method to define mock.On call
 //   - ctx context.Context
 //   - item *queue.Item
-//   - kind favorites.Kind
-func (_e *MockLookup_Expecter) Current(ctx any, item any, kind any) *MockLookup_Current_Call {
-	return &MockLookup_Current_Call{Call: _e.mock.On("Current", ctx, item, kind)}
+func (_e *MockLookup_Expecter) CurrentIs(ctx any, item any) *MockLookup_CurrentIs_Call {
+	return &MockLookup_CurrentIs_Call{Call: _e.mock.On("CurrentIs", ctx, item)}
 }
 
-func (_c *MockLookup_Current_Call) Run(run func(ctx context.Context, item *queue.Item, kind favorites.Kind)) *MockLookup_Current_Call {
+func (_c *MockLookup_CurrentIs_Call) Run(run func(ctx context.Context, item *queue.Item)) *MockLookup_CurrentIs_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -100,25 +99,20 @@ func (_c *MockLookup_Current_Call) Run(run func(ctx context.Context, item *queue
 		if args[1] != nil {
 			arg1 = args[1].(*queue.Item)
 		}
-		var arg2 favorites.Kind
-		if args[2] != nil {
-			arg2 = args[2].(favorites.Kind)
-		}
 		run(
 			arg0,
 			arg1,
-			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *MockLookup_Current_Call) Return(favorite favorites.Favorite, err error) *MockLookup_Current_Call {
-	_c.Call.Return(favorite, err)
+func (_c *MockLookup_CurrentIs_Call) Return(b bool, err error) *MockLookup_CurrentIs_Call {
+	_c.Call.Return(b, err)
 	return _c
 }
 
-func (_c *MockLookup_Current_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)) *MockLookup_Current_Call {
+func (_c *MockLookup_CurrentIs_Call) RunAndReturn(run func(ctx context.Context, item *queue.Item) (bool, error)) *MockLookup_CurrentIs_Call {
 	_c.Call.Return(run)
 	return _c
 }

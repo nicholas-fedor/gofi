@@ -228,35 +228,37 @@ func TestFavoriteOf(t *testing.T) {
 	row := panel.RowOf(favorites.KindTrack)
 	row.Play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
-	fav, err := favoriteOf(ctx, favs, kept, &row)
+	fav, err := favorites.Resolve(ctx, favs, kept, new(row.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, favorites.Key{Source: source.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
 	row = panel.RowOf(favorites.KindStation)
 	row.Play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
 
-	fav, err = favoriteOf(ctx, favs, kept, &row)
+	fav, err = favorites.Resolve(ctx, favs, kept, new(row.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, favorites.StationKey(station.ID), fav.Key())
 
 	row.Play.Ref = "99"
-	_, err = favoriteOf(ctx, favs, kept, &row)
+	_, err = favorites.Resolve(ctx, favs, kept, new(row.Subject()))
 	require.ErrorIs(t, err, stations.ErrGone)
 
 	listed := panel.RowOf(favorites.KindStation)
 	listed.Station = &stations.Station{ID: station.ID, Name: station.Name}
 
-	fav, err = listedFavorite(&listed)
+	fav, err = favorites.Resolve(ctx, favs, kept, new(listed.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, station.Name, fav.Title)
 
 	artist := panel.RowOf(favorites.KindArtist)
 	artist.Artist = catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
-	fav, err = listedFavorite(&artist)
+	fav, err = favorites.Resolve(ctx, favs, kept, new(artist.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, favorites.KindArtist, fav.Kind)
 
-	_, err = listedFavorite(new(panel.RowOf(favorites.Kind(9))))
+	unknown := panel.RowOf(favorites.Kind(9))
+
+	_, err = favorites.Resolve(ctx, favs, kept, new(unknown.Subject()))
 	require.ErrorIs(t, err, favorites.ErrBadKind)
 }

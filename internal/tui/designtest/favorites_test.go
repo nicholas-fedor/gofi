@@ -32,6 +32,10 @@ func TestFavorites(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[favorites.Key]bool{fav.Key(): true}, found)
 
+	current, err := favs.CurrentIs(t.Context(), &item)
+	require.NoError(t, err)
+	assert.True(t, current)
+
 	assert.Empty(t, FavoritesOf(&playback.State{}).Keys)
 
 	streams, err := favs.Streams(t.Context(), []string{"https://groove.example"})

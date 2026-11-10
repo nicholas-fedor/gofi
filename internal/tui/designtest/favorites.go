@@ -58,6 +58,24 @@ func (Favorites) Current(_ context.Context, item *queue.Item, _ favorites.Kind) 
 	}, nil
 }
 
+// CurrentIs reports whether an item is a favorite: whether its key, as Current makes it, is held.
+//
+// Parameters:
+//   - ctx: unused.
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether the item's key is held.
+//   - error: always nil.
+func (f Favorites) CurrentIs(ctx context.Context, item *queue.Item) (bool, error) {
+	fav, err := f.Current(ctx, item, favorites.KindTrack)
+	if err != nil {
+		return false, err
+	}
+
+	return f.Keys[fav.Key()], nil
+}
+
 // Is answers which keys are favorites.
 //
 // Parameters:
