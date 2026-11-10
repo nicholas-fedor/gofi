@@ -136,3 +136,20 @@ func TestLocked(t *testing.T) {
 	require.ErrorIs(t, err, ErrLocked)
 	assert.FileExists(t, path)
 }
+
+// TestOpen covers each backend name opening its store and an unknown name failing rather than
+// falling back.
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	store, err := Open(BackendKeyring, "", nil)
+	require.NoError(t, err)
+	assert.IsType(t, &Keyring{}, store)
+
+	store, err = Open(BackendFile, "/x/secrets.age", nil)
+	require.NoError(t, err)
+	assert.IsType(t, &File{}, store)
+
+	_, err = Open("plaintext", "", nil)
+	require.ErrorIs(t, err, ErrUnknownBackend)
+}

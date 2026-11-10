@@ -5,6 +5,7 @@ package secrets
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -23,6 +24,9 @@ type Opener func(ctx context.Context) (Store, error)
 
 // passphraseLabel asks for the passphrase of the secrets file there is.
 const passphraseLabel = "Secrets passphrase: "
+
+// ErrUnknownBackend is returned by [Open] for a backend other than keyring or file.
+var ErrUnknownBackend = errors.New("unknown secrets backend")
 
 // OpenChosen opens the store choice names and checks that it can be used. The file store asks
 // for its passphrase through ask.
@@ -93,5 +97,26 @@ func Locked(choice Choice, path string) Opener {
 
 	return func(ctx context.Context) (Store, error) {
 		return OpenChosen(ctx, choice, path, locked)
+	}
+}
+
+// Open returns the store the user chose. It never picks another backend on its own.
+//
+// Parameters:
+//   - backend: [BackendKeyring] or [BackendFile].
+//   - path: the secrets file, used by the file backend.
+//   - ask: asks for the file's passphrase on first use.
+//
+// Returns:
+//   - Store: the store.
+//   - error: [ErrUnknownBackend].
+func Open(backend, path string, ask Prompter) (Store, error) { //nolint:ireturn // The backend is chosen at run time.
+	switch backend {
+	case BackendKeyring:
+		return NewKeyring(DefaultTimeout), nil
+	case BackendFile:
+		return NewFile(path, ask, FileOptions{WorkFactor: 0}), nil
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrUnknownBackend, backend)
 	}
 }
