@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 
@@ -221,37 +220,6 @@ func (s *Source) Login() youtubelogin.Login {
 	}
 
 	return login
-}
-
-// Open resolves a video's audio, or takes it from the cache while its URL is fresh, and starts
-// its stream. A video marked unavailable fails at once, without yt-dlp. gofi fetches the audio
-// itself in ranges, without cookies, when yt-dlp gives a plain HTTPS media URL and the first
-// range answers. The first range answers for a signed URL whether or not yt-dlp holds cookies
-// for its host. Otherwise, as for a live stream or a URL YouTube refuses without cookies, yt-dlp
-// downloads the audio to its output from what the resolve printed. It reads the browser's
-// cookies when the source reads them, and the stream reads its output instead.
-//
-// Parameters:
-//   - ctx: bounds the stream for as long as it plays.
-//   - ref: the video ID.
-//
-// Returns:
-//   - *audio.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
-//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
-	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
-		body, err := s.media.Open(ctx, ref, file, 0)
-		if err != nil {
-			return nil, err
-		}
-
-		// The ranged reader asks again for a range that sends nothing, so the read-ahead needs no
-		// stall guard of its own.
-		return &audio.Stream{
-			Body: readahead.New(body, 0), Redial: nil, Live: nil, Codec: file.Codec(), Path: "", Start: 0,
-			Length: file.Duration,
-		}, nil
-	})
 }
 
 // args returns the argument lists of one run of the source. A source that reads the user's
