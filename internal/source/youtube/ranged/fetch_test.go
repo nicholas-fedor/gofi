@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ranged
 
 import (
 	"bytes"
@@ -17,6 +17,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
+// renewOutput prints a resolve of the test video whose URL is on server and carries
+// sig={{n}}, the run's number.
+//
+// Parameters:
+//   - t: the test.
+//   - server: the media server.
+//   - size: the file's size.
+//
+// Returns:
+//   - string: the output.
+func renewOutput(t *testing.T, server *youtubetest.Media, size int) string {
+	t.Helper()
+
+	format := youtubetest.ResolvedFormat("webm", size)
+	format["url"] = server.Server().URL + "/videoplayback?expire=1&sig={{n}}"
+
+	return youtubetest.ResolveLine(t, format)
+}
+
 // TestRangedReaderRenews covers a signed URL that expires while the stream plays. The next range
 // gets 410, and the format resolves again with its format ID. The stream reads on from the same
 // byte with the fresh URL.
@@ -25,14 +44,14 @@ func TestRangedReaderRenews(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
-	src := newTestSource(t, yt, server)
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: renewOutput(t, server, len(data))})
 
-	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader, err := newTestClient(yt, server, testIdle).Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	got := make([]byte, testChunk, len(data))
-	_, err := io.ReadFull(reader, got)
+	_, err = io.ReadFull(reader, got)
 	require.NoError(t, err)
 
 	server.Refuse("0", http.StatusGone)
@@ -53,15 +72,30 @@ func TestRangedReaderRenewFails(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 
+	// readThenRefuse opens a stream, reads its first range, then has the server refuse refused.
+	readThenRefuse := func(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media, refused ...string) *Reader {
+		t.Helper()
+
+		reader, err := newTestClient(yt, server, testIdle).Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = reader.Close() })
+
+		_, err = io.ReadFull(reader, make([]byte, testChunk))
+		require.NoError(t, err)
+
+		for _, sig := range refused {
+			server.Refuse(sig, http.StatusForbidden)
+		}
+
+		return reader
+	}
+
 	t.Run("another file", func(t *testing.T) {
 		t.Parallel()
 
 		server := youtubetest.NewMedia(t, data)
-		server.Refuse("0", http.StatusForbidden)
-
-		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data)+1)})
-		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
-		t.Cleanup(func() { _ = reader.Close() })
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: renewOutput(t, server, len(data)+1)})
+		reader := readThenRefuse(t, yt, server, "0")
 
 		_, err := io.ReadAll(reader)
 		require.ErrorIs(t, err, resolve.ErrFormatChanged)
@@ -71,12 +105,8 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		t.Parallel()
 
 		server := youtubetest.NewMedia(t, data)
-		server.Refuse("0", http.StatusForbidden)
-		server.Refuse("1", http.StatusForbidden)
-
-		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
-		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
-		t.Cleanup(func() { _ = reader.Close() })
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: renewOutput(t, server, len(data))})
+		reader := readThenRefuse(t, yt, server, "0", "1")
 
 		_, err := io.ReadAll(reader)
 		require.ErrorIs(t, err, ErrRefused)

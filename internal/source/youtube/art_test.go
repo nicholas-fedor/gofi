@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 )
 
 // pixel returns a one-pixel PNG.
@@ -102,7 +103,7 @@ func TestArtMissing(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, _, err = src.Art(t.Context(), "downVideo00")
-	require.ErrorIs(t, err, ErrRefused)
+	require.ErrorIs(t, err, ranged.ErrRefused)
 	require.NotErrorIs(t, err, source.ErrNoArt)
 }
 

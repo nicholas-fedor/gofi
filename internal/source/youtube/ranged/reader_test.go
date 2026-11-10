@@ -1,12 +1,15 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ranged
 
 import (
 	"bytes"
 	"io"
 	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -17,24 +20,75 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// testChunk is the range size the tests read in, small so a fixture takes many ranges.
-const testChunk = 16 << 10
+// The tests' streams.
+const (
+	// testChunk is the range size the tests read in, small so a fixture takes many ranges.
+	testChunk = 16 << 10
+	// testIdle is how long a test's read waits on a range before asking for it again.
+	testIdle = readahead.StreamIdle
+)
 
-// testMedia returns a resolved format of the fixture data under sig, read in ranges of 16 KiB.
+// TestMain runs the test binary as the fake yt-dlp when a test's renewal starts it as one, so no
+// test runs the real yt-dlp or reaches YouTube.
+func TestMain(m *testing.M) {
+	if code, faking := ytdlptest.AnswerRun(); faking {
+		os.Exit(code)
+	}
+
+	os.Exit(m.Run())
+}
+
+// audioFixture reads an audio fixture of the seek package, which keeps the files laid out as
+// YouTube's audio formats are.
 //
 // Parameters:
+//   - t: the test.
+//   - name: the file's name.
+//
+// Returns:
+//   - []byte: the file.
+func audioFixture(t *testing.T, name string) []byte {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "stream", "seek", "testdata", name))
+	require.NoError(t, err)
+
+	return data
+}
+
+// newTestClient returns a client that fetches from server and renews through the fake. Its
+// resolver trusts every address, since the server listens on the loopback address.
+//
+// Parameters:
+//   - yt: the fake yt-dlp.
+//   - server: the media server.
+//   - idle: how long a read waits on a range before asking for it again.
+//
+// Returns:
+//   - *Client: the client.
+func newTestClient(yt *ytdlptest.Fake, server *youtubetest.Media, idle time.Duration) *Client {
+	trusts := func(*url.URL) bool { return true }
+
+	return NewClient(server.Server().Client(), resolve.New(yt.Runner(), nil, trusts), idle)
+}
+
+// testMedia returns a resolved format of the fixture data under sig on server, read in ranges
+// of 16 KiB.
+//
+// Parameters:
+//   - server: the media server.
 //   - data: the file.
 //   - sig: the URL's sig value.
 //
 // Returns:
 //   - *resolve.Audio: the format.
-func testMedia(data []byte, sig string) *resolve.Audio {
+func testMedia(server *youtubetest.Media, data []byte, sig string) *resolve.Audio {
 	return &resolve.Audio{
 		Header: http.Header{"User-Agent": {"Mozilla/5.0 (fake)"}}, FormatID: "251",
-		URL: "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=" + sig, Size: int64(len(data)),
-		Chunk: testChunk,
+		URL: server.Server().URL + "/videoplayback?expire=1&sig=" + sig, Size: int64(len(data)), Chunk: testChunk,
 	}
 }
 
@@ -46,9 +100,10 @@ func TestRangedReader(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
-	src := newTestSource(t, ytdlptest.New(t), server)
 
-	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader, err := newTestClient(ytdlptest.New(t), server, testIdle).
+		Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	require.NoError(t, iotest.TestReader(reader, data))
@@ -66,10 +121,11 @@ func TestRangedReaderFrom(t *testing.T) {
 
 	data := audioFixture(t, "dash.m4a")
 	server := youtubetest.NewMedia(t, data)
-	file := testMedia(data, "0")
+	file := testMedia(server, data, "0")
 	file.Size = -1
 
-	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", file, 1000)
+	reader, err := newTestClient(ytdlptest.New(t), server, testIdle).Open(t.Context(), "dQw4w9WgXcQ", file, 1000)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	got, err := io.ReadAll(reader)
@@ -86,7 +142,9 @@ func TestRangedReaderReconnects(t *testing.T) {
 	server := youtubetest.NewMedia(t, data)
 	server.DropAfter(1000)
 
-	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader, err := newTestClient(ytdlptest.New(t), server, testIdle).
+		Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	got, err := io.ReadAll(reader)
@@ -107,8 +165,9 @@ func TestRangedReaderStalls(t *testing.T) {
 	server := youtubetest.NewMedia(t, data)
 	server.StallAfter(1000)
 
-	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
-	reader.idle = 50 * time.Millisecond
+	reader, err := newTestClient(ytdlptest.New(t), server, 50*time.Millisecond).
+		Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	type result struct {
@@ -142,13 +201,35 @@ func TestRangedReaderClosed(t *testing.T) {
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
 
-	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader, err := newTestClient(ytdlptest.New(t), server, testIdle).
+		Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.NoError(t, err)
 	require.NoError(t, reader.Close())
 
-	_, err := reader.Read(make([]byte, 10))
+	_, err = reader.Read(make([]byte, 10))
 	require.Error(t, err)
 
 	read, err := reader.Read(nil)
 	assert.Zero(t, read)
 	require.NoError(t, err)
+
+	ranges, _ := server.Requests()
+	assert.Len(t, ranges, 1, "the read after Close requests nothing")
+}
+
+// TestRangedReaderRefused covers an open whose first range YouTube refuses. The open fails with
+// the refusal and hands out no stream, without asking for a fresh URL.
+func TestRangedReaderRefused(t *testing.T) {
+	t.Parallel()
+
+	data := audioFixture(t, "dash.webm")
+	server := youtubetest.NewMedia(t, data)
+	server.Refuse("0", http.StatusForbidden)
+
+	yt := ytdlptest.New(t)
+
+	reader, err := newTestClient(yt, server, testIdle).Open(t.Context(), "dQw4w9WgXcQ", testMedia(server, data, "0"), 0)
+	require.ErrorIs(t, err, ErrRefused)
+	assert.Nil(t, reader)
+	assert.Empty(t, yt.Runs(t), "the open renews nothing")
 }

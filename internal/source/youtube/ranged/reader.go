@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ranged
 
 import (
 	"context"
@@ -15,18 +15,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
 
-// rangedReader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
+// Reader reads a video's audio file in ranges of at most 10 MiB, one request at a time,
 // from a byte onwards. It runs on the read-ahead's goroutine, never on the audio thread.
 // A request YouTube refuses with 403 or 410, as it does once the signed URL expires, resolves
 // the video's format again and asks again from the same byte. A connection that drops partway
 // through a range, or sends nothing for 20 seconds, asks again from where it stopped.
-type rangedReader struct {
+type Reader struct {
 	// ctx bounds every request and renewal, for as long as the stream plays.
 	ctx context.Context //nolint:containedctx // Each range is requested under its open's lifetime.
 	// cancel ends ctx, which Close does.
 	cancel context.CancelFunc
-	// src requests the ranges and renews the URL.
-	src *Source
+	// client requests the ranges and renews the URL.
+	client *Client
 	// file is the format, whose URL a renewal replaces.
 	file *resolve.Audio
 	// body is the response of the range being read, or nil between ranges. Close closes it from
@@ -58,34 +58,44 @@ const (
 	dropPause = 250 * time.Millisecond
 )
 
-var _ io.ReadCloser = (*rangedReader)(nil)
+var _ io.ReadCloser = (*Reader)(nil)
 
-// newRangedReader returns a reader of the media from byte first. It requests nothing until it
-// is read.
+// Open opens a stream of the media from byte first, and requests its first range. A first
+// range YouTube refuses fails the open, without a renewal, so the caller can resolve the video
+// again or fall back to yt-dlp's download.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
-//   - src: the source, which requests the ranges and renews the URL.
-//   - ref: the video ID.
+//   - ref: the video ID, which a renewal resolves.
 //   - file: the resolved format.
 //   - first: the first byte to read.
 //
 // Returns:
-//   - *rangedReader: the reader, which the caller closes.
-func newRangedReader(ctx context.Context, src *Source, ref string, file *resolve.Audio, first int64) *rangedReader {
+//   - *Reader: the stream, which the caller closes.
+//   - error: the first request's failure, such as a [StatusError] YouTube refused it with.
+func (c *Client) Open(ctx context.Context, ref string, file *resolve.Audio, first int64) (*Reader, error) {
 	ctx, cancel := context.WithCancel(ctx)
 
-	return &rangedReader{
-		ctx: ctx, cancel: cancel, src: src, file: file, body: nil, ref: ref, pos: first, end: first,
-		size: file.Size, idle: src.idle, drops: 0, mu: sync.Mutex{},
+	reader := &Reader{
+		ctx: ctx, cancel: cancel, client: c, file: file, body: nil, ref: ref, pos: first, end: first,
+		size: file.Size, idle: c.idle, drops: 0, mu: sync.Mutex{},
 	}
+
+	err := reader.request()
+	if err != nil {
+		_ = reader.Close()
+
+		return nil, err
+	}
+
+	return reader, nil
 }
 
 // Close ends the stream, and with it any request or renewal in flight.
 //
 // Returns:
 //   - error: always nil.
-func (r *rangedReader) Close() error {
+func (r *Reader) Close() error {
 	r.cancel()
 	r.closeBody()
 
@@ -100,7 +110,7 @@ func (r *rangedReader) Close() error {
 // Returns:
 //   - int: how many bytes were read.
 //   - error: a bare [io.EOF] at the end of the file, or the request failure.
-func (r *rangedReader) Read(dst []byte) (int, error) {
+func (r *Reader) Read(dst []byte) (int, error) {
 	if len(dst) == 0 {
 		return 0, nil
 	}
@@ -114,7 +124,7 @@ func (r *rangedReader) Read(dst []byte) (int, error) {
 }
 
 // closeBody closes the range being read, if any.
-func (r *rangedReader) closeBody() {
+func (r *Reader) closeBody() {
 	body := r.detach()
 	if body != nil {
 		_ = body.Close()
@@ -125,7 +135,7 @@ func (r *rangedReader) closeBody() {
 //
 // Returns:
 //   - [io.ReadCloser]: its body, or nil between ranges.
-func (r *rangedReader) current() io.ReadCloser {
+func (r *Reader) current() io.ReadCloser {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -136,7 +146,7 @@ func (r *rangedReader) current() io.ReadCloser {
 //
 // Returns:
 //   - [io.ReadCloser]: its body, or nil between ranges.
-func (r *rangedReader) detach() io.ReadCloser {
+func (r *Reader) detach() io.ReadCloser {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -155,7 +165,7 @@ func (r *rangedReader) detach() io.ReadCloser {
 //
 // Returns:
 //   - error: err once 4 have failed in a row, ctx's error when it ended, or nil to ask again.
-func (r *rangedReader) dropped(err error) error {
+func (r *Reader) dropped(err error) error {
 	if r.ctx.Err() != nil {
 		return fmt.Errorf("read audio: %w", context.Cause(r.ctx))
 	}
@@ -184,7 +194,7 @@ func (r *rangedReader) dropped(err error) error {
 //
 // Returns:
 //   - error: the failure once reads have failed 4 times in a row, or nil to read on.
-func (r *rangedReader) ended(err error) error {
+func (r *Reader) ended(err error) error {
 	r.closeBody()
 
 	if errors.Is(err, io.EOF) {
@@ -217,7 +227,7 @@ func (r *rangedReader) ended(err error) error {
 // Returns:
 //   - int: how many bytes were read, 0 with a nil error when the next range is to be read.
 //   - error: a bare [io.EOF] at the end of the file, or the failure.
-func (r *rangedReader) step(dst []byte) (int, error) {
+func (r *Reader) step(dst []byte) (int, error) {
 	if r.size >= 0 && r.pos >= r.size {
 		r.closeBody()
 

@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -45,7 +46,7 @@ func (s *Source) play(
 	}
 
 	stream, err := fetchDirect(file, direct)
-	if cached && errors.Is(err, ErrRefused) && ctx.Err() == nil {
+	if cached && errors.Is(err, ranged.ErrRefused) && ctx.Err() == nil {
 		s.resolver.Drop(ref, file)
 
 		file, _, err = s.resolver.Format(ctx, ref)

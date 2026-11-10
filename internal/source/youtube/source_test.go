@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -223,16 +224,13 @@ func TestMediaClientPinned(t *testing.T) {
 	t.Parallel()
 
 	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
-		return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody, Request: req}, nil
+		return &http.Response{StatusCode: http.StatusPartialContent, Body: http.NoBody, Request: req}, nil
 	})}
 	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 
 	// get requests an address through a source's media client.
 	get := func(src *Source, target string) error {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, target, http.NoBody)
-		require.NoError(t, err)
-
-		resp, err := src.http.Do(req)
+		resp, err := src.media.Get(t.Context(), &resolve.Audio{URL: target, Header: http.Header{}}, 0, 0)
 		if err == nil {
 			_ = resp.Body.Close()
 		}

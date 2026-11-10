@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -91,7 +92,7 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 			return nil, "", source.ErrNoArt
 		}
 
-		return nil, "", fmt.Errorf("fetch thumbnail: %w", &StatusError{Code: resp.StatusCode})
+		return nil, "", fmt.Errorf("fetch thumbnail: %w", &ranged.StatusError{Code: resp.StatusCode})
 	}
 
 	image, err := httpx.ReadImage(resp, source.ArtLimit)

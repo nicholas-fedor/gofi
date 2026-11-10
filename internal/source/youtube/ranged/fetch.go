@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ranged
 
 import (
 	"context"
@@ -22,7 +22,7 @@ import (
 // Returns:
 //   - [io.ReadCloser]: the range's body, or nil when there is none to read now.
 //   - error: nil with no body for a request to ask again, or the failure.
-func (r *rangedReader) next() (io.ReadCloser, error) {
+func (r *Reader) next() (io.ReadCloser, error) {
 	err := r.open()
 
 	switch {
@@ -46,7 +46,7 @@ func (r *rangedReader) next() (io.ReadCloser, error) {
 // Returns:
 //   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
 //     the request or renewal failure.
-func (r *rangedReader) open() error {
+func (r *Reader) open() error {
 	err := r.request()
 	if expired(err) {
 		err = r.renew()
@@ -63,8 +63,8 @@ func (r *rangedReader) open() error {
 // Returns:
 //   - error: [resolve.ErrFormatChanged] when the format now serves another file, or the run's
 //     failure.
-func (r *rangedReader) renew() error {
-	fresh, err := r.src.resolver.Renew(r.ctx, r.ref, r.file, r.size)
+func (r *Reader) renew() error {
+	fresh, err := r.client.resolver.Renew(r.ctx, r.ref, r.file, r.size)
 	if err != nil {
 		return err
 	}
@@ -82,13 +82,13 @@ func (r *rangedReader) renew() error {
 // Returns:
 //   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or
 //     the request failure.
-func (r *rangedReader) request() error {
+func (r *Reader) request() error {
 	last := r.pos + r.file.Chunk - 1
 	if r.size >= 0 {
 		last = min(last, r.size-1)
 	}
 
-	resp, err := r.src.getRange(r.ctx, r.file, r.pos, last)
+	resp, err := r.client.Get(r.ctx, r.file, r.pos, last)
 
 	status, refused := errors.AsType[*StatusError](err)
 	if refused && r.size < 0 && status.Code == http.StatusRequestedRangeNotSatisfiable {
@@ -112,8 +112,8 @@ func (r *rangedReader) request() error {
 //
 // Returns:
 //   - error: [httpx.ErrNoRanges] for a response that does not start at r.pos, or
-//     [ErrFormatChanged] for one of a file of another size.
-func (r *rangedReader) take(resp *http.Response, last int64) error {
+//     [resolve.ErrFormatChanged] for one of a file of another size.
+func (r *Reader) take(resp *http.Response, last int64) error {
 	// The whole file, from a server that sends no ranges, ends with its body.
 	size, end := resp.ContentLength, int64(-1)
 	if size >= 0 {

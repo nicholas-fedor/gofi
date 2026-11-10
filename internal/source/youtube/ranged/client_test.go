@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ranged
 
 import (
 	"io"
@@ -26,10 +26,10 @@ func TestGetRange(t *testing.T) {
 	server.Refuse("gone", http.StatusGone)
 	server.Refuse("busy", http.StatusTooManyRequests)
 
-	src := newTestSource(t, ytdlptest.New(t), server)
-	file := &resolve.Audio{URL: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", Header: http.Header{}}
+	client := newTestClient(ytdlptest.New(t), server, testIdle)
+	file := &resolve.Audio{URL: server.Server().URL + "/videoplayback?sig=ok", Header: http.Header{}}
 
-	resp, err := src.getRange(t.Context(), file, 2, 4)
+	resp, err := client.Get(t.Context(), file, 2, 4)
 	require.NoError(t, err)
 
 	body, err := io.ReadAll(resp.Body)
@@ -41,9 +41,9 @@ func TestGetRange(t *testing.T) {
 	assert.Equal(t, []string{"bytes=2-4"}, ranges)
 
 	for sig, isExpired := range map[string]bool{"old": true, "gone": true, "busy": false} {
-		file.URL = "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=" + sig
+		file.URL = server.Server().URL + "/videoplayback?sig=" + sig
 
-		_, err = src.getRange(t.Context(), file, 0, 4) //nolint:bodyclose // A refusal has no body to close.
+		_, err = client.Get(t.Context(), file, 0, 4) //nolint:bodyclose // A refusal has no body to close.
 		require.ErrorIs(t, err, ErrRefused)
 		assert.Equal(t, isExpired, expired(err), sig)
 		assert.NotContains(t, err.Error(), "sig=")

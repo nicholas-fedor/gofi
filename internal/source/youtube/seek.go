@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
@@ -25,13 +26,13 @@ type spliced struct {
 
 // formatFetcher reads byte ranges of a resolved format's file, for [seek.Find].
 type formatFetcher struct {
-	// src requests the ranges.
-	src *Source
+	// media requests the ranges.
+	media *ranged.Client
 	// file is the format.
 	file *resolve.Audio
 }
 
-var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
+var _ seek.Fetcher = formatFetcher{media: nil, file: nil}
 
 // OpenAt starts a video's audio partway through. yt-dlp's format details carry no index, so
 // gofi reads the start of the file itself, through [seek.Find]. A WebM file's Cues, or a
@@ -54,7 +55,7 @@ var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 //   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
-		cut, err := seek.Find(ctx, formatFetcher{src: s, file: file}, offset)
+		cut, err := seek.Find(ctx, formatFetcher{media: s.media, file: file}, offset)
 
 		var (
 			first int64
@@ -71,12 +72,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 			return nil, err //nolint:wrapcheck // The seek's failure says what failed.
 		}
 
-		body := newRangedReader(ctx, s, ref, file, first)
-
-		err = body.request()
+		body, err := s.media.Open(ctx, ref, file, first)
 		if err != nil {
-			_ = body.Close()
-
 			return nil, err
 		}
 
@@ -111,7 +108,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: the request failure, such as a [StatusError] YouTube refused it with.
+//   - error: the request failure, such as a [ranged.StatusError] YouTube refused it with.
 func (f formatFetcher) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
-	return f.src.getRange(ctx, f.file, first, last)
+	return f.media.Get(ctx, f.file, first, last)
 }

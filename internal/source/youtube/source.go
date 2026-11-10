@@ -13,6 +13,7 @@ import (
 	"time"
 
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -39,8 +40,6 @@ import (
 type Source struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
-	// http fetches the audio, from the hosts the endpoints trust alone.
-	http *http.Client
 	// art fetches the thumbnails, from YouTube's image hosts alone.
 	art *http.Client
 	// thumbs remembers the thumbnails of the videos and playlists listed.
@@ -52,14 +51,16 @@ type Source struct {
 	// resolver resolves the videos to the formats the source plays, and keeps them while their
 	// URLs are fresh.
 	resolver *resolve.Resolver
+	// media fetches the audio in ranges, from the hosts the endpoints trust alone.
+	media *ranged.Client
 	// where finds the browser profile a source that reads cookies reads them from, for each run.
 	where browsers.Places
 	// key is the source's key in a [source.Registry], such as youtube:4.
 	key string
 	// login is how the source reaches the account.
 	login youtubelogin.Login
-	// idle is how long a stream of audio may send nothing before its read gives up on it:
-	// [readahead.StreamIdle].
+	// idle is how long the audio yt-dlp downloads may send nothing before its read gives up on
+	// it: [readahead.StreamIdle]. New gives the media client the same limit for its ranges.
 	idle time.Duration
 }
 
@@ -86,9 +87,9 @@ var (
 //   - *Source: the source.
 func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints) *Source {
 	src := &Source{
-		runner: runner, http: httpx.Pinned(client, ends.trusts), art: httpx.Pinned(client, onImageHost),
-		thumbs: newThumbs(), session: nil, library: newLibrary(), resolver: nil, where: browsers.System(),
-		key: key, login: login, idle: readahead.StreamIdle,
+		runner: runner, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
+		library: newLibrary(), resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
+		idle: readahead.StreamIdle,
 	}
 
 	// A source without cookies resolves every video as an anonymous viewer.
@@ -99,6 +100,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelog
 	}
 
 	src.resolver = resolve.New(runner, cookies, ends.trusts)
+	src.media = ranged.NewClient(httpx.Pinned(client, ends.trusts), src.resolver, src.idle)
 
 	return src
 }
@@ -238,12 +240,8 @@ func (s *Source) Login() youtubelogin.Login {
 //   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
-		body := newRangedReader(ctx, s, ref, file, 0)
-
-		err := body.request()
+		body, err := s.media.Open(ctx, ref, file, 0)
 		if err != nil {
-			_ = body.Close()
-
 			return nil, err
 		}
 
