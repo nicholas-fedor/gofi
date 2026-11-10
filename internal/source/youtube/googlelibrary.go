@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // googlePlaylists reads a Google account's playlists through the Data API. Liked Music comes
@@ -34,7 +35,7 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]catalog.Playlist, error
 
 	s.library.setChannel(channel.Title)
 
-	ids := []string{LikedMusic}
+	ids := []string{links.LikedMusic}
 	if channel.Likes != "" {
 		ids = append(ids, channel.Likes)
 	}
@@ -151,7 +152,7 @@ func (s *Source) googleItems(ctx context.Context, playlist string) ([]google.Ite
 		}
 
 		for _, item := range page.Items {
-			if videoID.MatchString(item.Video) && !slices.Contains(hiddenTitles, item.Title) {
+			if links.VideoID.MatchString(item.Video) && !slices.Contains(hiddenTitles, item.Title) {
 				items = append(items, item)
 			}
 		}

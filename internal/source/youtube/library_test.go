@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -28,7 +29,7 @@ const testCookies = "firefox:work"
 //   - accounts.Account: the account.
 func cookieAccount() accounts.Account {
 	return accounts.Account{
-		ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: Home,
+		ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home,
 		Extra: map[string]string{"mode": "cookies", "browser": "firefox", "profile": "work"},
 	}
 }
@@ -62,7 +63,7 @@ func TestCookieTracks(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
 	src := newCookieSource(t, yt, nil)
 
-	for _, ref := range []string{LikedMusic, LikedVideos} {
+	for _, ref := range []string{links.LikedMusic, links.LikedVideos} {
 		tracks, err := src.PlaylistTracks(t.Context(), ref)
 		require.NoError(t, err)
 		assert.Len(t, tracks, 2)
@@ -71,7 +72,7 @@ func TestCookieTracks(t *testing.T) {
 	runs := yt.Runs(t)
 	require.Len(t, runs, 2)
 	assert.Equal(t, "https://music.youtube.com/playlist?list=LM", runs[0][len(runs[0])-1])
-	assert.Equal(t, Home+"/playlist?list=LL", runs[1][len(runs[1])-1])
+	assert.Equal(t, links.Home+"/playlist?list=LL", runs[1][len(runs[1])-1])
 }
 
 // TestCookieViewer covers what a signed-in viewer plays that an anonymous one does not: a
@@ -180,7 +181,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	_, err = src.PlaylistTracks(ctx, "PLfakeNightDriveMix0000000000000001")
 	require.NoError(t, err)
 
-	for _, ref := range []string{WatchLater, History} {
+	for _, ref := range []string{links.WatchLater, links.History} {
 		_, err = src.PlaylistTracks(ctx, ref)
 		require.NoError(t, err, ref)
 	}
@@ -194,7 +195,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return slices.Contains(run, "--playlist-end") }),
 		"the art's lookup ran")
 
-	for _, page := range []string{Home + "/playlist?list=WL", Home + "/feed/history"} {
+	for _, page := range []string{links.Home + "/playlist?list=WL", links.Home + "/feed/history"} {
 		assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return run[len(run)-1] == page }),
 			"%s was listed", page)
 	}

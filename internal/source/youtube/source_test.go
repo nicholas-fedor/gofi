@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -80,7 +81,7 @@ func TestOpenFails(t *testing.T) {
 	src := newTestSource(t, yt, nil)
 
 	_, err := src.Open(t.Context(), "../etc")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, links.ErrBadRef)
 
 	_, err = src.Open(t.Context(), "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
@@ -141,7 +142,7 @@ func TestBrowse(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/playlist?list=PLfakeNightDriveMix0000000000000001", runs[0][len(runs[0])-1])
 
 	_, err = src.PlaylistTracks(t.Context(), "dQw4w9WgXcQ")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, links.ErrBadRef)
 }
 
 // TestDescribe covers the check of the Sources view's test: yt-dlp runs and names its version.
@@ -171,7 +172,7 @@ func TestConnect(t *testing.T) {
 	ctx := t.Context()
 	runner := ytdlptest.New(t).Runner()
 
-	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: Home}
+	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home}
 
 	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)

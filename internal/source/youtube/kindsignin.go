@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -37,7 +38,7 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 //   - accounts.Declaration: the declaration.
 func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
-		Name: accounts.KindYouTube, Label: name, Home: Home, DefaultName: name,
+		Name: accounts.KindYouTube, Label: name, Home: links.Home, DefaultName: name,
 		Methods:       k.Methods(),
 		EditFields:    []string{youtubelogin.FieldBrowser, youtubelogin.FieldGoogle, signin.MethodGoogle},
 		StoreOnSignIn: true, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,

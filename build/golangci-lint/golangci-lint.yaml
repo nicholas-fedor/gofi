@@ -235,10 +235,9 @@ linters:
         # The frontends reach the sources through the contract (internal/source and accounts). They
         # read each kind's own facts, such as its sign-in methods, pages and edit rules, from the
         # kind's declaration, and word its failures by the signin categories, never through a
-        # driver. YouTube's login, toolchain and browsers are leaves they may import. Each exception names
-        # what it waits for: cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the
-        # scan and search of the local files, the yt-dlp probe, the debug player). cmd/control's
-        # play tells a YouTube link from a path until the registry's linker recognises links.
+        # driver. YouTube's login, toolchain, browsers and links are leaves they may import. Each
+        # exception names what it waits for: cmd/local, cmd/doctor and cmd/debug run a driver's own
+        # operation (the scan and search of the local files, the yt-dlp probe, the debug player).
         frontends-above-drivers:
           list-mode: lax
           files:
@@ -255,9 +254,9 @@ linters:
             - "!**/internal/cli/cmd/local/*.go"
             - "!**/internal/cli/cmd/doctor/command.go"
             - "!**/internal/cli/cmd/debug/play.go"
-            - "!**/internal/cli/cmd/control/play.go"
           allow:
             - github.com/nicholas-fedor/gofi/internal/source/youtube/browsers$
+            - github.com/nicholas-fedor/gofi/internal/source/youtube/links$
             - github.com/nicholas-fedor/gofi/internal/source/youtube/login$
             - github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain$
           deny:
@@ -283,6 +282,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/source/youtube/browsers/*.go"
+            - "**/internal/source/youtube/links/*.go"
             - "**/internal/source/youtube/login/*.go"
             - "**/internal/source/youtube/ytdlp/toolchain/*.go"
           deny:
@@ -4387,6 +4387,8 @@ linters:
         - manager.Manager).
         # source.UnknownTrack marks a server's own report failure, which already says what failed.
         - source.UnknownTrack(
+        # YouTube's link rules name the link or ref they refuse, which already says what failed.
+        - youtube/links.
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

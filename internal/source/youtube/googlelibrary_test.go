@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -32,7 +33,7 @@ import (
 //   - accounts.Account: the account, whose recorded channel name is stale.
 func googleAccount() accounts.Account {
 	return accounts.Account{
-		ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: Home, User: "old name",
+		ID: 1, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home, User: "old name",
 		Extra: map[string]string{"mode": "google"}, Fields: slices.Clone(youtubelogin.GoogleFields()),
 	}
 }
@@ -99,7 +100,7 @@ func TestGooglePlaylists(t *testing.T) {
 	assert.Equal(t, 122, first.Total)
 	require.Len(t, first.Items, 50)
 	assert.Equal(t, catalog.Playlist{
-		Source: testKey, Ref: LikedMusic, Title: "Liked Music", Owner: "nick", Count: 3, Duration: 0,
+		Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Owner: "nick", Count: 3, Duration: 0,
 	}, first.Items[0])
 	assert.Equal(t, "Liked Videos", first.Items[1].Title)
 	assert.Equal(t, googletest.PlaylistID(0), first.Items[2].Ref)
@@ -110,8 +111,8 @@ func TestGooglePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, rest.Items, 72)
 	assert.Equal(t, googletest.PlaylistID(119), rest.Items[71].Ref)
-	assert.NotContains(t, refsOf(first.Items), WatchLater, "the Data API leaves Watch later empty")
-	assert.NotContains(t, refsOf(first.Items), History, "the Data API has no history")
+	assert.NotContains(t, refsOf(first.Items), links.WatchLater, "the Data API leaves Watch later empty")
+	assert.NotContains(t, refsOf(first.Items), links.History, "the Data API has no history")
 	assert.Len(t, api.Calls(), calls, "the later pages read the first page's listing")
 	assert.Equal(t, []string{
 		"POST /token", "GET /youtube/v3/channels", "GET /youtube/v3/playlists", "GET /youtube/v3/playlists",
@@ -127,7 +128,7 @@ func TestGooglePlaylists(t *testing.T) {
 	again, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 121, again.Total, "LM shows only when the API has it")
-	assert.Equal(t, []string{LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
+	assert.Equal(t, []string{links.LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
 }
 
 // TestGoogleTracks covers a Google account's videos. Its own and liked playlists read through
@@ -145,7 +146,7 @@ func TestGoogleTracks(t *testing.T) {
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
-	liked, err := src.PlaylistTracks(ctx, LikedMusic)
+	liked, err := src.PlaylistTracks(ctx, links.LikedMusic)
 	require.NoError(t, err)
 	require.Len(t, liked, 59, "the private video is left out")
 	assert.Equal(t, catalog.Track{
@@ -193,7 +194,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrSignIn)
 	require.ErrorIs(t, err, google.ErrSignedOut)
 
-	_, err = src.PlaylistTracks(ctx, LikedVideos)
+	_, err = src.PlaylistTracks(ctx, links.LikedVideos)
 	require.ErrorIs(t, err, source.ErrSignIn)
 
 	_, err = src.Describe(ctx)

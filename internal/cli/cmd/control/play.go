@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // errMixedArgs is returned when gofi play is given files and links together.
@@ -28,18 +28,18 @@ func play(ctx context.Context, player Player, args []string) error {
 		return wrap("resume", player.Resume(ctx))
 	}
 
-	links := 0
+	linked := 0
 
 	for _, arg := range args {
-		if youtube.IsLink(arg) {
-			links++
+		if links.IsLink(arg) {
+			linked++
 		}
 	}
 
 	switch {
-	case links == len(args):
+	case linked == len(args):
 		return wrap("play", player.PlayLinks(ctx, args))
-	case links > 0:
+	case linked > 0:
 		return errMixedArgs
 	default:
 		// Every argument is a file or a folder.

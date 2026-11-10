@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
@@ -157,9 +158,9 @@ func (m *resolvedAudio) fetchable() bool {
 //
 // Returns:
 //   - *resolvedAudio: the format.
-//   - error: [ErrBadRef], [ErrBadOutput], or the run's failure.
+//   - error: [links.ErrBadRef], [ErrBadOutput], or the run's failure.
 func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs) (*resolvedAudio, error) {
-	page, err := videoPage(ref)
+	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
 	}

@@ -5,9 +5,10 @@ package youtube
 
 import (
 	"fmt"
-	"net/url"
 	"slices"
 	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // runArgs builds the argument lists of one source's runs. Every list is fixed but for two
@@ -39,14 +40,6 @@ const (
 		`thumbnails,live_status,availability})j`
 	// playlistItems is how many entries of a playlist gofi reads.
 	playlistItems = "1:1000"
-	// playlistFilter is YouTube's search filter for playlists.
-	playlistFilter = "EgIQAw=="
-	// searchPage is YouTube's search page.
-	searchPage = Home + "/results?search_query="
-	// feedPage is the page of the playlists the signed-in user made or saved.
-	feedPage = Home + "/feed/playlists"
-	// historyPage is the page of the videos the signed-in user watched, newest first.
-	historyPage = Home + "/feed/history"
 	// socketTimeout is how many seconds yt-dlp waits on a connection before it gives up.
 	socketTimeout = "20"
 )
@@ -102,7 +95,7 @@ func (a runArgs) base() []string {
 // Returns:
 //   - []string: the arguments.
 func (a runArgs) feed() []string {
-	return a.playlist(feedPage)
+	return a.playlist(links.FeedPage)
 }
 
 // firstEntry returns the run that lists a playlist flat with its first video alone, for the
@@ -176,10 +169,9 @@ func (a runArgs) playlist(page string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a runArgs) playlistSearch(query string, limit int) []string {
-	page := searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(playlistFilter)
-
 	return slices.Concat(a.base(), []string{
-		"--flat-playlist", "--dump-single-json", "--playlist-items", "1:" + strconv.Itoa(limit), "--", page,
+		"--flat-playlist", "--dump-single-json", "--playlist-items", "1:" + strconv.Itoa(limit), "--",
+		links.PlaylistSearchPage(query),
 	})
 }
 

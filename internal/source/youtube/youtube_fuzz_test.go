@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // Fuzz limits.
@@ -141,24 +143,24 @@ func checkListing(t *testing.T, listing *entry) {
 	}
 
 	for _, track := range tracks {
-		if !videoID.MatchString(track.Ref) || track.AlbumRef != track.Ref || track.Duration < 0 ||
+		if !links.VideoID.MatchString(track.Ref) || track.AlbumRef != track.Ref || track.Duration < 0 ||
 			strings.TrimSpace(track.Title) != track.Title || strings.TrimSpace(track.Artist) != track.Artist {
 			t.Fatalf("kept the track %+v", track)
 		}
 	}
 
 	for _, list := range listing.playlists(fuzzKey) {
-		if !playlistID.MatchString(list.Ref) {
+		if !links.PlaylistID.MatchString(list.Ref) {
 			t.Fatalf("kept the playlist %+v", list)
 		}
 	}
 
 	for i := range listing.Entries {
-		if id, ok := listing.Entries[i].feedID(); ok && (!playlistID.MatchString(id) || videoID.MatchString(id)) {
+		if id, ok := listing.Entries[i].feedID(); ok && (!links.PlaylistID.MatchString(id) || links.VideoID.MatchString(id)) {
 			t.Fatalf("read the feed playlist %q", id)
 		}
 
-		if best := pickThumb(listing.Entries[i].Thumbnails); best != "" && !IsLink(best) {
+		if best := pickThumb(listing.Entries[i].Thumbnails); best != "" && !links.IsLink(best) {
 			t.Fatalf("picked the thumbnail %q", best)
 		}
 	}

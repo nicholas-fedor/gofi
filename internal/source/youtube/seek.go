@@ -50,7 +50,7 @@ var _ seek.Fetcher = formatFetcher{src: nil, file: nil}
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, starting at or before offset.
-//   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
+//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolvedAudio) (*audio.Stream, error) {
 		cut, err := seek.Find(ctx, formatFetcher{src: s, file: file}, offset)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a
@@ -113,7 +114,7 @@ func decodeEntry(data []byte) (entry, error) {
 // Returns:
 //   - bool: whether the entry is a playlist.
 func (e *entry) isPlaylist() bool {
-	return e.IEKey == extractorTab && playlistID.MatchString(e.ID) && strings.Contains(e.URL, "list=")
+	return e.IEKey == extractorTab && links.PlaylistID.MatchString(e.ID) && strings.Contains(e.URL, "list=")
 }
 
 // isVideo reports whether an entry is a video its viewer can play. Such an entry has a video
@@ -127,7 +128,7 @@ func (e *entry) isPlaylist() bool {
 // Returns:
 //   - bool: whether the entry plays.
 func (e *entry) isVideo(locked []string) bool {
-	if !videoID.MatchString(e.ID) || (e.IEKey != "" && e.IEKey != extractorVideo) {
+	if !links.VideoID.MatchString(e.ID) || (e.IEKey != "" && e.IEKey != extractorVideo) {
 		return false
 	}
 

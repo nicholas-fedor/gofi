@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -27,9 +28,9 @@ import (
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [ErrBadRef], or the start failure.
+//   - error: [links.ErrBadRef], or the start failure.
 func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*audio.Stream, error) {
-	page, err := videoPage(ref)
+	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
 	}

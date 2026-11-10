@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/rs/zerolog"
@@ -351,7 +352,7 @@ func TestNoSecretLeaks(t *testing.T) {
 			failures = append(failures, err)
 		}
 
-		_, err = src.PlaylistTracks(ctx, LikedVideos)
+		_, err = src.PlaylistTracks(ctx, links.LikedVideos)
 		if err != nil {
 			failures = append(failures, err)
 		}

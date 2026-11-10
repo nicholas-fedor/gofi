@@ -31,7 +31,7 @@ const botPause = 10 * time.Minute
 //
 // Returns:
 //   - *resolvedAudio: the format.
-//   - error: [ErrBadRef], [ErrBadOutput], the cookies' failure, or the run's failure.
+//   - error: [links.ErrBadRef], [ErrBadOutput], the cookies' failure, or the run's failure.
 func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*resolvedAudio, error) {
 	file, err := s.resolveWay(ctx, ref, selector)
 	if err == nil {

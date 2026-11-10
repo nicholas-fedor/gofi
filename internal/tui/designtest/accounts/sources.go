@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
 
@@ -309,7 +309,7 @@ func googleFields() []string {
 // Returns:
 //   - accounts.Account: the account.
 func youtubeAccount(mode string, fields []string) accounts.Account {
-	acct := boardAccount(boardYoutubeID, accounts.KindYouTube, "YouTube", youtube.Home, "")
+	acct := boardAccount(boardYoutubeID, accounts.KindYouTube, "YouTube", links.Home, "")
 
 	acct.Extra = map[string]string{"mode": mode, "browser": "brave"}
 	acct.Fields = fields

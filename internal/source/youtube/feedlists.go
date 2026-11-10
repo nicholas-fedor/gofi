@@ -11,22 +11,12 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
-// The playlists YouTube keeps for every signed-in account, which a listing of its playlists
-// starts with.
+// The titles of the playlists YouTube keeps for every signed-in account, and the prefix of the
+// IDs its listing of the user's playlists gives.
 const (
-	// LikedMusic is the ID of the songs the user liked in YouTube Music.
-	LikedMusic = "LM"
-	// LikedVideos is the ID of the videos the user liked on YouTube.
-	LikedVideos = "LL"
-	// WatchLater is the ID of the videos the user saved to watch later, which only browser
-	// cookies reach, since the Data API leaves it empty.
-	WatchLater = "WL"
-	// History is the ref of the videos the user watched. It is YouTube's browse ID for the
-	// history page, which has no playlist ID. Only browser cookies reach it, since the Data API
-	// has no history.
-	History = "FEhistory"
 	// likedMusicTitle is what the listing calls LikedMusic.
 	likedMusicTitle = "Liked Music"
 	// likedVideosTitle is what the listing calls LikedVideos.
@@ -61,8 +51,8 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) 
 	}
 
 	kept := []catalog.Playlist{
-		s.accountPlaylist(LikedMusic, ""), s.accountPlaylist(LikedVideos, ""),
-		s.accountPlaylist(WatchLater, ""), s.accountPlaylist(History, ""),
+		s.accountPlaylist(links.LikedMusic, ""), s.accountPlaylist(links.LikedVideos, ""),
+		s.accountPlaylist(links.WatchLater, ""), s.accountPlaylist(links.History, ""),
 	}
 	found := make([]catalog.Playlist, 0, len(listing.Entries))
 	seen := map[string]bool{}
@@ -97,7 +87,7 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) 
 // accountPlaylist returns one of the playlists YouTube keeps for every signed-in account.
 //
 // Parameters:
-//   - id: [LikedMusic], [LikedVideos], [WatchLater] or [History].
+//   - id: [links.LikedMusic], [links.LikedVideos], [links.WatchLater] or [links.History].
 //   - owner: the account's name, or "".
 //
 // Returns:
@@ -128,7 +118,7 @@ func (e *entry) feedID() (string, bool) {
 		id = strings.TrimPrefix(id, browsePrefix)
 	}
 
-	return id, playlistID.MatchString(id) && !videoID.MatchString(id)
+	return id, links.PlaylistID.MatchString(id) && !links.VideoID.MatchString(id)
 }
 
 // accountTitle names one of the playlists YouTube keeps for every signed-in account.
@@ -140,13 +130,13 @@ func (e *entry) feedID() (string, bool) {
 //   - string: such as Liked Music or Watch later, or id itself for any other playlist.
 func accountTitle(id string) string {
 	switch id {
-	case LikedMusic:
+	case links.LikedMusic:
 		return likedMusicTitle
-	case LikedVideos:
+	case links.LikedVideos:
 		return likedVideosTitle
-	case WatchLater:
+	case links.WatchLater:
 		return watchLaterTitle
-	case History:
+	case links.History:
 		return historyTitle
 	default:
 		return id

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // viaAPI reports whether a playlist's videos come through the Data API. They do for a playlist
@@ -26,7 +27,7 @@ func (s *Source) viaAPI(playlist string) bool {
 		return false
 	case s.library.byAPI(playlist):
 		return true
-	case playlist == LikedMusic || playlist == LikedVideos:
+	case playlist == links.LikedMusic || playlist == links.LikedVideos:
 		return s.login.Cookies == nil || !s.library.byCookies(playlist)
 	default:
 		return false
@@ -47,16 +48,16 @@ func (s *Source) withCookieLists(found []catalog.Playlist) []catalog.Playlist {
 	owner, _ := s.library.channelName()
 
 	liked := 0
-	for liked < len(found) && (found[liked].Ref == LikedMusic || found[liked].Ref == LikedVideos) {
+	for liked < len(found) && (found[liked].Ref == links.LikedMusic || found[liked].Ref == links.LikedVideos) {
 		liked++
 	}
 
 	head := slices.Clone(found[:liked])
-	if !slices.ContainsFunc(head, func(one catalog.Playlist) bool { return one.Ref == LikedMusic }) {
-		head = slices.Insert(head, 0, s.accountPlaylist(LikedMusic, owner))
+	if !slices.ContainsFunc(head, func(one catalog.Playlist) bool { return one.Ref == links.LikedMusic }) {
+		head = slices.Insert(head, 0, s.accountPlaylist(links.LikedMusic, owner))
 	}
 
-	feeds := []catalog.Playlist{s.accountPlaylist(WatchLater, owner), s.accountPlaylist(History, owner)}
+	feeds := []catalog.Playlist{s.accountPlaylist(links.WatchLater, owner), s.accountPlaylist(links.History, owner)}
 
 	return slices.Concat(head, feeds, found[liked:])
 }

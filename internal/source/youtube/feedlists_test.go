@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // TestCookiePlaylists covers the playlists of a cookie account. Liked Music, Liked Videos,
@@ -33,10 +34,10 @@ func TestCookiePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 7, first.Total)
 	assert.Equal(t, []catalog.Playlist{
-		{Source: testKey, Ref: LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0},
-		{Source: testKey, Ref: LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0},
-		{Source: testKey, Ref: WatchLater, Title: "Watch later", Owner: "", Count: 5, Duration: 0},
-		{Source: testKey, Ref: History, Title: "History", Owner: "", Count: 0, Duration: 0},
+		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0},
+		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0},
+		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Owner: "", Count: 5, Duration: 0},
+		{Source: testKey, Ref: links.History, Title: "History", Owner: "", Count: 0, Duration: 0},
 	}, first.Items)
 
 	second, err := src.Playlists(ctx, catalog.ListQuery{Offset: 4, Limit: 4})
@@ -61,7 +62,7 @@ func TestCookiePlaylists(t *testing.T) {
 	runs := yt.Runs(t)
 	require.Len(t, runs, 2, "the first page lists afresh")
 	assertCookies(t, runs[0], testCookies)
-	assert.Equal(t, Home+"/feed/playlists", runs[0][len(runs[0])-1])
+	assert.Equal(t, links.Home+"/feed/playlists", runs[0][len(runs[0])-1])
 
 	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: -1, Limit: 3})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
@@ -85,11 +86,11 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	src := newCookieSource(t, yt, server)
 	ctx := t.Context()
 
-	later, err := src.PlaylistTracks(ctx, WatchLater)
+	later, err := src.PlaylistTracks(ctx, links.WatchLater)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Hw7-lights0", "dQw4w9WgXcQ"}, trackRefs(later), "the private placeholder is left out")
 
-	watched, err := src.PlaylistTracks(ctx, History)
+	watched, err := src.PlaylistTracks(ctx, links.History)
 	require.NoError(t, err)
 	require.Equal(t, []string{"nTR4o5Qy9dk", "sh0rtClip01", "Hw7-lights0"}, trackRefs(watched))
 	assert.Equal(t, catalog.Track{
@@ -103,16 +104,16 @@ func TestCookieFeedPlaylists(t *testing.T) {
 
 	fresh := newCookieSource(t, yt, server)
 
-	body, _, err := fresh.Art(ctx, History)
+	body, _, err := fresh.Art(ctx, links.History)
 	require.NoError(t, err)
 	require.NoError(t, body.Close())
 	assert.Equal(t, []string{"/vi/nTR4o5Qy9dk/hqdefault.jpg"}, server.RequestPaths())
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 3)
-	assert.Equal(t, Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
-	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])
-	assert.Equal(t, []string{"--playlist-end", "1", "--", Home + "/feed/history"}, runs[2][len(runs[2])-4:])
+	assert.Equal(t, links.Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
+	assert.Equal(t, links.Home+"/feed/history", runs[1][len(runs[1])-1])
+	assert.Equal(t, []string{"--playlist-end", "1", "--", links.Home + "/feed/history"}, runs[2][len(runs[2])-4:])
 
 	for _, run := range runs {
 		assertCookies(t, run, testCookies)
@@ -131,10 +132,10 @@ func TestAccountTitle(t *testing.T) {
 		// want is its title.
 		want string
 	}{
-		{ref: LikedMusic, want: "Liked Music"},
-		{ref: LikedVideos, want: "Liked Videos"},
-		{ref: WatchLater, want: "Watch later"},
-		{ref: History, want: "History"},
+		{ref: links.LikedMusic, want: "Liked Music"},
+		{ref: links.LikedVideos, want: "Liked Videos"},
+		{ref: links.WatchLater, want: "Watch later"},
+		{ref: links.History, want: "History"},
 		{ref: "PLfakeOther", want: "PLfakeOther"},
 	}
 

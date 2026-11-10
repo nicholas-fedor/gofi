@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -220,8 +220,8 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{
-			{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, Extra: cookies, Fields: google},
-			{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: youtube.Home, Extra: cookies},
+			{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: links.Home, Extra: cookies, Fields: google},
+			{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: links.Home, Extra: cookies},
 		}
 		rig.send(t, rig.model.view.sources.Open()())
 

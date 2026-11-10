@@ -36,7 +36,7 @@ var (
 //   - ref: the video ID.
 //
 // Returns:
-//   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, the cause of ctx, or
+//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, the cause of ctx, or
 //     the resolve's failure.
 func (s *Source) Warm(ctx context.Context, ref string) error {
 	if s.cache.isGone(ref) {
@@ -85,7 +85,7 @@ func (s *Source) Unavailable(ref string) bool {
 // Returns:
 //   - *media: the format, which no one changes.
 //   - bool: whether it came from the cache, so YouTube may refuse its URL.
-//   - error: [ErrBadRef], the cause of ctx, or the resolve's failure.
+//   - error: [links.ErrBadRef], the cause of ctx, or the resolve's failure.
 func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, error) {
 	for {
 		kept, run, leads := s.cache.begin(ref)
@@ -131,7 +131,7 @@ func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, e
 //
 // Returns:
 //   - *audio.Stream: the stream.
-//   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
+//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
 func (s *Source) play(
 	ctx context.Context, ref string, direct func(file *resolvedAudio) (*audio.Stream, error),

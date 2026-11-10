@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
@@ -92,17 +93,17 @@ func TestBothPlaylists(t *testing.T) {
 	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
-		LikedMusic, LikedVideos, WatchLater, History, googletest.PlaylistID(0), googletest.PlaylistID(1),
+		links.LikedMusic, links.LikedVideos, links.WatchLater, links.History, googletest.PlaylistID(0), googletest.PlaylistID(1),
 	}, refsOf(page.Items))
 	assert.Equal(t, 6, page.Total)
 	assert.Equal(t, 3, page.Items[0].Count, "Liked Music's count comes from the API")
 	assert.Equal(t, 3, page.Items[4].Count, "the user's playlists come with their counts")
 	assert.Equal(t, catalog.Playlist{
-		Source: testKey, Ref: WatchLater, Title: "Watch later", Owner: "nick", Count: 0, Duration: 0,
+		Source: testKey, Ref: links.WatchLater, Title: "Watch later", Owner: "nick", Count: 0, Duration: 0,
 	}, page.Items[2])
 	assert.Empty(t, yt.Runs(t), "the listing runs no yt-dlp")
 
-	for _, ref := range []string{LikedMusic, LikedVideos, googletest.PlaylistID(0)} {
+	for _, ref := range []string{links.LikedMusic, links.LikedVideos, googletest.PlaylistID(0)} {
 		tracks, tracksErr := src.PlaylistTracks(ctx, ref)
 		require.NoError(t, tracksErr, ref)
 		assert.Len(t, tracks, 2, "%s through the API, without its private video", ref)
@@ -112,7 +113,7 @@ func TestBothPlaylists(t *testing.T) {
 
 	calls := len(api.Calls())
 
-	for _, ref := range []string{WatchLater, History} {
+	for _, ref := range []string{links.WatchLater, links.History} {
 		tracks, tracksErr := src.PlaylistTracks(ctx, ref)
 		require.NoError(t, tracksErr, ref)
 		assert.NotEmpty(t, tracks, ref)
@@ -123,14 +124,14 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Contains(t, own, "i.ytimg.com/vi/"+googletest.PlaylistID(0), "the API's playlist has the API's art")
 	assert.Len(t, yt.Runs(t), 2, "the API's art runs no yt-dlp")
 
-	_, err = src.artTarget(ctx, WatchLater)
+	_, err = src.artTarget(ctx, links.WatchLater)
 	require.NoError(t, err)
 	assert.Len(t, api.Calls(), calls, "Watch later reaches no API, for its videos or its art")
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 3, "Watch later, History, and Watch later's art")
-	assert.Equal(t, Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
-	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])
+	assert.Equal(t, links.Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
+	assert.Equal(t, links.Home+"/feed/history", runs[1][len(runs[1])-1])
 	assert.Contains(t, runs[2], "--playlist-end")
 
 	_, err = src.Search(ctx, "night drive", catalog.KindAll, 5)
@@ -156,11 +157,11 @@ func TestBothLikedMusic(t *testing.T) {
 
 	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
-	assert.Equal(t, []string{LikedMusic, LikedVideos, WatchLater, History, googletest.PlaylistID(0)},
+	assert.Equal(t, []string{links.LikedMusic, links.LikedVideos, links.WatchLater, links.History, googletest.PlaylistID(0)},
 		refsOf(page.Items), "Liked Music still leads the listing")
 	assert.Zero(t, page.Items[0].Count, "the cookies' Liked Music has no count until it is opened")
 
-	tracks, err := src.PlaylistTracks(ctx, LikedMusic)
+	tracks, err := src.PlaylistTracks(ctx, links.LikedMusic)
 	require.NoError(t, err)
 	assert.Len(t, tracks, 2)
 
@@ -181,12 +182,12 @@ func TestBothLikedMusic(t *testing.T) {
 
 	failing.Change(func(opts *googletest.Options) { opts.Disabled = true })
 
-	tracks, err = src.PlaylistTracks(ctx, LikedMusic)
+	tracks, err = src.PlaylistTracks(ctx, links.LikedMusic)
 	require.NoError(t, err, "the cookies read Liked Music when the API fails to")
 	assert.Len(t, tracks, 2)
 	assert.Len(t, other.Runs(t), 1)
 
-	_, err = src.PlaylistTracks(ctx, LikedVideos)
+	_, err = src.PlaylistTracks(ctx, links.LikedVideos)
 	require.ErrorIs(t, err, google.ErrAPIDisabled)
 }
 

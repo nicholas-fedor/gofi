@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // TestEditRefusals covers the edits refused before anything is asked or opened:
@@ -38,7 +38,7 @@ func TestEditRefusals(t *testing.T) {
 		{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true},
 		{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example", User: "nick", InSearch: true},
 		{Kind: accounts.KindPlex, Name: "plex", URL: "https://plex.example", InSearch: true},
-		{Kind: accounts.KindYouTube, Name: "yt", URL: youtube.Home, InSearch: true},
+		{Kind: accounts.KindYouTube, Name: "yt", URL: links.Home, InSearch: true},
 	} {
 		_, err := accounts.Add(ctx, sess.Store, nil, &acct, nil)
 		require.NoError(t, err)

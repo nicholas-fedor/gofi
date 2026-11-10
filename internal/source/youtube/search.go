@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -38,7 +39,7 @@ const (
 //   - catalog.Results: the videos as tracks, and the playlists.
 //   - error: the video search's failure.
 func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
-	query = cleanQuery(query)
+	query = links.CleanQuery(query)
 	if query == "" || limit < 1 {
 		return catalog.Results{}, nil
 	}
@@ -89,7 +90,7 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalo
 //   - catalog.Results: the matches of kind, with the other kinds empty.
 //   - error: the search's failure.
 func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
-	query = cleanQuery(query)
+	query = links.CleanQuery(query)
 	if query == "" || limit < 1 {
 		return catalog.Results{}, nil
 	}
@@ -131,14 +132,14 @@ func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - []catalog.Track: the playable videos the link names, in order.
 //   - int: the index of the track to play first: the linked video in a playlist, or 0.
-//   - error: [ErrNotYouTube], or the run's failure.
+//   - error: [links.ErrNotYouTube], or the run's failure.
 func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, error) {
-	found, err := parseLink(raw)
+	found, err := links.Parse(raw)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	if found.playlist == "" {
+	if found.Playlist == "" {
 		track, videoErr := s.video(ctx, found)
 		if videoErr != nil {
 			return nil, 0, videoErr
@@ -152,13 +153,13 @@ func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, er
 		return nil, 0, err
 	}
 
-	listing, err := s.list(ctx, args.playlist(found.page()))
+	listing, err := s.list(ctx, args.playlist(found.Page()))
 	if err != nil {
 		return nil, 0, fmt.Errorf("read link: %w", err)
 	}
 
 	tracks := listing.tracks(s.key, s.locked())
-	start := max(slices.IndexFunc(tracks, func(track catalog.Track) bool { return track.Ref == found.video }), 0)
+	start := max(slices.IndexFunc(tracks, func(track catalog.Track) bool { return track.Ref == found.Video }), 0)
 
 	return tracks, start, nil
 }
@@ -173,13 +174,13 @@ func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, er
 //   - catalog.Track: the video as a track.
 //   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
 //     failure.
-func (s *Source) video(ctx context.Context, found target) (catalog.Track, error) {
+func (s *Source) video(ctx context.Context, found links.Target) (catalog.Track, error) {
 	args, err := s.args()
 	if err != nil {
 		return catalog.Track{}, err
 	}
 
-	out, err := s.runner.Output(ctx, args.video(found.page()))
+	out, err := s.runner.Output(ctx, args.video(found.Page()))
 	if err != nil {
 		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
@@ -190,7 +191,7 @@ func (s *Source) video(ctx context.Context, found target) (catalog.Track, error)
 	}
 
 	if !video.isVideo(s.locked()) {
-		return catalog.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.video)
+		return catalog.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.Video)
 	}
 
 	s.thumbs.keep(video.ID, video.Thumbnails)

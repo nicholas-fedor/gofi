@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -116,9 +117,9 @@ func (s *Source) artTarget(ctx context.Context, album string) (string, error) {
 	switch {
 	case known:
 		return target, nil
-	case videoID.MatchString(album):
+	case links.VideoID.MatchString(album):
 		return fmt.Sprintf(videoThumb, album), nil
-	case playlistID.MatchString(album):
+	case links.PlaylistID.MatchString(album):
 		return s.playlistThumb(ctx, album)
 	default:
 		// A ref that names neither a video nor a playlist has no art.
@@ -135,9 +136,9 @@ func (s *Source) artTarget(ctx context.Context, album string) (string, error) {
 //
 // Returns:
 //   - []thumbnail: the thumbnails, or none when the playlist has none or is gone.
-//   - error: [ErrBadRef] for an ID that names a video, or the run's failure.
+//   - error: [links.ErrBadRef] for an ID that names a video, or the run's failure.
 func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail, error) {
-	page, err := playlistPage(playlist)
+	page, err := links.PlaylistPage(playlist)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +164,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 	}
 
 	first := &listing.Entries[0]
-	if pickThumb(first.Thumbnails) != "" || !videoID.MatchString(first.ID) {
+	if pickThumb(first.Thumbnails) != "" || !links.VideoID.MatchString(first.ID) {
 		return first.Thumbnails, nil
 	}
 
@@ -183,7 +184,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 // Returns:
 //   - string: the image URL, or "" when neither the playlist nor its first video has one, or
 //     the playlist is gone.
-//   - error: [ErrBadRef] for an ID that names a video, or the yt-dlp run's failure.
+//   - error: [links.ErrBadRef] for an ID that names a video, or the yt-dlp run's failure.
 func (s *Source) playlistThumb(ctx context.Context, playlist string) (string, error) {
 	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)
@@ -301,7 +302,7 @@ func pickThumb(list []thumbnail) string {
 	var square, largest, last thumbnail
 
 	for _, thumb := range list {
-		if !IsLink(thumb.URL) {
+		if !links.IsLink(thumb.URL) {
 			continue
 		}
 

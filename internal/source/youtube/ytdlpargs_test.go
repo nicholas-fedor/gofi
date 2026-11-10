@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
@@ -40,11 +41,11 @@ func argCases(a runArgs) []argCase {
 			name: "playlist search", args: a.playlistSearch("night drive", 5),
 			last: "https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D",
 		},
-		{name: "playlist", args: a.playlist(Home + "/playlist?list=PLx"), last: Home + "/playlist?list=PLx"},
-		{name: "feed", args: a.feed(), last: Home + "/feed/playlists"},
-		{name: "video", args: a.video(Home + "/watch?v=abcdefghijk"), last: Home + "/watch?v=abcdefghijk"},
-		{name: "resolve", args: a.resolve(Home+"/watch?v=abcdefghijk", "251"), last: Home + "/watch?v=abcdefghijk"},
-		{name: "pipe", args: a.pipe(Home+"/watch?v=abcdefghijk", audioFormat), last: Home + "/watch?v=abcdefghijk"},
+		{name: "playlist", args: a.playlist(links.Home + "/playlist?list=PLx"), last: links.Home + "/playlist?list=PLx"},
+		{name: "feed", args: a.feed(), last: links.Home + "/feed/playlists"},
+		{name: "video", args: a.video(links.Home + "/watch?v=abcdefghijk"), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "resolve", args: a.resolve(links.Home+"/watch?v=abcdefghijk", "251"), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "pipe", args: a.pipe(links.Home+"/watch?v=abcdefghijk", audioFormat), last: links.Home + "/watch?v=abcdefghijk"},
 	}
 }
 
@@ -146,14 +147,14 @@ func TestResolveArgs(t *testing.T) {
 
 	anonymous := runArgs{cookies: nil}
 
-	resolve := anonymous.resolve(Home+"/watch?v=abcdefghijk", "140")
+	resolve := anonymous.resolve(links.Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "140", resolve[slices.Index(resolve, "--format")+1])
 	assert.Equal(t, mediaTemplate, resolve[slices.Index(resolve, "--print")+1])
 	assert.Contains(t, resolve, "--no-playlist")
 
 	assert.NotContains(t, mediaTemplate, "cookies", "the template never prints the cookies yt-dlp keeps")
 
-	pipe := anonymous.pipe(Home+"/watch?v=abcdefghijk", "140")
+	pipe := anonymous.pipe(links.Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "-", pipe[slices.Index(pipe, "--output")+1])
 	assert.Equal(t, "140", pipe[slices.Index(pipe, "--format")+1])
 

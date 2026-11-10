@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	managermocks "github.com/nicholas-fedor/gofi/internal/accounts/manager/mocks"
@@ -309,7 +310,7 @@ func TestSourceEditCommand(t *testing.T) {
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
 
-	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, InSearch: true}
+	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "YouTube", URL: links.Home, InSearch: true}
 
 	_, err = accounts.Add(t.Context(), sess.Store, nil, &acct, nil)
 	require.NoError(t, err)

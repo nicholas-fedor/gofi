@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
@@ -201,7 +202,7 @@ func TestKindAdd(t *testing.T) {
 	f.manager = f.with(secrets.NewHolder(nil, nil, nil), readyYtdlp(t))
 
 	_, err := accounts.Add(ctx, f.db, nil, &accounts.Account{
-		Kind: accounts.KindYouTube, Name: "youtube", URL: Home, InSearch: true,
+		Kind: accounts.KindYouTube, Name: "youtube", URL: links.Home, InSearch: true,
 	}, nil)
 	require.NoError(t, err)
 

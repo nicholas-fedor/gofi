@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
 // pixel returns a one-pixel PNG.
@@ -141,7 +142,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 3, "the playlist looked up before is remembered")
-	assert.Equal(t, []string{"--playlist-end", "1", "--", Home + "/playlist?list=PLownThumb"}, runs[0][len(runs[0])-4:])
+	assert.Equal(t, []string{"--playlist-end", "1", "--", links.Home + "/playlist?list=PLownThumb"}, runs[0][len(runs[0])-4:])
 
 	for _, ref := range []string{"PLnothing", "PLgone", "PLnothing", "PLgone"} {
 		_, _, err := src.Art(ctx, ref)
@@ -185,7 +186,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), split, Endpoints{})
 	require.NoError(t, err)
 
-	for _, ref := range []string{LikedVideos, "RDfakeMix0001"} {
+	for _, ref := range []string{links.LikedVideos, "RDfakeMix0001"} {
 		body, _, artErr := src.Art(t.Context(), ref)
 		require.NoError(t, artErr, ref)
 		require.NoError(t, body.Close())

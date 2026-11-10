@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -384,7 +385,7 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 //   - signin.Result: the result.
 func result(login *youtubelogin.Login, fields map[string]secrets.Secret) signin.Result {
 	return signin.Result{
-		Secrets: fields, Extra: login.Extra(), Name: name, URL: Home, User: login.Channel, Software: "",
+		Secrets: fields, Extra: login.Extra(), Name: name, URL: links.Home, User: login.Channel, Software: "",
 		Summary: login.Summary(), Albums: signin.UnknownCount,
 	}
 }

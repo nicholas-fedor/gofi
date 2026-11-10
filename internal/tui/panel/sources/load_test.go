@@ -8,6 +8,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -46,10 +46,10 @@ func TestSourcesOpen(t *testing.T) {
 		},
 		{ID: 4, Kind: accounts.KindPlex, Name: "Plex", URL: "https://plex.home.lan:32400", User: "", Server: ""},
 		{
-			ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home,
+			ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: links.Home,
 			Extra: map[string]string{"mode": "cookies", "browser": "firefox"},
 		},
-		{ID: 6, Kind: accounts.KindYouTube, Name: "Odd", URL: youtube.Home, Extra: map[string]string{"mode": "bogus"}},
+		{ID: 6, Kind: accounts.KindYouTube, Name: "Odd", URL: links.Home, Extra: map[string]string{"mode": "bogus"}},
 	}
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
 
@@ -57,8 +57,8 @@ func TestSourcesOpen(t *testing.T) {
 		servers: map[string]Server{
 			designtest.ServerKey: {URL: "https://music.home.lan", User: "nick", Method: signin.MethodPassword},
 			accountstest.PlexKey: {URL: "https://plex.home.lan:32400", User: "", Method: ""},
-			"youtube:5":          {URL: youtube.Home, User: "", Method: ""},
-			"youtube:6":          {URL: youtube.Home, User: "", Method: ""},
+			"youtube:5":          {URL: links.Home, User: "", Method: ""},
+			"youtube:6":          {URL: links.Home, User: "", Method: ""},
 		},
 		logins: map[string]youtubelogin.Login{
 			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
@@ -177,8 +177,8 @@ func TestKeptGoogleDetails(t *testing.T) {
 	cookies := map[string]string{"mode": "cookies", "browser": "firefox"}
 
 	admin.Listed = []accounts.Account{
-		{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, Extra: cookies, Fields: google},
-		{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: youtube.Home, Extra: cookies},
+		{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: links.Home, Extra: cookies, Fields: google},
+		{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: links.Home, Extra: cookies},
 	}
 
 	_, ok := s.Update(s.Open()())

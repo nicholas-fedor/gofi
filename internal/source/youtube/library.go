@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -84,11 +85,11 @@ func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalo
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
-//   - playlist: the playlist ID, or [History].
+//   - playlist: the playlist ID, or [links.History].
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: [ErrBadRef], or the listing's failure, which matches [source.ErrSignIn] when
+//   - error: [links.ErrBadRef], or the listing's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
 func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	if !s.viaAPI(playlist) {
@@ -96,7 +97,7 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 	}
 
 	tracks, err := s.googleTracks(ctx, playlist)
-	if err != nil && playlist == LikedMusic && s.login.Cookies != nil {
+	if err != nil && playlist == links.LikedMusic && s.login.Cookies != nil {
 		return s.feedTracks(ctx, playlist)
 	}
 
@@ -108,13 +109,13 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 //
 // Parameters:
 //   - ctx: bounds the run.
-//   - playlist: the playlist ID, or [History].
+//   - playlist: the playlist ID, or [links.History].
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: [ErrBadRef], or the run's failure.
+//   - error: [links.ErrBadRef], or the run's failure.
 func (s *Source) feedTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	page, err := playlistPage(playlist)
+	page, err := links.PlaylistPage(playlist)
 	if err != nil {
 		return nil, err
 	}
