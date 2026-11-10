@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package plextest
+
+import (
+	"fmt"
+	"net/http"
+)
+
+// Hold keeps the next claims pending, as while the user has not approved the code yet. Holding
+// none approves the next claim.
+//
+// Parameters:
+//   - claims: how many claims stay pending.
+func (f *Fake) Hold(claims int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.pollsLeft = claims
+}
+
+// Lookups returns how many times gofi fetched the account's servers from plex.tv.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) Lookups() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.lookups
+}
+
+// Revoke makes plex.tv refuse the account token, as after the user removes gofi from the
+// account's authorized devices.
+func (f *Fake) Revoke() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.accountToken += "-revoked"
+}
+
+// claim answers a PIN poll: pending until the set number of polls has passed. The caller holds
+// mu.
+//
+// Parameters:
+//   - resp: the response.
+func (f *Fake) claim(resp http.ResponseWriter) {
+	if f.pollsLeft > 0 {
+		f.pollsLeft--
+
+		reply(resp, `{"id":42,"authToken":null}`)
+
+		return
+	}
+
+	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountToken))
+}
+
+// resources answers the account's devices, for the current account token only: a player, then the
+// server, which the account owns. The caller holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+func (f *Fake) resources(resp http.ResponseWriter, req *http.Request) {
+	f.lookups++
+
+	if req.Header.Get("X-Plex-Token") != f.accountToken {
+		resp.WriteHeader(http.StatusUnauthorized)
+
+		return
+	}
+
+	reply(resp, fmt.Sprintf(`[{"name":"Phone","provides":"client,player","accessToken":"x","connections":[]},
+		{"name":%q,"clientIdentifier":%q,"provides":"server","owned":1,"accessToken":%q,
+		"connections":[{"uri":%q,"protocol":"http","local":true,"relay":false}]}]`,
+		ServerName, Machine, f.serverToken, f.server.URL))
+}
+
+// serveTV answers plex.tv requests. The caller holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+func (f *Fake) serveTV(resp http.ResponseWriter, req *http.Request) {
+	switch req.URL.Path {
+	case "/api/v2/pins":
+		if req.URL.Query().Get("strong") == "false" {
+			reply(resp, fmt.Sprintf(`{"id":43,"code":%q,"expiresIn":%d}`, LinkCode, LinkExpiresIn))
+
+			return
+		}
+
+		reply(resp, `{"id":42,"code":"abcdefgh"}`)
+	case "/api/v2/pins/42", "/api/v2/pins/43":
+		if code := req.URL.Query().Get("code"); code != "abcdefgh" && code != LinkCode {
+			http.Error(resp, "wrong code", http.StatusBadRequest)
+
+			return
+		}
+
+		f.claim(resp)
+	case "/api/v2/resources":
+		f.resources(resp, req)
+	default:
+		http.NotFound(resp, req)
+	}
+}
