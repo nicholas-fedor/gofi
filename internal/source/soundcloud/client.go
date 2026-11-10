@@ -140,7 +140,7 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //
 // Returns:
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	if !a.onAPI(target) {
@@ -207,7 +207,7 @@ func (a *api) path(query url.Values, segments ...string) *url.URL {
 //
 // Returns:
 //   - error: a refused access token or request, [ErrNotFound],
-//     [soundcloudkind.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse],
+//     [auth.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse],
 //     or the request failure.
 func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -247,7 +247,7 @@ func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, 
 // Returns:
 //   - *[url.URL]: the address, resolved against the link.
 //   - error: a refused access token or request, [ErrNotFound],
-//     [soundcloudkind.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse] for
+//     [auth.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse] for
 //     an answer that is no redirect, or the request failure.
 func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secret) (*url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)

@@ -100,7 +100,7 @@ func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - []catalog.Track: the tracks.
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
 func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	var found page[track]
@@ -124,7 +124,7 @@ func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]c
 // Returns:
 //   - []catalog.Playlist: the playlists.
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
 func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	var found page[playlist]

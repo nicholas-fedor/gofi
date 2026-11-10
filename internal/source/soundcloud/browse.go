@@ -211,7 +211,7 @@ func (l *listing) keep(playlists []catalog.Playlist) {
 // Returns:
 //   - []T: the entries, in order.
 //   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
 //     request failure with its URL redacted.
 func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
 	var all []T
