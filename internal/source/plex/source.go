@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -24,9 +25,9 @@ import (
 // Connector hands out the server to talk to, and a fresh one when its token has expired.
 type Connector interface {
 	// Current returns the server with the token in use.
-	Current(ctx context.Context) (*MediaServer, error)
+	Current(ctx context.Context) (*pms.MediaServer, error)
 	// Refresh renews the tokens and returns the server with the new one.
-	Refresh(ctx context.Context) (*MediaServer, error)
+	Refresh(ctx context.Context) (*pms.MediaServer, error)
 }
 
 // Source plays tracks from one server by their rating key, through the file the server lists for
@@ -45,7 +46,7 @@ type Source struct {
 // partFile is a track's file, read by byte ranges of its part.
 type partFile struct {
 	// server serves the part.
-	server *MediaServer
+	server *pms.MediaServer
 	// key is the part key.
 	key string
 }
@@ -79,7 +80,7 @@ func NewSource(conn Connector) *Source {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, named for the codec of its file's extension.
-//   - error: the lookup or stream failure, which wraps [ErrNotFound] for a track or file the
+//   - error: the lookup or stream failure, which wraps [pms.ErrNotFound] for a track or file the
 //     server no longer has.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
@@ -87,7 +88,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 		return nil, err
 	}
 
-	body, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (io.ReadCloser, error) {
+	body, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (io.ReadCloser, error) {
 		return server.Stream(ctx, part)
 	})
 	if err != nil {
@@ -97,7 +98,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
-		return WithRefresh(ctx, s.conn, func(server *MediaServer) (*http.Response, error) {
+		return WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (*http.Response, error) {
 			return server.FileRange(ctx, part, first, -1)
 		})
 	}
@@ -129,7 +130,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		return nil, err
 	}
 
-	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*audio.Stream, error) {
+	stream, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (*audio.Stream, error) {
 		return seek.Open(ctx, partFile{server: server, key: part}, offset)
 	})
 
@@ -152,7 +153,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //   - ref: the track's Ref.
 //   - err: the failure to open its file, or nil.
 func (s *Source) forget(ref string, err error) {
-	if !errors.Is(err, ErrNotFound) {
+	if !errors.Is(err, pms.ErrNotFound) {
 		return
 	}
 
@@ -171,7 +172,7 @@ func (s *Source) forget(ref string, err error) {
 //
 // Returns:
 //   - string: the part key.
-//   - error: an error wrapping [ErrNotFound] for a track the server lists without a file, or the
+//   - error: an error wrapping [pms.ErrNotFound] for a track the server lists without a file, or the
 //     lookup failure.
 func (s *Source) part(ctx context.Context, ref string) (string, error) {
 	if isPartKey(ref) {
@@ -187,7 +188,7 @@ func (s *Source) part(ctx context.Context, ref string) (string, error) {
 		return part, nil
 	}
 
-	tracks, err := WithRefresh(ctx, s.conn, func(server *MediaServer) ([]Metadata, error) {
+	tracks, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -211,7 +212,7 @@ func (s *Source) part(ctx context.Context, ref string) (string, error) {
 		return file.Key, nil
 	}
 
-	return "", fmt.Errorf("find track %s: %w", ref, ErrNotFound)
+	return "", fmt.Errorf("find track %s: %w", ref, pms.ErrNotFound)
 }
 
 // isPartKey reports whether a Plex track's Ref is its file's part key, as tracks were listed
@@ -253,7 +254,7 @@ func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //   - error: the call or refresh failure.
 //
 //nolint:ireturn // T is whatever call returns, not an interface chosen here.
-func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *MediaServer) (T, error)) (T, error) {
+func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *pms.MediaServer) (T, error)) (T, error) {
 	var zero T
 
 	server, err := conn.Current(ctx)
@@ -262,7 +263,7 @@ func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *M
 	}
 
 	result, err := call(server)
-	if !errors.Is(err, ErrExpired) {
+	if !errors.Is(err, pms.ErrExpired) {
 		return result, err
 	}
 

@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerLookupMedia covers:
@@ -53,8 +55,8 @@ func TestServerFillStreams(t *testing.T) {
 	t.Parallel()
 
 	server, _, _ := countedServer(t, [2]int{2, 0})
-	listed := []Media{{Part: []Part{{Key: "/library/parts/399/1/file.flac"}}}}
-	tracks := []Metadata{
+	listed := []pms.Media{{Part: []pms.Part{{Key: "/library/parts/399/1/file.flac"}}}}
+	tracks := []pms.Metadata{
 		{RatingKey: "330", Title: "Track 3-0-1"},
 		{RatingKey: "399", Title: "Gone", Media: listed},
 		{RatingKey: "331", Title: "Track 3-0-2"},

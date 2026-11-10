@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -262,12 +263,12 @@ func TestKindConnect(t *testing.T) {
 	bad := acct
 	bad.URL = "den.example"
 	conn = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), client)
-	require.ErrorIs(t, conn.Err, ErrBadResponse)
+	require.ErrorIs(t, conn.Err, pms.ErrBadResponse)
 
 	badTV := acct
 	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
 	conn = Kind{}.Connect(ctx, &badTV, storedFor(t, &badTV, fields), client)
-	require.ErrorIs(t, conn.Err, ErrBadResponse)
+	require.ErrorIs(t, conn.Err, pms.ErrBadResponse)
 }
 
 // storedFor returns a secrets store that holds fields for acct, as an add stores them. It sets

@@ -33,6 +33,8 @@ type Fake struct {
 	transient string
 	// reports holds the play reports the server received, in order.
 	reports []string
+	// ranges lists the Range header of each request for a part served by byte ranges.
+	ranges []string
 	// pollsLeft is how many claims stay pending before approval.
 	pollsLeft int
 	// lookups counts server lists fetched from plex.tv.
@@ -105,7 +107,7 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false, reports: nil,
-		gone: map[string]bool{},
+		gone: map[string]bool{}, ranges: nil,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -264,7 +266,8 @@ func (f *Fake) issue(resp http.ResponseWriter) {
 	reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
 }
 
-// resources answers the server list, for the current account token only. The caller holds mu.
+// resources answers the account's devices, for the current account token only: a player, then the
+// server, which the account owns. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -278,7 +281,8 @@ func (f *Fake) resources(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	reply(resp, fmt.Sprintf(`[{"name":%q,"clientIdentifier":%q,"provides":"server","accessToken":%q,
+	reply(resp, fmt.Sprintf(`[{"name":"Phone","provides":"client,player","accessToken":"x","connections":[]},
+		{"name":%q,"clientIdentifier":%q,"provides":"server","owned":1,"accessToken":%q,
 		"connections":[{"uri":%q,"protocol":"http","local":true,"relay":false}]}]`,
 		ServerName, Machine, f.serverToken, f.server.URL))
 }
@@ -359,8 +363,7 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 	case f.gone[path]:
 		http.NotFound(resp, req)
 	case strings.HasPrefix(path, "/library/parts/"):
-		resp.Header().Set("Content-Type", "audio/flac")
-		reply(resp, "fLaC")
+		f.servePart(resp, req)
 	default:
 		f.serveRest(resp, req)
 	}

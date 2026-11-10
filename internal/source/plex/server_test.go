@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -324,7 +325,7 @@ func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
-// fails closed. Every call reports [ErrInsecure] and no request leaves gofi. So the token never
+// fails closed. Every call reports [pms.ErrInsecure] and no request leaves gofi. So the token never
 // crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
 // server an address that may carry the token.
 func TestServerRefusesPublicHTTP(t *testing.T) {
@@ -344,11 +345,11 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = server.Describe(t.Context())
-	require.ErrorIs(t, err, ErrInsecure)
+	require.ErrorIs(t, err, pms.ErrInsecure)
 	require.ErrorIs(t, err, source.ErrSignIn, "a new sign-in fixes it")
 
 	for name, call := range serverCalls(t.Context(), server) {
-		require.ErrorIs(t, call(), ErrInsecure, name)
+		require.ErrorIs(t, call(), pms.ErrInsecure, name)
 	}
 
 	assert.Zero(t, transport.sent.Load(), "no request left gofi")
@@ -394,7 +395,7 @@ func TestServerSignIn(t *testing.T) {
 			},
 		},
 		{
-			name: "Plex token renewing cannot fix", want: ErrExpired, signIn: true,
+			name: "Plex token renewing cannot fix", want: pms.ErrExpired, signIn: true,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 
@@ -406,7 +407,7 @@ func TestServerSignIn(t *testing.T) {
 			},
 		},
 		{
-			name: "Plex transient token and request refused", want: ErrForbidden, signIn: false,
+			name: "Plex transient token and request refused", want: pms.ErrForbidden, signIn: false,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 
@@ -417,7 +418,7 @@ func TestServerSignIn(t *testing.T) {
 			},
 		},
 		{
-			name: "Plex server error", want: ErrBadResponse, signIn: false,
+			name: "Plex server error", want: pms.ErrBadResponse, signIn: false,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 

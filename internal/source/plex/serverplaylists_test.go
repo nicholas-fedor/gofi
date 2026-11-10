@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerPlaylists covers the pages of the audio playlists with the entry count and length the
@@ -86,10 +87,10 @@ func TestServerPlaylistTracks(t *testing.T) {
 	assert.Empty(t, tracks)
 
 	_, err = server.PlaylistTracks(t.Context(), "95")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, pms.ErrNotFound)
 
 	_, err = server.PlaylistTracks(t.Context(), "../93")
-	require.ErrorIs(t, err, ErrBadKey)
+	require.ErrorIs(t, err, pms.ErrBadKey)
 }
 
 // TestServerPlaylistTracksPaged covers a playlist longer than one request holds, read in pages of

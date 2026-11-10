@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
@@ -35,9 +36,9 @@ type server struct {
 	// http sends the requests.
 	http *http.Client
 	// stored is the server with the stored token, which is traded for a transient one.
-	stored *MediaServer
+	stored *pms.MediaServer
 	// server is the server with the token in use, a transient one once traded, or nil before.
-	server *MediaServer
+	server *pms.MediaServer
 	// tokens holds one slot, taken while a call reads or changes stored, server, refreshedAt,
 	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
 	tokens chan struct{}
@@ -113,13 +114,13 @@ func newServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	pms, err := NewMediaServer(client, acct.URL, clientID, fields[FieldToken])
+	media, err := pms.NewMediaServer(client, acct.URL, clientID, fields[FieldToken])
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
 	return &server{
-		tv: tv, account: fields[FieldAccount], creds: creds, http: client, stored: pms, server: nil,
+		tv: tv, account: fields[FieldAccount], creds: creds, http: client, stored: media, server: nil,
 		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
 		playlistArt: make(map[string]string), mu: sync.Mutex{},
@@ -133,11 +134,11 @@ func newServer(
 //   - ctx: bounds the trade.
 //
 // Returns:
-//   - *MediaServer: the server.
+//   - *pms.MediaServer: the server.
 //   - error: [ErrSignedOut] once gofi's sign-in was revoked. The context's end while
 //     waiting for another call's renewal. Otherwise the trade failure, other than an expired
 //     stored token, which Refresh handles.
-func (s *server) Current(ctx context.Context) (*MediaServer, error) {
+func (s *server) Current(ctx context.Context) (*pms.MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
 		return nil, err
@@ -156,7 +157,7 @@ func (s *server) Current(ctx context.Context) (*MediaServer, error) {
 	transient, err := s.trade(ctx, s.stored)
 
 	switch {
-	case errors.Is(err, ErrExpired):
+	case errors.Is(err, pms.ErrExpired):
 		// The stored token is refused. Using it makes the call fail the same way, and WithRefresh
 		// then renews it.
 		return s.stored, nil
@@ -181,7 +182,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	_, err := WithRefresh(ctx, s, func(server *MediaServer) (string, error) {
+	_, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (string, error) {
 		machine, _, identityErr := server.Identity(ctx)
 		if identityErr != nil {
 			return "", fmt.Errorf("check server: %w", identityErr)
@@ -203,11 +204,11 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - *MediaServer: the server with a working token.
+//   - *pms.MediaServer: the server with a working token.
 //   - error: [ErrSignedOut] when gofi's sign-in was revoked. The last failure again
 //     during the cooldown. The context's end while waiting for another call's renewal.
 //     Otherwise the failure.
-func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
+func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
 		return nil, err
@@ -227,18 +228,18 @@ func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
 		return transient, nil
 	}
 
-	pms, err := s.renew(ctx)
+	media, err := s.renew(ctx)
 	if err != nil {
 		s.failure, s.failedAt = err, time.Now()
 
 		return nil, err
 	}
 
-	s.stored = pms
+	s.stored = media
 
-	transient, err := s.trade(ctx, pms)
+	transient, err := s.trade(ctx, media)
 	if err != nil {
-		transient = pms
+		transient = media
 	}
 
 	s.server, s.refreshedAt, s.failure = transient, time.Now(), nil

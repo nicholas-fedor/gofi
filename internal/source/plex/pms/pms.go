@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package plex
+package pms
 
 import (
 	"context"
@@ -26,7 +26,7 @@ type MediaServer struct {
 	// token is the server's access token.
 	token secrets.Secret
 	// id introduces gofi.
-	id identity
+	id Identity
 }
 
 // Section is a library on the server.
@@ -126,13 +126,13 @@ const streamAudio = 2
 //   - error: [ErrBadResponse] for an address that is not http or https.
 func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.Secret) (*MediaServer, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
-	if err != nil || (base.Scheme != schemeHTTP && base.Scheme != schemeHTTPS) || base.Host == "" {
+	if err != nil || (base.Scheme != SchemeHTTP && base.Scheme != SchemeHTTPS) || base.Host == "" {
 		return nil, fmt.Errorf("server address %q: %w", rawURL, ErrBadResponse)
 	}
 
 	base.RawQuery, base.User = "", nil
 
-	return &MediaServer{http: httpx.Guard(client), base: base, token: token, id: identity{clientID: clientID}}, nil
+	return &MediaServer{http: httpx.Guard(client), base: base, token: token, id: Identity{ClientID: clientID}}, nil
 }
 
 // FileRange opens part of a track's file by its part key: bytes first through last, with the
@@ -172,7 +172,7 @@ func (s *MediaServer) FileRange(ctx context.Context, partKey string, first, last
 func (s *MediaServer) Identity(ctx context.Context) (machineID, serverVersion string, err error) {
 	var result container
 
-	err = getJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("identity"), s.token, &result)
+	err = GetJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("identity"), s.token, &result)
 	if err != nil {
 		return "", "", err
 	}
@@ -193,7 +193,7 @@ func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 
 	target := s.base.JoinPath("library", "sections", "all")
 
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
+	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +246,7 @@ func (s *MediaServer) Transient(ctx context.Context) (*MediaServer, error) {
 
 	var result container
 
-	err := getJSON(ctx, s.http, s.id, http.MethodPost, target, s.token, &result)
+	err := GetJSON(ctx, s.http, s.id, http.MethodPost, target, s.token, &result)
 	if err != nil {
 		return nil, err
 	}

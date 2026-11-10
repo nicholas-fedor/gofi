@@ -6,119 +6,59 @@ package plex
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"slices"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// sent is one request the recording transport saw.
-type sent struct {
-	// url is the request's address.
-	url *url.URL
-	// token is the X-Plex-Token header, or "".
-	token string
-}
+// Fake Plex values.
+const (
+	// testClient is gofi's client identifier in the tests.
+	testClient = "gofi-client-1"
+	// testServerToken is the server's access token.
+	testServerToken = "server-token-1"
+	// testMachine is the server's machine identifier, which a [plextest.Recorder] answers with.
+	testMachine = plextest.Machine
+)
 
-// recorder is a transport that records every request and answers it in memory. So tests can
-// list addresses anywhere, public ones included. They can check which of them saw a token. Every
-// host answers /identity as the server, except the hosts in down, which fail to connect.
-type recorder struct {
-	// down lists the hosts that fail to connect.
-	down map[string]bool
-	// requests holds every request, in the order they arrived.
-	requests []sent
-	// mu guards requests.
-	mu sync.Mutex
-}
-
-// errRefused stands in for a connection that fails.
-var errRefused = errors.New("connection refused")
-
-// newRecorder returns a recording transport whose down hosts fail to connect.
+// identityHandler answers /identity as a server with machine.
 //
 // Parameters:
-//   - down: the hosts, with their ports, that fail to connect.
+//   - machine: the machine identifier it reports.
 //
 // Returns:
-//   - *recorder: the transport.
-func newRecorder(down ...string) *recorder {
-	hosts := make(map[string]bool, len(down))
-	for _, host := range down {
-		hosts[host] = true
-	}
-
-	return &recorder{down: hosts, requests: nil, mu: sync.Mutex{}}
+//   - [http.Handler]: the handler.
+func identityHandler(machine string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"MediaContainer":{"machineIdentifier":"` + machine + `"}}`))
+	})
 }
 
-// client returns an HTTP client that sends every request through the recorder.
-//
-// Returns:
-//   - *[http.Client]: the client.
-func (r *recorder) client() *http.Client {
-	return &http.Client{Transport: r, CheckRedirect: nil, Jar: nil, Timeout: 0}
-}
-
-// RoundTrip records a request and answers it as the server, or fails for a host that is down.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *[http.Response]: the answer.
-//   - error: a refused connection for a host that is down.
-func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
-	r.mu.Lock()
-	r.requests = append(r.requests, sent{url: req.URL, token: req.Header.Get("X-Plex-Token")})
-	r.mu.Unlock()
-
-	if r.down[req.URL.Host] {
-		return nil, errRefused
-	}
-
-	recorder := httptest.NewRecorder()
-	recorder.Header().Set("Content-Type", "application/json")
-	_, _ = recorder.WriteString(`{"MediaContainer":{"machineIdentifier":"` + testMachine + `"}}`)
-
-	resp := recorder.Result()
-
-	resp.Request = req
-
-	return resp, nil
-}
-
-// sent returns every request so far.
-//
-// Returns:
-//   - []sent: the requests.
-func (r *recorder) sent() []sent {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	return slices.Clone(r.requests)
-}
-
-// assertNoPlainPublicToken fails the test for any request that carried a token over plain http
-// to an address that is not a private network IP address.
+// identityServer answers /identity as a server with machine, over plain http on loopback.
 //
 // Parameters:
 //   - t: the test.
-//   - requests: the requests to check.
-func assertNoPlainPublicToken(t *testing.T, requests []sent) {
+//   - machine: the machine identifier it reports.
+//
+// Returns:
+//   - string: the server's address.
+func identityServer(t *testing.T, machine string) string {
 	t.Helper()
 
-	for _, req := range requests {
-		if req.url.Scheme == schemeHTTP && req.token != "" {
-			assert.True(t, httpx.PrivateIP(req.url.Hostname()), "a token went over http to %s", req.url)
-		}
-	}
+	server := httptest.NewServer(identityHandler(machine))
+	t.Cleanup(server.Close)
+
+	return server.URL
 }
 
 // TestReach covers:
@@ -159,12 +99,12 @@ func TestReach(t *testing.T) {
 	server.Connections = server.Connections[:2]
 	_, err = Reach(ctx, client, testClient, &server)
 	require.ErrorIs(t, err, ErrUnreachable)
-	require.NotErrorIs(t, err, ErrInsecure, "no connection was left out")
+	require.NotErrorIs(t, err, pms.ErrInsecure, "no connection was left out")
 
 	server.Connections = []Connection{{URI: "ftp://den", Protocol: "ftp"}}
 	_, err = Reach(ctx, client, testClient, &server)
 	require.ErrorIs(t, err, ErrUnreachable)
-	require.NotErrorIs(t, err, ErrInsecure, "ftp is not plain http")
+	require.NotErrorIs(t, err, pms.ErrInsecure, "ftp is not plain http")
 }
 
 // TestReachSendsNoTokenOverPublicHTTP covers the token reaching only the connections that may
@@ -236,7 +176,7 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 			required: true,
 		},
 		{
-			name: "nothing safe answers", want: "", wantErr: ErrInsecure,
+			name: "nothing safe answers", want: "", wantErr: pms.ErrInsecure,
 			down: []string{
 				"192-168-1-5.abc123.plex.direct:32400", "203-0-113-7.abc123.plex.direct:32400",
 				"192.168.1.5:32400", "198-51-100-9.abc123.plex.direct:8443",
@@ -249,13 +189,13 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			rec := newRecorder(test.down...)
+			rec := plextest.NewRecorder(test.down...)
 			server := Resource{
 				Name: "Den", ClientIdentifier: testMachine, AccessToken: testServerToken,
 				Connections: slices.Clone(all), HTTPSRequired: flexBool(test.required),
 			}
 
-			best, err := Reach(t.Context(), rec.client(), testClient, &server)
+			best, err := Reach(t.Context(), rec.Client(), testClient, &server)
 			if test.wantErr != nil {
 				require.ErrorIs(t, err, test.wantErr)
 				require.ErrorIs(t, err, ErrUnreachable)
@@ -265,16 +205,16 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 
 			assert.Equal(t, test.want, best)
 
-			requests := rec.sent()
-			assertNoPlainPublicToken(t, requests)
+			requests := rec.Sent()
+			plextest.AssertNoPlainPublicToken(t, requests)
 
 			for _, req := range requests {
-				assert.NotEqual(t, "203.0.113.7:32400", req.url.Host, "the public http address is never tried")
-				assert.NotEqual(t, "plex.example.com:32400", req.url.Host, "the http host name is never tried")
-				assert.NotEqual(t, "198.51.100.9:8443", req.url.Host, "the http relay is never tried")
+				assert.NotEqual(t, "203.0.113.7:32400", req.URL.Host, "the public http address is never tried")
+				assert.NotEqual(t, "plex.example.com:32400", req.URL.Host, "the http host name is never tried")
+				assert.NotEqual(t, "198.51.100.9:8443", req.URL.Host, "the http relay is never tried")
 
 				if test.required {
-					assert.Equal(t, schemeHTTPS, req.url.Scheme, "a server that requires https gets no http")
+					assert.Equal(t, pms.SchemeHTTPS, req.URL.Scheme, "a server that requires https gets no http")
 				}
 			}
 		})
@@ -389,5 +329,20 @@ func TestRankOf(t *testing.T) {
 
 			assert.Equal(t, test.want, rankOf(test.server, &test.conn))
 		})
+	}
+}
+
+// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes. It fixes a token that
+// renewing could not fix and an address the token may not travel to. It does not fix a request
+// refused for its token, which the token still works for. Nor does it fix an unreachable
+// server, a missing item or a response that is not Plex's.
+func TestErrorsSignIn(t *testing.T) {
+	t.Parallel()
+
+	for err, signIn := range map[error]bool{
+		pms.ErrExpired: true, pms.ErrInsecure: true, pms.ErrForbidden: false, ErrUnreachable: false,
+		pms.ErrNotFound: false, pms.ErrBadResponse: false,
+	} {
+		assert.Equal(t, signIn, errors.Is(fmt.Errorf("sections: %w", err), source.ErrSignIn), "%v", err)
 	}
 }

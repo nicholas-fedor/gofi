@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // renew asks plex.tv for the server's current token with the account token, and keeps it in
@@ -20,11 +21,11 @@ import (
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - *MediaServer: the server with its current token.
+//   - *pms.MediaServer: the server with its current token.
 //   - error: [ErrSignedOut] when plex.tv refuses the account token, or the failure.
-func (s *server) renew(ctx context.Context) (*MediaServer, error) {
+func (s *server) renew(ctx context.Context) (*pms.MediaServer, error) {
 	token, err := s.serverToken(ctx, s.account)
-	if errors.Is(err, ErrExpired) {
+	if errors.Is(err, pms.ErrExpired) {
 		return nil, fmt.Errorf("%s: %w", s.acct.Name, ErrSignedOut)
 	}
 
@@ -32,7 +33,7 @@ func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	pms, err := NewMediaServer(s.http, s.acct.URL, s.acct.Extra[ExtraClient], token)
+	media, err := pms.NewMediaServer(s.http, s.acct.URL, s.acct.Extra[ExtraClient], token)
 	if err != nil {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
@@ -42,7 +43,7 @@ func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 		return nil, fmt.Errorf("keep renewed Plex token: %w", err)
 	}
 
-	return pms, nil
+	return media, nil
 }
 
 // serverToken finds this server's access token on the account.
@@ -80,16 +81,16 @@ func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secre
 //   - server: the server with the token to trade.
 //
 // Returns:
-//   - *MediaServer: the server with a transient token, or server itself when the server will
+//   - *pms.MediaServer: the server with a transient token, or server itself when the server will
 //     not issue one.
-//   - error: [ErrExpired] when the token is refused, or the call failure.
-func (s *server) trade(ctx context.Context, server *MediaServer) (*MediaServer, error) {
+//   - error: [pms.ErrExpired] when the token is refused, or the call failure.
+func (s *server) trade(ctx context.Context, server *pms.MediaServer) (*pms.MediaServer, error) {
 	if s.noTransient {
 		return server, nil
 	}
 
 	transient, err := tradeToken(ctx, server)
-	if errors.Is(err, ErrForbidden) {
+	if errors.Is(err, pms.ErrForbidden) {
 		s.noTransient = true
 
 		return server, nil
@@ -119,9 +120,9 @@ func (s *server) failing() bool {
 //   - ctx: bounds the trade.
 //
 // Returns:
-//   - *MediaServer: the server with the new transient token, when ok.
+//   - *pms.MediaServer: the server with the new transient token, when ok.
 //   - bool: whether the trade worked.
-func (s *server) retrade(ctx context.Context) (*MediaServer, bool) {
+func (s *server) retrade(ctx context.Context) (*pms.MediaServer, bool) {
 	if s.noTransient {
 		return nil, false
 	}
@@ -164,9 +165,9 @@ func (s *server) unlock() {
 //   - server: the server with the token to trade.
 //
 // Returns:
-//   - *MediaServer: the server with the transient token.
-//   - error: [ErrExpired] when the token is refused, or the call failure.
-func tradeToken(ctx context.Context, server *MediaServer) (*MediaServer, error) {
+//   - *pms.MediaServer: the server with the transient token.
+//   - error: [pms.ErrExpired] when the token is refused, or the call failure.
+func tradeToken(ctx context.Context, server *pms.MediaServer) (*pms.MediaServer, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package plex
+package pms
 
 import (
 	"context"
@@ -71,7 +71,7 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 
 	target := s.base.JoinPath("library", "metadata", strings.Join(ratingKeys, ","))
 
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
+	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 
 	switch {
 	case errors.Is(err, ErrNotFound):
@@ -112,7 +112,7 @@ func (s *MediaServer) Search(ctx context.Context, query string, limit int) ([]Hu
 
 	var result searchResult
 
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
+	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 
 	switch {
 	case errors.Is(err, ErrNotFound):

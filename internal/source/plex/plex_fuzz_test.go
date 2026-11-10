@@ -4,15 +4,19 @@
 package plex
 
 import (
-	"bytes"
-	"encoding/json"
-	"io"
 	"math"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // Fuzz limits.
@@ -25,8 +29,8 @@ const (
 )
 
 // FuzzDecodeListing feeds arbitrary bytes, as any server can send, to the decoder of a server
-// response. It feeds them both as a listing and as a search. It decodes them as the client
-// decodes a response, within the same limits.
+// response. A server answers them both to a listing and to a search, so the client decodes them
+// as it decodes every response, within the same limits.
 // Then it turns the items into gofi's artists, albums, playlists and tracks as the server does.
 // It checks that:
 //   - Every listed item has a rating key.
@@ -70,46 +74,45 @@ func FuzzDecodeListing(f *testing.F) {
 		f.Add([]byte(seed))
 	}
 
+	var body atomic.Pointer[[]byte]
+
+	answer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(*body.Load())
+	}))
+	f.Cleanup(answer.Close)
+
+	media, err := pms.NewMediaServer(httpx.NewClient(), answer.URL, "gofi-client-1", secrets.New("server-token-1"))
+	require.NoError(f, err)
+
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) > maxFuzzBody {
 			return
 		}
 
+		body.Store(&data)
+
 		server := &server{key: "plex:1", playlistArt: map[string]string{}}
 
-		var list listResponse
-
-		if decodeBody(data, &list) {
-			checkItems(t, server, list.MediaContainer.items())
+		items, err := media.Children(t.Context(), "1")
+		if err == nil {
+			checkItems(t, server, items)
 		}
 
-		var found searchResult
+		hubs, err := media.Search(t.Context(), "fuzz", fuzzHubLimit)
+		if err != nil {
+			return
+		}
 
-		if decodeBody(data, &found) {
-			for _, hub := range musicHubs(found.MediaContainer.Hub, fuzzHubLimit) {
-				if !isMusic(hub.Type) || len(hub.Metadata) == 0 || len(hub.Metadata) > fuzzHubLimit {
-					t.Fatalf("kept the search group %+v", hub)
-				}
-
-				checkItems(t, server, hub.Metadata)
+		for _, hub := range hubs {
+			music := hub.Type == pms.ItemArtist || hub.Type == pms.ItemAlbum || hub.Type == pms.ItemTrack
+			if !music || len(hub.Metadata) == 0 || len(hub.Metadata) > fuzzHubLimit {
+				t.Fatalf("kept the search group %+v", hub)
 			}
+
+			checkItems(t, server, hub.Metadata)
 		}
 	})
-}
-
-// decodeBody decodes a response body as the client does, within its limits of 64 MiB and
-// 262,144 objects and arrays.
-//
-// Parameters:
-//   - data: the body.
-//   - result: where it is decoded.
-//
-// Returns:
-//   - bool: whether the body decoded.
-func decodeBody(data []byte, result any) bool {
-	limited := httpx.LimitJSON(io.LimitReader(bytes.NewReader(data), maxResponse), maxValues)
-
-	return json.NewDecoder(limited).Decode(result) == nil
 }
 
 // checkItems fails the test for a listed item without a rating key, or for a track converted
@@ -120,7 +123,7 @@ func decodeBody(data []byte, result any) bool {
 //   - t: the test.
 //   - server: the server that converts them.
 //   - items: the items.
-func checkItems(t *testing.T, server *server, items []Metadata) {
+func checkItems(t *testing.T, server *server, items []pms.Metadata) {
 	t.Helper()
 
 	for i := range items {

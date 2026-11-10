@@ -9,14 +9,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in. The method expressions (*MediaServer).Artists and
-// (*MediaServer).AllTracks do so, and the album lister of each order does for albums.
+// order that kind lists in. The method expressions (*pms.MediaServer).Artists and
+// (*pms.MediaServer).AllTracks do so, and the album lister of each order does for albums.
 type sectionLister func(
-	server *MediaServer, ctx context.Context, sectionKey string, start, size int,
-) ([]Metadata, int, error)
+	server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
+) ([]pms.Metadata, int, error)
 
 // Artists returns one page of the artists of every music library, and every page walks the
 // libraries afresh. Each library's artists come by name. The libraries come in the server's
@@ -37,7 +38,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	listed, err := s.walk(ctx, "artists", (*MediaServer).Artists, query)
+	listed, err := s.walk(ctx, "artists", (*pms.MediaServer).Artists, query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
@@ -64,7 +65,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	listed, err := s.walk(ctx, "tracks", (*MediaServer).AllTracks, query)
+	listed, err := s.walk(ctx, "tracks", (*pms.MediaServer).AllTracks, query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
@@ -79,10 +80,10 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 //   - ctx: bounds the call, within the API timeout.
 //
 // Returns:
-//   - []Section: the music libraries, in the server's order.
+//   - []pms.Section: the music libraries, in the server's order.
 //   - error: the call failure.
-func (s *server) musicSections(ctx context.Context) ([]Section, error) {
-	sections, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Section, error) {
+func (s *server) musicSections(ctx context.Context) ([]pms.Section, error) {
+	sections, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -106,26 +107,26 @@ func (s *server) musicSections(ctx context.Context) ([]Section, error) {
 //   - page: the page of the library's items, whose limit is at least 1.
 //
 // Returns:
-//   - catalog.Page[Metadata]: the items, none when the page starts at or past the
+//   - catalog.Page[pms.Metadata]: the items, none when the page starts at or past the
 //     library's end, and how many the library holds.
 //   - error: the call failure.
 func (s *server) sectionPage(
 	ctx context.Context, kind string, list sectionLister, key string, page catalog.ListQuery,
-) (catalog.Page[Metadata], error) {
-	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (catalog.Page[Metadata], error) {
+) (catalog.Page[pms.Metadata], error) {
+	listed, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		// A large library's first sorted listing can take the server tens of seconds to build.
 		callCtx, cancel := context.WithTimeout(ctx, listTimeout)
 		defer cancel()
 
 		items, total, listErr := list(server, callCtx, key, page.Offset, page.Limit)
 		if listErr != nil {
-			return catalog.Page[Metadata]{}, fmt.Errorf("list %s: %w", kind, listErr)
+			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list %s: %w", kind, listErr)
 		}
 
-		return catalog.Page[Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return catalog.Page[Metadata]{}, err
+		return catalog.Page[pms.Metadata]{}, err
 	}
 
 	return listed, nil
@@ -148,17 +149,17 @@ func (s *server) sectionPage(
 //   - query: the page, already checked.
 //
 // Returns:
-//   - catalog.Page[Metadata]: the items, and how many the libraries hold together.
+//   - catalog.Page[pms.Metadata]: the items, and how many the libraries hold together.
 //   - error: the call failure.
 func (s *server) walk(
 	ctx context.Context, kind string, list sectionLister, query catalog.ListQuery,
-) (catalog.Page[Metadata], error) {
+) (catalog.Page[pms.Metadata], error) {
 	sections, err := s.musicSections(ctx)
 	if err != nil {
-		return catalog.Page[Metadata]{}, err
+		return catalog.Page[pms.Metadata]{}, err
 	}
 
-	page := catalog.Page[Metadata]{Items: nil, Total: 0}
+	page := catalog.Page[pms.Metadata]{Items: nil, Total: 0}
 	skip := query.Offset
 
 	for _, section := range sections {
@@ -168,7 +169,7 @@ func (s *server) walk(
 			Offset: skip, Limit: max(want, 1),
 		})
 		if listErr != nil {
-			return catalog.Page[Metadata]{}, listErr
+			return catalog.Page[pms.Metadata]{}, listErr
 		}
 
 		// Whatever the offset still skips lies in the libraries after this one.

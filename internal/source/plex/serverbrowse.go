@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
@@ -25,7 +26,7 @@ import (
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-//   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for an
+//   - error: [pms.ErrBadKey] for a ref that is not a rating key, [pms.ErrNotFound] for an
 //     album the server does not have, or the call failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	tracks, err := s.children(ctx, album)
@@ -68,7 +69,7 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
-	hubs, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Hub, error) {
+	hubs, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -78,13 +79,13 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		return catalog.Results{}, err
 	}
 
-	found := map[string][]Metadata{}
+	found := map[string][]pms.Metadata{}
 
 	for i := range hubs {
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
-	tracks := catalog.Window(found[ItemTrack], 0, limit)
+	tracks := catalog.Window(found[pms.ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {
@@ -92,8 +93,8 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 	}
 
 	return catalog.Results{
-		Artists:   catalog.Convert(catalog.Window(found[ItemArtist], 0, limit), s.artist),
-		Albums:    catalog.Convert(catalog.Window(found[ItemAlbum], 0, limit), s.album),
+		Artists:   catalog.Convert(catalog.Window(found[pms.ItemArtist], 0, limit), s.artist),
+		Albums:    catalog.Convert(catalog.Window(found[pms.ItemAlbum], 0, limit), s.album),
 		Tracks:    catalog.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
@@ -106,7 +107,7 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 //
 // Returns:
 //   - catalog.Album: the album, whose Ref is its rating key.
-func (s *server) album(album *Metadata) catalog.Album {
+func (s *server) album(album *pms.Metadata) catalog.Album {
 	return catalog.Album{
 		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
 		Genre: album.Genre(), Added: album.Added(), Year: album.Year, Tracks: album.LeafCount,
@@ -122,7 +123,7 @@ func (s *server) album(album *Metadata) catalog.Album {
 //
 // Returns:
 //   - catalog.Artist: the artist, whose Ref is its rating key.
-func (s *server) artist(artist *Metadata) catalog.Artist {
+func (s *server) artist(artist *pms.Metadata) catalog.Artist {
 	return catalog.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
 }
 
@@ -134,10 +135,10 @@ func (s *server) artist(artist *Metadata) catalog.Artist {
 //   - key: the item's rating key.
 //
 // Returns:
-//   - []Metadata: the children.
-//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
-func (s *server) children(ctx context.Context, key string) ([]Metadata, error) {
-	children, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Metadata, error) {
+//   - []pms.Metadata: the children.
+//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
+func (s *server) children(ctx context.Context, key string) ([]pms.Metadata, error) {
+	children, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -159,7 +160,7 @@ func (s *server) children(ctx context.Context, key string) ([]Metadata, error) {
 //   - catalog.Track: the track, whose Ref is its rating key and whose AlbumRef is its album's
 //     rating key.
 //   - bool: whether the track can be played, which takes a file.
-func (s *server) track(track *Metadata) (catalog.Track, bool) {
+func (s *server) track(track *pms.Metadata) (catalog.Track, bool) {
 	part, ok := track.File()
 
 	return catalog.Track{
@@ -182,7 +183,7 @@ func (s *server) track(track *Metadata) (catalog.Track, bool) {
 // Returns:
 //   - audio.Gain: the gain data, with every value missing for a track without an analyzed
 //     audio stream.
-func plexGain(track *Metadata) audio.Gain {
+func plexGain(track *pms.Metadata) audio.Gain {
 	part, ok := track.File()
 	if !ok {
 		return audio.Gain{}
@@ -204,7 +205,7 @@ func plexGain(track *Metadata) audio.Gain {
 //
 // Returns:
 //   - audio.Format: the format, or the zero format for a track without a file.
-func plexFormat(track *Metadata) audio.Format {
+func plexFormat(track *pms.Metadata) audio.Format {
 	file, ok := track.FileMedia()
 	if !ok {
 		return audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerReports covers a Plex server's play reports of a listed track, whose Ref is its
@@ -73,8 +74,8 @@ func TestServerArt(t *testing.T) {
 
 	checkArt(t, server, []artCase{
 		{album: "320", want: plextest.Thumb("320"), wantType: "image/png"},
-		{album: "330", wantErr: ErrNotFound, noArt: true},
-		{album: "../320", wantErr: ErrBadKey, noArt: false},
+		{album: "330", wantErr: pms.ErrNotFound, noArt: true},
+		{album: "../320", wantErr: pms.ErrBadKey, noArt: false},
 	})
 	assert.Equal(t, 2, count.calls("/library/metadata/320/thumb")+count.calls("/library/metadata/330/thumb"))
 }
@@ -92,7 +93,7 @@ func TestCover(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "RIFF", string(data))
 
-	for _, failure := range []error{ErrNotFound, httpx.ErrEmptyImage} {
+	for _, failure := range []error{pms.ErrNotFound, httpx.ErrEmptyImage} {
 		_, _, err = cover(httpx.Image{Type: "", Data: nil}, failure)
 		require.ErrorIs(t, err, source.ErrNoArt, failure.Error())
 		require.ErrorIs(t, err, failure)

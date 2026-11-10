@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // plexBatch is the most rating keys one lookup of items by key names, which keeps its URL well
@@ -23,7 +24,7 @@ const plexBatch = 100
 //
 // Returns:
 //   - error: the call failure.
-func (s *server) fillFiles(ctx context.Context, tracks []Metadata) error {
+func (s *server) fillFiles(ctx context.Context, tracks []pms.Metadata) error {
 	var keys []string
 
 	for i := range tracks {
@@ -57,7 +58,7 @@ func (s *server) fillFiles(ctx context.Context, tracks []Metadata) error {
 //
 // Returns:
 //   - error: the call failure.
-func (s *server) fillStreams(ctx context.Context, tracks []Metadata) error {
+func (s *server) fillStreams(ctx context.Context, tracks []pms.Metadata) error {
 	keys := make([]string, 0, len(tracks))
 
 	for i := range tracks {
@@ -90,13 +91,13 @@ func (s *server) fillStreams(ctx context.Context, tracks []Metadata) error {
 //   - batch: the most keys one request names, at least 1.
 //
 // Returns:
-//   - map[string][]Media: the files of each item with one, by rating key.
+//   - map[string][]pms.Media: the files of each item with one, by rating key.
 //   - error: the first call failure, after which no more requests are sent.
-func (s *server) lookupMedia(ctx context.Context, keys []string, batch int) (map[string][]Media, error) {
-	media := make(map[string][]Media, len(keys))
+func (s *server) lookupMedia(ctx context.Context, keys []string, batch int) (map[string][]pms.Media, error) {
+	media := make(map[string][]pms.Media, len(keys))
 
 	for chunk := range slices.Chunk(keys, max(batch, 1)) {
-		found, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Metadata, error) {
+		found, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 			defer cancel()
 

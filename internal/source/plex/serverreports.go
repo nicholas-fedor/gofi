@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // plexLookup is the most tracks a search by title looks through for the one a report names.
@@ -27,7 +28,7 @@ const plexLookup = 100
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
 //     call failure.
 func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
-	return s.timeline(ctx, play, TimelinePlaying)
+	return s.timeline(ctx, play, pms.TimelinePlaying)
 }
 
 // ReportPlayed marks the track played once more, which adds one to its play count. Plex records
@@ -46,14 +47,14 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 		return err
 	}
 
-	_, err = WithRefresh(ctx, s, func(server *MediaServer) (struct{}, error) {
+	_, err = WithRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		return struct{}{}, server.Scrobble(callCtx, key)
 	})
 
-	return source.UnknownTrack(err, ErrNotFound)
+	return source.UnknownTrack(err, pms.ErrNotFound)
 }
 
 // ReportStopped clears the track from playing now on the server, through a timeline report.
@@ -66,7 +67,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
 //     call failure.
 func (s *server) ReportStopped(ctx context.Context, play *source.Play) error {
-	return s.timeline(ctx, play, TimelineStopped)
+	return s.timeline(ctx, play, pms.TimelineStopped)
 }
 
 // timeline sends a timeline report for the play's track.
@@ -84,14 +85,14 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 		return err
 	}
 
-	_, err = WithRefresh(ctx, s, func(server *MediaServer) (struct{}, error) {
+	_, err = WithRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		return struct{}{}, server.Timeline(callCtx, key, state, play.Length)
 	})
 
-	return source.UnknownTrack(err, ErrNotFound)
+	return source.UnknownTrack(err, pms.ErrNotFound)
 }
 
 // trackKey returns the rating key of the play's track. A track's Ref is its rating key, as Plex
@@ -120,7 +121,7 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 		return key, nil
 	}
 
-	hubs, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Hub, error) {
+	hubs, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -130,10 +131,10 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 		return "", err
 	}
 
-	var tracks []Metadata
+	var tracks []pms.Metadata
 
 	for i := range hubs {
-		if hubs[i].Type == ItemTrack {
+		if hubs[i].Type == pms.ItemTrack {
 			tracks = append(tracks, hubs[i].Metadata...)
 		}
 	}
@@ -179,7 +180,7 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 
 	path, isPlaylist := s.playlistImage(album)
 
-	return cover(WithRefresh(ctx, s, func(server *MediaServer) (httpx.Image, error) {
+	return cover(WithRefresh(ctx, s, func(server *pms.MediaServer) (httpx.Image, error) {
 		if isPlaylist {
 			return server.Image(ctx, path)
 		}
@@ -203,7 +204,7 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	switch {
 	case err == nil:
 		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
-	case errors.Is(err, ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
+	case errors.Is(err, pms.ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
 		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
 	default:
 		return nil, "", err

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // pingTimeout bounds checking one connection.
@@ -58,7 +59,7 @@ var ErrUnreachable = errors.New("no address of the Plex server answered")
 //
 // Returns:
 //   - string: the chosen connection's address.
-//   - error: [ErrUnreachable], joined with [ErrInsecure] when plain http connections were left
+//   - error: [ErrUnreachable], joined with [pms.ErrInsecure] when plain http connections were left
 //     out.
 func Reach(ctx context.Context, client *http.Client, clientID string, server *Resource) (string, error) {
 	tried := candidates(server)
@@ -81,7 +82,7 @@ func Reach(ctx context.Context, client *http.Client, clientID string, server *Re
 	}
 
 	if slices.ContainsFunc(server.Connections, func(conn Connection) bool { return refused(server, &conn) }) {
-		return "", fmt.Errorf("%w: %w", ErrUnreachable, ErrInsecure)
+		return "", fmt.Errorf("%w: %w", ErrUnreachable, pms.ErrInsecure)
 	}
 
 	return "", ErrUnreachable
@@ -126,12 +127,12 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
 
-	pms, err := NewMediaServer(client, address, clientID, secrets.New(server.AccessToken))
+	media, err := pms.NewMediaServer(client, address, clientID, secrets.New(server.AccessToken))
 	if err != nil {
 		return false
 	}
 
-	machineID, _, err := pms.Identity(ctx)
+	machineID, _, err := media.Identity(ctx)
 
 	return err == nil && (server.ClientIdentifier == "" || machineID == server.ClientIdentifier)
 }
@@ -147,7 +148,7 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 func refused(server *Resource, conn *Connection) bool {
 	address, err := url.Parse(conn.URI)
 
-	return err == nil && address.Scheme == schemeHTTP && rankOf(server, conn) == rankNever
+	return err == nil && address.Scheme == pms.SchemeHTTP && rankOf(server, conn) == rankNever
 }
 
 // rankOf ranks a connection by the scheme and host of its address. Lower is better.
@@ -165,9 +166,9 @@ func rankOf(server *Resource, conn *Connection) int {
 	}
 
 	switch address.Scheme {
-	case schemeHTTPS:
+	case pms.SchemeHTTPS:
 		return secureRank(conn)
-	case schemeHTTP:
+	case pms.SchemeHTTP:
 		return plainRank(server, conn, address.Hostname())
 	default:
 		return rankNever

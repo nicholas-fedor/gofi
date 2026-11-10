@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerBrowseFailures covers a call failing partway through. A library that cannot be
@@ -139,10 +140,10 @@ func TestServerAlbumTracks(t *testing.T) {
 	assert.Empty(t, tracks, "a track has no tracks of its own")
 
 	_, err = server.AlbumTracks(ctx, "399")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, pms.ErrNotFound)
 
 	_, err = server.AlbumTracks(ctx, "../identity")
-	require.ErrorIs(t, err, ErrBadKey)
+	require.ErrorIs(t, err, pms.ErrBadKey)
 }
 
 // TestServerServerTrack covers a track without a file, or with a file that has no key, being left
@@ -152,16 +153,16 @@ func TestServerServerTrack(t *testing.T) {
 
 	server := &server{key: plexKey}
 
-	track, ok := server.track(&Metadata{
-		RatingKey: "9", Title: "Exchange", Media: []Media{{Part: []Part{{Key: "/library/parts/9/1/file.flac"}}}},
+	track, ok := server.track(&pms.Metadata{
+		RatingKey: "9", Title: "Exchange", Media: []pms.Media{{Part: []pms.Part{{Key: "/library/parts/9/1/file.flac"}}}},
 	})
 	assert.True(t, ok)
 	assert.Equal(t, "9", track.Ref)
 
-	_, ok = server.track(&Metadata{RatingKey: "9", Title: "Exchange"})
+	_, ok = server.track(&pms.Metadata{RatingKey: "9", Title: "Exchange"})
 	assert.False(t, ok, "no file")
 
-	_, ok = server.track(&Metadata{RatingKey: "9", Title: "Exchange", Media: []Media{{Part: []Part{{}}}}})
+	_, ok = server.track(&pms.Metadata{RatingKey: "9", Title: "Exchange", Media: []pms.Media{{Part: []pms.Part{{}}}}})
 	assert.False(t, ok, "a file without a key")
 }
 
@@ -276,8 +277,8 @@ func TestServerSearch(t *testing.T) {
 func TestServerFormat(t *testing.T) {
 	t.Parallel()
 
-	stream := Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
-	track := Metadata{Media: []Media{{Part: []Part{{Key: "/p", Container: "m4a", Stream: []Stream{stream}}}}}}
+	stream := pms.Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
+	track := pms.Metadata{Media: []pms.Media{{Part: []pms.Part{{Key: "/p", Container: "m4a", Stream: []pms.Stream{stream}}}}}}
 	assert.Equal(t, audio.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000, Bitrate: 2116}, plexFormat(&track))
 
 	track.Media[0].Bitrate = 2120
@@ -286,5 +287,5 @@ func TestServerFormat(t *testing.T) {
 	track.Media[0].Bitrate = -5
 	track.Media[0].Part[0].Stream = nil
 	assert.Equal(t, audio.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0, Bitrate: 0}, plexFormat(&track))
-	assert.Equal(t, audio.Format{}, plexFormat(&Metadata{}))
+	assert.Equal(t, audio.Format{}, plexFormat(&pms.Metadata{}))
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package plex
+package pms
 
 import (
 	"context"
@@ -20,10 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// identity is how gofi introduces itself in every Plex request.
-type identity struct {
-	// clientID is the stable client identifier for this gofi.
-	clientID string
+// Identity is how gofi introduces itself in every Plex request.
+type Identity struct {
+	// ClientID is the stable client identifier for this gofi.
+	ClientID string
 }
 
 // Protocol constants.
@@ -40,10 +40,10 @@ const (
 
 // The schemes of the addresses gofi talks to.
 const (
-	// schemeHTTP is plain http, which carries a token only to a private network address.
-	schemeHTTP = "http"
-	// schemeHTTPS is https, which carries a token anywhere.
-	schemeHTTPS = "https"
+	// SchemeHTTP is plain http, which carries a token only to a private network address.
+	SchemeHTTP = "http"
+	// SchemeHTTPS is https, which carries a token anywhere.
+	SchemeHTTPS = "https"
 )
 
 var (
@@ -70,9 +70,9 @@ var (
 // Parameters:
 //   - req: the request.
 //   - token: the token, or the zero Secret.
-func (id identity) headers(req *http.Request, token secrets.Secret) {
+func (id Identity) headers(req *http.Request, token secrets.Secret) {
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("X-Plex-Client-Identifier", id.clientID)
+	req.Header.Set("X-Plex-Client-Identifier", id.ClientID)
 	req.Header.Set("X-Plex-Product", build.Name)
 	req.Header.Set("X-Plex-Version", build.Version())
 	req.Header.Set("X-Plex-Platform", runtime.GOOS)
@@ -97,7 +97,7 @@ func (id identity) headers(req *http.Request, token secrets.Secret) {
 //   - *[http.Response]: the response, with a 2xx status.
 //   - error: [ErrExpired], [ErrNotFound], [ErrBadResponse], or the redacted transport failure.
 func do(
-	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
+	ctx context.Context, client *http.Client, id Identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Response, error) {
 	req, err := newRequest(ctx, id, method, target, token)
 	if err != nil {
@@ -149,7 +149,7 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 //   - error: [ErrInsecure] for a token bound for plain http to a public address, or the
 //     redacted failure to build it.
 func newRequest(
-	ctx context.Context, id identity, method string, target *url.URL, token secrets.Secret,
+	ctx context.Context, id Identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Request, error) {
 	if !token.Empty() && !secure(target) {
 		return nil, fmt.Errorf("%s://%s: %w", target.Scheme, target.Host, ErrInsecure)
@@ -165,7 +165,7 @@ func newRequest(
 	return req, nil
 }
 
-// getJSON sends a request and decodes its JSON response into result.
+// GetJSON sends a request and decodes its JSON response into result.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -178,8 +178,8 @@ func newRequest(
 //
 // Returns:
 //   - error: the request or decode failure.
-func getJSON(
-	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
+func GetJSON(
+	ctx context.Context, client *http.Client, id Identity, method string, target *url.URL, token secrets.Secret,
 	result any,
 ) error {
 	// do closes the body itself when the status is an error.
@@ -210,9 +210,9 @@ func getJSON(
 //   - bool: whether the token may travel to it.
 func secure(target *url.URL) bool {
 	switch target.Scheme {
-	case schemeHTTPS:
+	case SchemeHTTPS:
 		return true
-	case schemeHTTP:
+	case SchemeHTTP:
 		return httpx.PrivateIP(target.Hostname())
 	default:
 		return false

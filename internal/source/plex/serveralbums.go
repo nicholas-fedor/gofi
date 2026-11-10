@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
@@ -26,7 +27,7 @@ import (
 //   - catalog.Page[catalog.Album]: the albums, and how many the libraries hold together, how
 //     many the artist has, or how many a random sample holds.
 //   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
-//     [ErrBadKey] for an artist that is not a rating key, [ErrNotFound] for an artist
+//     [pms.ErrBadKey] for an artist that is not a rating key, [pms.ErrNotFound] for an artist
 //     the server does not have, or the call failure.
 func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
@@ -63,7 +64,7 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
-//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
+//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
 func (s *server) artistAlbums(
 	ctx context.Context, query catalog.AlbumQuery,
 ) (catalog.Page[catalog.Album], error) {
@@ -83,7 +84,7 @@ func (s *server) artistAlbums(
 //
 // Returns:
 //   - catalog.PlayedAlbum: the album, whose Ref is its rating key.
-func (s *server) played(album *Metadata) catalog.PlayedAlbum {
+func (s *server) played(album *pms.Metadata) catalog.PlayedAlbum {
 	return catalog.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
 }
 
@@ -105,7 +106,7 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	var drawn []Metadata
+	var drawn []pms.Metadata
 
 	for _, section := range sections {
 		listed, listErr := s.sectionPage(ctx, "albums", albumLister(catalog.SortRandom), section.Key, catalog.ListQuery{
@@ -134,8 +135,8 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 //   - sectionLister: the lister.
 func albumLister(sort catalog.AlbumSort) sectionLister {
 	return func(
-		server *MediaServer, ctx context.Context, sectionKey string, start, size int,
-	) ([]Metadata, int, error) {
+		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
+	) ([]pms.Metadata, int, error) {
 		return server.Albums(ctx, sectionKey, sort, start, size)
 	}
 }

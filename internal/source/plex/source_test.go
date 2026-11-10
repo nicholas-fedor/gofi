@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"slices"
 	"testing"
 	"time"
 
@@ -16,8 +15,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // errDown stands in for a connector that cannot reach the server.
@@ -26,11 +29,11 @@ var errDown = errors.New("down")
 // fakeConnector hands out a server with a stale token until refreshed.
 type fakeConnector struct {
 	// stale is the server before a refresh.
-	stale *MediaServer
+	stale *pms.MediaServer
 	// fresh is the server after one.
-	fresh *MediaServer
+	fresh *pms.MediaServer
 	// current is what Current returns.
-	current *MediaServer
+	current *pms.MediaServer
 	// refreshes counts refreshes.
 	refreshes int
 	// fail makes every call fail.
@@ -42,7 +45,7 @@ type fakeConnector struct {
 // Returns:
 //   - *Server: the server.
 //   - error: a stand-in for a connector that cannot reach the server, when failing.
-func (c *fakeConnector) Current(context.Context) (*MediaServer, error) {
+func (c *fakeConnector) Current(context.Context) (*pms.MediaServer, error) {
 	if c.fail {
 		return nil, errDown
 	}
@@ -59,11 +62,30 @@ func (c *fakeConnector) Current(context.Context) (*MediaServer, error) {
 // Returns:
 //   - *Server: the fresh server.
 //   - error: a stand-in for a connector that cannot reach the server, when failing.
-func (c *fakeConnector) Refresh(context.Context) (*MediaServer, error) {
+func (c *fakeConnector) Refresh(context.Context) (*pms.MediaServer, error) {
 	c.refreshes++
 	c.current = c.fresh
 
 	return c.fresh, nil
+}
+
+// newTestServer returns a server client against the fake with a token, which the fake refuses
+// unless it is the fake's server token.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//   - token: the token.
+//
+// Returns:
+//   - *pms.MediaServer: the client.
+func newTestServer(t *testing.T, fake *plextest.Fake, token string) *pms.MediaServer {
+	t.Helper()
+
+	server, err := pms.NewMediaServer(httpx.NewClient(), fake.URL()+"/", "gofi-client-1", secrets.New(token))
+	require.NoError(t, err)
+
+	return server
 }
 
 // TestSourceRefreshes covers a stream whose token expired being retried once with a refreshed
@@ -71,8 +93,8 @@ func (c *fakeConnector) Refresh(context.Context) (*MediaServer, error) {
 func TestSourceRefreshes(t *testing.T) {
 	t.Parallel()
 
-	fake := newFakePlex(t)
-	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, testServerToken)}
+	fake := plextest.New(t, 0, [2]int{1, 0})
+	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, fake.ServerToken())}
 	source := NewSource(conn)
 	ref := "/library/parts/7/1700000000/file.flac"
 
@@ -89,8 +111,10 @@ func TestSourceRefreshes(t *testing.T) {
 
 	assert.Equal(t, 1, conn.refreshes)
 
-	_, err := source.Open(t.Context(), "/library/parts/1/1/missing.flac")
-	require.ErrorIs(t, err, ErrNotFound)
+	fake.Move("330")
+
+	_, err := source.Open(t.Context(), "/library/parts/330/1/file.flac")
+	require.ErrorIs(t, err, pms.ErrNotFound)
 
 	conn.fail = true
 	_, err = source.Open(t.Context(), ref)
@@ -105,25 +129,20 @@ func TestSourceResumes(t *testing.T) {
 
 	var logged bytes.Buffer
 
-	fake := newFakePlex(t)
+	fake := plextest.New(t, 0, [2]int{1, 0})
 	source := NewSource(&fakeConnector{
-		stale: newTestServer(t, fake, testServerToken), fresh: newTestServer(t, fake, testServerToken),
+		stale: newTestServer(t, fake, fake.ServerToken()), fresh: newTestServer(t, fake, fake.ServerToken()),
 	})
 	ctx := zerolog.New(&logged).WithContext(t.Context())
 
-	stream, err := source.Open(ctx, droppingPart)
+	stream, err := source.Open(ctx, plextest.DroppingPart)
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, droppingFile(), got)
-
-	fake.mu.Lock()
-	ranges := slices.Clone(fake.ranges)
-	fake.mu.Unlock()
-
-	assert.Equal(t, []string{"bytes=10000-"}, ranges)
+	assert.Equal(t, plextest.DroppingFile(), got)
+	assert.Equal(t, []string{"bytes=10000-"}, fake.Ranges())
 	assert.Contains(t, logged.String(), "resumed a stream whose connection ended early")
 }
 
@@ -133,11 +152,11 @@ func TestSourceResumes(t *testing.T) {
 func TestSourceOpenAt(t *testing.T) {
 	t.Parallel()
 
-	fake := newFakePlex(t)
-	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, testServerToken)}
+	fake := plextest.New(t, 0, [2]int{1, 0})
+	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, fake.ServerToken())}
 	source := NewSource(conn)
 
-	stream, err := source.OpenAt(t.Context(), "/library/parts/8/1/file.wav", 1500*time.Millisecond)
+	stream, err := source.OpenAt(t.Context(), plextest.WAVPart, 1500*time.Millisecond)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
@@ -146,13 +165,9 @@ func TestSourceOpenAt(t *testing.T) {
 	assert.Equal(t, 5*time.Second, stream.Length)
 	assert.Equal(t, 1, conn.refreshes)
 
-	fake.mu.Lock()
-	ranges := slices.Clone(fake.ranges)
-	fake.mu.Unlock()
+	assert.Equal(t, []string{"bytes=0-65535", "bytes=1544-5043"}, fake.Ranges())
 
-	assert.Equal(t, []string{"bytes=0-65535", "bytes=1544-5043"}, ranges)
-
-	_, err = source.OpenAt(t.Context(), "/library/parts/9/1/file.ogg", time.Second)
+	_, err = source.OpenAt(t.Context(), plextest.OggPart, time.Second)
 	require.ErrorIs(t, err, audio.ErrNotSeekable)
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TestServerAlbums covers the walk across two music libraries:
@@ -81,11 +82,11 @@ func TestServerAlbums(t *testing.T) {
 		},
 		{
 			name: "artist that is not a rating key", query: catalog.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
-			wantErr: ErrBadKey, first: [][2]string{}, second: [][2]string{},
+			wantErr: pms.ErrBadKey, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "unknown artist", query: catalog.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
-			wantErr: ErrNotFound, first: [][2]string{}, second: [][2]string{},
+			wantErr: pms.ErrNotFound, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "negative offset", query: catalog.AlbumQuery{Artist: "", Offset: -1, Limit: 5},

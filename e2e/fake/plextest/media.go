@@ -4,7 +4,12 @@
 package plextest
 
 import (
+	"bytes"
+	"encoding/binary"
+	"net/http"
+	"slices"
 	"strconv"
+	"time"
 )
 
 // fakeMedia is one encoding of a generated track.
@@ -48,6 +53,41 @@ type fakeStream struct {
 	// SamplingRate is the number of samples per second.
 	SamplingRate int `json:"samplingRate"`
 }
+
+// Parts that tests read by byte ranges, which the server lists for no track.
+const (
+	// DroppingPart is a part whose connection drops a third of the way through when asked for
+	// the whole file, as a server or network that ends a long stream does. Asked for a byte
+	// range, it sends that range. [DroppingFile] is its file.
+	DroppingPart = "/library/parts/10/1/file.flac"
+	// WAVPart is a part of an 8-bit mono WAV file at 1 kHz with 5,000 frames.
+	WAVPart = "/library/parts/8/1/file.wav"
+	// OggPart is a part of a file that starts as Ogg does, followed by 5,000 zero bytes.
+	OggPart = "/library/parts/9/1/file.ogg"
+	// rangedFrames is how many frames the WAV file holds, and how many zero bytes follow the Ogg
+	// file's start.
+	rangedFrames = 5000
+	// droppingSize is the size of the dropping part's file.
+	droppingSize = 30000
+	// droppingCycle is the count the dropping part's bytes go up to before they start again at 0.
+	droppingCycle = 251
+)
+
+// The WAV file's format, as its header states it.
+const (
+	// wavHeaderRest is the size of the header after the RIFF size field.
+	wavHeaderRest = 36
+	// wavFormatSize is the size of the fmt chunk's body.
+	wavFormatSize = 16
+	// wavPCM is the format code of integer PCM.
+	wavPCM = 1
+	// wavChannels is the channel count, which is also the bytes of one frame at 8 bits.
+	wavChannels = 1
+	// wavRate is the sample rate in Hz.
+	wavRate = 1000
+	// wavBits is the bits of each sample.
+	wavBits = 8
+)
 
 // The audio stream of every generated track is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. Its
 // loudness analysis gives an album gain of -6.50 dB at a peak of 1. It gives a track gain at a
@@ -141,4 +181,126 @@ func withStreams(media []fakeMedia, number int) []fakeMedia {
 //   - string: the gain in dB, -7.10 for the first track, -8.10 for the second, and so on.
 func trackGain(number int) string {
 	return "-" + strconv.Itoa(streamGainBase+number) + streamGainFraction
+}
+
+// DroppingFile returns the file of [DroppingPart]: 30,000 bytes that count up modulo 251, so a
+// part out of place shows.
+//
+// Returns:
+//   - []byte: the file.
+func DroppingFile() []byte {
+	file := make([]byte, 0, droppingSize)
+	for i := range droppingSize {
+		file = append(file, byte(i%droppingCycle))
+	}
+
+	return file
+}
+
+// Ranges returns the Range header of each request so far for [DroppingPart] by byte ranges, and
+// of every request for [WAVPart] and [OggPart].
+//
+// Returns:
+//   - []string: the headers, in order.
+func (f *Fake) Ranges() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return slices.Clone(f.ranges)
+}
+
+// servePart answers a request for a file. [DroppingPart], [WAVPart] and [OggPart] serve byte
+// ranges, and record the request's Range header. The dropping part records a request only when
+// it asks for a byte range. Every other part answers with the start of a FLAC file. The caller
+// holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+func (f *Fake) servePart(resp http.ResponseWriter, req *http.Request) {
+	var file []byte
+
+	switch req.URL.Path {
+	case DroppingPart:
+		if req.Header.Get("Range") == "" {
+			serveDropped(resp)
+
+			return
+		}
+
+		resp.Header().Set("Content-Type", "audio/flac")
+
+		file = DroppingFile()
+	case WAVPart:
+		resp.Header().Set("Content-Type", "application/octet-stream")
+
+		file = wavFile()
+	case OggPart:
+		resp.Header().Set("Content-Type", "application/octet-stream")
+
+		file = slices.Concat([]byte("OggS"), make([]byte, rangedFrames))
+	default:
+		resp.Header().Set("Content-Type", "audio/flac")
+		reply(resp, "fLaC")
+
+		return
+	}
+
+	f.ranges = append(f.ranges, req.Header.Get("Range"))
+
+	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(file))
+}
+
+// serveDropped sends a third of [DroppingFile] under the whole file's length, then drops the
+// connection.
+//
+// Parameters:
+//   - resp: the response.
+func serveDropped(resp http.ResponseWriter) {
+	file := DroppingFile()
+
+	flusher, flushes := resp.(http.Flusher)
+	hijacker, hijacks := resp.(http.Hijacker)
+
+	if !flushes || !hijacks {
+		http.Error(resp, "the test server neither flushes nor hands over connections", http.StatusInternalServerError)
+
+		return
+	}
+
+	resp.Header().Set("Content-Type", "audio/flac")
+	resp.Header().Set("Content-Length", strconv.Itoa(len(file)))
+	resp.WriteHeader(http.StatusOK)
+	reply(resp, string(file[:len(file)/3]))
+	flusher.Flush()
+
+	conn, _, err := hijacker.Hijack()
+	if err == nil {
+		_ = conn.Close()
+	}
+}
+
+// wavFile returns the file of [WAVPart]: an 8-bit mono WAV file at 1 kHz, whose frames are all
+// silence.
+//
+// Returns:
+//   - []byte: the file.
+func wavFile() []byte {
+	order := binary.LittleEndian
+
+	file := []byte("RIFF")
+
+	file = order.AppendUint32(file, wavHeaderRest+rangedFrames)
+	file = append(file, "WAVEfmt "...)
+	file = order.AppendUint32(file, wavFormatSize)
+	file = order.AppendUint16(file, wavPCM)
+	file = order.AppendUint16(file, wavChannels)
+	file = order.AppendUint32(file, wavRate)
+	file = order.AppendUint32(file, wavRate*wavChannels)
+	file = order.AppendUint16(file, wavChannels)
+	file = order.AppendUint16(file, wavBits)
+	file = append(file, "data"...)
+	file = order.AppendUint32(file, rangedFrames)
+
+	return append(file, make([]byte, rangedFrames)...)
 }

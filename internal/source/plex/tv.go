@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // TV talks to plex.tv for one gofi.
@@ -26,7 +27,7 @@ type TV struct {
 	// base is plex.tv, https://plex.tv.
 	base *url.URL
 	// id introduces gofi.
-	id identity
+	id pms.Identity
 }
 
 // PIN is a sign-in code waiting for the user to approve it.
@@ -110,10 +111,10 @@ var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)
 func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 	parsed, err := url.Parse(strings.TrimRight(base, "/"))
 	if err != nil || parsed.Host == "" {
-		return nil, fmt.Errorf("plex.tv address %q: %w", base, ErrBadResponse)
+		return nil, fmt.Errorf("plex.tv address %q: %w", base, pms.ErrBadResponse)
 	}
 
-	return &TV{http: httpx.Guard(client), base: parsed, id: identity{clientID: clientID}}, nil
+	return &TV{http: httpx.Guard(client), base: parsed, id: pms.Identity{ClientID: clientID}}, nil
 }
 
 // AuthURL returns the page where the user approves a PIN.
@@ -125,7 +126,7 @@ func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 //   - string: the link to open in a browser.
 func (t *TV) AuthURL(pin PIN) string {
 	query := url.Values{
-		"clientID":                 {t.id.clientID},
+		"clientID":                 {t.id.ClientID},
 		"code":                     {pin.Code},
 		"context[device][product]": {build.Name},
 	}
@@ -149,7 +150,7 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 
 	var result pinResult
 
-	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, &result)
+	err := pms.GetJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, &result)
 	if err != nil {
 		return secrets.Secret{}, err
 	}
@@ -193,7 +194,7 @@ func (t *TV) CreatePIN(ctx context.Context) (PIN, error) {
 //
 // Returns:
 //   - []Resource: the servers, each with its own access token.
-//   - error: [ErrExpired] when the account token was revoked, or the call failure.
+//   - error: [pms.ErrExpired] when the account token was revoked, or the call failure.
 func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, error) {
 	target := t.base.JoinPath("api", "v2", "resources")
 
@@ -201,7 +202,7 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 
 	var all []Resource
 
-	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, token, &all)
+	err := pms.GetJSON(ctx, t.http, t.id, http.MethodGet, target, token, &all)
 	if err != nil {
 		return nil, err
 	}
@@ -234,13 +235,13 @@ func (t *TV) requestPIN(ctx context.Context, query url.Values) (PIN, error) {
 
 	var pin PIN
 
-	err := getJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
+	err := pms.GetJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
 	if err != nil {
 		return PIN{}, err
 	}
 
 	if pin.ID == 0 || pin.Code == "" {
-		return PIN{}, fmt.Errorf("create PIN: %w", ErrBadResponse)
+		return PIN{}, fmt.Errorf("create PIN: %w", pms.ErrBadResponse)
 	}
 
 	return pin, nil
@@ -271,7 +272,7 @@ func (b *flexBool) UnmarshalJSON(raw []byte) error {
 	case nil:
 		*b = false
 	default:
-		return fmt.Errorf("decode flag %s: %w", raw, ErrBadResponse)
+		return fmt.Errorf("decode flag %s: %w", raw, pms.ErrBadResponse)
 	}
 
 	return nil

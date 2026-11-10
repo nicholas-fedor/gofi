@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
 // Limits of reading a playlist's entries.
@@ -40,16 +41,16 @@ func (s *server) Playlists(
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (catalog.Page[Metadata], error) {
+	listed, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.Playlists(callCtx, query.Offset, query.Limit)
 		if listErr != nil {
-			return catalog.Page[Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
+			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
 		}
 
-		return catalog.Page[Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
@@ -72,11 +73,11 @@ func (s *server) Playlists(
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-//   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for a
+//   - error: [pms.ErrBadKey] for a ref that is not a rating key, [pms.ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	entries, err := catalog.Collect(ctx, plexEntries,
-		func(ctx context.Context, start int) (catalog.Page[Metadata], error) {
+		func(ctx context.Context, start int) (catalog.Page[pms.Metadata], error) {
 			return s.playlistEntries(ctx, playlist, start)
 		})
 	if err != nil {
@@ -96,7 +97,7 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 //
 // Parameters:
 //   - lists: the listed playlists.
-func (s *server) keepPlaylistArt(lists []Metadata) {
+func (s *server) keepPlaylistArt(lists []pms.Metadata) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -114,7 +115,7 @@ func (s *server) keepPlaylistArt(lists []Metadata) {
 //
 // Returns:
 //   - catalog.Playlist: the playlist, whose Ref is its rating key.
-func (s *server) playlist(list *Metadata) catalog.Playlist {
+func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: string(list.RatingKey), Title: list.Title, Owner: "", Count: list.LeafCount,
 		Duration: list.Length(),
@@ -130,24 +131,24 @@ func (s *server) playlist(list *Metadata) catalog.Playlist {
 //   - start: how many entries come before the page.
 //
 // Returns:
-//   - catalog.Page[Metadata]: the entries, and how many the playlist holds.
-//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
+//   - catalog.Page[pms.Metadata]: the entries, and how many the playlist holds.
+//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
 func (s *server) playlistEntries(
 	ctx context.Context, playlist string, start int,
-) (catalog.Page[Metadata], error) {
-	page, err := WithRefresh(ctx, s, func(server *MediaServer) (catalog.Page[Metadata], error) {
+) (catalog.Page[pms.Metadata], error) {
+	page, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.PlaylistItems(callCtx, playlist, start, plexEntries)
 		if listErr != nil {
-			return catalog.Page[Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
+			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
 		}
 
-		return catalog.Page[Metadata]{Items: items, Total: total}, nil
+		return catalog.Page[pms.Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return catalog.Page[Metadata]{}, err
+		return catalog.Page[pms.Metadata]{}, err
 	}
 
 	return page, nil
@@ -160,7 +161,7 @@ func (s *server) playlistEntries(
 //   - ref: an album's or a playlist's rating key.
 //
 // Returns:
-//   - string: the path, for [MediaServer.Image].
+//   - string: the path, for [pms.MediaServer.Image].
 //   - bool: whether ref is a listed playlist with an image.
 func (s *server) playlistImage(ref string) (string, bool) {
 	s.mu.Lock()
