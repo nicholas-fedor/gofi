@@ -5,6 +5,7 @@ package remote
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,6 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
+
+// queueTries is how many times [Remote.Queue] starts over when the queue changes while it reads
+// it.
+const queueTries = 5
+
+// ErrQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
+var ErrQueueChanging = errors.New("the queue kept changing while it was read")
 
 // Serve gives reg the playback and queue methods and the state subscription, which drive and
 // read deps' controller.
@@ -128,6 +136,33 @@ func (d Deps) playStation(ctx context.Context, params stationParams) (ipc.None, 
 	_, err = d.Play(ctx, []queue.Item{item}, 0)
 
 	return ipc.None{}, err
+}
+
+// queueList returns the page of the queue the params ask for.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the page.
+//
+// Returns:
+//   - QueuePage: the page.
+//   - error: params out of range, or the controller failure.
+func (d Deps) queueList(ctx context.Context, params pageParams) (QueuePage, error) {
+	if params.Offset < 0 || params.Limit < 1 || params.Limit > maxQueuePage {
+		return QueuePage{}, &ipc.Error{Message: "invalid params", Code: ipc.CodeInvalidParams}
+	}
+
+	st, err := d.Ctrl.State(ctx)
+	if err != nil {
+		return QueuePage{}, fmt.Errorf("read state: %w", err)
+	}
+
+	start := min(params.Offset, len(st.Queue))
+	end := min(start+params.Limit, len(st.Queue))
+
+	return QueuePage{
+		Entries: queueOf(st.Queue[start:end]), Version: st.QueueVersion, Current: st.Current, Total: len(st.Queue),
+	}, nil
 }
 
 // remove deletes a queue entry.

@@ -175,6 +175,42 @@ func (r Remote) Prev(ctx context.Context) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
+// Queue returns the whole queue in play order. It reads the queue a page at a time and starts
+// over when the queue changes between pages, so the entries all come from one version of it.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//
+// Returns:
+//   - QueuePage: the whole queue.
+//   - error: the call failure, or [ErrQueueChanging].
+func (r Remote) Queue(ctx context.Context) (QueuePage, error) {
+	for range queueTries {
+		var whole QueuePage
+
+		for {
+			page, err := ipc.Call(ctx, r.Client, methodQueueList,
+				pageParams{Offset: len(whole.Entries), Limit: maxQueuePage})
+			if err != nil {
+				return QueuePage{}, err //nolint:wrapcheck // The call says what failed.
+			}
+
+			if len(whole.Entries) > 0 && page.Version != whole.Version {
+				break
+			}
+
+			whole.Entries = append(whole.Entries, page.Entries...)
+			whole.Version, whole.Current, whole.Total = page.Version, page.Current, page.Total
+
+			if len(page.Entries) == 0 || len(whole.Entries) >= page.Total {
+				return whole, nil
+			}
+		}
+	}
+
+	return QueuePage{}, ErrQueueChanging
+}
+
 // Remove deletes the queue entry with id.
 //
 // Parameters:
