@@ -245,8 +245,8 @@ func (r *Registry) linker() Linker {
 	return nil
 }
 
-// Compare orders sources as the sidebar lists them: the local files first, then the others by
-// name, ignoring case.
+// Compare orders sources as the sidebar lists them. The local files come first. The others follow
+// by name ignoring case, then by name, then by key. [CompareNamed] holds the rule.
 //
 // Parameters:
 //   - a: one source.
@@ -257,11 +257,27 @@ func (r *Registry) linker() Linker {
 //
 //nolint:gocritic // slices.SortFunc hands the comparison its elements by value.
 func Compare(a, b Connection) int {
+	return CompareNamed(a.Key, a.Name, b.Key, b.Name)
+}
+
+// CompareNamed orders two sources by their keys and names alone, for lists that hold sources as
+// values of their own. The local files come first. The others follow by name ignoring case,
+// then by name, then by key.
+//
+// Parameters:
+//   - aKey: the key of one source.
+//   - aName: the name of that source.
+//   - bKey: the key of the other source.
+//   - bName: the name of the other source.
+//
+// Returns:
+//   - int: negative when a comes first, positive when b does, and zero for the same source.
+func CompareNamed(aKey, aName, bKey, bName string) int {
 	return cmp.Or(
-		boolOrder(b.Key == LocalKey, a.Key == LocalKey),
-		strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
-		strings.Compare(a.Name, b.Name),
-		strings.Compare(a.Key, b.Key),
+		boolOrder(bKey == LocalKey, aKey == LocalKey),
+		strings.Compare(strings.ToLower(aName), strings.ToLower(bName)),
+		strings.Compare(aName, bName),
+		strings.Compare(aKey, bKey),
 	)
 }
 

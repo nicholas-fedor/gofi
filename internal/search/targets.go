@@ -4,9 +4,6 @@
 package search
 
 import (
-	"cmp"
-	"strings"
-
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -35,7 +32,8 @@ func Limit(scope string) int {
 	return LimitAll
 }
 
-// Compare orders sources as the design does: Local first, then by name.
+// Compare orders sources as their answers show, which is the order the sidebar lists them in:
+// Local first, then by name. [source.CompareNamed] decides it.
 //
 // Parameters:
 //   - left: one source.
@@ -45,24 +43,5 @@ func Limit(scope string) int {
 //   - int: a negative number when left comes first, a positive one when right does, and 0
 //     otherwise.
 func Compare(left, right Participant) int {
-	return cmp.Or(
-		cmp.Compare(localRank(left), localRank(right)),
-		strings.Compare(strings.ToLower(left.Name), strings.ToLower(right.Name)),
-		strings.Compare(left.Key, right.Key),
-	)
-}
-
-// localRank ranks Local before every other source.
-//
-// Parameters:
-//   - member: the source.
-//
-// Returns:
-//   - int: 0 for Local and 1 for any other source.
-func localRank(member Participant) int {
-	if member.Key == source.LocalKey {
-		return 0
-	}
-
-	return 1
+	return source.CompareNamed(left.Key, left.Name, right.Key, right.Name)
 }

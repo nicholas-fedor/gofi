@@ -13,23 +13,24 @@ import (
 // TestCompare covers the order Compare sorts participants into:
 //   - Local comes first, whatever its name.
 //   - The rest follow by name, ignoring case.
-//   - Names that match ignoring case fall back to the key.
+//   - Names that match ignoring case fall back to the name with its case, as the sidebar
+//     orders them, before the key.
 func TestCompare(t *testing.T) {
 	t.Parallel()
 
 	// all is the participants to sort, out of order. Two Navidrome servers share a name but for
 	// its case, and Local's name would sort it last.
 	all := []Participant{
-		{Searcher: &fakeSource{}, Key: "subsonic:9", Name: "attic", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "subsonic:9", Name: "Attic", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "plex:7", Name: "Zebra", InSearch: false},
-		{Searcher: &fakeSource{}, Key: "subsonic:3", Name: "Attic", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "subsonic:3", Name: "attic", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "local", Name: "Zzz", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "jellyfin:5", Name: "den", InSearch: true},
 	}
 
 	slices.SortStableFunc(all, Compare)
 
-	assert.Equal(t, []string{"local", "subsonic:3", "subsonic:9", "jellyfin:5", "plex:7"}, keys(all))
+	assert.Equal(t, []string{"local", "subsonic:9", "subsonic:3", "jellyfin:5", "plex:7"}, keys(all))
 	assert.Zero(t, Compare(all[1], all[1]))
 }
 

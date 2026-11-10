@@ -181,6 +181,40 @@ func TestRegistryLinks(t *testing.T) {
 	require.ErrorContains(t, err, "link 2")
 }
 
+// TestCompareNamed covers the order of sources by key and name:
+//   - The local files come first, whatever their name.
+//   - The rest follow by name, ignoring case.
+//   - Names that match ignoring case fall back to the name with its case, then to the key.
+func TestCompareNamed(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// aKey and aName are the key and name of one source.
+		aKey, aName string
+		// bKey and bName are the key and name of the other source.
+		bKey, bName string
+		// want is the sign of the order: -1 when a comes first, 1 when b does, 0 for one source.
+		want int
+	}{
+		{name: "local before an earlier name", aKey: LocalKey, aName: "Zzz", bKey: "plex:1", bName: "Attic", want: -1},
+		{name: "local after nothing", aKey: "plex:1", aName: "Attic", bKey: LocalKey, bName: "Zzz", want: 1},
+		{name: "name ignoring case", aKey: "subsonic:9", aName: "attic", bKey: "plex:1", bName: "Den", want: -1},
+		{name: "name with its case", aKey: "subsonic:1", aName: "attic", bKey: "subsonic:9", bName: "Attic", want: 1},
+		{name: "key for one name", aKey: "subsonic:3", aName: "Attic", bKey: "subsonic:9", bName: "Attic", want: -1},
+		{name: "one source", aKey: "subsonic:3", aName: "Attic", bKey: "subsonic:3", bName: "Attic", want: 0},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, test.want, CompareNamed(test.aKey, test.aName, test.bKey, test.bName))
+		})
+	}
+}
+
 // keysOf returns the keys of sources.
 //
 // Parameters:
