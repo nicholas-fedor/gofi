@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/creack/pty"
 	"github.com/rs/zerolog"
@@ -20,6 +21,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+)
+
+// Bounds of the tests' terminals.
+const (
+	// drawTimeout is how long a test waits for what the TUI draws to reach the terminal.
+	drawTimeout = 10 * time.Second
+	// ptyTries is how many pseudo-terminals a test opens before it fails for want of one whose
+	// two sides belong together.
+	ptyTries = 5
 )
 
 // fakeAttacher plays the TUI of an attach. It records the terminal it got and draws a line on
@@ -90,7 +100,11 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 }
 
 // ptyTerminal returns a new pseudo-terminal, closed when the test ends. It returns the terminal
-// side to pass and the controlling side the test keeps, which reads what is drawn.
+// side to pass and the controlling side the test keeps, which reads what is drawn. Under load,
+// creack/pty v1.1.24 can return the controlling side of one pseudo-terminal with the terminal
+// side of another, which may be the user's own. The same bug can make the open fail, for
+// example when it opens another pseudo-terminal that is still locked. So ptyTerminal opens
+// another pair when an open fails or its sides do not belong together, up to 5 pairs.
 //
 // Parameters:
 //   - t: the test.
@@ -101,15 +115,66 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *ipc.Client {
 func ptyTerminal(t *testing.T) (side, control *os.File) {
 	t.Helper()
 
-	control, side, err := pty.Open()
-	require.NoError(t, err)
+	var openErr error
 
-	t.Cleanup(func() {
-		_ = side.Close()
-		_ = control.Close()
-	})
+	for range ptyTries {
+		opened, peer, err := pty.Open()
+		if err != nil {
+			openErr = err
 
-	return side, control
+			continue
+		}
+
+		if ptyPaired(t, opened, peer) {
+			t.Cleanup(func() {
+				_ = peer.Close()
+				_ = opened.Close()
+			})
+
+			return peer, opened
+		}
+
+		_ = peer.Close()
+		_ = opened.Close()
+	}
+
+	t.Fatalf("no pseudo-terminal whose two sides belong together in %d tries (last open error: %v)",
+		ptyTries, openErr)
+
+	return nil, nil
+}
+
+// readDrawn returns what the TUI drew on the terminal, as many bytes as want holds. It fails the
+// test when they do not all arrive within 10 seconds, so a terminal that shows nothing cannot
+// hang the test.
+//
+// Parameters:
+//   - t: the test.
+//   - control: the controlling side of the terminal.
+//   - want: what the TUI is expected to draw.
+//
+// Returns:
+//   - string: what arrived.
+func readDrawn(t *testing.T, control *os.File, want string) string {
+	t.Helper()
+
+	got := make(chan string, 1)
+
+	// The read ends once the bytes arrive, or with a failure once the test closes the terminal.
+	go func() {
+		drawn := make([]byte, len(want))
+		n, _ := io.ReadFull(control, drawn)
+		got <- string(drawn[:n])
+	}()
+
+	select {
+	case drawn := <-got:
+		return drawn
+	case <-time.After(drawTimeout):
+		t.Fatalf("the terminal showed nothing of %q within %v", want, drawTimeout)
+
+		return ""
+	}
 }
 
 // TestAttach covers a terminal attaching. The server's attacher gets the terminal's descriptors
@@ -142,14 +207,12 @@ func TestAttach(t *testing.T) {
 	err := Attach(t.Context(), client, side, side, env, tty.Size{Width: 80, Height: 24}, resized)
 	require.NoError(t, err)
 
+	// An attach whose terminal never reached the TUI draws nothing, so the read below would wait.
 	got := attacher.terminal()
+	require.Equal(t, tty.Size{Width: 80, Height: 24}, got.Size, "the TUI ran on the terminal")
 	assert.Equal(t, []string{"TERM=xterm-kitty"}, got.Env, "the server keeps only what tells what the terminal draws")
-	assert.Equal(t, tty.Size{Width: 80, Height: 24}, got.Size)
 
-	drawn := make([]byte, len("drawn"))
-	_, err = io.ReadFull(screen, drawn)
-	require.NoError(t, err)
-	assert.Equal(t, "drawn", string(drawn))
+	assert.Equal(t, "drawn", readDrawn(t, screen, "drawn"))
 }
 
 // TestAttachReplaced covers another terminal taking the TUI over, which the client hears of.
