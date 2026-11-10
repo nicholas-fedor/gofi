@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -240,7 +241,7 @@ func TrackLines(item *queue.Item, pal *style.Palette) [BlockRows]style.Segment {
 //   - zones: the zones the bar takes clicks with.
 //   - pal: the styles to draw with.
 func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, zones *Zones, pal *style.Palette) {
-	if _, live := Station(st); live {
+	if _, live := stations.Current(st); live {
 		drawLiveRow(cv, col, row, width, st, pal)
 
 		return

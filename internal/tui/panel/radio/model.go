@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // Station is one row of the Radio view. Only the name and the URL are always known. The rest is
@@ -261,7 +260,7 @@ func (s *State) observe(st *playback.State) tea.Cmd {
 
 	now := s.rt.Now()
 
-	_, s.streaming = player.Station(st)
+	_, s.streaming = stations.Current(st)
 
 	key := streamKey{title: "", entry: 0}
 	if s.streaming && st.StreamTitle != "" {

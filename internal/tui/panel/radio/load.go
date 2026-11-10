@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // stationsMsg delivers the stations, or why they could not be loaded.
@@ -151,7 +150,7 @@ func (s *State) list() tea.Cmd {
 // Parameters:
 //   - st: the snapshot.
 func (s *State) noteFailures(st *playback.State) {
-	if item, ok := player.Station(st); ok && st.Heard() && !st.Reconnecting {
+	if item, ok := stations.Current(st); ok && st.Heard() && !st.Reconnecting {
 		delete(s.failed, item.Ref)
 	}
 

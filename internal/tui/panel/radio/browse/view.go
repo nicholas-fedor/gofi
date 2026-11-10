@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -16,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // place is where a filter picker shows on Browse's filter row.
@@ -115,7 +115,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 			Col: inside.Col, Row: inside.Row + tableRow, Width: inside.Width, Height: table.HeaderRows,
 		}
 		rows := layout.Rect{Col: inside.Col, Row: header.Row + table.HeaderRows, Width: inside.Width, Height: visible}
-		playing, _ := player.Station(st)
+		playing, _ := stations.Current(st)
 
 		tbl := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
 		table.Draw(cv, &header, &tbl, pal)

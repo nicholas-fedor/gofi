@@ -72,3 +72,21 @@ func Failed(st *playback.State) ([]string, bool) {
 
 	return streams, len(ids) > 0 && len(streams) == len(ids)
 }
+
+// Current returns the current entry's item, as the queue holds it, when it plays a radio station.
+// The item has the station's name in its title rather than what its stream says is on air.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - queue.Item: the station's item, or the zero item.
+//   - bool: whether a radio station is current.
+func Current(st *playback.State) (queue.Item, bool) {
+	item, ok := st.CurrentItem()
+	if !ok || !IsStation(&item) {
+		return queue.Item{}, false
+	}
+
+	return item, true
+}

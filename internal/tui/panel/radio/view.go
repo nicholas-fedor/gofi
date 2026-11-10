@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // Radio panel layout, from the 120x36 Radio board.
@@ -95,7 +95,7 @@ func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *S
 	// [table.Draw] draws the header and the rule, and the rows below follow this board's colors.
 	table.Draw(cv, &inside, &tbl, pal)
 
-	playing, current := player.Station(st)
+	playing, current := stations.Current(st)
 	streaming := current && blockFits(inside.Height)
 
 	rows := layout.Rect{
@@ -332,7 +332,7 @@ func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, st
 //   - state: the Radio view's state, which holds the stations and when the title changed.
 //   - pal: the styles to draw with.
 func drawStream(cv *canvas.Canvas, block *layout.Rect, st *playback.State, state *State, pal *style.Palette) {
-	item, _ := player.Station(st)
+	item, _ := stations.Current(st)
 	parts := []string{item.Title}
 
 	stream := st.Stream

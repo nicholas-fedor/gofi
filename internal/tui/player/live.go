@@ -8,7 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -42,7 +41,7 @@ const (
 //   - audio.Live: the stream's details.
 //   - bool: whether a radio station is current.
 func liveStream(st *playback.State) (audio.Live, bool) {
-	item, ok := Station(st)
+	item, ok := stations.Current(st)
 	if !ok {
 		return audio.Live{}, false
 	}
@@ -176,22 +175,4 @@ func liveTimes(st *playback.State, pal *style.Palette, times ...string) ([]strin
 //   - canvas.Style: bold accent foreground text on the accent.
 func liveBadgeStyle(pal *style.Palette) canvas.Style {
 	return pal.Style(theme.AccentFg, theme.Accent, true)
-}
-
-// Station returns the current entry's item, as the queue holds it, when it plays a radio station.
-// The item has the station's name in its title rather than what its stream says is on air.
-//
-// Parameters:
-//   - st: the playback state.
-//
-// Returns:
-//   - queue.Item: the station's item, or the zero item.
-//   - bool: whether a radio station is current.
-func Station(st *playback.State) (queue.Item, bool) {
-	item, ok := st.CurrentItem()
-	if !ok || !stations.IsStation(&item) {
-		return queue.Item{}, false
-	}
-
-	return item, true
 }

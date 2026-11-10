@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -56,16 +57,16 @@ func TestStation(t *testing.T) {
 
 	st := stationState()
 
-	item, ok := Station(&st)
+	item, ok := stations.Current(&st)
 	require.True(t, ok)
 	assert.Equal(t, "SomaFM · Groove Salad", item.Title, "the station's name, not what is on air")
 
 	track := designState()
 
-	_, ok = Station(&track)
+	_, ok = stations.Current(&track)
 	assert.False(t, ok)
 
-	_, ok = Station(&playback.State{})
+	_, ok = stations.Current(&playback.State{})
 	assert.False(t, ok)
 }
 

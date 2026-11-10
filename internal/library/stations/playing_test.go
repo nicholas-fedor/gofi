@@ -101,3 +101,36 @@ func TestFailed(t *testing.T) {
 		})
 	}
 }
+
+// TestCurrent covers the current station:
+//   - a radio item current, as the queue holds it, with the station's name as its title.
+//   - a track current, which is no station.
+//   - nothing current.
+func TestCurrent(t *testing.T) {
+	t.Parallel()
+
+	station := queue.Entry{Item: Item("SomaFM · Groove Salad", grooveURL, "MP3", 128), ID: 7}
+	track := queue.Entry{Item: queue.Item{Track: catalog.Track{Source: source.LocalKey, Ref: "a.flac"}}, ID: 8}
+	queued := []queue.Entry{station, track}
+
+	for name, tc := range map[string]struct {
+		// st is the playback state.
+		st *playback.State
+		// want is the station's item.
+		want queue.Item
+		// ok is whether a station is current.
+		ok bool
+	}{
+		"station": {st: &playback.State{Queue: queued, Current: station.ID}, want: station.Item, ok: true},
+		"track":   {st: &playback.State{Queue: queued, Current: track.ID}, want: queue.Item{}, ok: false},
+		"nothing": {st: &playback.State{Queue: queued, Current: 0}, want: queue.Item{}, ok: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			item, ok := Current(tc.st)
+			assert.Equal(t, tc.ok, ok)
+			assert.Equal(t, tc.want, item)
+		})
+	}
+}
