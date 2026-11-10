@@ -3,6 +3,23 @@
 
 package settings
 
+import (
+	"context"
+	"fmt"
+)
+
+// Interface holds the TUI settings the TUI starts with.
+type Interface struct {
+	// Theme is the theme family, or a single theme.
+	Theme string
+	// Appearance is the dark or light variant, or auto.
+	Appearance string
+	// CoverArt is how covers draw.
+	CoverArt string
+	// Mouse reports whether gofi takes the mouse.
+	Mouse bool
+}
+
 // The settings of the local files: the music folders and how gofi keeps their index current.
 const (
 	// LocalPathsKey is the folders scanned for music.
@@ -80,6 +97,9 @@ const (
 	ScrobbleServersKey = "scrobble.servers"
 )
 
+// refreshHoursMax is the longest wait between refreshes of the podcasts' feeds: a week.
+const refreshHoursMax = 7 * 24
+
 // audioDefs returns the settings of the audio output and ReplayGain.
 //
 // ReplayGain is off by default, so gofi plays every file as it is until the user turns it on.
@@ -137,6 +157,104 @@ func audioDefs() []Def {
 			Default: "0",
 			Choices: nil,
 			Bounds:  gains,
+			Restart: false,
+		},
+	}
+}
+
+// Interface reads the TUI settings the TUI starts with.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//
+// Returns:
+//   - Interface: the settings.
+//   - error: the first read that failed.
+func (s *Settings) Interface(ctx context.Context) (Interface, error) {
+	none := Interface{Theme: "", Appearance: "", CoverArt: "", Mouse: false}
+
+	name, err := s.Get(ctx, ThemeKey)
+	if err != nil {
+		return none, fmt.Errorf("read theme: %w", err)
+	}
+
+	appearance, err := s.Get(ctx, AppearanceKey)
+	if err != nil {
+		return none, fmt.Errorf("read appearance: %w", err)
+	}
+
+	mouse, err := Get(ctx, s, Mouse)
+	if err != nil {
+		return none, fmt.Errorf("read mouse: %w", err)
+	}
+
+	coverArt, err := s.Get(ctx, CoverArtKey)
+	if err != nil {
+		return none, fmt.Errorf("read cover art: %w", err)
+	}
+
+	return Interface{Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: mouse}, nil
+}
+
+// FirstRunDue reports whether the settings ask for the first run: ui.first_run is on and gofi
+// has no music folders. The first run also needs gofi to have no servers, which the caller
+// checks.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//
+// Returns:
+//   - bool: whether the settings ask for the first run.
+//   - error: the read failure.
+func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
+	on, err := Get(ctx, s, FirstRun)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", FirstRunKey, err)
+	}
+
+	folders, err := Get(ctx, s, LocalPaths)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", LocalPathsKey, err)
+	}
+
+	return on && len(folders) == 0, nil
+}
+
+// podcastDefs returns the settings of the podcasts. The running gofi refreshes each podcast's
+// feed every 6 hours by default, which finds a daily show's new episode the same day without
+// asking its server often.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func podcastDefs() []Def {
+	return []Def{
+		{
+			Key:     PodcastRefreshKey,
+			Doc:     "Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168",
+			Kind:    KindInt,
+			Default: "6",
+			Choices: nil,
+			Bounds:  &Bounds{Min: 1, Max: refreshHoursMax},
+			Restart: false,
+		},
+	}
+}
+
+// radioDefs returns the settings of internet radio. Playing a station found on radio-browser.info
+// tells the directory it started, as the directory asks its apps to. It does so until the user
+// turns that off.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func radioDefs() []Def {
+	return []Def{
+		{
+			Key:     ReportClicksKey,
+			Doc:     "Whether playing a station from radio-browser.info tells radio-browser.info it started",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 	}
