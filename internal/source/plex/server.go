@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
 // server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
@@ -32,7 +33,7 @@ type server struct {
 	// creds keeps renewed tokens.
 	creds secrets.Store
 	// tv finds the server's current token.
-	tv *TV
+	tv *tv.TV
 	// http sends the requests.
 	http *http.Client
 	// stored is the server with the stored token, which is traded for a transient one.
@@ -61,18 +62,8 @@ type server struct {
 	noTransient bool
 }
 
-// Plex source details.
+// Server timing.
 const (
-	// FieldToken is the credential field holding the server's access token.
-	FieldToken = "token"
-	// FieldAccount is the credential field holding the account token.
-	FieldAccount = "account"
-	// ExtraClient is the extra detail holding gofi's client identifier.
-	ExtraClient = "clientId"
-	// ExtraMachine is the extra detail holding the server's machine identifier.
-	ExtraMachine = "machineId"
-	// ExtraTV overrides the plex.tv address, for tests.
-	ExtraTV = "plexTv"
 	// refreshCooldown is how soon after a renewal another one reuses it, so parallel calls that
 	// all see an expired token renew it once. plex.tv rate-limits renewals.
 	refreshCooldown = 30 * time.Second
@@ -104,23 +95,23 @@ var (
 func newServer(
 	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
 ) (*server, error) {
-	clientID, machineID := acct.Extra[ExtraClient], acct.Extra[ExtraMachine]
-	if fields[FieldToken].Empty() || fields[FieldAccount].Empty() || clientID == "" || machineID == "" {
+	clientID, machineID := acct.Extra[tv.ExtraClient], acct.Extra[tv.ExtraMachine]
+	if fields[tv.FieldToken].Empty() || fields[tv.FieldAccount].Empty() || clientID == "" || machineID == "" {
 		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
 	}
 
-	tv, err := NewTV(client, cmp.Or(acct.Extra[ExtraTV], DefaultTV), clientID)
+	plexTV, err := tv.NewTV(client, cmp.Or(acct.Extra[tv.ExtraTV], tv.DefaultTV), clientID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	media, err := pms.NewMediaServer(client, acct.URL, clientID, fields[FieldToken])
+	media, err := pms.NewMediaServer(client, acct.URL, clientID, fields[tv.FieldToken])
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
 	return &server{
-		tv: tv, account: fields[FieldAccount], creds: creds, http: client, stored: media, server: nil,
+		tv: plexTV, account: fields[tv.FieldAccount], creds: creds, http: client, stored: media, server: nil,
 		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
 		playlistArt: make(map[string]string), mu: sync.Mutex{},
@@ -135,7 +126,7 @@ func newServer(
 //
 // Returns:
 //   - *pms.MediaServer: the server.
-//   - error: [ErrSignedOut] once gofi's sign-in was revoked. The context's end while
+//   - error: [tv.ErrSignedOut] once gofi's sign-in was revoked. The context's end while
 //     waiting for another call's renewal. Otherwise the trade failure, other than an expired
 //     stored token, which Refresh handles.
 func (s *server) Current(ctx context.Context) (*pms.MediaServer, error) {
@@ -146,7 +137,7 @@ func (s *server) Current(ctx context.Context) (*pms.MediaServer, error) {
 
 	defer s.unlock()
 
-	if errors.Is(s.failure, ErrSignedOut) {
+	if errors.Is(s.failure, tv.ErrSignedOut) {
 		return nil, s.failure
 	}
 
@@ -205,7 +196,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - *pms.MediaServer: the server with a working token.
-//   - error: [ErrSignedOut] when gofi's sign-in was revoked. The last failure again
+//   - error: [tv.ErrSignedOut] when gofi's sign-in was revoked. The last failure again
 //     during the cooldown. The context's end while waiting for another call's renewal.
 //     Otherwise the failure.
 func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {

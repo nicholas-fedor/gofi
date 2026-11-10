@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
 // TestKindDeclaration covers what a Plex server tells the frontends: an edit that renames and can
@@ -31,8 +32,8 @@ func TestKindDeclaration(t *testing.T) {
 	code, err := signin.MethodNamed(decl.Methods, signin.MethodCode)
 	require.NoError(t, err)
 	assert.Equal(t, "https://plex.tv/link", code.Page)
-	assert.Equal(t, "token", FieldToken)
-	assert.Equal(t, "account", FieldAccount)
+	assert.Equal(t, "token", tv.FieldToken)
+	assert.Equal(t, "account", tv.FieldAccount)
 }
 
 // TestKindEdits covers a Plex edit: a rename alone, or a link again with a code.

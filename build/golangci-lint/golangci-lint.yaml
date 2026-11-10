@@ -4361,6 +4361,9 @@ linters:
         # The Plex Media Server client's errors name the request that failed, and the Plex driver
         # returns them as its own.
         - github.com/nicholas-fedor/gofi/internal/source/plex/pms
+        # The plex.tv client's errors name the sign-in step that failed, and the Plex driver returns
+        # them as its own.
+        - github.com/nicholas-fedor/gofi/internal/source/plex/tv
         # The command output helpers' errors say the result could not be written, which is
         # all a command adds.
         - github.com/nicholas-fedor/gofi/internal/cli/output

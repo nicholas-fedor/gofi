@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
 // Plex is a manager of Plex servers whose adds and renames answer from memory. Its sign-ins show
@@ -24,7 +24,7 @@ type Plex struct {
 	// Err fails every wait when set.
 	Err error
 	// Choices are the servers the waits offer.
-	Choices []plex.Resource
+	Choices []tv.Resource
 	// Calls records each call as its name followed by the key or the server.
 	Calls []string
 	// Conn is what the adds return.
@@ -40,7 +40,7 @@ type plexFlow struct {
 	// fake holds the wait while held, and offers its Choices.
 	fake *Plex
 	// chosen is the server chosen, or nil.
-	chosen *plex.Resource
+	chosen *tv.Resource
 	// prompted reports whether the code was handed out.
 	prompted bool
 	// offered reports whether the servers were offered.
@@ -63,12 +63,12 @@ const (
 func NewPlex(t *testing.T) *Plex {
 	t.Helper()
 
-	var den plex.Resource
+	var den tv.Resource
 
 	den.Name = plextest.ServerName
 
 	return &Plex{
-		Err: nil, Conn: PlexConn(), Choices: []plex.Resource{den}, Calls: nil, Hold: false, mu: sync.Mutex{},
+		Err: nil, Conn: PlexConn(), Choices: []tv.Resource{den}, Calls: nil, Hold: false, mu: sync.Mutex{},
 	}
 }
 
@@ -207,7 +207,7 @@ func (p *plexFlow) Next(ctx context.Context) (signin.Step, error) {
 		p.prompted = true
 
 		return signin.Prompt{
-			Listening: nil, Paste: nil, Code: plextest.LinkCode, URL: plex.LinkPage, Redirect: "",
+			Listening: nil, Paste: nil, Code: plextest.LinkCode, URL: tv.LinkPage, Redirect: "",
 			Expires: plextest.LinkExpiresIn * time.Second,
 		}, nil
 	case !p.offered:
@@ -247,7 +247,7 @@ func (p *plexFlow) wait(ctx context.Context) (signin.Step, error) {
 	}
 
 	if len(p.fake.Choices) == 0 {
-		return nil, plex.ErrNoServer
+		return nil, tv.ErrNoServer
 	}
 
 	choices := p.fake.Choices

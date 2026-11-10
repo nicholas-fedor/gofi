@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -81,10 +82,10 @@ func countedServer(t *testing.T, sizes [2]int) (*server, *counter, *plextest.Fak
 	client, count := countingClient()
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: fake.URL(), Server: accounts.KindPlex, ID: 2,
-		Extra: map[string]string{ExtraClient: "client-1", ExtraMachine: plextest.Machine, ExtraTV: fake.URL()},
+		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: plextest.Machine, tv.ExtraTV: fake.URL()},
 	}
 	fields := map[string]secrets.Secret{
-		FieldToken: secrets.New(fake.ServerToken()), FieldAccount: secrets.New("account-token-1"),
+		tv.FieldToken: secrets.New(fake.ServerToken()), tv.FieldAccount: secrets.New("account-token-1"),
 	}
 
 	server, err := newServer(&acct, fields, secretstest.NewMemory(), client)

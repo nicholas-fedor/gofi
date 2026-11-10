@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	tea "charm.land/bubbletea/v2"
@@ -24,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
@@ -471,10 +471,10 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 	t.Helper()
 
 	accts := accountstest.NewAccounts(t)
-	accts.Plex.Choices = make([]plex.Resource, 0, len(names))
+	accts.Plex.Choices = make([]tv.Resource, 0, len(names))
 
 	for _, name := range names {
-		accts.Plex.Choices = append(accts.Plex.Choices, plex.Resource{Name: name})
+		accts.Plex.Choices = append(accts.Plex.Choices, tv.Resource{Name: name})
 	}
 
 	d := accountdialog.New(accountdialog.Deps{

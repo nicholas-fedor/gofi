@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -82,8 +82,8 @@ func TestServers(t *testing.T) {
 	}, map[string]secrets.Secret{jellyfin.FieldToken: secrets.New("tok")})
 	attic := add(&accounts.Account{
 		Kind: accounts.KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: accounts.KindPlex,
-		Extra: map[string]string{plex.ExtraClient: "client-1", plex.ExtraMachine: "machine-1"},
-	}, map[string]secrets.Secret{plex.FieldToken: secrets.New("t"), plex.FieldAccount: secrets.New("a")})
+		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: "machine-1"},
+	}, map[string]secrets.Secret{tv.FieldToken: secrets.New("t"), tv.FieldAccount: secrets.New("a")})
 
 	count := &counter{sent: atomic.Int64{}}
 	client := httpx.NewClient()

@@ -6,6 +6,7 @@ package app
 import (
 	"cmp"
 
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -32,7 +33,7 @@ func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder) map[string]accounts.Kind 
 	return map[string]accounts.Kind{
 		accounts.KindSubsonic:   subsonic.Kind{},
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: accounts.SignInPoll, FFmpeg: ff != nil},
-		accounts.KindPlex:       plex.Kind{TV: cmp.Or(over.PlexTV, plex.DefaultTV), Poll: accounts.SignInPoll},
+		accounts.KindPlex:       plex.Kind{TV: cmp.Or(over.PlexTV, tv.DefaultTV), Poll: accounts.SignInPoll},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: auth.ListenAddress, Base: over.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
 			Find: ytdlp.FindRunner, Poll: 0,

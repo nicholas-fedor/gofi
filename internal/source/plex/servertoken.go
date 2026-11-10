@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
 // renew asks plex.tv for the server's current token with the account token, and keeps it in
@@ -22,23 +23,23 @@ import (
 //
 // Returns:
 //   - *pms.MediaServer: the server with its current token.
-//   - error: [ErrSignedOut] when plex.tv refuses the account token, or the failure.
+//   - error: [tv.ErrSignedOut] when plex.tv refuses the account token, or the failure.
 func (s *server) renew(ctx context.Context) (*pms.MediaServer, error) {
 	token, err := s.serverToken(ctx, s.account)
 	if errors.Is(err, pms.ErrExpired) {
-		return nil, fmt.Errorf("%s: %w", s.acct.Name, ErrSignedOut)
+		return nil, fmt.Errorf("%s: %w", s.acct.Name, tv.ErrSignedOut)
 	}
 
 	if err != nil {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	media, err := pms.NewMediaServer(s.http, s.acct.URL, s.acct.Extra[ExtraClient], token)
+	media, err := pms.NewMediaServer(s.http, s.acct.URL, s.acct.Extra[tv.ExtraClient], token)
 	if err != nil {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	err = s.creds.Set(ctx, map[string]secrets.Secret{secrets.Item(s.acct.ID, FieldToken): token})
+	err = s.creds.Set(ctx, map[string]secrets.Secret{secrets.Item(s.acct.ID, tv.FieldToken): token})
 	if err != nil {
 		return nil, fmt.Errorf("keep renewed Plex token: %w", err)
 	}
@@ -54,7 +55,7 @@ func (s *server) renew(ctx context.Context) (*pms.MediaServer, error) {
 //
 // Returns:
 //   - secrets.Secret: the server's token.
-//   - error: [ErrUnreachable] when the server is gone from the account, or the call failure.
+//   - error: [tv.ErrUnreachable] when the server is gone from the account, or the call failure.
 func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -65,12 +66,12 @@ func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secre
 	}
 
 	for _, resource := range found {
-		if resource.ClientIdentifier == s.acct.Extra[ExtraMachine] && resource.AccessToken != "" {
+		if resource.ClientIdentifier == s.acct.Extra[tv.ExtraMachine] && resource.AccessToken != "" {
 			return secrets.New(resource.AccessToken), nil
 		}
 	}
 
-	return secrets.Secret{}, ErrUnreachable
+	return secrets.Secret{}, tv.ErrUnreachable
 }
 
 // trade trades a server's token for a transient one. A server that refuses to issue one gets
@@ -109,7 +110,7 @@ func (s *server) trade(ctx context.Context, server *pms.MediaServer) (*pms.Media
 // Returns:
 //   - bool: whether Refresh reports the failure again without asking anyone.
 func (s *server) failing() bool {
-	return errors.Is(s.failure, ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
+	return errors.Is(s.failure, tv.ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
 }
 
 // retrade trades the stored token for a new transient one, as after a server restart ends the

@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
@@ -242,10 +243,10 @@ func TestPlexLifecycle(t *testing.T) {
 
 	acct, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
-	assert.Equal(t, plextest.Machine, acct.Extra[plex.ExtraMachine])
-	assert.ElementsMatch(t, []string{plex.FieldToken, plex.FieldAccount}, acct.Fields)
+	assert.Equal(t, plextest.Machine, acct.Extra[tv.ExtraMachine])
+	assert.ElementsMatch(t, []string{tv.FieldToken, tv.FieldAccount}, acct.Fields)
 
-	token, err := store.Get(ctx, secrets.Item(acct.ID, plex.FieldToken))
+	token, err := store.Get(ctx, secrets.Item(acct.ID, tv.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal())
 
@@ -264,14 +265,14 @@ func TestPlexLifecycle(t *testing.T) {
 	assert.Equal(t, "den works (plex).\n", out.String())
 	assert.Greater(t, fake.Lookups(), lookups, "the renewal asked plex.tv")
 
-	kept, err := store.Get(ctx, secrets.Item(acct.ID, plex.FieldToken))
+	kept, err := store.Get(ctx, secrets.Item(acct.ID, tv.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, stored, kept.Reveal(), "the test keeps no renewed token")
 
 	fake.Revoke()
 
 	err = testAccount(ctx, &out, sess, "den", opts)
-	require.ErrorIs(t, err, plex.ErrSignedOut)
+	require.ErrorIs(t, err, tv.ErrSignedOut)
 	assert.Contains(t, err.Error(),
 		"signed out of plex.tv (run gofi source remove den, then gofi source add plex den)")
 }
@@ -287,7 +288,7 @@ func TestAddPlexRefusals(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 	sess, store, opts := fixture(t)
-	require.ErrorIs(t, addPlex(ctx, &out, sess, "den", fastPlex(opts, fake, "Attic"), opts), plex.ErrNoServer)
+	require.ErrorIs(t, addPlex(ctx, &out, sess, "den", fastPlex(opts, fake, "Attic"), opts), tv.ErrNoServer)
 	require.NoError(t, addPlex(ctx, &out, sess, "named", fastPlex(opts, fake, "den"), opts), "names match in any case")
 
 	slow := plextest.New(t, 1000, [2]int{1, 0})

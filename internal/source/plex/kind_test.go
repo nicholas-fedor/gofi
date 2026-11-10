@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -30,20 +31,20 @@ import (
 const testPoll = time.Millisecond
 
 // openManager returns an accounts manager of Plex servers over a fresh database. Its secrets
-// store opens through open, and it signs in at tv. It also returns the database and the
+// store opens through open, and it signs in at plexTV. It also returns the database and the
 // playback sources the manager registers.
 //
 // Parameters:
 //   - t: the test.
 //   - open: opens the secrets store, or nil for none.
-//   - tv: plex.tv's address.
+//   - plexTV: plex.tv's address.
 //
 // Returns:
 //   - *manager.Manager: the manager.
 //   - *store.Store: the database.
 //   - *source.Registry: the registry the servers join.
 func openManager(
-	t *testing.T, open func(ctx context.Context) (secrets.Store, error), tv string,
+	t *testing.T, open func(ctx context.Context) (secrets.Store, error), plexTV string,
 ) (*manager.Manager, *store.Store, *source.Registry) {
 	t.Helper()
 
@@ -52,7 +53,7 @@ func openManager(
 	accts := manager.New(&manager.Options{
 		Registry: enlisted, Removed: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
-		Kinds: map[string]accounts.Kind{accounts.KindPlex: Kind{TV: tv, Poll: testPoll}},
+		Kinds: map[string]accounts.Kind{accounts.KindPlex: Kind{TV: plexTV, Poll: testPoll}},
 	})
 
 	return accts, db, enlisted
@@ -87,7 +88,7 @@ func chosen(t *testing.T, flow signin.Flow, err error) signin.Choose {
 	prompt, ok := step.(signin.Prompt)
 	require.True(t, ok)
 	assert.Equal(t, plextest.LinkCode, prompt.Code)
-	assert.Equal(t, LinkPage, prompt.URL)
+	assert.Equal(t, tv.LinkPage, prompt.URL)
 
 	step, err = flow.Next(t.Context())
 	require.NoError(t, err)
@@ -122,8 +123,8 @@ func TestKindFlow(t *testing.T) {
 	done, ok := step.(signin.Done)
 	require.True(t, ok)
 	assert.Equal(t, "Plex server "+plextest.ServerName, done.Result.Summary)
-	assert.Equal(t, fake.ServerToken(), done.Result.Secrets[FieldToken].Reveal())
-	assert.Equal(t, plextest.Machine, done.Result.Extra[ExtraMachine])
+	assert.Equal(t, fake.ServerToken(), done.Result.Secrets[tv.FieldToken].Reveal())
+	assert.Equal(t, plextest.Machine, done.Result.Extra[tv.ExtraMachine])
 
 	_, err = flow.Next(t.Context())
 	require.ErrorIs(t, err, signin.ErrFlowDone)
@@ -153,7 +154,7 @@ func TestKindLink(t *testing.T) {
 	assert.Contains(t, prompt.URL, "code=abcdefgh")
 
 	_, err = flow.Next(t.Context())
-	require.ErrorIs(t, err, ErrNoServer, "the account has no server named attic")
+	require.ErrorIs(t, err, tv.ErrNoServer, "the account has no server named attic")
 }
 
 // TestKindThroughManager covers the accounts manager signing in to Plex:
@@ -173,7 +174,7 @@ func TestKindThroughManager(t *testing.T) {
 
 	added, _, err := accts.Add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
-	assert.Equal(t, name, added.Name)
+	assert.Equal(t, tv.Name, added.Name)
 	_, err = enlisted.Lookup(added.Key)
 	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 2)
@@ -190,12 +191,12 @@ func TestKindThroughManager(t *testing.T) {
 	stored, err := accts.ByKey(ctx, added.Key)
 	require.NoError(t, err)
 
-	token, err := creds.Get(ctx, secrets.Item(stored.ID, FieldToken))
+	token, err := creds.Get(ctx, secrets.Item(stored.ID, tv.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the server's new token is kept")
 
 	moved := stored
-	moved.Extra = map[string]string{ExtraMachine: "elsewhere", ExtraClient: "c"}
+	moved.Extra = map[string]string{tv.ExtraMachine: "elsewhere", tv.ExtraClient: "c"}
 	_, err = accounts.Relink(ctx, db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
@@ -206,7 +207,7 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
-	require.ErrorIs(t, err, ErrServerGone)
+	require.ErrorIs(t, err, tv.ErrServerGone)
 
 	closed, _, _ := openManager(t, nil, fake.URL())
 
@@ -246,9 +247,9 @@ func TestKindConnect(t *testing.T) {
 	ctx := t.Context()
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
-		Extra: map[string]string{ExtraClient: "c", ExtraMachine: "m"},
+		Extra: map[string]string{tv.ExtraClient: "c", tv.ExtraMachine: "m"},
 	}
-	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
+	fields := map[string]secrets.Secret{tv.FieldToken: secrets.New("t"), tv.FieldAccount: secrets.New("a")}
 	client := httpx.NewClient()
 
 	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, fields), client)
@@ -257,7 +258,7 @@ func TestKindConnect(t *testing.T) {
 	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)
 
-	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}), client)
+	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{tv.FieldToken: secrets.New("t")}), client)
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails, "no account token")
 
 	bad := acct
@@ -266,7 +267,7 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, conn.Err, pms.ErrBadResponse)
 
 	badTV := acct
-	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
+	badTV.Extra = map[string]string{tv.ExtraClient: "c", tv.ExtraMachine: "m", tv.ExtraTV: "::"}
 	conn = Kind{}.Connect(ctx, &badTV, storedFor(t, &badTV, fields), client)
 	require.ErrorIs(t, conn.Err, pms.ErrBadResponse)
 }

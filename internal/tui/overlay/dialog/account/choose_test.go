@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -27,9 +27,9 @@ import (
 func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 	t.Helper()
 
-	linker.Choices = make([]plex.Resource, 0, len(names))
+	linker.Choices = make([]tv.Resource, 0, len(names))
 	for _, name := range names {
-		linker.Choices = append(linker.Choices, plex.Resource{Name: name})
+		linker.Choices = append(linker.Choices, tv.Resource{Name: name})
 	}
 
 	d, _, cmds := linking(t, linker, nil)

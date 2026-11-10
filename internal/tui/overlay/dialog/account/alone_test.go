@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -172,5 +172,5 @@ func TestDrawAlone(t *testing.T) {
 	none.Choices = nil
 	empty, _, cmds := linking(t, none, nil)
 	land(t, empty, cmds[0])
-	assert.Equal(t, status.Failed(plex.ErrNoServer), empty.Status())
+	assert.Equal(t, status.Failed(tv.ErrNoServer), empty.Status())
 }

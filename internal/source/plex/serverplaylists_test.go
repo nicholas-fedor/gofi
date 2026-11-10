@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
 // TestServerPlaylists covers the pages of the audio playlists with the entry count and length the
@@ -222,7 +223,7 @@ func TestServerPlaylistsRenewToken(t *testing.T) {
 	assert.Len(t, tracks, 4)
 	assert.Equal(t, 1, fake.Lookups(), "the token is looked up once")
 
-	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldToken))
+	token, err := creds.Get(ctx, secrets.Item(acct.ID, tv.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }

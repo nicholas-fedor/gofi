@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package plex
+package tv
 
 import (
 	"context"
@@ -44,6 +44,20 @@ type Link struct {
 // LinkPage is where the user enters the code of a link PIN.
 const LinkPage = "https://plex.tv/link"
 
+// The details a sign-in keeps for a Plex source.
+const (
+	// FieldToken is the credential field holding the server's access token.
+	FieldToken = "token"
+	// FieldAccount is the credential field holding the account token.
+	FieldAccount = "account"
+	// ExtraClient is the extra detail holding gofi's client identifier.
+	ExtraClient = "clientId"
+	// ExtraMachine is the extra detail holding the server's machine identifier.
+	ExtraMachine = "machineId"
+	// ExtraTV overrides the plex.tv address, for tests.
+	ExtraTV = "plexTv"
+)
+
 // Plex sign-in failures.
 var (
 	// ErrLinkExpired is returned by [Link.Wait] when the PIN expired before the user
@@ -53,7 +67,7 @@ var (
 	ErrNotLinked = errors.New("the Plex sign-in was not approved")
 )
 
-// StartLink starts a plex.tv sign-in with a short code the user enters at [plexkind.LinkPage].
+// StartLink starts a plex.tv sign-in with a short code the user enters at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -116,7 +130,7 @@ func (l *Link) AuthURL() string {
 	return l.tv.AuthURL(l.pin)
 }
 
-// Code returns the code the user enters at [plexkind.LinkPage].
+// Code returns the code the user enters at [LinkPage].
 //
 // Returns:
 //   - string: the code, such as K7Q4.

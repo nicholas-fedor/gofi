@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package plex
+package tv
 
 import (
 	"context"
@@ -32,7 +32,7 @@ type TV struct {
 
 // PIN is a sign-in code waiting for the user to approve it.
 type PIN struct {
-	// Code is what the user's link carries, or what the user enters at [plexkind.LinkPage].
+	// Code is what the user's link carries, or what the user enters at [LinkPage].
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
 	ID int64 `json:"id"`
@@ -162,7 +162,7 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// CreateLinkPIN starts a sign-in with a short code the user enters at [plexkind.LinkPage].
+// CreateLinkPIN starts a sign-in with a short code the user enters at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -219,7 +219,7 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 }
 
 // requestPIN starts a sign-in with the kind of code query asks plex.tv for: the long one a link
-// carries, or the short one to enter at [plexkind.LinkPage].
+// carries, or the short one to enter at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.

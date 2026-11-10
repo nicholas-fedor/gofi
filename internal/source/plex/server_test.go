@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -48,11 +49,11 @@ func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memo
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: fake.URL(), Server: accounts.KindPlex,
-		Extra: map[string]string{ExtraClient: "client-1", ExtraMachine: plextest.Machine, ExtraTV: fake.URL()},
+		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: plextest.Machine, tv.ExtraTV: fake.URL()},
 	}
 
 	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
-		FieldToken: secrets.New(fake.ServerToken()), FieldAccount: secrets.New("account-token-1"),
+		tv.FieldToken: secrets.New(fake.ServerToken()), tv.FieldAccount: secrets.New("account-token-1"),
 	})
 	require.NoError(t, err)
 
@@ -216,7 +217,7 @@ func TestServerRenewsServerTokenOnce(t *testing.T) {
 
 	assert.Equal(t, 1, fake.Lookups(), "calls that all see the expired token look the new one up once")
 
-	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldToken))
+	token, err := creds.Get(ctx, secrets.Item(acct.ID, tv.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }
@@ -243,7 +244,7 @@ func TestServerRevokedSignIn(t *testing.T) {
 
 			call := serverCalls(t.Context(), server)[name]
 			for range 3 {
-				require.ErrorIs(t, call(), ErrSignedOut)
+				require.ErrorIs(t, call(), tv.ErrSignedOut)
 			}
 
 			assert.Equal(t, 1, fake.Lookups(), "a revoked sign-in is not looked up again")
@@ -335,10 +336,10 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 	client := &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: "http://203.0.113.7:32400", Server: accounts.KindPlex, ID: 2,
-		Extra: map[string]string{ExtraClient: "client-1", ExtraMachine: plextest.Machine},
+		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: plextest.Machine},
 	}
 	fields := map[string]secrets.Secret{
-		FieldToken: secrets.New("server-token-1"), FieldAccount: secrets.New("account-token-1"),
+		tv.FieldToken: secrets.New("server-token-1"), tv.FieldAccount: secrets.New("account-token-1"),
 	}
 
 	server, err := newServer(&acct, fields, secretstest.NewMemory(), client)
@@ -381,7 +382,7 @@ func TestServerSignIn(t *testing.T) {
 		signIn bool
 	}{
 		{
-			name: "Plex revoked sign-in", want: ErrSignedOut, signIn: true,
+			name: "Plex revoked sign-in", want: tv.ErrSignedOut, signIn: true,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 
