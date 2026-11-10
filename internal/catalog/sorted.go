@@ -140,7 +140,7 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 
-		return Sample(albumsOf(Window(order, 0, query.Limit))), nil
+		return Sample(albumsOf(PageItems(order, 0, query.Limit))), nil
 	}
 
 	compare, err := albumCompare(query.Sort)
@@ -151,7 +151,7 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 	slices.SortFunc(order, compare)
 
 	return Page[Album]{
-		Items: albumsOf(Window(order, query.Offset, query.Limit)), Total: len(order),
+		Items: albumsOf(PageItems(order, query.Offset, query.Limit)), Total: len(order),
 	}, nil
 }
 

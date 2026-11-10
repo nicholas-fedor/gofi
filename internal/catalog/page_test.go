@@ -60,9 +60,9 @@ func TestCheckAlbumQuery(t *testing.T) {
 	assert.ErrorContains(t, err, "AlbumSort(99)")
 }
 
-// TestWindow covers cutting one page out of a whole listing, including pages that run past its
+// TestPageItems covers cutting one page out of a whole listing, including pages that run past its
 // end and a limit too large to add to the offset.
-func TestWindow(t *testing.T) {
+func TestPageItems(t *testing.T) {
 	t.Parallel()
 
 	items := []int{1, 2, 3, 4, 5}
@@ -91,7 +91,7 @@ func TestWindow(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, Window(items, tt.offset, tt.limit))
+			assert.Equal(t, tt.want, PageItems(items, tt.offset, tt.limit))
 		})
 	}
 }

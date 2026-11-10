@@ -129,7 +129,7 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
-	tracks := catalog.Window(found[pms.ItemTrack], 0, limit)
+	tracks := catalog.PageItems(found[pms.ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {
@@ -137,8 +137,8 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 	}
 
 	return catalog.Results{
-		Artists:   catalog.Convert(catalog.Window(found[pms.ItemArtist], 0, limit), s.artist),
-		Albums:    catalog.Convert(catalog.Window(found[pms.ItemAlbum], 0, limit), s.album),
+		Artists:   catalog.Convert(catalog.PageItems(found[pms.ItemArtist], 0, limit), s.artist),
+		Albums:    catalog.Convert(catalog.PageItems(found[pms.ItemAlbum], 0, limit), s.album),
 		Tracks:    catalog.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
@@ -212,7 +212,7 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 	//nolint:gosec // A random album order needs no cryptographic randomness.
 	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
 
-	return catalog.Sample(catalog.Convert(catalog.Window(drawn, 0, limit), s.album)), nil
+	return catalog.Sample(catalog.Convert(catalog.PageItems(drawn, 0, limit), s.album)), nil
 }
 
 // album turns an album into a listed album.

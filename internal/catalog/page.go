@@ -84,7 +84,7 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 	return tracks
 }
 
-// Window returns the part of a whole listing that one page holds, such as a page of the list a
+// PageItems returns the items one page of a whole listing holds, such as a page of the list a
 // server sends all at once. Callers check the bounds first.
 //
 // Parameters:
@@ -94,7 +94,7 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 //
 // Returns:
 //   - []T: the page's items, none when offset lies at or past the end.
-func Window[T any](items []T, offset, limit int) []T {
+func PageItems[T any](items []T, offset, limit int) []T {
 	from := min(offset, len(items))
 
 	return items[from : from+min(limit, len(items)-from)]

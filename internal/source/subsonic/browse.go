@@ -165,7 +165,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 	}
 
 	return catalog.Page[catalog.Artist]{
-		Items: catalog.Convert(catalog.Window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
+		Items: catalog.Convert(catalog.PageItems(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
 	}, nil
 }
 

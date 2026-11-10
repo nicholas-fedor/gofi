@@ -43,7 +43,7 @@ func (s *server) Playlists(
 	s.keepCovers(lists)
 
 	return catalog.Page[catalog.Playlist]{
-		Items: catalog.Convert(catalog.Window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
+		Items: catalog.Convert(catalog.PageItems(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
 	}, nil
 }
 

@@ -257,7 +257,7 @@ func (s *server) walk(
 
 		page.Total += listed.Total
 
-		page.Items = append(page.Items, catalog.Window(listed.Items, 0, want)...)
+		page.Items = append(page.Items, catalog.PageItems(listed.Items, 0, want)...)
 	}
 
 	return page, nil
