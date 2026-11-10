@@ -287,6 +287,47 @@ func TestAskKind(t *testing.T) {
 	}
 }
 
+// TestAnswerStatus covers how an answer tells of its source:
+//   - An answer without an error found matches and tells that the source is up.
+//   - An answer that timed out tells nothing about the source, even with the source's own error.
+//   - A canceled search failed and tells nothing about the source.
+//   - Any other error failed and tells that the source is down.
+func TestAnswerStatus(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// err is the answer's error.
+		err error
+		// status is how the source answered.
+		status Status
+		// reports is whether the answer tells whether the source is up.
+		reports bool
+	}{
+		{name: "found", err: nil, status: StatusFound, reports: true},
+		{name: "timed out", err: fmt.Errorf("%w after 5s", ErrTimedOut), status: StatusTimedOut, reports: false},
+		{
+			name:   "timed out with the source's error",
+			err:    fmt.Errorf("%w after 5s: %w", ErrTimedOut, errServer),
+			status: StatusTimedOut, reports: false,
+		},
+		{name: "canceled", err: fmt.Errorf("search: %w", context.Canceled), status: StatusFailed, reports: false},
+		{name: "failed", err: errServer, status: StatusFailed, reports: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			answer := Answer{Err: tt.err, Results: catalog.Results{}, Took: 0}
+
+			assert.Equal(t, tt.status, answer.Status())
+			assert.Equal(t, tt.reports, answer.ReportsStatus())
+		})
+	}
+}
+
 // TestTargets covers how Targets selects:
 //   - An empty scope selects the participants in search in their given order.
 //   - A scope selects the one participant whose Key or Name it is, even when that participant is

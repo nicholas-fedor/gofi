@@ -41,6 +41,19 @@ type Participant struct {
 	InSearch bool
 }
 
+// Status is how a source answered a search.
+type Status int
+
+const (
+	// StatusFound marks an answer that holds the source's matches, which may be none.
+	StatusFound Status = iota + 1
+	// StatusTimedOut marks a source that did not answer within its timeout.
+	StatusTimedOut
+	// StatusFailed marks a source whose search failed, or a search whose caller's context ended
+	// before the source answered.
+	StatusFailed
+)
+
 // DefaultTimeout bounds a source's answer to a search when the caller sets no timeout of its
 // own.
 const DefaultTimeout = 5 * time.Second
@@ -48,6 +61,32 @@ const DefaultTimeout = 5 * time.Second
 // ErrTimedOut is wrapped by the error of a source that did not answer a search within its
 // timeout.
 var ErrTimedOut = errors.New("search timed out")
+
+// ReportsStatus reports whether the answer tells whether its source is up. A canceled search
+// says nothing about the source. Neither does one that ran out of time, because a slow source
+// may still be up.
+//
+// Returns:
+//   - bool: false when the error wraps [context.Canceled] or [ErrTimedOut], and true otherwise.
+func (a *Answer) ReportsStatus() bool {
+	return !errors.Is(a.Err, context.Canceled) && !errors.Is(a.Err, ErrTimedOut)
+}
+
+// Status returns how the source answered.
+//
+// Returns:
+//   - Status: [StatusFound] without an error, [StatusTimedOut] for an error that wraps
+//     [ErrTimedOut], and [StatusFailed] for any other error.
+func (a *Answer) Status() Status {
+	switch {
+	case a.Err == nil:
+		return StatusFound
+	case errors.Is(a.Err, ErrTimedOut):
+		return StatusTimedOut
+	default:
+		return StatusFailed
+	}
+}
 
 // Ask asks one source to search, within timeout. It calls src on the calling goroutine and
 // starts no goroutine of its own. So it returns as soon as src does, and src must stop once its

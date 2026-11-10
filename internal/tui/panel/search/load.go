@@ -5,7 +5,6 @@ package search
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 
@@ -118,10 +117,8 @@ func (s *State) halt() {
 }
 
 // land takes in one source's answer to the search. An answer to the current query sets the
-// source's status in the lineup, as a page of albums does. A canceled search says nothing about
-// the source, and neither does one that ran out of time. A slow source may still be up, so after
-// a timeout the status stays as it was. Answers to an older
-// query are dropped.
+// source's status in the lineup, as a page of albums does, when the answer tells whether the
+// source is up. Answers to an older query are dropped.
 //
 // Parameters:
 //   - msg: the answer.
@@ -130,13 +127,10 @@ func (s *State) land(msg *answerMsg) {
 		return
 	}
 
-	err := msg.answer.Err
-	if !errors.Is(err, context.Canceled) {
-		if !errors.Is(err, search.ErrTimedOut) {
-			// The search has its own generations, so the report carries the lineup's.
-			_, gen := s.deps.Lineup.Generation()
-			s.deps.Lineup.Report(gen, msg.key, err)
-		}
+	if msg.answer.ReportsStatus() {
+		// The search has its own generations, so the report carries the lineup's.
+		_, gen := s.deps.Lineup.Generation()
+		s.deps.Lineup.Report(gen, msg.key, msg.answer.Err)
 	}
 
 	s.answer(msg)
@@ -252,8 +246,8 @@ func askSource(
 func answered(source search.Participant, answer *search.Answer) sourceGroup {
 	group := sourceGroup{err: answer.Err, source: source, results: catalog.Results{}, took: answer.Took, status: 0}
 
-	switch {
-	case answer.Err == nil:
+	switch answer.Status() {
+	case search.StatusFound:
 		group.status = statusDone
 		group.results = catalog.Results{
 			Artists:   slices.Clone(answer.Results.Artists),
@@ -261,7 +255,7 @@ func answered(source search.Participant, answer *search.Answer) sourceGroup {
 			Tracks:    slices.Clone(answer.Results.Tracks),
 			Playlists: slices.Clone(answer.Results.Playlists),
 		}
-	case errors.Is(answer.Err, search.ErrTimedOut):
+	case search.StatusTimedOut:
 		group.status = statusTimedOut
 	default:
 		group.status = statusFailed
