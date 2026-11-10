@@ -101,6 +101,22 @@ func TestBadAnswers(t *testing.T) {
 	assertClean(t, err)
 }
 
+// TestAddresses covers a client reaching Google itself, and a server at a base URL with Google's
+// paths.
+func TestAddresses(t *testing.T) {
+	t.Parallel()
+
+	device, token, api := addresses("")
+	assert.Equal(t, deviceURL, device)
+	assert.Equal(t, tokenURL, token)
+	assert.Equal(t, apiURL, api)
+
+	device, token, api = addresses("http://127.0.0.1:9")
+	assert.Equal(t, "http://127.0.0.1:9/device/code", device)
+	assert.Equal(t, "http://127.0.0.1:9/token", token)
+	assert.Equal(t, "http://127.0.0.1:9/youtube/v3", api)
+}
+
 // assertClean checks that an error holds none of the fake's credentials or codes.
 //
 // Parameters:
