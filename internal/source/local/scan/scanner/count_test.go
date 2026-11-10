@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -24,7 +24,7 @@ func TestCount(t *testing.T) {
 	db, root := newLibrary(t)
 	missing := filepath.Join(t.TempDir(), "gone")
 
-	found, err := NewScanner(db).Count(t.Context(), []string{root, missing})
+	found, err := New(db).Count(t.Context(), []string{root, missing})
 	require.NoError(t, err)
 	assert.Equal(t, 5, found.Files)
 	assert.Equal(t, []string{missing}, found.Missing)
@@ -47,10 +47,10 @@ func TestCountSymlinks(t *testing.T) {
 	require.NoError(t, os.Symlink(outside, filepath.Join(loose, "out.flac")))
 	require.NoError(t, os.Symlink(root, filepath.Join(loose, "folder.flac")))
 
-	found, err := NewScanner(db).Count(t.Context(), []string{root})
+	found, err := New(db).Count(t.Context(), []string{root})
 	require.NoError(t, err)
 
-	files, err := NewScanner(db).Files(t.Context(), root)
+	files, err := New(db).Files(t.Context(), root)
 	require.NoError(t, err)
 
 	assert.Equal(t, 6, found.Files)
@@ -67,7 +67,7 @@ func TestCountCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := NewScanner(db).Count(ctx, []string{root})
+	_, err := New(db).Count(ctx, []string{root})
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -85,7 +85,7 @@ func TestFiles(t *testing.T) {
 	require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "outside.flac"), filepath.Join(loose, "out.flac")))
 	require.NoError(t, os.WriteFile(filepath.Join(loose, "tone.m4a"), nil, 0o600))
 
-	files, err := NewScanner(db).Files(t.Context(), root)
+	files, err := New(db).Files(t.Context(), root)
 	require.NoError(t, err)
 
 	rel := make([]string, 0, len(files))
@@ -101,12 +101,12 @@ func TestFiles(t *testing.T) {
 		"Massive Attack/Mezzanine/01 Angel.flac", "Massive Attack/Mezzanine/03 Teardrop.mp3",
 	}, rel)
 
-	_, err = NewScanner(db).Files(t.Context(), filepath.Join(root, "gone"))
+	_, err = New(db).Files(t.Context(), filepath.Join(root, "gone"))
 	require.Error(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = NewScanner(db).Files(ctx, root)
+	_, err = New(db).Files(ctx, root)
 	require.ErrorIs(t, err, context.Canceled)
 }

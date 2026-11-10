@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -98,8 +98,8 @@ const (
 // errPanic is the failure of a file whose reading panicked.
 var errPanic = errors.New("reading the file panicked")
 
-// NewScanner returns a scanner writing to db.
-func NewScanner(db *store.Store) *Scanner {
+// New returns a scanner writing to db.
+func New(db *store.Store) *Scanner {
 	scanner := &Scanner{
 		db: db, ffmpeg: nil, progress: nil, reader: nil, fileDeadline: defaultFileDeadline,
 		workers: min(runtime.NumCPU(), maxWorkers),

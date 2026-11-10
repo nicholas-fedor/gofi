@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"bytes"
@@ -106,14 +106,15 @@ func FuzzLeadingNumber(f *testing.F) {
 	})
 }
 
-// addTagFixtures adds the first 16 KiB of every audio fixture under testdata to the corpus.
+// addTagFixtures adds the first 16 KiB of every audio fixture in the scan package's testdata to
+// the corpus.
 //
 // Parameters:
 //   - f: the fuzz test.
 func addTagFixtures(f *testing.F) {
 	f.Helper()
 
-	err := filepath.WalkDir("testdata", func(path string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(filepath.Join("..", "testdata"), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || audio.CodecForName(path) == audio.CodecUnknown {
 			return err
 		}

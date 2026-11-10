@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan/scanner"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -150,7 +151,7 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.Fil
 //   - []string: the files.
 //   - error: [ErrNoAudio], or the failure to find a path or read a folder.
 func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error) {
-	scanner := ix.scanner()
+	walk := ix.scanner()
 
 	var files []string
 
@@ -166,9 +167,9 @@ func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error)
 			continue
 		}
 
-		found, err := scanner.Files(ctx, path)
+		found, err := walk.Files(ctx, path)
 		if err != nil {
-			return nil, err
+			return nil, err //nolint:wrapcheck // Files names the folder it failed to read.
 		}
 
 		files = append(files, found...)
@@ -270,12 +271,12 @@ func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total i
 // scanner returns a scanner of the index that reads what ffmpeg decodes when it is installed.
 //
 // Returns:
-//   - *Scanner: the scanner.
-func (ix *Indexer) scanner() *Scanner {
-	scanner := NewScanner(ix.db)
+//   - *[scanner.Scanner]: the scanner.
+func (ix *Indexer) scanner() *scanner.Scanner {
+	scan := scanner.New(ix.db)
 	if ix.ff != nil {
-		scanner.UseFFmpeg(ix.ff)
+		scan.UseFFmpeg(ix.ff)
 	}
 
-	return scanner
+	return scan
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
@@ -35,6 +36,12 @@ type meterReport struct {
 	percent int
 	// running reports whether the scan runs.
 	running bool
+}
+
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
+// music folders the indexer reads from ~ and the OS music folder never touch the user's own.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // indexerFixture returns an indexer over a fresh database, which records what its hooks hear.

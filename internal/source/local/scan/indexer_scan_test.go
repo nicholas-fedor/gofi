@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // TestIndexerScanAll covers the whole rescan gofi starts itself:
@@ -89,4 +90,15 @@ func TestIndexerScanDirs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.Removed, "the fixture's Björk folder holds one track")
 	assert.Equal(t, before-1, trackCount(t, db))
+}
+
+// trackCount returns the number of rows in the tracks table.
+func trackCount(t *testing.T, db *store.Store) int {
+	t.Helper()
+
+	var n int
+	require.NoError(t, db.Read().QueryRowContext(t.Context(),
+		"SELECT count(*) FROM tracks").Scan(&n))
+
+	return n
 }

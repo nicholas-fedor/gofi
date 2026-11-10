@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -119,7 +119,7 @@ func TestIndexFailures(t *testing.T) {
 			db := newStore(t)
 			breakIndex(t, db, tt.broken)
 
-			require.Error(t, tt.call(t.Context(), NewScanner(db)))
+			require.Error(t, tt.call(t.Context(), New(db)))
 		})
 	}
 }
@@ -132,7 +132,7 @@ func TestScanWriteFailure(t *testing.T) {
 	db, root := newLibrary(t)
 	breakIndex(t, db, "CREATE TRIGGER refuse BEFORE INSERT ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END")
 
-	_, err := NewScanner(db).Scan(t.Context(), []string{root})
+	_, err := New(db).Scan(t.Context(), []string{root})
 	require.ErrorContains(t, err, "refused")
 	assert.Zero(t, trackCount(t, db))
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -55,14 +55,14 @@ func TestScanDirsAddsAndRemoves(t *testing.T) {
 	album := filepath.Join(root, "Portishead", "Dummy")
 	copyFile(t, angel, filepath.Join(album, "01 Mysterons.flac"))
 
-	res, err := NewScanner(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Portishead")})
+	res, err := New(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Portishead")})
 	require.NoError(t, err)
 	assert.Equal(t, source.ScanResult{Errors: nil, Missing: nil, Added: 1, Updated: 0, Removed: 0, Unchanged: 0, Failed: 0}, res)
 
 	track := filepath.Join(album, "02 Sour Times.flac")
 	copyFile(t, angel, track)
 
-	res, err = NewScanner(db).ScanDirs(t.Context(), root, []string{track})
+	res, err = New(db).ScanDirs(t.Context(), root, []string{track})
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.Added, "a file alone is indexed")
 	assert.Zero(t, res.Unchanged, "the other files of its folder are not walked")
@@ -70,7 +70,7 @@ func TestScanDirsAddsAndRemoves(t *testing.T) {
 	require.NoError(t, os.Remove(track))
 	require.NoError(t, os.RemoveAll(filepath.Join(root, "Björk")))
 
-	res, err = NewScanner(db).ScanDirs(t.Context(), root, []string{track, filepath.Join(root, "Björk")})
+	res, err = New(db).ScanDirs(t.Context(), root, []string{track, filepath.Join(root, "Björk")})
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Removed, "the removed file and the track of the removed folder")
 
@@ -107,14 +107,14 @@ func TestScanDirsKeepsOtherFolders(t *testing.T) {
 
 	require.NoError(t, os.RemoveAll(filepath.Join(root, "Massive Attack")))
 
-	res, err := NewScanner(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Massive Attack")})
+	res, err := New(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Massive Attack")})
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Removed, "Angel and Teardrop")
 	assert.Len(t, indexedTracks(t, db), before-2, "Massive Attack2 and the other folder keep their tracks")
 
 	gone := filepath.Join(t.TempDir(), "unmounted")
 
-	res, err = NewScanner(db).ScanDirs(t.Context(), gone, []string{filepath.Join(gone, "x")})
+	res, err = New(db).ScanDirs(t.Context(), gone, []string{filepath.Join(gone, "x")})
 	require.NoError(t, err)
 	assert.Equal(t, []string{gone}, res.Missing)
 }
@@ -140,7 +140,7 @@ func TestEmptyRootKeepsTracks(t *testing.T) {
 	assert.Equal(t, []string{root}, res.Missing)
 	assert.Equal(t, 4, trackCount(t, db), "an unmounted share does not empty the library")
 
-	res, err = NewScanner(db).ScanDirs(t.Context(), root, []string{root})
+	res, err = New(db).ScanDirs(t.Context(), root, []string{root})
 	require.NoError(t, err)
 	assert.Equal(t, []string{root}, res.Missing)
 	assert.Equal(t, 4, trackCount(t, db))
@@ -159,7 +159,7 @@ func TestScanDirsWholeFolder(t *testing.T) {
 	db, root := newLibrary(t)
 	scan(t, db, root)
 
-	res, err := NewScanner(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Loose"), root})
+	res, err := New(db).ScanDirs(t.Context(), root, []string{filepath.Join(root, "Loose"), root})
 	require.NoError(t, err)
 	assert.Equal(t, 4, res.Unchanged)
 	assert.Equal(t, 1, res.Failed, "the broken file is read again, as a full scan reads it")
@@ -167,7 +167,7 @@ func TestScanDirsWholeFolder(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = NewScanner(db).ScanDirs(ctx, root, []string{root})
+	_, err = New(db).ScanDirs(ctx, root, []string{root})
 	require.ErrorIs(t, err, context.Canceled)
 }
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"os"
@@ -32,7 +32,7 @@ func newLibrary(t *testing.T) (*store.Store, string) {
 	t.Helper()
 
 	root := filepath.Join(t.TempDir(), "music")
-	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("testdata", "music"))))
+	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("..", "testdata", "music"))))
 
 	return newStore(t), root
 }
@@ -66,7 +66,7 @@ func newStore(tb testing.TB) *store.Store {
 func scan(t *testing.T, db *store.Store, roots ...string) source.ScanResult {
 	t.Helper()
 
-	res, err := NewScanner(db).Scan(t.Context(), roots)
+	res, err := New(db).Scan(t.Context(), roots)
 	require.NoError(t, err)
 
 	return res

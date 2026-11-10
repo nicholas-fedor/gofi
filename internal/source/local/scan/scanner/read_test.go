@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -69,7 +69,7 @@ func TestProbe(t *testing.T) {
 		return file
 	}
 
-	music := filepath.Join("testdata", "music")
+	music := filepath.Join("..", "testdata", "music")
 	angel := filepath.Join(music, "Massive Attack", "Mezzanine", "01 Angel.flac")
 
 	format, err := probe(t.Context(), open(t, angel))
@@ -113,7 +113,7 @@ func TestReadFailures(t *testing.T) {
 	_, err = refreshFile(t.Context(), dir, missing)
 	require.ErrorIs(t, err, os.ErrNotExist)
 
-	path := filepath.Join("testdata", "music", "Massive Attack", "Mezzanine", "01 Angel.flac")
+	path := filepath.Join("..", "testdata", "music", "Massive Attack", "Mezzanine", "01 Angel.flac")
 
 	file, err := os.Open(path)
 	require.NoError(t, err)
@@ -180,7 +180,7 @@ func gainLibrary(t *testing.T) (*store.Store, string) {
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "Gain"), 0o700))
 
 	for _, name := range []string{"track.flac", "plain.flac"} {
-		data, err := os.ReadFile(filepath.Join("testdata", "gain", name))
+		data, err := os.ReadFile(filepath.Join("..", "testdata", "gain", name))
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(filepath.Join(root, "Gain", name), data, 0o600))
 	}

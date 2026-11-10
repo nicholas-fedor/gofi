@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -92,7 +92,7 @@ func TestScanStalled(t *testing.T) {
 	later := time.Now().Add(time.Hour)
 	require.NoError(t, os.Chtimes(stuck, later, later))
 
-	scanner := NewScanner(db)
+	scanner := New(db)
 	scanner.fileDeadline = 50 * time.Millisecond
 	scanner.reader = stuckReader(t, scanner, stuck)
 

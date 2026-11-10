@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -19,7 +19,7 @@ func TestScanCounted(t *testing.T) {
 	t.Parallel()
 
 	db, root := newLibrary(t)
-	scanner := NewScanner(db)
+	scanner := New(db)
 
 	counted, err := scanner.Count(t.Context(), []string{root})
 	require.NoError(t, err)
@@ -60,6 +60,6 @@ func TestScanCountedCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := NewScanner(db).ScanCounted(ctx, []string{root}, func(int, int) { t.Error("no progress") })
+	_, err := New(db).ScanCounted(ctx, []string{root}, func(int, int) { t.Error("no progress") })
 	require.ErrorIs(t, err, context.Canceled)
 }

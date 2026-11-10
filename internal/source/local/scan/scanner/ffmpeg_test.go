@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"os"
@@ -28,7 +28,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	db, _ := newLibrary(t)
 	music := t.TempDir()
 
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "audio", "testdata", "aac-44k.m4a"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "audio", "testdata", "aac-44k.m4a"))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(music, "tone.m4a"), raw, 0o600))
 
@@ -41,7 +41,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 		t.Skip("ffmpeg is not installed")
 	}
 
-	scanner := NewScanner(db)
+	scanner := New(db)
 	scanner.UseFFmpeg(ff)
 
 	res, err = scanner.Scan(t.Context(), []string{music})

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"bytes"
@@ -55,7 +55,7 @@ const (
 func longMP3(b *testing.B, counted bool) string {
 	b.Helper()
 
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "audio", "testdata", "cbr-22k-mono.mp3"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "audio", "testdata", "cbr-22k-mono.mp3"))
 	require.NoError(b, err)
 
 	data := bytes.Clone(raw[:mp3ID3End])
@@ -128,7 +128,7 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 		require.NoError(b, os.MkdirAll(folder, 0o700))
 
 		for _, name := range files {
-			data, err := os.ReadFile(filepath.Join("testdata", "music", name))
+			data, err := os.ReadFile(filepath.Join("..", "testdata", "music", name))
 			require.NoError(b, err)
 			require.NoError(b, os.WriteFile(filepath.Join(folder, filepath.Base(name)), data, 0o600))
 		}
@@ -136,7 +136,7 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 
 	db := newStore(b)
 
-	_, err := NewScanner(db).Scan(b.Context(), []string{root})
+	_, err := New(db).Scan(b.Context(), []string{root})
 	require.NoError(b, err)
 
 	return db, root, benchFolders * len(files)
@@ -152,7 +152,7 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 // and an insert per file.
 func BenchmarkRescan(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
-	scanner := NewScanner(db)
+	scanner := New(db)
 
 	// benchmarks lists each kind of rescan, and how to set the index up before each one.
 	benchmarks := []struct {
@@ -210,7 +210,7 @@ func BenchmarkRescan(b *testing.B) {
 // folder of 20,000 tracks, which a scan of the folder a watch event names does first.
 func BenchmarkKnownUnder(b *testing.B) {
 	db := newStore(b)
-	scanner := NewScanner(db)
+	scanner := New(db)
 
 	tracks := make([]local.Track, 0, benchTracks)
 
@@ -239,7 +239,7 @@ func BenchmarkKnownUnder(b *testing.B) {
 // progress, over the index of BenchmarkRescan with every file unchanged.
 func BenchmarkRescanCounted(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
-	scanner := NewScanner(db)
+	scanner := New(db)
 
 	for b.Loop() {
 		res, err := scanner.ScanCounted(b.Context(), []string{root}, func(int, int) {})

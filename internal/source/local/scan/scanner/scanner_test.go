@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scan
+package scanner
 
 import (
 	"context"
@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
-// music folders the indexer reads from ~ and the OS music folder never touch the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so no
+// scan reaches the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -379,7 +379,7 @@ func TestScanCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := NewScanner(db).Scan(ctx, []string{root})
+	_, err := New(db).Scan(ctx, []string{root})
 	require.ErrorIs(t, err, context.Canceled)
 }
 
