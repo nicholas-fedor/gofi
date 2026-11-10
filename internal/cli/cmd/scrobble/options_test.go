@@ -10,11 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestNewOptions covers the options the scrobble commands run with: the services' own API roots,
+// TestNewOptions covers the options the scrobble commands run with: the services they are given,
 // an HTTP client, a prompt on the terminal, and the secrets store of the session.
 func TestNewOptions(t *testing.T) {
 	t.Parallel()
@@ -24,8 +25,9 @@ func TestNewOptions(t *testing.T) {
 
 	t.Cleanup(func() { _ = sess.Close() })
 
-	opts := newOptions(&cobra.Command{}, sess)
-	assert.Equal(t, scrobble.Builtin(scrobble.DefaultEndpoints()), opts.services)
+	services := servicesAt(listenbrainz.DefaultURL, lastfm.DefaultURL)
+	opts := newOptions(&cobra.Command{}, sess, services)
+	assert.Equal(t, services, opts.services)
 	assert.NotNil(t, opts.http)
 	assert.NotNil(t, opts.ask)
 	assert.NotNil(t, opts.secrets)

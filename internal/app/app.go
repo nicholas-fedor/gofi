@@ -32,12 +32,14 @@ func Run() int {
 	)
 	defer cancel()
 
+	over := e2eenv.Read()
+
 	// The commands sign in to servers and test them but never play from them, so they need no ffmpeg.
 	sources := sourcecmd.Deps{
-		Kinds: kinds(new(e2eenv.Read()), nil), Ytdlp: ytdlp.InstalledVersion,
+		Kinds: kinds(&over, nil), Ytdlp: ytdlp.InstalledVersion,
 	}
 
-	err := cmd.NewRootCmd(sources, play, serve).ExecuteContext(ctx)
+	err := cmd.NewRootCmd(sources, scrobbleServices(&over), play, serve).ExecuteContext(ctx)
 	if err != nil {
 		// An error can quote what a server or a file sent. It therefore goes through output,
 		// which keeps escape sequences off the terminal.

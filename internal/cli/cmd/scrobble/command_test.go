@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -50,6 +52,18 @@ var fmAccount = lastfmtest.Account{
 
 // errTerminalClosed is what the terminal answers once it runs out of answers.
 var errTerminalClosed = errors.New("no answer")
+
+// servicesAt returns ListenBrainz and Last.fm on the API roots given, as gofi builds them.
+//
+// Parameters:
+//   - listenBrainzRoot: the ListenBrainz API root.
+//   - lastfmRoot: the Last.fm API root.
+//
+// Returns:
+//   - scrobble.Services: the services, ListenBrainz first.
+func servicesAt(listenBrainzRoot, lastfmRoot string) scrobble.Services {
+	return scrobble.Services{listenbrainz.NewService(listenBrainzRoot), lastfm.NewService(lastfmRoot)}
+}
 
 // asker returns the terminal's asker.
 //
@@ -108,7 +122,6 @@ func fixture(t *testing.T, term *terminal) *world {
 	creds := secretstest.NewMemory()
 	lb := listenbrainztest.New(t, lbToken, "nick")
 	fm := lastfmtest.New(t, fmAccount)
-	ends := scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}
 
 	return &world{
 		sess: sess, creds: creds, fm: fm,
@@ -116,7 +129,7 @@ func fixture(t *testing.T, term *terminal) *world {
 			secrets:  func(context.Context) (secrets.Store, error) { return creds, nil },
 			ask:      term.asker(),
 			http:     httpx.NewClient(),
-			services: scrobble.Builtin(ends),
+			services: servicesAt(lb.URL(), fm.URL()),
 		},
 	}
 }

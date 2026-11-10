@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"os"
@@ -19,6 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -92,6 +95,21 @@ func registerSources(
 		registry: registry, pods: pods,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
-		scrobbling: scrobble.Builtin(scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)),
+		scrobbling: scrobbleServices(&over),
+	}
+}
+
+// scrobbleServices returns the scrobbling services gofi links, ListenBrainz then Last.fm, each on
+// its own API root unless the end-to-end tests name a fake's.
+//
+// Parameters:
+//   - over: the end-to-end tests' addresses of ListenBrainz and Last.fm, or none.
+//
+// Returns:
+//   - scrobble.Services: the services.
+func scrobbleServices(over *e2eenv.Overrides) scrobble.Services {
+	return scrobble.Services{
+		listenbrainz.NewService(cmp.Or(over.ListenBrainz, listenbrainz.DefaultURL)),
+		lastfm.NewService(cmp.Or(over.Lastfm, lastfm.DefaultURL)),
 	}
 }

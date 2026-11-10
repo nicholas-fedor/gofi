@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package lastfm
 
 import (
 	"context"
@@ -11,24 +11,24 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// lastfmService is Last.fm, which takes the plays of tracks with an artist and a title, and
-// never a radio stream's, since a stream title gives no length.
-type lastfmService struct {
+// Service is Last.fm as a scrobbling service, which takes the plays of tracks with an artist and
+// a title, and never a radio stream's, since a stream title gives no length.
+type Service struct {
 	// root is the Last.fm API root.
 	root string
 	// poll is how often a sign-in asks Last.fm whether the user allowed gofi.
 	poll time.Duration
 }
 
-// lastfmSender reports to Last.fm with the user's API account and session key.
-type lastfmSender struct {
+// sender reports to Last.fm with the user's API account and session key.
+type sender struct {
 	// client calls Last.fm with the API account.
-	client *lastfm.Client
+	client *Client
 	// session is the session key.
 	session secrets.Secret
 }
@@ -44,15 +44,27 @@ const (
 )
 
 var (
-	_ Service = lastfmService{root: "", poll: 0}
-	_ Sender  = lastfmSender{client: nil, session: secrets.Secret{}}
+	_ scrobble.Service = Service{root: "", poll: 0}
+	_ scrobble.Sender  = sender{client: nil, session: secrets.Secret{}}
 )
+
+// NewService returns Last.fm as a scrobbling service on an API root. Its sign-ins ask Last.fm
+// every 2 seconds whether the user allowed gofi.
+//
+// Parameters:
+//   - root: the Last.fm API root, such as [DefaultURL].
+//
+// Returns:
+//   - Service: the service.
+func NewService(root string) Service {
+	return Service{root: root, poll: pollEvery}
+}
 
 // Items names the items of the API key, the shared secret and the session key, in that order.
 //
 // Returns:
 //   - []string: the items.
-func (lastfmService) Items() []string {
+func (Service) Items() []string {
 	return []string{itemLastfmKey, itemLastfmSecret, itemLastfmSession}
 }
 
@@ -60,16 +72,16 @@ func (lastfmService) Items() []string {
 //
 // Returns:
 //   - string: Last.fm.
-func (lastfmService) Label() string {
-	return lastfmLabel
+func (Service) Label() string {
+	return scrobble.LabelOf(scrobble.Lastfm)
 }
 
 // Name names Last.fm as the queue does.
 //
 // Returns:
-//   - string: [Lastfm].
-func (lastfmService) Name() string {
-	return Lastfm
+//   - string: [scrobble.Lastfm].
+func (Service) Name() string {
+	return scrobble.Lastfm
 }
 
 // Open returns the sender of the user's API account and session key.
@@ -79,24 +91,24 @@ func (lastfmService) Name() string {
 //   - client: sends the requests.
 //
 // Returns:
-//   - Sender: the sender.
+//   - scrobble.Sender: the sender.
 //   - error: the failure to build the client.
 //
 //nolint:ireturn // Each service has its own sender.
-func (s lastfmService) Open(creds []secrets.Secret, client *http.Client) (Sender, error) {
-	api, err := lastfm.New(s.root, creds[0], creds[1], client)
+func (s Service) Open(creds []secrets.Secret, client *http.Client) (scrobble.Sender, error) {
+	api, err := New(s.root, creds[0], creds[1], client)
 	if err != nil {
 		return nil, fmt.Errorf("last.fm: %w", err)
 	}
 
-	return lastfmSender{client: api, session: creds[2]}, nil
+	return sender{client: api, session: creds[2]}, nil
 }
 
 // Setting is scrobble.lastfm.
 //
 // Returns:
 //   - settings.Key[bool]: the setting.
-func (lastfmService) Setting() settings.Key[bool] {
+func (Service) Setting() settings.Key[bool] {
 	return settings.Lastfm
 }
 
@@ -108,7 +120,7 @@ func (lastfmService) Setting() settings.Key[bool] {
 //
 // Returns:
 //   - bool: whether Last.fm takes the track.
-func (lastfmService) Takes(track *Track) bool {
+func (Service) Takes(track *scrobble.Track) bool {
 	return track.Artist != "" && track.Title != "" && !track.Radio
 }
 
@@ -119,9 +131,9 @@ func (lastfmService) Takes(track *Track) bool {
 //   - play: the play.
 //
 // Returns:
-//   - error: the call failure, matching [ErrSignIn] for an API account or session Last.fm
-//     refuses.
-func (s lastfmSender) Playing(ctx context.Context, play *Play) error {
+//   - error: the call failure, matching [scrobble.ErrSignIn] for an API account or session
+//     Last.fm refuses.
+func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -138,40 +150,40 @@ func (s lastfmSender) Playing(ctx context.Context, play *Play) error {
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - plays: the plays, up to [lastfm.MaxBatch].
+//   - plays: the plays, up to [MaxBatch].
 //
 // Returns:
-//   - []Outcome: each play's outcome.
-//   - error: the call failure. For a batch Last.fm refuses, it matches [ErrRejected], and for
-//     an API account or session it refuses, [ErrSignIn].
-func (s lastfmSender) Submit(ctx context.Context, plays []Play) ([]Outcome, error) {
+//   - []scrobble.Outcome: each play's outcome.
+//   - error: the call failure. For a batch Last.fm refuses, it matches [scrobble.ErrRejected],
+//     and for an API account or session it refuses, [scrobble.ErrSignIn].
+func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.Outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	batch := make([]lastfm.Scrobble, 0, len(plays))
+	batch := make([]Scrobble, 0, len(plays))
 	for i := range plays {
 		batch = append(batch, *scrobbleOf(&plays[i]))
 	}
 
 	codes, err := s.client.Scrobble(ctx, s.session, batch)
-	if errors.Is(err, lastfm.ErrRejected) {
-		return nil, fmt.Errorf("%w: %w", ErrRejected, err)
+	if errors.Is(err, ErrRejected) {
+		return nil, fmt.Errorf("%w: %w", scrobble.ErrRejected, err)
 	}
 
 	if err != nil {
 		return nil, lastfmFailure(err)
 	}
 
-	outcomes := make([]Outcome, 0, len(codes))
+	outcomes := make([]scrobble.Outcome, 0, len(codes))
 
 	for _, code := range codes {
 		switch code {
 		case 0:
-			outcomes = append(outcomes, OutcomeSent)
-		case lastfm.IgnoredArtist, lastfm.IgnoredTrack, lastfm.IgnoredTooOld, lastfm.IgnoredTooNew:
-			outcomes = append(outcomes, OutcomeDropped)
+			outcomes = append(outcomes, scrobble.OutcomeSent)
+		case IgnoredArtist, IgnoredTrack, IgnoredTooOld, IgnoredTooNew:
+			outcomes = append(outcomes, scrobble.OutcomeDropped)
 		default:
-			outcomes = append(outcomes, OutcomeRetry)
+			outcomes = append(outcomes, scrobble.OutcomeRetry)
 		}
 	}
 
@@ -184,16 +196,16 @@ func (s lastfmSender) Submit(ctx context.Context, plays []Play) ([]Outcome, erro
 //   - play: the play.
 //
 // Returns:
-//   - *lastfm.Scrobble: the scrobble.
-func scrobbleOf(play *Play) *lastfm.Scrobble {
-	return &lastfm.Scrobble{
+//   - *Scrobble: the scrobble.
+func scrobbleOf(play *scrobble.Play) *Scrobble {
+	return &Scrobble{
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,
 		Length: play.Track.Length,
 	}
 }
 
-// lastfmFailure returns a Last.fm failure, marked as [ErrSignIn] when Last.fm refused the API
-// account or the session.
+// lastfmFailure returns a Last.fm failure, marked as [scrobble.ErrSignIn] when Last.fm refused
+// the API account or the session.
 //
 // Parameters:
 //   - err: the failure.
@@ -201,8 +213,8 @@ func scrobbleOf(play *Play) *lastfm.Scrobble {
 // Returns:
 //   - error: the failure.
 func lastfmFailure(err error) error {
-	if errors.Is(err, lastfm.ErrSignIn) {
-		return fmt.Errorf("%w: %w", ErrSignIn, err)
+	if errors.Is(err, ErrSignIn) {
+		return fmt.Errorf("%w: %w", scrobble.ErrSignIn, err)
 	}
 
 	return err

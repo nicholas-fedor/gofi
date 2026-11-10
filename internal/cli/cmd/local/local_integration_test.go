@@ -41,7 +41,7 @@ func (failWriter) Write([]byte) (int, error) {
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
-	root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil)
+	root := cmd.NewRootCmd(sourcecmd.Deps{}, nil, nil, nil)
 	root.SetArgs(append([]string{"--data-dir", dataDir}, args...))
 	root.SetOut(out)
 	root.SetErr(io.Discard)

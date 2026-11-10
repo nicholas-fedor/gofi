@@ -5,14 +5,6 @@ package scrobble
 
 import "time"
 
-// Endpoints names the API roots of the scrobbling services.
-type Endpoints struct {
-	// ListenBrainz is the ListenBrainz API root.
-	ListenBrainz string
-	// Lastfm is the Last.fm API root.
-	Lastfm string
-}
-
 // Track is what a play reports of its track.
 type Track struct {
 	// Source names the track's source, such as local, radio or a server's key like subsonic:3.
@@ -47,6 +39,24 @@ const (
 	listenBrainzLabel = "ListenBrainz"
 	// lastfmLabel labels Last.fm.
 	lastfmLabel = "Last.fm"
+)
+
+// The sign-in method of Last.fm and its fields.
+const (
+	// MethodAPIAccount signs in to Last.fm with the user's own API account.
+	MethodAPIAccount = "api-account"
+	// FieldAPIKey is the API key of the user's Last.fm API account.
+	FieldAPIKey = "api-key"
+	// FieldSharedSecret is the shared secret of the user's Last.fm API account.
+	FieldSharedSecret = "shared-secret"
+)
+
+// The sign-in method of ListenBrainz and its field.
+const (
+	// MethodToken signs in to ListenBrainz with the user token from listenbrainz.org/settings.
+	MethodToken = "user-token"
+	// FieldToken is the ListenBrainz user token.
+	FieldToken = "token"
 )
 
 // LabelOf names a scrobbling service as the user reads it, as the service's own Label does.

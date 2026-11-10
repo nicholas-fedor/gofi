@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package lastfm
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
@@ -34,7 +34,7 @@ const linkPoll = 10 * time.Millisecond
 //   - *signin.Inputs: the inputs.
 func accountInputs(key, secret string) *signin.Inputs {
 	return &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		FieldAPIKey: secrets.New(key), FieldSharedSecret: secrets.New(secret),
+		scrobble.FieldAPIKey: secrets.New(key), scrobble.FieldSharedSecret: secrets.New(secret),
 	}}
 }
 
@@ -47,10 +47,10 @@ func accountInputs(key, secret string) *signin.Inputs {
 func TestLastfmSignIn(t *testing.T) {
 	t.Parallel()
 
-	fake := lastfmtest.New(t, fmAccount)
-	service := lastfmService{root: fake.URL(), poll: linkPoll}
+	fake := lastfmtest.New(t, testAccount)
+	service := Service{root: fake.URL(), poll: linkPoll}
 
-	flow, err := service.Begin(t.Context(), MethodAPIAccount, accountInputs(fmAccount.Key, fmAccount.Secret),
+	flow, err := service.Begin(t.Context(), scrobble.MethodAPIAccount, accountInputs(testAccount.Key, testAccount.Secret),
 		http.DefaultClient)
 	require.NoError(t, err)
 
@@ -59,8 +59,8 @@ func TestLastfmSignIn(t *testing.T) {
 
 	prompt, ok := step.(signin.Prompt)
 	require.True(t, ok)
-	assert.True(t, strings.HasPrefix(prompt.URL, lastfm.AuthURL+"?"), prompt.URL)
-	assert.Contains(t, prompt.URL, "api_key="+fmAccount.Key)
+	assert.True(t, strings.HasPrefix(prompt.URL, AuthURL+"?"), prompt.URL)
+	assert.Contains(t, prompt.URL, "api_key="+testAccount.Key)
 	assert.Equal(t, time.Hour, prompt.Expires)
 
 	waiting, cancel := context.WithTimeout(t.Context(), 5*linkPoll)
@@ -76,10 +76,10 @@ func TestLastfmSignIn(t *testing.T) {
 
 	result, err := signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
-	assert.Equal(t, fmAccount.User, result.User)
-	assert.Equal(t, fmAccount.Session, result.Secrets[itemLastfmSession].Reveal())
-	assert.Equal(t, fmAccount.Key, result.Secrets[itemLastfmKey].Reveal())
-	assert.Equal(t, fmAccount.Secret, result.Secrets[itemLastfmSecret].Reveal())
+	assert.Equal(t, testAccount.User, result.User)
+	assert.Equal(t, testAccount.Session, result.Secrets[itemLastfmSession].Reveal())
+	assert.Equal(t, testAccount.Key, result.Secrets[itemLastfmKey].Reveal())
+	assert.Equal(t, testAccount.Secret, result.Secrets[itemLastfmSecret].Reveal())
 
 	_, err = flow.Next(t.Context())
 	require.ErrorIs(t, err, ErrFlowClosed, "a finished flow is closed")
@@ -94,19 +94,19 @@ func TestLastfmSignIn(t *testing.T) {
 func TestLastfmSignInFailures(t *testing.T) {
 	t.Parallel()
 
-	fake := lastfmtest.New(t, fmAccount)
-	service := lastfmService{root: fake.URL(), poll: linkPoll}
+	fake := lastfmtest.New(t, testAccount)
+	service := Service{root: fake.URL(), poll: linkPoll}
 
 	_, err := service.Begin(t.Context(), "password", accountInputs("k", "s"), http.DefaultClient)
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 
-	_, err = service.Begin(t.Context(), MethodAPIAccount, accountInputs("wrong-key", fmAccount.Secret),
+	_, err = service.Begin(t.Context(), scrobble.MethodAPIAccount, accountInputs("wrong-key", testAccount.Secret),
 		http.DefaultClient)
-	require.ErrorIs(t, err, lastfm.ErrSignIn)
+	require.ErrorIs(t, err, ErrSignIn)
 
-	_, err = lastfmService{root: "ftp://example", poll: linkPoll}.Begin(t.Context(), MethodAPIAccount,
+	_, err = Service{root: "ftp://example", poll: linkPoll}.Begin(t.Context(), scrobble.MethodAPIAccount,
 		accountInputs("k", "s"), http.DefaultClient)
-	require.ErrorIs(t, err, lastfm.ErrBadURL)
+	require.ErrorIs(t, err, ErrBadURL)
 
 	// refusing hands out a token, then refuses the signature of every session asked for it.
 	refusing := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
@@ -122,14 +122,14 @@ func TestLastfmSignInFailures(t *testing.T) {
 	}))
 	t.Cleanup(refusing.Close)
 
-	flow, err := lastfmService{root: refusing.URL, poll: linkPoll}.Begin(t.Context(), MethodAPIAccount,
+	flow, err := Service{root: refusing.URL, poll: linkPoll}.Begin(t.Context(), scrobble.MethodAPIAccount,
 		accountInputs("k-refused", "s-refused"), http.DefaultClient)
 	require.NoError(t, err)
 
 	_, err = signin.Finish(t.Context(), flow)
 	require.ErrorIs(t, err, signin.ErrNeedsUser, "the page comes first")
 
-	flow, err = lastfmService{root: refusing.URL, poll: linkPoll}.Begin(t.Context(), MethodAPIAccount,
+	flow, err = Service{root: refusing.URL, poll: linkPoll}.Begin(t.Context(), scrobble.MethodAPIAccount,
 		accountInputs("k-refused", "s-refused"), http.DefaultClient)
 	require.NoError(t, err)
 
@@ -137,8 +137,8 @@ func TestLastfmSignInFailures(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = flow.Next(t.Context())
-	require.ErrorIs(t, err, lastfm.ErrSignIn, "a refusal ends the wait")
-	require.NotErrorIs(t, err, lastfm.ErrNotAllowed)
+	require.ErrorIs(t, err, ErrSignIn, "a refusal ends the wait")
+	require.NotErrorIs(t, err, ErrNotAllowed)
 
 	require.NoError(t, flow.Close())
 

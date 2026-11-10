@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -41,7 +43,7 @@ func TestLogout(t *testing.T) {
 	assert.Equal(t, "Logged out of listenbrainz.\n", out.String())
 	assert.Empty(t, creds.Items())
 
-	statuses, err := scrobble.Statuses(ctx, sess.Store, scrobble.Builtin(scrobble.DefaultEndpoints()))
+	statuses, err := scrobble.Statuses(ctx, sess.Store, servicesAt(listenbrainz.DefaultURL, lastfm.DefaultURL))
 	require.NoError(t, err)
 	assert.Equal(t, scrobble.Status{Setting: settings.ListenBrainz, Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
 

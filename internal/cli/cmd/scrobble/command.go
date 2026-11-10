@@ -18,21 +18,22 @@ import (
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
+//   - services: the scrobbling services the commands link and list, on the API roots they call.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func NewCommand(rootFlags *root.Flags) *cobra.Command {
+func NewCommand(rootFlags *root.Flags, services scrobble.Services) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "scrobble",
 		Short: "Link ListenBrainz and Last.fm, and see what plays wait for them",
 		Args:  cobra.NoArgs,
 	}
 
-	for _, service := range scrobble.Builtin(scrobble.DefaultEndpoints()) {
-		cmd.AddCommand(serviceCommand(rootFlags, service))
+	for _, service := range services {
+		cmd.AddCommand(serviceCommand(rootFlags, services, service))
 	}
 
-	cmd.AddCommand(logoutCommand(rootFlags), statusCommand(rootFlags))
+	cmd.AddCommand(logoutCommand(rootFlags, services), statusCommand(rootFlags, services))
 
 	return cmd
 }
@@ -41,18 +42,19 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - services: the scrobbling services.
 //   - service: the service.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func serviceCommand(rootFlags *root.Flags, service scrobble.Service) *cobra.Command {
+func serviceCommand(rootFlags *root.Flags, services scrobble.Services, service scrobble.Service) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   service.Name(),
 		Short: "Link " + service.Label(),
 		Args:  cobra.NoArgs,
 	}
 
-	cmd.AddCommand(loginCommand(rootFlags, service))
+	cmd.AddCommand(loginCommand(rootFlags, services, service))
 
 	return cmd
 }
@@ -62,24 +64,18 @@ func serviceCommand(rootFlags *root.Flags, service scrobble.Service) *cobra.Comm
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - services: the scrobbling services.
 //   - service: the service.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func loginCommand(rootFlags *root.Flags, service scrobble.Service) *cobra.Command {
+func loginCommand(rootFlags *root.Flags, services scrobble.Services, service scrobble.Service) *cobra.Command {
 	return &cobra.Command{
 		Use:   "login",
 		Short: loginShort(service),
 		Args:  cobra.NoArgs,
 		RunE: owner.Locking(rootFlags, nil, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			opts := newOptions(cmd, sess)
-
-			linked, err := opts.services.Named(service.Name())
-			if err != nil {
-				return err //nolint:wrapcheck // The services name the ones there are.
-			}
-
-			return login(cmd.Context(), cmd.OutOrStdout(), sess, linked, opts)
+			return login(cmd.Context(), cmd.OutOrStdout(), sess, service, newOptions(cmd, sess, services))
 		}),
 	}
 }
@@ -107,11 +103,12 @@ func loginShort(service scrobble.Service) string {
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - services: the scrobbling services.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func logoutCommand(rootFlags *root.Flags) *cobra.Command {
-	names := scrobble.Builtin(scrobble.DefaultEndpoints()).Names()
+func logoutCommand(rootFlags *root.Flags, services scrobble.Services) *cobra.Command {
+	names := services.Names()
 
 	return &cobra.Command{
 		Use:       "logout " + strings.Join(names, "|"),
@@ -119,7 +116,7 @@ func logoutCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:      cobra.ExactArgs(1),
 		ValidArgs: names,
 		RunE: owner.Locking(rootFlags, nil, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-			return logout(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess))
+			return logout(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, services))
 		}),
 	}
 }
@@ -128,16 +125,17 @@ func logoutCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - services: the scrobbling services.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func statusCommand(rootFlags *root.Flags) *cobra.Command {
+func statusCommand(rootFlags *root.Flags, services scrobble.Services) *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show which services are linked and how many plays wait for each",
 		Args:  cobra.NoArgs,
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			return showStatus(cmd.Context(), cmd.OutOrStdout(), sess, newOptions(cmd, sess).services)
+			return showStatus(cmd.Context(), cmd.OutOrStdout(), sess, services)
 		}),
 	}
 }

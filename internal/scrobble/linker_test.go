@@ -6,40 +6,40 @@ package scrobble
 import (
 	"context"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
-	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// testLinker returns the linker of a fresh database whose sign-ins reach a fake ListenBrainz and a
-// fake Last.fm. The credentials go to creds. When creds is nil, the linker has no secrets store
-// at all.
+// linkPoll is how long the tests wait for a sign-in that waits on the user.
+const linkPoll = 10 * time.Millisecond
+
+// testLinker returns the linker of a fresh database whose sign-ins reach a fake service named as
+// ListenBrainz, done at once, and one named as Last.fm, which shows a page and waits for the user.
+// The credentials go to creds. When creds is nil, the linker has no secrets store at all.
 //
 // Parameters:
 //   - t: the test.
 //   - creds: the secrets store, or nil.
 //
 // Returns:
-//   - *Linker: the linker, whose Last.fm sign-ins ask every 10ms.
-//   - *lastfmtest.Fake: the fake Last.fm.
-func testLinker(t *testing.T, creds secrets.Store) (*Linker, *lastfmtest.Fake) {
+//   - *Linker: the linker.
+//   - func(): allows gofi on the service named as Last.fm.
+func testLinker(t *testing.T, creds secrets.Store) (*Linker, func()) {
 	t.Helper()
 
-	lb := listenbrainztest.New(t, lbToken, lbUser)
-	fm := lastfmtest.New(t, fmAccount)
-	services := Services{listenBrainzService{root: lb.URL()}, lastfmService{root: fm.URL(), poll: linkPoll}}
+	allowed := make(chan struct{})
+	allow := sync.OnceFunc(func() { close(allowed) })
 
-	return NewLinker(openStore(t), secrets.NewHolder(creds, nil, nil), services, http.DefaultClient), fm
+	return NewLinker(openStore(t), secrets.NewHolder(creds, nil, nil), newServices(allowed), http.DefaultClient), allow
 }
 
 // tokenInputs returns the inputs of a ListenBrainz user token.
@@ -83,7 +83,7 @@ func TestLinkerListenBrainz(t *testing.T) {
 	linker, _ := testLinker(t, creds)
 
 	_, err := linkToken(t, linker, "wrong-token-SECRET")
-	require.ErrorIs(t, err, listenbrainz.ErrBadToken)
+	require.ErrorIs(t, err, errBadToken)
 	assert.Empty(t, creds.Items())
 
 	user, err := linkToken(t, linker, lbToken)
@@ -113,9 +113,9 @@ func TestLinkerLastfm(t *testing.T) {
 	t.Parallel()
 
 	creds := secretstest.NewMemory()
-	linker, fm := testLinker(t, creds)
+	linker, allow := testLinker(t, creds)
 
-	flow, err := linker.Begin(t.Context(), Lastfm, MethodAPIAccount, accountInputs(fmAccount.Key, fmAccount.Secret))
+	flow, err := linker.Begin(t.Context(), Lastfm, MethodToken, tokenInputs(fmToken))
 	require.NoError(t, err)
 
 	_, err = flow.Next(t.Context())
@@ -123,18 +123,18 @@ func TestLinkerLastfm(t *testing.T) {
 
 	go func() {
 		time.Sleep(5 * linkPoll)
-		fm.Allow()
+		allow()
 	}()
 
 	user, err := linker.Link(t.Context(), Lastfm, flow)
 	require.NoError(t, err)
-	assert.Equal(t, fmAccount.User, user)
+	assert.Equal(t, fmUser, user)
 	assert.Len(t, creds.Items(), 3, "the API key, the shared secret and the session key")
 
 	statuses, err := linker.ScrobbleStatuses(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, Status{
-		Setting: settings.Lastfm, Service: Lastfm, User: fmAccount.User, Queued: 0, Linked: true, Refused: false,
+		Setting: settings.Lastfm, Service: Lastfm, User: fmUser, Queued: 0, Linked: true, Refused: false,
 	}, statuses[1])
 }
 
@@ -159,12 +159,12 @@ func TestLinkerFailures(t *testing.T) {
 	require.ErrorIs(t, linker.UnlinkScrobble(t.Context(), Lastfm), secrets.ErrNotOpen)
 	require.ErrorIs(t, linker.UnlinkScrobble(t.Context(), "spotify"), ErrUnknownService)
 
-	_, err = linker.Begin(t.Context(), Lastfm, MethodAPIAccount, accountInputs("wrong-key-SECRET", fmAccount.Secret))
+	_, err = linker.Begin(t.Context(), Lastfm, MethodToken, tokenInputs("wrong-key-SECRET"))
 	require.Error(t, err)
 
 	withStore, _ := testLinker(t, secretstest.NewMemory())
 
-	flow, err := withStore.Begin(t.Context(), Lastfm, MethodAPIAccount, accountInputs(fmAccount.Key, fmAccount.Secret))
+	flow, err := withStore.Begin(t.Context(), Lastfm, MethodToken, tokenInputs(fmToken))
 	require.NoError(t, err)
 
 	_, err = flow.Next(t.Context())

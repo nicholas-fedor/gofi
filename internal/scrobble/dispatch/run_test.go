@@ -143,7 +143,7 @@ func startDeps(t *testing.T) (*Deps, *lockedBuffer) {
 
 	return &Deps{
 		Store: db, Settings: settings.New(db, settings.Builtin()), Secrets: secrets.NewHolder(nil, locked, nil),
-		HTTP: nil, Players: source.NewRegistry(), Log: &log, Report: nil, Services: scrobble.Builtin(scrobble.DefaultEndpoints()),
+		HTTP: nil, Players: source.NewRegistry(), Log: &log, Report: nil, Services: builtin,
 	}, out
 }
 

@@ -19,7 +19,7 @@ func TestRegisterCmds(t *testing.T) {
 	t.Parallel()
 
 	rootCmd := &cobra.Command{Use: "gofi"}
-	registerCmds(rootCmd, &root.Flags{}, source.Deps{}, nil)
+	registerCmds(rootCmd, &root.Flags{}, source.Deps{}, nil, nil)
 
 	names := make([]string, 0, len(rootCmd.Commands()))
 	for _, sub := range rootCmd.Commands() {

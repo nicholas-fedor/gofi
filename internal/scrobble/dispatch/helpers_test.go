@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	playqueue "github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -168,10 +170,10 @@ func linkLastfm(
 	})
 }
 
-// builtin are the built-in services on their default roots.
-var builtin = scrobble.Builtin(scrobble.DefaultEndpoints())
+// builtin are ListenBrainz and Last.fm on their own API roots.
+var builtin = scrobble.Services{listenbrainz.NewService(listenbrainz.DefaultURL), lastfm.NewService(lastfm.DefaultURL)}
 
-// named returns the built-in service with a name.
+// named returns ListenBrainz or Last.fm by name.
 //
 // Parameters:
 //   - t: the test.
@@ -221,7 +223,7 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 		deps: &Deps{
 			Store: db, Settings: cfg, HTTP: client, Log: &log, Players: players,
 			Secrets:  secrets.NewHolder(creds, nil, nil),
-			Services: scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}),
+			Services: scrobble.Services{listenbrainz.NewService(lb.URL()), lastfm.NewService(fm.URL())},
 		},
 		players: players, creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,
 	}

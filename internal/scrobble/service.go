@@ -87,19 +87,6 @@ var (
 	ErrSignIn = errors.New("the service refused the sign-in")
 )
 
-// Builtin returns the scrobbling services gofi links: ListenBrainz, then Last.fm.
-//
-// Parameters:
-//   - ends: their API roots.
-//
-// Returns:
-//   - Services: the services.
-func Builtin(ends Endpoints) Services {
-	return Services{
-		listenBrainzService{root: ends.ListenBrainz}, lastfmService{root: ends.Lastfm, poll: lastfmPollEvery},
-	}
-}
-
 // Named returns the service with a name.
 //
 // Parameters:

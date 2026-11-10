@@ -29,6 +29,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/dispatch"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -219,7 +221,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		creds := secretstest.NewMemory()
 		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
-		services := scrobble.Builtin(scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()})
+		services := scrobble.Services{listenbrainz.NewService(lb.URL()), lastfm.NewService(fm.URL())}
 
 		fm.AllowAll()
 		link(t, db, creds, services, client, scrobble.ListenBrainz, scrobble.MethodToken,

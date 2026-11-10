@@ -11,6 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -78,7 +81,7 @@ func run(args []string, stderr io.Writer) int {
 func document(out string) error {
 	// The reference documents the commands without running them, so no player is built. The kinds
 	// declare what the source commands' help names, such as SoundCloud's redirect address, and
-	// sign in to nothing here.
+	// sign in to nothing here. The scrobbling services name the scrobble commands and call nothing either.
 	tree := cmd.NewRootCmd(sourcecmd.Deps{
 		Kinds: map[string]accounts.Kind{
 			accounts.KindSubsonic:   subsonic.Kind{},
@@ -90,6 +93,8 @@ func document(out string) error {
 			},
 		},
 		Ytdlp: nil,
+	}, scrobble.Services{
+		listenbrainz.NewService(listenbrainz.DefaultURL), lastfm.NewService(lastfm.DefaultURL),
 	}, nil, nil)
 	tree.InitDefaultCompletionCmd()
 

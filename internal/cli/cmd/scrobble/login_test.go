@@ -53,7 +53,7 @@ func TestLoginListenBrainz(t *testing.T) {
 	assert.Equal(t, lbToken, creds.Items()["scrobble/listenbrainz/token"].Reveal())
 
 	out.Reset()
-	require.NoError(t, showStatus(ctx, &out, sess, scrobble.Builtin(scrobble.DefaultEndpoints())))
+	require.NoError(t, showStatus(ctx, &out, sess, servicesAt(listenbrainz.DefaultURL, lastfm.DefaultURL)))
 	assert.Equal(t, "listenbrainz  linked as nick             on  0 queued\n"+
 		"lastfm        not linked                 on  0 queued\n"+
 		"servers       each server's own sign-in  on  0 queued\n", out.String())
@@ -85,7 +85,7 @@ func TestLoginListenBrainzRefused(t *testing.T) {
 	term.answers = []string{lbToken}
 	require.ErrorIs(t, login(ctx, &out, sess, service(t, &options{
 		secrets: nil, ask: nil, http: nil,
-		services: scrobble.Builtin(scrobble.Endpoints{ListenBrainz: "ftp://listenbrainz", Lastfm: ""}),
+		services: servicesAt("ftp://listenbrainz", lastfm.DefaultURL),
 	}, scrobble.ListenBrainz), opts), listenbrainz.ErrBadURL)
 
 	assert.Empty(t, creds.Items())

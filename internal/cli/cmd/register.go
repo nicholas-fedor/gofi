@@ -17,12 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/playlist"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/podcast"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/radio"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/scrobble"
+	scrobblecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/serve"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/theme"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/version"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
 // registerCmds registers all subcommands on the root command.
@@ -31,8 +32,11 @@ import (
 //   - rootCmd: the root command.
 //   - rootFlags: the root flags.
 //   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
+//   - scrobbling: the scrobbling services the scrobble commands link.
 //   - service: builds and runs the player without the TUI, for gofi serve.
-func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, sources source.Deps, service Player) {
+func registerCmds(
+	rootCmd *cobra.Command, rootFlags *root.Flags, sources source.Deps, scrobbling scrobble.Services, service Player,
+) {
 	rootCmd.AddCommand(
 		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
@@ -44,7 +48,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, sources source.
 		playlist.NewCommand(rootFlags),
 		podcast.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),
-		scrobble.NewCommand(rootFlags),
+		scrobblecmd.NewCommand(rootFlags, scrobbling),
 		serve.NewCommand(rootFlags, serve.Service(service)),
 		source.NewCommand(rootFlags, sources),
 		theme.NewCommand(rootFlags),

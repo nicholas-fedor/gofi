@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/logging"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
 
 // Player builds the player and runs it until the user quits or ctx is canceled. The root command
@@ -34,12 +35,13 @@ type Player func(ctx context.Context, dataDir, logLevel string) error
 //
 // Parameters:
 //   - sources: the kinds the source commands sign in with, and the yt-dlp they check.
+//   - scrobbling: the scrobbling services the scrobble commands link and list.
 //   - play: builds and runs the player when the root command runs without a subcommand.
 //   - serve: builds and runs the player without the TUI, for gofi serve.
 //
 // Returns:
 //   - The configured root command.
-func NewRootCmd(sources source.Deps, play, serve Player) *cobra.Command {
+func NewRootCmd(sources source.Deps, scrobbling scrobble.Services, play, serve Player) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",
 		Short:         "Terminal music player",
@@ -74,7 +76,7 @@ func NewRootCmd(sources source.Deps, play, serve Player) *cobra.Command {
 		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 
-	registerCmds(rootCmd, flags, sources, serve)
+	registerCmds(rootCmd, flags, sources, scrobbling, serve)
 
 	return rootCmd
 }

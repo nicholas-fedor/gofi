@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package scrobble
+package lastfm
 
 import (
 	"context"
@@ -11,20 +11,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// lastfmFlow is a Last.fm sign-in with the user's own API account. Its first step shows the page
+// flow is a Last.fm sign-in with the user's own API account. Its first step shows the page
 // where the user allows gofi. Its next step asks Last.fm whether the user did, until Last.fm
 // hands out the session or the request token runs out. The API account stays inside the flow
 // until the flow is done or closed. It is safe for concurrent use.
-type lastfmFlow struct {
+type flow struct {
 	// issued is when Last.fm handed out the request token.
 	issued time.Time
 	// client calls Last.fm with the API account, or is nil once the flow is closed.
-	client *lastfm.Client
+	client *Client
 	// key is the API key.
 	key secrets.Secret
 	// secret is the shared secret.
@@ -41,52 +41,42 @@ type lastfmFlow struct {
 
 // Timing of a Last.fm sign-in.
 const (
-	// lastfmPollEvery is how often a sign-in asks Last.fm whether the user allowed gofi.
-	lastfmPollEvery = 2 * time.Second
-	// lastfmTokenLife is how long a Last.fm request token lasts, which bounds the wait.
-	lastfmTokenLife = time.Hour
-)
-
-// The sign-in method of Last.fm and its fields.
-const (
-	// MethodAPIAccount signs in to Last.fm with the user's own API account.
-	MethodAPIAccount = "api-account"
-	// FieldAPIKey is the API key of the user's Last.fm API account.
-	FieldAPIKey = "api-key"
-	// FieldSharedSecret is the shared secret of the user's Last.fm API account.
-	FieldSharedSecret = "shared-secret"
+	// pollEvery is how often a sign-in asks Last.fm whether the user allowed gofi.
+	pollEvery = 2 * time.Second
+	// tokenLife is how long a Last.fm request token lasts, which bounds the wait.
+	tokenLife = time.Hour
 )
 
 // ErrFlowClosed is returned by a sign-in whose flow was closed.
 var ErrFlowClosed = errors.New("the sign-in was dropped")
 
-var _ signin.Flow = (*lastfmFlow)(nil)
+var _ signin.Flow = (*flow)(nil)
 
 // Begin asks Last.fm for a request token with the user's API account. The flow then shows the
 // page where the user allows gofi and waits for that, for up to an hour.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - method: [MethodAPIAccount].
+//   - method: [scrobble.MethodAPIAccount].
 //   - in: the API key and the shared secret.
 //   - client: sends the requests.
 //
 // Returns:
 //   - signin.Flow: the flow.
-//   - error: [signin.ErrUnknownMethod], a refusal matching [lastfm.ErrSignIn], or the call
+//   - error: [signin.ErrUnknownMethod], a refusal matching [ErrSignIn], or the call
 //     failure.
 //
 //nolint:ireturn // The flow is the sign-in contract.
-func (s lastfmService) Begin(
+func (s Service) Begin(
 	ctx context.Context, method string, in *signin.Inputs, client *http.Client,
 ) (signin.Flow, error) {
-	if method != MethodAPIAccount {
+	if method != scrobble.MethodAPIAccount {
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
 
-	key, secret := in.Secrets[FieldAPIKey], in.Secrets[FieldSharedSecret]
+	key, secret := in.Secrets[scrobble.FieldAPIKey], in.Secrets[scrobble.FieldSharedSecret]
 
-	api, err := lastfm.New(s.root, key, secret, client)
+	api, err := New(s.root, key, secret, client)
 	if err != nil {
 		return nil, fmt.Errorf("last.fm: %w", err)
 	}
@@ -96,7 +86,7 @@ func (s lastfmService) Begin(
 		return nil, fmt.Errorf("log in to Last.fm: %w", err)
 	}
 
-	return &lastfmFlow{
+	return &flow{
 		issued: time.Now(), client: api, key: key, secret: secret, token: token, poll: s.poll, mu: sync.Mutex{},
 		shown: false,
 	}, nil
@@ -106,12 +96,15 @@ func (s lastfmService) Begin(
 //
 // Returns:
 //   - []signin.Method: the method.
-func (lastfmService) Methods() []signin.Method {
+func (Service) Methods() []signin.Method {
 	return []signin.Method{{
-		Name: MethodAPIAccount, Label: "API account", Page: "", Redirect: "", Fields: []signin.Field{
-			{Name: FieldAPIKey, Label: "API key", Secret: true, Optional: false, EditRequired: false, Kept: false},
+		Name: scrobble.MethodAPIAccount, Label: "API account", Page: "", Redirect: "", Fields: []signin.Field{
 			{
-				Name: FieldSharedSecret, Label: "shared secret", Secret: true, Optional: false,
+				Name: scrobble.FieldAPIKey, Label: "API key", Secret: true, Optional: false, EditRequired: false,
+				Kept: false,
+			},
+			{
+				Name: scrobble.FieldSharedSecret, Label: "shared secret", Secret: true, Optional: false,
 				EditRequired: false, Kept: false,
 			},
 		},
@@ -122,7 +115,7 @@ func (lastfmService) Methods() []signin.Method {
 //
 // Returns:
 //   - error: always nil.
-func (f *lastfmFlow) Close() error {
+func (f *flow) Close() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -144,7 +137,7 @@ func (f *lastfmFlow) Close() error {
 //     the user not having allowed gofi yet.
 //
 //nolint:ireturn // Each step has its own type.
-func (f *lastfmFlow) Next(ctx context.Context) (signin.Step, error) {
+func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 	f.mu.Lock()
 
 	client, token, shown, issued := f.client, f.token, f.shown, f.issued
@@ -159,11 +152,11 @@ func (f *lastfmFlow) Next(ctx context.Context) (signin.Step, error) {
 	if !shown {
 		return signin.Prompt{
 			Listening: nil, Paste: nil, Code: "", URL: client.AuthorizeURL(token).Reveal(), Redirect: "",
-			Expires: lastfmTokenLife,
+			Expires: tokenLife,
 		}, nil
 	}
 
-	ctx, cancel := context.WithDeadline(ctx, issued.Add(lastfmTokenLife))
+	ctx, cancel := context.WithDeadline(ctx, issued.Add(tokenLife))
 	defer cancel()
 
 	session, err := f.wait(ctx, client, token)
@@ -195,9 +188,9 @@ func (f *lastfmFlow) Next(ctx context.Context) (signin.Step, error) {
 //   - token: the request token.
 //
 // Returns:
-//   - lastfm.Session: the account and its session key.
+//   - Session: the account and its session key.
 //   - error: the end of ctx, or a call failure other than the user not having allowed gofi yet.
-func (f *lastfmFlow) wait(ctx context.Context, client *lastfm.Client, token string) (lastfm.Session, error) {
+func (f *flow) wait(ctx context.Context, client *Client, token string) (Session, error) {
 	ticker := time.NewTicker(f.poll)
 	defer ticker.Stop()
 
@@ -207,15 +200,15 @@ func (f *lastfmFlow) wait(ctx context.Context, client *lastfm.Client, token stri
 		switch {
 		case err == nil:
 			return session, nil
-		case !errors.Is(err, lastfm.ErrNotAllowed):
-			return lastfm.Session{}, fmt.Errorf("log in to Last.fm: %w", err)
+		case !errors.Is(err, ErrNotAllowed):
+			return Session{}, fmt.Errorf("log in to Last.fm: %w", err)
 		default:
 			// The user has not allowed gofi yet.
 		}
 
 		select {
 		case <-ctx.Done():
-			return lastfm.Session{}, fmt.Errorf("wait for Last.fm: %w", ctx.Err())
+			return Session{}, fmt.Errorf("wait for Last.fm: %w", ctx.Err())
 		case <-ticker.C:
 		}
 	}
