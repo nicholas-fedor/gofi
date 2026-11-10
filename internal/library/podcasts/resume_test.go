@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -27,8 +26,13 @@ func TestResumeAt(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
-	lib := NewLibrary(db, httpx.NewClient())
-	item, id := oneEpisode(t, db)
+	lib, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "One=g1")))
+
+	episodes, err := Episodes(t.Context(), db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, episodes, 1)
+
+	item, id := Item(&podcast, &episodes[0]), episodes[0].ID
 
 	at, ok := lib.ResumeAt(t.Context(), &item)
 	assert.False(t, ok, "an episode never started")

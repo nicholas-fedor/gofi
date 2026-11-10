@@ -1,11 +1,15 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package progress
 
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,6 +17,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -25,6 +31,11 @@ type fakeSubscriber struct {
 	// err fails the subscription when set.
 	err error
 }
+
+// showFeed is a podcast's feed with one episode, whose %[1]s verb becomes the host's address.
+const showFeed = `<?xml version="1.0"?><rss version="2.0"><channel><title>Show</title>` +
+	`<item><title>One</title><guid>g1</guid><pubDate>Fri, 20 Oct 2026 07:00:00 GMT</pubDate>` +
+	`<enclosure url="%[1]s/audio/g1.mp3" type="audio/mpeg"/></item></channel></rss>`
 
 // errNoController is what a subscription to a controller that stopped fails with.
 var errNoController = errors.New("controller stopped")
@@ -70,13 +81,36 @@ func snapshot(
 func oneEpisode(t *testing.T, db *store.Store) (queue.Item, int64) {
 	t.Helper()
 
-	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "One=g1")))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = fmt.Fprintf(w, showFeed, "http://"+r.Host)
+	}))
+	t.Cleanup(server.Close)
 
-	episodes, err := Episodes(t.Context(), db, podcast.ID, 0)
+	podcast, err := podcasts.NewLibrary(db, httpx.NewClient()).Add(t.Context(), server.URL+"/feed.xml")
+	require.NoError(t, err)
+
+	episodes, err := podcasts.Episodes(t.Context(), db, podcast.ID, 0)
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	return Item(&podcast, &episodes[0]), episodes[0].ID
+	return podcasts.Item(&podcast, &episodes[0]), episodes[0].ID
+}
+
+// newStore opens a database in a temporary directory, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
+func newStore(t *testing.T) *store.Store {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+
+	return db
 }
 
 // episodeAt reads an episode's progress.
@@ -87,11 +121,11 @@ func oneEpisode(t *testing.T, db *store.Store) (queue.Item, int64) {
 //   - id: the episode's ID.
 //
 // Returns:
-//   - Episode: the episode.
-func episodeAt(t *testing.T, db *store.Store, id int64) Episode {
+//   - podcasts.Episode: the episode.
+func episodeAt(t *testing.T, db *store.Store, id int64) podcasts.Episode {
 	t.Helper()
 
-	episode, err := EpisodeByID(t.Context(), db, id)
+	episode, err := podcasts.EpisodeByID(t.Context(), db, id)
 	require.NoError(t, err)
 
 	return episode
@@ -150,7 +184,7 @@ func TestProgressWhileOpening(t *testing.T) {
 	ctx := t.Context()
 	db := newStore(t)
 	item, id := oneEpisode(t, db)
-	require.NoError(t, SetPosition(ctx, db, id, time.Minute))
+	require.NoError(t, podcasts.SetPosition(ctx, db, id, time.Minute))
 
 	follow := newProgress(db)
 
@@ -261,7 +295,7 @@ func TestProgressRanOut(t *testing.T) {
 			assert.Equal(t, 50*time.Second, episode.Position, tt.name)
 		}
 
-		require.NoError(t, SetPosition(ctx, db, id, 0))
+		require.NoError(t, podcasts.SetPosition(ctx, db, id, 0))
 	}
 }
 
@@ -279,7 +313,7 @@ func TestFollowProgress(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() {
-		FollowProgress(ctx, sub, db, &log)
+		Follow(ctx, sub, db, &log)
 		close(done)
 	}()
 
@@ -292,5 +326,5 @@ func TestFollowProgress(t *testing.T) {
 
 	assert.Equal(t, 7*time.Minute, episodeAt(t, db, id).Position, "the last position is saved on the way out")
 
-	FollowProgress(t.Context(), &fakeSubscriber{states: nil, err: errNoController}, db, &log)
+	Follow(t.Context(), &fakeSubscriber{states: nil, err: errNoController}, db, &log)
 }

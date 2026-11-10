@@ -14,7 +14,7 @@ import (
 // The library tells the playback controller where episodes resume.
 var _ queue.Resumer = (*Library)(nil)
 
-// ResumeAt returns where an episode resumes: where the user stopped it, as [FollowProgress]
+// ResumeAt returns where an episode resumes: where the user stopped it, as the progress follower
 // recorded it. These start from their start:
 //   - a finished episode.
 //   - an episode never started.

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package progress
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -43,8 +44,8 @@ type progress struct {
 
 // Following an episode.
 const (
-	// ProgressInterval is how often the position of an episode that plays is saved.
-	ProgressInterval = 10 * time.Second
+	// Interval is how often the position of an episode that plays is saved.
+	Interval = 10 * time.Second
 	// finishMargin is how near its end an episode counts as finished. Its credits and trailers
 	// then need not play.
 	finishMargin = 30 * time.Second
@@ -57,9 +58,9 @@ const (
 	finalTimeout = 2 * time.Second
 )
 
-// FollowProgress records how far each episode plays until ctx ends, so it resumes there. It saves
+// Follow records how far each episode plays until ctx ends, so it resumes there. It saves
 // the position:
-//   - every [ProgressInterval] while the episode plays.
+//   - every [Interval] while the episode plays.
 //   - at once when it pauses.
 //   - when playback leaves it.
 //
@@ -72,7 +73,7 @@ const (
 //   - sub: the playback controller.
 //   - db: the database.
 //   - log: receives the failures.
-func FollowProgress(ctx context.Context, sub playback.Subscriber, db *store.Store, log *zerolog.Logger) {
+func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *zerolog.Logger) {
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -84,7 +85,7 @@ func FollowProgress(ctx context.Context, sub playback.Subscriber, db *store.Stor
 
 	follow := progress{
 		savedAt: time.Time{}, db: db, log: log, episode: 0, entry: 0, position: 0, duration: 0, saved: -1,
-		interval: ProgressInterval, finished: false,
+		interval: Interval, finished: false,
 	}
 
 	var (
@@ -123,7 +124,7 @@ func (p *progress) finish(ctx context.Context) {
 		return
 	}
 
-	err := MarkFinished(ctx, p.db, p.episode)
+	err := podcasts.MarkFinished(ctx, p.db, p.episode)
 	if err != nil {
 		p.log.Warn().Err(err).Msg("could not mark an episode finished")
 
@@ -229,7 +230,7 @@ func (p *progress) save(ctx context.Context) {
 		return
 	}
 
-	err := SetPosition(ctx, p.db, p.episode, p.position)
+	err := podcasts.SetPosition(ctx, p.db, p.episode, p.position)
 	if err != nil {
 		p.log.Warn().Err(err).Msg("could not save how far an episode played")
 
@@ -280,7 +281,7 @@ func currentEpisode(state *playback.State) (int64, *queue.Item, bool) {
 		return 0, nil, false
 	}
 
-	id, err := ParseRef(item.Ref)
+	id, err := podcasts.ParseRef(item.Ref)
 	if err != nil {
 		return 0, nil, false
 	}

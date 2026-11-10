@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/progress"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
@@ -58,7 +59,7 @@ func follow(
 	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
-	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })
+	wg.Go(func() { progress.Follow(ctx, ctrl, sess.Store, log) })
 }
 
 // followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
