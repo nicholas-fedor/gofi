@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -17,7 +18,7 @@ type dispatcher struct {
 	// deps reaches the database, the settings and the network.
 	deps *Deps
 	// queue is the scrobble queue.
-	queue *queue
+	queue *queue.Queue
 	// resolve finds each service's sender.
 	resolve *resolver
 	// failing holds the services whose failures were logged at Info since they last worked, so
@@ -39,7 +40,7 @@ const finishTimeout = 5 * time.Second
 //   - *dispatcher: the dispatcher.
 func newDispatcher(deps *Deps) *dispatcher {
 	return &dispatcher{
-		deps: deps, queue: &queue{db: deps.Store}, resolve: newResolver(deps), failing: map[string]bool{},
+		deps: deps, queue: queue.New(deps.Store), resolve: newResolver(deps), failing: map[string]bool{},
 		current: newTracker(),
 	}
 }
@@ -87,7 +88,10 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 			}
 		}
 
-		id, err := d.queue.add(ctx, service, ev, now)
+		id, err := d.queue.Add(ctx, &queue.Entry{
+			At: ev.at, Service: service, Artist: ev.track.Artist, Title: ev.track.Title, Album: ev.track.Album,
+			Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Attempts: 0,
+		}, now)
 		if err != nil {
 			d.deps.Log.Warn().Err(err).Str(logService, service).Msg("could not queue a scrobble")
 
@@ -304,14 +308,14 @@ func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 //   - <-chan [time.Time]: the channel, or nil.
 //   - func(): stops the timer.
 func (d *dispatcher) timer(ctx context.Context) (<-chan time.Time, func()) {
-	next, ok, err := d.queue.next(ctx)
+	next, ok, err := d.queue.Next(ctx)
 	if err != nil || !ok {
 		return nil, func() {}
 	}
 
 	wait := time.Until(next)
 	if wait <= 0 {
-		wait = firstRetry
+		wait = queue.FirstRetry
 	}
 
 	timer := time.NewTimer(wait)

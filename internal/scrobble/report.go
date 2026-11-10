@@ -7,6 +7,8 @@ import (
 	"context"
 	"slices"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
 
 // PlayState is how the current play stands with one service.
@@ -118,14 +120,14 @@ func (t *tracker) see(ev *event, taking []string) {
 //   - done: the plays the service recorded.
 //   - dropped: the plays the service refused for good.
 //   - later: the plays to send again later.
-func (t *tracker) settled(service string, done, dropped, later []row) {
+func (t *tracker) settled(service string, done, dropped, later []queue.Entry) {
 	id, ok := t.rows[service]
 	if !ok {
 		return
 	}
 
-	holds := func(plays []row) bool {
-		return slices.ContainsFunc(plays, func(play row) bool { return play.id == id })
+	holds := func(plays []queue.Entry) bool {
+		return slices.ContainsFunc(plays, func(play queue.Entry) bool { return play.ID == id })
 	}
 
 	switch {

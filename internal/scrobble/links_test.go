@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -28,7 +29,7 @@ func TestLinks(t *testing.T) {
 	ctx := t.Context()
 	db := openStore(t)
 	creds := secretstest.NewMemory()
-	q := &queue{db: db}
+	q := queue.New(db)
 
 	linked, err := anyLinked(ctx, db)
 	require.NoError(t, err)

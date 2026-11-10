@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	playqueue "github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -278,11 +279,31 @@ func (r *rig) queued(t *testing.T, service string) int {
 //   - service: where the play goes.
 //   - ev: the play's count event.
 //   - now: the current time.
-func mustAdd(t *testing.T, q *queue, service string, ev *event, now time.Time) {
+func mustAdd(t *testing.T, q *queue.Queue, service string, ev *event, now time.Time) {
 	t.Helper()
 
-	_, err := q.add(t.Context(), service, ev, now)
+	_, err := q.Add(t.Context(), &queue.Entry{
+		At: ev.at, Service: service, Artist: ev.track.Artist, Title: ev.track.Title, Album: ev.track.Album,
+		Ref: ev.track.Ref, Length: ev.track.Length, ID: 0, Attempts: 0,
+	}, now)
 	require.NoError(t, err)
+}
+
+// queueEntry returns a queued play of angel.
+//
+// Parameters:
+//   - service: where the play goes.
+//   - at: when the play started.
+//   - id: the play's row.
+//   - attempts: how many submissions failed.
+//
+// Returns:
+//   - queue.Entry: the play.
+func queueEntry(service string, at time.Time, id int64, attempts int) queue.Entry {
+	return queue.Entry{
+		At: at, Service: service, Artist: angel.Artist, Title: angel.Title, Album: angel.Album, Ref: angel.Ref,
+		Length: angel.Length, ID: id, Attempts: attempts,
+	}
 }
 
 // counted returns a count event of track that started at.

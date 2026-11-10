@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
 
 // reports records the reports a dispatcher hands over.
@@ -102,17 +103,17 @@ func TestTracker(t *testing.T) {
 
 	track.queued(ListenBrainz, 10)
 	track.queued(Lastfm, 11)
-	track.settled(ListenBrainz, []row{{at: at, track: angel, service: ListenBrainz, id: 9, attempts: 0}}, nil, nil)
+	track.settled(ListenBrainz, []queue.Entry{queueEntry(ListenBrainz, at, 9, 0)}, nil, nil)
 	assert.Equal(t, PlayCounted, track.states[ListenBrainz], "another play's row")
 
-	track.settled(ListenBrainz, []row{{at: at, track: angel, service: ListenBrainz, id: 10, attempts: 0}}, nil, nil)
-	track.settled(Lastfm, nil, nil, []row{{at: at, track: angel, service: Lastfm, id: 11, attempts: 0}})
+	track.settled(ListenBrainz, []queue.Entry{queueEntry(ListenBrainz, at, 10, 0)}, nil, nil)
+	track.settled(Lastfm, nil, nil, []queue.Entry{queueEntry(Lastfm, at, 11, 0)})
 	track.settled("subsonic:3", nil, nil, nil)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayQueued}, track.states)
 
 	again := playEvent(eventStarted, 1, at)
 	track.see(&again, []string{ListenBrainz, Lastfm})
-	track.settled(Lastfm, nil, []row{{at: at, track: angel, service: Lastfm, id: 11, attempts: 1}}, nil)
+	track.settled(Lastfm, nil, []queue.Entry{queueEntry(Lastfm, at, 11, 1)}, nil)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayRefused}, track.states,
 		"a play that plays again after a stop")
 

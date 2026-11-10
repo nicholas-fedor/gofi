@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -32,14 +33,6 @@ type Status struct {
 	// Refused reports whether the service refused the link's sign-in, so it waits for the user to
 	// sign in again.
 	Refused bool
-}
-
-// queued counts the plays waiting in one queue.
-type queued struct {
-	// service names the queue's service, or a music server's source key.
-	service string
-	// count counts the plays.
-	count int
 }
 
 // StatusOf returns how a service stands. Whether it is linked, whether it refused the sign-in, and
@@ -136,20 +129,19 @@ func Statuses(ctx context.Context, db *store.Store, services Services) ([]Status
 		Setting: settings.ScrobbleServers, Service: Servers, User: "", Queued: 0, Linked: false, Refused: false,
 	})
 
-	queued, err := store.Rows(ctx, db.Read(), scanQueued,
-		`SELECT service, count(*) FROM scrobble_queue GROUP BY service`)
+	counts, err := queue.Counts(ctx, db)
 	if err != nil {
-		return nil, fmt.Errorf("read scrobble queue: %w", err)
+		return nil, err //nolint:wrapcheck // The queue says what it read.
 	}
 
-	for _, each := range queued {
-		at := slices.IndexFunc(statuses, func(status Status) bool { return status.Service == each.service })
-		if isServer(each.service) {
+	for _, each := range counts {
+		at := slices.IndexFunc(statuses, func(status Status) bool { return status.Service == each.Service })
+		if isServer(each.Service) {
 			at = len(statuses) - 1
 		}
 
 		if at >= 0 {
-			statuses[at].Queued += each.count
+			statuses[at].Queued += each.Plays
 		}
 	}
 
@@ -182,12 +174,7 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 			return fmt.Errorf("unlink %s: %w", service, execErr)
 		}
 
-		_, execErr = tx.ExecContext(ctx, `DELETE FROM scrobble_queue WHERE service = ?`, service)
-		if execErr != nil {
-			return fmt.Errorf("drop %s plays: %w", service, execErr)
-		}
-
-		return nil
+		return queue.Forget(ctx, tx, service)
 	})
 	if err != nil {
 		return fmt.Errorf("unlink %s: %w", service, err)
@@ -215,24 +202,18 @@ func Link(ctx context.Context, db *store.Store, creds secrets.Store, linked Serv
 
 	err := secrets.Replace(ctx, creds, result.Secrets, func(ctx context.Context) error {
 		return db.Write(ctx, func(tx *sql.Tx) error {
-			nowSec := time.Now().Unix()
+			now := time.Now()
 
 			_, execErr := tx.ExecContext(ctx, `
 				INSERT INTO scrobble_links (service, username, linked) VALUES (?, ?, ?)
 				ON CONFLICT (service) DO UPDATE
 				SET username = excluded.username, linked = excluded.linked, refused = NULL`,
-				service, user, nowSec)
+				service, user, now.Unix())
 			if execErr != nil {
 				return fmt.Errorf("record the link: %w", execErr)
 			}
 
-			_, execErr = tx.ExecContext(ctx, `UPDATE scrobble_queue SET next_try = ? WHERE service = ?`, nowSec,
-				service)
-			if execErr != nil {
-				return fmt.Errorf("send the waiting plays: %w", execErr)
-			}
-
-			return nil
+			return queue.Wake(ctx, tx, service, now)
 		})
 	})
 	if err != nil {
@@ -240,23 +221,4 @@ func Link(ctx context.Context, db *store.Store, creds secrets.Store, linked Serv
 	}
 
 	return nil
-}
-
-// scanQueued reads one queue's count.
-//
-// Parameters:
-//   - rows: the rows, at a row of a service and its count.
-//
-// Returns:
-//   - queued: the count.
-//   - error: the read failure.
-func scanQueued(rows *sql.Rows) (queued, error) {
-	var each queued
-
-	err := rows.Scan(&each.service, &each.count)
-	if err != nil {
-		return queued{}, fmt.Errorf("read queued plays: %w", err)
-	}
-
-	return each, nil
 }

@@ -32,7 +32,7 @@ var owners = map[string][]string{
 	"queue":            {"playback/resume"},
 	"radio_stations":   {"library/stations"},
 	"scrobble_links":   {"scrobble"},
-	"scrobble_queue":   {"scrobble"},
+	"scrobble_queue":   {"scrobble/queue"},
 	"settings":         {"settings"},
 	"sources":          {"accounts"},
 	"tracks":           {"source/local/index", "source/local/scan/scanner"},

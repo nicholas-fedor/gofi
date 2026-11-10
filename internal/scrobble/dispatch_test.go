@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -191,7 +192,7 @@ func TestExpiry(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 	d := newDispatcher(r.deps)
-	old := counted(angel, time.Now().Add(-maxAge-time.Hour))
+	old := counted(angel, time.Now().Add(-14*24*time.Hour-time.Hour))
 
 	d.enqueue(t.Context(), &old)
 	d.flush(t.Context())
@@ -438,7 +439,7 @@ func TestOffServiceWaits(t *testing.T) {
 	r.deps.Settings = reads
 
 	play := counted(angel, time.Now())
-	mustAdd(t, &queue{db: r.deps.Store}, ListenBrainz, &play, time.Now())
+	mustAdd(t, queue.New(r.deps.Store), ListenBrainz, &play, time.Now())
 
 	startDispatcher(t, r)
 	time.Sleep(200 * time.Millisecond)

@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
 
 // flush drops the plays too old to send. Then it sends every service's due plays and publishes
@@ -19,7 +21,7 @@ func (d *dispatcher) flush(ctx context.Context) {
 
 	now := time.Now()
 
-	dropped, err := d.queue.expire(ctx, now)
+	dropped, err := d.queue.Expire(ctx, now)
 	if err != nil {
 		d.deps.Log.Warn().Err(err).Msg("could not drop old scrobbles")
 	}
@@ -28,7 +30,7 @@ func (d *dispatcher) flush(ctx context.Context) {
 		d.deps.Log.Info().Int64(logPlays, dropped).Msg("dropped scrobbles older than 14 days")
 	}
 
-	services, err := d.queue.dueServices(ctx, now)
+	services, err := d.queue.DueServices(ctx, now)
 	if err != nil {
 		d.deps.Log.Warn().Err(err).Msg("could not read the scrobble queue")
 
@@ -55,7 +57,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 	send, senderErr := d.resolve.sender(ctx, service)
 
 	for {
-		plays, err := d.queue.due(ctx, service, now)
+		plays, err := d.queue.Due(ctx, service, now)
 		if err != nil {
 			d.deps.Log.Warn().Err(err).Msg("could not read the scrobble queue")
 
@@ -92,7 +94,9 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 //
 // Returns:
 //   - bool: whether every play was settled for good, so the next batch may go.
-func (d *dispatcher) settle(ctx context.Context, service string, plays []row, outcomes []Outcome, err error) bool {
+func (d *dispatcher) settle(
+	ctx context.Context, service string, plays []queue.Entry, outcomes []Outcome, err error,
+) bool {
 	done, dropped, later := split(plays, outcomes, err)
 	d.current.settled(service, done, dropped, later)
 
@@ -111,7 +115,7 @@ func (d *dispatcher) settle(ctx context.Context, service string, plays []row, ou
 			Msg("dropped scrobbles the service refused")
 	}
 
-	writeErr := errors.Join(d.queue.remove(ctx, append(done, dropped...)), d.queue.retry(ctx, later, time.Now()))
+	writeErr := errors.Join(d.queue.Remove(ctx, append(done, dropped...)), d.queue.Retry(ctx, later, time.Now()))
 	if writeErr != nil {
 		d.deps.Log.Warn().Err(writeErr).Msg("could not update the scrobble queue")
 
@@ -136,7 +140,7 @@ func (d *dispatcher) settle(ctx context.Context, service string, plays []row, ou
 //   - later: the plays to send again later.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func split(plays []row, outcomes []Outcome, err error) (done, dropped, later []row) {
+func split(plays []queue.Entry, outcomes []Outcome, err error) (done, dropped, later []queue.Entry) {
 	for i, result := range outcomes {
 		switch result {
 		case OutcomeSent:
@@ -157,17 +161,21 @@ func split(plays []row, outcomes []Outcome, err error) (done, dropped, later []r
 	return done, dropped, append(later, rest...)
 }
 
-// asPlays returns the plays of queue rows, as a sender takes them.
+// asPlays returns the plays of queue entries, as a sender takes them. Each track holds what the
+// queue keeps of it, with the service's own Ref for a server.
 //
 // Parameters:
-//   - rows: the rows.
+//   - rows: the entries.
 //
 // Returns:
 //   - []Play: the plays, in the order of rows.
-func asPlays(rows []row) []Play {
+func asPlays(rows []queue.Entry) []Play {
 	plays := make([]Play, 0, len(rows))
 	for i := range rows {
-		plays = append(plays, Play{At: rows[i].at, Track: rows[i].track})
+		plays = append(plays, Play{At: rows[i].At, Track: Track{
+			Source: "", Ref: rows[i].Ref, Artist: rows[i].Artist, Title: rows[i].Title, Album: rows[i].Album,
+			Length: rows[i].Length, Radio: false,
+		}})
 	}
 
 	return plays
