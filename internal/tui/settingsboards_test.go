@@ -106,7 +106,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	}
 
 	sources := boardSettingsSources(t)
-	report := newScrobbleState()
+	report := scrobble.NewReports()
 	state := settingsview.New(&panel.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: &settings.Lister{Err: nil, Values: settings.Values()},
 		Links: &settings.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,

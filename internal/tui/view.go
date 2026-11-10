@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
@@ -81,7 +82,7 @@ type view struct {
 	tabs []tabSpec
 	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
 	// reported.
-	scrobble scrobbleState
+	scrobble scrobble.Reports
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
 	nowPlaying *nowplaying.State
@@ -137,7 +138,7 @@ func newView(kinds accounts.Declarer) view {
 		dialog:     nil,
 		toasts:     toast.Stack{},
 		marks:      marks.New(),
-		scrobble:   newScrobbleState(),
+		scrobble:   scrobble.NewReports(),
 		artwork:    nil,
 		nowPlaying: nil,
 		albums:     nil,

@@ -72,7 +72,7 @@ func TestScrobbled(t *testing.T) {
 	assert.Len(t, m.view.toasts.Shown(), 2)
 
 	m.Update(queuedReport(entry, false, 0))
-	assert.Equal(t, scrobble.Report(queuedReport(entry, false, 0)), m.view.scrobble.report)
+	assert.Equal(t, scrobble.Report(queuedReport(entry, false, 0)), m.view.scrobble.Report())
 
 	press(t, m, keyRune([]rune(keymap.NowPlaying)[0]))
 	assert.Contains(t, plainFrame(m), "Scrobble    ▲ Last.fm  ✓ ListenBrainz")

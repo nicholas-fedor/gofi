@@ -64,7 +64,7 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		})
 		vw.nowPlaying.Output = designtest.NowPlayingOutput
 		vw.nowPlaying.Show()
-		vw.scrobble.report = *designtest.Scrobbled(&st)
+		vw.scrobble.Take(designtest.Scrobbled(&st))
 	default:
 		return false
 	}

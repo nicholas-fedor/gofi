@@ -48,7 +48,7 @@ const (
 )
 
 // The scrobbler's latest report is what the Settings view reads of it.
-var _ settingsview.Reporter = (*scrobbleState)(nil)
+var _ settingsview.Reporter = (*scrobble.Reports)(nil)
 
 // openSettings opens the Settings view on the theme settings in use, with its theme list fitted to
 // the main panel. It reads the settings its other sections show. A model without a settings store
