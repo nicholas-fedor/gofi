@@ -8,9 +8,9 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,7 +26,7 @@ type fakeWarmer struct {
 	warmed []string
 	// canceled records the refs whose warm ended with its context.
 	canceled []string
-	// mu guards every field, since the warms run outside the update loop.
+	// mu guards every field, since the warms run outside the caller's loop.
 	mu sync.Mutex
 	// hold makes each warm last until its context ends.
 	hold bool
@@ -82,8 +82,6 @@ func (w *fakeWarmer) seen() (warmed, canceled []string) {
 }
 
 // Warmer returns the fake warmer for the key tube.
-//
-
 func (f fakeWarmers) Warmer(key string) (source.Warmer, bool) {
 	if key != "tube" {
 		return nil, false
@@ -106,58 +104,82 @@ func rowAt(ref string) *Shown {
 	return &Shown{Row: Target{Source: "tube", Ref: ref}, Opened: Target{}, First: Target{}, Loaded: false}
 }
 
+// dueOf returns the end of the dwell numbered gen, as its step lands it.
+func dueOf(gen uint64) Landed {
+	return Landed{due: &due{gen: gen}, warmed: nil}
+}
+
 // TestDwell covers a burst of cursor moves warming the last row alone, once it has rested for
-// 400 ms. The dwells of the rows the cursor left end with nothing, a row that has not rested long
-// waits the rest, and the warm's end frees its slot.
+// 400 ms. A dwell's step waits that long before it lands. The dwells of the rows the cursor left
+// end with nothing, a row that has not rested long waits the rest, and the warm's end frees its
+// slot. The zero Landed ends nothing.
 func TestDwell(t *testing.T) {
 	t.Parallel()
 
-	w, tube, at := newRig(t)
+	synctest.Test(t, func(t *testing.T) {
+		w, tube, at := newRig(t)
 
-	for _, ref := range []string{"a", "b", "c"} {
-		assert.NotNil(t, w.Follow(rowAt(ref), at), "the dwell of %s", ref)
-	}
+		var last []Step
 
-	assert.Nil(t, w.Follow(rowAt("c"), at), "a row that stays starts no new dwell")
+		for _, ref := range []string{"a", "b", "c"} {
+			last = w.Follow(rowAt(ref), at)
+			assert.NotEmpty(t, last, "the dwell of %s", ref)
+		}
 
-	cmd, ok := w.Land(dueMsg{gen: w.gen - 1}, at)
-	assert.True(t, ok)
-	assert.Nil(t, cmd, "the dwell of a row the cursor left ends with nothing")
+		assert.Empty(t, w.Follow(rowAt("c"), at), "a row that stays starts no new dwell")
 
-	cmd, _ = w.Land(dueMsg{gen: w.gen}, at.Add(dwellTime/2))
-	assert.NotNil(t, cmd, "a row that has not rested long waits the rest")
-	assert.Empty(t, w.row.target.Ref)
+		started := time.Now()
+		landed := last[0]()
 
-	cmd, _ = w.Land(dueMsg{gen: w.gen}, at.Add(dwellTime))
-	require.NotNil(t, cmd)
+		assert.Equal(t, dwellTime, time.Since(started), "a dwell waits 400 ms")
+		assert.Equal(t, dueOf(w.gen), landed, "a dwell lands its own end")
 
-	_, ok = w.Land(cmd(), at)
-	assert.True(t, ok)
+		assert.Empty(t, w.Land(dueOf(w.gen-1), at), "the dwell of a row the cursor left ends with nothing")
 
-	warmed, _ := tube.seen()
-	assert.Equal(t, []string{"c"}, warmed, "only the last row warms")
-	assert.Nil(t, w.row.cancel, "the warm's end frees it")
+		assert.NotEmpty(t, w.Land(dueOf(w.gen), at.Add(dwellTime/2)), "a row that has not rested long waits the rest")
+		assert.Empty(t, w.row.target.Ref)
 
-	_, ok = w.Land(tea.FocusMsg{}, at)
-	assert.False(t, ok, "another message is left alone")
+		steps := w.Land(dueOf(w.gen), at.Add(dwellTime))
+		require.Len(t, steps, 1)
+
+		landed = steps[0]()
+		require.NotNil(t, landed.warmed, "a warm lands its own end")
+		assert.Empty(t, w.Land(landed, at))
+
+		warmed, _ := tube.seen()
+		assert.Equal(t, []string{"c"}, warmed, "only the last row warms")
+		assert.Nil(t, w.row.cancel, "the warm's end frees it")
+
+		assert.Empty(t, w.Land(Landed{due: nil, warmed: nil}, at), "the zero Landed ends nothing")
+	})
 }
 
 // TestDwellNothing covers rows that warm nothing: one of a source that warms nothing, no row, and
-// a row its source found cannot play, which never warms.
+// a row its source found cannot play, which never warms. It also covers a dwell whose warms'
+// context ends, which lands nothing at once.
 func TestDwellNothing(t *testing.T) {
 	t.Parallel()
 
-	w, tube, at := newRig(t)
+	synctest.Test(t, func(t *testing.T) {
+		w, tube, at := newRig(t)
 
-	assert.Nil(t, w.Follow(&Shown{Row: Target{Source: "local", Ref: "a.flac"}}, at))
-	assert.Nil(t, w.Follow(&Shown{}, at))
+		assert.Empty(t, w.Follow(&Shown{Row: Target{Source: "local", Ref: "a.flac"}}, at))
+		assert.Empty(t, w.Follow(&Shown{}, at))
 
-	tube.gone["gone"] = true
+		tube.gone["gone"] = true
 
-	require.NotNil(t, w.Follow(rowAt("gone"), at))
+		require.NotEmpty(t, w.Follow(rowAt("gone"), at))
+		assert.Empty(t, w.Land(dueOf(w.gen), at.Add(dwellTime)), "an unavailable item never warms")
 
-	cmd, _ := w.Land(dueMsg{gen: w.gen}, at.Add(dwellTime))
-	assert.Nil(t, cmd, "an unavailable item never warms")
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		started := time.Now()
+		landed := dwell(ctx, 1, dwellTime)()
+
+		assert.Zero(t, time.Since(started), "a dwell whose context ended waits no longer")
+		assert.Equal(t, Landed{due: nil, warmed: nil}, landed)
+	})
 }
 
 // TestFirstEntry covers the first entry of a playlist's detail warming once its entries load,
@@ -170,18 +192,18 @@ func TestFirstEntry(t *testing.T) {
 
 	list := Target{Source: "tube", Ref: "PL1"}
 	loading := &Shown{Row: Target{}, Opened: list, First: Target{}, Loaded: false}
-	assert.Nil(t, w.Follow(loading, at), "nothing warms before the entries load")
+	assert.Empty(t, w.Follow(loading, at), "nothing warms before the entries load")
 
 	loaded := &Shown{Row: Target{}, Opened: list, First: Target{Source: "tube", Ref: "first"}, Loaded: true}
-	cmd := w.Follow(loaded, at)
-	require.NotNil(t, cmd)
-	assert.Nil(t, w.Follow(loaded, at), "the same playlist warms its first entry once")
+	steps := w.Follow(loaded, at)
+	require.Len(t, steps, 1)
+	assert.Empty(t, w.Follow(loaded, at), "the same playlist warms its first entry once")
 
-	done := make(chan tea.Msg, 1)
+	done := make(chan Landed, 1)
 
-	go func() { done <- cmd() }()
+	go func() { done <- steps[0]() }()
 
-	assert.Nil(t, w.Follow(&Shown{}, at))
+	assert.Empty(t, w.Follow(&Shown{}, at))
 
 	select {
 	case <-done:
@@ -193,7 +215,7 @@ func TestFirstEntry(t *testing.T) {
 	assert.Equal(t, []string{"first"}, canceled)
 
 	empty := &Shown{Row: Target{}, Opened: Target{Source: "tube", Ref: "PL2"}, First: Target{}, Loaded: true}
-	assert.Nil(t, w.Follow(empty, at), "a playlist with no entries warms nothing")
+	assert.Empty(t, w.Follow(empty, at), "a playlist with no entries warms nothing")
 }
 
 // TestCanceled covers the cursor moving on, which cancels the warm of the row it left.
@@ -205,12 +227,12 @@ func TestCanceled(t *testing.T) {
 
 	w.Follow(rowAt("a"), at)
 
-	cmd, _ := w.Land(dueMsg{gen: w.gen}, at.Add(dwellTime))
-	require.NotNil(t, cmd)
+	steps := w.Land(dueOf(w.gen), at.Add(dwellTime))
+	require.Len(t, steps, 1)
 
-	done := make(chan tea.Msg, 1)
+	done := make(chan Landed, 1)
 
-	go func() { done <- cmd() }()
+	go func() { done <- steps[0]() }()
 
 	w.Follow(rowAt("b"), at)
 

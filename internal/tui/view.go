@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -25,7 +26,6 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
-	"github.com/nicholas-fedor/gofi/internal/tui/warm"
 )
 
 // view is the TUI state that is not playback state.

@@ -7,8 +7,6 @@ import (
 	"context"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -38,15 +36,28 @@ type Warmers interface {
 	Warmer(key string) (source.Warmer, bool)
 }
 
+// Step is work the warms hand out: a dwell's wait or a warm. It blocks, so the caller runs it
+// outside its own loop and hands what it returns to [Warms.Land].
+type Step func() Landed
+
+// Landed is the end of a dwell or of a warm, which [Warms.Land] takes in. The zero Landed ends
+// nothing.
+type Landed struct {
+	// due is the end of a dwell, or nil.
+	due *due
+	// warmed is the end of a warm, or nil.
+	warmed *warmed
+}
+
 // Warms keeps the warms in step with what the frame shows. A cursor that moves on cancels the
 // dwell and the warm of the row it left, so a burst of moves warms the last row alone. A detail
 // that closes cancels the warm of its first entry. A warm's outcome only redraws the rows, since
 // an item found unavailable then dims.
 //
-// It holds no lock, so only the update loop may use it.
+// It holds no lock, so only the caller's loop may use it.
 type Warms struct {
-	// ctx is the context the warms derive from.
-	ctx context.Context //nolint:containedctx // The warms derive from the TUI's lifetime.
+	// ctx is the context the warms and the dwells derive from.
+	ctx context.Context //nolint:containedctx // The warms derive from the caller's lifetime.
 	// warmers finds the sources that warm their items.
 	warmers Warmers
 	// since is when the row under the cursor came to rest there.
@@ -71,14 +82,14 @@ type run struct {
 	target Target
 }
 
-// dueMsg ends a dwell.
-type dueMsg struct {
+// due ends a dwell.
+type due struct {
 	// gen is the dwell's number.
 	gen uint64
 }
 
-// warmedMsg ends a warm.
-type warmedMsg struct {
+// warmed ends a warm.
+type warmed struct {
 	// err is why the warm failed, or nil. It changes nothing but what the source knows of the
 	// item, which the rows show, so it is dropped.
 	err error
@@ -92,7 +103,7 @@ const dwellTime = 400 * time.Millisecond
 // New returns warms that have warmed nothing.
 //
 // Parameters:
-//   - ctx: the context the warms derive from.
+//   - ctx: the context the warms and the dwells derive from.
 //   - warmers: finds the sources that warm their items.
 //
 // Returns:
@@ -111,47 +122,48 @@ func New(ctx context.Context, warmers Warmers) *Warms {
 //
 // Parameters:
 //   - shown: what the frame shows.
-//   - now: the time by the TUI's clock.
+//   - now: the time by the caller's clock.
 //
 // Returns:
-//   - tea.Cmd: the warm of the first entry, the dwell, both, or nil.
-func (w *Warms) Follow(shown *Shown, now time.Time) tea.Cmd {
-	return tea.Batch(w.followFirst(shown), w.followRow(shown.Row, now))
+//   - []Step: the warm of the first entry, the dwell, both, or none.
+func (w *Warms) Follow(shown *Shown, now time.Time) []Step {
+	var steps []Step
+
+	if step := w.followFirst(shown); step != nil {
+		steps = append(steps, step)
+	}
+
+	if step := w.followRow(shown.Row, now); step != nil {
+		steps = append(steps, step)
+	}
+
+	return steps
 }
 
-// Land takes in the end of a dwell and the end of a warm. The end of a dwell warms its row when
-// the cursor still rests on it and has rested there for 400 ms. Otherwise it waits the rest of
-// the time. The end of a warm frees its context.
+// Land takes in the end of a dwell or of a warm. The end of a dwell warms its row when the cursor
+// still rests on it and has rested there for 400 ms. Otherwise it waits the rest of the time. The
+// end of a warm frees its context.
 //
 // Parameters:
-//   - msg: the message.
-//   - now: the time by the TUI's clock.
+//   - landed: the end of a dwell or of a warm.
+//   - now: the time by the caller's clock.
 //
 // Returns:
-//   - tea.Cmd: the warm a dwell starts, the rest of its wait, or nil.
-//   - bool: whether the message was the warms'.
-func (w *Warms) Land(msg tea.Msg, now time.Time) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case dueMsg:
-		if msg.gen != w.gen || w.want.Ref == "" || w.row.target == w.want {
-			return nil, true
-		}
-
-		if left := dwellTime - now.Sub(w.since); left > 0 {
-			return dwell(w.gen, left), true
-		}
-
-		return w.start(&w.row, w.want), true
-	case warmedMsg:
+//   - []Step: the warm a dwell starts, the rest of its wait, or none.
+func (w *Warms) Land(landed Landed, now time.Time) []Step {
+	switch {
+	case landed.due != nil:
+		return w.landDue(landed.due, now)
+	case landed.warmed != nil:
 		for _, each := range []*run{&w.row, &w.first} {
-			if each.target == msg.target {
+			if each.target == landed.warmed.target {
 				each.stop()
 			}
 		}
 
-		return nil, true
+		return nil
 	default:
-		return nil, false
+		return nil
 	}
 }
 
@@ -162,8 +174,8 @@ func (w *Warms) Land(msg tea.Msg, now time.Time) (tea.Cmd, bool) {
 //   - shown: what the frame shows.
 //
 // Returns:
-//   - tea.Cmd: the warm, which delivers a warmedMsg, or nil.
-func (w *Warms) followFirst(shown *Shown) tea.Cmd {
+//   - Step: the warm, or nil.
+func (w *Warms) followFirst(shown *Shown) Step {
 	if shown.Opened == (Target{}) {
 		w.first.stop()
 
@@ -192,11 +204,11 @@ func (w *Warms) followFirst(shown *Shown) tea.Cmd {
 //
 // Parameters:
 //   - row: the item under the cursor, or the zero target.
-//   - now: the time by the TUI's clock.
+//   - now: the time by the caller's clock.
 //
 // Returns:
-//   - tea.Cmd: the dwell, which delivers a dueMsg, or nil.
-func (w *Warms) followRow(row Target, now time.Time) tea.Cmd {
+//   - Step: the dwell, or nil.
+func (w *Warms) followRow(row Target, now time.Time) Step {
 	if _, ok := w.warmers.Warmer(row.Source); row.Ref == "" || !ok {
 		row = Target{}
 	}
@@ -217,19 +229,43 @@ func (w *Warms) followRow(row Target, now time.Time) tea.Cmd {
 		return nil
 	}
 
-	return dwell(w.gen, dwellTime)
+	return dwell(w.ctx, w.gen, dwellTime)
 }
 
-// start warms an item outside the update loop, in a slot, unless its source warms nothing or
-// knows it cannot play.
+// landDue takes in the end of a dwell. It warms the dwell's row when the cursor still rests on it
+// and has rested there for 400 ms, and otherwise waits the rest of the time.
+//
+// Parameters:
+//   - ended: the end of the dwell.
+//   - now: the time by the caller's clock.
+//
+// Returns:
+//   - []Step: the warm, the rest of the wait, or none.
+func (w *Warms) landDue(ended *due, now time.Time) []Step {
+	if ended.gen != w.gen || w.want.Ref == "" || w.row.target == w.want {
+		return nil
+	}
+
+	if left := dwellTime - now.Sub(w.since); left > 0 {
+		return []Step{dwell(w.ctx, w.gen, left)}
+	}
+
+	if step := w.start(&w.row, w.want); step != nil {
+		return []Step{step}
+	}
+
+	return nil
+}
+
+// start warms an item in a slot, unless its source warms nothing or knows it cannot play.
 //
 // Parameters:
 //   - slot: the slot the warm takes, whose warm in flight it cancels.
 //   - target: the item.
 //
 // Returns:
-//   - tea.Cmd: the warm, which delivers a warmedMsg, or nil.
-func (w *Warms) start(slot *run, target Target) tea.Cmd {
+//   - Step: the warm, or nil.
+func (w *Warms) start(slot *run, target Target) Step {
 	slot.stop()
 
 	warmer, ok := w.warmers.Warmer(target.Source)
@@ -241,21 +277,33 @@ func (w *Warms) start(slot *run, target Target) tea.Cmd {
 
 	slot.cancel, slot.target = cancel, target
 
-	return func() tea.Msg {
-		return warmedMsg{err: warmer.Warm(ctx, target.Ref), target: target}
+	return func() Landed {
+		return Landed{due: nil, warmed: &warmed{err: warmer.Warm(ctx, target.Ref), target: target}}
 	}
 }
 
-// dwell waits before a dwell's end is checked.
+// dwell waits before a dwell's end is checked. The wait ends early, with nothing landed, once
+// the warms' context ends.
 //
 // Parameters:
+//   - ctx: the warms' context.
 //   - gen: the dwell's number.
 //   - wait: how long to wait.
 //
 // Returns:
-//   - tea.Cmd: the wait, which delivers a dueMsg.
-func dwell(gen uint64, wait time.Duration) tea.Cmd {
-	return tea.Tick(wait, func(time.Time) tea.Msg { return dueMsg{gen: gen} })
+//   - Step: the wait, which lands the dwell's end.
+func dwell(ctx context.Context, gen uint64, wait time.Duration) Step {
+	return func() Landed {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+
+		select {
+		case <-timer.C:
+			return Landed{due: &due{gen: gen}, warmed: nil}
+		case <-ctx.Done():
+			return Landed{due: nil, warmed: nil}
+		}
+	}
 }
 
 // stop cancels the warm in flight, if any.

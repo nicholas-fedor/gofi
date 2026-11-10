@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/warm"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 )
 
 // followWarm keeps the warms in step with what the frame shows, after every message: the item
@@ -28,7 +28,7 @@ func (m *Model) followWarm() tea.Cmd {
 		}
 	}
 
-	return m.view.warm.Follow(&shown, m.view.now())
+	return warmCmd(m.view.warm.Follow(&shown, m.view.now()))
 }
 
 // landWarm takes in the end of a dwell and the end of a warm.
@@ -40,7 +40,12 @@ func (m *Model) followWarm() tea.Cmd {
 //   - tea.Cmd: the warm a dwell starts, the rest of its wait, or nil.
 //   - bool: whether the message was the warms'.
 func (m *Model) landWarm(msg tea.Msg) (tea.Cmd, bool) {
-	return m.view.warm.Land(msg, m.view.now())
+	landed, ok := msg.(warm.Landed)
+	if !ok {
+		return nil, false
+	}
+
+	return warmCmd(m.view.warm.Land(landed, m.view.now())), true
 }
 
 // cursorItem returns the item under the cursor of the view that shows: a track of the search,
@@ -78,4 +83,22 @@ func (m *Model) cursorItem() warm.Target {
 	default:
 		return warm.Target{}
 	}
+}
+
+// warmCmd runs each of the warms' steps as a command outside the update loop, which delivers
+// what the step lands.
+//
+// Parameters:
+//   - steps: the steps.
+//
+// Returns:
+//   - tea.Cmd: the steps' commands, or nil for none.
+func warmCmd(steps []warm.Step) tea.Cmd {
+	cmds := make([]tea.Cmd, 0, len(steps))
+
+	for _, step := range steps {
+		cmds = append(cmds, func() tea.Msg { return step() })
+	}
+
+	return tea.Batch(cmds...)
 }
