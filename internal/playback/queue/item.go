@@ -70,6 +70,15 @@ func (r Repeat) String() string {
 	}
 }
 
+// StreamKey names the stream an item plays by its source and ref, so entries that queue the same
+// stream share what it says about itself.
+//
+// Returns:
+//   - string: the key.
+func (i *Item) StreamKey() string {
+	return i.Source + "\x00" + i.Ref
+}
+
 // albumKey names the album of an item within its source: its album ref, or else its album
 // title, which is all that entries queued without an album ref have.
 //

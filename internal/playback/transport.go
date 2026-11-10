@@ -209,11 +209,6 @@ func (c *Controller) Toggle(ctx context.Context) error {
 	})
 }
 
-// streamKey names a stream by its item's source and reference.
-func streamKey(source, ref string) string {
-	return source + "\x00" + ref
-}
-
 // volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so
 // NaN gives fallback instead.
 //

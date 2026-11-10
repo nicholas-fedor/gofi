@@ -161,7 +161,7 @@ func TestLivePrunes(t *testing.T) {
 	other.SetTitle("Air - Alone in Kyoto")
 	h.titles(t)
 
-	assert.Equal(t, []string{streamKey("test", "other")}, streamKeys(t, h), "a removed entry's stream is dropped")
+	assert.Equal(t, []string{items("other")[0].StreamKey()}, streamKeys(t, h), "a removed entry's stream is dropped")
 }
 
 // TestTickTakesTitles covers the controller's tick taking a title and publishing it to its

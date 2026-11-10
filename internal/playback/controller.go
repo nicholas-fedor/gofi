@@ -426,7 +426,7 @@ func (c *Controller) snapshot() State {
 	st.Stream = audio.Live{}
 
 	if entry, ok := c.queue.Entry(st.Current); ok {
-		key := streamKey(entry.Item.Source, entry.Item.Ref)
+		key := entry.Item.StreamKey()
 
 		st.StreamTitle = c.titles[key]
 		st.Stream = c.streams[key]

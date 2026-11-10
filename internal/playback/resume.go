@@ -32,7 +32,7 @@ func (c *Controller) aheadOffset(entry *queue.Entry) time.Duration {
 	}
 
 	heard, ok := c.queue.Entry(id)
-	if ok && streamKey(heard.Item.Source, heard.Item.Ref) == streamKey(entry.Item.Source, entry.Item.Ref) {
+	if ok && heard.Item.StreamKey() == entry.Item.StreamKey() {
 		return 0
 	}
 

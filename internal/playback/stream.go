@@ -38,7 +38,7 @@ func (c *Controller) recordLive(id uint64, dec *decode.Decoded) {
 		return
 	}
 
-	c.streams[streamKey(entry.Item.Source, entry.Item.Ref)] = dec.Live.Info
+	c.streams[entry.Item.StreamKey()] = dec.Live.Info
 	c.dropUnqueued()
 }
 
@@ -71,7 +71,7 @@ func (c *Controller) takeTitles() bool {
 		entry, ok := c.queue.Entry(id)
 
 		if fresh && ok {
-			c.titles[streamKey(entry.Item.Source, entry.Item.Ref)] = title
+			c.titles[entry.Item.StreamKey()] = title
 			came = true
 		}
 	}
@@ -87,7 +87,7 @@ func (c *Controller) takeTitles() bool {
 func (c *Controller) dropUnqueued() {
 	queued := make(map[string]bool, len(c.queue.Entries))
 	for i := range c.queue.Entries {
-		queued[streamKey(c.queue.Entries[i].Item.Source, c.queue.Entries[i].Item.Ref)] = true
+		queued[c.queue.Entries[i].Item.StreamKey()] = true
 	}
 
 	maps.DeleteFunc(c.streams, func(key string, _ audio.Live) bool { return !queued[key] })
