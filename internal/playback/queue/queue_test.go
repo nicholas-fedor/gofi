@@ -15,46 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// newTestQueue returns an empty queue with a fixed random seed.
-func newTestQueue() *Queue {
-	return New(rand.New(rand.NewPCG(7, 7)))
-}
-
-// queueRefs returns the refs of the queue entries in play order.
-func queueRefs(q *Queue) []string {
-	entries := q.Ordered()
-	out := make([]string, 0, len(entries))
-
-	for _, e := range entries {
-		out = append(out, e.Item.Ref)
-	}
-
-	return out
-}
-
-// items returns queue items from the test source for the given refs.
-func items(refs ...string) []Item {
-	out := make([]Item, 0, len(refs))
-	for _, ref := range refs {
-		out = append(out, Item{Source: "test", Ref: ref, Title: ref})
-	}
-
-	return out
-}
-
-// onAlbum returns a queue item of the test source on an album, with gain data.
-//
-// Parameters:
-//   - ref: the item's ref.
-//   - album: the album's ref, or "" for none.
-//   - gain: the gain data.
-//
-// Returns:
-//   - Item: the item.
-func onAlbum(ref, album string, gain audio.Gain) Item {
-	return Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
-}
-
 // TestQueueReplace covers that replace swaps the queue contents and never reuses entry IDs. It
 // returns zero for an out-of-range start or no items.
 func TestQueueReplace(t *testing.T) {
@@ -354,4 +314,44 @@ func TestBesideAlbum(t *testing.T) {
 	require.True(t, q.Move(2, 2), "a2 moves after b1")
 	assert.False(t, q.BesideAlbum(1), "a1 no longer plays beside a2")
 	assert.False(t, q.BesideAlbum(99), "an entry that is not queued")
+}
+
+// newTestQueue returns an empty queue with a fixed random seed.
+func newTestQueue() *Queue {
+	return New(rand.New(rand.NewPCG(7, 7)))
+}
+
+// queueRefs returns the refs of the queue entries in play order.
+func queueRefs(q *Queue) []string {
+	entries := q.Ordered()
+	out := make([]string, 0, len(entries))
+
+	for _, e := range entries {
+		out = append(out, e.Item.Ref)
+	}
+
+	return out
+}
+
+// items returns queue items from the test source for the given refs.
+func items(refs ...string) []Item {
+	out := make([]Item, 0, len(refs))
+	for _, ref := range refs {
+		out = append(out, Item{Source: "test", Ref: ref, Title: ref})
+	}
+
+	return out
+}
+
+// onAlbum returns a queue item of the test source on an album, with gain data.
+//
+// Parameters:
+//   - ref: the item's ref.
+//   - album: the album's ref, or "" for none.
+//   - gain: the gain data.
+//
+// Returns:
+//   - Item: the item.
+func onAlbum(ref, album string, gain audio.Gain) Item {
+	return Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
 }

@@ -5,6 +5,7 @@ package queue
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -70,6 +71,68 @@ func (r Repeat) String() string {
 	}
 }
 
+// ItemOf returns the queue item that plays a track. The item carries:
+//   - the source key and the ref for the source registry to open.
+//   - the album's ref that its cover art is fetched by.
+//   - the ReplayGain data the player applies.
+//   - the display metadata the player shows: the title, artist, album, format, year, track
+//     number and length.
+//
+// A disc past the first says the album has several, so the item keeps it. Disc 1 and an unknown
+// disc leave it at 0. The disc's track count needs the whole album, so it stays unknown. The
+// queue keeps no genre, so the item leaves it out.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - Item: the item.
+func ItemOf(track catalog.Track) Item {
+	if track.Disc <= 1 {
+		track.Disc = 0
+	}
+
+	track.Genre = ""
+
+	return Item{Track: track, From: catalog.Origin{Source: "", Ref: ""}, TrackCount: 0}
+}
+
+// IsFrom reports whether the item was queued from a list, such as a playlist, which the list's
+// views mark while it plays. An item queued from no list is from none.
+//
+// Parameters:
+//   - origin: the list, as its source's key and its ref.
+//
+// Returns:
+//   - bool: whether the item names the list as where it was queued from.
+func (i *Item) IsFrom(origin catalog.Origin) bool {
+	return i.From.Ref != "" && i.From == origin
+}
+
+// IsOfAlbum reports whether the item comes from an album: the album's source, title and artist.
+// An album two sources hold has the item only in the source it plays from.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - bool: whether the item plays from the album.
+func (i *Item) IsOfAlbum(album *catalog.Album) bool {
+	return i.Source == album.Source && i.Album == album.Title && i.Artist == album.Artist
+}
+
+// IsTrack reports whether the item is a track: the same ref from the same source. A track two
+// sources hold is the item only in the source it plays from. The zero item is no track.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - bool: whether the item plays the track.
+func (i *Item) IsTrack(track *catalog.Track) bool {
+	return i.Ref != "" && i.Source == track.Source && i.Ref == track.Ref
+}
+
 // StreamKey names the stream an item plays by its source and ref, so entries that queue the same
 // stream share what it says about itself.
 //
@@ -77,6 +140,109 @@ func (r Repeat) String() string {
 //   - string: the key.
 func (i *Item) StreamKey() string {
 	return i.Source + "\x00" + i.Ref
+}
+
+// From returns the queue that plays a list from one of its rows. The queue holds the items
+// of the rows that can play, in order. From also returns where the row at from lands among
+// them. When that row cannot play, the first row after it that can play lands there instead.
+//
+// Parameters:
+//   - count: how many rows the list has.
+//   - item: the queue item of the row at a place, and whether it can play.
+//   - from: the row to play from.
+//
+// Returns:
+//   - []Item: the items that can play.
+//   - int: the index of the item to play first, len of the items when no row from from on can
+//     play.
+func From(count int, item func(at int) (Item, bool), from int) ([]Item, int) {
+	items := make([]Item, 0, count)
+	start := -1
+
+	for at := range count {
+		next, ok := item(at)
+		if !ok {
+			continue
+		}
+
+		if at >= from && start < 0 {
+			start = len(items)
+		}
+
+		items = append(items, next)
+	}
+
+	if start < 0 {
+		start = len(items)
+	}
+
+	return items, start
+}
+
+// Of returns the queue items that play an album's tracks, in album order. Each item knows
+// where it sits on the album, which the Now playing view shows. It knows its number and how many
+// tracks its disc holds. On an album of several discs, it also knows its disc. The album detail
+// numbers such a track 2-3, and the item counts discs from 1 as the detail does. A disc's count
+// is the larger of the tracks listed on it and the highest number on it. So a disc whose listing
+// leaves out a track the source cannot open never counts fewer tracks than its last number.
+//
+// Parameters:
+//   - tracks: the album's tracks, in disc and track order.
+//
+// Returns:
+//   - []Item: one item per track.
+func Of(tracks []catalog.Track) []Item {
+	discs := slices.ContainsFunc(tracks, func(track catalog.Track) bool { return track.Disc > 1 })
+	counts := make(map[int]int)
+	listed := make(map[int]int)
+
+	for i := range tracks {
+		disc := max(tracks[i].Disc, 1)
+
+		listed[disc]++
+
+		counts[disc] = max(counts[disc], listed[disc], tracks[i].Number)
+	}
+
+	items := make([]Item, 0, len(tracks))
+
+	for i := range tracks {
+		item, disc := ItemOf(tracks[i]), max(tracks[i].Disc, 1)
+
+		item.Disc, item.TrackCount = 0, counts[disc]
+		if discs {
+			item.Disc = disc
+		}
+
+		items = append(items, item)
+	}
+
+	return items
+}
+
+// OfList returns the queue items that play a list's tracks, such as a playlist's, in list
+// order. Each item keeps its own album and names the list as where it was queued from. So the
+// list's views mark the list and the entry the current item plays from. A list's tracks come
+// from many albums, so no item counts the tracks of its disc.
+//
+// Parameters:
+//   - tracks: the list's tracks.
+//   - from: the list, as its source's key and its ref.
+//
+// Returns:
+//   - []Item: one item per track.
+func OfList(tracks []catalog.Track, from catalog.Origin) []Item {
+	items := make([]Item, 0, len(tracks))
+
+	for i := range tracks {
+		item := ItemOf(tracks[i])
+
+		item.From = from
+
+		items = append(items, item)
+	}
+
+	return items
 }
 
 // albumKey names the album of an item within its source: its album ref, or else its album
