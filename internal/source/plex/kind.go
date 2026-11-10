@@ -97,6 +97,14 @@ func (Kind) Check(
 	}, nil
 }
 
+// CheckEdit takes every edit of a Plex server, which changes its name alone.
+//
+// Returns:
+//   - error: nil.
+func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
+	return nil
+}
+
 // Connect builds a Plex server from an account's stored credentials, without contacting it, as
 // [accounts.Serve] lists it.
 //
@@ -119,6 +127,19 @@ func (k Kind) Connect(
 	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
 }
 
+// Declaration tells the frontends of Plex servers: a server is named by the user and signs in
+// through plex.tv, with a code or a link. An edit renames it, and may link it again.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+func (k Kind) Declaration() accounts.Declaration {
+	return accounts.Declaration{
+		Name: accounts.KindPlex, Label: tv.Name, Home: "", DefaultName: "", Methods: k.Methods(),
+		EditFields: nil, StoreOnSignIn: false, RenewsOnCheck: false, Renames: true, UserSignsIn: false,
+		Relink: true,
+	}
+}
+
 // Keeps reports that every sign-in keeps credentials in the secrets store.
 //
 // Parameters:
@@ -128,6 +149,14 @@ func (k Kind) Connect(
 //   - bool: true.
 func (Kind) Keeps(string) bool {
 	return true
+}
+
+// MethodOf tells no methods of a Plex account apart, since both keep the same tokens.
+//
+// Returns:
+//   - string: "".
+func (Kind) MethodOf(*accounts.Account) string {
+	return ""
 }
 
 // Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
@@ -152,6 +181,33 @@ func (Kind) Methods() []signin.Method {
 	}
 }
 
+// PlanEdit plans an edit of a Plex server. An edit that asks to sign in again links the server
+// again through plex.tv with a code. Any other edit renames it alone.
+//
+// Parameters:
+//   - _: the account.
+//   - in: what the edit gives, and whether the user asks it to sign in again.
+//
+// Returns:
+//   - accounts.EditPlan: the plan.
+//   - error: nil.
+func (Kind) PlanEdit(_ *accounts.Account, in *signin.Inputs) (accounts.EditPlan, error) {
+	plan := accounts.EditPlan{SignIn: "", Method: "", Forget: nil}
+	if in.SignInAgain {
+		plan.SignIn = signin.MethodCode
+	}
+
+	return plan, nil
+}
+
+// Ready reports a Plex server ready to add, since it needs nothing of this computer.
+//
+// Returns:
+//   - error: nil.
+func (Kind) Ready(context.Context) error {
+	return nil
+}
+
 // Revise returns the account as it is, since an edit of a Plex source changes its name alone.
 //
 // Parameters:
@@ -163,4 +219,16 @@ func (Kind) Methods() []signin.Method {
 //   - error: nil.
 func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
 	return *acct, nil
+}
+
+// Summary describes a Plex server by its user and the address gofi reaches it at.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - string: as [accounts.Account.Summary] words it.
+//   - error: nil.
+func (Kind) Summary(acct *accounts.Account) (string, error) {
+	return acct.Summary(), nil
 }
