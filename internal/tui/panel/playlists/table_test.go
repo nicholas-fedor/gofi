@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -84,7 +85,7 @@ func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&playlists.YouTubePlaylistRows()[1])
-	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: originOf(&liked)}
+	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: library.OriginOf(&liked)}
 
 	row := playlistRow(&liked, &playing)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)

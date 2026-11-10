@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -94,7 +95,7 @@ func playlistRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 			playlist.Title, playlist.Artist, videosText(playlist.Tracks), format.Length(playlist.Duration),
 		},
 		Note:     nil,
-		Playing:  playing.IsFrom(originOf(playlist)),
+		Playing:  playing.IsFrom(library.OriginOf(playlist)),
 		Pending:  false,
 		Favorite: false, Failed: false,
 	}
@@ -113,7 +114,7 @@ func cardRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 	return table.Row{
 		Cells:    []string{playlist.Title, playlist.Artist, caption.PlaylistCount(playlist.Source, playlist.Tracks)},
 		Note:     nil,
-		Playing:  playing.IsFrom(originOf(playlist)),
+		Playing:  playing.IsFrom(library.OriginOf(playlist)),
 		Pending:  false,
 		Favorite: false, Failed: false,
 	}

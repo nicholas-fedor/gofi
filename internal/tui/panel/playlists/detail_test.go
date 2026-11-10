@@ -210,7 +210,8 @@ func TestDetailWaitsForTracks(t *testing.T) {
 	assert.Nil(t, s.play())
 	assert.Nil(t, s.addTrack())
 	assert.Nil(t, s.addAlbum())
-	assert.Empty(t, s.trackQueue())
+	items, _ := s.openList().Queue(0)
+	assert.Empty(t, items)
 }
 
 // TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail. Enter plays the
@@ -221,7 +222,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	r := builtinRig(t, playliststest.OwnCursor)
 	entries := playliststest.LateNightEntries()
-	playable, _ := (&openPlaylist{entries: entries}).queueFrom(0)
+	playable, _ := (&openPlaylist{entries: entries}).openList().Queue(0)
 	require.Len(t, playable, playliststest.LateNightTracks-2, "both Glory Box entries come from the removed server")
 
 	mock.InOrder(
@@ -244,7 +245,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	open.entries = []playlists.Entry{}
 
-	items, start := open.queueFrom(0)
+	items, start := open.openList().Queue(0)
 	assert.Empty(t, items)
 	assert.Equal(t, 0, start, "an empty playlist plays nothing")
 }
@@ -257,8 +258,8 @@ func TestFavoritesPlay(t *testing.T) {
 
 	r := builtinRig(t, 0)
 	open := r.s.detail
-	queued, _ := open.queueFrom(0)
-	first, ok := open.builtinItem(0)
+	queued, _ := open.openList().Queue(0)
+	first, ok := open.openList().Item(0)
 	require.True(t, ok)
 
 	mock.InOrder(

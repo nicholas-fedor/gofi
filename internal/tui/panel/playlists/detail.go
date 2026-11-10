@@ -9,8 +9,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -115,25 +113,18 @@ func (s *openPlaylist) addTrack() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := s.trackQueue()[s.list.Pos.Cursor:s.list.Pos.Cursor+1], s.ctrl
-	if s.list.Pos.Cursor < len(s.entries) && s.entries[s.list.Pos.Cursor].Availability != availability.Available {
+	if library.IsGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor]) {
 		return nil
 	}
 
-	if isGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor]) {
+	item, ok := s.openList().Item(s.list.Pos.Cursor)
+	if !ok {
 		return nil
 	}
 
-	if s.builtin() != "" {
-		item, ok := s.builtinItem(s.list.Pos.Cursor)
-		if !ok {
-			return nil
-		}
+	ctrl := s.ctrl
 
-		items = []queue.Item{item}
-	}
-
-	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
+	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, []queue.Item{item}) })
 }
 
 // key handles a key press of the playlist detail. Enter plays the playlist from the track under
@@ -198,6 +189,17 @@ func (s *openPlaylist) load(ctx context.Context, gen uint64, loader tracksLoader
 	return loadTracks(ctx, gen, loader, &s.album)
 }
 
+// openList returns the list the detail shows, which says what each of its rows queues.
+//
+// Returns:
+//   - *library.OpenList: the list, over the detail's rows as they are now.
+func (s *openPlaylist) openList() *library.OpenList {
+	return &library.OpenList{
+		Origin: library.OriginOf(&s.album), Gone: s.gone, Ref: s.builtin(), Tracks: s.list.Tracks,
+		Entries: s.entries, Favorites: s.favorites, Played: s.plays,
+	}
+}
+
 // play replaces the queue with the playlist and plays it from the track under the cursor. A gofi
 // playlist's detail queues the entries that can still play, from the one under the cursor or the
 // first after it that can. Another playlist's detail leaves out the tracks its source found
@@ -212,7 +214,7 @@ func (s *openPlaylist) play() tea.Cmd {
 		return nil
 	}
 
-	items, start := s.queueFrom(s.list.Pos.Cursor)
+	items, start := s.openList().Queue(s.list.Pos.Cursor)
 	if start >= len(items) {
 		return nil
 	}
@@ -237,39 +239,9 @@ func (s *openPlaylist) play() tea.Cmd {
 // Returns:
 //   - []queue.Item: the items, in order.
 func (s *openPlaylist) queue() []queue.Item {
-	items, _ := s.queueFrom(0)
+	items, _ := s.openList().Queue(0)
 
 	return items
-}
-
-// queueFrom returns the queue that plays the detail's rows from one of them, as
-// [queue.From] makes it. For one of gofi's own playlists, it holds the entries that can
-// still play, as they are. For Favorites or Recently played, it holds the tracks that can play.
-// For another playlist, it holds the tracks its source does not know to be unavailable, as
-// [queue.OfList] makes them.
-//
-// Parameters:
-//   - from: the row to play from.
-//
-// Returns:
-//   - []queue.Item: the items that can play.
-//   - int: the index of the item to play first, len of the items when no row from from on can
-//     play.
-func (s *openPlaylist) queueFrom(from int) ([]queue.Item, int) {
-	switch {
-	case s.builtin() != "":
-		return queue.From(len(s.list.Tracks), s.builtinItem, from)
-	case s.entries != nil:
-		return queue.From(len(s.entries), func(at int) (queue.Item, bool) {
-			return s.entries[at].Item, s.entries[at].Availability == availability.Available
-		}, from)
-	default:
-		items := s.trackQueue()
-
-		return queue.From(len(items), func(at int) (queue.Item, bool) {
-			return items[at], at >= len(s.list.Tracks) || !isGone(s.gone, &s.list.Tracks[at])
-		}, from)
-	}
 }
 
 // start readies the detail for tracks asked for in a generation. It drops the tracks, entries,
@@ -282,25 +254,6 @@ func (s *openPlaylist) start(gen uint64) {
 	s.list.Start(gen)
 
 	s.entries, s.favorites, s.plays = nil, nil, library.Plays{Plays: nil, Found: nil}
-}
-
-// trackQueue returns one queue item per track of the detail, in order, whether it can play or
-// not. A playlist's items are as [queue.OfList] makes them. An entry of one of gofi's own
-// playlists is its own item, as it is.
-//
-// Returns:
-//   - []queue.Item: one item per track.
-func (s *openPlaylist) trackQueue() []queue.Item {
-	if s.entries == nil {
-		return queue.OfList(s.list.Tracks, originOf(&s.album))
-	}
-
-	items := make([]queue.Item, 0, len(s.entries))
-	for i := range s.entries {
-		items = append(items, s.entries[i].Item)
-	}
-
-	return items
 }
 
 // loadTracks returns the command that loads the tracks of a playlist. The command holds copies of

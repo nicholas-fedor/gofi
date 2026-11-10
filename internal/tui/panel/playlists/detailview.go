@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
@@ -60,7 +59,7 @@ const (
 //   - bool: whether enter plays nothing.
 func (s *openPlaylist) heldBack() bool {
 	return !accounts.PlaysVideos(s.album.Source) && s.list.Pos.Cursor < len(s.list.Tracks) &&
-		isGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor])
+		library.IsGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor])
 }
 
 // drawDetail draws the playlist detail panel as the album detail draws an album: the playlist's
@@ -218,7 +217,7 @@ func detailRow(open *openPlaylist, at int, number string, playing *queue.Item) t
 	track := &open.list.Tracks[at]
 	row := detail.TrackRow(number, track, playing.IsTrack(track))
 
-	if !playing.IsFrom(originOf(&open.album)) {
+	if !playing.IsFrom(library.OriginOf(&open.album)) {
 		row.Playing = false
 	}
 
@@ -226,8 +225,8 @@ func detailRow(open *openPlaylist, at int, number string, playing *queue.Item) t
 	case open.entries != nil:
 		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(open, at), format.Length(track.Duration)}
 		row.Pending = open.entries[at].Availability != availability.Available
-	case isGone(open.gone, track):
-		why := availabilityOf(open.gone, track).String()
+	case library.IsGone(open.gone, track):
+		why := library.AvailabilityOf(open.gone, track).String()
 
 		row.Cells = []string{number, track.Title, why, format.Length(track.Duration)}
 		row.Pending = true
@@ -284,35 +283,6 @@ func loadingText(open *openPlaylist) string {
 	}
 
 	return table.LoadingTracks
-}
-
-// availabilityOf returns how much of a track its source lets gofi play, through gone when there
-// is one.
-//
-// Parameters:
-//   - gone: the check, or nil for none.
-//   - track: the track.
-//
-// Returns:
-//   - catalog.Availability: [catalog.Available] without a check.
-func availabilityOf(gone func(key, ref string) catalog.Availability, track *catalog.Track) catalog.Availability {
-	if gone == nil {
-		return catalog.Available
-	}
-
-	return gone(track.Source, track.Ref)
-}
-
-// isGone reports whether a track is known not to play in full, through gone when there is one.
-//
-// Parameters:
-//   - gone: the check, or nil for none.
-//   - track: the track.
-//
-// Returns:
-//   - bool: whether it is held back.
-func isGone(gone func(key, ref string) catalog.Availability, track *catalog.Track) bool {
-	return availabilityOf(gone, track) != catalog.Available
 }
 
 // playOrigins names the source of each play as the Recently played detail shows it: the source's

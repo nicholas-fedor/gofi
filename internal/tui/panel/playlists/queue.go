@@ -119,14 +119,3 @@ func addAll(ctx context.Context, ctrl panel.Player, items []queue.Item) error {
 
 	return nil
 }
-
-// originOf returns the origin of the items a playlist's row queues.
-//
-// Parameters:
-//   - playlist: the playlist's row.
-//
-// Returns:
-//   - catalog.Origin: the key of the playlist's source and its Ref.
-func originOf(playlist *catalog.Album) catalog.Origin {
-	return catalog.Origin{Source: playlist.Source, Ref: playlist.Ref}
-}

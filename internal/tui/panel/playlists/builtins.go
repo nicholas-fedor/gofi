@@ -45,51 +45,6 @@ func (s *openPlaylist) builtin() string {
 	return ""
 }
 
-// builtinItem returns the queue item of the row of Favorites or Recently played at a place, for a
-// row of a track that can still play. The item names the list as where it was queued from.
-//
-// Parameters:
-//   - at: the row's place.
-//
-// Returns:
-//   - queue.Item: the item.
-//   - bool: whether the row is a track that can play.
-func (s *openPlaylist) builtinItem(at int) (queue.Item, bool) {
-	if !s.builtinPlays(at) {
-		return queue.Item{}, false
-	}
-
-	item := queue.ItemOf(s.list.Tracks[at])
-
-	item.From = originOf(&s.album)
-
-	return item, true
-}
-
-// builtinPlays reports whether the row of Favorites or Recently played at a place is a track that
-// can still play.
-//
-// Parameters:
-//   - at: the row's place.
-//
-// Returns:
-//   - bool: whether it is.
-func (s *openPlaylist) builtinPlays(at int) bool {
-	if at < 0 || at >= len(s.list.Tracks) {
-		return false
-	}
-
-	switch s.builtin() {
-	case library.FavoritesRef:
-		return at < len(s.favorites) && s.favorites[at].Kind == favorites.KindTrack &&
-			s.favorites[at].Availability == availability.Available
-	case library.RecentRef:
-		return s.playPlays(at)
-	default:
-		return false
-	}
-}
-
 // marked reports whether the track at a place shows the favorite's mark, which no row of
 // Favorites or Recently played shows.
 //
@@ -136,22 +91,6 @@ func (s *openPlaylist) numbers() []string {
 //   - bool: whether it does.
 func (s *openPlaylist) own() bool {
 	return s.album.Source == source.PlaylistsKey && !library.BuiltIn(s.album.Ref)
-}
-
-// playPlays reports whether the play of Recently played at a place is of a track that can still
-// play.
-//
-// Parameters:
-//   - at: the play's place.
-//
-// Returns:
-//   - bool: whether it is.
-func (s *openPlaylist) playPlays(at int) bool {
-	if at >= len(s.plays.Plays) || at >= len(s.plays.Found) {
-		return false
-	}
-
-	return s.plays.Plays[at].Source != source.RadioKey && s.plays.Found[at] == availability.Available
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists

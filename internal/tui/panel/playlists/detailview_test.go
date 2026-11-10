@@ -136,7 +136,7 @@ func TestDetailText(t *testing.T) {
 
 	items := s.queue()
 	require.Len(t, items, playliststest.LikedVideos)
-	assert.Equal(t, originOf(&s.album), items[0].From)
+	assert.Equal(t, library.OriginOf(&s.album), items[0].From)
 	assert.Equal(t, s.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
 	searched := queue.ItemOf(s.list.Tracks[playliststest.PlayingVideo])
@@ -231,10 +231,10 @@ func TestAvailabilityOf(t *testing.T) {
 
 	preview := catalog.Track{Source: accounts.SoundCloudKey, Ref: previewRef}
 
-	assert.Equal(t, catalog.Available, availabilityOf(nil, &preview))
-	assert.False(t, isGone(nil, &preview))
-	assert.Equal(t, catalog.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
-	assert.True(t, isGone(soundCloudAvailability, &preview))
+	assert.Equal(t, catalog.Available, library.AvailabilityOf(nil, &preview))
+	assert.False(t, library.IsGone(nil, &preview))
+	assert.Equal(t, catalog.PreviewOnly, library.AvailabilityOf(soundCloudAvailability, &preview))
+	assert.True(t, library.IsGone(soundCloudAvailability, &preview))
 }
 
 // TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable.
@@ -244,7 +244,7 @@ func TestTrackQueueFrom(t *testing.T) {
 	t.Parallel()
 
 	open := soundCloudDetail(t)
-	items := open.trackQueue()
+	items := queue.OfList(open.list.Tracks, library.OriginOf(&open.album))
 
 	// tests lists the cursors with the start each gives.
 	tests := []struct {
@@ -261,7 +261,7 @@ func TestTrackQueueFrom(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			kept, start := soundCloudDetail(t).queueFrom(tt.cursor)
+			kept, start := soundCloudDetail(t).openList().Queue(tt.cursor)
 
 			assert.Equal(t, []queue.Item{items[2]}, kept)
 			assert.Equal(t, tt.start, start)
@@ -271,7 +271,7 @@ func TestTrackQueueFrom(t *testing.T) {
 	unchecked := soundCloudDetail(t)
 	unchecked.gone = nil
 
-	kept, start := unchecked.queueFrom(1)
+	kept, start := unchecked.openList().Queue(1)
 	assert.Equal(t, items, kept, "without a check every track plays")
 	assert.Equal(t, 1, start)
 }

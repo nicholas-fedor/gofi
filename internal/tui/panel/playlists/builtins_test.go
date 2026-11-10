@@ -123,8 +123,12 @@ func TestBuiltinEmptyCopy(t *testing.T) {
 }
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is. Favorites and Recently played
-// are built in, and their rows name their sources and show their kinds' icons. One of the user's
-// own playlists has a key line that names its keys. Any other playlist is neither.
+// are built in, and their rows name their sources and show their kinds' icons. Each queues its
+// tracks that can still play, and each item names the list as where it was queued from. Favorites
+// queues from the station's row the first track after it that can play. Recently played queues
+// nothing for a station's play, a play whose source is gone, or a play whose availability is not
+// known. One of the user's own playlists has a key line that names its keys. Any other playlist
+// is neither.
 func TestBuiltinDetail(t *testing.T) {
 	t.Parallel()
 
@@ -135,10 +139,33 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.Equal(t, []string{"♪", "◉", "♪", "◎", "♫"}, favs.numbers()[:5])
 	assert.Equal(t, favoritesHint, detailHint(favs))
 
+	item, ok := favs.openList().Item(0)
+	require.True(t, ok)
+	assert.Equal(t, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}, item.From)
+
+	items, start := favs.openList().Queue(3)
+	require.Less(t, start, len(items))
+	assert.Equal(t, "Hyperballad", items[start].Title, "the first track after the station that can play")
+
 	recent := builtinRig(t, 1).s.detail
 	assert.Equal(t, library.RecentRef, recent.builtin())
 	assert.Equal(t, []string{"♪", "♪", "◎"}, recent.numbers()[:3])
 	assert.Equal(t, detail.BackHint, detailHint(recent))
+
+	item, ok = recent.openList().Item(1)
+	require.True(t, ok)
+	assert.Equal(t, "Teardrop", item.Title)
+	assert.Equal(t, catalog.Origin{Source: source.PlaylistsKey, Ref: library.RecentRef}, item.From)
+
+	_, ok = recent.openList().Item(2)
+	assert.False(t, ok, "a station's play queues no track")
+
+	_, ok = recent.openList().Item(12)
+	assert.False(t, ok, "a play whose source is gone queues nothing")
+
+	recent.plays.Found = recent.plays.Found[:1]
+	_, ok = recent.openList().Item(1)
+	assert.False(t, ok, "a play whose availability is not known queues nothing")
 
 	late := builtinRig(t, playlists.OwnCursor).s.detail
 	assert.Empty(t, late.builtin())
@@ -156,49 +183,4 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.True(t, late.marked(0, known))
 	assert.False(t, late.marked(1, known))
 	assert.False(t, late.marked(len(late.list.Tracks), known))
-}
-
-// TestBuiltinQueue covers what Favorites and Recently played queue. They queue their tracks that
-// can still play, from the row under the cursor or the first after it that can. Each item names
-// the list as where it was queued from. Nothing is queued for a station, a row past the end or
-// another playlist.
-func TestBuiltinQueue(t *testing.T) {
-	t.Parallel()
-
-	favs := builtinRig(t, 0).s.detail
-
-	item, ok := favs.builtinItem(0)
-	require.True(t, ok)
-	assert.Equal(t, "Reckoner", item.Title)
-	assert.Equal(t, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}, item.From)
-
-	for _, at := range []int{1, 3, 5, -1, len(favs.list.Tracks)} {
-		_, ok = favs.builtinItem(at)
-		assert.False(t, ok, "row %d plays no track", at)
-	}
-
-	items, start := favs.queueFrom(3)
-	require.NotEmpty(t, items)
-	assert.Equal(t, "Hyperballad", items[start].Title, "the first track after the station that can play")
-
-	items, start = favs.queueFrom(len(favs.list.Tracks))
-	assert.Len(t, items, start, "no track plays from past the end")
-
-	recent := builtinRig(t, 1).s.detail
-
-	_, ok = recent.builtinItem(2)
-	assert.False(t, ok, "a station's play queues no track")
-
-	_, ok = recent.builtinItem(12)
-	assert.False(t, ok, "a play whose source is gone queues nothing")
-
-	item, ok = recent.builtinItem(1)
-	require.True(t, ok)
-	assert.Equal(t, "Teardrop", item.Title)
-
-	recent.plays.Found = recent.plays.Found[:1]
-	assert.False(t, recent.playPlays(1), "a play whose availability is not known does not play")
-
-	_, ok = likedRig(t).s.detail.builtinItem(0)
-	assert.False(t, ok, "another playlist is no list of gofi's own")
 }

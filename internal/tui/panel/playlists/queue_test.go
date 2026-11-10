@@ -145,18 +145,18 @@ func TestPlaylistOrigin(t *testing.T) {
 	})
 
 	videos := playliststest.LikedTracks()[:2]
-	items := queue.OfList(videos, originOf(&row))
+	items := queue.OfList(videos, library.OriginOf(&row))
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
 	assert.Equal(t, catalog.Origin{Source: accounts.YouTubeKey, Ref: "PL1"}, items[1].From)
 	assert.Equal(t, videos[1].AlbumRef, items[1].AlbumRef)
-	assert.True(t, items[0].IsFrom(originOf(&row)))
+	assert.True(t, items[0].IsFrom(library.OriginOf(&row)))
 
 	other := items[0]
 	other.From.Source = "youtube:6"
-	assert.False(t, other.IsFrom(originOf(&row)), "another account's playlist is not the one playing")
-	assert.False(t, (&queue.Item{}).IsFrom(originOf(&catalog.Album{})), "nothing plays from no playlist")
-	assert.Equal(t, playlists.Origin(3), originOf(&catalog.Album{Source: source.PlaylistsKey, Ref: library.Ref(3)}))
+	assert.False(t, other.IsFrom(library.OriginOf(&row)), "another account's playlist is not the one playing")
+	assert.False(t, (&queue.Item{}).IsFrom(library.OriginOf(&catalog.Album{})), "nothing plays from no playlist")
+	assert.Equal(t, playlists.Origin(3), library.OriginOf(&catalog.Album{Source: source.PlaylistsKey, Ref: library.Ref(3)}))
 }
 
 // toAny returns the messages as values of any, for comparing them with a literal list.
