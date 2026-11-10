@@ -34,11 +34,11 @@ const testVideo = "dQw4w9WgXcQ"
 func freshOutput(t *testing.T, size int, from time.Time) string {
 	t.Helper()
 
-	format := resolvedFormat("webm", size)
+	format := youtubetest.ResolvedFormat("webm", size)
 	format["url"] = "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=" +
 		strconv.FormatInt(from.Add(6*time.Hour).Unix(), 10) + "&sig={{n}}"
 
-	return resolveLine(t, format)
+	return youtubetest.ResolveLine(t, format)
 }
 
 // drain reads a stream to its end and closes it.

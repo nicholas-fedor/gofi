@@ -4,7 +4,6 @@
 package youtube
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -129,71 +128,6 @@ func fixturePath(t *testing.T, name string) string {
 	require.NoError(t, err)
 
 	return path
-}
-
-// resolveOutput returns what yt-dlp prints for a resolve through the media template.
-//
-// Parameters:
-//   - t: the test.
-//   - ext: the format's extension, such as webm.
-//   - size: the file's size, or 0 when unknown.
-//
-// Returns:
-//   - string: the output, whose URL names a media host and carries sig={{n}}, the run's number.
-func resolveOutput(t *testing.T, ext string, size int) string {
-	t.Helper()
-
-	return resolveLine(t, resolvedFormat(ext, size))
-}
-
-// resolvedFormat returns the format a resolve prints, for a test to change before it is printed
-// in a resolve of the test video.
-//
-// Parameters:
-//   - ext: the format's extension, such as webm.
-//   - size: the file's size, or 0 when unknown.
-//
-// Returns:
-//   - map[string]any: the format, whose URL names a media host and carries sig={{n}}.
-func resolvedFormat(ext string, size int) map[string]any {
-	format := map[string]any{
-		"format_id": "251", "url": "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig={{n}}",
-		"ext": ext, "acodec": "opus", "vcodec": "none", "container": ext + "_dash", "protocol": "https",
-		"duration": 45.0,
-		"http_headers": map[string]string{
-			"User-Agent": "Mozilla/5.0 (fake)", "Accept": "*/*", "Accept-Language": "en-us,en;q=0.5",
-			"Sec-Fetch-Mode": "navigate",
-		},
-		"downloader_options": map[string]int{"http_chunk_size": 10 << 20},
-	}
-
-	if size > 0 {
-		format["filesize"] = size
-	}
-
-	return format
-}
-
-// resolveLine prints a resolve of the test video with format, as the media template does.
-//
-// Parameters:
-//   - t: the test.
-//   - format: the format.
-//
-// Returns:
-//   - string: the output line.
-func resolveLine(t *testing.T, format map[string]any) string {
-	t.Helper()
-
-	video := map[string]any{
-		"id": "dQw4w9WgXcQ", "title": "Never Gonna", "extractor": "youtube", "extractor_key": "Youtube",
-		"webpage_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "is_live": false, "live_status": "not_live",
-	}
-
-	data, err := json.Marshal(map[string]any{"video": video, "format": format})
-	require.NoError(t, err)
-
-	return string(data) + "\n"
 }
 
 // newTestSource returns a source that runs the fake and fetches from server.

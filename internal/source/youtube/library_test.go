@@ -143,7 +143,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"},
 		ytdlptest.Rule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
-		ytdlptest.Rule{Match: `{"video"`, Stdout: resolveOutput(t, "webm", len(data))},
+		ytdlptest.Rule{Match: `{"video"`, Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
 		ytdlptest.Rule{Match: "--print", Cat: fixturePath(t, "video.json")},
 		ytdlptest.Rule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
 		ytdlptest.Rule{Match: "feed/history", Cat: fixturePath(t, "history.json")},

@@ -26,7 +26,7 @@ import (
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: "noise\n" + youtubetest.ResolveOutput(t, "webm", 1234)})
 	src := newTestSource(t, yt, nil)
 
 	found, err := src.resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
@@ -52,11 +52,11 @@ func TestResolve(t *testing.T) {
 func TestResolveUnsized(t *testing.T) {
 	t.Parallel()
 
-	format := resolvedFormat("", 0)
+	format := youtubetest.ResolvedFormat("", 0)
 	format["cookies"] = "SID=fake-session-cookie"
 	format["http_headers"] = map[string]string{"User-Agent": "Mozilla/5.0 (fake)", "Cookie": "SID=fake"}
 
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveLine(t, format)})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)})
 
 	found, err := newTestSource(t, yt, nil).resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
 	require.NoError(t, err)

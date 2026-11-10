@@ -24,7 +24,7 @@ func TestRangedReaderRenews(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 	src := newTestSource(t, yt, server)
 
 	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
@@ -58,7 +58,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server := youtubetest.NewMedia(t, data)
 		server.Refuse("0", http.StatusForbidden)
 
-		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1)})
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data)+1)})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
@@ -73,7 +73,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server.Refuse("0", http.StatusForbidden)
 		server.Refuse("1", http.StatusForbidden)
 
-		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 

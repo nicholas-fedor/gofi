@@ -67,7 +67,7 @@ func TestOpenWithCookies(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 	src := newCookieSource(t, yt, server)
 
 	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
@@ -109,7 +109,7 @@ func TestOpenFallsBack(t *testing.T) {
 			server.Refuse("1", http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
-				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
 				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
@@ -144,12 +144,12 @@ func TestOpenLiveStream(t *testing.T) {
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
 
-	format := resolvedFormat("mp4", 0)
+	format := youtubetest.ResolvedFormat("mp4", 0)
 	format["protocol"], format["cookies"] = "m3u8_native", "SID=fake-session-cookie"
 	format["http_headers"] = map[string]string{"User-Agent": "Mozilla/5.0 (fake)", "Cookie": "SID=fake-session-cookie"}
 
 	yt := ytdlptest.New(t,
-		ytdlptest.Rule{Match: "--print", Stdout: resolveLine(t, format)},
+		ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveLine(t, format)},
 		ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 	)
 
@@ -171,7 +171,7 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	format := resolvedFormat("webm", len(data))
+	format := youtubetest.ResolvedFormat("webm", len(data))
 	format["protocol"] = "m3u8_native"
 
 	line, err := json.Marshal(map[string]any{"video": map[string]any{}, "format": format})
@@ -230,7 +230,7 @@ func assertInfo(t *testing.T, input string) {
 func TestOpenPipeStalls(t *testing.T) {
 	t.Parallel()
 
-	format := resolvedFormat("webm", 4096)
+	format := youtubetest.ResolvedFormat("webm", 4096)
 	format["protocol"] = "m3u8_native"
 
 	line, err := json.Marshal(map[string]any{"video": map[string]any{}, "format": format})

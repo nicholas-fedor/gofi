@@ -52,7 +52,7 @@ func TestOpen(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 
 	stream, err := newTestSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
 	require.NoError(t, err)
@@ -91,7 +91,7 @@ func TestOpenFails(t *testing.T) {
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	data := audioFixture(t, "dash.webm")
-	blocked := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	blocked := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {

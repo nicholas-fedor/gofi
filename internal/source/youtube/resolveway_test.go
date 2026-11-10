@@ -55,7 +55,7 @@ func TestResolveWithoutCookiesFirst(t *testing.T) {
 	data := audioFixture(t, "dash.webm")
 	server := youtubetest.NewMedia(t, data)
 	yt := ytdlptest.New(t,
-		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: resolveOutput(t, "webm", len(data))},
+		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
 		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: ageMessage},
 	)
 	src := newCookieSource(t, yt, server)
@@ -77,7 +77,7 @@ func TestResolveWithoutCookiesFirst(t *testing.T) {
 	require.Len(t, runs, 3, "the URL is not cached, so the video resolves again")
 	assert.True(t, withCookies(runs[2]), "a video that needed the cookies goes straight to them")
 
-	plain := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	plain := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))})
 
 	stream, err = newCookieSource(t, plain, server).Open(t.Context(), testVideo)
 	require.NoError(t, err)
@@ -94,7 +94,7 @@ func TestResolveBotCheck(t *testing.T) {
 	t.Parallel()
 
 	yt := ytdlptest.New(t,
-		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: resolveOutput(t, "webm", 100)},
+		ytdlptest.Rule{Match: "--cookies-from-browser", Stdout: youtubetest.ResolveOutput(t, "webm", 100)},
 		ytdlptest.Rule{Match: "--print", Exit: 1, Stderr: botMessage},
 	)
 	src := newCookieSource(t, yt, nil)

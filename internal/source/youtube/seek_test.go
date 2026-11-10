@@ -51,7 +51,7 @@ func openAt(t *testing.T, name string, offset time.Duration) (*audio.Stream, []b
 	data := audioFixture(t, name)
 	server := youtubetest.NewMedia(t, data)
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, ext, len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", offset)
 	require.NoError(t, err)
@@ -176,7 +176,7 @@ func TestOpenAtNoIndex(t *testing.T) {
 
 	data := bytes.Repeat([]byte("not an indexed format "), 100)
 	server := youtubetest.NewMedia(t, data)
-	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "mp4", len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 10*time.Second)
 	require.NoError(t, err)
@@ -205,7 +205,7 @@ func TestOpenAtFallsBack(t *testing.T) {
 			server.Refuse("1", http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
-				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
 				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
@@ -239,7 +239,7 @@ func TestOpenAtRefusedCut(t *testing.T) {
 			server.RefuseAfter(1, http.StatusForbidden)
 
 			yt := ytdlptest.New(t,
-				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--print", Stdout: youtubetest.ResolveOutput(t, "webm", len(data))},
 				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
