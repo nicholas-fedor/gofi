@@ -4,377 +4,323 @@
 package jellyfin
 
 import (
-	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
-	"sync/atomic"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// fakeAlbums returns the fake library's albums, the most recently added first. Massive Attack
-// is the album artist of three of them.
-//
-// Returns:
-//   - []Item: the albums.
-func fakeAlbums() []Item {
-	massive := []NameID{{ID: "ar1", Name: "Massive Attack"}}
-	portishead := []NameID{{ID: "ar2", Name: "Portishead"}}
+// TestServerListings covers pages of the album artists and of every track. Each page is one
+// request that carries the page and asks for the listing's total. It also covers the totals and
+// the refusals, which send nothing.
+func TestServerListings(t *testing.T) {
+	t.Parallel()
 
-	return []Item{
-		{ID: "al1", Name: "Heligoland", AlbumArtists: massive},
-		{ID: "al2", Name: "Third", AlbumArtists: portishead},
-		{ID: "al3", Name: "Mezzanine", AlbumArtists: massive},
-		{ID: "al4", Name: "Dummy", AlbumArtists: portishead},
-		{ID: "al5", Name: "Blue Lines", AlbumArtists: massive},
+	// tests lists each page asked of a server holding three albums by two album artists.
+	tests := []struct {
+		// list asks the server for the page and returns the Refs on it and the listing's total.
+		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
+		// wantErr is the error the page should fail with, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// path is the API path the page is asked of.
+		path string
+		// want are the Refs on the page.
+		want []string
+		// query is the page asked for.
+		query catalog.ListQuery
+		// total is how many entries the listing holds.
+		total int
+	}{
+		{
+			name: "first page of artists", list: listArtists, path: "/Artists/AlbumArtists",
+			query: catalog.ListQuery{Offset: 0, Limit: 1}, want: []string{"r0"}, total: 2,
+		},
+		{
+			name: "short last page of artists", list: listArtists, path: "/Artists/AlbumArtists",
+			query: catalog.ListQuery{Offset: 1, Limit: 5}, want: []string{"r1"}, total: 2,
+		},
+		{
+			name: "past the artists", list: listArtists, path: "/Artists/AlbumArtists",
+			query: catalog.ListQuery{Offset: 4, Limit: 5}, want: []string{}, total: 2,
+		},
+		{
+			name: "page of tracks", list: listTracks, path: "/Items",
+			query: catalog.ListQuery{Offset: 1, Limit: 3}, want: []string{"t0-2", "t1-1", "t1-2"}, total: 6,
+		},
+		{
+			name: "short last page of tracks", list: listTracks, path: "/Items",
+			query: catalog.ListQuery{Offset: 5, Limit: 3}, want: []string{"t2-2"}, total: 6,
+		},
+		{
+			name: "artists with a negative offset", list: listArtists,
+			query: catalog.ListQuery{Offset: -1, Limit: 3}, wantErr: catalog.ErrBadListQuery,
+		},
+		{
+			name: "empty page of tracks", list: listTracks,
+			query: catalog.ListQuery{Offset: 0, Limit: 0}, wantErr: catalog.ErrBadListQuery,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
+
+			got, total, err := tt.list(t, server, tt.query)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				assert.Zero(t, count.total(), "a refused page sends nothing")
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.total, total)
+			require.Equal(t, 1, count.total(), "a page is one request")
+
+			sent, err := url.ParseQuery(count.sent(tt.path)[0])
+			require.NoError(t, err)
+			assert.Equal(t, [2]string{strconv.Itoa(tt.query.Offset), strconv.Itoa(tt.query.Limit)},
+				[2]string{sent.Get("StartIndex"), sent.Get("Limit")})
+		})
 	}
 }
 
-// albumLibrary serves albums the way Jellyfin pages a listing. It filters them by
-// AlbumArtistIds when the request has it. It cuts them by StartIndex and Limit and counts them
-// in TotalRecordCount before the cut. It checks the parameters every album listing sends.
+// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source
+// key and their details. The track listing asks for no streams, so a track's format is the
+// codec its container names, without a bitrate. Its normalization gains need no streams, so it
+// carries them.
+func TestServerListingsCarryKey(t *testing.T) {
+	t.Parallel()
+
+	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
+
+	artists, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	require.NoError(t, err)
+	assert.Equal(t, []catalog.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
+
+	tracks, err := server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+	assert.Equal(t, []catalog.Track{{
+		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
+		AlbumRef: "j0", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
+		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+	}}, tracks.Items)
+}
+
+// listArtists asks a server for a page of its album artists.
 //
 // Parameters:
 //   - t: the test.
-//   - albums: the library's albums, the most recently added first.
+//   - server: the server.
+//   - query: the page.
 //
 // Returns:
-//   - *httptest.Server: the server, closed when the test ends.
-func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
+//   - []string: the Refs of the artists on the page.
+//   - int: the listing's total.
+//   - error: the listing's failure.
+func listArtists(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
-	return fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
+	page, err := server.Artists(t.Context(), query)
 
-		assert.Equal(t, "/Items", r.URL.Path)
-		assert.Equal(t, testUserID, query.Get("userId"))
-		assert.Equal(t, typeAlbum, query.Get("IncludeItemTypes"))
-		assert.Equal(t, "true", query.Get("Recursive"))
-		assert.Equal(t, "DateCreated,SortName", query.Get("SortBy"))
-		assert.Equal(t, "Descending,Ascending", query.Get("SortOrder"))
-		assert.Equal(t, "Genres,DateCreated", query.Get("Fields"),
-			"the child count counts disc folders, so it is not asked for")
-		assert.Equal(t, "true", query.Get("EnableTotalRecordCount"))
-		assert.Equal(t, "false", query.Get("EnableImages"))
-		assert.Equal(t, "false", query.Get("EnableUserData"))
-
-		listing := albums
-
-		if query.Has("AlbumArtistIds") {
-			artist := query.Get("AlbumArtistIds")
-
-			listing = slices.DeleteFunc(slices.Clone(albums), func(album Item) bool {
-				return !slices.ContainsFunc(album.AlbumArtists, func(pair NameID) bool { return pair.ID == artist })
-			})
-		}
-
-		start, err := strconv.Atoi(query.Get("StartIndex"))
-		assert.NoError(t, err)
-
-		limit, err := strconv.Atoi(query.Get("Limit"))
-		assert.NoError(t, err)
-
-		page := listing[min(start, len(listing)):min(start+limit, len(listing))]
-
-		body, _ := json.Marshal(itemsResult{Items: page, TotalRecordCount: len(listing)})
-		_, _ = w.Write(body)
-	})
+	return artistRefs(page.Items), page.Total, err
 }
 
-// TestAlbums covers paging through the album listing, alone and filtered by album artist. It
-// covers full pages, the short page that ends the listing and a page past the end. The total
-// always counts the whole listing, whatever page was asked for.
-func TestAlbums(t *testing.T) {
-	t.Parallel()
-
-	client := newClient(t, albumLibrary(t, fakeAlbums()), testToken)
-
-	// tests lists each page of the listing, with or without an album artist.
-	tests := []struct {
-		// name names the case.
-		name string
-		// artistID is the album artist to filter by, or "" for every album.
-		artistID string
-		// want are the IDs of the albums on the page.
-		want []string
-		// offset is how many albums come before the page.
-		offset int
-		// limit is the most albums the page holds.
-		limit int
-		// total is how many albums the whole listing holds.
-		total int
-	}{
-		{name: "first page", want: []string{"al1", "al2"}, offset: 0, limit: 2, total: 5},
-		{name: "next page", want: []string{"al3", "al4"}, offset: 2, limit: 2, total: 5},
-		{name: "short last page", want: []string{"al5"}, offset: 4, limit: 2, total: 5},
-		{name: "past the end", want: []string{}, offset: 9, limit: 2, total: 5},
-		{name: "artist", artistID: "ar1", want: []string{"al1", "al3"}, offset: 0, limit: 2, total: 3},
-		{name: "artist last page", artistID: "ar1", want: []string{"al5"}, offset: 2, limit: 2, total: 3},
-		{name: "unknown artist", artistID: "ar9", want: []string{}, offset: 0, limit: 2, total: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			albums, total, err := client.Albums(t.Context(), testUserID, catalog.AlbumQuery{
-				Artist: tt.artistID, Offset: tt.offset, Limit: tt.limit, Sort: catalog.SortAdded,
-			})
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, ids(albums))
-			assert.Equal(t, tt.total, total)
-		})
-	}
-}
-
-// TestAlbumsDecode covers an album as Jellyfin sends it: its album artists with their IDs, its
-// child count and the length of all its tracks.
-func TestAlbumsDecode(t *testing.T) {
-	t.Parallel()
-
-	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, `{"Items":[{"Name":"Mezzanine","ServerId":"srv1","Id":"al3",
-			"DateCreated":"2024-05-01T10:00:00.0000000Z","RunTimeTicks":38510000000,"ProductionYear":1998,
-			"IsFolder":true,"Type":"MusicAlbum","Artists":["Massive Attack"],
-			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"}],"AlbumArtist":"Massive Attack",
-			"AlbumArtists":[{"Name":"Massive Attack","Id":"ar1"}],"LocationType":"FileSystem"}],
-			"TotalRecordCount":1,"StartIndex":0}`)
-	})
-
-	albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID, catalog.AlbumQuery{
-		Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortAdded,
-	})
-	require.NoError(t, err)
-	require.Len(t, albums, 1)
-	assert.Equal(t, 1, total)
-
-	album := albums[0]
-	assert.Equal(t, "Mezzanine", album.Name)
-	assert.Equal(t, "Massive Attack", album.AlbumArtist)
-	assert.Equal(t, []NameID{{ID: "ar1", Name: "Massive Attack"}}, album.AlbumArtists)
-	assert.Equal(t, 1998, album.ProductionYear)
-	assert.Equal(t, 3851*time.Second, album.Length())
-}
-
-// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, for every album and
-// for one album artist. SortName breaks every tie but the random order's. The server sorts an
-// album artist's albums too. The paging and the other parameters stay as the default order
-// sends them. A value that names no order is refused before any request.
-func TestAlbumsSorts(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each order and the parameters it should send.
-	tests := []struct {
-		// sortBy and sortOrder are the parameters the server should see.
-		sortBy, sortOrder string
-		// sort is the order asked for.
-		sort catalog.AlbumSort
-	}{
-		{sort: catalog.SortAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
-		{sort: catalog.SortName, sortBy: "SortName", sortOrder: "Ascending"},
-		{sort: catalog.SortArtist, sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending"},
-		{sort: catalog.SortYear, sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending"},
-		{sort: catalog.SortPlays, sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending"},
-		{sort: catalog.SortRandom, sortBy: "Random", sortOrder: "Ascending"},
-	}
-
-	for _, tt := range tests {
-		for _, artist := range []string{"", "ar1"} {
-			t.Run(tt.sort.String()+"/"+artist, func(t *testing.T) {
-				t.Parallel()
-
-				server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
-					query := r.URL.Query()
-					assert.Equal(t, tt.sortBy, query.Get("SortBy"))
-					assert.Equal(t, tt.sortOrder, query.Get("SortOrder"))
-					assert.Equal(t, artist, query.Get("AlbumArtistIds"))
-					assert.Equal(t, []string{"4", "2", "true", typeAlbum}, []string{
-						query.Get("StartIndex"), query.Get("Limit"), query.Get("EnableTotalRecordCount"),
-						query.Get("IncludeItemTypes"),
-					})
-					writeJSON(w, `{"Items":[{"Id":"al3","Name":"Mezzanine"}],"TotalRecordCount":5}`)
-				})
-
-				albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
-					catalog.AlbumQuery{Artist: artist, Offset: 4, Limit: 2, Sort: tt.sort})
-				require.NoError(t, err)
-				assert.Equal(t, []string{"al3"}, ids(albums))
-				assert.Equal(t, 5, total)
-			})
-		}
-	}
-
-	t.Run("unknown order", func(t *testing.T) {
-		t.Parallel()
-
-		var calls atomic.Int32
-
-		server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
-			calls.Add(1)
-			writeJSON(w, `{"Items":[],"TotalRecordCount":0}`)
-		})
-
-		albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
-			catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 2, Sort: catalog.AlbumSort(99)})
-		require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
-		assert.Nil(t, albums)
-		assert.Zero(t, total)
-		assert.Zero(t, calls.Load())
-	})
-}
-
-// TestAlbumTracks covers listing an album's tracks through every folder below it in disc and
-// track order. Each track carries its numbers and artists.
-func TestAlbumTracks(t *testing.T) {
-	t.Parallel()
-
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
-
-		assert.Equal(t, "/Items", r.URL.Path)
-		assert.Equal(t, testUserID, query.Get("userId"))
-		assert.Equal(t, "al3", query.Get("ParentId"))
-		assert.Equal(t, typeAudio, query.Get("IncludeItemTypes"))
-		assert.Equal(t, "true", query.Get("Recursive"))
-		assert.Equal(t, "ParentIndexNumber,IndexNumber,SortName", query.Get("SortBy"))
-		assert.False(t, query.Has("SortOrder"))
-		assert.Equal(t, "false", query.Get("EnableTotalRecordCount"))
-		assert.False(t, query.Has("Limit"))
-		assert.Equal(t, "Genres,MediaStreams", query.Get("Fields"))
-
-		writeJSON(w, `{"Items":[
-			{"Name":"Angel","Id":"s1","RunTimeTicks":3790000000,"ProductionYear":1998,"IndexNumber":1,
-			"ParentIndexNumber":1,"Type":"Audio","Artists":["Massive Attack"],
-			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"}],"Album":"Mezzanine","AlbumId":"al3",
-			"AlbumArtist":"Massive Attack","AlbumArtists":[{"Name":"Massive Attack","Id":"ar1"}],
-			"Container":"flac","Genres":["Trip Hop","Electronic"],"MediaStreams":[
-				{"Type":"Lyric","Codec":"lrc"},
-				{"Type":"Audio","Codec":"flac","BitDepth":16,"SampleRate":44100,"BitRate":1010626,"Channels":2}]},
-			{"Name":"Teardrop","Id":"s3","RunTimeTicks":3290000000,"IndexNumber":3,"ParentIndexNumber":1,
-			"Type":"Audio","Artists":["Massive Attack","Elizabeth Fraser"],
-			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"},{"Name":"Elizabeth Fraser","Id":"ar7"}],
-			"Album":"Mezzanine","AlbumArtist":"Massive Attack","Container":"flac"}
-			],"TotalRecordCount":2}`)
-	})
-
-	tracks, err := newClient(t, server, testToken).AlbumTracks(t.Context(), testUserID, "al3")
-	require.NoError(t, err)
-	assert.Equal(t, []string{"s1", "s3"}, ids(tracks))
-
-	angel := tracks[0]
-	assert.Equal(t, "Angel", angel.Name)
-	assert.Equal(t, "Mezzanine", angel.Album)
-	assert.Equal(t, "al3", angel.AlbumID)
-	assert.Empty(t, tracks[1].AlbumID, "a track the server lists without its album has no album ID")
-	assert.Equal(t, 1, angel.IndexNumber)
-	assert.Equal(t, 1, angel.ParentIndexNumber)
-	assert.Equal(t, 379*time.Second, angel.Length())
-	assert.Equal(t, []string{"Trip Hop", "Electronic"}, angel.Genres)
-	assert.Equal(t, MediaStream{Type: "Audio", Codec: "flac", BitDepth: 16, SampleRate: 44100, BitRate: 1010626},
-		angel.AudioStream())
-	assert.Equal(t, 1011, angel.Kbps())
-	assert.Zero(t, tracks[1].Kbps(), "a track listed without its streams has no bitrate")
-
-	assert.Equal(t, []NameID{{ID: "ar1", Name: "Massive Attack"}, {ID: "ar7", Name: "Elizabeth Fraser"}},
-		tracks[1].ArtistItems)
-}
-
-// TestBrowseErrors covers the failures album and track listings report, each naming its
-// listing. They are a refused token, a server error, an item ID the server rejects, a body that
-// is not JSON and a context that has ended. The errors never carry the token.
-func TestBrowseErrors(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each way the server, or the caller's context, fails the listings.
-	tests := []struct {
-		// want is the error both listings should wrap.
-		want error
-		// answer writes the server's response.
-		answer func(w http.ResponseWriter)
-		// name names the case.
-		name string
-		// token is the access token the client sends.
-		token string
-		// canceled is whether the context ends before the listings start.
-		canceled bool
-	}{
-		{
-			want: ErrBadCredentials, answer: answerEmpty, name: "refused token", token: "wrong", canceled: false,
-		},
-		{
-			want: ErrBadResponse, name: "server error", token: testToken, canceled: false,
-			answer: func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) },
-		},
-		{
-			want: ErrBadResponse, name: "rejected ID", token: testToken, canceled: false,
-			answer: func(w http.ResponseWriter) { http.Error(w, "Invalid parent id", http.StatusBadRequest) },
-		},
-		{
-			want: ErrBadResponse, name: "not JSON", token: testToken, canceled: false,
-			answer: func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>")) },
-		},
-		{
-			want: context.Canceled, answer: answerEmpty, name: "canceled", token: testToken, canceled: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) { tt.answer(w) })
-			client := newClient(t, server, tt.token)
-
-			ctx, cancel := context.WithCancel(t.Context())
-			if tt.canceled {
-				cancel()
-			}
-
-			defer cancel()
-
-			_, _, err := client.Albums(ctx, testUserID, catalog.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 100, Sort: catalog.SortAdded})
-			require.ErrorIs(t, err, tt.want)
-			require.ErrorContains(t, err, "albums: ")
-			assert.NotContains(t, err.Error(), testToken)
-
-			_, err = client.AlbumTracks(ctx, testUserID, "al3")
-			require.ErrorIs(t, err, tt.want)
-			require.ErrorContains(t, err, "album tracks: ")
-			assert.NotContains(t, err.Error(), testToken)
-		})
-	}
-}
-
-// TestAlbumTracksEmptyID covers an empty album ID failing before any request, because the
-// server would read a missing parent as the whole library and list every track in it.
-func TestAlbumTracksEmptyID(t *testing.T) {
-	t.Parallel()
-
-	var calls atomic.Int32
-
-	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		calls.Add(1)
-		answerEmpty(w)
-	})
-
-	tracks, err := newClient(t, server, testToken).AlbumTracks(t.Context(), testUserID, "")
-	require.ErrorIs(t, err, ErrNotFound)
-	assert.Nil(t, tracks)
-	assert.Zero(t, calls.Load())
-}
-
-// answerEmpty answers with an empty listing.
+// listTracks asks a server for a page of its tracks.
 //
 // Parameters:
-//   - w: the response.
-func answerEmpty(w http.ResponseWriter) {
-	writeJSON(w, `{"Items":[],"TotalRecordCount":0}`)
+//   - t: the test.
+//   - server: the server.
+//   - query: the page.
+//
+// Returns:
+//   - []string: the Refs of the tracks on the page.
+//   - int: the listing's total.
+//   - error: the listing's failure.
+func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
+	t.Helper()
+
+	page, err := server.Tracks(t.Context(), query)
+
+	return trackRefs(page.Items), page.Total, err
+}
+
+// connectedPlaylists starts a fake Jellyfin server whose user has two albums and the given
+// playlists, and connects to it through a client that counts requests. Playlist jp0 holds album
+// 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 holds
+// nothing and has no image. Every other request goes to the albums.
+//
+// Parameters:
+//   - t: the test.
+//   - lists: the playlists, in name order, as the listing sends them.
+//
+// Returns:
+//   - *server: the connected server, keyed jellyfin:7.
+//   - *counter: the requests sent.
+func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *counter) {
+	t.Helper()
+
+	served := jellyfintest.Catalog{Albums: 2}
+
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		authorized := strings.Contains(r.Header.Get("Authorization"), `Token="`+jellyfintest.CatalogToken+`"`) &&
+			query.Get("userId") == jellyfintest.CatalogUserID
+
+		switch {
+		case authorized && r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Playlist":
+			if query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" {
+				http.Error(w, "missing fields", http.StatusBadRequest)
+
+				return
+			}
+
+			served.Page(w, query, "SortName", slices.Clone(lists))
+		case authorized && r.URL.Path == "/Playlists/jp0/Items":
+			entries := slices.Concat(asAudio(served.TrackItems(1)), []jellyfintest.Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
+				asAudio(served.TrackItems(0)))
+
+			served.Reply(w, query, entries, len(entries))
+		case authorized && r.URL.Path == "/Playlists/jp1/Items":
+			served.Reply(w, query, nil, 0)
+		case r.URL.Path == "/Items/jp0/Images/Primary":
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write(jellyfintest.CatalogCover("jp0"))
+		default:
+			served.Serve(w, r)
+		}
+	}))
+	t.Cleanup(fake.Close)
+
+	client, count := countingClient()
+	acct := accounts.Account{
+		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
+		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
+	}
+
+	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.CatalogToken)},
+		client, api.StreamContainers)
+	require.NoError(t, err)
+
+	return server, count
+}
+
+// asAudio marks items as audio entries, as Jellyfin types tracks.
+//
+// Parameters:
+//   - items: the items, which are changed.
+//
+// Returns:
+//   - []jellyfintest.Item: the items.
+func asAudio(items []jellyfintest.Item) []jellyfintest.Item {
+	for i := range items {
+		items[i].Type = "Audio"
+	}
+
+	return items
+}
+
+// fakeLists returns the playlists the fake Jellyfin server lists in the usual case.
+//
+// Returns:
+//   - []jellyfintest.Item: the playlists jp0 and jp1.
+func fakeLists() []jellyfintest.Item {
+	return []jellyfintest.Item{
+		{ID: "jp0", Name: "Night", Type: "Playlist", ChildCount: 5, CumulativeRunTimeTicks: int64(4 * time.Minute / 100)},
+		{ID: "jp1", Name: "Quiet", Type: "Playlist"},
+	}
+}
+
+// TestServerPlaylists covers the playlist pages with the entry count and length the server
+// gives. It also covers a page past the end, an empty listing and a page refused before any
+// request.
+func TestServerPlaylists(t *testing.T) {
+	t.Parallel()
+
+	server, count := connectedPlaylists(t, fakeLists())
+
+	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
+		Source: serverKey, Ref: "jp0", Title: "Night", Owner: "", Count: 5, Duration: 4 * time.Minute,
+	}}, Total: 2}, page)
+
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
+	require.NoError(t, err)
+	assert.Equal(t, []catalog.Playlist{{Source: serverKey, Ref: "jp1", Title: "Quiet"}}, page.Items)
+
+	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
+	require.NoError(t, err)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 2}, page)
+
+	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: -1, Limit: 5})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
+	assert.Equal(t, 3, count.total())
+
+	empty, _ := connectedPlaylists(t, nil)
+
+	page, err = empty.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	require.NoError(t, err)
+	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
+}
+
+// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They carry the
+// same refs, formats and gain data as the albums' tracks, and the music video in it is dropped.
+// It also covers an empty playlist and a playlist the server does not have.
+func TestServerPlaylistTracks(t *testing.T) {
+	t.Parallel()
+
+	server, _ := connectedPlaylists(t, fakeLists())
+
+	second, err := server.AlbumTracks(t.Context(), jellyfintest.CatalogAlbumID(1))
+	require.NoError(t, err)
+	first, err := server.AlbumTracks(t.Context(), jellyfintest.CatalogAlbumID(0))
+	require.NoError(t, err)
+
+	tracks, err := server.PlaylistTracks(t.Context(), "jp0")
+	require.NoError(t, err)
+	assert.Equal(t, slices.Concat(second, first), tracks)
+	assert.Equal(t, fakeFormat, tracks[0].Format)
+	assert.Equal(t, fakeGain, tracks[0].Gain)
+	assert.NotContains(t, trackRefs(tracks), "v1", "the video is dropped")
+
+	tracks, err = server.PlaylistTracks(t.Context(), "jp1")
+	require.NoError(t, err)
+	assert.Empty(t, tracks)
+
+	_, err = server.PlaylistTracks(t.Context(), "jp9")
+	require.ErrorIs(t, err, api.ErrNotFound)
+}
+
+// TestServerPlaylistArt covers a playlist's primary image fetched by its Ref, and a playlist
+// without one.
+func TestServerPlaylistArt(t *testing.T) {
+	t.Parallel()
+
+	server, _ := connectedPlaylists(t, fakeLists())
+
+	checkArt(t, server, []artCase{
+		{album: "jp0", wantType: "image/jpeg", want: jellyfintest.CatalogCover("jp0")},
+		{album: "jp1", wantErr: source.ErrNoArt, noArt: true},
+	})
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // jellyfinClient starts a fake Jellyfin server with [fixture.RemoteLibrary], closed when the test ends.
@@ -25,14 +25,14 @@ import (
 //
 // Returns:
 //   - *Fake: the fake.
-//   - *jellyfin.Client: the client.
-func jellyfinClient(t *testing.T) (*Fake, *jellyfin.Client) {
+//   - *api.Client: the client.
+func jellyfinClient(t *testing.T) (*Fake, *api.Client) {
 	t.Helper()
 
 	server := New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	client, err := jellyfin.New(server.URL(), "e2e-device", secrets.Secret{}, httpx.NewClient())
+	client, err := api.New(server.URL(), "e2e-device", secrets.Secret{}, httpx.NewClient())
 	require.NoError(t, err)
 
 	return server, client
@@ -51,7 +51,7 @@ func TestJellyfinSignIns(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := client.Login(ctx, server.User, secrets.New("wrong"))
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	login, err := client.Login(ctx, server.User, secrets.New(server.Password))
 	require.NoError(t, err)
@@ -59,12 +59,12 @@ func TestJellyfinSignIns(t *testing.T) {
 
 	info, err := client.Info(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, jellyfin.Info{Name: "E2e", Version: "10.11.0"}, info)
+	assert.Equal(t, api.Info{Name: "E2e", Version: "10.11.0"}, info)
 
 	server.Revoke()
 
 	_, err = client.Info(ctx)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	qc, err := client.StartQuickConnect(ctx)
 	require.NoError(t, err)
@@ -75,10 +75,10 @@ func TestJellyfinSignIns(t *testing.T) {
 	assert.False(t, approved)
 
 	_, err = client.FinishQuickConnect(ctx, &qc)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials, "a sign-in not approved yet is refused")
+	require.ErrorIs(t, err, api.ErrBadCredentials, "a sign-in not approved yet is refused")
 
-	_, err = client.CheckQuickConnect(ctx, &jellyfin.QuickConnectCode{Secret: secrets.New("other"), Code: ""})
-	require.ErrorIs(t, err, jellyfin.ErrNotFound)
+	_, err = client.CheckQuickConnect(ctx, &api.QuickConnectCode{Secret: secrets.New("other"), Code: ""})
+	require.ErrorIs(t, err, api.ErrNotFound)
 
 	server.Approve()
 
@@ -107,7 +107,7 @@ func TestJellyfinAlbums(t *testing.T) {
 	page := catalog.AlbumQuery{Artist: "", Offset: 1, Limit: 5, Sort: catalog.SortAdded}
 
 	_, _, err := client.Albums(ctx, "e2e-user", page)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	_, err = client.Login(ctx, server.User, secrets.New(server.Password))
 	require.NoError(t, err)
@@ -121,5 +121,5 @@ func TestJellyfinAlbums(t *testing.T) {
 	assert.Equal(t, 4*time.Minute+57*time.Second, albums[0].Length())
 
 	_, err = client.AlbumTracks(ctx, "e2e-user", "album-1")
-	require.ErrorIs(t, err, jellyfin.ErrBadResponse)
+	require.ErrorIs(t, err, api.ErrBadResponse)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"encoding/json"
@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -45,7 +46,7 @@ func reports(t *testing.T) (*Client, func() []report) {
 		seen []report
 	)
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		raw, err := io.ReadAll(r.Body)
 		assert.NoError(t, err)
 
@@ -67,7 +68,7 @@ func reports(t *testing.T) (*Client, func() []report) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	client, err := New(server.URL, testDevice, secrets.New(testToken), httpx.NewClient())
+	client, err := New(server.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), httpx.NewClient())
 	require.NoError(t, err)
 
 	return client, func() []report {
@@ -118,13 +119,13 @@ func TestMarkPlayed(t *testing.T) {
 	client, seen := reports(t)
 	at := time.Date(2026, time.October, 10, 14, 30, 5, 0, time.FixedZone("EDT", -4*3600))
 
-	require.NoError(t, client.MarkPlayed(t.Context(), testUserID, "item-1", at))
-	require.ErrorIs(t, client.MarkPlayed(t.Context(), testUserID, "missing", at), ErrNotFound)
+	require.NoError(t, client.MarkPlayed(t.Context(), jellyfintest.CatalogUserID, "item-1", at))
+	require.ErrorIs(t, client.MarkPlayed(t.Context(), jellyfintest.CatalogUserID, "missing", at), ErrNotFound)
 
 	got := seen()
 	require.Len(t, got, 2)
 	assert.Equal(t, http.MethodPost, got[0].method)
 	assert.Equal(t, "/UserPlayedItems/item-1", got[0].path)
-	assert.Equal(t, "datePlayed=2026-10-10T18%3A30%3A05Z&userId="+testUserID, got[0].query)
+	assert.Equal(t, "datePlayed=2026-10-10T18%3A30%3A05Z&userId="+jellyfintest.CatalogUserID, got[0].query)
 	assert.Nil(t, got[0].body)
 }

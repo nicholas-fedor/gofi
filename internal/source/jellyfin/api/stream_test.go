@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"net/http"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -22,7 +23,7 @@ const jpegMagic = "\xff\xd8\xff\xe0"
 func TestPrimaryImage(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/Items/album 1/Images/Primary" {
 			http.NotFound(w, r)
 
@@ -36,7 +37,7 @@ func TestPrimaryImage(t *testing.T) {
 		w.Header().Set("Content-Type", "image/jpeg")
 		_, _ = w.Write([]byte(jpegMagic + query.Get("maxWidth") + "x" + query.Get("maxHeight")))
 	})
-	client := newClient(t, server, testToken)
+	client := newClient(t, server, jellyfintest.ServerToken)
 
 	img, err := client.PrimaryImage(t.Context(), "album 1", 300)
 	require.NoError(t, err)
@@ -52,7 +53,7 @@ func TestPrimaryImage(t *testing.T) {
 func TestPrimaryImageFailures(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/Items/page/Images/Primary" {
 			writeJSON(w, `{"error":"odd"}`)
 
@@ -73,10 +74,10 @@ func TestPrimaryImageFailures(t *testing.T) {
 		// token is the access token.
 		token string
 	}{
-		{name: "no image", id: "bare", token: testToken, wantErr: ErrNotFound},
-		{name: "empty ID", id: "", token: testToken, wantErr: ErrNotFound},
+		{name: "no image", id: "bare", token: jellyfintest.ServerToken, wantErr: ErrNotFound},
+		{name: "empty ID", id: "", token: jellyfintest.ServerToken, wantErr: ErrNotFound},
 		{name: "refused token", id: "bare", token: "stale", wantErr: ErrBadCredentials},
-		{name: "not an image", id: "page", token: testToken, wantErr: httpx.ErrNotImage},
+		{name: "not an image", id: "page", token: jellyfintest.ServerToken, wantErr: httpx.ErrNotImage},
 	}
 
 	for _, tt := range tests {

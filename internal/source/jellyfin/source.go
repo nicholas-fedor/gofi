@@ -4,32 +4,66 @@
 package jellyfin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
-
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // Source plays one user's songs from one server. Each stream is read ahead on its own
 // goroutine, so the audio thread never waits on the network.
 type Source struct {
 	// client calls the server.
-	client *Client
+	client *api.Client
 	// userID is the user whose songs play.
 	userID string
 	// containers are the formats the server sends as they are. It transcodes the rest to MP3.
 	containers string
 }
 
+// server is a Jellyfin server, seen as one user.
+type server struct {
+	// client calls the server.
+	client *api.Client
+	// userID is the user whose library is browsed, searched and played.
+	userID string
+	// key is the source key the server's artists, albums and tracks carry.
+	key string
+	// containers are the formats the server sends as they are, for its playback source.
+	containers string
+}
+
+// Jellyfin source details.
+const (
+	// FieldToken is the credential field holding the access token.
+	FieldToken = "token"
+	// ExtraUser is the extra detail holding the user's ID.
+	ExtraUser = "userId"
+	// ExtraDevice is the extra detail holding gofi's device ID on the server.
+	ExtraDevice = "deviceId"
+)
+
 // ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
 var ErrUnknownFormat = errors.New("unknown audio format")
 
 var _ source.Source = (*Source)(nil)
+
+var (
+	_ source.Server        = (*server)(nil)
+	_ source.ArtistBrowser = (*server)(nil)
+	_ source.TrackBrowser  = (*server)(nil)
+)
 
 // NewSource returns a source that plays userID's songs from client's server. The server sends
 // the formats gofi decodes itself as they are, as it does for a server source built without
@@ -41,8 +75,8 @@ var _ source.Source = (*Source)(nil)
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(client *Client, userID string) *Source {
-	return &Source{client: client, userID: userID, containers: streamContainers}
+func NewSource(client *api.Client, userID string) *Source {
+	return &Source{client: client, userID: userID, containers: api.StreamContainers}
 }
 
 // Open streams a song.
@@ -76,4 +110,186 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
 	return &audio.Stream{Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
+}
+
+// newServer builds a Jellyfin server from an account's token and details.
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - client: the HTTP client.
+//   - containers: the formats the server sends as they are.
+//
+// Returns:
+//   - *server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad URL.
+func newServer(
+	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client, containers string,
+) (*server, error) {
+	token := fields[FieldToken]
+	userID, deviceID := acct.Extra[ExtraUser], acct.Extra[ExtraDevice]
+
+	if token.Empty() || userID == "" || deviceID == "" {
+		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
+	}
+
+	jf, err := api.New(acct.URL, deviceID, token, client)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", acct.Name, err)
+	}
+
+	return &server{client: jf, userID: userID, key: acct.Key(), containers: containers}, nil
+}
+
+// AlbumTracks returns an album's tracks, by disc and then by track. Each track's Ref is its
+// item ID.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - album: the album's item ID.
+//
+// Returns:
+//   - []catalog.Track: the tracks.
+//   - error: [api.ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
+//     failure.
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	items, err := s.client.AlbumTracks(ctx, s.userID, album)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog.Playable(items, s.track), nil
+}
+
+// Albums returns one page of the user's albums in the order query.Sort names, one of
+// [AlbumSorts]. When query.Artist is set, the page holds only that album artist's albums, which
+// the server sorts in the same order. A random listing holds one sample, as
+// [catalog.SortRandom] describes. The most played order reads each album's own play count.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the page, whose Artist is an artist's item ID, or "" for every album.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing or a random sample
+//     holds.
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
+//     failure.
+func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	err := catalog.CheckAlbumQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, err
+	}
+
+	if catalog.PastSample(query) {
+		return catalog.AfterSample(), nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	items, total, err := s.client.Albums(ctx, s.userID, query)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, err
+	}
+
+	if query.Sort == catalog.SortRandom {
+		return catalog.Sample(catalog.Convert(items, s.album)), nil
+	}
+
+	return catalog.Page[catalog.Album]{Items: catalog.Convert(items, s.album), Total: total}, nil
+}
+
+// Describe checks the server and the token.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - string: "jellyfin".
+//   - error: the call failure, such as a revoked token.
+func (s *server) Describe(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	_, err := s.client.Info(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return accounts.KindJellyfin, nil
+}
+
+// Source returns the playback source.
+//
+// Returns:
+//   - source.Seekable: the source.
+func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
+	return &Source{client: s.client, userID: s.userID, containers: s.containers}
+}
+
+// album turns an album item into a listed album. Its track count is unknown, because Jellyfin
+// counts an album's disc folders, not its tracks, as its children.
+//
+// Parameters:
+//   - item: the album item.
+//
+// Returns:
+//   - catalog.Album: the album, whose Ref is its item ID.
+func (s *server) album(item *api.Item) catalog.Album {
+	return catalog.Album{
+		Source: s.key, Ref: item.ID, Title: item.Name,
+		Artist: cmp.Or(item.AlbumArtist, strings.Join(item.Artists, ", ")),
+		Genre:  item.Genre(), Added: item.Added(), Year: item.ProductionYear, Tracks: 0, Duration: item.Length(),
+	}
+}
+
+// artist turns an artist item into a listed artist. Its album count is 0 unless the server
+// sends one, which it does not for the searches and listings gofi asks for.
+//
+// Parameters:
+//   - item: the artist item.
+//
+// Returns:
+//   - catalog.Artist: the artist, whose Ref is its item ID.
+func (s *server) artist(item *api.Item) catalog.Artist {
+	return catalog.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: item.AlbumCount}
+}
+
+// track turns an audio item into a listed track.
+//
+// Parameters:
+//   - item: the audio item.
+//
+// Returns:
+//   - catalog.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
+//   - bool: whether the item can be played, which takes an ID.
+func (s *server) track(item *api.Item) (catalog.Track, bool) {
+	stream := item.AudioStream()
+
+	return catalog.Track{
+		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), Album: item.Album,
+		AlbumRef: item.AlbumID, Genre: item.Genre(),
+		Format: audio.Format{
+			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
+		},
+		Gain: audio.NewGain(item.NormalizationGain, nil, item.AlbumNormalizationGain, nil),
+		Year: item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
+		Duration: item.Length(),
+	}, item.ID != ""
+}
+
+// fakeArtist returns an audio item's artists, joined, or its album artist when it names
+// none.
+//
+// Parameters:
+//   - item: the audio item.
+//
+// Returns:
+//   - string: the artist.
+func fakeArtist(item *api.Item) string {
+	return cmp.Or(strings.Join(item.Artists, ", "), item.AlbumArtist)
 }

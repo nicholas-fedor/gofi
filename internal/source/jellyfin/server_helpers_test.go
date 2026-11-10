@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -67,10 +68,28 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
 	}
 
-	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(token)}, client, streamContainers)
+	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(token)}, client, api.StreamContainers)
 	require.NoError(t, err)
 
 	return server, count
+}
+
+// sourceOf returns a source that plays the songs of the user [jellyfintest.NewServer] knows from
+// server, signed in with that server's token.
+//
+// Parameters:
+//   - t: the test.
+//   - server: the server, as [jellyfintest.NewServer] starts it.
+//
+// Returns:
+//   - *Source: the source.
+func sourceOf(t *testing.T, server *httptest.Server) *Source {
+	t.Helper()
+
+	client, err := api.New(server.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), httpx.NewClient())
+	require.NoError(t, err)
+
+	return NewSource(client, jellyfintest.CatalogUserID)
 }
 
 // jellyfinFixture opens a database and adds one Jellyfin source for the server at url, as gofi

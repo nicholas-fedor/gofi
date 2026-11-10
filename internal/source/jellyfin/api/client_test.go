@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"errors"
@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -27,12 +28,12 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	client, err := New("https://user:pw@jf.example/sub/?x=1", testDevice, secrets.Secret{}, httpx.NewClient())
+	client, err := New("https://user:pw@jf.example/sub/?x=1", jellyfintest.ServerDevice, secrets.Secret{}, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "https://jf.example/sub", client.base.String())
 
 	for _, bad := range []string{"jf.example", "ftp://jf.example", "https://", "::"} {
-		_, err = New(bad, testDevice, secrets.Secret{}, httpx.NewClient())
+		_, err = New(bad, jellyfintest.ServerDevice, secrets.Secret{}, httpx.NewClient())
 		require.ErrorIs(t, err, ErrBadURL, bad)
 	}
 }
@@ -42,13 +43,13 @@ func TestNew(t *testing.T) {
 func TestAuthorization(t *testing.T) {
 	t.Parallel()
 
-	client, err := New("https://jf.example", testDevice, secrets.Secret{}, httpx.NewClient())
+	client, err := New("https://jf.example", jellyfintest.ServerDevice, secrets.Secret{}, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t,
 		`MediaBrowser Client="gofi", Device="gofi", DeviceId="device-1", Version="`+build.Version()+`"`,
 		client.authorization())
 
-	client.token = secrets.New(testToken)
+	client.token = secrets.New(jellyfintest.ServerToken)
 	assert.True(t, strings.HasSuffix(client.authorization(), `, Token="tok-abc123"`))
 }
 
@@ -57,7 +58,7 @@ func TestAuthorization(t *testing.T) {
 func TestStatusErrors(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/System/Info":
 			_, _ = w.Write([]byte("<html>"))
@@ -72,22 +73,22 @@ func TestStatusErrors(t *testing.T) {
 	_, err := newClient(t, server, "wrong").Info(ctx)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	client := newClient(t, server, testToken)
+	client := newClient(t, server, jellyfintest.ServerToken)
 
 	_, err = client.Info(ctx)
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, _, err = client.Albums(ctx, testUserID, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortAdded})
+	_, _, err = client.Albums(ctx, jellyfintest.CatalogUserID, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortAdded})
 	require.ErrorIs(t, err, ErrNotFound)
 
-	_, err = client.Stream(ctx, testUserID, "s1", streamContainers)
+	_, err = client.Stream(ctx, jellyfintest.CatalogUserID, "s1", StreamContainers)
 	require.ErrorIs(t, err, ErrBadResponse)
 
 	server.Close()
 
 	_, err = client.Info(ctx)
 	require.Error(t, err)
-	assert.NotContains(t, err.Error(), testToken)
+	assert.NotContains(t, err.Error(), jellyfintest.ServerToken)
 }
 
 // TestRedirectsKeepTheCredentials covers a server that redirects every request to another
@@ -111,14 +112,14 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 		rec := httpxtest.NewRecorder(t)
 		origin := start(t, rec.URL(), http.StatusTemporaryRedirect)
 
-		signedIn, err := New(origin.URL, testDevice, secrets.New(testToken), origin.Client())
+		signedIn, err := New(origin.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), origin.Client())
 		require.NoError(t, err)
 
 		_, err = signedIn.Info(t.Context())
 		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
-		assert.NotContains(t, err.Error(), testToken)
+		assert.NotContains(t, err.Error(), jellyfintest.ServerToken)
 
-		fresh, err := New(origin.URL, testDevice, secrets.Secret{}, origin.Client())
+		fresh, err := New(origin.URL, jellyfintest.ServerDevice, secrets.Secret{}, origin.Client())
 		require.NoError(t, err)
 
 		_, err = fresh.Login(t.Context(), "nick", secrets.New(password))
@@ -135,12 +136,12 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 		leaks := httpxtest.NewRecorder(t)
 		leaky := start(t, leaks.URL(), http.StatusTemporaryRedirect)
 
-		unguarded, err := New(leaky.URL, testDevice, secrets.New(testToken), leaky.Client())
+		unguarded, err := New(leaky.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), leaky.Client())
 		require.NoError(t, err)
 
 		unguarded.http = leaky.Client()
 		_, _ = unguarded.Info(t.Context())
-		assert.True(t, leaks.Carried(testToken))
+		assert.True(t, leaks.Carried(jellyfintest.ServerToken))
 	}
 }
 

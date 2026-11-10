@@ -16,9 +16,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -149,10 +151,7 @@ func newSeekSource(t *testing.T) (*seekServer, *Source) {
 		"ogg": {contentType: "audio/ogg", data: append([]byte("OggS"), make([]byte, 5000)...)},
 	}}
 
-	client, err := New(fakeServer(t, fake.serve).URL, testDevice, secrets.New(testToken), httpx.NewClient())
-	require.NoError(t, err)
-
-	return fake, NewSource(client, testUserID)
+	return fake, sourceOf(t, jellyfintest.NewServer(t, fake.serve))
 }
 
 // TestSourceOpenAtRange covers a WAV item opening partway through by byte ranges of its static
@@ -191,7 +190,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 	query := fake.universal[0]
 	assert.Equal(t, []string{"37000000"}, query["StartTimeTicks"])
 	assert.Equal(t, []string{"mp3"}, query["Container"])
-	assert.Equal(t, []string{testUserID}, query["UserId"])
+	assert.Equal(t, []string{jellyfintest.CatalogUserID}, query["UserId"])
 }
 
 // TestSourceOpenAtNoRanges covers a server that sends the whole file in place of a range. The
@@ -217,10 +216,10 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		server := &stalledTranscode{}
 
-		client, err := New("http://jellyfin.test", testDevice, secrets.New(testToken), &http.Client{Transport: server})
+		client, err := api.New("http://jellyfin.test", jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), &http.Client{Transport: server})
 		require.NoError(t, err)
 
-		stream, err := NewSource(client, testUserID).transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
+		stream, err := NewSource(client, jellyfintest.CatalogUserID).transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
 		require.NoError(t, err)
 
 		t.Cleanup(func() { _ = stream.Body.Close() })

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"encoding/json"
@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 )
 
 // TestPlaylists covers the playlist listing asking for the user's playlists by name with their
@@ -21,11 +23,11 @@ import (
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 
 		if r.URL.Path != "/Items" || query.Get("IncludeItemTypes") != "Playlist" || query.Get("Recursive") != "true" ||
-			query.Get("userId") != testUserID || query.Get("SortBy") != "SortName" ||
+			query.Get("userId") != jellyfintest.CatalogUserID || query.Get("SortBy") != "SortName" ||
 			query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" ||
 			query.Get("EnableTotalRecordCount") != "true" {
 			http.Error(w, "unexpected listing", http.StatusBadRequest)
@@ -42,9 +44,9 @@ func TestPlaylists(t *testing.T) {
 		writeJSON(w, `{"Items":[{"Id":"p1","Name":"Night","Type":"Playlist","ChildCount":3,
 			"CumulativeRunTimeTicks":18000000000}],"TotalRecordCount":2}`)
 	})
-	client := newClient(t, server, testToken)
+	client := newClient(t, server, jellyfintest.ServerToken)
 
-	items, total, err := client.Playlists(t.Context(), testUserID, 0, 1)
+	items, total, err := client.Playlists(t.Context(), jellyfintest.CatalogUserID, 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	require.Len(t, items, 1)
@@ -52,7 +54,7 @@ func TestPlaylists(t *testing.T) {
 	assert.Equal(t, 3, items[0].ChildCount)
 	assert.Equal(t, 30*time.Minute, items[0].PlaylistLength())
 
-	items, total, err = client.Playlists(t.Context(), testUserID, 5, 1)
+	items, total, err = client.Playlists(t.Context(), jellyfintest.CatalogUserID, 5, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	assert.Empty(t, items)
@@ -85,12 +87,12 @@ func TestPlaylistTracks(t *testing.T) {
 
 			var requests atomic.Int32
 
-			server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+			server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 				requests.Add(1)
 
 				query := r.URL.Query()
 
-				if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != testUserID ||
+				if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != jellyfintest.CatalogUserID ||
 					query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(entryPage) {
 					http.NotFound(w, r)
 
@@ -114,9 +116,9 @@ func TestPlaylistTracks(t *testing.T) {
 
 				writeJSON(w, string(raw))
 			})
-			client := newClient(t, server, testToken)
+			client := newClient(t, server, jellyfintest.ServerToken)
 
-			tracks, err := client.PlaylistTracks(t.Context(), testUserID, "p1")
+			tracks, err := client.PlaylistTracks(t.Context(), jellyfintest.CatalogUserID, "p1")
 			require.NoError(t, err)
 			assert.Equal(t, int32(2), requests.Load())
 			require.Len(t, tracks, entryPage)
@@ -133,17 +135,17 @@ func TestPlaylistTracksRefused(t *testing.T) {
 
 	var requests atomic.Int32
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
 		http.NotFound(w, r)
 	})
-	client := newClient(t, server, testToken)
+	client := newClient(t, server, jellyfintest.ServerToken)
 
-	_, err := client.PlaylistTracks(t.Context(), testUserID, "")
+	_, err := client.PlaylistTracks(t.Context(), jellyfintest.CatalogUserID, "")
 	require.ErrorIs(t, err, ErrNotFound)
 	assert.Equal(t, int32(0), requests.Load())
 
-	_, err = client.PlaylistTracks(t.Context(), testUserID, "gone")
+	_, err = client.PlaylistTracks(t.Context(), jellyfintest.CatalogUserID, "gone")
 	require.ErrorIs(t, err, ErrNotFound)
 }
 

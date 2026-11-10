@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // Art returns an album's or a playlist's primary image, scaled to at most [source.ArtSize]
@@ -45,7 +46,7 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return source.UnknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position), ErrNotFound)
+	return source.UnknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position), api.ErrNotFound)
 }
 
 // ReportPlayed marks the item played for the user at the time the play started. That adds one
@@ -61,7 +62,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return source.UnknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At), ErrNotFound)
+	return source.UnknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At), api.ErrNotFound)
 }
 
 // ReportStopped clears the item from playing now on the server and sends where it stopped. That
@@ -77,7 +78,7 @@ func (s *server) ReportStopped(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return source.UnknownTrack(s.client.ReportStopped(ctx, play.Ref, play.Position), ErrNotFound)
+	return source.UnknownTrack(s.client.ReportStopped(ctx, play.Ref, play.Position), api.ErrNotFound)
 }
 
 // cover turns a cover art download into the cover a source returns, telling an album without
@@ -95,7 +96,7 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	switch {
 	case err == nil:
 		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
-	case errors.Is(err, ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
+	case errors.Is(err, api.ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
 		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
 	default:
 		return nil, "", err

@@ -4,8 +4,11 @@
 package jellyfin
 
 import (
+	"io"
+	"net/http"
 	"net/url"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // TestServerTrack covers an audio item becoming a listed track with its album item's ID as its
@@ -25,7 +29,7 @@ func TestServerTrack(t *testing.T) {
 	t.Parallel()
 
 	server := &server{client: nil, userID: jellyfintest.CatalogUserID, key: serverKey}
-	item := Item{
+	item := api.Item{
 		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumID: "j7", AlbumArtist: "Massive Attack", Container: "mp3",
 		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
 		ParentIndexNumber: 1, ProductionYear: 1998,
@@ -69,7 +73,7 @@ func TestServerDescribe(t *testing.T) {
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 2}, "wrong")
 
 	_, err = refused.Describe(ctx)
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 }
 
 // TestServerAlbums covers pages of the newest albums with the listing's total and an album
@@ -159,13 +163,13 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 		Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 	}}, page.Items)
 
-	album := server.album(&Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
+	album := server.album(&api.Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
 	assert.Equal(t, "A, B", album.Artist)
 
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 1}, "wrong")
 
 	_, err = refused.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 }
 
 // TestServerAlbumsSorted covers every order of the whole listing and of one album artist's
@@ -307,13 +311,13 @@ func TestServerAlbumTracks(t *testing.T) {
 	}, tracks)
 
 	_, err = server.AlbumTracks(ctx, "j9")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, api.ErrNotFound)
 
 	_, err = server.AlbumTracks(ctx, "")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, api.ErrNotFound)
 	assert.Equal(t, 2, count.total(), "an empty album ID sends no request")
 
-	_, ok := server.track(&Item{ID: "", Name: "Untitled"})
+	_, ok := server.track(&api.Item{ID: "", Name: "Untitled"})
 	assert.False(t, ok, "an item without an ID cannot be opened")
 }
 
@@ -325,7 +329,82 @@ func TestServerArtist(t *testing.T) {
 	server := &server{client: nil, userID: jellyfintest.CatalogUserID, key: serverKey}
 
 	assert.Equal(t, catalog.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 3},
-		server.artist(&Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
+		server.artist(&api.Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
 	assert.Equal(t, catalog.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 0},
-		server.artist(&Item{ID: "r1", Name: "Portishead"}))
+		server.artist(&api.Item{ID: "r1", Name: "Portishead"}))
+}
+
+// TestSourceOpen covers a song streaming through the universal endpoint as a format gofi
+// decodes, and a stream in a format it cannot.
+func TestSourceOpen(t *testing.T) {
+	t.Parallel()
+
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		assert.Equal(t, api.StreamContainers, query.Get("Container"))
+		assert.Equal(t, jellyfintest.ServerDevice, query.Get("DeviceId"))
+
+		switch r.URL.Path {
+		case "/Audio/s1/universal":
+			w.Header().Set("Content-Type", "audio/flac")
+			_, _ = w.Write([]byte("fLaC"))
+		case "/Audio/s2/universal":
+			w.Header().Set("Content-Type", "audio/midi")
+			_, _ = w.Write([]byte("midi"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	source := sourceOf(t, server)
+
+	stream, err := source.Open(t.Context(), "s1")
+	require.NoError(t, err)
+
+	body, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, "fLaC", string(body))
+	assert.Equal(t, audio.CodecFLAC, stream.Codec)
+
+	_, err = source.Open(t.Context(), "s2")
+	require.ErrorIs(t, err, ErrUnknownFormat)
+
+	_, err = source.Open(t.Context(), "s3")
+	require.ErrorIs(t, err, api.ErrNotFound)
+}
+
+// TestSourceFFmpegFormats covers the formats the server sends as they are. For a server opened
+// with ffmpeg installed, they include those ffmpeg decodes, such as WavPack. Otherwise they are
+// those gofi decodes alone.
+func TestSourceFFmpegFormats(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu         sync.Mutex
+		containers []string
+	)
+
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		containers = append(containers, r.URL.Query().Get("Container"))
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "audio/x-wavpack")
+		_, _ = w.Write([]byte("wvpk"))
+	})
+	plain := sourceOf(t, server)
+
+	for _, src := range []*Source{
+		{client: plain.client, userID: jellyfintest.CatalogUserID, containers: api.FFmpegContainers}, plain,
+	} {
+		stream, err := src.Open(t.Context(), "s1")
+		require.NoError(t, err)
+		require.NoError(t, stream.Body.Close())
+		assert.Equal(t, audio.CodecWavPack, stream.Codec)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	assert.Equal(t, []string{api.FFmpegContainers, api.StreamContainers}, containers)
 }

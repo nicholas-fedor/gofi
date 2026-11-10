@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"context"
@@ -144,12 +144,12 @@ type systemInfo struct {
 
 // The formats the server sends as they are. It transcodes anything else to MP3.
 const (
-	// streamContainers lists the formats gofi decodes itself.
-	streamContainers = "flac,mp3,wav,ogg|vorbis"
-	// ffmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec,
+	// StreamContainers lists the formats gofi decodes itself.
+	StreamContainers = "flac,mp3,wav,ogg|vorbis"
+	// FFmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec,
 	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. The server matches any of
 	// the names an item's container goes by.
-	ffmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
+	FFmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
 )
 
 // Unit conversions of the values the server sends.

@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -149,11 +150,11 @@ func TestAddJellyfinRefusals(t *testing.T) {
 	var out bytes.Buffer
 
 	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", server.URL, sourceflags.AddFlags{}, opts), errNoJellyfinUser)
-	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts), jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts), api.ErrBadCredentials)
 	require.Error(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts), "no answers left")
 
 	_, _, opts = fixture(t, password)
-	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", "jf.example", nickLogin(), opts), jellyfin.ErrBadURL)
+	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", "jf.example", nickLogin(), opts), api.ErrBadURL)
 
 	store.SetDown(true)
 

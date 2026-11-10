@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -25,24 +25,24 @@ import (
 func TestLogin(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, `{"ServerName":"den","Version":"10.11.0"}`)
 	})
 	ctx := t.Context()
 
 	client := newClient(t, server, "")
 
-	login, err := client.Login(ctx, testUser, secrets.New(testPassword))
+	login, err := client.Login(ctx, jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
 	require.NoError(t, err)
-	assert.Equal(t, testToken, login.Token.Reveal())
-	assert.Equal(t, testUserID, login.UserID)
+	assert.Equal(t, jellyfintest.ServerToken, login.Token.Reveal())
+	assert.Equal(t, jellyfintest.CatalogUserID, login.UserID)
 	assert.Equal(t, "Nick", login.UserName)
 
 	info, err := client.Info(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, Info{Name: "den", Version: "10.11.0"}, info)
 
-	_, err = newClient(t, server, "").Login(ctx, testUser, secrets.New("wrong"))
+	_, err = newClient(t, server, "").Login(ctx, jellyfintest.ServerUser, secrets.New("wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -50,95 +50,20 @@ func TestLogin(t *testing.T) {
 func TestLoginWithoutToken(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, nil)
+	server := jellyfintest.NewServer(t, nil)
 	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, `{"User":{"Id":""},"AccessToken":""}`)
 	})
 
-	_, err := newClient(t, server, "").Login(t.Context(), testUser, secrets.New(testPassword))
+	_, err := newClient(t, server, "").Login(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
 	require.ErrorIs(t, err, ErrBadResponse)
 
 	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, `nope`)
 	})
 
-	_, err = newClient(t, server, "").Login(t.Context(), testUser, secrets.New(testPassword))
+	_, err = newClient(t, server, "").Login(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
 	require.ErrorIs(t, err, ErrBadResponse)
-}
-
-// TestSourceOpen covers a song streaming through the universal endpoint as a format gofi
-// decodes, and a stream in a format it cannot.
-func TestSourceOpen(t *testing.T) {
-	t.Parallel()
-
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
-		assert.Equal(t, streamContainers, query.Get("Container"))
-		assert.Equal(t, testDevice, query.Get("DeviceId"))
-
-		switch r.URL.Path {
-		case "/Audio/s1/universal":
-			w.Header().Set("Content-Type", "audio/flac")
-			_, _ = w.Write([]byte("fLaC"))
-		case "/Audio/s2/universal":
-			w.Header().Set("Content-Type", "audio/midi")
-			_, _ = w.Write([]byte("midi"))
-		default:
-			w.WriteHeader(http.StatusNotFound)
-		}
-	})
-	source := NewSource(newClient(t, server, testToken), testUserID)
-
-	stream, err := source.Open(t.Context(), "s1")
-	require.NoError(t, err)
-
-	body, err := io.ReadAll(stream.Body)
-	require.NoError(t, err)
-	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, "fLaC", string(body))
-	assert.Equal(t, audio.CodecFLAC, stream.Codec)
-
-	_, err = source.Open(t.Context(), "s2")
-	require.ErrorIs(t, err, ErrUnknownFormat)
-
-	_, err = source.Open(t.Context(), "s3")
-	require.ErrorIs(t, err, ErrNotFound)
-}
-
-// TestSourceFFmpegFormats covers the formats the server sends as they are. For a server opened
-// with ffmpeg installed, they include those ffmpeg decodes, such as WavPack. Otherwise they are
-// those gofi decodes alone.
-func TestSourceFFmpegFormats(t *testing.T) {
-	t.Parallel()
-
-	var (
-		mu         sync.Mutex
-		containers []string
-	)
-
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		containers = append(containers, r.URL.Query().Get("Container"))
-		mu.Unlock()
-
-		w.Header().Set("Content-Type", "audio/x-wavpack")
-		_, _ = w.Write([]byte("wvpk"))
-	})
-	client := newClient(t, server, testToken)
-
-	for _, src := range []*Source{
-		{client: client, userID: testUserID, containers: ffmpegContainers}, NewSource(client, testUserID),
-	} {
-		stream, err := src.Open(t.Context(), "s1")
-		require.NoError(t, err)
-		require.NoError(t, stream.Body.Close())
-		assert.Equal(t, audio.CodecWavPack, stream.Codec)
-	}
-
-	mu.Lock()
-	defer mu.Unlock()
-
-	assert.Equal(t, []string{ffmpegContainers, streamContainers}, containers)
 }
 
 // TestItemAdded covers reading when the server added an item in the seven fractional digits
@@ -271,7 +196,7 @@ func TestStreamFrom(t *testing.T) {
 		paths  []string
 	)
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		ranges = append(ranges, r.Header.Get("Range"))
 		paths = append(paths, r.URL.Path+"?"+r.URL.RawQuery)
@@ -281,14 +206,14 @@ func TestStreamFrom(t *testing.T) {
 		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(file))
 	})
 
-	client, err := New(server.URL, testDevice, secrets.New(testToken), httpx.NewClient())
+	client, err := New(server.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), httpx.NewClient())
 	require.NoError(t, err)
 
-	opened, err := client.Stream(t.Context(), testUserID, "s1", streamContainers)
+	opened, err := client.Stream(t.Context(), jellyfintest.CatalogUserID, "s1", StreamContainers)
 	require.NoError(t, err)
 	require.NoError(t, opened.Body.Close())
 
-	resp, err := client.StreamFrom(t.Context(), testUserID, "s1", streamContainers, 4)
+	resp, err := client.StreamFrom(t.Context(), jellyfintest.CatalogUserID, "s1", StreamContainers, 4)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = resp.Body.Close() })

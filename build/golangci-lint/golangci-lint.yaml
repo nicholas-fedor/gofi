@@ -180,6 +180,7 @@ linters:
           files:
             - "**/internal/source/subsonic/*.go"
             - "**/internal/source/jellyfin/*.go"
+            - "**/internal/source/jellyfin/api/*.go"
             - "**/internal/source/plex/*.go"
             - "**/internal/source/radio/*.go"
             - "**/internal/source/podcast/*.go"
@@ -309,6 +310,7 @@ linters:
           files:
             - "**/internal/source/subsonic/*.go"
             - "**/internal/source/jellyfin/*.go"
+            - "**/internal/source/jellyfin/api/*.go"
             - "**/internal/source/plex/*.go"
             - "**/internal/source/soundcloud/*.go"
             - "**/internal/source/youtube/*.go"
@@ -357,6 +359,16 @@ linters:
               desc: each source driver stands alone, and what drivers share lives in internal/source or its helpers
             - pkg: github.com/nicholas-fedor/gofi/internal/accounts/manager
               desc: a driver meets the accounts.Kind contract, and the accounts manager reaches it through the contract
+        jellyfin-api-apart:
+          list-mode: lax
+          files:
+            - "**/internal/source/**/*.go"
+            - "!**/internal/source/jellyfin/*.go"
+            - "!**/internal/source/jellyfin/api/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin/api
+              desc: the Jellyfin API client belongs to the Jellyfin driver, and no other driver imports it
         contract-above-drivers:
           list-mode: lax
           files:
@@ -4394,6 +4406,9 @@ linters:
         # The header checks say what a header breaks or why it could not be read, and the
         # decoder returns them as its own.
         - github.com/nicholas-fedor/gofi/internal/audio/decode/check
+        # A server's API client says what failed, and its driver returns those failures as its
+        # own.
+        - github.com/nicholas-fedor/gofi/internal/source/jellyfin/api
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:
@@ -4580,6 +4595,12 @@ linters:
           - noinlineerr
           - unparam
           - importas
+      # A server driver keeps its server's API client in a package named api beneath it, so the
+      # import path names the server the API belongs to.
+      - path: internal/source/jellyfin/api/
+        linters:
+          - revive
+        text: '^package-naming: don''t use "api"'
 
     # Which file paths to exclude: they will be analyzed, but issues from them won't be reported.
     # "/" will be replaced by the current OS file path separator to properly work on Windows.

@@ -5,22 +5,25 @@ package jellyfin
 
 import (
 	"bytes"
-	"errors"
+	"io"
 	"math"
+	"net/http"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
 // keeps each run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the response decoder as a listing, as any server can
-// send. It turns the listing's items into gofi's artists, albums, playlists and tracks as the
-// server does. It checks that a failure wraps [ErrBadResponse]. It also checks that every
-// converted track has a ref, a bitrate of at least 0 and gain data a source may give.
+// FuzzDecode feeds arbitrary bytes to the server as the body of a listing, as any server can
+// send. The client decodes it, and the server turns the listing's items into gofi's artists,
+// albums, playlists and tracks. It checks that every converted track has a ref, a bitrate of at
+// least 0 and gain data a source may give.
 //
 // The seed corpus holds the album, track and search listings of the unit tests. It also holds
 // tracks whose streams hold no audio or a bitrate at the edge of an int. Last, it holds gains
@@ -58,24 +61,25 @@ func FuzzDecode(f *testing.F) {
 			return
 		}
 
-		var result itemsResult
-
-		err := decodeResponse(bytes.NewReader(data), "/Items", &result)
+		client, err := api.New("http://jellyfin.test", "device-1", secrets.Secret{}, &http.Client{
+			Transport: listing(data), CheckRedirect: nil, Jar: nil, Timeout: 0,
+		})
 		if err != nil {
-			if !errors.Is(err, ErrBadResponse) {
-				t.Fatalf("failed without ErrBadResponse: %v", err)
-			}
+			t.Fatal(err)
+		}
 
+		items, _, err := client.Tracks(t.Context(), "u1", 0, 1)
+		if err != nil {
 			return
 		}
 
 		server := &server{client: nil, userID: "u1", key: "jellyfin:1"}
 
-		catalog.Convert(result.Items, server.album)
-		catalog.Convert(result.Items, server.artist)
-		catalog.Convert(result.Items, server.playlist)
+		catalog.Convert(items, server.album)
+		catalog.Convert(items, server.artist)
+		catalog.Convert(items, server.playlist)
 
-		for _, track := range catalog.Playable(result.Items, server.track) {
+		for _, track := range catalog.Playable(items, server.track) {
 			checkTrack(t, &track)
 		}
 	})
@@ -118,4 +122,22 @@ func plausibleGain(gain *audio.Gain) bool {
 
 	return gainOK(gain.TrackGain, gain.TrackGainKnown) && gainOK(gain.AlbumGain, gain.AlbumGainKnown) &&
 		peakOK(gain.TrackPeak, gain.TrackPeakKnown) && peakOK(gain.AlbumPeak, gain.AlbumPeakKnown)
+}
+
+// listing is an HTTP transport that answers every request with its bytes as a JSON body.
+type listing []byte
+
+// RoundTrip answers a request with the listing.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response, with status 200.
+//   - error: nil.
+func (l listing) RoundTrip(req *http.Request) (*http.Response, error) {
+	return &http.Response{
+		Status: "200 OK", StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(bytes.NewReader(l)), Request: req,
+	}, nil
 }

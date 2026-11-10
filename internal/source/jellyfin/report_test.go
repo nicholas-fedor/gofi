@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // TestServerArt covers an album's primary image at most [source.ArtSize] pixels a side, and a
@@ -23,8 +24,8 @@ func TestServerArt(t *testing.T) {
 
 	checkArt(t, server, []artCase{
 		{album: "j1", want: jellyfintest.CatalogCover("j1"), wantType: "image/jpeg"},
-		{album: "j5", wantErr: ErrNotFound, noArt: true},
-		{album: "", wantErr: ErrNotFound, noArt: true},
+		{album: "j5", wantErr: api.ErrNotFound, noArt: true},
+		{album: "", wantErr: api.ErrNotFound, noArt: true},
 	})
 	assert.Equal(t, 2, count.total(), "an empty ID sends no request")
 }

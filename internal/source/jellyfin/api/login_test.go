@@ -1,23 +1,78 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package jellyfin
+package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
+
+// TestLogIn covers a password login, which names the server and its version. It also covers
+// the ways it fails: a refused password and an address that is not http or https.
+func TestLogIn(t *testing.T) {
+	t.Parallel()
+
+	server, ctx := jellyfintest.NewSignIn(t, 0), t.Context()
+
+	login, err := LogIn(ctx, server.URL, "dev-1", "nick", secrets.New(jellyfintest.ServerPassword), httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, jellyfintest.SignInToken, login.Auth.Token.Reveal())
+	assert.Equal(t, "user-9", login.Auth.UserID)
+	assert.Equal(t, "10.11.0", login.Info.Version)
+	assert.Equal(t, "dev-1", login.DeviceID)
+
+	_, err = LogIn(ctx, server.URL, "dev-1", "nick", secrets.New("wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	_, err = LogIn(ctx, "jf.example", "dev-1", "nick", secrets.New(jellyfintest.ServerPassword), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
+
+	_, err = StartQuickConnect(ctx, "jf.example", "dev-1", httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
+}
+
+// TestServerQuickConnect covers a Quick Connect sign-in. It covers its code and a wait that
+// checks until the user approves it. The login it brings is tied to the device that started it.
+// A wait whose context ends stops.
+func TestServerQuickConnect(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	qc, err := StartQuickConnect(ctx, jellyfintest.NewSignIn(t, 2).URL, "dev-2", httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, jellyfintest.SignInCode, qc.Code())
+
+	login, err := qc.Wait(ctx, time.Millisecond)
+	require.NoError(t, err)
+	assert.Equal(t, jellyfintest.SignInToken, login.Auth.Token.Reveal())
+	assert.Equal(t, "dev-2", login.DeviceID)
+	assert.Equal(t, "den", login.Info.Name)
+
+	slow, err := StartQuickConnect(ctx, jellyfintest.NewSignIn(t, 1000).URL, "dev-3", httpx.NewClient())
+	require.NoError(t, err)
+
+	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+	defer cancel()
+
+	_, err = slow.Wait(short, time.Millisecond)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+}
 
 // quickConnectFake is a Jellyfin server whose Quick Connect approves its code after a number of
 // checks, and only for the device that started it.
@@ -68,7 +123,7 @@ func (f *quickConnectFake) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	if !strings.Contains(r.Header.Get("Authorization"), `DeviceId="`+testDevice+`"`) {
+	if !strings.Contains(r.Header.Get("Authorization"), `DeviceId="`+jellyfintest.ServerDevice+`"`) {
 		http.Error(w, "missing device", http.StatusBadRequest)
 
 		return
@@ -87,7 +142,7 @@ func (f *quickConnectFake) serve(w http.ResponseWriter, r *http.Request) {
 
 		writeJSON(w, `{"Secret":"`+qcSecret+`","Code":"`+qcCode+`","Authenticated":`+strconv.FormatBool(approved)+`}`)
 	case r.URL.Path == quickConnectAuthPath && f.checksLeft < 0:
-		writeJSON(w, `{"User":{"Id":"`+testUserID+`","Name":"Nick"},"AccessToken":"`+testToken+`"}`)
+		writeJSON(w, `{"User":{"Id":"`+jellyfintest.CatalogUserID+`","Name":"Nick"},"AccessToken":"`+jellyfintest.ServerToken+`"}`)
 	default:
 		w.WriteHeader(http.StatusUnauthorized)
 	}
@@ -114,7 +169,7 @@ func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	fake := newQuickConnectFake(t, 1, true)
-	client, err := New(fake.server.URL, testDevice, noToken(), httpx.NewClient())
+	client, err := New(fake.server.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
 	ctx := t.Context()
@@ -137,9 +192,9 @@ func TestQuickConnect(t *testing.T) {
 
 	login, err := client.FinishQuickConnect(ctx, &qc)
 	require.NoError(t, err)
-	assert.Equal(t, testToken, login.Token.Reveal())
-	assert.Equal(t, testUserID, login.UserID)
-	assert.Contains(t, client.authorization(), `Token="`+testToken+`"`)
+	assert.Equal(t, jellyfintest.ServerToken, login.Token.Reveal())
+	assert.Equal(t, jellyfintest.CatalogUserID, login.UserID)
+	assert.Contains(t, client.authorization(), `Token="`+jellyfintest.ServerToken+`"`)
 }
 
 // TestQuickConnectOff covers a server with Quick Connect turned off, whose start and checks
@@ -148,7 +203,7 @@ func TestQuickConnectOff(t *testing.T) {
 	t.Parallel()
 
 	fake := newQuickConnectFake(t, 0, false)
-	client, err := New(fake.server.URL, testDevice, noToken(), httpx.NewClient())
+	client, err := New(fake.server.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = client.StartQuickConnect(t.Context())
@@ -174,7 +229,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 		}
 	})
 
-	client, err := New(server.URL, testDevice, noToken(), httpx.NewClient())
+	client, err := New(server.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = client.StartQuickConnect(t.Context())
@@ -193,7 +248,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 		w.WriteHeader(http.StatusForbidden)
 	})
 
-	other, err := New(refusing.URL, testDevice, noToken(), httpx.NewClient())
+	other, err := New(refusing.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = other.StartQuickConnect(t.Context())
@@ -203,7 +258,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
 
-	failing, err := New(broken.URL, testDevice, noToken(), httpx.NewClient())
+	failing, err := New(broken.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = failing.StartQuickConnect(t.Context())

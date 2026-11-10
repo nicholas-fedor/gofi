@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
 // Kind signs in to Jellyfin servers for the accounts manager and the source commands. It signs
@@ -34,7 +35,7 @@ type quickConnect struct {
 	// client sends the calls.
 	client *http.Client
 	// started is the sign-in once its first step started it, or nil.
-	started *QuickConnect
+	started *api.QuickConnect
 	// rawURL is the server address.
 	rawURL string
 	// deviceID is the device the token will be tied to.
@@ -88,7 +89,7 @@ func (k Kind) Begin(
 		user, password := in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword]
 
 		return signin.Once(func(ctx context.Context) (signin.Result, error) {
-			login, err := LogIn(ctx, rawURL, deviceID, user, password, client)
+			login, err := api.LogIn(ctx, rawURL, deviceID, user, password, client)
 			if err != nil {
 				return signin.Result{}, err
 			}
@@ -118,12 +119,12 @@ func (k Kind) Begin(
 // Returns:
 //   - signin.Result: what the server reported, with the account's token and details.
 //   - error: [accounts.ErrMissingDetails], a bad URL, or the call failure, such as
-//     [ErrBadCredentials] for a token the server refuses.
+//     [api.ErrBadCredentials] for a token the server refuses.
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
 	client *http.Client,
 ) (signin.Result, error) {
-	server, err := newServer(acct, stored, client, streamContainers)
+	server, err := newServer(acct, stored, client, api.StreamContainers)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -177,9 +178,9 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
-	containers := streamContainers
+	containers := api.StreamContainers
 	if k.FFmpeg {
-		containers = ffmpegContainers
+		containers = api.FFmpegContainers
 	}
 
 	build := func(stored map[string]secrets.Secret) (source.Server, error) {
@@ -320,7 +321,7 @@ func (q *quickConnect) Close() error {
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, then [signin.Done] with what the sign-in found.
-//   - error: [ErrBadURL], [ErrQuickConnectOff], the cancellation of ctx, the call failure, or
+//   - error: [api.ErrBadURL], [api.ErrQuickConnectOff], the cancellation of ctx, the call failure, or
 //     [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
@@ -329,7 +330,7 @@ func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {
 	case q.done:
 		return nil, signin.ErrFlowDone
 	case q.started == nil:
-		started, err := StartQuickConnect(ctx, q.rawURL, q.deviceID, q.client)
+		started, err := api.StartQuickConnect(ctx, q.rawURL, q.deviceID, q.client)
 		if err != nil {
 			return nil, err
 		}
@@ -374,7 +375,7 @@ func device(existing *accounts.Account) (string, error) {
 //
 // Returns:
 //   - signin.Result: the result.
-func result(login *Login) signin.Result {
+func result(login *api.Login) signin.Result {
 	return signin.Result{
 		Secrets: map[string]secrets.Secret{FieldToken: login.Auth.Token},
 		Extra:   map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID},
@@ -390,6 +391,6 @@ func result(login *Login) signin.Result {
 //
 // Returns:
 //   - string: the summary, or Jellyfin alone when the server names no version.
-func summary(info *Info) string {
+func summary(info *api.Info) string {
 	return strings.TrimSpace(name + " " + info.Version)
 }
