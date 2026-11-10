@@ -4,7 +4,7 @@
 // Package google signs in to a Google account through the OAuth 2.0 device flow and reads the
 // account's YouTube library through the YouTube Data API v3. The OAuth client is the user's own,
 // of the TVs and Limited Input devices type. It asks for the youtube.readonly scope alone, with
-// no email or profile scope.
+// no email or profile scope. golang.org/x/oauth2 runs the device flow and the renewals.
 //
 // Every token travels as a [secrets.Secret], and the access token lives in memory alone. Every
 // request goes through a client from [httpx.Guard]. Every [*url.Error] is redacted before it is

@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"slices"
 
+	"golang.org/x/oauth2"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -34,24 +36,18 @@ type APIError struct {
 	Status int
 }
 
-// oauthBody is an error answer of Google's OAuth endpoints.
+// oauthBody is the part of an error answer of Google's OAuth endpoints that x/oauth2 does not
+// read.
 //
-//nolint:tagliatelle // The fields match Google's OAuth answers.
+//nolint:tagliatelle // The field matches Google's OAuth answers.
 type oauthBody struct {
-	// Error is the error code, such as authorization_pending.
-	Error string `json:"error"`
-	// ErrorCode is the error code of a device sign-in over its quota, rate_limit_exceeded.
+	// ErrorCode is the error code of a device sign-in over its quota, rate_limit_exceeded, which
+	// Google gives in place of error.
 	ErrorCode string `json:"error_code"`
-	// Description describes the error.
-	Description string `json:"error_description"`
 }
 
 // The OAuth error codes gofi tells apart.
 const (
-	// codePending is a device sign-in the user has not approved yet.
-	codePending = "authorization_pending"
-	// codeSlowDown asks a device sign-in to check less often.
-	codeSlowDown = "slow_down"
 	// codeDenied is a sign-in the user refused.
 	codeDenied = "access_denied"
 	// codeExpired is a device code that expired.
@@ -95,10 +91,6 @@ var (
 	ErrNotFound = errors.New("not found in the YouTube Data API")
 	// ErrBadResponse is returned for an answer gofi cannot read.
 	ErrBadResponse = errors.New("the answer from Google is not one gofi reads")
-	// errPending is a device sign-in the user has not approved yet.
-	errPending = errors.New("waiting for approval")
-	// errSlowDown is a device sign-in Google asks to check less often.
-	errSlowDown = errors.New("checking too often")
 	// errUnauthorized is an access token the YouTube Data API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
 	// quotaReasons are the reasons of an API answer over the project's quota.
@@ -146,44 +138,49 @@ func (e *APIError) Error() string {
 // oauthAnswer reads an error answer of an OAuth endpoint.
 //
 // Parameters:
-//   - status: the HTTP status.
-//   - body: the answer, which is never quoted beyond Google's code and description.
+//   - answer: the answer, as x/oauth2 reads it. Its body is never quoted beyond Google's code
+//     and description.
 //
 // Returns:
 //   - *OAuthError: the error, whose Code the callers turn into a sentinel.
-func oauthAnswer(status int, body []byte) *OAuthError {
-	var answer oauthBody
+func oauthAnswer(answer *oauth2.RetrieveError) *OAuthError {
+	var own oauthBody
 
 	// An answer that does not decode leaves the code empty, and the status says the rest.
-	_ = json.Unmarshal(body, &answer) //nolint:errcheck // The status describes an answer that does not decode.
+	_ = json.Unmarshal(answer.Body, &own) //nolint:errcheck // The status describes an answer that does not decode.
+
+	status := 0
+	if answer.Response != nil {
+		status = answer.Response.StatusCode
+	}
 
 	return &OAuthError{
-		Code: firstOf(answer.Error, answer.ErrorCode), Description: cut(answer.Description), Status: status,
+		Code: firstOf(answer.ErrorCode, own.ErrorCode), Description: cut(answer.ErrorDescription), Status: status,
 	}
 }
 
-// oauthFailure turns an OAuth error answer into the error the callers check.
+// oauthFailure turns the answer to a failed call of an OAuth endpoint into the error the callers
+// check.
 //
 // Parameters:
-//   - err: the failure of a call to an OAuth endpoint.
+//   - err: the call's failure, as [oauth2.Config] returns it for an answer.
 //   - grant: the error invalid_grant becomes: [ErrCodeExpired] for a device code, and
 //     [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: a sign-in still waiting for approval, a request to check less often,
-//     [ErrDenied], [ErrCodeExpired], [ErrInvalidClient],
-//     grant, or err as it is.
+//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], grant, or a [*OAuthError] for an
+//     error answer, or [ErrBadResponse] for an answer gofi cannot read.
 func oauthFailure(err, grant error) error {
-	answer, ok := errors.AsType[*OAuthError](err)
+	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
-		return err
+		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
+		// answer, so none of them is kept.
+		return ErrBadResponse
 	}
 
-	switch answer.Code {
-	case codePending:
-		return errPending
-	case codeSlowDown:
-		return errSlowDown
+	failure := oauthAnswer(answer)
+
+	switch failure.Code {
 	case codeDenied:
 		return ErrDenied
 	case codeExpired:
@@ -193,7 +190,7 @@ func oauthFailure(err, grant error) error {
 	case codeInvalidGrant:
 		return grant
 	default:
-		return err
+		return failure
 	}
 }
 

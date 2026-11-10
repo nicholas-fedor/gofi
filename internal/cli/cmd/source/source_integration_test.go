@@ -61,7 +61,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 			accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
 			accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
 			accounts.KindYouTube: youtube.Kind{
-				Find: ytdlp.FindRunner, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0,
+				Find: ytdlp.FindRunner, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false},
 			},
 		},
 		Ytdlp: ytdlp.InstalledVersion,

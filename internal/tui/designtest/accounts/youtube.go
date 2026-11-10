@@ -331,7 +331,7 @@ func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) 
 		signin.FieldClientSecret: secrets.New(googletest.ClientSecret),
 	}, SignInAgain: false}
 
-	kind := youtube.Kind{Find: anyYtdlp, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0}
+	kind := youtube.Kind{Find: anyYtdlp, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}}
 
 	flow, err := kind.Begin(ctx, method, given, nil, nil, f.API.Client())
 	if err != nil {

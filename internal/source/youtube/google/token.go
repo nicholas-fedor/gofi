@@ -8,6 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"time"
+
+	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
@@ -23,18 +26,6 @@ type Session struct {
 	tokens *oauth.Session
 }
 
-// tokenAnswer is a token endpoint's answer.
-//
-//nolint:tagliatelle // The fields match Google's token answer.
-type tokenAnswer struct {
-	// AccessToken is the access token.
-	AccessToken string `json:"access_token"`
-	// RefreshToken is the refresh token, which a renewal does not give.
-	RefreshToken string `json:"refresh_token"`
-	// ExpiresIn is how many seconds the access token lasts.
-	ExpiresIn int `json:"expires_in"`
-}
-
 // The OAuth client renews the tokens of its sessions.
 var _ oauth.Refresher = (*Client)(nil)
 
@@ -46,24 +37,26 @@ var _ oauth.Refresher = (*Client)(nil)
 //
 // Returns:
 //   - oauth.Token: the new access token, with refresh, or the refresh token Google replaced it with.
-//   - error: [ErrSignedOut] for a refresh token Google no longer accepts, [youtubekind.ErrInvalidClient],
-//     or the call failure.
+//   - error: [ErrSignedOut] for an empty refresh token or one Google no longer accepts,
+//     [ErrInvalidClient], [ErrBadResponse], or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
-	form := url.Values{
-		"client_id": {c.id.Reveal()}, "client_secret": {c.secret.Reveal()}, "refresh_token": {refresh.Reveal()},
-		"grant_type": {"refresh_token"},
+	if refresh.Empty() {
+		return oauth.Token{}, fmt.Errorf("renew the Google sign-in: %w: no refresh token", ErrSignedOut)
 	}
 
-	token, err := c.exchange(ctx, form, ErrSignedOut)
+	spent := &oauth2.Token{
+		AccessToken: "", TokenType: "", RefreshToken: refresh.Reveal(), Expiry: time.Time{}, ExpiresIn: 0,
+	}
+
+	// x/oauth2 gives the refresh token it sent when Google's answer gives none.
+	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
+		return c.config.TokenSource(ctx, spent).Token()
+	}, func(err error) error { return oauthFailure(err, ErrSignedOut) })
 	if err != nil {
 		return oauth.Token{}, fmt.Errorf("renew the Google sign-in: %w", err)
 	}
 
-	if token.Refresh.Empty() {
-		token.Refresh = refresh
-	}
-
-	return token, nil
+	return oauth.TokenOf(token), nil
 }
 
 // Session returns a session that reads the account's library with token.
@@ -77,33 +70,6 @@ func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Tok
 //   - *Session: the session.
 func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 	return &Session{client: c, tokens: oauth.NewSession(c, keeper, token)}
-}
-
-// exchange sends a form to the token endpoint and reads the tokens it gives.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - form: the grant, with the client's credentials.
-//   - grant: the error invalid_grant becomes.
-//
-// Returns:
-//   - oauth.Token: the tokens.
-//   - error: a sign-in still waiting for approval, a request to check less often,
-//     [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient],
-//     grant, [ErrBadResponse], or the call failure.
-func (c *Client) exchange(ctx context.Context, form url.Values, grant error) (oauth.Token, error) {
-	var answer tokenAnswer
-
-	err := c.postForm(ctx, c.token, form, &answer)
-	if err != nil {
-		return oauth.Token{}, oauthFailure(err, grant)
-	}
-
-	if answer.AccessToken == "" {
-		return oauth.Token{}, fmt.Errorf("%w: no access token", ErrBadResponse)
-	}
-
-	return oauth.NewToken(answer.AccessToken, answer.RefreshToken, answer.ExpiresIn), nil
 }
 
 // get asks the YouTube Data API for a resource with the session's access token. It renews the

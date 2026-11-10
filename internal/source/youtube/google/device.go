@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
+	"math"
 	"time"
+
+	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
@@ -24,41 +26,17 @@ type Device struct {
 	UserCode string
 	// URL is the page where the user enters it, such as https://www.google.com/device.
 	URL string
-	// interval is how long to wait between checks, as Google asks.
+	// interval is how long to wait between checks, as Google asks, in whole seconds.
 	interval time.Duration
-	// step is how much longer to wait between checks each time Google asks to check less often.
-	step time.Duration
 }
 
-// deviceAnswer is the answer that starts a device sign-in.
-//
-//nolint:tagliatelle // The fields match Google's device answer.
-type deviceAnswer struct {
-	// DeviceCode identifies the sign-in to the token endpoint.
-	DeviceCode string `json:"device_code"`
-	// UserCode is the code the user enters.
-	UserCode string `json:"user_code"`
-	// VerificationURL is where the user enters it. Google names it verification_url, not the
-	// verification_uri of RFC 8628.
-	VerificationURL string `json:"verification_url"`
-	// ExpiresIn is how many seconds the codes stay valid.
-	ExpiresIn int `json:"expires_in"`
-	// Interval is how many seconds to wait between checks.
-	Interval int `json:"interval"`
-}
-
-// Device sign-in timing and values.
+// Device sign-in timing.
 const (
 	// defaultInterval is how long to wait between checks when Google does not say, as RFC 8628
 	// asks.
 	defaultInterval = 5 * time.Second
-	// slowDownStep is how much longer to wait each time Google asks to check less often, as RFC
-	// 8628 asks.
-	slowDownStep = 5 * time.Second
 	// defaultLife is how long a code stays valid when Google does not say.
 	defaultLife = 30 * time.Minute
-	// grantDevice is the grant type of a device code.
-	grantDevice = "urn:ietf:params:oauth:grant-type:device_code"
 )
 
 // StartDevice starts a device sign-in with the youtube.readonly scope alone.
@@ -70,101 +48,77 @@ const (
 //   - *Device: the sign-in, with the code to show the user.
 //   - error: [ErrInvalidClient], [ErrBadResponse], or the call failure.
 func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
-	form := url.Values{"client_id": {c.id.Reveal()}, "scope": {Scope}}
-
-	var answer deviceAnswer
-
-	err := c.postForm(ctx, c.device, form, &answer)
+	answer, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.DeviceAuthResponse, error) {
+		return c.config.DeviceAuth(ctx)
+	}, func(err error) error { return oauthFailure(err, ErrCodeExpired) })
 	if err != nil {
-		return nil, fmt.Errorf("start the Google sign-in: %w", oauthFailure(err, ErrCodeExpired))
+		return nil, fmt.Errorf("start the Google sign-in: %w", err)
 	}
 
 	if answer.DeviceCode == "" || answer.UserCode == "" {
 		return nil, fmt.Errorf("start the Google sign-in: %w: no code", ErrBadResponse)
 	}
 
+	// An expires_in too long for a Duration wraps into a time already past, and one left out
+	// gives none. Both get the default.
+	expires := answer.Expiry
+	if !expires.After(time.Now()) {
+		expires = time.Now().Add(defaultLife)
+	}
+
+	// x/oauth2 counts the interval in whole seconds. One longer than about 68 years, the range of
+	// an int32, gets the default, so no count wraps once counted as a Duration.
+	interval := defaultInterval
+	if answer.Interval > 0 && answer.Interval <= math.MaxInt32 {
+		interval = time.Duration(answer.Interval) * time.Second
+	}
+
 	return &Device{
-		Expires: time.Now().Add(oauth.Seconds(answer.ExpiresIn, defaultLife)), code: secrets.New(answer.DeviceCode),
-		UserCode: answer.UserCode, URL: firstOf(answer.VerificationURL, DevicePage),
-		interval: oauth.Seconds(answer.Interval, defaultInterval), step: slowDownStep,
+		Expires: expires, code: secrets.New(answer.DeviceCode), UserCode: answer.UserCode,
+		URL: firstOf(answer.VerificationURI, DevicePage), interval: interval,
 	}, nil
 }
 
 // Wait checks whether the user approved the sign-in until the user approves or refuses it, the
-// code expires or ctx ends. It waits between checks as long as Google asks, and longer each time
-// Google asks to check less often.
+// code expires or ctx ends. It waits between checks as long as Google asks, and 5 seconds longer
+// each time Google asks to check less often, as RFC 8628 section 3.5 has it.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //   - device: the sign-in.
-//   - poll: how long to wait between checks, or 0 for as long as Google asks.
 //
 // Returns:
 //   - oauth.Token: the tokens, with the refresh token to keep.
-//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient],
-//     the cause of ctx, or the call failure.
-func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (oauth.Token, error) {
-	interval := device.interval
-	if poll > 0 {
-		interval = poll
+//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrBadResponse], the cause of
+//     ctx, or the call failure.
+func (c *Client) Wait(ctx context.Context, device *Device) (oauth.Token, error) {
+	// x/oauth2 ends the wait at Expiry, and checks once every Interval seconds.
+	auth := &oauth2.DeviceAuthResponse{
+		DeviceCode: device.code.Reveal(), UserCode: device.UserCode, VerificationURI: device.URL,
+		VerificationURIComplete: "", Expiry: device.Expires, Interval: int64(device.interval / time.Second),
 	}
 
-	timer := time.NewTimer(interval)
-	defer timer.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return oauth.Token{}, fmt.Errorf("wait for the Google sign-in: %w", context.Cause(ctx))
-		case <-timer.C:
+	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
+		return c.config.DeviceAccessToken(ctx, auth)
+	}, func(err error) error {
+		// A wait that outlives the code ends without an answer.
+		if _, answered := errors.AsType[*oauth2.RetrieveError](err); !answered && !time.Now().Before(device.Expires) {
+			return ErrCodeExpired
 		}
 
-		if !time.Now().Before(device.Expires) {
-			return oauth.Token{}, ErrCodeExpired
-		}
-
-		token, err := c.claim(ctx, device)
-
-		switch {
-		case err == nil:
-			return token, nil
-		case errors.Is(err, errPending):
-			// The user has not approved the sign-in yet.
-		case errors.Is(err, errSlowDown):
-			interval += device.step
-		default:
-			return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w", err)
-		}
-
-		timer.Reset(interval)
-	}
-}
-
-// claim asks the token endpoint once whether the user approved the sign-in.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - device: the sign-in.
-//
-// Returns:
-//   - oauth.Token: the tokens.
-//   - error: a sign-in still waiting for approval, a request to check less often,
-//     [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], or
-//     the call failure.
-func (c *Client) claim(ctx context.Context, device *Device) (oauth.Token, error) {
-	form := url.Values{
-		"client_id": {c.id.Reveal()}, "client_secret": {c.secret.Reveal()}, "device_code": {device.code.Reveal()},
-		"grant_type": {grantDevice},
-	}
-
-	token, err := c.exchange(ctx, form, ErrCodeExpired)
+		return oauthFailure(err, ErrCodeExpired)
+	})
 	if err != nil {
-		return oauth.Token{}, err
+		if ctx.Err() != nil {
+			return oauth.Token{}, fmt.Errorf("wait for the Google sign-in: %w", context.Cause(ctx))
+		}
+
+		return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w", err)
 	}
 
-	if token.Refresh.Empty() {
+	if token.RefreshToken == "" {
 		return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w: no refresh token", ErrBadResponse)
 	}
 
-	return token, nil
+	return oauth.TokenOf(token), nil
 }

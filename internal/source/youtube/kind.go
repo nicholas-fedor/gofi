@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
@@ -31,9 +30,6 @@ type Kind struct {
 	Find func() (*ytdlp.Runner, error)
 	// Ends are where the sources reach Google and the media, the zero Endpoints for their own.
 	Ends Endpoints
-	// Poll is how long a Google sign-in waits between its checks for approval, or 0 for as often
-	// as Google asks.
-	Poll time.Duration
 }
 
 // What the sidebar names a YouTube source's host, and the name of a source.
@@ -105,7 +101,7 @@ func (k Kind) Begin(
 			}
 		}
 
-		return &googleFlow{start: start, find: k.Find, link: nil, cookies: cookies, poll: k.Poll, done: false}, nil
+		return &googleFlow{start: start, find: k.Find, link: nil, cookies: cookies, done: false}, nil
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}

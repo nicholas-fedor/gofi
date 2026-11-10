@@ -163,17 +163,17 @@ func (l *Link) Page() string {
 	return strings.TrimPrefix(page, "http://")
 }
 
-// Wait waits for the user to approve the sign-in, then reads the account's channel name.
+// Wait waits for the user to approve the sign-in, checking as often as Google asks, then reads
+// the account's channel name.
 //
 // Parameters:
 //   - ctx: bounds the wait and the call.
-//   - poll: how long to wait between checks, or 0 for as long as Google asks.
 //
 // Returns:
 //   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrAPIDisabled], the cause of
 //     ctx, or the call failure.
-func (l *Link) Wait(ctx context.Context, poll time.Duration) error {
-	token, err := l.client.Wait(ctx, l.device, poll)
+func (l *Link) Wait(ctx context.Context) error {
+	token, err := l.client.Wait(ctx, l.device)
 	if err != nil {
 		return err
 	}

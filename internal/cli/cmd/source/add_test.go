@@ -56,7 +56,7 @@ func testKinds() map[string]accounts.Kind {
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: time.Millisecond, FFmpeg: false},
 		accounts.KindPlex:       plex.Kind{TV: "", Poll: time.Millisecond},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""},
-		accounts.KindYouTube:    youTubeKind(true, 0),
+		accounts.KindYouTube:    youTubeKind(true),
 	}
 }
 
@@ -93,11 +93,10 @@ func (k readyYouTube) Ready(context.Context) error {
 //
 // Parameters:
 //   - found: whether yt-dlp is found.
-//   - poll: how often a Google sign-in checks for approval, or 0 for as often as Google asks.
 //
 // Returns:
 //   - readyYouTube: the kind.
-func youTubeKind(found bool, poll time.Duration) readyYouTube {
+func youTubeKind(found bool) readyYouTube {
 	ready := error(nil)
 	if !found {
 		ready = toolchain.ErrNoYtdlp
@@ -111,7 +110,7 @@ func youTubeKind(found bool, poll time.Duration) readyYouTube {
 
 			return nil, nil
 		},
-		Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: poll, ready: ready,
+		Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, ready: ready,
 	}
 }
 

@@ -10,7 +10,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
+
+	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -20,14 +21,9 @@ import (
 type Client struct {
 	// http sends the requests, and follows no redirect off the server of the first request.
 	http *http.Client
-	// id is the OAuth client ID.
-	id secrets.Secret
-	// secret is the OAuth client secret.
-	secret secrets.Secret
-	// device is the address that starts a device sign-in.
-	device string
-	// token is the address that gives tokens.
-	token string
+	// config is the OAuth client, the youtube.readonly scope and Google's OAuth addresses. The
+	// client ID and secret travel in the form of every grant, as Google's device flow takes them.
+	config *oauth2.Config
 	// api is the address of the YouTube Data API.
 	api string
 }
@@ -42,8 +38,10 @@ const (
 	apiURL = "https://www.googleapis.com/youtube/v3"
 	// Scope is the only scope gofi asks for: a read-only view of the account's YouTube.
 	Scope = "https://www.googleapis.com/auth/youtube.readonly"
-	// bodyLimit is the most of an answer gofi reads.
+	// bodyLimit is the most of an API answer gofi reads.
 	bodyLimit = 4 << 20
+	// service is what errors call Google.
+	service = "Google"
 )
 
 // NewClient returns a client for the user's OAuth client.
@@ -61,7 +59,17 @@ const (
 func NewClient(client *http.Client, base string, id, secret secrets.Secret) *Client {
 	device, token, api := addresses(base)
 
-	return &Client{http: httpx.Guard(client), id: id, secret: secret, device: device, token: token, api: api}
+	return &Client{
+		http: httpx.Guard(client),
+		config: &oauth2.Config{
+			ClientID: id.Reveal(), ClientSecret: secret.Reveal(),
+			Endpoint: oauth2.Endpoint{
+				AuthURL: "", DeviceAuthURL: device, TokenURL: token, AuthStyle: oauth2.AuthStyleInParams,
+			},
+			RedirectURL: "", Scopes: []string{Scope},
+		},
+		api: api,
+	}
 }
 
 // do sends a request and reads up to 4 MiB of its answer.
@@ -121,41 +129,6 @@ func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource str
 
 	if status != http.StatusOK {
 		return apiAnswer(status, body)
-	}
-
-	return decode(body, into)
-}
-
-// postForm sends a form to one of Google's OAuth endpoints and decodes the answer.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - target: the endpoint.
-//   - form: the form, which may carry the client secret, a device code or a refresh token.
-//   - into: what a successful answer decodes into.
-//
-// Returns:
-//   - error: a [*OAuthError] for an error answer, [ErrBadResponse], or the request failure
-//     with its URL redacted.
-func (c *Client) postForm(ctx context.Context, target string, form url.Values, into any) error {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, strings.NewReader(form.Encode()))
-	if err != nil {
-		return fmt.Errorf("ask Google: %w", httpx.Redact(err))
-	}
-
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Accept", "application/json")
-
-	status, body, err := c.do(req)
-	if err != nil {
-		return err
-	}
-
-	if status != http.StatusOK {
-		return oauthAnswer(status, body)
 	}
 
 	return decode(body, into)

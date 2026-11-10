@@ -256,7 +256,7 @@ func youTubeOptions(t *testing.T, ytdlp func(context.Context) (string, error)) *
 		ytdlp = answering("", toolchain.ErrNoYtdlp)
 	}
 
-	kind := youTubeKind(found, 0)
+	kind := youTubeKind(found)
 
 	_, err := ytdlp(t.Context())
 	if found && err != nil {

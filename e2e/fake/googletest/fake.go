@@ -4,24 +4,26 @@
 package googletest
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"slices"
 	"sync"
 	"testing"
 )
 
 // Fake plays Google's OAuth endpoints and the YouTube Data API for one OAuth client of the TVs
-// and Limited Input devices type and one account, on one server. [Fake.Client] sends it every
-// request whatever host the request names, so the code under test names Google's own addresses.
+// and Limited Input devices type and one account. [Fake.Client] serves it every request in
+// memory, whatever host the request names, so the code under test names Google's own addresses.
+// It opens no socket, so it serves a test in a synctest bubble too. [Fake.URL] starts a server
+// for a process that reaches the fake by address.
 type Fake struct {
-	// server is the HTTP server.
+	// server is the HTTP server, or nil before [Fake.URL] starts it.
 	server *httptest.Server
-	// target is the server's address, which every request goes to.
-	target *url.URL
+	// cleanup registers a function to run when the test that made the fake ends.
+	cleanup func(func())
 	// access is the access token the API accepts now, or "" before the first.
 	access string
 	// hosts are the hosts the requests named, in order.
@@ -32,7 +34,9 @@ type Fake struct {
 	opts Options
 	// issued counts the access tokens handed out.
 	issued int
-	// mu guards every field but server.
+	// start starts the server once.
+	start sync.Once
+	// mu guards every field but server, cleanup and start.
 	mu sync.Mutex
 }
 
@@ -97,11 +101,13 @@ const (
 	codeLife = 1800
 	// tokenLife is how many seconds the fake's access tokens last.
 	tokenLife = 3599
-	// pollInterval is how many seconds the fake asks a sign-in to wait between checks.
-	pollInterval = 5
+	// pollInterval is how many seconds the fake asks a sign-in to wait between checks. It is
+	// short so the end-to-end tests' sign-ins, which wait in real time, stay short.
+	pollInterval = 1
 )
 
-// New starts a fake that answers as opts say, closed when the test ends.
+// New returns a fake that answers as opts say. A server [Fake.URL] starts closes when the test
+// ends.
 //
 // Parameters:
 //   - t: the test.
@@ -112,22 +118,10 @@ const (
 func New(t *testing.T, opts *Options) *Fake {
 	t.Helper()
 
-	fake := &Fake{
-		server: nil, target: nil, access: "", hosts: nil, calls: nil, opts: *opts, issued: 0, mu: sync.Mutex{},
+	return &Fake{
+		server: nil, cleanup: t.Cleanup, access: "", hosts: nil, calls: nil, opts: *opts, issued: 0,
+		start: sync.Once{}, mu: sync.Mutex{},
 	}
-
-	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
-
-	t.Cleanup(fake.server.Close)
-
-	target, err := url.Parse(fake.server.URL)
-	if err != nil {
-		t.Fatalf("parse the fake's address: %v", err)
-	}
-
-	fake.target = target
-
-	return fake
 }
 
 // Calls returns the requests so far, as method and path, such as GET /youtube/v3/playlists.
@@ -152,21 +146,33 @@ func (f *Fake) Change(change func(opts *Options)) {
 	change(&f.opts)
 }
 
-// Client returns an HTTP client that sends every request to the fake, whatever host it names.
+// Client returns an HTTP client that serves every request in memory, whatever host it names. A
+// request whose context ended fails as an ended request does.
 //
 // Returns:
 //   - *[http.Client]: the client.
 func (f *Fake) Client() *http.Client {
-	target := f.target
-	base := f.server.Client().Transport
-
 	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		if req.Body != nil {
+			defer func() { _ = req.Body.Close() }()
+		}
+
+		err := req.Context().Err()
+		if err != nil {
+			return nil, context.Cause(req.Context())
+		}
+
 		sent := req.Clone(req.Context())
 		sent.Header.Set("X-Fake-Host", req.URL.Host)
 
-		sent.URL.Scheme, sent.URL.Host, sent.Host = target.Scheme, target.Host, ""
+		answer := httptest.NewRecorder()
+		f.serve(answer, sent)
 
-		return base.RoundTrip(sent)
+		resp := answer.Result()
+
+		resp.Request = req
+
+		return resp, nil
 	})}
 }
 
@@ -200,12 +206,18 @@ func (f *Fake) Issued() int {
 	return f.issued
 }
 
-// URL returns the fake's own address, for a process that reaches it by address. A gofi built
-// for the end-to-end tests is one, and it reads the address from GOFI_E2E_GOOGLE.
+// URL returns the address of the fake's server, which starts on the first call. A process that
+// reaches the fake by address needs it. A gofi built for the end-to-end tests is one, and it
+// reads the address from GOFI_E2E_GOOGLE.
 //
 // Returns:
 //   - string: the address, such as http://127.0.0.1:41234.
 func (f *Fake) URL() string {
+	f.start.Do(func() {
+		f.server = httptest.NewServer(http.HandlerFunc(f.serve))
+		f.cleanup(f.server.Close)
+	})
+
 	return f.server.URL
 }
 

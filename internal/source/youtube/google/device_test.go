@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -17,9 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
-
-// testPoll is how often the tests check a sign-in.
-const testPoll = time.Millisecond
 
 // newTestClient returns a client of the fake's OAuth client that reaches the fake alone.
 //
@@ -33,25 +31,32 @@ func newTestClient(fake *googletest.Fake) *Client {
 }
 
 // TestDeviceFlow covers the device sign-in. The code shows as Google gives it. A pending check
-// and a slow down keep waiting. A refusal, an expired code, a refused client and a client of the
-// Desktop type each end the wait with their own error. Every request names Google's OAuth host.
+// keeps waiting and checks again a second later, as the fake asks. A slow down keeps waiting
+// too. It adds 5 seconds to every later wait, as RFC 8628 section 3.5 asks. A refusal, an
+// expired code, a refused client and a client of the Desktop type each end the wait with their
+// own error. Every request names Google's OAuth host. The clock is the fake one of a synctest
+// bubble, so the waits take no time.
 func TestDeviceFlow(t *testing.T) {
 	t.Parallel()
 
-	// cases lists each answer the fake gives and how the sign-in ends.
+	// cases lists each answer the fake gives with how the sign-in ends and how long it waits.
 	cases := []struct {
-		name   string
-		opts   googletest.Options
-		secret string
-		start  error
-		wait   error
-		checks int
+		name    string
+		opts    googletest.Options
+		secret  string
+		start   error
+		wait    error
+		checks  int
+		elapsed time.Duration
 	}{
-		{name: "approved after pending", opts: googletest.Options{Pending: 2}, checks: 3},
-		{name: "slow down", opts: googletest.Options{SlowDowns: 2}, checks: 3},
-		{name: "access denied", opts: googletest.Options{Deny: true}, wait: ErrDenied, checks: 1},
-		{name: "expired token", opts: googletest.Options{Expire: true}, wait: ErrCodeExpired, checks: 1},
-		{name: "wrong secret", secret: "wrong", wait: ErrInvalidClient, checks: 1},
+		{name: "approved after pending", opts: googletest.Options{Pending: 2}, checks: 3, elapsed: 3 * time.Second},
+		{name: "slow down", opts: googletest.Options{SlowDowns: 2}, checks: 3, elapsed: (1 + 6 + 11) * time.Second},
+		{name: "access denied", opts: googletest.Options{Deny: true}, wait: ErrDenied, checks: 1, elapsed: time.Second},
+		{
+			name: "expired token", opts: googletest.Options{Expire: true}, wait: ErrCodeExpired, checks: 1,
+			elapsed: time.Second,
+		},
+		{name: "wrong secret", secret: "wrong", wait: ErrInvalidClient, checks: 1, elapsed: time.Second},
 		{name: "desktop client", opts: googletest.Options{Desktop: true}, start: ErrInvalidClient},
 	}
 
@@ -59,44 +64,47 @@ func TestDeviceFlow(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			fake := googletest.New(t, &tc.opts)
+			synctest.Test(t, func(t *testing.T) {
+				fake := googletest.New(t, &tc.opts)
 
-			client := newTestClient(fake)
-			if tc.secret != "" {
-				client = NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(tc.secret))
-			}
+				client := newTestClient(fake)
+				if tc.secret != "" {
+					client = NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(tc.secret))
+				}
 
-			device, err := client.StartDevice(t.Context())
-			if tc.start != nil {
-				require.ErrorIs(t, err, tc.start)
-				assert.Contains(t, err.Error(), "TVs and Limited Input devices")
+				device, err := client.StartDevice(t.Context())
+				if tc.start != nil {
+					require.ErrorIs(t, err, tc.start)
+					assert.Contains(t, err.Error(), "TVs and Limited Input devices")
 
-				return
-			}
+					return
+				}
 
-			require.NoError(t, err)
-			assert.Equal(t, googletest.UserCode, device.UserCode)
-			assert.Equal(t, googletest.DevicePage, device.URL)
-			assert.WithinDuration(t, time.Now().Add(30*time.Minute), device.Expires, time.Minute)
-			assert.Equal(t, 5*time.Second, device.interval)
-
-			device.step = testPoll
-
-			token, err := client.Wait(t.Context(), device, testPoll)
-			if tc.wait != nil {
-				require.ErrorIs(t, err, tc.wait)
-			} else {
 				require.NoError(t, err)
-				assert.Equal(t, googletest.RefreshToken, token.Refresh.Reveal())
-				assert.Equal(t, googletest.AccessPrefix+"1", token.Access.Reveal())
-				assert.WithinDuration(t, time.Now().Add(time.Hour), token.Expires, time.Minute)
-			}
+				assert.Equal(t, googletest.UserCode, device.UserCode)
+				assert.Equal(t, googletest.DevicePage, device.URL)
+				assert.WithinDuration(t, time.Now().Add(30*time.Minute), device.Expires, time.Minute)
+				assert.Equal(t, time.Second, device.interval)
 
-			assert.Len(t, fake.Calls(), tc.checks+1, "the start and each check")
+				begun := time.Now()
 
-			for _, host := range fake.Hosts() {
-				assert.Equal(t, "oauth2.googleapis.com", host)
-			}
+				token, err := client.Wait(t.Context(), device)
+				if tc.wait != nil {
+					require.ErrorIs(t, err, tc.wait)
+				} else {
+					require.NoError(t, err)
+					assert.Equal(t, googletest.RefreshToken, token.Refresh.Reveal())
+					assert.Equal(t, googletest.AccessPrefix+"1", token.Access.Reveal())
+					assert.WithinDuration(t, time.Now().Add(time.Hour), token.Expires, time.Minute)
+				}
+
+				assert.Equal(t, tc.elapsed, time.Since(begun), "the waits between the checks")
+				assert.Len(t, fake.Calls(), tc.checks+1, "the start and each check")
+
+				for _, host := range fake.Hosts() {
+					assert.Equal(t, "oauth2.googleapis.com", host)
+				}
+			})
 		})
 	}
 }
@@ -111,6 +119,8 @@ func TestOverlongLifetimes(t *testing.T) {
 	const overlong = `9223372036854775807`
 
 	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		resp.Header().Set("Content-Type", "application/json")
+
 		switch req.URL.Path {
 		case "/token":
 			_, _ = resp.Write([]byte(`{"access_token":"` + googletest.AccessPrefix + `x","expires_in":` + overlong + `}`))
@@ -121,8 +131,8 @@ func TestOverlongLifetimes(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewClient(server.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
-	client.device, client.token = server.URL+"/device/code", server.URL+"/token"
+	client := NewClient(server.Client(), server.URL, secrets.New(googletest.ClientID),
+		secrets.New(googletest.ClientSecret))
 
 	device, err := client.StartDevice(t.Context())
 	require.NoError(t, err)
@@ -147,30 +157,32 @@ func TestDeviceUnknownClient(t *testing.T) {
 }
 
 // TestWaitEnds covers a wait that ends before the user approves: a code past its expiry, which
-// sends no check, and a context that ends.
+// sends no check, and a context that ends. The clock is the fake one of a synctest bubble.
 func TestWaitEnds(t *testing.T) {
 	t.Parallel()
 
-	fake := googletest.New(t, &googletest.Options{Pending: 1000})
-	client := newTestClient(fake)
+	synctest.Test(t, func(t *testing.T) {
+		fake := googletest.New(t, &googletest.Options{Pending: 1000})
+		client := newTestClient(fake)
 
-	expired := &Device{
-		Expires: time.Now().Add(-time.Second), code: secrets.New(googletest.DeviceCode), UserCode: "",
-		URL: DevicePage, interval: testPoll, step: testPoll,
-	}
+		expired := &Device{
+			Expires: time.Now().Add(-time.Second), code: secrets.New(googletest.DeviceCode), UserCode: "",
+			URL: DevicePage, interval: time.Second,
+		}
 
-	_, err := client.Wait(t.Context(), expired, 0)
-	require.ErrorIs(t, err, ErrCodeExpired)
-	assert.Empty(t, fake.Calls())
+		_, err := client.Wait(t.Context(), expired)
+		require.ErrorIs(t, err, ErrCodeExpired)
+		assert.Empty(t, fake.Calls())
 
-	stop := errors.New("the user closed the dialog")
-	ctx, cancel := context.WithCancelCause(t.Context())
+		stop := errors.New("the user closed the dialog")
+		ctx, cancel := context.WithCancelCause(t.Context())
 
-	live := *expired
-	live.Expires = time.Now().Add(time.Minute)
+		live := *expired
+		live.Expires = time.Now().Add(time.Minute)
 
-	time.AfterFunc(20*time.Millisecond, func() { cancel(stop) })
+		time.AfterFunc(20*time.Millisecond, func() { cancel(stop) })
 
-	_, err = client.Wait(ctx, &live, testPoll)
-	require.ErrorIs(t, err, stop)
+		_, err = client.Wait(ctx, &live)
+		require.ErrorIs(t, err, stop)
+	})
 }

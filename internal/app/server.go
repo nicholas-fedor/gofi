@@ -87,7 +87,7 @@ func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder) map[string]accounts.Kind 
 		accounts.KindPlex:       plex.Kind{TV: cmp.Or(over.PlexTV, tv.DefaultTV), Poll: accounts.SignInPoll},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: auth.ListenAddress, Base: over.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
-			Find: ytdlp.FindRunner, Poll: 0,
+			Find: ytdlp.FindRunner,
 			Ends: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 		},
 	}

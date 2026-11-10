@@ -4,6 +4,7 @@
 package google
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,13 +13,17 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/oauth2"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestOAuthFailure covers how each OAuth error code reads: the ones the sign-in tells apart,
 // invalid_grant by the endpoint that gave it, and the rest as an [*OAuthError] with Google's
-// code and description.
+// code and description. An answer x/oauth2 cannot read is one gofi cannot read either. The
+// codes of a sign-in still waiting, authorization_pending and slow_down, are x/oauth2's to read,
+// and TestDeviceFlow covers them.
 func TestOAuthFailure(t *testing.T) {
 	t.Parallel()
 
@@ -29,8 +34,6 @@ func TestOAuthFailure(t *testing.T) {
 		grant error
 		want  error
 	}{
-		{name: "pending", body: `{"error":"authorization_pending"}`, want: errPending},
-		{name: "slow down", body: `{"error":"slow_down"}`, want: errSlowDown},
 		{name: "denied", body: `{"error":"access_denied"}`, want: ErrDenied},
 		{name: "expired", body: `{"error":"expired_token"}`, want: ErrCodeExpired},
 		{
@@ -45,23 +48,49 @@ func TestOAuthFailure(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			require.ErrorIs(t, oauthFailure(oauthAnswer(http.StatusBadRequest, []byte(tc.body)), tc.grant), tc.want)
+			require.ErrorIs(t, oauthFailure(retrieved(http.StatusBadRequest, tc.body), tc.grant), tc.want)
 		})
 	}
 
-	other := oauthFailure(oauthAnswer(http.StatusForbidden,
-		[]byte(`{"error":"org_internal","error_description":"Only for the organization."}`)), ErrSignedOut)
+	other := oauthFailure(retrieved(http.StatusForbidden,
+		`{"error":"org_internal","error_description":"Only for the organization."}`), ErrSignedOut)
 
 	answer, ok := errors.AsType[*OAuthError](other)
 	require.True(t, ok)
 	assert.Equal(t, "Google's sign-in answered HTTP 403: org_internal: Only for the organization.", answer.Error())
 
-	quota := oauthAnswer(http.StatusForbidden, []byte(`{"error_code":"rate_limit_exceeded"}`))
+	quota := oauthAnswer(retrieved(http.StatusForbidden, `{"error_code":"rate_limit_exceeded"}`))
 	assert.Equal(t, "rate_limit_exceeded", quota.Code)
 
-	garbled := oauthAnswer(http.StatusBadGateway, []byte("<html>"))
+	garbled := oauthAnswer(retrieved(http.StatusBadGateway, "<html>"))
 	assert.Equal(t, "Google's sign-in answered HTTP 502", garbled.Error())
-	assert.Equal(t, errPending, oauthFailure(errPending, ErrSignedOut), "other errors pass as they are")
+
+	unread := oauthFailure(errors.New("oauth2: server response missing access_token "+googletest.AccessPrefix),
+		ErrSignedOut)
+	assert.Equal(t, ErrBadResponse, unread, "x/oauth2's own words are never kept")
+}
+
+// retrieved returns an error answer as x/oauth2 reads it, with the code and description of
+// RFC 6749 section 5.2 taken from body when it holds them.
+//
+// Parameters:
+//   - status: the HTTP status.
+//   - body: the answer.
+//
+// Returns:
+//   - *oauth2.RetrieveError: the answer.
+func retrieved(status int, body string) *oauth2.RetrieveError {
+	var fields struct {
+		Error       string `json:"error"`
+		Description string `json:"error_description"` //nolint:tagliatelle // RFC 6749 names it.
+	}
+
+	_ = json.Unmarshal([]byte(body), &fields)
+
+	return &oauth2.RetrieveError{
+		Response: &http.Response{StatusCode: status}, Body: []byte(body), ErrorCode: fields.Error,
+		ErrorDescription: fields.Description, ErrorURI: "",
+	}
 }
 
 // TestAPIAnswer covers how each Data API failure reads: a refused token, a project without the

@@ -100,7 +100,7 @@ func TestTestYouTubeFails(t *testing.T) {
 
 	gone := youTubeOptions(t, nil)
 	gone.Kinds = map[string]accounts.Kind{
-		accounts.KindYouTube: describing(youTubeKind(false, 0), "", toolchain.ErrNoYtdlp, func(secrets.Store) {}),
+		accounts.KindYouTube: describing(youTubeKind(false), "", toolchain.ErrNoYtdlp, func(secrets.Store) {}),
 	}
 
 	err := testAccount(t.Context(), &out, sess, "YouTube", gone)

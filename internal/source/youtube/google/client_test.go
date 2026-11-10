@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -22,12 +23,20 @@ import (
 // names the request's full URL.
 type failingTransport struct{}
 
+// roundTrip sends a request, as an [http.RoundTripper] does.
+type roundTrip func(req *http.Request) (*http.Response, error)
+
 // errUnreachable is what failingTransport fails with.
 var errUnreachable = errors.New("connection refused")
 
 // RoundTrip fails the request.
 func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errUnreachable
+}
+
+// RoundTrip sends the request.
+func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
 }
 
 // TestRequestFailuresRedacted covers requests that fail on the way: the error names neither the
@@ -58,47 +67,52 @@ func TestRequestFailuresRedacted(t *testing.T) {
 }
 
 // TestBadAnswers covers answers gofi cannot read, which never quote the answer. It also covers
-// an access token the API refuses even when new, which needs signing in again.
+// an access token the API refuses even when new, which needs signing in again. The clock is the
+// fake one of a synctest bubble, so the wait for the sign-in's check takes no time.
 func TestBadAnswers(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		switch req.URL.Path {
-		case "/token":
-			_, _ = resp.Write([]byte(`{"access_token":"` + googletest.AccessPrefix + `x","expires_in":3599}`))
-		case "/device/code":
-			_, _ = resp.Write([]byte(`{"device_code":"` + googletest.DeviceCode + `"`))
-		case "/code":
-			_, _ = resp.Write([]byte(`{"user_code":"ABC"}`))
-		default:
-			resp.WriteHeader(http.StatusUnauthorized)
+	synctest.Test(t, func(t *testing.T) {
+		server := serving(func(resp http.ResponseWriter, req *http.Request) {
+			resp.Header().Set("Content-Type", "application/json")
+
+			switch req.URL.Path {
+			case "/token":
+				_, _ = resp.Write([]byte(`{"access_token":"` + googletest.AccessPrefix + `x","expires_in":3599}`))
+			case "/device/code":
+				_, _ = resp.Write([]byte(`{"device_code":"` + googletest.DeviceCode + `"`))
+			case "/code":
+				_, _ = resp.Write([]byte(`{"user_code":"ABC"}`))
+			default:
+				resp.WriteHeader(http.StatusUnauthorized)
+			}
+		})
+
+		client := NewClient(server, "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+		client.config.Endpoint.DeviceAuthURL = "http://fake/device/code"
+		client.config.Endpoint.TokenURL, client.api = "http://fake/token", "http://fake"
+
+		_, err := client.StartDevice(t.Context())
+		require.ErrorIs(t, err, ErrBadResponse)
+		assertClean(t, err)
+
+		client.config.Endpoint.DeviceAuthURL = "http://fake/code"
+
+		_, err = client.StartDevice(t.Context())
+		require.ErrorIs(t, err, ErrBadResponse)
+
+		_, err = client.Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
+		require.ErrorIs(t, err, ErrSignedOut)
+
+		device := &Device{
+			Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: DevicePage,
+			interval: time.Second,
 		}
-	}))
-	t.Cleanup(server.Close)
 
-	client := NewClient(server.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
-	client.device, client.token, client.api = server.URL+"/device/code", server.URL+"/token", server.URL
-
-	_, err := client.StartDevice(t.Context())
-	require.ErrorIs(t, err, ErrBadResponse)
-	assertClean(t, err)
-
-	client.device = server.URL + "/code"
-
-	_, err = client.StartDevice(t.Context())
-	require.ErrorIs(t, err, ErrBadResponse)
-
-	_, err = client.Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
-	require.ErrorIs(t, err, ErrSignedOut)
-
-	device := &Device{
-		Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: DevicePage,
-		interval: testPoll, step: testPoll,
-	}
-
-	_, err = client.Wait(t.Context(), device, 0)
-	require.ErrorIs(t, err, ErrBadResponse, "a sign-in without a refresh token")
-	assertClean(t, err)
+		_, err = client.Wait(t.Context(), device)
+		require.ErrorIs(t, err, ErrBadResponse, "a sign-in without a refresh token")
+		assertClean(t, err)
+	})
 }
 
 // TestAddresses covers a client reaching Google itself, and a server at a base URL with Google's
@@ -132,6 +146,26 @@ func assertClean(t *testing.T, err error) {
 	}
 
 	assert.NotContains(t, err.Error(), "?", "no query string: %v", err)
+}
+
+// serving returns an HTTP client whose requests handler answers in memory, with no socket, so a
+// test in a synctest bubble can send them.
+//
+// Parameters:
+//   - handler: answers the requests.
+//
+// Returns:
+//   - *http.Client: the client.
+func serving(handler http.HandlerFunc) *http.Client {
+	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		answer := httptest.NewRecorder()
+		handler(answer, req)
+
+		resp := answer.Result()
+		resp.Request = req
+
+		return resp, nil
+	})}
 }
 
 // timeFar returns a time an hour away, for tokens and codes that do not expire during a test.

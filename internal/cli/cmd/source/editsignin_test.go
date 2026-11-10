@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -53,19 +54,10 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 		HTTP:  fake.Client(),
 		Ytdlp: answering("2026.08.19", nil),
 		Kinds: map[string]accounts.Kind{
-			accounts.KindYouTube: describing(youTubeKind(true, time.Millisecond), "", errors.New("unused"),
+			accounts.KindYouTube: describing(youTubeKind(true), "", errors.New("unused"),
 				func(secrets.Store) { t.Error("the add checks no source") }),
 		},
 	}
-}
-
-// fastGoogle returns the flags of a Google sign-in, whose test options check for approval every
-// millisecond.
-//
-// Returns:
-//   - sourceflags.AddFlags: the flags.
-func fastGoogle() sourceflags.AddFlags {
-	return sourceflags.AddFlags{Google: true}
 }
 
 // assertNoSecrets checks that text holds none of the fake's secrets, tokens or codes.
@@ -92,57 +84,59 @@ func assertNoSecrets(t *testing.T, text string) {
 func TestAddYouTubeGoogle(t *testing.T) {
 	t.Parallel()
 
-	fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 2})
-	sess, store, _ := fixture(t)
-	opts := googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)
-	ctx := t.Context()
+	synctest.Test(t, func(t *testing.T) {
+		fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 2})
+		sess, store, _ := fixture(t)
+		opts := googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)
+		ctx := t.Context()
 
-	var out bytes.Buffer
+		var out bytes.Buffer
 
-	require.NoError(t, addYouTube(ctx, &out, sess, "", fastGoogle(), opts))
-	assert.Regexp(t, `^Go to www\.google\.com/device and enter:\n\n  GQVQ-JKEC\n\n`+
-		`Waiting for approval · expires in (30:00|29:59)\n`+
-		`Added YouTube \(Google account · nick\), which plays YouTube through yt-dlp 2026\.08\.19\. `+
-		`It shows in gofi from its next start\.\n$`, out.String())
-	assertNoSecrets(t, out.String())
+		require.NoError(t, addYouTube(ctx, &out, sess, "", sourceflags.AddFlags{Google: true}, opts))
+		assert.Regexp(t, `^Go to www\.google\.com/device and enter:\n\n  GQVQ-JKEC\n\n`+
+			`Waiting for approval · expires in (30:00|29:59)\n`+
+			`Added YouTube \(Google account · nick\), which plays YouTube through yt-dlp 2026\.08\.19\. `+
+			`It shows in gofi from its next start\.\n$`, out.String())
+		assertNoSecrets(t, out.String())
 
-	acct, err := accounts.Find(ctx, sess.Store, "YouTube")
-	require.NoError(t, err)
-	assert.Equal(t, "nick", acct.User)
-	assert.ElementsMatch(t, []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken},
-		acct.Fields)
-	assert.Len(t, store.Items(), 3)
+		acct, err := accounts.Find(ctx, sess.Store, "YouTube")
+		require.NoError(t, err)
+		assert.Equal(t, "nick", acct.User)
+		assert.ElementsMatch(t, []string{signin.FieldClientID, signin.FieldClientSecret, signin.FieldRefreshToken},
+			acct.Fields)
+		assert.Len(t, store.Items(), 3)
 
-	out.Reset()
+		out.Reset()
 
-	opts.Kinds = map[string]accounts.Kind{
-		accounts.KindYouTube: describing(youTubeKind(true, 0), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
-			nil, func(creds secrets.Store) {
-				refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
-				require.NoError(t, getErr)
-				assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
-				assert.NoError(t, creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldRefreshToken): secrets.New("x")}))
-			}),
-	}
-	require.NoError(t, testAccount(ctx, &out, sess, "YouTube", opts))
-	assert.Equal(t, "YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).\n", out.String())
+		opts.Kinds = map[string]accounts.Kind{
+			accounts.KindYouTube: describing(youTubeKind(true), "yt-dlp 2026.08.19, Google account · nick, 14 playlists",
+				nil, func(creds secrets.Store) {
+					refresh, getErr := creds.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
+					require.NoError(t, getErr)
+					assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
+					assert.NoError(t, creds.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldRefreshToken): secrets.New("x")}))
+				}),
+		}
+		require.NoError(t, testAccount(ctx, &out, sess, "YouTube", opts))
+		assert.Equal(t, "YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).\n", out.String())
 
-	kept, err := store.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
-	require.NoError(t, err)
-	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
+		kept, err := store.Get(ctx, secrets.Item(acct.ID, signin.FieldRefreshToken))
+		require.NoError(t, err)
+		assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 
-	signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
-	opts.Kinds = map[string]accounts.Kind{
-		accounts.KindYouTube: describing(youTubeKind(true, 0), "", signedOut, func(secrets.Store) {}),
-	}
+		signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
+		opts.Kinds = map[string]accounts.Kind{
+			accounts.KindYouTube: describing(youTubeKind(true), "", signedOut, func(secrets.Store) {}),
+		}
 
-	err = testAccount(ctx, &out, sess, "YouTube", opts)
-	require.ErrorIs(t, err, source.ErrSignIn)
-	assert.Contains(t, err.Error(), "sign in again on its card in gofi's Sources view, or run gofi source edit "+
-		"YouTube --sign-in")
+		err = testAccount(ctx, &out, sess, "YouTube", opts)
+		require.ErrorIs(t, err, source.ErrSignIn)
+		assert.Contains(t, err.Error(), "sign in again on its card in gofi's Sources view, or run gofi source edit "+
+			"YouTube --sign-in")
 
-	require.ErrorIs(t, addYouTube(ctx, &out, sess, "youtube", fastGoogle(), googleOptions(t, fake, store)),
-		accounts.ErrExists, "a typed name in use is refused before anything is asked")
+		require.ErrorIs(t, addYouTube(ctx, &out, sess, "youtube", sourceflags.AddFlags{Google: true}, googleOptions(t, fake, store)),
+			accounts.ErrExists, "a typed name in use is refused before anything is asked")
+	})
 }
 
 // TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account
@@ -151,26 +145,28 @@ func TestAddYouTubeGoogle(t *testing.T) {
 func TestAddYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
-	fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1})
-	sess, store, _ := fixture(t)
-	opts := googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)
-	ctx := t.Context()
-	login := fastGoogle()
-	login.Cookies = "brave:Profile 1"
+	synctest.Test(t, func(t *testing.T) {
+		fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1})
+		sess, store, _ := fixture(t)
+		opts := googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)
+		ctx := t.Context()
+		login := sourceflags.AddFlags{Google: true}
+		login.Cookies = "brave:Profile 1"
 
-	var out bytes.Buffer
+		var out bytes.Buffer
 
-	require.NoError(t, addYouTube(ctx, &out, sess, "", login, opts))
-	assert.Contains(t, out.String(), "Added YouTube (cookies from Brave (Profile 1) · Google account · nick), "+
-		"which plays YouTube through yt-dlp 2026.08.19.")
-	assertNoSecrets(t, out.String())
+		require.NoError(t, addYouTube(ctx, &out, sess, "", login, opts))
+		assert.Contains(t, out.String(), "Added YouTube (cookies from Brave (Profile 1) · Google account · nick), "+
+			"which plays YouTube through yt-dlp 2026.08.19.")
+		assertNoSecrets(t, out.String())
 
-	acct, err := accounts.Find(ctx, sess.Store, "YouTube")
-	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Profile 1"},
-		acct.Extra)
-	assert.Equal(t, "nick", acct.User)
-	assert.Len(t, store.Items(), 3)
+		acct, err := accounts.Find(ctx, sess.Store, "YouTube")
+		require.NoError(t, err)
+		assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Profile 1"},
+			acct.Extra)
+		assert.Equal(t, "nick", acct.User)
+		assert.Len(t, store.Items(), 3)
+	})
 }
 
 // TestAddYouTubeGoogleFails covers a Google sign-in that cannot finish:
@@ -207,34 +203,36 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			fake := googletest.New(t, &tc.opts)
-			sess, store, _ := fixture(t)
-			store.SetDown(tc.down)
+			synctest.Test(t, func(t *testing.T) {
+				fake := googletest.New(t, &tc.opts)
+				sess, store, _ := fixture(t)
+				store.SetDown(tc.down)
 
-			replies := tc.replies
-			if replies == nil {
-				replies = []string{googletest.ClientID, googletest.ClientSecret}
-			}
+				replies := tc.replies
+				if replies == nil {
+					replies = []string{googletest.ClientID, googletest.ClientSecret}
+				}
 
-			opts := googleOptions(t, fake, store, replies...)
-			opts.Wait = tc.wait
+				opts := googleOptions(t, fake, store, replies...)
+				opts.Wait = tc.wait
 
-			var out bytes.Buffer
+				var out bytes.Buffer
 
-			err := addYouTube(t.Context(), &out, sess, "", fastGoogle(), opts)
-			require.ErrorIs(t, err, tc.want)
-			assertNoSecrets(t, out.String()+err.Error())
+				err := addYouTube(t.Context(), &out, sess, "", sourceflags.AddFlags{Google: true}, opts)
+				require.ErrorIs(t, err, tc.want)
+				assertNoSecrets(t, out.String()+err.Error())
 
-			if errors.Is(tc.want, google.ErrInvalidClient) {
-				assert.Contains(t, err.Error(), "TVs and Limited Input devices")
-			}
+				if errors.Is(tc.want, google.ErrInvalidClient) {
+					assert.Contains(t, err.Error(), "TVs and Limited Input devices")
+				}
 
-			store.SetDown(false)
-			assert.Empty(t, store.Items())
+				store.SetDown(false)
+				assert.Empty(t, store.Items())
 
-			all, listErr := accounts.List(t.Context(), sess.Store)
-			require.NoError(t, listErr)
-			assert.Empty(t, all)
+				all, listErr := accounts.List(t.Context(), sess.Store)
+				require.NoError(t, listErr)
+				assert.Empty(t, all)
+			})
 		})
 	}
 }

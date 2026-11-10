@@ -325,7 +325,7 @@ func Kinds() map[string]accounts.Kind {
 		accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
 		accounts.KindYouTube: youtube.Kind{
-			Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0,
+			Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false},
 		},
 	}
 }

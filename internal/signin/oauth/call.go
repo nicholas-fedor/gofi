@@ -16,13 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// answerReads sends a call's requests, bounds each one, and keeps the first failure to read an
-// answer. x/oauth2 tells of that failure in its own words alone, without the cause.
+// answerReads sends a call's requests and bounds each one. It keeps the first failure to read an
+// answer, because x/oauth2 tells of that failure in its own words alone, without the cause.
 type answerReads struct {
 	// base sends the requests.
 	base http.RoundTripper
-	// call is the call's context. A request ends when it ends, even one x/oauth2 sends without
-	// it, as it sends a device sign-in's start.
+	// call is the call's context, which each request's context comes from. x/oauth2 sends some
+	// requests without it, such as a device sign-in's start. It sends the checks of a device
+	// sign-in with a context that ends when the code expires, and a check under way finishes
+	// instead, so Google tells of the code's end itself.
 	call context.Context //nolint:containedctx // Each request of the call ends with the call.
 	// failure is the first failure to read an answer, or nil.
 	failure error
@@ -36,7 +38,7 @@ type answerBody struct {
 	// reads keeps the failure.
 	reads *answerReads
 	// release ends the request's context.
-	release func()
+	release context.CancelFunc
 }
 
 // Call makes one call of golang.org/x/oauth2 to a service's OAuth endpoints, such as a renewal or
@@ -91,8 +93,8 @@ func Call[T any](
 	}
 }
 
-// RoundTrip sends the request, bounded by 30 seconds and by the call, and hands back its answer
-// with a body that tells its failures.
+// RoundTrip sends the request, bounded by 30 seconds and by the call. Its answer comes back with a
+// body that tells its failures. The request's own context gives way to the call's.
 //
 // Parameters:
 //   - req: the request.
@@ -101,13 +103,7 @@ func Call[T any](
 //   - *[http.Response]: the answer.
 //   - error: the request failure.
 func (a *answerReads) RoundTrip(req *http.Request) (*http.Response, error) {
-	ctx, cancel := context.WithTimeout(req.Context(), httpx.APITimeout)
-	stop := context.AfterFunc(a.call, cancel) //nolint:contextcheck // A request ends with the call that sent it.
-
-	release := func() {
-		stop()
-		cancel()
-	}
+	ctx, release := context.WithTimeout(a.call, httpx.APITimeout)
 
 	resp, err := a.base.RoundTrip(req.WithContext(ctx))
 	if err != nil {

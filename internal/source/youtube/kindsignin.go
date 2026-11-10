@@ -31,8 +31,6 @@ type googleFlow struct {
 	// cookies are the browser and profile the source reads cookies from beside the Google
 	// account, or nil.
 	cookies *browsers.Cookies
-	// poll is how long the wait sleeps between checks.
-	poll time.Duration
 	// done reports whether the flow handed out its result.
 	done bool
 }
@@ -160,7 +158,7 @@ func (f *googleFlow) Close() error {
 
 // Next takes the sign-in's next step. The first step finds yt-dlp and starts the sign-in. It
 // hands out the code to enter. The second step waits for the approval, checking as often as
-// Google asks or once every poll.
+// Google asks.
 //
 // Parameters:
 //   - ctx: bounds the start, or the wait.
@@ -194,7 +192,7 @@ func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
 			Expires: time.Until(link.Expires()),
 		}, nil
 	default:
-		err := f.link.Wait(ctx, f.poll)
+		err := f.link.Wait(ctx)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // The google package says what failed.
 		}

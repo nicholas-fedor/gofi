@@ -6,7 +6,7 @@ package youtube
 import (
 	"errors"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
@@ -47,7 +47,8 @@ type managerFixture struct {
 
 // newManagerFixture returns an accounts manager of YouTube sources over a fresh database, a
 // yt-dlp the tests never run, and a fake Google made with opts. The manager checks the fake's
-// sign-ins every millisecond.
+// sign-ins once a second, as the fake asks, so the tests that wait for one run in a synctest
+// bubble, whose clock skips the waits.
 //
 // Parameters:
 //   - t: the test.
@@ -81,7 +82,7 @@ func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner,
 		Registry: f.registry, Removed: nil, Creds: creds, HTTP: f.api.Client(),
 		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{
-			accounts.KindYouTube: Kind{Find: find, Ends: Endpoints{}, Poll: time.Millisecond},
+			accounts.KindYouTube: Kind{Find: find, Ends: Endpoints{}},
 		},
 	})
 }
@@ -274,7 +275,7 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	assert.Empty(t, f.api.Calls())
 
 	acct := cookieAccount()
-	kind := Kind{Find: noYtdlp, Ends: Endpoints{}, Poll: 0}
+	kind := Kind{Find: noYtdlp, Ends: Endpoints{}}
 
 	conn := kind.Connect(ctx, &acct, nil, nil)
 	require.ErrorIs(t, conn.Err, toolchain.ErrNoYtdlp)
@@ -303,13 +304,13 @@ func TestKindConnectGoogle(t *testing.T) {
 	require.NoError(t, lost.Set(ctx, map[string]secrets.Secret{secrets.Item(acct.ID, signin.FieldClientID): secrets.New(googletest.ClientID)}))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
-		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
+		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}}.Connect(ctx, &acct, creds, api.Client())
 		require.Error(t, conn.Err, name)
 		assert.Equal(t, source.StatusSignIn, conn.Status, name)
 	}
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Ends: Endpoints{}, Poll: 0}
+	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Ends: Endpoints{}}
 
 	checked, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
 	require.NoError(t, err)
@@ -326,43 +327,45 @@ func TestKindConnectGoogle(t *testing.T) {
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
-	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
-	ctx := t.Context()
-	key := f.add(t, signin.MethodNone, cookieInputs("", "")).Key
+	synctest.Test(t, func(t *testing.T) {
+		f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
+		ctx := t.Context()
+		key := f.add(t, signin.MethodNone, cookieInputs("", "")).Key
 
-	edited, err := f.manager.Edit(ctx, key, "Tubes", "", cookieInputs("brave", ""))
-	require.NoError(t, err)
-	assert.Equal(t, key, edited.Key)
-	assert.Equal(t, "Tubes", edited.Name)
-	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
-	assert.True(t, holds(t, f.registry, key))
+		edited, err := f.manager.Edit(ctx, key, "Tubes", "", cookieInputs("brave", ""))
+		require.NoError(t, err)
+		assert.Equal(t, key, edited.Key)
+		assert.Equal(t, "Tubes", edited.Name)
+		assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
+		assert.True(t, holds(t, f.registry, key))
 
-	on := &signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil}
+		on := &signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil}
 
-	_, err = f.manager.Edit(ctx, key, "Tubes", "", on)
-	require.ErrorIs(t, err, ErrGoogleLink)
+		_, err = f.manager.Edit(ctx, key, "Tubes", "", on)
+		require.ErrorIs(t, err, ErrGoogleLink)
 
-	signInAgain(t, f, key, clientInputs())
-	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, key), "the cookies stay")
+		signInAgain(t, f, key, clientInputs())
+		assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, key), "the cookies stay")
 
-	zen := cookieInputs("zen", "")
-	zen.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
+		zen := cookieInputs("zen", "")
+		zen.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
 
-	_, err = f.manager.Edit(ctx, key, "Ours", "", zen)
-	require.NoError(t, err)
-	assert.Equal(t, "cookies from Zen · Google account · nick", f.summaryOf(t, key))
-	assert.Len(t, f.creds.Items(), 3, "keeping the Google account keeps its credentials")
+		_, err = f.manager.Edit(ctx, key, "Ours", "", zen)
+		require.NoError(t, err)
+		assert.Equal(t, "cookies from Zen · Google account · nick", f.summaryOf(t, key))
+		assert.Len(t, f.creds.Items(), 3, "keeping the Google account keeps its credentials")
 
-	off := cookieInputs("", "")
-	off.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOff
+		off := cookieInputs("", "")
+		off.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOff
 
-	_, err = f.manager.Edit(ctx, key, "Ours", "", off)
-	require.NoError(t, err)
-	assert.Equal(t, "no account", f.summaryOf(t, key))
-	assert.Len(t, f.creds.Items(), 3, "no account keeps the Google sign-in, unused")
+		_, err = f.manager.Edit(ctx, key, "Ours", "", off)
+		require.NoError(t, err)
+		assert.Equal(t, "no account", f.summaryOf(t, key))
+		assert.Len(t, f.creds.Items(), 3, "no account keeps the Google sign-in, unused")
 
-	_, err = f.manager.Edit(ctx, "youtube:99", "Ours", "", zen)
-	require.ErrorIs(t, err, accounts.ErrNoAccount)
+		_, err = f.manager.Edit(ctx, "youtube:99", "Ours", "", zen)
+		require.ErrorIs(t, err, accounts.ErrNoAccount)
+	})
 }
 
 // TestKindRevise covers working out how a source reaches the account after an edit. A way the
@@ -443,7 +446,7 @@ func TestMethods(t *testing.T) {
 
 	values := map[string]string{youtubelogin.FieldBrowser: "firefox"}
 	given := map[string]secrets.Secret{signin.FieldClientID: secrets.New("id"), signin.FieldClientSecret: secrets.New("secret")}
-	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}, Poll: time.Millisecond}
+	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}}
 	methods := kind.Methods()
 
 	assert.Equal(t, []string{signin.MethodNone, signin.MethodCookies, signin.MethodGoogle}, methodNames(methods))
@@ -483,40 +486,42 @@ func methodNames(methods []signin.Method) []string {
 func TestReviseForgottenGoogle(t *testing.T) {
 	t.Parallel()
 
-	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
-	ctx := t.Context()
-	key := f.add(t, signin.MethodCookies, cookieInputs("firefox", "")).Key
+	synctest.Test(t, func(t *testing.T) {
+		f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
+		ctx := t.Context()
+		key := f.add(t, signin.MethodCookies, cookieInputs("firefox", "")).Key
 
-	signInAgain(t, f, key, clientInputs())
+		signInAgain(t, f, key, clientInputs())
 
-	acct, err := f.manager.ByKey(ctx, key)
-	require.NoError(t, err)
-	assert.True(t, youtubelogin.KeepsGoogle(&acct))
+		acct, err := f.manager.ByKey(ctx, key)
+		require.NoError(t, err)
+		assert.True(t, youtubelogin.KeepsGoogle(&acct))
 
-	forget := cookieInputs("firefox", "")
-	forget.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleForget
+		forget := cookieInputs("firefox", "")
+		forget.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleForget
 
-	_, err = f.manager.Edit(ctx, key, acct.Name, signin.MethodNone, forget)
-	require.NoError(t, err)
+		_, err = f.manager.Edit(ctx, key, acct.Name, signin.MethodNone, forget)
+		require.NoError(t, err)
 
-	back, err := f.manager.ByKey(ctx, key)
-	require.NoError(t, err)
-	assertLogin(t, &back, "cookies from Firefox")
-	assert.Empty(t, back.Fields, "forgetting deletes the client and the refresh token")
-	assert.Empty(t, f.creds.Items())
+		back, err := f.manager.ByKey(ctx, key)
+		require.NoError(t, err)
+		assertLogin(t, &back, "cookies from Firefox")
+		assert.Empty(t, back.Fields, "forgetting deletes the client and the refresh token")
+		assert.Empty(t, f.creds.Items())
 
-	_, err = Kind{}.Revise(&back, cookieInputs("firefox", ""))
-	require.NoError(t, err)
+		_, err = Kind{}.Revise(&back, cookieInputs("firefox", ""))
+		require.NoError(t, err)
 
-	on := cookieInputs("firefox", "")
-	on.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
+		on := cookieInputs("firefox", "")
+		on.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
 
-	_, err = Kind{}.Revise(&back, on)
-	require.ErrorIs(t, err, ErrGoogleLink, "a forgotten Google account signs in again")
+		_, err = Kind{}.Revise(&back, on)
+		require.ErrorIs(t, err, ErrGoogleLink, "a forgotten Google account signs in again")
 
-	found, err := f.manager.ByKey(ctx, key)
-	require.NoError(t, err)
-	assert.Equal(t, acct.ID, found.ID)
+		found, err := f.manager.ByKey(ctx, key)
+		require.NoError(t, err)
+		assert.Equal(t, acct.ID, found.ID)
+	})
 }
 
 // assertLogin checks how an account reads back.

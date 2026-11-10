@@ -135,9 +135,13 @@ func TestCall(t *testing.T) {
 	assert.Equal(t, "reach Svc: stopped", err.Error())
 }
 
-// TestCallEndsRequests covers the bound of each request: 30 seconds for one the server never
-// answers, and the call's end for one x/oauth2 sends without the call's context, as it sends a
-// device sign-in's start. The clock is the fake one of a synctest bubble.
+// TestCallEndsRequests covers the bound of each request:
+//   - 30 seconds for one the server never answers.
+//   - the call's end for one x/oauth2 sends without the call's context, as it sends a device
+//     sign-in's start.
+//
+// A request whose own context ended while the call's lives still runs, as a device sign-in's
+// check under way at the code's expiry does. The clock is the fake one of a synctest bubble.
 func TestCallEndsRequests(t *testing.T) {
 	t.Parallel()
 
@@ -167,4 +171,15 @@ func TestCallEndsRequests(t *testing.T) {
 		}, func(err error) error { return err })
 		require.ErrorIs(t, err, stop)
 	})
+
+	answered := answering(http.StatusOK, strings.NewReader(`{"access_token":"a"}`))
+
+	token, err := Call(t.Context(), answered, "Svc", func(ctx context.Context) (*oauth2.Token, error) {
+		ended, cancel := context.WithCancel(ctx)
+		cancel()
+
+		return refresh(ended)
+	}, func(err error) error { return err })
+	require.NoError(t, err)
+	assert.Equal(t, "a", token.AccessToken)
 }
