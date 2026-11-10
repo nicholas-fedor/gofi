@@ -257,6 +257,26 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	})
 }
 
+// args returns the argument lists of one run of the source. A source that reads the user's
+// browser cookies resolves its browser and profile for each run, so the profile's folder is
+// read as the computer has it now.
+//
+// Returns:
+//   - ytdlp.Args: the arguments.
+//   - error: as [browsers.Places.Resolve] returns, naming the browser.
+func (s *Source) args() (ytdlp.Args, error) {
+	if s.login.Cookies == nil {
+		return ytdlp.Args{}, nil
+	}
+
+	spec, err := s.where.Resolve(*s.login.Cookies)
+	if err != nil {
+		return ytdlp.Args{}, fmt.Errorf("read cookies: %w", err)
+	}
+
+	return ytdlp.Cookies(spec), nil
+}
+
 // list runs yt-dlp for a flat listing and remembers the thumbnails of its entries.
 //
 // Parameters:
@@ -265,14 +285,14 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - entry: the listing.
-//   - error: [ErrBadOutput], or the run's failure.
+//   - error: [ytdlp.ErrBadOutput], or the run's failure.
 func (s *Source) list(ctx context.Context, args []string) (entry, error) {
 	out, err := s.runner.Output(ctx, args)
 	if err != nil {
 		return entry{}, err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the listing.
 	}
 
-	listing, err := decodeEntry(lastLine(out))
+	listing, err := decodeEntry(ytdlp.LastLine(out))
 	if err != nil {
 		return entry{}, err
 	}

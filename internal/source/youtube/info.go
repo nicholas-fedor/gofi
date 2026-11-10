@@ -5,13 +5,13 @@ package youtube
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a
@@ -81,8 +81,6 @@ const (
 )
 
 var (
-	// ErrBadOutput is returned when yt-dlp prints something gofi cannot read.
-	ErrBadOutput = errors.New("yt-dlp printed something gofi cannot read")
 	// lockedAvailability lists the availabilities an anonymous viewer cannot play.
 	lockedAvailability = []string{"needs_auth", "premium_only", "subscriber_only"}
 	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at
@@ -97,13 +95,13 @@ var (
 //
 // Returns:
 //   - entry: the video or playlist.
-//   - error: [ErrBadOutput].
+//   - error: [ytdlp.ErrBadOutput].
 func decodeEntry(data []byte) (entry, error) {
 	var found entry
 
 	err := json.Unmarshal(data, &found)
 	if err != nil {
-		return entry{}, fmt.Errorf("%w: %w", ErrBadOutput, err)
+		return entry{}, fmt.Errorf("%w: %w", ytdlp.ErrBadOutput, err)
 	}
 
 	return found, nil

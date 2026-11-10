@@ -45,7 +45,7 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) 
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, args.feed())
+	listing, err := s.list(ctx, args.Playlist(links.FeedPage))
 	if err != nil {
 		return nil, fmt.Errorf("list your playlists: %w", err)
 	}

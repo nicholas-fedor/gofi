@@ -102,10 +102,10 @@ func TestResolveBotCheck(t *testing.T) {
 
 	src.cache.now = clock.now
 
-	_, err := src.resolvePlay(t.Context(), testVideo, audioFormat)
+	_, err := src.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 	require.NoError(t, err)
 
-	_, err = src.resolvePlay(t.Context(), "aaaaaaaaaaa", audioFormat)
+	_, err = src.resolvePlay(t.Context(), "aaaaaaaaaaa", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
@@ -114,7 +114,7 @@ func TestResolveBotCheck(t *testing.T) {
 
 	clock.advance(botPause)
 
-	_, err = src.resolvePlay(t.Context(), "bbbbbbbbbbb", audioFormat)
+	_, err = src.resolvePlay(t.Context(), "bbbbbbbbbbb", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	runs = yt.Runs(t)
@@ -194,7 +194,7 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	src := newCookieSource(t, yt, nil)
 
 	for range 2 {
-		_, err := src.resolvePlay(t.Context(), testVideo, audioFormat)
+		_, err := src.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 		require.ErrorIs(t, err, ytdlp.ErrSignIn)
 	}
 

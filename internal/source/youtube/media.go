@@ -4,7 +4,6 @@
 package youtube
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
@@ -158,8 +158,8 @@ func (m *resolvedAudio) fetchable() bool {
 //
 // Returns:
 //   - *resolvedAudio: the format.
-//   - error: [links.ErrBadRef], [ErrBadOutput], or the run's failure.
-func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs) (*resolvedAudio, error) {
+//   - error: [links.ErrBadRef], [ytdlp.ErrBadOutput], or the run's failure.
+func (s *Source) resolve(ctx context.Context, ref, selector string, args ytdlp.Args) (*resolvedAudio, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
@@ -170,7 +170,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
-	out, err := s.runner.Output(ctx, args.resolve(page, selector))
+	out, err := s.runner.Output(ctx, args.Resolve(page, selector))
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
@@ -180,13 +180,13 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 		chosen format
 	)
 
-	err = json.Unmarshal(lastLine(out), &found)
+	err = json.Unmarshal(ytdlp.LastLine(out), &found)
 	if err == nil {
 		err = json.Unmarshal(found.Format, &chosen)
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("resolve %s: %w: %w", ref, ErrBadOutput, err)
+		return nil, fmt.Errorf("resolve %s: %w: %w", ref, ytdlp.ErrBadOutput, err)
 	}
 
 	header := make(http.Header, len(chosen.Headers))
@@ -284,17 +284,4 @@ func expired(err error) bool {
 	status, ok := errors.AsType[*StatusError](err)
 
 	return ok && (status.Code == http.StatusForbidden || status.Code == http.StatusGone)
-}
-
-// lastLine returns the last line of what yt-dlp printed that is not blank.
-//
-// Parameters:
-//   - out: the output.
-//
-// Returns:
-//   - []byte: the line.
-func lastLine(out []byte) []byte {
-	lines := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
-
-	return lines[len(lines)-1]
 }

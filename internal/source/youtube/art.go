@@ -148,7 +148,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, args.firstEntry(page))
+	listing, err := s.list(ctx, args.FirstEntry(page))
 
 	switch {
 	case errors.Is(err, ytdlp.ErrUnavailable):

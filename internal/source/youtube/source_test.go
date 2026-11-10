@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
@@ -185,7 +186,7 @@ func TestConnect(t *testing.T) {
 	require.NoError(t, err)
 	args, err := src.args()
 	require.NoError(t, err)
-	assert.Equal(t, []string{"--cookies-from-browser", testCookies}, args.cookies, "a profile no profiles.ini names goes as it is")
+	assert.Equal(t, ytdlp.Cookies(testCookies), args, "a profile no profiles.ini names goes as it is")
 
 	googled := googleAccount()
 	creds := googleStore(t, &googled)
@@ -241,4 +242,47 @@ func TestMediaClientPinned(t *testing.T) {
 
 	src.ends = Endpoints{Google: "", LoopbackMedia: true}
 	require.NoError(t, get("http://127.0.0.1:8080/media"))
+}
+
+// TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
+// browser's places resolve them. A browser profile that cannot be found fails every run. A
+// source with no cookies carries no cookie option.
+func TestSourceArgs(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		cookies browsers.Cookies
+		want    string
+	}{
+		{name: "a browser yt-dlp finds itself", cookies: browsers.Cookies{Browser: "vivaldi", Profile: ""}, want: "vivaldi"},
+		{
+			name: "a named profile", cookies: browsers.Cookies{Browser: "chrome", Profile: "Profile 1"},
+			want: "chrome:Profile 1",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			src := &Source{login: youtubelogin.Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
+
+			args, err := src.args()
+			require.NoError(t, err)
+			assert.Equal(t, ytdlp.Cookies(tc.want), args)
+			assertCookies(t, args.Search("night drive", 1), tc.want)
+		})
+	}
+
+	missing := browsers.Cookies{Browser: "zen", Profile: "Gaming"}
+	src := &Source{login: youtubelogin.Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
+
+	_, err := src.args()
+	require.ErrorIs(t, err, browsers.ErrNoProfile)
+
+	src = &Source{login: youtubelogin.Login{Cookies: nil, Channel: "", Google: false}}
+
+	args, err := src.args()
+	require.NoError(t, err)
+	assert.Equal(t, ytdlp.Args{}, args)
+	assert.NotContains(t, args.Search("night drive", 1), "--cookies-from-browser")
 }

@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // Fuzz limits.
@@ -27,7 +28,7 @@ const (
 // FuzzDecodeListing feeds arbitrary bytes to the listing decoder as the last line of yt-dlp's
 // output, as a listing or a video prints it. It turns the entries into tracks and playlists as
 // the source does. It checks that:
-//   - a failure wraps [ErrBadOutput].
+//   - a failure wraps [ytdlp.ErrBadOutput].
 //   - every track has a video ID as its ref and album ref, trimmed text and no negative length.
 //   - every playlist and feed playlist has a playlist ID.
 //   - a remembered thumbnail is a link.
@@ -65,9 +66,9 @@ func FuzzDecodeListing(f *testing.F) {
 			return
 		}
 
-		listing, err := decodeEntry(lastLine(out))
+		listing, err := decodeEntry(ytdlp.LastLine(out))
 		if err != nil {
-			if !errors.Is(err, ErrBadOutput) {
+			if !errors.Is(err, ytdlp.ErrBadOutput) {
 				t.Fatalf("failed without ErrBadOutput: %v", err)
 			}
 
@@ -113,7 +114,7 @@ func FuzzResolveOutput(f *testing.F) {
 			chosen format
 		)
 
-		if json.Unmarshal(lastLine(out), &found) != nil || json.Unmarshal(found.Format, &chosen) != nil {
+		if json.Unmarshal(ytdlp.LastLine(out), &found) != nil || json.Unmarshal(found.Format, &chosen) != nil {
 			return
 		}
 

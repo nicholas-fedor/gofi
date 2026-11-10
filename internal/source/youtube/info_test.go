@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // TestSearchTracks covers the videos of a flat search. Each plays by its ID and is by its
@@ -101,5 +102,5 @@ func TestDecodeEntryFails(t *testing.T) {
 	t.Parallel()
 
 	_, err := decodeEntry([]byte("WARNING: not json"))
-	require.ErrorIs(t, err, ErrBadOutput)
+	require.ErrorIs(t, err, ytdlp.ErrBadOutput)
 }

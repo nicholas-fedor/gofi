@@ -94,7 +94,7 @@ func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, e
 		case kept != nil:
 			return kept, true, nil
 		case leads:
-			file, err := s.resolvePlay(ctx, ref, audioFormat)
+			file, err := s.resolvePlay(ctx, ref, ytdlp.AudioFormat)
 
 			s.cache.finish(ref, run, file, err, ctx.Err() != nil)
 

@@ -125,7 +125,7 @@ func (s *Source) feedTracks(ctx context.Context, playlist string) ([]catalog.Tra
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, args.playlist(page))
+	listing, err := s.list(ctx, args.Playlist(page))
 	if err != nil {
 		return nil, fmt.Errorf("list playlist %s: %w", playlist, err)
 	}

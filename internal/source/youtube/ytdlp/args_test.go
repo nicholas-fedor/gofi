@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ytdlp
 
 import (
 	"slices"
@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -34,18 +33,18 @@ type argCase struct {
 //
 // Returns:
 //   - []argCase: the lists.
-func argCases(a runArgs) []argCase {
+func argCases(a Args) []argCase {
 	return []argCase{
-		{name: "search", args: a.search("-x --exec rm", 10), last: "ytsearch10:-x --exec rm"},
+		{name: "search", args: a.Search("-x --exec rm", 10), last: "ytsearch10:-x --exec rm"},
 		{
-			name: "playlist search", args: a.playlistSearch("night drive", 5),
+			name: "playlist search", args: a.PlaylistSearch(links.PlaylistSearchPage("night drive"), 5),
 			last: "https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D",
 		},
-		{name: "playlist", args: a.playlist(links.Home + "/playlist?list=PLx"), last: links.Home + "/playlist?list=PLx"},
-		{name: "feed", args: a.feed(), last: links.Home + "/feed/playlists"},
-		{name: "video", args: a.video(links.Home + "/watch?v=abcdefghijk"), last: links.Home + "/watch?v=abcdefghijk"},
-		{name: "resolve", args: a.resolve(links.Home+"/watch?v=abcdefghijk", "251"), last: links.Home + "/watch?v=abcdefghijk"},
-		{name: "pipe", args: a.pipe(links.Home+"/watch?v=abcdefghijk", audioFormat), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "playlist", args: a.Playlist(links.Home + "/playlist?list=PLx"), last: links.Home + "/playlist?list=PLx"},
+		{name: "feed", args: a.Playlist(links.FeedPage), last: links.Home + "/feed/playlists"},
+		{name: "video", args: a.Video(links.Home + "/watch?v=abcdefghijk"), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "resolve", args: a.Resolve(links.Home+"/watch?v=abcdefghijk", "251"), last: links.Home + "/watch?v=abcdefghijk"},
+		{name: "pipe", args: a.Pipe(links.Home+"/watch?v=abcdefghijk", AudioFormat), last: links.Home + "/watch?v=abcdefghijk"},
 	}
 }
 
@@ -58,7 +57,7 @@ func argCases(a runArgs) []argCase {
 func TestArgs(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range argCases(runArgs{cookies: nil}) {
+	for _, tc := range argCases(Args{cookies: nil}) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -86,7 +85,7 @@ func TestCookieArgs(t *testing.T) {
 	cookies, err := browsers.NewCookies("Chrome", "Profile 1")
 	require.NoError(t, err)
 
-	for _, tc := range argCases(cookieArgs(cookies.Spec())) {
+	for _, tc := range argCases(Cookies(cookies.Spec())) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -96,69 +95,25 @@ func TestCookieArgs(t *testing.T) {
 	}
 }
 
-// TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
-// browser's places resolve them. A browser profile that cannot be found fails every run. A
-// source with no cookies carries no cookie option.
-func TestSourceArgs(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		name    string
-		cookies browsers.Cookies
-		want    string
-	}{
-		{name: "a browser yt-dlp finds itself", cookies: browsers.Cookies{Browser: "vivaldi", Profile: ""}, want: "vivaldi"},
-		{
-			name: "a named profile", cookies: browsers.Cookies{Browser: "chrome", Profile: "Profile 1"},
-			want: "chrome:Profile 1",
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			src := &Source{login: youtubelogin.Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
-
-			args, err := src.args()
-			require.NoError(t, err)
-
-			for _, run := range argCases(args) {
-				assertCookies(t, run.args, tc.want)
-			}
-		})
-	}
-
-	missing := browsers.Cookies{Browser: "zen", Profile: "Gaming"}
-	src := &Source{login: youtubelogin.Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
-
-	_, err := src.args()
-	require.ErrorIs(t, err, browsers.ErrNoProfile)
-
-	src = &Source{login: youtubelogin.Login{Cookies: nil, Channel: "", Google: false}}
-
-	args, err := src.args()
-	require.NoError(t, err)
-	assert.Nil(t, args.cookies)
-}
-
 // TestResolveArgs covers the resolve and the pipe, and the format they keep to. The resolve
 // prints the media template and downloads nothing, while the pipe writes to stdout.
 func TestResolveArgs(t *testing.T) {
 	t.Parallel()
 
-	anonymous := runArgs{cookies: nil}
+	anonymous := Args{cookies: nil}
 
-	resolve := anonymous.resolve(links.Home+"/watch?v=abcdefghijk", "140")
+	resolve := anonymous.Resolve(links.Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "140", resolve[slices.Index(resolve, "--format")+1])
 	assert.Equal(t, mediaTemplate, resolve[slices.Index(resolve, "--print")+1])
 	assert.Contains(t, resolve, "--no-playlist")
 
 	assert.NotContains(t, mediaTemplate, "cookies", "the template never prints the cookies yt-dlp keeps")
 
-	pipe := anonymous.pipe(links.Home+"/watch?v=abcdefghijk", "140")
+	pipe := anonymous.Pipe(links.Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "-", pipe[slices.Index(pipe, "--output")+1])
 	assert.Equal(t, "140", pipe[slices.Index(pipe, "--format")+1])
 
-	info := cookieArgs("firefox").pipeInfo("140")
+	info := Cookies("firefox").PipeInfo("140")
 	assert.Equal(t, "140", info[slices.Index(info, "--format")+1])
 	assert.Equal(t, []string{"--output", "-", "--load-info-json", "-"}, info[len(info)-4:])
 	assert.Equal(t, "firefox", info[slices.Index(info, "--cookies-from-browser")+1])
@@ -205,4 +160,12 @@ func countOf(args []string, text string) int {
 	}
 
 	return count
+}
+
+// TestLastLine covers taking the last line yt-dlp printed.
+func TestLastLine(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "{}", string(LastLine([]byte("noise\n{}\n\n"))))
+	assert.Empty(t, string(LastLine(nil)))
 }

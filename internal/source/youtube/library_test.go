@@ -200,8 +200,11 @@ func TestCookiesEveryRun(t *testing.T) {
 			"%s was listed", page)
 	}
 
+	resolve := ytdlp.Args{}.Resolve("", "")
+	template := resolve[slices.Index(resolve, "--print")+1]
+
 	for _, run := range runs {
-		if slices.Contains(run, "--version") || slices.Contains(run, mediaTemplate) {
+		if slices.Contains(run, "--version") || slices.Contains(run, template) {
 			assert.NotContains(t, run, "--cookies-from-browser", "versions and playback resolves read no cookies")
 
 			continue

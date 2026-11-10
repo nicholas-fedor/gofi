@@ -31,7 +31,7 @@ const botPause = 10 * time.Minute
 //
 // Returns:
 //   - *resolvedAudio: the format.
-//   - error: [links.ErrBadRef], [ErrBadOutput], the cookies' failure, or the run's failure.
+//   - error: [links.ErrBadRef], [ytdlp.ErrBadOutput], the cookies' failure, or the run's failure.
 func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*resolvedAudio, error) {
 	file, err := s.resolveWay(ctx, ref, selector)
 	if err == nil {
@@ -58,7 +58,7 @@ func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*resolv
 //   - *resolvedAudio: the format.
 //   - error: the last run's failure, or the cookies' failure.
 func (s *Source) resolveWay(ctx context.Context, ref, selector string) (*resolvedAudio, error) {
-	anonymous := runArgs{cookies: nil}
+	anonymous := ytdlp.Args{}
 	if s.login.Cookies == nil {
 		return s.resolve(ctx, ref, selector, anonymous)
 	}

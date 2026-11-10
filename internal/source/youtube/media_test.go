@@ -29,7 +29,7 @@ func TestResolve(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
 	src := newTestSource(t, yt, nil)
 
-	found, err := src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	found, err := src.resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	assert.Equal(t, "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=1", found.url)
@@ -43,7 +43,7 @@ func TestResolve(t *testing.T) {
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
-	assert.Equal(t, audioFormat, runs[0][slices.Index(runs[0], "--format")+1])
+	assert.Equal(t, ytdlp.AudioFormat, runs[0][slices.Index(runs[0], "--format")+1])
 	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", runs[0][len(runs[0])-1])
 }
 
@@ -58,7 +58,7 @@ func TestResolveUnsized(t *testing.T) {
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveLine(t, format)})
 
-	found, err := newTestSource(t, yt, nil).resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	found, err := newTestSource(t, yt, nil).resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
 	require.NoError(t, err)
 
 	assert.True(t, found.fetchable())
@@ -77,14 +77,14 @@ func TestResolveFails(t *testing.T) {
 		ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
 	src := newTestSource(t, yt, nil)
 
-	_, err := src.resolvePlay(t.Context(), "-x", audioFormat)
+	_, err := src.resolvePlay(t.Context(), "-x", ytdlp.AudioFormat)
 	require.ErrorIs(t, err, links.ErrBadRef)
 	assert.Empty(t, yt.Runs(t))
 
-	_, err = src.resolvePlay(t.Context(), "badoutput0x", audioFormat)
-	require.ErrorIs(t, err, ErrBadOutput)
+	_, err = src.resolvePlay(t.Context(), "badoutput0x", ytdlp.AudioFormat)
+	require.ErrorIs(t, err, ytdlp.ErrBadOutput)
 
-	_, err = src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	_, err = src.resolvePlay(t.Context(), "dQw4w9WgXcQ", ytdlp.AudioFormat)
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 }
 
@@ -145,12 +145,4 @@ func TestGetRange(t *testing.T) {
 		assert.Equal(t, isExpired, expired(err), sig)
 		assert.NotContains(t, err.Error(), "sig=")
 	}
-}
-
-// TestLastLine covers taking the last line yt-dlp printed.
-func TestLastLine(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "{}", string(lastLine([]byte("noise\n{}\n\n"))))
-	assert.Empty(t, string(lastLine(nil)))
 }

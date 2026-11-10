@@ -13,10 +13,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // roundTripFunc sends a request, as an [http.RoundTripper] does.
@@ -228,4 +230,20 @@ func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 	return &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return nil, errNoNetwork
 	})}
+}
+
+// assertCookies checks that a run reads the browser cookies of spec: it starts with the options
+// [ytdlp.Cookies] gives spec, which end with the cookie pair. The tests of ytdlp cover where the
+// pair goes in each run.
+//
+// Parameters:
+//   - t: the test.
+//   - args: the run's arguments.
+//   - spec: the browser and profile, such as firefox.
+func assertCookies(t *testing.T, args []string, spec string) {
+	t.Helper()
+
+	base := ytdlp.Cookies(spec).Base()
+	require.GreaterOrEqual(t, len(args), len(base), "the run starts with the base options: %v", args)
+	assert.Equal(t, base, args[:len(base)])
 }

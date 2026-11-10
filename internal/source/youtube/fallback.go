@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -37,7 +38,7 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 
 	selector := file.formatID
 	if selector == "" {
-		selector = audioFormat
+		selector = ytdlp.AudioFormat
 	}
 
 	args, err := s.args()
@@ -45,9 +46,9 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 		return nil, err
 	}
 
-	run := args.pipe(page, selector)
+	run := args.Pipe(page, selector)
 	if file.info != nil {
-		run = args.pipeInfo(selector)
+		run = args.PipeInfo(selector)
 	}
 
 	body, err := s.runner.Pipe(ctx, run, file.info)

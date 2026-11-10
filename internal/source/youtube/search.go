@@ -153,7 +153,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, er
 		return nil, 0, err
 	}
 
-	listing, err := s.list(ctx, args.playlist(found.Page()))
+	listing, err := s.list(ctx, args.Playlist(found.Page()))
 	if err != nil {
 		return nil, 0, fmt.Errorf("read link: %w", err)
 	}
@@ -172,7 +172,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, er
 //
 // Returns:
 //   - catalog.Track: the video as a track.
-//   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
+//   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ytdlp.ErrBadOutput], or the run's
 //     failure.
 func (s *Source) video(ctx context.Context, found links.Target) (catalog.Track, error) {
 	args, err := s.args()
@@ -180,12 +180,12 @@ func (s *Source) video(ctx context.Context, found links.Target) (catalog.Track, 
 		return catalog.Track{}, err
 	}
 
-	out, err := s.runner.Output(ctx, args.video(found.Page()))
+	out, err := s.runner.Output(ctx, args.Video(found.Page()))
 	if err != nil {
 		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
 
-	video, err := decodeEntry(lastLine(out))
+	video, err := decodeEntry(ytdlp.LastLine(out))
 	if err != nil {
 		return catalog.Track{}, fmt.Errorf("read link: %w", err)
 	}
@@ -234,7 +234,7 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, args.playlistSearch(query, limit))
+	listing, err := s.list(ctx, args.PlaylistSearch(links.PlaylistSearchPage(query), limit))
 	if err != nil {
 		return nil, fmt.Errorf("search playlists: %w", err)
 	}
@@ -258,7 +258,7 @@ func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]c
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, args.search(query, limit))
+	listing, err := s.list(ctx, args.Search(query, limit))
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
