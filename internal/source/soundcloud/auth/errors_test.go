@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -21,7 +22,7 @@ func readCloser(text string) io.ReadCloser {
 	return io.NopCloser(strings.NewReader(text))
 }
 
-// TestTokenFailure covers reading the token endpoint's error answers:
+// TestTokenFailure covers reading the token endpoint's error answers, as a renewal meets them:
 //   - invalid_grant in either shape becomes the grant's error.
 //   - an unknown app becomes ErrInvalidClient.
 //   - HTTP 429 becomes ErrRateLimited.
@@ -60,17 +61,19 @@ func TestTokenFailure(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			require.ErrorIs(t, tokenFailure(tt.status, []byte(tt.body), ErrSignedOut), tt.err)
+			_, err := cannedClient(answering(tt.status, tt.body)).Refresh(t.Context(), secrets.New("r"))
+			require.ErrorIs(t, err, tt.err)
 		})
 	}
 
-	long := tokenFailure(http.StatusBadRequest, []byte(`{"error":"`+strings.Repeat("x", 100)+`"}`), ErrSignedOut)
+	_, long := cannedClient(answering(http.StatusBadRequest, `{"error":"`+strings.Repeat("x", 100)+`"}`)).
+		Refresh(t.Context(), secrets.New("r"))
 
 	var signInErr *SignInError
 
 	require.ErrorAs(t, long, &signInErr)
 	assert.Empty(t, signInErr.Code)
-	assert.Equal(t, "SoundCloud's sign-in answered HTTP 400", long.Error())
+	assert.Equal(t, "renew the SoundCloud sign-in: SoundCloud's sign-in answered HTTP 400", long.Error())
 }
 
 // TestFailureCategories covers each failure of a SoundCloud sign-in falling in the category the

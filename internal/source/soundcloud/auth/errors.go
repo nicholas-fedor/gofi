@@ -8,7 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 
+	"golang.org/x/oauth2"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -20,12 +24,9 @@ type SignInError struct {
 	Status int
 }
 
-// errorBody is an error answer of SoundCloud's token endpoint, which comes in two shapes: the
-// OAuth one, {"error": "invalid_grant"}, and SoundCloud's own, {"code": 400, "message":
-// "invalid_grant"}.
+// errorBody is SoundCloud's own shape of an error answer of its token endpoint, {"code": 400,
+// "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
 type errorBody struct {
-	// Error is the OAuth error code.
-	Error string `json:"error"`
 	// Message is SoundCloud's message, which holds the code in its own shape.
 	Message string `json:"message"`
 }
@@ -96,27 +97,41 @@ func (e *SignInError) Error() string {
 	return text
 }
 
-// tokenFailure reads an error answer of the token endpoint.
+// tokenFailure turns a failed call to the token endpoint into the error the callers check. It
+// never quotes the answer beyond SoundCloud's code, since the answer may hold a token.
 //
 // Parameters:
-//   - status: the HTTP status.
-//   - body: the answer, which is never quoted beyond SoundCloud's code.
+//   - err: the call's failure, as [oauth2.Config] returns it.
 //   - grant: the error invalid_grant becomes. That is [ErrCodeRefused] for a code,
 //     and [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: [ErrRateLimited], grant, [ErrInvalidClient], or a
-//     [*SignInError].
-func tokenFailure(status int, body []byte, grant error) error {
-	var answer errorBody
+//   - error: [ErrRateLimited], grant, [ErrInvalidClient] or a [*SignInError] for an error
+//     answer, [ErrBadResponse] for an answer without an access token, or the request failure
+//     with its URL redacted.
+func tokenFailure(err, grant error) error {
+	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
+	if !ok {
+		if _, sent := errors.AsType[*url.Error](err); sent {
+			return fmt.Errorf("reach SoundCloud: %w", httpx.Redact(err))
+		}
 
-	// An answer that does not decode leaves the code empty, and the status says the rest.
-	_ = json.Unmarshal(body, &answer) //nolint:errcheck // The status describes an answer that does not decode.
-
-	code := answer.Error
-	if code == "" {
-		code = answer.Message
+		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
+		// answer, so none of them is kept.
+		return fmt.Errorf("%w: an answer without an access token", ErrBadResponse)
 	}
+
+	code := answer.ErrorCode
+	if code == "" {
+		var own errorBody
+
+		// An answer that does not decode leaves the code empty, and the status says the rest.
+		_ = json.Unmarshal(answer.Body, &own) //nolint:errcheck // The status describes an answer that does not decode.
+
+		code = own.Message
+	}
+
+	status := answer.Response.StatusCode
 
 	switch {
 	case status == http.StatusTooManyRequests:

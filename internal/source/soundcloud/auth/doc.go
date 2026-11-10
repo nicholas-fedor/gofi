@@ -11,7 +11,9 @@
 // with a new one. The session keeps the new one before anything uses the new access token. An
 // access token lives in memory alone.
 //
-// Every token, code and verifier travels as a [secrets.Secret]. Every request goes through a
-// client from [httpx.Guard]. Every [*url.Error] is redacted before it is returned, so no error
-// carries a token, a code, the client secret or a query string.
+// The [Client] sends its grants through golang.org/x/oauth2, with the client ID and secret in the
+// form. Every token, code and verifier it hands out or takes travels as a [secrets.Secret]. Every
+// request goes through a client from [httpx.Guard]. Every [*url.Error] is redacted before it is
+// returned, and an error answer is never quoted beyond SoundCloud's code, so no error carries a
+// token, a code, the client secret or a query string.
 package auth

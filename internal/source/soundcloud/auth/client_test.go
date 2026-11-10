@@ -4,12 +4,15 @@
 package auth
 
 import (
+	"context"
 	"errors"
+	"io"
 	"math"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -149,34 +152,25 @@ func TestTokenLifetime(t *testing.T) {
 //   - an answer without an access token.
 //   - a sign-in without a refresh token.
 //   - an endpoint that cannot be reached, whose error leaves out the query.
+//   - an answer whose body fails to read, which keeps its cause.
+//   - a call whose context ends, which keeps the context's cause.
+//   - an empty refresh token, which sends no request.
 func TestPostFailures(t *testing.T) {
 	t.Parallel()
 
-	answer := func(status int, body string) *http.Client {
-		return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
-			return &http.Response{
-				StatusCode: status, Header: http.Header{}, Body: readCloser(body), Request: req,
-			}, nil
-		})}
-	}
-
-	endpoints := Endpoints{Authorize: "https://secure.soundcloud.com/authorize", Token: "https://secure.soundcloud.com/oauth/token"}
-	client := func(http *http.Client) *Client {
-		return NewClient(http, endpoints, secrets.New("id"), secrets.New("secret"), testRedirect)
-	}
-
-	_, err := client(answer(http.StatusTooManyRequests, "")).Refresh(t.Context(), secrets.New("r"))
+	_, err := cannedClient(answering(http.StatusTooManyRequests, "")).Refresh(t.Context(), secrets.New("r"))
 	require.ErrorIs(t, err, ErrRateLimited)
 
-	_, err = client(answer(http.StatusOK, `{"refresh_token":"sc-refresh-x"}`)).Refresh(t.Context(), secrets.New("r"))
+	_, err = cannedClient(answering(http.StatusOK, `{"refresh_token":"sc-refresh-x"}`)).Refresh(t.Context(),
+		secrets.New("r"))
 	require.ErrorIs(t, err, ErrBadResponse)
 	assert.NotContains(t, err.Error(), "sc-refresh-x")
 
-	_, err = client(answer(http.StatusOK, `{"access_token":"a"}`)).Exchange(t.Context(), secrets.New("c"),
+	_, err = cannedClient(answering(http.StatusOK, `{"access_token":"a"}`)).Exchange(t.Context(), secrets.New("c"),
 		secrets.New("v"))
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = client(answer(http.StatusBadRequest, `{"error":"invalid_request"}`)).Refresh(t.Context(),
+	_, err = cannedClient(answering(http.StatusBadRequest, `{"error":"invalid_request"}`)).Refresh(t.Context(),
 		secrets.New("r"))
 
 	var signInErr *SignInError
@@ -188,7 +182,68 @@ func TestPostFailures(t *testing.T) {
 		return nil, errors.New("unreachable")
 	})}
 
-	_, err = client(broken).Refresh(t.Context(), secrets.New("r"))
+	_, err = cannedClient(broken).Refresh(t.Context(), secrets.New("r"))
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "secret")
+
+	reset := errors.New("connection reset")
+	cut := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(iotest.ErrReader(reset)),
+			Request: req,
+		}, nil
+	})}
+
+	_, err = cannedClient(cut).Refresh(t.Context(), secrets.New("r"))
+	require.ErrorIs(t, err, reset)
+	require.NotErrorIs(t, err, ErrBadResponse)
+	assert.Equal(t, "renew the SoundCloud sign-in: read SoundCloud's answer: connection reset", err.Error())
+
+	stop := errors.New("stopped")
+	ending, cancel := context.WithCancelCause(t.Context())
+	midBody := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		cancel(stop)
+
+		return &http.Response{
+			StatusCode: http.StatusOK, Header: http.Header{},
+			Body: io.NopCloser(iotest.ErrReader(errors.New("closed connection"))), Request: req,
+		}, nil
+	})}
+
+	_, err = cannedClient(midBody).Refresh(ending, secrets.New("r"))
+	require.ErrorIs(t, err, stop)
+	require.NotErrorIs(t, err, ErrBadResponse)
+	assert.Equal(t, "renew the SoundCloud sign-in: reach SoundCloud: stopped", err.Error())
+
+	sent := false
+	counting := &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+		sent = true
+
+		return nil, errors.New("unreachable")
+	})}
+
+	_, err = cannedClient(counting).Refresh(t.Context(), secrets.New(""))
+	require.ErrorIs(t, err, ErrSignedOut)
+	assert.False(t, sent, "an empty refresh token sends no request")
+}
+
+// TestRefreshRotation covers the refresh token a renewal hands back:
+//   - the new one, when the answer gives one in place of the token sent.
+//   - the one sent, when the answer gives none.
+func TestRefreshRotation(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	issued := fake.Issue()
+
+	token, err := fakeClient(fake, fake.Client()).Refresh(t.Context(), secrets.New(issued))
+	require.NoError(t, err)
+	assert.NotEqual(t, issued, token.Refresh.Reveal())
+	assert.Equal(t, fake.Refresh(), token.Refresh.Reveal())
+
+	token, err = cannedClient(answering(http.StatusOK, `{"access_token":"a","expires_in":3600}`)).
+		Refresh(t.Context(), secrets.New("r"))
+	require.NoError(t, err)
+	assert.Equal(t, "a", token.Access.Reveal())
+	assert.Equal(t, "r", token.Refresh.Reveal())
 }

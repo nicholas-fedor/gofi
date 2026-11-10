@@ -35,3 +35,36 @@ func fakeClient(fake *soundcloudtest.Fake, client *http.Client) *Client {
 	return NewClient(client, endpoints, secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), testRedirect)
 }
+
+// cannedClient returns a client with SoundCloud's addresses that sends its requests through
+// client.
+//
+// Parameters:
+//   - client: the HTTP client, such as one [answering] returns.
+//
+// Returns:
+//   - *Client: the client.
+func cannedClient(client *http.Client) *Client {
+	endpoints := Endpoints{
+		Authorize: "https://secure.soundcloud.com/authorize", Token: "https://secure.soundcloud.com/oauth/token",
+	}
+
+	return NewClient(client, endpoints, secrets.New("id"), secrets.New("secret"), testRedirect)
+}
+
+// answering returns an HTTP client that answers every request with status and body, and no
+// Content-Type.
+//
+// Parameters:
+//   - status: the HTTP status.
+//   - body: the answer.
+//
+// Returns:
+//   - *http.Client: the client.
+func answering(status int, body string) *http.Client {
+	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: status, Header: http.Header{}, Body: readCloser(body), Request: req,
+		}, nil
+	})}
+}

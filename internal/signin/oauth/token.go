@@ -18,7 +18,8 @@ type Token struct {
 	Expires time.Time
 	// Access is the access token.
 	Access secrets.Secret
-	// Refresh is the refresh token, or empty when the answer gave none.
+	// Refresh is the refresh token, or empty when the answer gave none. A [Refresher] gives
+	// the refresh token it sent in place of none.
 	Refresh secrets.Secret
 }
 
@@ -31,7 +32,8 @@ type Refresher interface {
 	//   - refresh: the refresh token.
 	//
 	// Returns:
-	//   - Token: the new tokens, with the refresh token that replaced refresh, or none.
+	//   - Token: the new tokens, with the refresh token that replaced refresh, or refresh itself
+	//     when the service gave none.
 	//   - error: the call failure, such as a refresh token the service no longer accepts.
 	Refresh(ctx context.Context, refresh secrets.Secret) (Token, error)
 }
