@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
@@ -38,4 +40,20 @@ func TestWithStations(t *testing.T) {
 
 		return nil
 	}))
+}
+
+// TestNewFinder covers the finder asking radio-browser.info and remembering its searches in the
+// radio search file of gofi's cache directory.
+func TestNewFinder(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	finder, err := newFinder(&root.Flags{DataDir: data})
+	require.NoError(t, err)
+	assert.NotNil(t, finder.Client)
+
+	resolved, err := dirs.Resolve(data)
+	require.NoError(t, err)
+	assert.Equal(t, resolved.RadioSearch(), finder.Memory)
 }

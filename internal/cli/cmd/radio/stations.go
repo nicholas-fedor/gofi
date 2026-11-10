@@ -5,10 +5,15 @@ package radio
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/cli/owner"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -33,4 +38,25 @@ func withStations(
 		},
 		fn,
 	)
+}
+
+// newFinder returns what finds stations in radio-browser.info for the commands. It pairs the
+// directory's client, which names gofi's version, with the file of the last search in the cache
+// directory.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - directory.Finder: the finder.
+//   - error: the directories cannot be resolved.
+func newFinder(rootFlags *root.Flags) (directory.Finder, error) {
+	resolved, err := dirs.Resolve(rootFlags.DataDir)
+	if err != nil {
+		return directory.Finder{}, fmt.Errorf("radio: %w", err)
+	}
+
+	return directory.Finder{
+		Client: directory.NewDefault(e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
+	}, nil
 }
