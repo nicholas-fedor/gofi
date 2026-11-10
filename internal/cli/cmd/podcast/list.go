@@ -9,11 +9,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // listPodcasts writes one line per podcast. A line holds the podcast's title and author, how many
-// episodes gofi keeps of it, and its feed's address as [podcasts.Shown] shows it. The address
+// episodes gofi keeps of it, and its feed's address as [private.Shown] shows it. The address
 // leaves out user info, query string and fragment, so no private feed's token shows.
 //
 // Parameters:
@@ -36,7 +37,7 @@ func listPodcasts(ctx context.Context, out io.Writer, sess *session.Session) err
 	table := output.NewTable(out)
 
 	for _, podcast := range all {
-		table.Row(podcast.Title, podcast.Author, episodeCount(podcast.Episodes), podcasts.Shown(podcast.FeedURL))
+		table.Row(podcast.Title, podcast.Author, episodeCount(podcast.Episodes), private.Shown(podcast.FeedURL))
 	}
 
 	return table.Flush()

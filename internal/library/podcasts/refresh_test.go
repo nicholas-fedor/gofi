@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -119,14 +120,14 @@ func TestImport(t *testing.T) {
 	creds := useMemory(lib)
 
 	second := newFeedServer(t, rssWith("Second", "B=b"))
-	private := newFeedServer(t, rssWith("Private", "D=d"))
+	members := newFeedServer(t, rssWith("Private", "D=d"))
 	broken := newFeedServer(t, rssWith("Broken", "C=c"))
 	broken.fail(http.StatusGone)
 
 	tally, err := lib.Import(t.Context(), []feed.Outline{
 		{Title: "First", URL: first.URL()},
 		{Title: "Second", URL: second.URL()},
-		{Title: "Private", URL: private.URL() + "?token=" + testToken},
+		{Title: "Private", URL: members.URL() + "?token=" + testToken},
 		{Title: "", URL: broken.URL() + "?token=" + testToken},
 	})
 	require.NoError(t, err)
@@ -144,7 +145,7 @@ func TestImport(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, kept.Private)
 	assert.NotContains(t, kept.FeedURL, testToken)
-	assert.Equal(t, private.URL()+"?token="+testToken, creds.Items()[FeedItem(kept.ID)].Reveal())
+	assert.Equal(t, members.URL()+"?token="+testToken, creds.Items()[private.FeedItem(kept.ID)].Reveal())
 }
 
 // TestRunRefresher covers the refresher:

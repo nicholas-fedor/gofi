@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -188,7 +189,7 @@ func TestOpenPrivateNoStore(t *testing.T) {
 	bare := NewSource(src.db, httpx.NewClient(), podcasts.NewLibrary(src.db, httpx.NewClient()))
 
 	_, err := bare.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
-	require.ErrorIs(t, err, podcasts.ErrNoSecrets)
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 }
 
 // TestRegistryResume covers resuming an episode through the registry, as the controller does.

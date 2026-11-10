@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -155,7 +156,7 @@ var (
 )
 
 // Serve registers the podcast methods of the running gofi. They keep the podcasts of lib and play
-// an episode through player. A private feed that arrives is refused with [ErrPrivateFeed], which
+// an episode through player. A private feed that arrives is refused with [private.ErrPrivateFeed], which
 // does not repeat its address. Nothing the methods answer holds a feed's or an episode's address.
 //
 // Parameters:
@@ -164,8 +165,8 @@ var (
 //   - player: plays an episode and waits until it opens.
 func Serve(reg ipc.Registrar, lib *Library, player Player) {
 	ipc.Register(reg, addMethod, func(ctx context.Context, params urlParams) (podcastResult, error) {
-		if Private(params.URL) {
-			return podcastResult{}, ErrPrivateFeed
+		if private.Is(params.URL) {
+			return podcastResult{}, private.ErrPrivateFeed
 		}
 
 		podcast, err := lib.Add(ctx, params.URL)
@@ -204,13 +205,13 @@ func Serve(reg ipc.Registrar, lib *Library, player Player) {
 //
 // Returns:
 //   - tallyResult: how many were added and left out, and the failures.
-//   - error: [ErrPrivateFeed].
+//   - error: [private.ErrPrivateFeed].
 func importFeeds(ctx context.Context, lib *Library, params importParams) (tallyResult, error) {
 	feeds := make([]feed.Outline, 0, len(params.Feeds))
 
 	for _, listed := range params.Feeds {
-		if Private(listed.URL) {
-			return tallyResult{}, ErrPrivateFeed
+		if private.Is(listed.URL) {
+			return tallyResult{}, private.ErrPrivateFeed
 		}
 
 		feeds = append(feeds, feed.Outline{Title: listed.Title, URL: listed.URL})

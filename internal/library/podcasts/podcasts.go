@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -22,8 +23,8 @@ type Podcast struct {
 	// Refreshed is when its feed was last fetched.
 	Refreshed time.Time
 	// FeedURL is the feed's address as the database keeps it. A public feed's is its full
-	// address. It is shown through [Shown], since it can still carry something private. A
-	// private feed's is what [Shown] shows of its full address, with a fragment that tells it
+	// address. It is shown through [private.Shown], since it can still carry something private. A
+	// private feed's is what [private.Shown] shows of its full address, with a fragment that tells it
 	// apart. Only the secrets store keeps the full address.
 	FeedURL string
 	// Title is the podcast's title.
@@ -90,7 +91,7 @@ func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 		return pick(all, name, func(p *Podcast) string { return p.Title }, ErrNoPodcast)
 	}
 
-	kept := keptAddress(name)
+	kept := private.Kept(name)
 
 	for _, podcast := range all {
 		if podcast.FeedURL == name || podcast.FeedURL == kept {
@@ -98,7 +99,7 @@ func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 		}
 	}
 
-	return Podcast{}, fmt.Errorf("%w: no feed at %s", ErrNoPodcast, OriginOf(name))
+	return Podcast{}, fmt.Errorf("%w: no feed at %s", ErrNoPodcast, private.OriginOf(name))
 }
 
 // Get returns the podcast with id.

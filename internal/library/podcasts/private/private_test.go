@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package private
 
 import (
 	"errors"
@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
+
+// testToken is the private feeds' token. Nothing but the secrets store may hold it.
+const testToken = "tok-7f3a91c2e5"
 
 // TestPrivate covers telling a private feed by its address. User info or a query string, even an
 // empty one, marks it. A plain address, one with only a fragment and one that does not parse do
@@ -35,7 +37,7 @@ func TestPrivate(t *testing.T) {
 	}
 
 	for raw, want := range tests {
-		assert.Equal(t, want, Private(raw), raw)
+		assert.Equal(t, want, Is(raw), raw)
 	}
 }
 
@@ -60,15 +62,15 @@ func TestShown(t *testing.T) {
 func TestKeptAddress(t *testing.T) {
 	t.Parallel()
 
-	query := keptAddress("https://www.patreon.com/rss/show?auth=" + testToken)
+	query := Kept("https://www.patreon.com/rss/show?auth=" + testToken)
 	assert.Regexp(t, `^https://www\.patreon\.com/rss/show#[0-9a-f]{16}$`, query)
-	assert.Equal(t, query, keptAddress("https://www.patreon.com/rss/show?auth="+testToken), "the same address")
-	assert.NotEqual(t, query, keptAddress("https://www.patreon.com/rss/show?auth=other"))
+	assert.Equal(t, query, Kept("https://www.patreon.com/rss/show?auth="+testToken), "the same address")
+	assert.NotEqual(t, query, Kept("https://www.patreon.com/rss/show?auth=other"))
 
-	user := keptAddress("https://member:" + testToken + "@feeds.example/show.xml")
+	user := Kept("https://member:" + testToken + "@feeds.example/show.xml")
 	assert.Regexp(t, `^https://feeds\.example/show\.xml#[0-9a-f]{16}$`, user)
 
-	path := keptAddress("https://api.substack.com/feed/podcast/1/private/" + testToken + ".rss")
+	path := Kept("https://api.substack.com/feed/podcast/1/private/" + testToken + ".rss")
 	assert.Regexp(t, `^https://api\.substack\.com#[0-9a-f]{16}$`, path)
 
 	for _, kept := range []string{query, user, path} {
@@ -82,15 +84,15 @@ func TestKeptAddress(t *testing.T) {
 func TestSealGUID(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "mo-2", sealGUID("mo-2"))
-	assert.Equal(t, "urn:uuid:4b7c", sealGUID("urn:uuid:4b7c"))
-	assert.Equal(t, "tag:example.com,2026:1", sealGUID("tag:example.com,2026:1"))
+	assert.Equal(t, "mo-2", SealGUID("mo-2"))
+	assert.Equal(t, "urn:uuid:4b7c", SealGUID("urn:uuid:4b7c"))
+	assert.Equal(t, "tag:example.com,2026:1", SealGUID("tag:example.com,2026:1"))
 
-	sealed := sealGUID("https://cdn.example/1.mp3?sig=" + testToken)
+	sealed := SealGUID("https://cdn.example/1.mp3?sig=" + testToken)
 	assert.Regexp(t, `^sha256:[0-9a-f]{32}$`, sealed)
-	assert.Equal(t, sealed, sealGUID("https://cdn.example/1.mp3?sig=rotated"))
-	assert.NotEqual(t, sealed, sealGUID("https://cdn.example/2.mp3?sig="+testToken))
-	assert.Equal(t, sealed, sealGUID(sealed), "a sealed GUID stays")
+	assert.Equal(t, sealed, SealGUID("https://cdn.example/1.mp3?sig=rotated"))
+	assert.NotEqual(t, sealed, SealGUID("https://cdn.example/2.mp3?sig="+testToken))
+	assert.Equal(t, sealed, SealGUID(sealed), "a sealed GUID stays")
 }
 
 // TestSafeName covers a name sent to the running gofi. A title and a public address stay. An
@@ -99,22 +101,14 @@ func TestSealGUID(t *testing.T) {
 func TestSafeName(t *testing.T) {
 	t.Parallel()
 
-	db, host := newStore(t), newPrivateHost(t)
-	lib := NewLibrary(db, httpx.NewClient())
-	useMemory(lib)
-
-	added, err := lib.Add(t.Context(), host.QueryURL())
-	require.NoError(t, err)
+	address := "https://feeds.example/feed.xml?token=" + testToken
 
 	assert.Equal(t, "Members Only", SafeName(" Members Only "))
 	assert.Equal(t, "https://feeds.example/show.xml", SafeName("https://feeds.example/show.xml"))
 
-	safe := SafeName(host.QueryURL())
+	safe := SafeName(address)
 	assert.NotContains(t, safe, testToken)
-
-	found, err := Find(t.Context(), db, safe)
-	require.NoError(t, err)
-	assert.Equal(t, added.ID, found.ID)
+	assert.Equal(t, Kept(address), safe, "the address the podcast's row keeps")
 }
 
 // TestHideURL covers hiding the address in a failure. A [*url.Error], wrapped or not, shows the
@@ -125,11 +119,11 @@ func TestHideURL(t *testing.T) {
 	failure := errors.New("connection refused")
 	urlErr := &url.Error{Op: "Get", URL: "https://api.substack.com/feed/podcast/1/private/" + testToken, Err: failure}
 
-	hidden := HideURL(urlErr, "https://api.substack.com")
+	hidden := Hide(urlErr, "https://api.substack.com")
 	require.ErrorIs(t, hidden, failure)
 	assert.Equal(t, `Get "https://api.substack.com": connection refused`, hidden.Error())
-	assert.Equal(t, failure, HideURL(failure, "https://api.substack.com"))
-	assert.NoError(t, HideURL(nil, "x"))
+	assert.Equal(t, failure, Hide(failure, "https://api.substack.com"))
+	assert.NoError(t, Hide(nil, "x"))
 }
 
 // TestOriginOf covers what a failure shows of a private feed's audio: its scheme and host.
@@ -153,10 +147,10 @@ func TestFeedItem(t *testing.T) {
 func TestCheckPrivate(t *testing.T) {
 	t.Parallel()
 
-	require.NoError(t, checkPrivate("https://feeds.example/show?auth="+testToken))
-	require.ErrorIs(t, checkPrivate("feeds.example/show?auth=x"), feed.ErrBadURL)
+	require.NoError(t, Check("https://feeds.example/show?auth="+testToken))
+	require.ErrorIs(t, Check("feeds.example/show?auth=x"), feed.ErrBadURL)
 
 	long := "https://feeds.example/show?auth=" + strings.Repeat("x", maxSecretURL)
-	require.ErrorIs(t, checkPrivate(long), ErrTooLong)
-	assert.NotContains(t, checkPrivate(long).Error(), "xxxx", "the error does not repeat the address")
+	require.ErrorIs(t, Check(long), ErrTooLong)
+	assert.NotContains(t, Check(long).Error(), "xxxx", "the error does not repeat the address")
 }

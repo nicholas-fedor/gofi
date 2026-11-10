@@ -28,7 +28,7 @@ import (
 //   - opts: opens the secrets store.
 //
 // Returns:
-//   - error: a summary failure after reporting the feeds that failed, [podcasts.ErrPrivateFeed],
+//   - error: a summary failure after reporting the feeds that failed, [private.ErrPrivateFeed],
 //     [feed.ErrNoFeeds], or the read or connect failure.
 func importPodcasts(ctx context.Context, out io.Writer, dataDir, path string, opts *options) error {
 	feeds, err := feed.ReadOPMLFile(path)

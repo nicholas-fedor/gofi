@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	secretsmocks "github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -34,6 +35,9 @@ type writingStore struct {
 	// db is the database Set writes to.
 	db *store.Store
 }
+
+// secretsLimit is the longest private feed address gofi keeps, in bytes.
+const secretsLimit = 2560
 
 // errStoreBroken is the failure of a secrets store that cannot keep an item.
 var errStoreBroken = errors.New("store broken")
@@ -78,9 +82,9 @@ func TestAddPrivate(t *testing.T) {
 			assert.True(t, podcast.Private)
 			assert.Equal(t, "Members Only", podcast.Title)
 			assert.Equal(t, 2, podcast.Episodes)
-			assert.Equal(t, host.server.URL+tt.shown, Shown(podcast.FeedURL))
+			assert.Equal(t, host.server.URL+tt.shown, private.Shown(podcast.FeedURL))
 			assert.Empty(t, podcast.ImageURL)
-			assert.Equal(t, map[string]secrets.Secret{FeedItem(podcast.ID): secrets.New(tt.address(host))},
+			assert.Equal(t, map[string]secrets.Secret{private.FeedItem(podcast.ID): secrets.New(tt.address(host))},
 				creds.Items())
 
 			episodes, err := Episodes(ctx, db, podcast.ID, 0)
@@ -126,10 +130,10 @@ func TestAddPrivateFailsClosed(t *testing.T) {
 			setup(lib)
 
 			_, err := lib.Add(t.Context(), host.QueryURL())
-			require.ErrorIs(t, err, ErrNoSecrets)
+			require.ErrorIs(t, err, private.ErrNoSecrets)
 
 			_, err = lib.AddPrivate(t.Context(), host.PathURL())
-			require.ErrorIs(t, err, ErrNoSecrets)
+			require.ErrorIs(t, err, private.ErrNoSecrets)
 
 			assert.Zero(t, host.Requests(), "nothing is fetched")
 
@@ -201,8 +205,8 @@ func TestAddPrivateStoreFails(t *testing.T) {
 	lib := NewLibrary(db, httpx.NewClient())
 	lib.UseSecrets(func(context.Context) (secrets.Store, error) { return secretsmocks.NewMockStore(t), nil })
 
-	_, err := lib.Add(t.Context(), host.QueryURL()+strings.Repeat("x", maxSecretURL))
-	require.ErrorIs(t, err, ErrTooLong)
+	_, err := lib.Add(t.Context(), host.QueryURL()+strings.Repeat("x", secretsLimit))
+	require.ErrorIs(t, err, private.ErrTooLong)
 	assert.Zero(t, host.Requests())
 }
 
@@ -220,7 +224,7 @@ func TestAddPrivateFreesTheWriter(t *testing.T) {
 
 	podcast, err := lib.AddPrivate(t.Context(), host.PathURL())
 	require.NoError(t, err)
-	assert.Equal(t, map[string]secrets.Secret{FeedItem(podcast.ID): secrets.New(host.PathURL())}, creds.Items())
+	assert.Equal(t, map[string]secrets.Secret{private.FeedItem(podcast.ID): secrets.New(host.PathURL())}, creds.Items())
 }
 
 // Set writes to the database, giving up after 2 seconds. Then it keeps the items.
@@ -301,7 +305,7 @@ func TestRefreshPrivate(t *testing.T) {
 
 	results, err = NewLibrary(db, httpx.NewClient()).Refresh(ctx, "")
 	require.NoError(t, err)
-	require.ErrorIs(t, results[0].Err, ErrNoSecrets)
+	require.ErrorIs(t, results[0].Err, private.ErrNoSecrets)
 }
 
 // TestRemovePrivate covers unsubscribing from a private podcast. Its address leaves the secrets
@@ -321,7 +325,7 @@ func TestRemovePrivate(t *testing.T) {
 	useMemory(down).SetDown(true)
 
 	_, err = down.Remove(ctx, "Members Only")
-	require.ErrorIs(t, err, ErrNoSecrets)
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 
 	all, err := List(ctx, db)
 	require.NoError(t, err)
@@ -337,8 +341,9 @@ func TestRemovePrivate(t *testing.T) {
 	assert.Empty(t, all)
 }
 
-// TestFindPrivate covers naming a private podcast by its full address, which finds it. An address
-// with credentials that names no podcast is refused without them.
+// TestFindPrivate covers naming a private podcast by its full address, which finds it. The name
+// [private.SafeName] sends to the running gofi in its place finds it too. An address with
+// credentials that names no podcast is refused without them.
 func TestFindPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -352,6 +357,10 @@ func TestFindPrivate(t *testing.T) {
 	found, err := Find(t.Context(), db, host.QueryURL())
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, found.ID)
+
+	found, err = Find(t.Context(), db, private.SafeName(host.QueryURL()))
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID, "the name sent to the running gofi")
 
 	_, err = Find(t.Context(), db, host.server.URL+"/other.xml?token="+testToken)
 	require.ErrorIs(t, err, ErrNoPodcast)

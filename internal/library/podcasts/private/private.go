@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package private
 
 import (
 	"crypto/sha256"
@@ -42,12 +42,12 @@ var (
 	ErrTooLong = refusal.New("the feed URL is too long for the secrets store")
 	// ErrPrivateFeed is returned for a private feed through the running gofi, the caller's
 	// mistake. Its address carries credentials, which never cross gofi's socket. The running
-	// gofi's [Remote] sends none. The running gofi refuses one that arrives and does not repeat
+	// gofi's podcasts.Remote sends none. The running gofi refuses one that arrives and does not repeat
 	// it. Such a feed is added while gofi is closed.
 	ErrPrivateFeed = refusal.New("already running: quit it first to add a private feed")
 )
 
-// Private reports whether a feed's address carries credentials: user info, such as
+// Is reports whether a feed's address carries credentials: user info, such as
 // https://user:pass@host/feed, or a query string, such as Patreon's ?auth=. A feed whose token
 // is in its path looks public, so the user marks it private when adding it.
 //
@@ -56,7 +56,7 @@ var (
 //
 // Returns:
 //   - bool: whether it carries credentials.
-func Private(rawURL string) bool {
+func Is(rawURL string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
 		return false
@@ -100,23 +100,23 @@ func Shown(rawURL string) string {
 
 // SafeName returns a command's name for a podcast as it can travel to the running gofi. A name
 // that is a feed address with credentials becomes what a private podcast's row keeps of it.
-// [Find] takes that for the same podcast, and it holds no credentials. Any other name stays.
+// podcasts.Find takes that for the same podcast, and it holds no credentials. Any other name stays.
 //
 // Parameters:
-//   - name: the name, as [Find] takes it.
+//   - name: the name, as podcasts.Find takes it.
 //
 // Returns:
 //   - string: the name to send.
 func SafeName(name string) string {
 	name = strings.TrimSpace(name)
-	if feed.CheckURL(name) != nil || !Private(name) {
+	if feed.CheckURL(name) != nil || !Is(name) {
 		return name
 	}
 
-	return keptAddress(name)
+	return Kept(name)
 }
 
-// HideURL replaces the address in a [*url.Error] with shown, since the address can carry a
+// Hide replaces the address in a [*url.Error] with shown, since the address can carry a
 // private feed's credentials. It leaves other errors alone.
 //
 // Parameters:
@@ -125,7 +125,7 @@ func SafeName(name string) string {
 //
 // Returns:
 //   - error: the error with the address replaced, or nil.
-func HideURL(err error, shown string) error {
+func Hide(err error, shown string) error {
 	var urlErr *url.Error
 
 	if !errors.As(err, &urlErr) {
@@ -152,7 +152,7 @@ func OriginOf(rawURL string) string {
 	return parsed.Scheme + "://" + parsed.Host
 }
 
-// keptAddress returns what a private podcast's row keeps of its feed's address. It keeps the
+// Kept returns what a private podcast's row keeps of its feed's address. It keeps the
 // address without user info and query string. When neither marks it private, it keeps only its
 // scheme and host, since its token is then in its path. A fragment of 16 hex digits of the full
 // address's SHA-256 follows. Two private feeds shown alike then keep rows of their own, and
@@ -164,7 +164,7 @@ func OriginOf(rawURL string) string {
 //
 // Returns:
 //   - string: the address the row keeps.
-func keptAddress(rawURL string) string {
+func Kept(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		return hiddenURL
@@ -175,14 +175,14 @@ func keptAddress(rawURL string) string {
 		ForceQuery: false, RawQuery: "", Fragment: digest(rawURL, keyDigits), RawFragment: "",
 	}
 
-	if Private(rawURL) {
+	if Is(rawURL) {
 		kept.Path, kept.RawPath = parsed.Path, parsed.RawPath
 	}
 
 	return kept.String()
 }
 
-// sealGUID returns the GUID a private feed's episode keeps. That is its own GUID, unless it is
+// SealGUID returns the GUID a private feed's episode keeps. That is its own GUID, unless it is
 // an http or https address, which can carry the feed's token. The enclosure address an item
 // without a GUID gets is such an address. Such a GUID becomes a hash of the address without its
 // user info, query string and fragment. A token in its query string that changes from fetch to
@@ -193,13 +193,33 @@ func keptAddress(rawURL string) string {
 //
 // Returns:
 //   - string: the GUID to keep.
-func sealGUID(guid string) string {
+func SealGUID(guid string) string {
 	parsed, err := url.Parse(guid)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return guid
 	}
 
 	return guidPrefix + digest(Shown(guid), guidDigits)
+}
+
+// Check reports whether a private feed's address can be kept in the secrets store.
+//
+// Parameters:
+//   - rawURL: the address.
+//
+// Returns:
+//   - error: [feed.ErrBadURL], [ErrTooLong] naming the limit, or nil.
+func Check(rawURL string) error {
+	err := feed.CheckURL(rawURL)
+	if err != nil {
+		return err //nolint:wrapcheck // The feed package says what failed.
+	}
+
+	if len(rawURL) > maxSecretURL {
+		return fmt.Errorf("%w: the limit is %d bytes", ErrTooLong, maxSecretURL)
+	}
+
+	return nil
 }
 
 // digest returns the first hex digits of the SHA-256 of text.
@@ -214,24 +234,4 @@ func digest(text string, digits int) string {
 	sum := sha256.Sum256([]byte(text))
 
 	return hex.EncodeToString(sum[:])[:digits]
-}
-
-// checkPrivate reports whether a private feed's address can be kept in the secrets store.
-//
-// Parameters:
-//   - rawURL: the address.
-//
-// Returns:
-//   - error: [feed.ErrBadURL], [ErrTooLong] naming the limit, or nil.
-func checkPrivate(rawURL string) error {
-	err := feed.CheckURL(rawURL)
-	if err != nil {
-		return err //nolint:wrapcheck // The feed package says what failed.
-	}
-
-	if len(rawURL) > maxSecretURL {
-		return fmt.Errorf("%w: the limit is %d bytes", ErrTooLong, maxSecretURL)
-	}
-
-	return nil
 }

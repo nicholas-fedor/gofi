@@ -4332,6 +4332,9 @@ linters:
         # The command output helpers' errors say the result could not be written, which is
         # all a command adds.
         - github.com/nicholas-fedor/gofi/internal/cli/output
+        # The private feed rules say which address they refuse and what failed in a seal, and
+        # the podcasts library returns their errors as its own.
+        - github.com/nicholas-fedor/gofi/internal/library/podcasts/private
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:

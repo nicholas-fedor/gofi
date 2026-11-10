@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -58,12 +59,12 @@ func TestImportPrivate(t *testing.T) {
 
 	data := t.TempDir()
 	host := newPrivateFeed(t, "Members Only")
-	private := host.URL + "/feed.xml?token=" + testToken
+	address := host.URL + "/feed.xml?token=" + testToken
 
 	list := filepath.Join(t.TempDir(), "list.opml")
 	require.NoError(t, os.WriteFile(list, []byte(`<opml version="2.0"><body>`+
 		`<outline text="Public" xmlUrl="`+newFeed(t, "Public", &atomic.Bool{})+`"/>`+
-		`<outline text="Private" xmlUrl="`+strings.ReplaceAll(private, "&", "&amp;")+`"/>`+
+		`<outline text="Private" xmlUrl="`+strings.ReplaceAll(address, "&", "&amp;")+`"/>`+
 		`</body></opml>`), 0o600))
 
 	used := newOptions(t)
@@ -82,5 +83,5 @@ func TestImportPrivate(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, found.Private)
 	assert.NotContains(t, found.FeedURL, testToken)
-	assert.Equal(t, private, used.creds.Items()[podcasts.FeedItem(found.ID)].Reveal())
+	assert.Equal(t, address, used.creds.Items()[private.FeedItem(found.ID)].Reveal())
 }

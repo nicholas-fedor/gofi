@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -25,7 +26,7 @@ func Shareable(all []Podcast) ([]feed.Outline, int) {
 	public := make([]feed.Outline, 0, len(all))
 
 	for i := range all {
-		if !all[i].Private && !Private(all[i].FeedURL) {
+		if !all[i].Private && !private.Is(all[i].FeedURL) {
 			public = append(public, feed.Outline{Title: all[i].Title, URL: all[i].FeedURL})
 		}
 	}
@@ -51,7 +52,7 @@ func Revealed(ctx context.Context, creds secrets.Store, all []Podcast) ([]feed.O
 		address := all[i].FeedURL
 
 		if all[i].Private {
-			full, err := creds.Get(ctx, FeedItem(all[i].ID))
+			full, err := creds.Get(ctx, private.FeedItem(all[i].ID))
 			if err != nil {
 				return nil, fmt.Errorf("read the feed's address of %s: %w", all[i].Title, err)
 			}

@@ -22,13 +22,13 @@ import (
 // package reaches the table's rows through one of them.
 var owners = map[string][]string{
 	"albums":           {"source/local", "source/local/scan"},
-	"episodes":         {"library/podcasts"},
+	"episodes":         {"library/podcasts", "library/podcasts/private"},
 	"favorites":        {"library/favorites"},
 	"player_state":     {"playback/resume"},
 	"playlist_entries": {"library/playlists"},
 	"playlists":        {"library/playlists"},
 	"plays":            {"library/history"},
-	"podcasts":         {"library/podcasts"},
+	"podcasts":         {"library/podcasts", "library/podcasts/private"},
 	"queue":            {"playback/resume"},
 	"radio_stations":   {"library/stations"},
 	"scrobble_links":   {"scrobble"},

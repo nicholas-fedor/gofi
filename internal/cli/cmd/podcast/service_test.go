@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -57,11 +58,11 @@ func TestPrivateWhileRunning(t *testing.T) {
 	used := newOptions(t, host.URL+"/feed.xml?token="+testToken, host.URL+"/p/"+testToken+"/feed.xml")
 
 	err := addPodcast(t.Context(), &bytes.Buffer{}, data, feedArg{url: "-", private: false}, used.opts)
-	require.ErrorIs(t, err, podcasts.ErrPrivateFeed)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 	assert.Equal(t, "already running: quit it first to add a private feed", err.Error())
 
 	err = addPodcast(t.Context(), &bytes.Buffer{}, data, feedArg{url: "-", private: true}, used.opts)
-	require.ErrorIs(t, err, podcasts.ErrPrivateFeed)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 
 	list := filepath.Join(t.TempDir(), "list.opml")
 	require.NoError(t, os.WriteFile(list, []byte(`<opml version="2.0"><body>`+
@@ -69,7 +70,7 @@ func TestPrivateWhileRunning(t *testing.T) {
 		`<outline text="Private" xmlUrl="`+host.URL+"/feed.xml?token="+testToken+`"/>`+
 		`</body></opml>`), 0o600))
 
-	require.ErrorIs(t, importPodcasts(t.Context(), &bytes.Buffer{}, data, list, used.opts), podcasts.ErrPrivateFeed)
+	require.ErrorIs(t, importPodcasts(t.Context(), &bytes.Buffer{}, data, list, used.opts), private.ErrPrivateFeed)
 
 	all, err := podcasts.List(t.Context(), running.Store)
 	require.NoError(t, err)
@@ -124,7 +125,7 @@ func TestSessionMovesPrivateRows(t *testing.T) {
 
 			assert.True(t, all[0].Private)
 			assert.NotContains(t, all[0].FeedURL, testToken)
-			assert.Equal(t, full, used.creds.Items()[podcasts.FeedItem(all[0].ID)].Reveal())
+			assert.Equal(t, full, used.creds.Items()[private.FeedItem(all[0].ID)].Reveal())
 			assert.Empty(t, used.warned.String())
 		})
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
@@ -41,7 +42,7 @@ func TestRevealed(t *testing.T) {
 
 	ctx := t.Context()
 	creds := secretstest.NewMemory()
-	require.NoError(t, creds.Set(ctx, map[string]secrets.Secret{FeedItem(2): secrets.New("https://feeds.example/private.xml?auth=" + testToken)}))
+	require.NoError(t, creds.Set(ctx, map[string]secrets.Secret{private.FeedItem(2): secrets.New("https://feeds.example/private.xml?auth=" + testToken)}))
 
 	all := []Podcast{
 		{ID: 1, Title: "Public", FeedURL: "https://feeds.example/public.xml"},

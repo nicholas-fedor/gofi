@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 )
 
 // places are where a private feed's audio and cover art are, as a fetch of the feed gave them.
@@ -46,7 +47,7 @@ var ErrNotInFeed = errors.New("the feed no longer lists the episode")
 //
 // Returns:
 //   - string: the address.
-//   - error: [ErrNotInFeed], [ErrNoSecrets], [ErrNoPodcast], or the fetch failure, which does
+//   - error: [ErrNotInFeed], [private.ErrNoSecrets], [ErrNoPodcast], or the fetch failure, which does
 //     not show the feed's token.
 func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, error) {
 	if episode.EnclosureURL != "" {
@@ -86,7 +87,7 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 //
 // Returns:
 //   - string: the address, or "" when the feed gives no cover art.
-//   - error: [ErrNoSecrets], or the fetch failure, which does not show the feed's token.
+//   - error: [private.ErrNoSecrets], or the fetch failure, which does not show the feed's token.
 func (l *Library) Image(ctx context.Context, podcast *Podcast) (string, error) {
 	if !podcast.Private {
 		return podcast.ImageURL, nil
@@ -115,7 +116,7 @@ func (l *Library) Image(ctx context.Context, podcast *Podcast) (string, error) {
 //   - podcast: the podcast.
 //
 // Returns:
-//   - error: [ErrNoSecrets], or the fetch failure.
+//   - error: [private.ErrNoSecrets], or the fetch failure.
 func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 	src, err := l.sourceOf(ctx, podcast)
 	if err != nil {
@@ -149,7 +150,7 @@ func strip(got *feed.Feed) (*feed.Feed, *places) {
 	found := &places{audio: make(map[string]string, len(got.Items)), image: got.Image}
 
 	for _, episode := range got.Items {
-		episode.GUID = sealGUID(episode.GUID)
+		episode.GUID = private.SealGUID(episode.GUID)
 		found.audio[episode.GUID] = episode.EnclosureURL
 		episode.EnclosureURL = ""
 

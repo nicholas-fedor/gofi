@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -156,7 +157,7 @@ func TestAddAsks(t *testing.T) {
 				require.NoError(t, listErr)
 				require.Len(t, all, 1)
 				assert.True(t, all[0].Private)
-				assert.Equal(t, map[string]secrets.Secret{podcasts.FeedItem(all[0].ID): secrets.New(tt.answer)},
+				assert.Equal(t, map[string]secrets.Secret{private.FeedItem(all[0].ID): secrets.New(tt.answer)},
 					used.creds.Items())
 			} else {
 				assert.Empty(t, used.creds.Items())
@@ -205,7 +206,7 @@ func TestAddPrivateFailsClosed(t *testing.T) {
 	used.creds.SetDown(true)
 
 	err := addPodcast(t.Context(), &bytes.Buffer{}, data, feedArg{url: "-", private: false}, used.opts)
-	require.ErrorIs(t, err, podcasts.ErrNoSecrets)
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 	assert.NotContains(t, err.Error(), testToken)
 
 	sess, err := session.OpenReadOnly(t.Context(), data)

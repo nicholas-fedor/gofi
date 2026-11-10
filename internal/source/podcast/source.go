@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
@@ -247,10 +248,10 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 // Returns:
 //   - enclosure: the file.
 func (s *Source) privateFile(address, feed string) enclosure {
-	origin := podcasts.OriginOf(address)
+	origin := private.OriginOf(address)
 
 	return enclosure{
-		client: s.private, redact: func(err error) error { return podcasts.HideURL(err, origin) }, address: address,
+		client: s.private, redact: func(err error) error { return private.Hide(err, origin) }, address: address,
 		origin: feed,
 	}
 }

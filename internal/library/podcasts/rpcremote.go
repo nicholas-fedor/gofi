@@ -11,13 +11,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 )
 
 // Remote keeps the podcasts of the running gofi over its socket, which a private feed's address
 // never crosses. Each call that would send one is refused before anything is sent. A name that is
-// a feed address with credentials is sent as [SafeName] gives it. Each call's failure is one of
+// a feed address with credentials is sent as [private.SafeName] gives it. Each call's failure is one of
 // these:
-//   - [ErrPrivateFeed].
+//   - [private.ErrPrivateFeed].
 //   - the running gofi's failure, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
 //     caller's mistake.
 //   - the connection's failure.
@@ -26,7 +27,7 @@ type Remote struct {
 	Client *ipc.Client
 }
 
-// Add subscribes the running gofi to a public podcast. It refuses a private feed, which [Private]
+// Add subscribes the running gofi to a public podcast. It refuses a private feed, which [private.Is]
 // tells by its credentials.
 //
 // Parameters:
@@ -35,11 +36,11 @@ type Remote struct {
 //
 // Returns:
 //   - Podcast: the podcast's title, author and episode count.
-//   - error: [ErrPrivateFeed], the call failure, or a [ipc.CodeInvalidParams] error for a feed
+//   - error: [private.ErrPrivateFeed], the call failure, or a [ipc.CodeInvalidParams] error for a feed
 //     added already or one that is not a podcast feed.
 func (r Remote) Add(ctx context.Context, rawURL string) (Podcast, error) {
-	if Private(rawURL) {
-		return Podcast{}, ErrPrivateFeed
+	if private.Is(rawURL) {
+		return Podcast{}, private.ErrPrivateFeed
 	}
 
 	result, err := ipc.Call(ctx, r.Client, addMethod, urlParams{URL: rawURL})
@@ -58,9 +59,9 @@ func (r Remote) Add(ctx context.Context, rawURL string) (Podcast, error) {
 //
 // Returns:
 //   - Podcast: the zero podcast.
-//   - error: [ErrPrivateFeed].
+//   - error: [private.ErrPrivateFeed].
 func (Remote) AddPrivate(context.Context, string) (Podcast, error) {
-	return Podcast{}, ErrPrivateFeed
+	return Podcast{}, private.ErrPrivateFeed
 }
 
 // Import adds the feeds of a subscription list to the running gofi. It refuses a list with a
@@ -72,10 +73,10 @@ func (Remote) AddPrivate(context.Context, string) (Podcast, error) {
 //
 // Returns:
 //   - Tally: how many were added and left out, and the failures.
-//   - error: [ErrPrivateFeed], or the call failure.
+//   - error: [private.ErrPrivateFeed], or the call failure.
 func (r Remote) Import(ctx context.Context, feeds []feed.Outline) (Tally, error) {
-	if slices.ContainsFunc(feeds, func(listed feed.Outline) bool { return Private(listed.URL) }) {
-		return Tally{}, ErrPrivateFeed
+	if slices.ContainsFunc(feeds, func(listed feed.Outline) bool { return private.Is(listed.URL) }) {
+		return Tally{}, private.ErrPrivateFeed
 	}
 
 	sent := make([]listedFeed, 0, len(feeds))
@@ -108,7 +109,7 @@ func (r Remote) Import(ctx context.Context, feeds []feed.Outline) (Tally, error)
 //   - Played: the episode, its podcast and where it resumed.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name nothing matches.
 func (r Remote) Play(ctx context.Context, name, episode string) (Played, error) {
-	result, err := ipc.Call(ctx, r.Client, playMethod, playParams{Name: SafeName(name), Episode: episode})
+	result, err := ipc.Call(ctx, r.Client, playMethod, playParams{Name: private.SafeName(name), Episode: episode})
 	if err != nil {
 		return Played{}, err //nolint:wrapcheck // The running gofi says what failed.
 	}
@@ -128,7 +129,7 @@ func (r Remote) Play(ctx context.Context, name, episode string) (Played, error) 
 //   - []Refreshed: what each refresh did, with its failure.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name nothing matches.
 func (r Remote) Refresh(ctx context.Context, name string) ([]Refreshed, error) {
-	result, err := ipc.Call(ctx, r.Client, refreshMethod, nameParams{Name: SafeName(name)})
+	result, err := ipc.Call(ctx, r.Client, refreshMethod, nameParams{Name: private.SafeName(name)})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The running gofi says what failed.
 	}
@@ -160,7 +161,7 @@ func (r Remote) Refresh(ctx context.Context, name string) ([]Refreshed, error) {
 //   - Podcast: the podcast removed.
 //   - error: the call failure, or a [ipc.CodeInvalidParams] error for a name nothing matches.
 func (r Remote) Remove(ctx context.Context, name string) (Podcast, error) {
-	result, err := ipc.Call(ctx, r.Client, removeMethod, nameParams{Name: SafeName(name)})
+	result, err := ipc.Call(ctx, r.Client, removeMethod, nameParams{Name: private.SafeName(name)})
 	if err != nil {
 		return Podcast{}, err //nolint:wrapcheck // The running gofi says what failed.
 	}

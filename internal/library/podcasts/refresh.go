@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -209,7 +210,7 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 			return nil
 		}
 
-		added, saveErr := l.save(ctx, tx, podcast.ID, got.Feed, got.Validators, Shown(podcast.FeedURL))
+		added, saveErr := l.save(ctx, tx, podcast.ID, got.Feed, got.Validators, private.Shown(podcast.FeedURL))
 
 		result.New, result.Changed = added, true
 

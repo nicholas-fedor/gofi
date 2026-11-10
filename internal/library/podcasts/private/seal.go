@@ -1,20 +1,29 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package private
 
 import (
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Sealed counts what [Library.Seal] did.
+// Feed is a podcast whose row still holds its feed's full address, as [Seal] takes it.
+type Feed struct {
+	// Title is the podcast's title, which names it in a failure.
+	Title string
+	// FeedURL is the feed's full address.
+	FeedURL string
+	// ID is the podcast's ID.
+	ID int64
+}
+
+// Sealed counts what [Seal] did.
 type Sealed struct {
 	// Moved is how many podcasts' feed addresses moved to the secrets store.
 	Moved int
@@ -30,8 +39,8 @@ type guidRow struct {
 	id int64
 }
 
-// Seal moves a podcast's feed address into the secrets store when its row still holds one with
-// credentials, as [Private] tells. The row then keeps only what a private podcast's row keeps:
+// Seal moves the feed addresses of podcasts whose rows still hold them into the secrets store.
+// Each row then keeps only what a private podcast's row keeps:
 //   - what [Shown] shows of the address.
 //   - no cover art address.
 //   - no audio address of its episodes.
@@ -42,39 +51,25 @@ type guidRow struct {
 // truncated, so the addresses leave the free space that earlier writes left them in. The backups
 // taken before migrations, the *.bak files beside the database, still hold them.
 //
-// The secrets store opens only when there is something to move. When it does not open, the rows
-// are left as they are and keep working, and the next Seal tries again. The store takes every
-// address in one write, so the secrets file seals itself once. When the rows then fail to
-// change, the store gets back what each item held before, so it keeps no address of a podcast
-// whose row still holds it.
+// The store takes every address in one write, so the secrets file seals itself once. When the
+// rows then fail to change, the store gets back what each item held before, so it keeps no
+// address of a podcast whose row still holds it.
 //
 // Parameters:
-//   - ctx: bounds opening the store, its calls, the write and the rebuild.
+//   - ctx: bounds the store's calls, the write and the rebuild.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - open: the podcasts whose rows hold addresses with credentials.
 //
 // Returns:
 //   - Sealed: how many addresses moved, and how many are left.
-//   - error: [ErrNoSecrets], [ErrTooLong], or the store, write or rebuild failure, none of
-//     which shows an address.
-func (l *Library) Seal(ctx context.Context) (Sealed, error) {
-	all, err := List(ctx, l.db)
-	if err != nil {
-		return Sealed{Moved: 0, Left: 0}, err
-	}
-
-	open := slices.DeleteFunc(all, func(podcast Podcast) bool { return podcast.Private || !Private(podcast.FeedURL) })
-	if len(open) == 0 {
-		return Sealed{Moved: 0, Left: 0}, nil
-	}
-
-	creds, err := l.secretsStore(ctx)
-	if err != nil {
-		return Sealed{Moved: 0, Left: len(open)}, err
-	}
-
+//   - error: [ErrTooLong], or the store, write or rebuild failure, none of which shows an
+//     address.
+func Seal(ctx context.Context, db *store.Store, creds secrets.Store, open []Feed) (Sealed, error) {
 	moving, addresses, errs := sealable(open)
 
-	err = secrets.Replace(ctx, creds, addresses, func(ctx context.Context) error {
-		return l.db.Write(ctx, func(tx *sql.Tx) error { return sealRows(ctx, tx, moving) })
+	err := secrets.Replace(ctx, creds, addresses, func(ctx context.Context) error {
+		return db.Write(ctx, func(tx *sql.Tx) error { return sealRows(ctx, tx, moving) })
 	})
 	if err != nil {
 		errs = append(errs, fmt.Errorf("move private feeds: %w", err))
@@ -85,7 +80,7 @@ func (l *Library) Seal(ctx context.Context) (Sealed, error) {
 	sealed := Sealed{Moved: len(moving), Left: len(open) - len(moving)}
 
 	if len(moving) > 0 {
-		errs = append(errs, l.db.Rewrite(ctx))
+		errs = append(errs, db.Rewrite(ctx))
 	}
 
 	return sealed, errors.Join(errs...)
@@ -98,18 +93,18 @@ func (l *Library) Seal(ctx context.Context) (Sealed, error) {
 //   - open: the podcasts whose rows hold their addresses.
 //
 // Returns:
-//   - []Podcast: the podcasts whose addresses can move.
+//   - []Feed: the podcasts whose addresses can move.
 //   - map[string]secrets.Secret: their full addresses by item name.
 //   - []error: why each of the others cannot move, naming by title the podcast an address check
 //     refuses.
-func sealable(open []Podcast) ([]Podcast, map[string]secrets.Secret, []error) {
-	moving := make([]Podcast, 0, len(open))
+func sealable(open []Feed) ([]Feed, map[string]secrets.Secret, []error) {
+	moving := make([]Feed, 0, len(open))
 	addresses := make(map[string]secrets.Secret, len(open))
 
 	var errs []error
 
 	for _, podcast := range open {
-		err := checkPrivate(podcast.FeedURL)
+		err := Check(podcast.FeedURL)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("keep the feed's address of %s: %w", podcast.Title, err))
 
@@ -134,7 +129,7 @@ func sealable(open []Podcast) ([]Podcast, map[string]secrets.Secret, []error) {
 //
 // Returns:
 //   - error: the write failure.
-func sealRows(ctx context.Context, tx *sql.Tx, moving []Podcast) error {
+func sealRows(ctx context.Context, tx *sql.Tx, moving []Feed) error {
 	if len(moving) == 0 {
 		return nil
 	}
@@ -171,9 +166,9 @@ func sealRows(ctx context.Context, tx *sql.Tx, moving []Podcast) error {
 //
 // Returns:
 //   - error: the write failure.
-func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Podcast) error {
+func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Feed) error {
 	_, err := tx.ExecContext(ctx, `UPDATE podcasts SET feed_url = ?, image_url = '', private = 1 WHERE id = ?`,
-		keptAddress(podcast.FeedURL), podcast.ID)
+		Kept(podcast.FeedURL), podcast.ID)
 	if err != nil {
 		return fmt.Errorf("move a feed's address: %w", err)
 	}
@@ -191,13 +186,13 @@ func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Podcast) error {
 	// The GUIDs that stay as they are are taken first, so no new one lands on them.
 	seen := make(map[string]bool, len(rows))
 	for _, row := range rows {
-		if sealGUID(row.guid) == row.guid {
+		if SealGUID(row.guid) == row.guid {
 			seen[row.guid] = true
 		}
 	}
 
 	for _, row := range rows {
-		guid := sealGUID(row.guid)
+		guid := SealGUID(row.guid)
 		if guid == row.guid {
 			continue
 		}

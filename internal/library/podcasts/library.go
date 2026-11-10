@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -77,7 +78,7 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 }
 
 // Add subscribes to the podcast whose feed is at rawURL: it fetches the feed and records the
-// podcast with its episodes. A feed whose address carries credentials, as [Private] tells, is
+// podcast with its episodes. A feed whose address carries credentials, as [private.Is] tells, is
 // added as [Library.AddPrivate] adds it.
 //
 // Parameters:
@@ -91,7 +92,7 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
-	if Private(rawURL) {
+	if private.Is(rawURL) {
 		return l.AddPrivate(ctx, rawURL)
 	}
 
@@ -198,7 +199,7 @@ func (l *Library) Refresh(ctx context.Context, name string) ([]Refreshed, error)
 //
 // Returns:
 //   - Podcast: the podcast removed.
-//   - error: [ErrNoPodcast], [ErrAmbiguous], [ErrNoSecrets], or the store or write failure.
+//   - error: [ErrNoPodcast], [ErrAmbiguous], [private.ErrNoSecrets], or the store or write failure.
 func (l *Library) Remove(ctx context.Context, name string) (Podcast, error) {
 	podcast, err := Find(ctx, l.db, name)
 	if err != nil {
@@ -211,7 +212,7 @@ func (l *Library) Remove(ctx context.Context, name string) (Podcast, error) {
 			return Podcast{}, fmt.Errorf("remove podcast: %w", openErr)
 		}
 
-		err = creds.Delete(ctx, FeedItem(podcast.ID))
+		err = creds.Delete(ctx, private.FeedItem(podcast.ID))
 		if err != nil {
 			return Podcast{}, fmt.Errorf("remove podcast: forget the feed's address: %w", err)
 		}
@@ -264,7 +265,7 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 //   - id: the podcast's ID.
 //   - got: what the feed says.
 //   - validators: what the server sent with it.
-//   - rawURL: the feed's address, or what [Shown] shows of it, whose host titles a podcast whose
+//   - rawURL: the feed's address, or what [private.Shown] shows of it, whose host titles a podcast whose
 //     feed gives no title.
 //
 // Returns:

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/mocks"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -172,24 +173,24 @@ func TestRemoteRefusesPrivate(t *testing.T) {
 
 	ctx := t.Context()
 	rig := newRPCRig(t)
-	private := "https://www.patreon.com/rss/show?auth=" + testToken
+	privateURL := "https://www.patreon.com/rss/show?auth=" + testToken
 
-	_, err := rig.remote.Add(ctx, private)
-	require.ErrorIs(t, err, ErrPrivateFeed)
+	_, err := rig.remote.Add(ctx, privateURL)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 
 	_, err = rig.remote.Add(ctx, "https://member:"+testToken+"@feeds.example/show.xml")
-	require.ErrorIs(t, err, ErrPrivateFeed)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 
 	_, err = rig.remote.AddPrivate(ctx, "https://feeds.example/p/"+testToken+"/feed.xml")
-	require.ErrorIs(t, err, ErrPrivateFeed)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 
 	_, err = rig.remote.Import(ctx, []feed.Outline{
-		{Title: "Public", URL: "https://feeds.example/a"}, {Title: "Private", URL: private},
+		{Title: "Public", URL: "https://feeds.example/a"}, {Title: "Private", URL: privateURL},
 	})
-	require.ErrorIs(t, err, ErrPrivateFeed)
+	require.ErrorIs(t, err, private.ErrPrivateFeed)
 	assert.NotContains(t, err.Error(), testToken)
 
-	_, err = rig.remote.Remove(ctx, private)
+	_, err = rig.remote.Remove(ctx, privateURL)
 	assert.NotContains(t, refusalOf(t, err).Message, testToken, "the name went without its token")
 
 	all, err := List(ctx, rig.db)
@@ -213,14 +214,14 @@ func TestServeRefusesPrivate(t *testing.T) {
 	} {
 		_, err := ipc.Call(ctx, rig.remote.Client, addMethod, urlParams{URL: address})
 		refused := refusalOf(t, err)
-		assert.Equal(t, ErrPrivateFeed.Error(), refused.Message)
+		assert.Equal(t, private.ErrPrivateFeed.Error(), refused.Message)
 		assert.NotContains(t, refused.Message, testToken)
 	}
 
 	_, err := ipc.Call(ctx, rig.remote.Client, importMethod, importParams{Feeds: []listedFeed{
 		{Title: "Public", URL: public.URL()}, {Title: "P", URL: "https://p.example/rss?auth=" + testToken},
 	}})
-	assert.Equal(t, ErrPrivateFeed.Error(), refusalOf(t, err).Message)
+	assert.Equal(t, private.ErrPrivateFeed.Error(), refusalOf(t, err).Message)
 
 	all, err := List(ctx, rig.db)
 	require.NoError(t, err)

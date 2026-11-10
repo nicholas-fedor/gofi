@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 )
 
 // TestEnclosurePublic covers a public feed's episode, whose audio address is its row's, with
@@ -159,8 +160,8 @@ func TestEnclosureWithoutStore(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = NewLibrary(db, httpx.NewClient()).Enclosure(ctx, &episodes[0])
-	require.ErrorIs(t, err, ErrNoSecrets)
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 
 	_, err = NewLibrary(db, httpx.NewClient()).Image(ctx, &podcast)
-	require.ErrorIs(t, err, ErrNoSecrets)
+	require.ErrorIs(t, err, private.ErrNoSecrets)
 }
