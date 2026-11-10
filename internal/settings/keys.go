@@ -79,3 +79,65 @@ const (
 	// ScrobbleServersKey is whether music servers hear of the plays of their own tracks.
 	ScrobbleServersKey = "scrobble.servers"
 )
+
+// audioDefs returns the settings of the audio output and ReplayGain.
+//
+// ReplayGain is off by default, so gofi plays every file as it is until the user turns it on.
+// Libraries are often only partly tagged, and the tracks without gain data would then play
+// louder than the tagged ones around them. The clip limit is on, because it only ever lowers a
+// gain. The preamp and the fallback gain are 0 dB, so a tagged track plays at the ReplayGain
+// reference and an untagged one plays unchanged.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func audioDefs() []Def {
+	gains := &Bounds{Min: -gainRange, Max: gainRange}
+
+	return []Def{
+		{
+			Key:     SampleRateKey,
+			Doc:     "Output sample rate: auto plays each track at its own rate, or a rate in Hz",
+			Kind:    KindString,
+			Default: textAuto,
+			Choices: []string{textAuto, "44100", "48000", "88200", "96000", "176400", "192000"},
+			Bounds:  nil,
+			Restart: true,
+		},
+		{
+			Key:     ReplayGainKey,
+			Doc:     "ReplayGain: off, track, album, or auto for album gain next to a same-album track in play order",
+			Kind:    KindString,
+			Default: "off",
+			Choices: []string{"off", "track", "album", textAuto},
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     ReplayGainPreampKey,
+			Doc:     "Gain in dB added to each track's ReplayGain, from -15 to 15",
+			Kind:    KindFloat,
+			Default: "0",
+			Choices: nil,
+			Bounds:  gains,
+			Restart: false,
+		},
+		{
+			Key:     ReplayGainClipKey,
+			Doc:     "Whether ReplayGain is lowered where it would make a track's peak clip",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     ReplayGainFallbackKey,
+			Doc:     "Gain in dB of tracks without ReplayGain data, from -15 to 15",
+			Kind:    KindFloat,
+			Default: "0",
+			Choices: nil,
+			Bounds:  gains,
+			Restart: false,
+		},
+	}
+}

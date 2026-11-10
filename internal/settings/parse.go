@@ -4,7 +4,9 @@
 package settings
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +14,20 @@ import (
 	"strconv"
 	"strings"
 )
+
+// SampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
+// its own rate.
+const SampleRateAuto = 0
+
+// gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
+const gainRange = 15
+
+// desktopEntrySuffix ends a desktop entry's ID, which names a terminal installed on the system
+// rather than a command.
+const desktopEntrySuffix = ".desktop"
+
+// ErrNotFolder is returned for a path that names something other than a folder.
+var ErrNotFolder = errors.New("not a folder")
 
 // Decode converts canonical text to a typed value: int, bool, string or []string.
 func (d *Def) Decode(text string) (any, error) {
@@ -144,4 +160,97 @@ func ExpandPath(path string) (string, error) {
 	}
 
 	return abs, nil
+}
+
+// ExpandFolder resolves a path as [ExpandPath] does, as the music folders setting stores it. It
+// checks that the path names a folder that is there.
+//
+// Parameters:
+//   - path: the path the user gave, such as ~/Music.
+//
+// Returns:
+//   - string: the absolute path.
+//   - error: what [ExpandPath] returns, a missing path as [os.ErrNotExist] reports it,
+//     [ErrNotFolder] for a path that names a file, or the failure to look the path up.
+func ExpandFolder(path string) (string, error) {
+	root, err := ExpandPath(path)
+	if err != nil {
+		return "", err
+	}
+
+	info, err := os.Stat(root)
+
+	switch {
+	case err != nil:
+		return root, fmt.Errorf("look up the folder: %w", err)
+	case !info.IsDir():
+		return root, fmt.Errorf("%w: %s", ErrNotFolder, root)
+	default:
+		return root, nil
+	}
+}
+
+// SampleRate returns the output sample rate setting.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - int: the rate in Hz, or [SampleRateAuto].
+//   - error: the read failure.
+func (s *Settings) SampleRate(ctx context.Context) (int, error) {
+	value, err := s.Get(ctx, SampleRateKey)
+	if err != nil {
+		return 0, err
+	}
+
+	return ParseSampleRate(value.Text)
+}
+
+// ParseSampleRate reads the text of the output sample rate setting, for a caller that holds its
+// value rather than the settings.
+//
+// Parameters:
+//   - text: the setting's text, such as auto or 96000.
+//
+// Returns:
+//   - int: the rate in Hz, or [SampleRateAuto].
+//   - error: [ErrInvalidValue] for text that is neither.
+func ParseSampleRate(text string) (int, error) {
+	if text == textAuto {
+		return SampleRateAuto, nil
+	}
+
+	rate, err := strconv.Atoi(text)
+	if err != nil || rate <= 0 {
+		return 0, fmt.Errorf("%w: %s is %q", ErrInvalidValue, SampleRateKey, text)
+	}
+
+	return rate, nil
+}
+
+// DropCommands leaves out of settings read from a file the ones that would run a command. A file
+// from elsewhere must not set them. That is desktop.terminal holding a command rather than a
+// terminal's desktop entry, since the tray icon and the widget run it as it is. The user sets such
+// a command themselves, in Settings or with gofi config set.
+//
+// Parameters:
+//   - values: the arguments of each setting, by its dotted key, which DropCommands changes.
+//
+// Returns:
+//   - []string: the keys left out.
+func DropCommands(values map[string][]string) []string {
+	args, ok := values[TerminalKey]
+	if !ok {
+		return nil
+	}
+
+	value := strings.TrimSpace(strings.Join(args, " "))
+	if value == "" || strings.HasSuffix(value, desktopEntrySuffix) && !strings.ContainsAny(value, " \t") {
+		return nil
+	}
+
+	delete(values, TerminalKey)
+
+	return []string{TerminalKey}
 }
