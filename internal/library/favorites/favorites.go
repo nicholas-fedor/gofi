@@ -8,12 +8,14 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
-
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -70,6 +72,23 @@ type Library struct {
 	// saved reads the queue whose current item a target names.
 	saved func(ctx context.Context) (queue.Saved, error)
 }
+
+// Kind is what a favorite is.
+type Kind int
+
+// The kinds of favorite.
+const (
+	// AnyKind stands for every kind, in [Library.List].
+	AnyKind Kind = iota
+	// KindTrack is a track or a podcast episode.
+	KindTrack
+	// KindAlbum is an album.
+	KindAlbum
+	// KindArtist is an artist.
+	KindArtist
+	// KindStation is a radio station the user added.
+	KindStation
+)
 
 var (
 	// ErrBadKind is returned for a kind other than track, album, artist and station.
@@ -228,4 +247,123 @@ func (l *Library) UseChecker(checker Checker) {
 //   - Key: the key.
 func (f *Favorite) Key() Key {
 	return Key{Source: f.Source, Ref: f.Ref, Kind: f.Kind}
+}
+
+// Kinds lists the kinds of favorite, in the order a listing of every kind groups them.
+//
+// Returns:
+//   - []Kind: track, album, artist and station.
+func Kinds() []Kind {
+	return []Kind{KindTrack, KindAlbum, KindArtist, KindStation}
+}
+
+// ParseKind returns the kind a name names.
+//
+// Parameters:
+//   - name: track, album, artist or station.
+//
+// Returns:
+//   - Kind: the kind.
+//   - error: [ErrBadKind] for any other name.
+func ParseKind(name string) (Kind, error) {
+	for _, kind := range Kinds() {
+		if kind.String() == name {
+			return kind, nil
+		}
+	}
+
+	return AnyKind, fmt.Errorf("%w: %q", ErrBadKind, name)
+}
+
+// String names a kind as the database, the IPC protocol and the CLI name it.
+//
+// Returns:
+//   - string: track, album, artist, station, or any for [AnyKind].
+func (k Kind) String() string {
+	switch k {
+	case AnyKind:
+		return "any"
+	case KindTrack:
+		return "track"
+	case KindAlbum:
+		return "album"
+	case KindArtist:
+		return "artist"
+	case KindStation:
+		return "station"
+	default:
+		return "unknown"
+	}
+}
+
+// TrackKey returns the key of a track.
+//
+// Parameters:
+//   - key: the key of the track's source.
+//   - ref: the track's Ref.
+//
+// Returns:
+//   - Key: the key.
+func TrackKey(key, ref string) Key {
+	return Key{Source: key, Ref: ref, Kind: KindTrack}
+}
+
+// AlbumKey returns the key of an album.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - Key: the key.
+func AlbumKey(album *catalog.Album) Key {
+	return Key{Source: album.Source, Ref: album.Ref, Kind: KindAlbum}
+}
+
+// ArtistKey returns the key of an artist.
+//
+// Parameters:
+//   - artist: the artist.
+//
+// Returns:
+//   - Key: the key.
+func ArtistKey(artist *catalog.Artist) Key {
+	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
+}
+
+// StreamKey returns the key a queued radio stream is marked under. The key holds its stream address
+// in a station's place. No station's ID takes that place, since an ID is digits alone.
+//
+// Parameters:
+//   - rawURL: the stream address, as the queue item holds it.
+//
+// Returns:
+//   - Key: the key.
+func StreamKey(rawURL string) Key {
+	return Key{Source: source.RadioKey, Ref: rawURL, Kind: KindStation}
+}
+
+// stream reports whether a key is a queued radio stream's, as [StreamKey] returns it: a station's
+// key whose ref is no station's ID.
+//
+// Returns:
+//   - bool: whether it is.
+func (k Key) stream() bool {
+	if k.Kind != KindStation || k.Source != source.RadioKey {
+		return false
+	}
+
+	_, err := strconv.ParseInt(k.Ref, 10, 64)
+
+	return err != nil
+}
+
+// StationKey returns the key of a station the user added.
+//
+// Parameters:
+//   - id: the station's ID.
+//
+// Returns:
+//   - Key: the key.
+func StationKey(id int64) Key {
+	return Key{Source: source.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: KindStation}
 }
