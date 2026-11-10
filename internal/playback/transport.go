@@ -5,224 +5,280 @@ package playback
 
 import (
 	"context"
-	"math"
+	"errors"
+	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// restartThreshold is how far into a track Prev restarts it instead of going back.
-const restartThreshold = 3 * time.Second
+// pausePlayback implements Pause on the controller goroutine. A live stream's connection would
+// fill its buffers with audio that is old by the time it plays, and the station drops a listener
+// that stops reading. So the stream closes and its entry stays current, paused at the position
+// heard. An open of a live stream is abandoned the same way. When a track plays its last frames
+// and the live stream after it already decodes, the stream becomes the paused entry and those
+// frames are dropped.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//
+// Returns:
+//   - error: always nil, because the live entry it pauses is queued.
+func (c *Controller) pausePlayback(ctx context.Context) error {
+	if c.state.Status != StatusPlaying {
+		return nil
+	}
 
-// Add appends items to the queue.
-func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.Add(items)
+	c.sink.Pause()
+
+	c.state.Status = StatusPaused
+
+	if ahead := c.jobs.Ahead(); ahead != nil && c.opener.Live(&ahead.Entry.Item) {
+		c.jobs.CancelAhead()
+	}
+
+	id, pos := c.state.Current, c.state.Position
+
+	if cur, _ := c.engine.Tracks(); cur != nil && c.tracks.ID(cur) != id {
+		id, pos = c.tracks.ID(cur), 0
+	}
+
+	if !c.isLive(id) {
+		return nil
+	}
+
+	return c.startPaused(ctx, id, pos)
+}
+
+// resumePlayback implements Resume on the controller goroutine. An entry that is opening plays
+// once it opens, and a paused live stream connects again. Once stopped, the current entry starts
+// at the position a Restore gave, or where its item resumes.
+func (c *Controller) resumePlayback(ctx context.Context) error {
+	switch c.state.Status {
+	case StatusPaused:
+		if c.released() {
+			return c.startPlaying(ctx, c.state.Current, open.AtResume)
+		}
+
+		if c.jobs.Loading() == nil {
+			c.sink.Play()
+		}
+
+		c.state.Status = StatusPlaying
+
 		c.syncNext(ctx)
 
 		return nil
-	})
-}
-
-// Jump plays the queue entry with id without changing the queue, where its item resumes.
-func (c *Controller) Jump(ctx context.Context, id uint64) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		return c.startPlaying(ctx, id, open.AtResume)
-	})
-}
-
-// Next plays the following entry where its item resumes, passing over the entries known to be
-// unavailable, or stops at the end of the queue.
-func (c *Controller) Next(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		next := c.playable(c.queue.Following(c.state.Current, c.state.Repeat, false), 0)
-		if next == 0 {
-			c.stopPlayback()
-
-			return nil
+	case StatusPlaying:
+		return nil
+	case StatusStopped:
+		id, offset := c.state.Current, c.resumeAt
+		if _, ok := c.queue.Entry(id); !ok {
+			id, offset = c.queue.Following(0, queue.RepeatOff, false), open.AtResume
 		}
-
-		return c.startPlaying(ctx, next, open.AtResume)
-	})
-}
-
-// Pause pauses output. A live stream's connection ends, and Resume connects again.
-func (c *Controller) Pause(ctx context.Context) error {
-	return c.do(ctx, c.pausePlayback)
-}
-
-// Play replaces the queue with items and plays the item at start where it resumes.
-func (c *Controller) Play(ctx context.Context, items []queue.Item, start int) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		id := c.queue.Replace(items, start)
-		c.forgetFailures()
 
 		if id == 0 {
-			c.stopPlayback()
-
-			return ErrNotFound
+			return queue.ErrNothingPlaying
 		}
 
-		return c.startPlaying(ctx, id, open.AtResume)
-	})
+		return c.startPlaying(ctx, id, offset)
+	default:
+		return nil
+	}
 }
 
-// Prev restarts the current entry from its start when it is more than 3 seconds in, or when no
-// entry precedes it. Otherwise it plays the preceding entry where its item resumes.
-func (c *Controller) Prev(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		prev := c.queue.Preceding(c.state.Current, c.state.Repeat)
-		if c.state.Position > restartThreshold || prev == 0 {
-			if c.state.Current == 0 {
-				return queue.ErrNothingPlaying
-			}
+// countedSeek moves the track being heard to pos for a seek or a restart the listener asked
+// for, as seekHeard does, and counts it in the state's Seeks once it is taken.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//   - pos: the position to seek to.
+//   - reply: receives the result of a reopen, or nil when nobody waits for it.
+//
+// Returns:
+//   - error: what seekHeard returns.
+func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply chan error) error {
+	err := c.seekHeard(ctx, pos, reply)
+	if err == nil || errors.Is(err, errDeferred) {
+		c.state.Seeks++
+	}
 
-			return c.countedSeek(ctx, 0, nil)
-		}
-
-		return c.startPlaying(ctx, prev, open.AtResume)
-	})
+	return err
 }
 
-// Remove deletes the queue entry with id. Removing the current entry plays the one after it
-// where its item resumes. When none follows, it stops and clears the state's error.
-func (c *Controller) Remove(ctx context.Context, id uint64) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		if id == c.state.Current {
-			return c.removeCurrent(ctx)
-		}
-
-		if !c.queue.Remove(id) {
-			return ErrNotFound
-		}
-
-		c.syncNext(ctx)
+// seekHeard moves the track being heard to pos. A track that cannot seek in place reopens at
+// pos on a goroutine of its own when its source can open it there. While the current entry
+// opens, the seek waits for it to open and is answered at once.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//   - pos: the position to seek to.
+//   - reply: receives the result of a reopen, or nil when nobody waits for it.
+//
+// Returns:
+//   - error: the seek failure, [audio.ErrNotSeekable], or a failure that tells the command loop
+//     not to reply when reply will get the result of a reopen.
+func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
+	if c.jobs.Loading() != nil {
+		c.seekLoading(pos)
 
 		return nil
-	})
+	}
+
+	heard := c.engine.Position(c.sink.Buffered()).Track
+	if heard == nil {
+		if c.released() {
+			return audio.ErrNotSeekable
+		}
+
+		return queue.ErrNothingPlaying
+	}
+
+	if !heard.Decoded().Seekable {
+		return c.startReopen(ctx, heard, pos, reply)
+	}
+
+	var err error
+
+	c.sink.Flush(func() { err = c.engine.Seek(heard, pos) })
+
+	switch {
+	case err == nil:
+		c.state.Position = pos
+
+		return nil
+	case errors.Is(err, engine.ErrNotCurrent):
+		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
+		// of 0 restarts it rather than starting it where its item resumes.
+		if c.state.Status == StatusPlaying {
+			return c.startPlaying(ctx, c.tracks.ID(heard), pos)
+		}
+
+		return c.startPaused(ctx, c.tracks.ID(heard), pos)
+	default:
+		return fmt.Errorf("seek: %w", err)
+	}
 }
 
-// Restore replaces playback with saved state, stopped, and clears the state's error. Resume then
-// continues the current entry from the saved position, or where its item resumes when the saved
-// position is its start, as it is after a stop.
-func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
-	return c.do(ctx, func(context.Context) error {
-		c.stopPlayback()
+// stopPlayback abandons a seek waiting for its track and every open. Then it unloads every
+// track and pauses output.
+func (c *Controller) stopPlayback() {
+	c.jobs.CancelReopen(engine.ErrNotCurrent)
+	c.jobs.CancelOpens()
+	c.sink.Pause()
+	c.sink.Flush(func() { c.engine.Load(nil, 0) })
+	c.collect()
 
-		ids := c.queue.Restore(saved.Items, saved.Order, saved.Shuffle)
-		c.forgetFailures()
+	c.state.Status = StatusStopped
+	c.state.Loading = false
+	c.state.Position = 0
+	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
+}
+
+// seekLoading makes a seek wait for the current entry, which is opening, to open, and shows its
+// target as the position meanwhile.
+//
+// Parameters:
+//   - pos: the position to seek to.
+func (c *Controller) seekLoading(pos time.Duration) {
+	loading := c.jobs.Loading()
+
+	loading.Seek, loading.Target = true, pos
+	c.state.Position = pos
+}
+
+// finishReopen swaps in the track a seek reopened, at a frame boundary, keeping the next track
+// queued. A result for a seek that was replaced or abandoned is closed and dropped. A failed
+// reopen leaves the track playing where it was. When the engine had moved on to the next track,
+// the reopened one replaces everything. Its entry is then current again with no error.
+//
+// Parameters:
+//   - ctx: bounds syncing the next track when the engine had moved on.
+//   - res: what the reopen's goroutine opened.
+func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
+	pending := c.jobs.TakeReopen(res)
+	if pending == nil {
+		return
+	}
+
+	if res.Err != nil {
+		err := fmt.Errorf("seek: %w", res.Err)
+
+		// Nobody waits for a restart's answer, so a failure other than a stream that cannot seek
+		// shows in the state.
+		if pending.Reply == nil && !errors.Is(res.Err, audio.ErrNotSeekable) {
+			c.state.Err = err
+		}
+
+		pending.Answer(err)
+
+		return
+	}
+
+	// The open's context bounds the stream's request, so it lives as long as the track.
+	track := c.newTrack(pending.ID, res.Dec, pending.Cancel)
+
+	var err error
+
+	c.sink.Flush(func() { err = c.engine.Swap(pending.Heard, track, res.Start) })
+
+	if errors.Is(err, engine.ErrNotCurrent) {
+		// The engine moved on while the heard track's tail played, so the reopened track
+		// replaces everything, as a seek in a local track does. Its entry is current again.
+		c.sink.Flush(func() { c.engine.Load(track, res.Start) })
 
 		c.ended = nil
 		c.state.Err = nil
-		c.state.Current = 0
-		c.state.Position = 0
-		c.resumeAt = open.AtResume
+		c.state.Current = pending.ID
 
-		if saved.Current >= 0 && saved.Current < len(ids) {
-			c.state.Current = ids[saved.Current]
-			c.state.Position = max(saved.Position, 0)
-		}
-
-		if c.state.Position > 0 {
-			c.resumeAt = c.state.Position
-		}
-
-		c.state.Volume = volumeOr(saved.Volume, 1)
-		c.sink.SetVolume(c.state.Volume)
-
-		c.state.Repeat = saved.Repeat
-
-		return nil
-	})
-}
-
-// Resume resumes output. When stopped, it starts the current entry, or the first one. A paused
-// live stream connects again, so it plays what is on air now.
-func (c *Controller) Resume(ctx context.Context) error {
-	return c.do(ctx, c.resumePlayback)
-}
-
-// Seek moves the current entry to pos. A track that cannot seek in place, such as a song a
-// media server streams, reopens at pos while it keeps playing. The call then returns once the
-// reopened track plays, or once a later seek replaces this one.
-func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
-	reply := make(chan error, 1)
-	cmd := command{
-		fn:       func(ctx context.Context) error { return c.countedSeek(ctx, max(pos, 0), reply) },
-		reply:    reply,
-		readOnly: false,
+		c.syncNext(ctx)
 	}
 
-	return c.send(ctx, cmd)
+	c.collect()
+
+	c.state.Position = res.Start
+	c.state.Duration = c.length(pending.ID, track)
+
+	pending.Answer(nil)
 }
 
-// SetRepeat sets the repeat mode.
-func (c *Controller) SetRepeat(ctx context.Context, mode queue.Repeat) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		c.state.Repeat = mode
-		c.syncNext(ctx)
-
-		return nil
-	})
-}
-
-// SetShuffle turns shuffle mode on or off. Turning it on shuffles the queue with the current
-// entry first, and turning it off returns the queue to the order it was added in. The current
-// entry keeps playing. Setting the mode that is already set leaves the queue as it is.
-func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		c.queue.SetShuffle(on, c.state.Current)
-		c.syncNext(ctx)
-
-		return nil
-	})
-}
-
-// SetVolume sets the output gain, clamped to the range 0 to 1. A volume that is not a number,
-// such as one sent over D-Bus, leaves the gain as it is.
-func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
-	return c.do(ctx, func(context.Context) error {
-		c.state.Volume = volumeOr(volume, c.state.Volume)
-		c.sink.SetVolume(c.state.Volume)
-
-		return nil
-	})
-}
-
-// Stop stops output and releases the current track. The queue is kept.
-func (c *Controller) Stop(ctx context.Context) error {
-	return c.do(ctx, func(context.Context) error {
-		c.stopPlayback()
-
-		return nil
-	})
-}
-
-// Toggle pauses when playing and resumes otherwise.
-func (c *Controller) Toggle(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		if c.state.Status == StatusPlaying {
-			return c.pausePlayback(ctx)
-		}
-
-		return c.resumePlayback(ctx)
-	})
-}
-
-// volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so
-// NaN gives fallback instead.
+// startReopen starts opening the heard track at pos on a goroutine of its own, so the controller
+// keeps answering while the server answers. A seek already waiting is replaced: its request is
+// canceled and only the latest seek's track is swapped in. The state shows pos at once, so the
+// next relative seek counts from it.
 //
 // Parameters:
-//   - volume: the volume asked for.
-//   - fallback: the volume NaN gives.
+//   - ctx: the controller's context, which bounds the open.
+//   - heard: the track being heard.
+//   - pos: the position to seek to.
+//   - reply: receives the seek's result once the track reopens, or nil when nobody waits.
 //
 // Returns:
-//   - float64: the volume, from 0 to 1.
-func volumeOr(volume, fallback float64) float64 {
-	if math.IsNaN(volume) {
-		return fallback
+//   - error: a failure that tells the command loop not to reply when reply will get the result,
+//     nil when nobody waits, or [audio.ErrNotSeekable] and [ErrNotFound] at once.
+func (c *Controller) startReopen(ctx context.Context, heard *engine.Track, pos time.Duration, reply chan error) error {
+	id := c.tracks.ID(heard)
+
+	entry, ok := c.queue.Entry(id)
+	if !ok {
+		return ErrNotFound
 	}
 
-	return min(max(volume, 0), 1)
+	if !c.opener.CanOpenAt(&entry.Item) {
+		return audio.ErrNotSeekable
+	}
+
+	c.jobs.StartReopen(ctx, heard, id, &entry.Item, pos, reply)
+
+	c.state.Position = pos
+
+	if reply == nil {
+		return nil
+	}
+
+	return errDeferred
 }

@@ -15,59 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// seekCounted starts a seek on the controller goroutine with a reply channel that has room for
-// two answers, so a second answer to the one seek would show. An answer the seek gives at once
-// goes on the channel too, as the command loop sends it.
-//
-// Parameters:
-//   - t: the test.
-//   - h: the harness.
-//   - pos: the position to seek to.
-//
-// Returns:
-//   - chan error: the seek's answers.
-func seekCounted(t *testing.T, h *harness, pos time.Duration) chan error {
-	t.Helper()
-
-	reply := make(chan error, 2)
-
-	require.NoError(t, h.c.do(t.Context(), func(ctx context.Context) error {
-		err := h.c.countedSeek(ctx, pos, reply)
-		if !errors.Is(err, errDeferred) {
-			reply <- err
-		}
-
-		return nil
-	}))
-
-	return reply
-}
-
-// answer returns a seek's first answer, and fails the test when none comes within 5 seconds.
-//
-// Parameters:
-//   - t: the test.
-//   - reply: the seek's answers.
-//
-// Returns:
-//   - error: the answer.
-func answer(t *testing.T, reply <-chan error) error {
-	t.Helper()
-
-	select {
-	case err := <-reply:
-		return err
-	case <-time.After(eventually):
-		require.FailNow(t, "the seek was never answered")
-
-		return nil
-	}
-}
-
 // TestSeekAnsweredOnce covers each way a seek waiting for its track to reopen ends. It gets
-// exactly one answer: nil when a later seek replaces it, [engine.ErrNotCurrent] when a track
-// change abandons it, and [ErrClosed] when the controller stops. The answers are counted once the
-// controller has stopped, so every goroutine it started has ended.
+// exactly one answer:
+//   - nil when a later seek replaces it.
+//   - [engine.ErrNotCurrent] when a track change abandons it.
+//   - [ErrClosed] when the controller stops.
+//
+// The answers are counted once the controller has stopped, so every goroutine it started has
+// ended.
 func TestSeekAnsweredOnce(t *testing.T) {
 	t.Parallel()
 
@@ -136,5 +91,54 @@ func TestSeekAnsweredOnce(t *testing.T) {
 				assert.Empty(t, reply, "a seek gets no second answer")
 			}
 		})
+	}
+}
+
+// seekCounted starts a seek on the controller goroutine with a reply channel that has room for
+// two answers, so a second answer to the one seek would show. An answer the seek gives at once
+// goes on the channel too, as the command loop sends it.
+//
+// Parameters:
+//   - t: the test.
+//   - h: the harness.
+//   - pos: the position to seek to.
+//
+// Returns:
+//   - chan error: the seek's answers.
+func seekCounted(t *testing.T, h *harness, pos time.Duration) chan error {
+	t.Helper()
+
+	reply := make(chan error, 2)
+
+	require.NoError(t, h.c.do(t.Context(), func(ctx context.Context) error {
+		err := h.c.countedSeek(ctx, pos, reply)
+		if !errors.Is(err, errDeferred) {
+			reply <- err
+		}
+
+		return nil
+	}))
+
+	return reply
+}
+
+// answer returns a seek's first answer, and fails the test when none comes within 5 seconds.
+//
+// Parameters:
+//   - t: the test.
+//   - reply: the seek's answers.
+//
+// Returns:
+//   - error: the answer.
+func answer(t *testing.T, reply <-chan error) error {
+	t.Helper()
+
+	select {
+	case err := <-reply:
+		return err
+	case <-time.After(eventually):
+		require.FailNow(t, "the seek was never answered")
+
+		return nil
 	}
 }

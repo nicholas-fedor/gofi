@@ -4,10 +4,15 @@
 package playback
 
 import (
+	"cmp"
+	"context"
+	"errors"
 	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
@@ -75,6 +80,9 @@ type State struct {
 	Loading bool
 }
 
+// Trouble is what kind of failure a playback call or an entry met, so a frontend can word it.
+type Trouble int
+
 // Transport statuses. StatusStopped is the zero value.
 const (
 	StatusStopped Status = iota
@@ -84,6 +92,25 @@ const (
 
 // unknownName is what a String method returns for a value that names nothing it knows.
 const unknownName = "unknown"
+
+// The kinds of trouble.
+const (
+	// TroubleNone is a failure that needs no word, because the user caused it or sees it without
+	// one. It covers:
+	//   - seeking with nothing playing or in a track that cannot seek.
+	//   - a seek the next track overtook.
+	//   - an entry that went away before the call reached it.
+	//   - a closing controller.
+	//   - a canceled request.
+	//   - no failure at all.
+	TroubleNone Trouble = iota
+	// TroubleDevice is the audio device failing.
+	TroubleDevice
+	// TroubleFFmpeg is a track or a stream that needs ffmpeg, which is not installed.
+	TroubleFFmpeg
+	// TroubleOther is any other failure, such as an entry that would not play.
+	TroubleOther
+)
 
 // String returns the status name.
 func (s Status) String() string {
@@ -161,6 +188,38 @@ func (s *State) NowPlaying() (queue.Item, bool) {
 	return item, true
 }
 
+// Saved returns the part of the snapshot that is restored on the next start.
+func (s *State) Saved() queue.Saved {
+	added := slices.Clone(s.Queue)
+	slices.SortFunc(added, func(a, b queue.Entry) int { return cmp.Compare(a.ID, b.ID) })
+
+	index := make(map[uint64]int, len(added))
+	saved := queue.Saved{
+		Items:    make([]queue.Item, 0, len(added)),
+		Order:    make([]int, 0, len(s.Queue)),
+		Current:  -1,
+		Position: s.Position,
+		Volume:   s.Volume,
+		Repeat:   s.Repeat,
+		Shuffle:  s.Shuffle,
+	}
+
+	for i := range added {
+		index[added[i].ID] = i
+		saved.Items = append(saved.Items, added[i].Item)
+	}
+
+	for i := range s.Queue {
+		saved.Order = append(saved.Order, index[s.Queue[i].ID])
+	}
+
+	if i, ok := index[s.Current]; ok {
+		saved.Current = i
+	}
+
+	return saved
+}
+
 // UpNext returns the entries after the current one, or the whole queue while nothing is current.
 //
 // Returns:
@@ -172,4 +231,59 @@ func (s *State) UpNext() []queue.Entry {
 	}
 
 	return s.Queue[idx+1:]
+}
+
+// Describe tells what kind of trouble a failure is, and which entry would not play when it
+// names one.
+//
+// Parameters:
+//   - err: the failure, or nil.
+//
+// Returns:
+//   - Trouble: what kind of failure it is.
+//   - *PlayError: the first entry that would not play, for [TroubleOther], or nil when err
+//     names none.
+func Describe(err error) (Trouble, *queue.PlayError) {
+	switch {
+	case err == nil, errors.Is(err, queue.ErrNothingPlaying), errors.Is(err, audio.ErrNotSeekable),
+		errors.Is(err, engine.ErrNotCurrent), errors.Is(err, ErrNotFound), errors.Is(err, ErrClosed),
+		errors.Is(err, context.Canceled):
+		return TroubleNone, nil
+	case errors.Is(err, output.ErrDevice):
+		return TroubleDevice, nil
+	case errors.Is(err, decode.ErrNeedsFFmpeg):
+		return TroubleFFmpeg, nil
+	default:
+		failed, _ := errors.AsType[*queue.PlayError](err)
+
+		return TroubleOther, failed
+	}
+}
+
+// startState returns the state of a controller that has played nothing yet: stopped, at full
+// volume, with an empty queue.
+//
+// Returns:
+//   - State: the state.
+func startState() State {
+	return State{
+		Err:          nil,
+		StreamTitle:  "",
+		Stream:       audio.Live{},
+		Gain:         replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
+		Queue:        nil,
+		Version:      0,
+		QueueVersion: 0,
+		Seeks:        0,
+		Current:      0,
+		Position:     0,
+		Duration:     0,
+		Volume:       1,
+		Output:       output.Device{Backend: "", Format: "", SampleRate: 0},
+		Status:       StatusStopped,
+		Repeat:       queue.RepeatOff,
+		Shuffle:      false,
+		Reconnecting: false,
+		Loading:      false,
+	}
 }

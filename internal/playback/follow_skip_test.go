@@ -37,45 +37,6 @@ func (s *skippingOpener) Unavailable(item *queue.Item) bool {
 	return s.gone[item.Ref]
 }
 
-// newSkippingHarness starts a controller whose opener serves frames and knows the refs gone
-// names are unavailable.
-//
-// Parameters:
-//   - t: the test.
-//   - frames: the track lengths in frames, by ref.
-//   - gone: the refs known to be unavailable.
-//
-// Returns:
-//   - *harness: the harness.
-func newSkippingHarness(t *testing.T, frames map[string]int, gone ...string) *harness {
-	t.Helper()
-
-	fake := &fakeOpener{frames: frames}
-	opener := &skippingOpener{fakeOpener: fake, gone: map[string]bool{}}
-
-	for _, ref := range gone {
-		opener.gone[ref] = true
-	}
-
-	return newHarnessFor(t, opener, fake)
-}
-
-// unavailableRefs returns refs u1 to un, the refs of entries known to be unavailable.
-//
-// Parameters:
-//   - n: how many.
-//
-// Returns:
-//   - []string: the refs.
-func unavailableRefs(n int) []string {
-	refs := make([]string, 0, n)
-	for i := range n {
-		refs = append(refs, "u"+string(rune('1'+i)))
-	}
-
-	return refs
-}
-
 // TestUnavailablePassedOver covers the entries the opener knows are unavailable. Playback passes
 // over them without opening them and without counting them as failures. The cases are:
 //   - after an entry that failed to open.
@@ -185,4 +146,43 @@ func TestUnavailableWithout(t *testing.T) {
 	skipping := New(sink, eng, &skippingOpener{fakeOpener: fake, gone: map[string]bool{"a": true}}, Options{})
 	assert.False(t, skipping.unavailable(1), "an entry that is not queued")
 	assert.Equal(t, uint64(0), skipping.playable(0, 0))
+}
+
+// newSkippingHarness starts a controller whose opener serves frames and knows the refs gone
+// names are unavailable.
+//
+// Parameters:
+//   - t: the test.
+//   - frames: the track lengths in frames, by ref.
+//   - gone: the refs known to be unavailable.
+//
+// Returns:
+//   - *harness: the harness.
+func newSkippingHarness(t *testing.T, frames map[string]int, gone ...string) *harness {
+	t.Helper()
+
+	fake := &fakeOpener{frames: frames}
+	opener := &skippingOpener{fakeOpener: fake, gone: map[string]bool{}}
+
+	for _, ref := range gone {
+		opener.gone[ref] = true
+	}
+
+	return newHarnessFor(t, opener, fake)
+}
+
+// unavailableRefs returns refs u1 to un, the refs of entries known to be unavailable.
+//
+// Parameters:
+//   - n: how many.
+//
+// Returns:
+//   - []string: the refs.
+func unavailableRefs(n int) []string {
+	refs := make([]string, 0, n)
+	for i := range n {
+		refs = append(refs, "u"+string(rune('1'+i)))
+	}
+
+	return refs
 }

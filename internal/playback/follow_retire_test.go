@@ -18,6 +18,125 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
+// contextOpener opens the fake's tracks with streams that note, as each one closes, whether the
+// context it was opened under had ended yet.
+type contextOpener struct {
+	*fakeOpener
+
+	// done holds the done channel of the context each ref's stream was opened under.
+	done map[string]<-chan struct{}
+	// live names the refs whose stream closed while its context was still live.
+	live map[string]bool
+	// mu guards done and live.
+	mu sync.Mutex
+}
+
+// contextStream is a seqStream that notes on its opener, as it closes, whether its context had
+// ended.
+type contextStream struct {
+	*seqStream
+
+	// ctx is the context the stream was opened under.
+	ctx context.Context //nolint:containedctx // The stream reports on the context it opened under.
+	// notes is the opener the stream reports to.
+	notes *contextOpener
+}
+
+// TestRetiredTrackHoldsThroughTail covers a track the engine finished decoding while its last
+// frames still wait in the device's buffer. Its entry stays current and its gain shows until the
+// device plays those frames. Then the controller forgets the track's entry and gain.
+func TestRetiredTrackHoldsThroughTail(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, uniform(100, "a", "b"))
+	ctx := t.Context()
+
+	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
+	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", dbGain(-3, 0))}, 0))
+
+	st := h.settle(t)
+	first := st.Queue[0].ID
+
+	// The device has played 70 frames of a and holds its last 30, while the engine decodes b.
+	h.sink.Advance(70)
+
+	st = h.settle(t)
+	tail := h.heard(t)
+
+	require.NotNil(t, tail)
+	assert.Equal(t, "a", current(&st), "the finished track's entry is current through its tail")
+	assert.InDelta(t, -6, st.Gain.DB, 0, "the finished track's gain shows through its tail")
+
+	id, gain := h.tracked(t, tail)
+	assert.Equal(t, first, id)
+	assert.InDelta(t, -6, gain.DB, 0)
+
+	h.sink.Advance(40)
+
+	st = h.settle(t)
+	assert.Equal(t, "b", current(&st))
+	assert.InDelta(t, -3, st.Gain.DB, 0)
+
+	id, gain = h.tracked(t, tail)
+	assert.Zero(t, id, "the heard track's entry is forgotten")
+	assert.Equal(t, replaygain.Applied{}, gain, "the heard track's gain is forgotten")
+}
+
+// Open opens the fake's track and notes the context it opens under.
+func (c *contextOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
+	dec, err := c.fakeOpener.Open(ctx, item)
+	if err != nil {
+		return nil, err
+	}
+
+	stream, ok := dec.Stream.(*seqStream)
+	if !ok {
+		return nil, errMissing
+	}
+
+	c.mu.Lock()
+	c.done[item.Ref] = ctx.Done()
+	c.mu.Unlock()
+
+	dec.Stream = &contextStream{seqStream: stream, ctx: ctx, notes: c}
+
+	return dec, nil
+}
+
+// Close notes whether the stream's context was still live, then closes the stream.
+func (s *contextStream) Close() error {
+	s.notes.mu.Lock()
+	s.notes.live[s.ref] = s.ctx.Err() == nil
+	s.notes.mu.Unlock()
+
+	return s.seqStream.Close()
+}
+
+// TestCloseBeforeStreamContextEnds covers a finished track's close. The decoder closes while the
+// context its stream was opened under is still live, so the stream ends its own way. That
+// context ends once the close returns.
+func TestCloseBeforeStreamContextEnds(t *testing.T) {
+	t.Parallel()
+
+	opener := &contextOpener{
+		fakeOpener: &fakeOpener{frames: map[string]int{"a": 100, "b": 1000}},
+		done:       map[string]<-chan struct{}{}, live: map[string]bool{},
+	}
+	h := newHarnessFor(t, opener, opener.fakeOpener)
+
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+	h.play(t, 300)
+
+	require.Eventually(t, func() bool {
+		done, _, ended := opener.closed("a")
+
+		return done && ended
+	}, eventually, time.Millisecond, "the finished track closes, then its context ends")
+
+	_, live, _ := opener.closed("a")
+	assert.True(t, live, "the track closes before its context ends")
+}
+
 // heard returns the track the device plays now, or nil when none.
 //
 // Parameters:
@@ -66,91 +185,6 @@ func (h *harness) tracked(t *testing.T, track *engine.Track) (uint64, replaygain
 	return id, gain
 }
 
-// TestRetiredTrackHoldsThroughTail covers a track the engine finished decoding while its last
-// frames still wait in the device's buffer. Its entry stays current and its gain shows until the
-// device plays those frames. Then the controller forgets the track's entry and gain.
-func TestRetiredTrackHoldsThroughTail(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t, uniform(100, "a", "b"))
-	ctx := t.Context()
-
-	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeTrack, Preamp: 0, Fallback: 0, Clip: false}))
-	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, 0)), onAlbum("b", "", dbGain(-3, 0))}, 0))
-
-	st := h.settle(t)
-	first := st.Queue[0].ID
-
-	// The device has played 70 frames of a and holds its last 30, while the engine decodes b.
-	h.sink.Advance(70)
-
-	st = h.settle(t)
-	tail := h.heard(t)
-
-	require.NotNil(t, tail)
-	assert.Equal(t, "a", current(&st), "the finished track's entry is current through its tail")
-	assert.InDelta(t, -6, st.Gain.DB, 0, "the finished track's gain shows through its tail")
-
-	id, gain := h.tracked(t, tail)
-	assert.Equal(t, first, id)
-	assert.InDelta(t, -6, gain.DB, 0)
-
-	h.sink.Advance(40)
-
-	st = h.settle(t)
-	assert.Equal(t, "b", current(&st))
-	assert.InDelta(t, -3, st.Gain.DB, 0)
-
-	id, gain = h.tracked(t, tail)
-	assert.Zero(t, id, "the heard track's entry is forgotten")
-	assert.Equal(t, replaygain.Applied{}, gain, "the heard track's gain is forgotten")
-}
-
-// contextOpener opens the fake's tracks with streams that note, as each one closes, whether the
-// context it was opened under had ended yet.
-type contextOpener struct {
-	*fakeOpener
-
-	// done holds the done channel of the context each ref's stream was opened under.
-	done map[string]<-chan struct{}
-	// live names the refs whose stream closed while its context was still live.
-	live map[string]bool
-	// mu guards done and live.
-	mu sync.Mutex
-}
-
-// contextStream is a seqStream that notes on its opener, as it closes, whether its context had
-// ended.
-type contextStream struct {
-	*seqStream
-
-	// ctx is the context the stream was opened under.
-	ctx context.Context //nolint:containedctx // The stream reports on the context it opened under.
-	// notes is the opener the stream reports to.
-	notes *contextOpener
-}
-
-// Open opens the fake's track and notes the context it opens under.
-func (c *contextOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
-	dec, err := c.fakeOpener.Open(ctx, item)
-	if err != nil {
-		return nil, err
-	}
-
-	stream, ok := dec.Stream.(*seqStream)
-	if !ok {
-		return nil, errMissing
-	}
-
-	c.mu.Lock()
-	c.done[item.Ref] = ctx.Done()
-	c.mu.Unlock()
-
-	dec.Stream = &contextStream{seqStream: stream, ctx: ctx, notes: c}
-
-	return dec, nil
-}
-
 // closed reports whether ref's stream has closed, whether its context was live then, and whether
 // that context has ended now.
 func (c *contextOpener) closed(ref string) (bool, bool, bool) {
@@ -169,38 +203,4 @@ func (c *contextOpener) closed(ref string) (bool, bool, bool) {
 	}
 
 	return closed, live, ended
-}
-
-// Close notes whether the stream's context was still live, then closes the stream.
-func (s *contextStream) Close() error {
-	s.notes.mu.Lock()
-	s.notes.live[s.ref] = s.ctx.Err() == nil
-	s.notes.mu.Unlock()
-
-	return s.seqStream.Close()
-}
-
-// TestCloseBeforeStreamContextEnds covers a finished track's close. The decoder closes while the
-// context its stream was opened under is still live, so the stream ends its own way. That
-// context ends once the close returns.
-func TestCloseBeforeStreamContextEnds(t *testing.T) {
-	t.Parallel()
-
-	opener := &contextOpener{
-		fakeOpener: &fakeOpener{frames: map[string]int{"a": 100, "b": 1000}},
-		done:       map[string]<-chan struct{}{}, live: map[string]bool{},
-	}
-	h := newHarnessFor(t, opener, opener.fakeOpener)
-
-	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
-	h.play(t, 300)
-
-	require.Eventually(t, func() bool {
-		done, _, ended := opener.closed("a")
-
-		return done && ended
-	}, eventually, time.Millisecond, "the finished track closes, then its context ends")
-
-	_, live, _ := opener.closed("a")
-	assert.True(t, live, "the track closes before its context ends")
 }

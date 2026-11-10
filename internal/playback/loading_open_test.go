@@ -16,82 +16,6 @@ import (
 // held opens of these tests take.
 const atOnce = time.Second
 
-// holdOpens makes the opens of refs wait until release lets them go, and reports each open as
-// it starts on the returned channel.
-//
-// Parameters:
-//   - fake: the opener.
-//   - refs: the refs to hold.
-//
-// Returns:
-//   - <-chan string: the ref of each open as it starts.
-func holdOpens(fake *fakeOpener, refs ...string) <-chan string {
-	fake.mu.Lock()
-	defer fake.mu.Unlock()
-
-	fake.held = make(map[string]chan struct{}, len(refs))
-	for _, ref := range refs {
-		fake.held[ref] = make(chan struct{})
-	}
-
-	fake.starts = make(chan string, 64)
-
-	return fake.starts
-}
-
-// release lets the held opens of ref go.
-//
-// Parameters:
-//   - fake: the opener.
-//   - ref: the held ref.
-func release(fake *fakeOpener, ref string) {
-	fake.mu.Lock()
-	defer fake.mu.Unlock()
-
-	close(fake.held[ref])
-}
-
-// lateOpens returns how many held opens had been abandoned by the time they were let go.
-//
-// Returns:
-//   - int: the count.
-func (f *fakeOpener) lateOpens() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return f.late
-}
-
-// await refreshes the controller, as its ticker does, until its state passes check. It fails the
-// test when the state does not pass within 5 seconds. Unlike a wait that settles the controller,
-// it waits for no open to end, so it works while an open is held.
-//
-// Parameters:
-//   - t: the test.
-//   - check: what the state must pass.
-//
-// Returns:
-//   - State: the state that passed.
-func (h *harness) await(t *testing.T, check func(st *State) bool) State {
-	t.Helper()
-
-	deadline := time.Now().Add(eventually)
-
-	for {
-		require.NoError(t, h.c.do(t.Context(), func(context.Context) error { return nil }))
-
-		st, err := h.c.State(t.Context())
-		require.NoError(t, err)
-
-		if check(&st) {
-			return st
-		}
-
-		require.True(t, time.Now().Before(deadline), "the state never matched, last state: %+v", st)
-		time.Sleep(time.Millisecond)
-	}
-}
-
 // TestCommandsAbandonOpen covers each command that changes what plays while the entry to play
 // opens. Such a command abandons the open, and the decoder that comes late is closed. Clear
 // keeps the current entry, so it lets the entry open.
@@ -217,6 +141,82 @@ func TestShutdownDuringOpen(t *testing.T) {
 	assert.Equal(t, 1, opened)
 	assert.Equal(t, 1, closed, "the decoder the open brought is closed")
 	assert.Equal(t, 1, h.opener.lateOpens())
+}
+
+// holdOpens makes the opens of refs wait until release lets them go, and reports each open as
+// it starts on the returned channel.
+//
+// Parameters:
+//   - fake: the opener.
+//   - refs: the refs to hold.
+//
+// Returns:
+//   - <-chan string: the ref of each open as it starts.
+func holdOpens(fake *fakeOpener, refs ...string) <-chan string {
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+
+	fake.held = make(map[string]chan struct{}, len(refs))
+	for _, ref := range refs {
+		fake.held[ref] = make(chan struct{})
+	}
+
+	fake.starts = make(chan string, 64)
+
+	return fake.starts
+}
+
+// release lets the held opens of ref go.
+//
+// Parameters:
+//   - fake: the opener.
+//   - ref: the held ref.
+func release(fake *fakeOpener, ref string) {
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+
+	close(fake.held[ref])
+}
+
+// lateOpens returns how many held opens had been abandoned by the time they were let go.
+//
+// Returns:
+//   - int: the count.
+func (f *fakeOpener) lateOpens() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.late
+}
+
+// await refreshes the controller, as its ticker does, until its state passes check. It fails the
+// test when the state does not pass within 5 seconds. Unlike a wait that settles the controller,
+// it waits for no open to end, so it works while an open is held.
+//
+// Parameters:
+//   - t: the test.
+//   - check: what the state must pass.
+//
+// Returns:
+//   - State: the state that passed.
+func (h *harness) await(t *testing.T, check func(st *State) bool) State {
+	t.Helper()
+
+	deadline := time.Now().Add(eventually)
+
+	for {
+		require.NoError(t, h.c.do(t.Context(), func(context.Context) error { return nil }))
+
+		st, err := h.c.State(t.Context())
+		require.NoError(t, err)
+
+		if check(&st) {
+			return st
+		}
+
+		require.True(t, time.Now().Before(deadline), "the state never matched, last state: %+v", st)
+		time.Sleep(time.Millisecond)
+	}
 }
 
 // loadedTracks returns how many tracks the engine holds: the one it decodes and the one queued

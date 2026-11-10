@@ -4,358 +4,354 @@
 package playback
 
 import (
-	"math"
+	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestPlayAdvancesThroughQueue covers that Play starts the chosen entry and that playback moves
-// through the queue, stopping the device when the queue ends.
-func TestPlayAdvancesThroughQueue(t *testing.T) {
-	t.Parallel()
+// remoteOpener serves tracks that stream from a server: they cannot seek in place, and they
+// open partway through with OpenAt, as the source registry opens remote songs.
+type remoteOpener struct {
+	*fakeOpener
 
-	h := newHarness(t, map[string]int{"a": 100, "b": 100, "c": 100})
-	require.NoError(t, h.c.Play(t.Context(), items("a", "b", "c"), 0))
-
-	st := h.settle(t)
-	assert.Equal(t, StatusPlaying, st.Status)
-	assert.Equal(t, "a", current(&st))
-	assert.Equal(t, 100*time.Millisecond, st.Duration)
-	assert.True(t, h.sink.Playing())
-
-	st = h.play(t, 150)
-	assert.Equal(t, "b", current(&st))
-	assert.Equal(t, 50*time.Millisecond, st.Position)
-
-	st = h.play(t, 200)
-	assert.Equal(t, StatusStopped, st.Status, "the queue ended")
-	assert.Empty(t, current(&st))
-	assert.False(t, h.sink.Playing())
+	// err, when set, is what OpenAt fails with.
+	err error
+	// gate, when set, holds each OpenAt until the test sends on it or the open is canceled.
+	gate chan struct{}
+	// started receives the offset of each OpenAt as it starts.
+	started chan time.Duration
+	// canceled counts the opens that ended because their seek was replaced or abandoned.
+	canceled atomic.Int32
+	// refuse makes CanOpenAt say no, as for a source that cannot open partway through.
+	refuse bool
 }
 
-// TestNextAndPrev covers Next and Prev. Prev restarts a track more than 3 seconds in and goes
-// back otherwise. Prev on the first entry restarts it. Next on the last entry stops.
-func TestNextAndPrev(t *testing.T) {
-	t.Parallel()
+// boundSeqStream is a seqStream that stops once the context it was opened under ends, as a
+// remote stream's request does. It then fails with its context's error.
+type boundSeqStream struct {
+	*seqStream
 
-	ctx := t.Context()
-	h := newHarness(t, map[string]int{"a": 10000, "b": 10000, "c": 10000})
-	require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 0))
-
-	require.NoError(t, h.c.Next(ctx))
-	assert.Equal(t, "b", current(new(h.settle(t))))
-
-	st := h.play(t, 4000)
-	require.Equal(t, 4*time.Second, st.Position)
-
-	require.NoError(t, h.c.Prev(ctx))
-
-	st = h.settle(t)
-	assert.Equal(t, "b", current(&st), "prev restarts a track past the threshold")
-	assert.Zero(t, st.Position)
-
-	require.NoError(t, h.c.Prev(ctx))
-	assert.Equal(t, "a", current(new(h.settle(t))))
-
-	require.NoError(t, h.c.Prev(ctx))
-	assert.Equal(t, "a", current(new(h.settle(t))), "prev on the first entry restarts it")
-
-	require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 2))
-	require.NoError(t, h.c.Next(ctx))
-	assert.Equal(t, StatusStopped, h.settle(t).Status, "next on the last entry stops")
+	// ctx is the context the stream was opened under.
+	ctx context.Context //nolint:containedctx // A remote stream lives under the context it opened with.
 }
 
-// TestRepeat covers RepeatOne and RepeatAll on auto advance, and that turning repeat off drops
-// a wrap that is already queued.
-func TestRepeat(t *testing.T) {
-	t.Parallel()
+// eventually is how long a test waits for the controller to act, such as on a reopen's result.
+const eventually = 5 * time.Second
 
-	t.Run("one repeats until skipped", func(t *testing.T) {
-		t.Parallel()
+// CanOpenAt reports whether the opener can open items partway through.
+func (r *remoteOpener) CanOpenAt(*queue.Item) bool { return !r.refuse }
 
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 100, "b": 100})
-		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOne))
-		require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
+// OpenAt opens item with its stream moved to offset, after the gate when there is one.
+func (r *remoteOpener) OpenAt(ctx context.Context, item *queue.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
+	r.started <- offset
 
-		st := h.play(t, 250)
-		assert.Equal(t, "a", current(&st))
-		assert.Equal(t, 50*time.Millisecond, st.Position)
-		assert.Equal(t, queue.RepeatOne, st.Repeat)
+	if r.gate != nil {
+		select {
+		case <-r.gate:
+		case <-ctx.Done():
+			r.canceled.Add(1)
 
-		require.NoError(t, h.c.Next(ctx))
-		assert.Equal(t, "b", current(new(h.settle(t))))
-	})
-
-	t.Run("all wraps around", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 100, "b": 100})
-		require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
-		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatAll))
-
-		st := h.play(t, 250)
-		assert.Equal(t, "a", current(&st))
-		assert.Equal(t, StatusPlaying, st.Status)
-	})
-
-	t.Run("turning repeat off drops the queued wrap", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 100})
-		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOne))
-		require.NoError(t, h.c.Play(ctx, items("a"), 0))
-		require.NoError(t, h.c.SetRepeat(ctx, queue.RepeatOff))
-
-		assert.Equal(t, StatusStopped, h.play(t, 200).Status)
-	})
-}
-
-// TestShuffle covers that shuffling plays the chosen entry first and keeps every entry, and that
-// turning shuffle off restores the added order without changing the current entry.
-func TestShuffle(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	frames := map[string]int{"a": 1000, "b": 1000, "c": 1000, "d": 1000, "e": 1000}
-	h := newHarness(t, frames)
-
-	require.NoError(t, h.c.SetShuffle(ctx, true))
-	require.NoError(t, h.c.Play(ctx, items("a", "b", "c", "d", "e"), 2))
-
-	st := h.settle(t)
-	assert.True(t, st.Shuffle)
-	assert.Equal(t, "c", current(&st))
-	assert.Equal(t, 0, st.Index(), "the chosen entry plays first")
-	assert.ElementsMatch(t, []string{"a", "b", "c", "d", "e"}, refs(&st))
-
-	require.NoError(t, h.c.SetShuffle(ctx, false))
-
-	st = h.settle(t)
-	assert.Equal(t, []string{"a", "b", "c", "d", "e"}, refs(&st))
-	assert.Equal(t, "c", current(&st))
-}
-
-// TestRemove covers removing the queued next entry, an entry before the current one, the current
-// entry, and an unknown ID.
-func TestRemove(t *testing.T) {
-	t.Parallel()
-
-	t.Run("queued next", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 1000, "b": 1000, "c": 1000})
-		require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 0))
-
-		st := h.settle(t)
-		require.NoError(t, h.c.Remove(ctx, st.Queue[1].ID))
-
-		st = h.play(t, 1100)
-		assert.Equal(t, []string{"a", "c"}, refs(&st))
-		assert.Equal(t, "c", current(&st))
-	})
-
-	t.Run("before current", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 1000, "b": 1000, "c": 1000})
-		require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 1))
-
-		st := h.settle(t)
-		require.NoError(t, h.c.Remove(ctx, st.Queue[0].ID))
-
-		st = h.play(t, 100)
-		assert.Equal(t, "b", current(&st))
-		assert.Equal(t, 0, st.Index())
-		assert.Equal(t, 100*time.Millisecond, st.Position, "playback is not interrupted")
-	})
-
-	t.Run("current", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := t.Context()
-		h := newHarness(t, map[string]int{"a": 1000, "b": 1000})
-		require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
-
-		st := h.settle(t)
-		require.NoError(t, h.c.Remove(ctx, st.Current))
-		assert.Equal(t, "b", current(new(h.settle(t))))
-
-		st = h.settle(t)
-		require.NoError(t, h.c.Remove(ctx, st.Current))
-
-		st = h.settle(t)
-		assert.Equal(t, StatusStopped, st.Status)
-		assert.Empty(t, st.Queue)
-	})
-
-	t.Run("unknown", func(t *testing.T) {
-		t.Parallel()
-
-		h := newHarness(t, map[string]int{"a": 1000})
-		require.NoError(t, h.c.Play(t.Context(), items("a"), 0))
-		require.ErrorIs(t, h.c.Remove(t.Context(), 999), ErrNotFound)
-	})
-}
-
-// TestJump covers that Jump plays the chosen entry without changing the queue and rejects an
-// unknown ID.
-func TestJump(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	h := newHarness(t, map[string]int{"a": 1000, "b": 1000, "c": 1000})
-	require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 0))
-
-	st := h.settle(t)
-	require.NoError(t, h.c.Jump(ctx, st.Queue[2].ID))
-
-	st = h.settle(t)
-	assert.Equal(t, "c", current(&st))
-	assert.Equal(t, []string{"a", "b", "c"}, refs(&st), "jumping keeps the queue")
-	require.ErrorIs(t, h.c.Jump(ctx, 999), ErrNotFound)
-}
-
-// TestSeek covers that Seek needs a current track and moves the position while playing. It keeps
-// a paused track paused.
-func TestSeek(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	h := newHarness(t, map[string]int{"a": 10000})
-
-	require.ErrorIs(t, h.c.Seek(ctx, time.Second), queue.ErrNothingPlaying)
-
-	require.NoError(t, h.c.Play(ctx, items("a"), 0))
-	h.play(t, 100)
-
-	require.NoError(t, h.c.Seek(ctx, 5*time.Second))
-	assert.Equal(t, 5*time.Second, h.settle(t).Position)
-	assert.Equal(t, 5100*time.Millisecond, h.play(t, 100).Position)
-
-	require.NoError(t, h.c.Pause(ctx))
-	require.NoError(t, h.c.Seek(ctx, 2*time.Second))
-
-	st := h.settle(t)
-	assert.Equal(t, 2*time.Second, st.Position)
-	assert.Equal(t, StatusPaused, st.Status, "seeking keeps a paused track paused")
-	assert.False(t, h.sink.Playing())
-}
-
-// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop keeps the
-// current entry. The volume is clamped to [0, 1], infinities included. NaN leaves it as it is.
-func TestTransportAndVolume(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	h := newHarness(t, map[string]int{"a": 1000, "b": 1000})
-	require.NoError(t, h.c.Add(ctx, items("a", "b")))
-	require.NoError(t, h.c.Resume(ctx), "resume when stopped starts the queue")
-	assert.Equal(t, "a", current(new(h.settle(t))))
-
-	require.NoError(t, h.c.Toggle(ctx))
-	assert.Equal(t, StatusPaused, h.settle(t).Status)
-	assert.False(t, h.sink.Playing())
-
-	require.NoError(t, h.c.Pause(ctx))
-	require.NoError(t, h.c.Toggle(ctx))
-	assert.Equal(t, StatusPlaying, h.settle(t).Status)
-	require.NoError(t, h.c.Resume(ctx))
-
-	require.NoError(t, h.c.Stop(ctx))
-
-	st := h.settle(t)
-	assert.Equal(t, StatusStopped, st.Status)
-	assert.Equal(t, "a", current(&st), "stop keeps the current entry")
-
-	require.NoError(t, h.c.Resume(ctx))
-	assert.Equal(t, "a", current(new(h.settle(t))))
-
-	require.NoError(t, h.c.SetVolume(ctx, 1.5))
-	assert.InDelta(t, 1.0, h.sink.Volume(), 0)
-	require.NoError(t, h.c.SetVolume(ctx, -1))
-	assert.InDelta(t, 0.0, h.settle(t).Volume, 0)
-	require.NoError(t, h.c.SetVolume(ctx, 0.4))
-	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
-	require.NoError(t, h.c.SetVolume(ctx, math.NaN()))
-	assert.InDelta(t, 0.4, h.settle(t).Volume, 0)
-	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
-	require.NoError(t, h.c.SetVolume(ctx, math.Inf(1)))
-	assert.InDelta(t, 1.0, h.sink.Volume(), 0)
-	require.NoError(t, h.c.SetVolume(ctx, math.Inf(-1)))
-	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
-}
-
-// TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where
-// the entry starts, whatever its item says. A queue saved at the entry's start, as a stop leaves
-// it, starts the entry where its item resumes.
-func TestRestoredQueueKeepsItsOffset(t *testing.T) {
-	t.Parallel()
-
-	// tests lists the saved position and where the entry starts.
-	tests := []struct {
-		name  string
-		saved time.Duration
-		want  time.Duration
-		asks  int
-	}{
-		{name: "partway", saved: 3 * time.Second, want: 3 * time.Second, asks: 0},
-		{name: "at its start", saved: 0, want: 2 * time.Second, asks: 1},
-	}
-
-	for _, kind := range resumingKinds() {
-		for _, tt := range tests {
-			t.Run(kind.name+" "+tt.name, func(t *testing.T) {
-				t.Parallel()
-
-				h, resumer := newResuming(t, kind, map[string]int{"b": 5000})
-
-				saved := &queue.Saved{Items: items("b"), Order: []int{0}, Current: 0, Position: tt.saved, Volume: 1}
-				require.NoError(t, h.c.Restore(t.Context(), saved))
-				require.NoError(t, h.c.Resume(t.Context()))
-
-				assertStartsAt(t, h, "b", tt.want)
-				assert.Equal(t, tt.asks, resumer.lookups("b"))
-			})
+			return nil, 0, ctx.Err()
 		}
 	}
+
+	if r.err != nil {
+		return nil, 0, r.err
+	}
+
+	dec, err := r.Open(ctx, item)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	stream, ok := dec.Stream.(*seqStream)
+	if !ok {
+		return nil, 0, errMissing
+	}
+
+	stream.pos = int(offset / time.Millisecond)
+	dec.Stream = &boundSeqStream{seqStream: stream, ctx: ctx}
+
+	return dec, offset, nil
 }
 
-// TestRestoreVolume covers a saved volume out of range or not a number: restore clamps it, and
-// NaN gives full volume rather than reaching the output.
-func TestRestoreVolume(t *testing.T) {
+// Stream stops once the context ends.
+func (b *boundSeqStream) Stream(samples [][2]float64) (int, bool) {
+	if b.ctx.Err() != nil {
+		return 0, false
+	}
+
+	return b.seqStream.Stream(samples)
+}
+
+// Err returns the context's error once it ends.
+func (b *boundSeqStream) Err() error { return b.ctx.Err() }
+
+// TestSeekReopensRemote covers a seek in a track that cannot seek in place:
+//   - the track reopens at the new position.
+//   - the call returns once it plays.
+//   - the position follows, and the heard frames come from the new position.
+//   - the next track stays queued.
+//   - the replaced track is closed.
+func TestSeekReopensRemote(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range []struct {
+	remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+	h := startRemote(t, remote)
+
+	require.NoError(t, h.c.Seek(t.Context(), 2*time.Second))
+	assert.Equal(t, 2*time.Second, <-remote.started)
+
+	st := h.settle(t)
+	assert.Equal(t, "a", current(&st))
+	assert.Equal(t, 2*time.Second, st.Position)
+	assert.Equal(t, 5*time.Second, st.Duration)
+	assert.Equal(t, st.Queue[1].ID, h.queuedNext(t), "the next track stays queued")
+
+	out := h.sink.Advance(10)
+	require.Len(t, out, 10)
+	assert.InDelta(t, 2000, out[0][0], 0)
+
+	st = h.play(t, 100)
+	assert.Equal(t, 2110*time.Millisecond, st.Position)
+
+	// The replaced track closes on a worker, off the controller goroutine.
+	require.Eventually(t, func() bool {
+		opened, closed := h.opener.counts()
+
+		return opened-2 == closed
+	}, eventually, time.Millisecond, "the replaced track is closed, the reopened and next ones play on")
+}
+
+// TestRapidSeeksCancel covers seeks that come faster than the server answers, as a held key
+// sends them. Each seek cancels the request of the one before, which returns quietly. The
+// position shows the latest target at once. Only the last seek's track plays.
+func TestRapidSeeksCancel(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+	remote.gate = make(chan struct{})
+	h := startRemote(t, remote)
+
+	first := seekAsync(t, h, time.Second)
+	assert.Equal(t, time.Second, <-remote.started)
+
+	st := h.settle(t)
+	assert.Equal(t, time.Second, st.Position, "the position shows the pending seek")
+
+	second := seekAsync(t, h, 3*time.Second)
+	assert.Equal(t, 3*time.Second, <-remote.started)
+	require.NoError(t, <-first, "a replaced seek returns quietly")
+
+	require.Eventually(t, func() bool { return remote.canceled.Load() == 1 }, eventually, time.Millisecond,
+		"the replaced seek's request is canceled")
+
+	st = h.play(t, 50)
+	assert.Equal(t, 3*time.Second, st.Position, "the latest target shows while the track reopens")
+
+	remote.gate <- struct{}{}
+	require.NoError(t, <-second)
+
+	st = h.settle(t)
+	assert.Equal(t, 3*time.Second, st.Position)
+
+	out := h.sink.Advance(1)
+	require.Len(t, out, 1)
+	assert.InDelta(t, 3000, out[0][0], 0, "only the last seek's track plays")
+}
+
+// TestSeekReopenFails covers a reopen that fails. The seek returns the failure, and the track
+// plays on where it was. The state shows no error, since the caller has it.
+func TestSeekReopenFails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
 		// name names the case.
 		name string
-		// saved is the saved volume.
-		saved float64
-		// want is the volume restored.
-		want float64
+		// err is the failure.
+		err error
 	}{
-		{name: "in range", saved: 0.3, want: 0.3},
-		{name: "too loud", saved: 2, want: 1},
-		{name: "not a number", saved: math.NaN(), want: 1},
-	} {
+		{name: "server cannot seek", err: audio.ErrNotSeekable},
+		{name: "request failed", err: errMissing},
+	}
+
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			h := newHarness(t, map[string]int{"a": 1000})
-			saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 0, Volume: tt.saved}
+			remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+			remote.err = tt.err
+			h := startRemote(t, remote)
 
-			require.NoError(t, h.c.Restore(t.Context(), saved))
-			assert.InDelta(t, tt.want, h.settle(t).Volume, 0)
-			assert.InDelta(t, tt.want, h.sink.Volume(), 0)
+			require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), tt.err)
+
+			st := h.settle(t)
+			assert.Equal(t, 100*time.Millisecond, st.Position, "the position snaps back")
+			require.NoError(t, st.Err)
 		})
 	}
+}
+
+// TestSeekNotReopenable covers a track whose source cannot open it partway through: the seek
+// fails at once without a request, as it does for a track that cannot seek.
+func TestSeekNotReopenable(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+	remote.refuse = true
+	h := startRemote(t, remote)
+
+	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), audio.ErrNotSeekable)
+	assert.Empty(t, remote.started)
+}
+
+// TestReopenAbandonedOnTrackChange covers a track change while a seek waits for its track to
+// reopen: the seek is abandoned with its request canceled, and the new track plays.
+func TestReopenAbandonedOnTrackChange(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+	remote.gate = make(chan struct{})
+	h := startRemote(t, remote)
+
+	pending := seekAsync(t, h, 2*time.Second)
+	<-remote.started
+
+	require.NoError(t, h.c.Next(t.Context()))
+	require.ErrorIs(t, <-pending, engine.ErrNotCurrent)
+
+	require.Eventually(t, func() bool { return remote.canceled.Load() == 1 }, eventually, time.Millisecond)
+
+	st := h.settle(t)
+	assert.Equal(t, "b", current(&st))
+	assert.Zero(t, st.Position)
+}
+
+// TestShutdownAbandonsReopen covers the controller stopping while a seek waits. The seek returns
+// and its request is canceled. Every track is closed.
+func TestShutdownAbandonsReopen(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000, "b": 1000})
+	remote.gate = make(chan struct{})
+	h := startRemote(t, remote)
+
+	pending := seekAsync(t, h, 2*time.Second)
+	<-remote.started
+
+	h.stop()
+
+	require.ErrorIs(t, <-pending, ErrClosed)
+	assert.Equal(t, int32(1), remote.canceled.Load())
+}
+
+// TestPrevRestartsRemote covers Prev more than 3 seconds into a remote track: the track
+// reopens at its start without the caller waiting.
+func TestPrevRestartsRemote(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 10000, "b": 1000})
+	h := startRemote(t, remote)
+
+	h.play(t, 4000)
+	require.NoError(t, h.c.Prev(t.Context()))
+	assert.Equal(t, time.Duration(0), <-remote.started)
+
+	h.waitState(t, func(st *State) bool { return st.Position == 0 && current(st) == "a" })
+}
+
+// TestResumeRemoteAtSavedPosition covers resuming a restored queue whose current entry is a
+// remote track: it opens partway through at the saved position.
+func TestResumeRemoteAtSavedPosition(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000})
+	h := newHarnessFor(t, remote, remote.fakeOpener)
+
+	saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
+	require.NoError(t, h.c.Restore(t.Context(), saved))
+	require.NoError(t, h.c.Resume(t.Context()))
+	assert.Equal(t, 2*time.Second, <-remote.started)
+
+	st := h.settle(t)
+	assert.Equal(t, StatusPlaying, st.Status)
+	assert.Equal(t, 2*time.Second, st.Position)
+}
+
+// TestResumeRemoteSlowly covers a remote track that takes long to open partway through, as a
+// media server waking up does. The open runs off the controller goroutine, so the controller
+// answers meanwhile. The track shows as current and loading at the saved position. A pause made
+// meanwhile holds once it opens.
+func TestResumeRemoteSlowly(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000})
+	remote.gate = make(chan struct{})
+	h := newHarnessFor(t, remote, remote.fakeOpener)
+
+	saved := &queue.Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
+	require.NoError(t, h.c.Restore(t.Context(), saved))
+	require.NoError(t, h.c.Resume(t.Context()))
+	assert.Equal(t, 2*time.Second, <-remote.started)
+
+	ctx, cancel := context.WithTimeout(t.Context(), atOnce)
+	defer cancel()
+
+	st, err := h.c.State(ctx)
+	require.NoError(t, err)
+	assert.True(t, st.Loading)
+	assert.Equal(t, "a", current(&st))
+	assert.Equal(t, 2*time.Second, st.Position, "the position is where the track resumes")
+
+	require.NoError(t, h.c.Pause(ctx))
+
+	remote.gate <- struct{}{}
+
+	st = h.settle(t)
+	assert.False(t, st.Loading)
+	assert.Equal(t, StatusPaused, st.Status)
+	assert.Equal(t, 2*time.Second, st.Position)
+	assert.Zero(t, st.Seeks, "the track opened where the state showed it")
+	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
+}
+
+// newRemote returns an opener of remote tracks with the given lengths in frames.
+func newRemote(frames map[string]int) *remoteOpener {
+	fake := &fakeOpener{frames: frames, remote: make(map[string]bool, len(frames))}
+	for ref := range frames {
+		fake.remote[ref] = true
+	}
+
+	return &remoteOpener{fakeOpener: fake, started: make(chan time.Duration, 8)}
+}
+
+// startRemote plays remote tracks a and b from the start and plays 100 ms of a.
+func startRemote(t *testing.T, remote *remoteOpener) *harness {
+	t.Helper()
+
+	h := newHarnessFor(t, remote, remote.fakeOpener)
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+	h.play(t, 100)
+
+	return h
+}
+
+// seekAsync seeks on a goroutine of its own and returns the channel its result arrives on.
+func seekAsync(t *testing.T, h *harness, pos time.Duration) <-chan error {
+	t.Helper()
+
+	result := make(chan error, 1)
+
+	go func() { result <- h.c.Seek(t.Context(), pos) }()
+
+	return result
 }

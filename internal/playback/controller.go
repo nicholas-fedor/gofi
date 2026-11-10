@@ -11,7 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -93,6 +94,12 @@ type Controller struct {
 	resumeAt time.Duration
 }
 
+// Runner runs until ctx is canceled, as [Controller.Run] does.
+type Runner interface {
+	// Run runs until ctx is canceled.
+	Run(ctx context.Context) error
+}
+
 // Refresh timing.
 const (
 	// defaultTick is how often the position is refreshed while playing.
@@ -111,6 +118,13 @@ var (
 
 // The controller opens items through the opener that decodes them from their sources.
 var _ Opener = (*open.Opener)(nil)
+
+// errDeferred is returned by a command whose reply is sent later, when work it started on
+// another goroutine finishes. The command loop does not reply for it.
+var errDeferred = errors.New("reply deferred")
+
+// The controller is what [Supervise] runs.
+var _ Runner = (*Controller)(nil)
 
 // New returns a controller. Call [Controller.Run] to start it.
 //
@@ -231,6 +245,19 @@ func (c *Controller) State(ctx context.Context) (State, error) {
 	return snap, nil
 }
 
+// Supervise runs ctrl until ctx is canceled, and logs why it stopped if it failed.
+//
+// Parameters:
+//   - ctx: cancellation for the controller.
+//   - ctrl: the controller, such as a [Controller].
+//   - log: the logger for the failure.
+func Supervise(ctx context.Context, ctrl Runner, log *zerolog.Logger) {
+	err := ctrl.Run(ctx)
+	if err != nil {
+		log.Error().Err(err).Msg("controller stopped")
+	}
+}
+
 // changed brings the state up to date after something changed it, and publishes it.
 func (c *Controller) changed() {
 	c.syncGain()
@@ -349,32 +376,4 @@ func (c *Controller) shutdown() {
 // view runs fn on the controller goroutine without publishing a snapshot.
 func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
-}
-
-// startState returns the state of a controller that has played nothing yet: stopped, at full
-// volume, with an empty queue.
-//
-// Returns:
-//   - State: the state.
-func startState() State {
-	return State{
-		Err:          nil,
-		StreamTitle:  "",
-		Stream:       audio.Live{},
-		Gain:         replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
-		Queue:        nil,
-		Version:      0,
-		QueueVersion: 0,
-		Seeks:        0,
-		Current:      0,
-		Position:     0,
-		Duration:     0,
-		Volume:       1,
-		Output:       output.Device{Backend: "", Format: "", SampleRate: 0},
-		Status:       StatusStopped,
-		Repeat:       queue.RepeatOff,
-		Shuffle:      false,
-		Reconnecting: false,
-		Loading:      false,
-	}
 }

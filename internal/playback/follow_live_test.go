@@ -32,24 +32,6 @@ var lossless = audio.Live{
 	Variable: true, ICY: false,
 }
 
-// liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live
-// streams.
-//
-// Parameters:
-//   - t: the test.
-//   - feeds: the live streams' feeds by ref.
-//   - refs: every ref the harness plays.
-//
-// Returns:
-//   - *harness: the harness.
-func liveHarness(t *testing.T, feeds map[string]*audio.LiveFeed, refs ...string) *harness {
-	t.Helper()
-
-	opener := &fakeOpener{frames: uniform(testRate*4, refs...), feeds: feeds}
-
-	return newHarnessFor(t, opener, opener)
-}
-
 // TestRecordLive covers a stream's details showing once its track loads, while its entry is
 // current. Each stream keeps its own details across its opens.
 func TestRecordLive(t *testing.T) {
@@ -149,42 +131,6 @@ func TestTickTakesTitles(t *testing.T) {
 			require.FailNow(t, "the tick never took the title")
 		}
 	}
-}
-
-// stationHarness starts a harness where station plays as a live stream and song as a track of one
-// second.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *harness: the harness.
-func stationHarness(t *testing.T) *harness {
-	t.Helper()
-
-	opener := &fakeOpener{
-		frames: map[string]int{"station": testRate * 4, "song": testRate},
-		feeds:  map[string]*audio.LiveFeed{"station": {Info: grooveSalad}},
-	}
-
-	return newHarnessFor(t, opener, opener)
-}
-
-// awaitClosed waits until count of the tracks the harness opened have closed, since a track
-// closes off the controller's goroutine.
-//
-// Parameters:
-//   - t: the test.
-//   - h: the harness.
-//   - count: how many tracks must have closed.
-func awaitClosed(t *testing.T, h *harness, count int) {
-	t.Helper()
-
-	require.Eventually(t, func() bool {
-		_, closed := h.opener.counts()
-
-		return closed == count
-	}, eventually, time.Millisecond)
 }
 
 // TestPauseReleasesLiveStream covers pausing a live stream, which ends its connection so that no
@@ -360,4 +306,58 @@ func TestSeekReleasedLiveStream(t *testing.T) {
 
 	require.ErrorIs(t, h.c.Seek(ctx, time.Second), audio.ErrNotSeekable)
 	require.ErrorIs(t, h.c.Prev(ctx), audio.ErrNotSeekable)
+}
+
+// liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live
+// streams.
+//
+// Parameters:
+//   - t: the test.
+//   - feeds: the live streams' feeds by ref.
+//   - refs: every ref the harness plays.
+//
+// Returns:
+//   - *harness: the harness.
+func liveHarness(t *testing.T, feeds map[string]*audio.LiveFeed, refs ...string) *harness {
+	t.Helper()
+
+	opener := &fakeOpener{frames: uniform(testRate*4, refs...), feeds: feeds}
+
+	return newHarnessFor(t, opener, opener)
+}
+
+// stationHarness starts a harness where station plays as a live stream and song as a track of one
+// second.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *harness: the harness.
+func stationHarness(t *testing.T) *harness {
+	t.Helper()
+
+	opener := &fakeOpener{
+		frames: map[string]int{"station": testRate * 4, "song": testRate},
+		feeds:  map[string]*audio.LiveFeed{"station": {Info: grooveSalad}},
+	}
+
+	return newHarnessFor(t, opener, opener)
+}
+
+// awaitClosed waits until count of the tracks the harness opened have closed, since a track
+// closes off the controller's goroutine.
+//
+// Parameters:
+//   - t: the test.
+//   - h: the harness.
+//   - count: how many tracks must have closed.
+func awaitClosed(t *testing.T, h *harness, count int) {
+	t.Helper()
+
+	require.Eventually(t, func() bool {
+		_, closed := h.opener.counts()
+
+		return closed == count
+	}, eventually, time.Millisecond)
 }

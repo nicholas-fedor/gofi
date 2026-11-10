@@ -22,22 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Timing of the fake device.
-const (
-	// testRate makes one frame one millisecond.
-	testRate = 1000
-	// testAhead is the fake sink read-ahead in frames.
-	testAhead = 50
-)
-
-// Errors the fakes return.
-var (
-	// errMissing is returned by fakeOpener for a ref it does not know.
-	errMissing = errors.New("missing")
-	// errDevice is the sink failure injected by TestDeviceErrorStops.
-	errDevice = errors.New("device lost")
-)
-
 // fakeOpener opens synthetic tracks by ref and counts opens and closes.
 type fakeOpener struct {
 	frames map[string]int
@@ -76,6 +60,30 @@ type seqStream struct {
 	frames int
 	pos    int
 }
+
+// harness runs a controller against a fake sink driven by the test.
+type harness struct {
+	c      *Controller
+	sink   *audiotest.Sink
+	opener *fakeOpener
+	stop   func()
+}
+
+// Timing of the fake device.
+const (
+	// testRate makes one frame one millisecond.
+	testRate = 1000
+	// testAhead is the fake sink read-ahead in frames.
+	testAhead = 50
+)
+
+// Errors the fakes return.
+var (
+	// errMissing is returned by fakeOpener for a ref it does not know.
+	errMissing = errors.New("missing")
+	// errDevice is the sink failure injected by TestDeviceErrorStops.
+	errDevice = errors.New("device lost")
+)
 
 // Stream fills samples with the next frames and reports false once the track is exhausted.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
@@ -231,14 +239,6 @@ func (f *fakeOpener) counts() (int, int) {
 	defer f.mu.Unlock()
 
 	return f.opened, f.closed
-}
-
-// harness runs a controller against a fake sink driven by the test.
-type harness struct {
-	c      *Controller
-	sink   *audiotest.Sink
-	opener *fakeOpener
-	stop   func()
 }
 
 // newHarness starts a controller on a fake sink and an opener serving the given track lengths in

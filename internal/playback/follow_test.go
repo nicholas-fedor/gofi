@@ -17,6 +17,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
+// liveOpener opens live streams whose first connection ends at once and which redial with
+// redialer.
+type liveOpener struct {
+	*fakeOpener
+
+	// redialer reopens the streams.
+	redialer decode.Redialer
+}
+
+// waitingRedialer redials until ctx ends, so a stream stays reconnecting.
+type waitingRedialer struct{}
+
+// failingRedialer gives up at once.
+type failingRedialer struct{}
+
 // TestSeeksCount covers the state's count of moves other than playing. A seek and a restart each
 // count once. Playing on and a seek with nothing to seek count none.
 func TestSeeksCount(t *testing.T) {
@@ -154,21 +169,6 @@ func TestUnknownLengthUsesMetadata(t *testing.T) {
 	assert.Equal(t, "silent", current(&st))
 	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
 }
-
-// liveOpener opens live streams whose first connection ends at once and which redial with
-// redialer.
-type liveOpener struct {
-	*fakeOpener
-
-	// redialer reopens the streams.
-	redialer decode.Redialer
-}
-
-// waitingRedialer redials until ctx ends, so a stream stays reconnecting.
-type waitingRedialer struct{}
-
-// failingRedialer gives up at once.
-type failingRedialer struct{}
 
 // Open returns a live stream whose first connection holds no frames.
 func (l *liveOpener) Open(ctx context.Context, _ *queue.Item) (*decode.Decoded, error) {

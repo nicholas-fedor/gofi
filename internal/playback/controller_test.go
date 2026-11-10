@@ -7,10 +7,12 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +20,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
+
+// delayOpener opens through fakeOpener after a delay, as a slow source does. It fails with the
+// context's error when the open is abandoned first.
+type delayOpener struct {
+	*fakeOpener
+
+	// delay is how long each open takes.
+	delay time.Duration
+}
+
+// runnerFunc runs as the function it is.
+type runnerFunc func(ctx context.Context) error
+
+// errStopped is the failure the failing runner returns.
+var errStopped = errors.New("stopped early")
 
 // TestClosedController covers that a stopped controller closes subscriptions and stops the
 // device. It also rejects further calls with ErrClosed.
@@ -51,15 +68,6 @@ func TestCanceledCaller(t *testing.T) {
 	cancel()
 
 	require.ErrorIs(t, h.c.Stop(ctx), context.Canceled)
-}
-
-// delayOpener opens through fakeOpener after a delay, as a slow source does. It fails with the
-// context's error when the open is abandoned first.
-type delayOpener struct {
-	*fakeOpener
-
-	// delay is how long each open takes.
-	delay time.Duration
 }
 
 // Open opens item after the delay.
@@ -309,5 +317,53 @@ func TestInterval(t *testing.T) {
 	} {
 		c.state.Status = status
 		assert.Equal(t, want, c.interval(), status.String())
+	}
+}
+
+// Run calls the function.
+//
+// Parameters:
+//   - ctx: passed to the function.
+//
+// Returns:
+//   - error: what the function returns.
+func (f runnerFunc) Run(ctx context.Context) error {
+	return f(ctx)
+}
+
+// TestSupervise covers logging a controller that failed, and logging nothing for one that
+// stopped with its context.
+func TestSupervise(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each runner's outcome with whether the log names the failure.
+	tests := []struct {
+		err    error
+		name   string
+		logged bool
+	}{
+		{name: "clean stop", err: nil, logged: false},
+		{name: "failure", err: errStopped, logged: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var out strings.Builder
+
+			log := zerolog.New(&out)
+
+			Supervise(t.Context(), runnerFunc(func(context.Context) error { return tt.err }), &log)
+
+			if !tt.logged {
+				assert.Empty(t, out.String())
+
+				return
+			}
+
+			assert.Contains(t, out.String(), "controller stopped")
+			assert.Contains(t, out.String(), errStopped.Error())
+		})
 	}
 }

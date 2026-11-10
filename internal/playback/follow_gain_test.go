@@ -16,42 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// onAlbum returns a queue item of the test source on an album, with gain data.
-//
-// Parameters:
-//   - ref: the item's ref.
-//   - album: the album's ref, or "" for none.
-//   - gain: the gain data.
-//
-// Returns:
-//   - Item: the item.
-func onAlbum(ref, album string, gain audio.Gain) queue.Item {
-	return queue.Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
-}
-
-// dbGain returns gain data with a track gain and an album gain in dB and no peaks.
-//
-// Parameters:
-//   - track: the track gain.
-//   - album: the album gain.
-//
-// Returns:
-//   - Gain: the gain data.
-func dbGain(track, album float64) audio.Gain {
-	return audio.Gain{TrackGain: track, AlbumGain: album, TrackGainKnown: true, AlbumGainKnown: true}
-}
-
-// factor returns the sample multiplier of a gain in dB.
-//
-// Parameters:
-//   - db: the gain.
-//
-// Returns:
-//   - float64: the multiplier.
-func factor(db float64) float64 {
-	return math.Pow(10, db/20)
-}
-
 // TestReplayGainAuto covers auto mode across album boundaries as the queue plays. Album gain
 // applies while two tracks of one album play in a row. Track gain applies to a single track
 // between albums. The snapshot reports the gain each track plays at, and the stopped player
@@ -252,4 +216,40 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 		return nil
 	})
 	require.NoError(t, err)
+}
+
+// onAlbum returns a queue item of the test source on an album, with gain data.
+//
+// Parameters:
+//   - ref: the item's ref.
+//   - album: the album's ref, or "" for none.
+//   - gain: the gain data.
+//
+// Returns:
+//   - Item: the item.
+func onAlbum(ref, album string, gain audio.Gain) queue.Item {
+	return queue.Item{Source: "test", Ref: ref, Title: ref, AlbumRef: album, Gain: gain}
+}
+
+// dbGain returns gain data with a track gain and an album gain in dB and no peaks.
+//
+// Parameters:
+//   - track: the track gain.
+//   - album: the album gain.
+//
+// Returns:
+//   - Gain: the gain data.
+func dbGain(track, album float64) audio.Gain {
+	return audio.Gain{TrackGain: track, AlbumGain: album, TrackGainKnown: true, AlbumGainKnown: true}
+}
+
+// factor returns the sample multiplier of a gain in dB.
+//
+// Parameters:
+//   - db: the gain.
+//
+// Returns:
+//   - float64: the multiplier.
+func factor(db float64) float64 {
+	return math.Pow(10, db/20)
 }

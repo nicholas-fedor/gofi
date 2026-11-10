@@ -29,6 +29,14 @@ type fakeResumer struct {
 	mu     sync.Mutex
 }
 
+// resumingKind is a kind of opener an item that resumes can come from.
+type resumingKind struct {
+	// open returns the opener and the fake behind it for tracks of the given lengths.
+	open func(frames map[string]int) (Opener, *fakeOpener)
+	// name names the kind.
+	name string
+}
+
 // ResumeAt returns where the ref resumes, after the gate when there is one.
 func (f *fakeResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration, bool) {
 	f.mu.Lock()
@@ -61,82 +69,6 @@ func (f *fakeResumer) ResumeAt(ctx context.Context, item *queue.Item) (time.Dura
 	return at, ok
 }
 
-// set makes ref resume at at.
-func (f *fakeResumer) set(ref string, at time.Duration) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	if f.at == nil {
-		f.at = map[string]time.Duration{}
-	}
-
-	f.at[ref] = at
-}
-
-// lookups returns how many times where ref resumes was asked.
-func (f *fakeResumer) lookups(ref string) int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return f.asked[ref]
-}
-
-// resumingKind is a kind of opener an item that resumes can come from.
-type resumingKind struct {
-	// open returns the opener and the fake behind it for tracks of the given lengths.
-	open func(frames map[string]int) (Opener, *fakeOpener)
-	// name names the kind.
-	name string
-}
-
-// resumingKinds lists the kinds of opener an item that resumes can come from: a local file that
-// seeks in place, and a server's stream that opens partway through.
-func resumingKinds() []resumingKind {
-	return []resumingKind{
-		{
-			name: "local",
-			open: func(frames map[string]int) (Opener, *fakeOpener) {
-				fake := &fakeOpener{frames: frames}
-
-				return fake, fake
-			},
-		},
-		{
-			name: "remote",
-			open: func(frames map[string]int) (Opener, *fakeOpener) {
-				remote := newRemote(frames)
-				remote.started = make(chan time.Duration, 64)
-
-				return remote, remote.fakeOpener
-			},
-		},
-	}
-}
-
-// newResuming starts a harness of the given kind that resumes b at 2 seconds.
-func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harness, *fakeResumer) {
-	t.Helper()
-
-	resumer := &fakeResumer{at: map[string]time.Duration{"b": 2 * time.Second}}
-	opener, fake := kind.open(frames)
-
-	return newHarnessWith(t, opener, fake, resumer), resumer
-}
-
-// assertStartsAt checks that ref is current and heard from at. Its first frame heard must be the
-// one at at.
-func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
-	t.Helper()
-
-	st := h.settle(t)
-	assert.Equal(t, ref, current(&st))
-	assert.Equal(t, at, st.Position)
-
-	out := h.sink.Advance(1)
-	require.Len(t, out, 1)
-	assert.InDelta(t, float64(at/time.Millisecond), out[0][0], 0, "the audio starts where the position says")
-}
-
 // TestResumeCountsJump covers an entry that opens where its item resumes after the state showed
 // it at its start, which counts as a move other than playing, from either kind of source.
 func TestResumeCountsJump(t *testing.T) {
@@ -154,24 +86,6 @@ func TestResumeCountsJump(t *testing.T) {
 			assert.Equal(t, uint64(1), st.Seeks)
 		})
 	}
-}
-
-// reopened waits until no seek waits for its track to reopen, since the state shows a seek's
-// target before its track plays there.
-func (h *harness) reopened(t *testing.T) {
-	t.Helper()
-
-	require.Eventually(t, func() bool {
-		waiting := true
-
-		err := h.c.view(t.Context(), func(context.Context) error {
-			waiting = h.c.jobs.Reopening() != nil
-
-			return nil
-		})
-
-		return err == nil && !waiting
-	}, eventually, time.Millisecond, "the track reopened")
 }
 
 // TestStartsWhereItemResumes covers each way an entry starts without an offset of its own: it
@@ -397,4 +311,90 @@ func TestSlowResumer(t *testing.T) {
 		assertStartsAt(t, h, "a", 0)
 		assert.Zero(t, h.opener.tries("b"), "b was never opened")
 	})
+}
+
+// set makes ref resume at at.
+func (f *fakeResumer) set(ref string, at time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.at == nil {
+		f.at = map[string]time.Duration{}
+	}
+
+	f.at[ref] = at
+}
+
+// lookups returns how many times where ref resumes was asked.
+func (f *fakeResumer) lookups(ref string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.asked[ref]
+}
+
+// resumingKinds lists the kinds of opener an item that resumes can come from: a local file that
+// seeks in place, and a server's stream that opens partway through.
+func resumingKinds() []resumingKind {
+	return []resumingKind{
+		{
+			name: "local",
+			open: func(frames map[string]int) (Opener, *fakeOpener) {
+				fake := &fakeOpener{frames: frames}
+
+				return fake, fake
+			},
+		},
+		{
+			name: "remote",
+			open: func(frames map[string]int) (Opener, *fakeOpener) {
+				remote := newRemote(frames)
+				remote.started = make(chan time.Duration, 64)
+
+				return remote, remote.fakeOpener
+			},
+		},
+	}
+}
+
+// newResuming starts a harness of the given kind that resumes b at 2 seconds.
+func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harness, *fakeResumer) {
+	t.Helper()
+
+	resumer := &fakeResumer{at: map[string]time.Duration{"b": 2 * time.Second}}
+	opener, fake := kind.open(frames)
+
+	return newHarnessWith(t, opener, fake, resumer), resumer
+}
+
+// assertStartsAt checks that ref is current and heard from at. Its first frame heard must be the
+// one at at.
+func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
+	t.Helper()
+
+	st := h.settle(t)
+	assert.Equal(t, ref, current(&st))
+	assert.Equal(t, at, st.Position)
+
+	out := h.sink.Advance(1)
+	require.Len(t, out, 1)
+	assert.InDelta(t, float64(at/time.Millisecond), out[0][0], 0, "the audio starts where the position says")
+}
+
+// reopened waits until no seek waits for its track to reopen, since the state shows a seek's
+// target before its track plays there.
+func (h *harness) reopened(t *testing.T) {
+	t.Helper()
+
+	require.Eventually(t, func() bool {
+		waiting := true
+
+		err := h.c.view(t.Context(), func(context.Context) error {
+			waiting = h.c.jobs.Reopening() != nil
+
+			return nil
+		})
+
+		return err == nil && !waiting
+	}, eventually, time.Millisecond, "the track reopened")
 }

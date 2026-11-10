@@ -18,6 +18,24 @@ import (
 // library queued.
 var benchQueues = []int{10, 1_000, 20_000}
 
+// BenchmarkSnapshot measures the snapshot the controller publishes on every position tick while
+// a track plays, four times a second, when only the position changed.
+func BenchmarkSnapshot(b *testing.B) {
+	for _, n := range benchQueues {
+		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
+			c := benchController(n)
+
+			b.ReportAllocs()
+
+			for b.Loop() {
+				c.state.Position += 250 * time.Millisecond
+
+				_ = c.snapshot()
+			}
+		})
+	}
+}
+
 // benchItems returns n local tracks, ten to an album, with tags of a typical length.
 //
 // Parameters:
@@ -69,22 +87,4 @@ func benchController(n int) *Controller {
 	c.state.Status = StatusPlaying
 
 	return c
-}
-
-// BenchmarkSnapshot measures the snapshot the controller publishes on every position tick while
-// a track plays, four times a second, when only the position changed.
-func BenchmarkSnapshot(b *testing.B) {
-	for _, n := range benchQueues {
-		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
-			c := benchController(n)
-
-			b.ReportAllocs()
-
-			for b.Loop() {
-				c.state.Position += 250 * time.Millisecond
-
-				_ = c.snapshot()
-			}
-		})
-	}
 }
