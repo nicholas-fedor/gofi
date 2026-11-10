@@ -6,6 +6,7 @@ package playlists
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -28,6 +29,23 @@ type Service interface {
 	// Move moves an entry from one position to another, from 0.
 	Move(ctx context.Context, name string, from, to int) (Playlist, error)
 }
+
+// Checker tells which playlist entries can still play, as [availability.Checker] does.
+type Checker interface {
+	// Check returns whether each item can still play, in the order of items.
+	//
+	// Parameters:
+	//   - ctx: bounds the check.
+	//   - items: the entries' items.
+	//
+	// Returns:
+	//   - []availability.Availability: one per item.
+	//   - error: the check failure.
+	Check(ctx context.Context, items []queue.Item) ([]availability.Availability, error)
+}
+
+// The library's own check reads what the database records and the local files.
+var _ Checker = (*availability.Checker)(nil)
 
 // The library changes the playlists of its own database.
 var _ Service = (*Library)(nil)
