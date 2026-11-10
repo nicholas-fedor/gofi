@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode/check"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -151,8 +152,8 @@ func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded,
 		Stream:   stream,
 		Warnings: nil,
 		Format: beep.Format{
-			SampleRate: beep.SampleRate(stream.rate), NumChannels: decode.Channels,
-			Precision: frameBytes / decode.Channels,
+			SampleRate: beep.SampleRate(stream.rate), NumChannels: check.Channels,
+			Precision: frameBytes / check.Channels,
 		},
 		Frames:   stream.frames,
 		Seekable: stream.path != "" && stream.frames > 0, Live: nil,

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package decode
+package check
 
 import (
 	"bytes"
@@ -59,13 +59,20 @@ const (
 	wavChunkAlign = 2
 )
 
+// Channels is how many channels every decoded stream gives: stereo, with a mono source on both.
+const Channels = 2
+
+// maxSampleRate is the highest sample rate a stream may declare. It is more than twice DXD's
+// 352.8 kHz, past any audio. So a malformed header's rate never sizes a resampler.
+const maxSampleRate = 768_000
+
 // errBadWAV is wrapped by the failure of a WAV file whose header the decoder cannot read safely.
 var errBadWAV = errors.New("malformed WAV header")
 
 // wavSampleBits are the sample sizes the WAV decoder plays.
 var wavSampleBits = []uint16{8, 16, 24}
 
-// checkWAV checks a WAV file's header before the decoder reads it. The chunks before the samples
+// WAV checks a WAV file's header before the decoder reads it. The chunks before the samples
 // must fit in the file and stay small. The fmt chunk must describe samples the decoder plays. The
 // decoder would read a chunk of any declared size whole, and divide by a block size of 0. A file
 // is checked where it lies and read again from its start. A stream that cannot seek is read
@@ -78,7 +85,7 @@ var wavSampleBits = []uint16{8, 16, 24}
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
 //   - error: the malformed header failure of a header the decoder would read unsafely, or the
 //     read failure.
-func checkWAV(src io.ReadCloser) (io.ReadCloser, error) {
+func WAV(src io.ReadCloser) (io.ReadCloser, error) {
 	if seeker, ok := src.(io.ReadSeeker); ok {
 		size, err := seeker.Seek(0, io.SeekEnd)
 		if err != nil {
@@ -289,7 +296,7 @@ func checkWAVFormat(peek wavPeek, off int64) error {
 	switch {
 	case channelCount == 0:
 		return fmt.Errorf("%w: no channels", errBadWAV)
-	case !playsRate(int(rate)):
+	case !PlaysRate(int(rate)):
 		return fmt.Errorf("%w: a sample rate of %d Hz", errBadWAV, rate)
 	case !slices.Contains(wavSampleBits, bits):
 		return fmt.Errorf("%w: %d-bit samples", errBadWAV, bits)
@@ -298,4 +305,15 @@ func checkWAVFormat(peek wavPeek, off int64) error {
 	default:
 		return nil
 	}
+}
+
+// PlaysRate reports whether a stream's declared sample rate is one audio uses.
+//
+// Parameters:
+//   - rate: the rate in Hz.
+//
+// Returns:
+//   - bool: true from 1 Hz up to 768 kHz.
+func PlaysRate(rate int) bool {
+	return rate > 0 && rate <= maxSampleRate
 }

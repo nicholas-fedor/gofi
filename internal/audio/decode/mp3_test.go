@@ -19,11 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// streamBody is a stream's body, which cannot seek, as a station's connection cannot.
-type streamBody struct {
-	io.Reader
-}
-
 // errDown is the failure of a connection that drops while the frames are looked for.
 var errDown = errors.New("connection reset")
 
@@ -97,14 +92,6 @@ func TestMP3Failures(t *testing.T) {
 	require.ErrorContains(t, stream.Seek(stream.Len()+1), "out of range")
 }
 
-// Close does nothing.
-//
-// Returns:
-//   - error: always nil.
-func (streamBody) Close() error {
-	return nil
-}
-
 // mp3Frames returns a fixture's MPEG frames, without the ID3v2 tag in front of them.
 //
 // Parameters:
@@ -155,7 +142,7 @@ func TestSyncMP3JoinedMidFrame(t *testing.T) {
 	_, err := mp3.NewDecoder(bytes.NewReader(joined))
 	require.Error(t, err, "go-mp3 alone stops at the layer I header")
 
-	stream, format, err := decodeMP3(streamBody{Reader: bytes.NewReader(joined)})
+	stream, format, err := decodeMP3(streamOnly{Reader: bytes.NewReader(joined)})
 	require.NoError(t, err)
 	assert.Equal(t, 22050, int(format.SampleRate))
 
@@ -206,6 +193,6 @@ func TestSyncMP3ReadFailure(t *testing.T) {
 	_, err := syncMP3(iotest.ErrReader(errDown))
 	require.ErrorIs(t, err, errDown)
 
-	_, _, err = decodeMP3(streamBody{Reader: iotest.ErrReader(errDown)})
+	_, _, err = decodeMP3(streamOnly{Reader: iotest.ErrReader(errDown)})
 	require.ErrorIs(t, err, errDown)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package decode
+package check
 
 import (
 	"bytes"
@@ -77,7 +77,7 @@ var (
 	errBookLookup = errors.New("its lookup table is unusable")
 )
 
-// checkOgg checks the Vorbis setup header of each logical stream in an Ogg file or stream before
+// Ogg checks the Vorbis setup header of each logical stream in an Ogg file or stream before
 // the decoder reads it. A file is checked up to its first stream's setup header. Then it is read
 // again from its start, so the decoder can seek it. A stream is checked as it is read.
 //
@@ -88,7 +88,7 @@ var (
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
 //   - error: the malformed header failure of Vorbis headers the decoder would read unsafely,
 //     or the read failure.
-func checkOgg(src io.ReadCloser) (io.ReadCloser, error) {
+func Ogg(src io.ReadCloser) (io.ReadCloser, error) {
 	seeker, ok := src.(io.ReadSeeker)
 	if !ok {
 		return struct {

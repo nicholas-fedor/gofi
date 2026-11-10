@@ -4342,6 +4342,9 @@ linters:
         # The HLS playlist parser's refusals say what the playlist breaks, and the HLS reader
         # returns them as its own.
         - github.com/nicholas-fedor/gofi/internal/stream/hls/playlist
+        # The header checks say what a header breaks or why it could not be read, and the
+        # decoder returns them as its own.
+        - github.com/nicholas-fedor/gofi/internal/audio/decode/check
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:

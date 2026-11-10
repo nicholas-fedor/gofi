@@ -16,6 +16,7 @@ import (
 	"github.com/gopxl/beep/v2/wav"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode/check"
 )
 
 // Warning flags a format quirk that still plays, but not exactly as mastered.
@@ -46,16 +47,9 @@ const (
 	WarnUnknownLength
 )
 
-// Channels is how many channels every decoded stream gives: stereo, with a mono source on both.
-const Channels = 2
-
 // chunkFrames bounds how many frames the live decoder moves under its lock at a time, as the
 // audio thread rules ask.
 const chunkFrames = 1024
-
-// maxSampleRate is the highest sample rate a stream may declare. It is more than twice DXD's
-// 352.8 kHz, past any audio. So a malformed header's rate never sizes a resampler.
-const maxSampleRate = 768_000
 
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
 var ErrUnsupportedCodec = errors.New("unsupported codec")
@@ -122,7 +116,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 		return nil, err
 	}
 
-	if !playsRate(int(format.SampleRate)) || format.NumChannels <= 0 {
+	if !check.PlaysRate(int(format.SampleRate)) || format.NumChannels <= 0 {
 		_ = stream.Close()
 
 		return nil, fmt.Errorf("decode %s: %w", codec, errInvalidSampleRate)
@@ -140,7 +134,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 
 	dec.Seekable = isSeeker && dec.Frames > 0
 
-	if format.NumChannels > Channels {
+	if format.NumChannels > check.Channels {
 		dec.Warnings = append(dec.Warnings, WarnFrontChannelsOnly)
 	}
 
@@ -184,17 +178,6 @@ func decodeWith(src io.ReadCloser, codec audio.Codec) (beep.StreamSeekCloser, be
 	return stream, format, nil
 }
 
-// playsRate reports whether a stream's declared sample rate is one audio uses.
-//
-// Parameters:
-//   - rate: the rate in Hz.
-//
-// Returns:
-//   - bool: true from 1 Hz up to 768 kHz.
-func playsRate(rate int) bool {
-	return rate > 0 && rate <= maxSampleRate
-}
-
 // checkHeaders checks the headers that a decoder sizes its reads and tables by, before it reads
 // them: a WAV file's chunks and an Ogg stream's Vorbis setup headers.
 //
@@ -208,9 +191,9 @@ func playsRate(rate int) bool {
 func checkHeaders(src io.ReadCloser, codec audio.Codec) (io.ReadCloser, error) {
 	switch codec {
 	case audio.CodecWAV:
-		return checkWAV(src)
+		return check.WAV(src)
 	case audio.CodecOgg, audio.CodecVorbis:
-		return checkOgg(src)
+		return check.Ogg(src)
 	default:
 		return src, nil
 	}

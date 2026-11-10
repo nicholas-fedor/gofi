@@ -18,6 +18,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
+// flacInOgg is the first page of an Ogg stream that carries FLAC, after RFC 3533. Its 27-byte
+// header begins logical stream 1 and carries the page's CRC-32. A segment table of one entry
+// follows, then the one 7-byte packet, which starts with FLAC's Ogg magic.
+var flacInOgg = []byte("OggS\x00\x02" + // capture pattern, version, flags (begins the stream)
+	"\x00\x00\x00\x00\x00\x00\x00\x00" + // granule position
+	"\x01\x00\x00\x00" + // serial number
+	"\x00\x00\x00\x00" + // page sequence number
+	"\x54\xa7\x5b\x43" + // checksum
+	"\x01\x07" + // segment count, then the one segment's size
+	"\x7fFLAC\x01\x00")
+
+// flacInOggHeader is the size of the page's header in flacInOgg, before its segment table.
+const flacInOggHeader = 27
+
 // errOggDown is the failure of a stream that drops while its codec is read.
 var errOggDown = errors.New("connection reset")
 
@@ -62,20 +76,17 @@ func TestOggCodecBodies(t *testing.T) {
 func TestOggCodecNames(t *testing.T) {
 	t.Parallel()
 
-	opus, err := os.ReadFile(filepath.Join("..", "testdata", "opus-44k.opus"))
-	require.NoError(t, err)
-
-	flac := oggPage(1, true, []byte("\x7fFLAC\x01\x00"))
+	opus := fixture(t, "opus-44k.opus")
 
 	tests := map[string]struct {
 		head []byte
 		want audio.Codec
 	}{
 		"opus file":    {head: opus, want: audio.CodecOpus},
-		"flac in ogg":  {head: flac, want: audio.CodecOggFLAC},
+		"flac in ogg":  {head: flacInOgg, want: audio.CodecOggFLAC},
 		"short":        {head: []byte("OggS"), want: audio.CodecVorbis},
 		"not ogg":      {head: []byte("ID3 and then some more bytes than a page header"), want: audio.CodecVorbis},
-		"cut segments": {head: flac[:oggPageHeader], want: audio.CodecVorbis},
+		"cut segments": {head: flacInOgg[:flacInOggHeader], want: audio.CodecVorbis},
 	}
 
 	for name, tt := range tests {
@@ -94,9 +105,8 @@ func TestOggCodecNames(t *testing.T) {
 func TestOpenOpusInOgg(t *testing.T) {
 	t.Parallel()
 
-	data, err := os.ReadFile(filepath.Join("..", "testdata", "opus-44k.opus"))
-	require.NoError(t, err)
+	data := fixture(t, "opus-44k.opus")
 
-	_, err = Open(t.Context(), Input{Body: io.NopCloser(bytes.NewReader(data)), Codec: audio.CodecOgg}, nil)
+	_, err := Open(t.Context(), Input{Body: io.NopCloser(bytes.NewReader(data)), Codec: audio.CodecOgg}, nil)
 	require.ErrorIs(t, err, ErrNeedsFFmpeg)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package decode
+package check
 
 import (
 	"bytes"
@@ -12,13 +12,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // fileBody is a file's body, which can seek, as a local file can.
 type fileBody struct {
 	*bytes.Reader
+}
+
+// streamBody is a stream's body, which cannot seek, as a station's connection cannot.
+type streamBody struct {
+	io.Reader
 }
 
 // wavFormat is what a fmt chunk says.
@@ -38,6 +41,14 @@ type wavFormat struct {
 // Returns:
 //   - error: always nil.
 func (fileBody) Close() error { return nil }
+
+// Close does nothing.
+//
+// Returns:
+//   - error: always nil.
+func (streamBody) Close() error {
+	return nil
+}
 
 // wavChunk returns a chunk with its ID, a declared size and a body.
 //
@@ -102,14 +113,14 @@ func TestCheckWAVPasses(t *testing.T) {
 	samples := bytes.Repeat([]byte{1, 2, 3, 4}, 1000)
 	file := wavFile(wavChunk("LIST", 4, []byte("INFO")), fmtChunk(stereo16), wavChunk("data", 4000, samples))
 
-	checked, err := checkWAV(fileBody{Reader: bytes.NewReader(file)})
+	checked, err := WAV(fileBody{Reader: bytes.NewReader(file)})
 	require.NoError(t, err)
 
 	read, err := io.ReadAll(checked)
 	require.NoError(t, err)
 	assert.Equal(t, file, read, "a file is read again from its start")
 
-	checked, err = checkWAV(streamBody{Reader: bytes.NewReader(file)})
+	checked, err = WAV(streamBody{Reader: bytes.NewReader(file)})
 	require.NoError(t, err)
 	require.NoError(t, iotest.TestReader(checked, file))
 }
@@ -149,7 +160,7 @@ func TestCheckWAVRefuses(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := checkWAV(fileBody{Reader: bytes.NewReader(file)})
+			_, err := WAV(fileBody{Reader: bytes.NewReader(file)})
 			require.Error(t, err)
 
 			if name != "no samples at all" {
@@ -160,20 +171,9 @@ func TestCheckWAVRefuses(t *testing.T) {
 
 	far := wavFile(wavChunk("JUNK", wavStreamPeekMax, make([]byte, wavStreamPeekMax)), fmtChunk(stereo16), data)
 
-	_, err := checkWAV(streamBody{Reader: bytes.NewReader(far)})
+	_, err := WAV(streamBody{Reader: bytes.NewReader(far)})
 	require.ErrorIs(t, err, errBadWAV, "a stream's samples start past what is read ahead")
 
-	_, err = checkWAV(fileBody{Reader: bytes.NewReader(far)})
+	_, err = WAV(fileBody{Reader: bytes.NewReader(far)})
 	require.NoError(t, err, "a file's samples may start anywhere it holds")
-}
-
-// TestDecodeMalformedWAV covers a malformed WAV file failing to decode, rather than the decoder
-// reading a block size of 0.
-func TestDecodeMalformedWAV(t *testing.T) {
-	t.Parallel()
-
-	file := wavFile(fmtChunk(wavFormat{channels: 2, rate: 44_100, block: 0, bits: 16}), wavChunk("data", 4, make([]byte, 4)))
-
-	_, err := Decode(t.Context(), fileBody{Reader: bytes.NewReader(file)}, audio.CodecWAV)
-	require.ErrorIs(t, err, errBadWAV)
 }

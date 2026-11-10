@@ -10,14 +10,14 @@ import (
 	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode/check"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
 // bytesPerFrame is the size of one interleaved float32 stereo frame, as a device takes it. The
 // benchmarks report their throughput in it.
-const bytesPerFrame = decode.Channels * 4
+const bytesPerFrame = check.Channels * 4
 
 // BenchmarkGain measures the gain stage on one chunk of 1,024 frames. That is the most the engine
 // fills per lock hold on the audio goroutine. One chunk is 23 ms of audio at 44.1 kHz. The cases

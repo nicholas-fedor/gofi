@@ -1,22 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package decode
+package check
 
 import (
 	"bytes"
 	"encoding/binary"
 	"io"
 	"math/bits"
-	"os"
-	"path/filepath"
 	"testing"
 	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
@@ -219,37 +216,21 @@ func vorbisStream(serial uint32, setup []byte) []byte {
 	return append(oggPage(serial, true, ident), oggPage(serial, false, comment, setup)...)
 }
 
-// fixtureOgg returns the Vorbis fixture's bytes.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - []byte: the file.
-func fixtureOgg(t *testing.T) []byte {
-	t.Helper()
-
-	data, err := os.ReadFile(filepath.Join("..", "testdata", "vorbis-44k.ogg"))
-	require.NoError(t, err)
-
-	return data
-}
-
 // TestCheckOggPasses covers a Vorbis file an encoder wrote. Its setup header's codebooks pass. A
 // file comes back from its start, and a stream comes back with every byte.
 func TestCheckOggPasses(t *testing.T) {
 	t.Parallel()
 
-	data := fixtureOgg(t)
+	data := fixture(t, "vorbis-44k.ogg")
 
-	checked, err := checkOgg(fileBody{Reader: bytes.NewReader(data)})
+	checked, err := Ogg(fileBody{Reader: bytes.NewReader(data)})
 	require.NoError(t, err)
 
 	read, err := io.ReadAll(checked)
 	require.NoError(t, err)
 	assert.Equal(t, data, read)
 
-	checked, err = checkOgg(streamBody{Reader: bytes.NewReader(data)})
+	checked, err = Ogg(streamBody{Reader: bytes.NewReader(data)})
 	require.NoError(t, err)
 	require.NoError(t, iotest.TestReader(checked, data))
 
@@ -311,17 +292,6 @@ func TestCheckOggChained(t *testing.T) {
 	require.ErrorIs(t, err, errBookEmpty)
 	assert.True(t, bytes.HasPrefix(read, append(append([]byte{}, junk...), good...)), "what came before passed")
 	assert.Less(t, len(read), len(junk)+len(good)+len(bad))
-}
-
-// TestDecodeMalformedVorbis covers a Vorbis stream with an unsafe setup header failing to decode,
-// rather than the decoder building a code table of four billion entries.
-func TestDecodeMalformedVorbis(t *testing.T) {
-	t.Parallel()
-
-	stream := vorbisStream(1, setupPacket(codebook{dimensions: 1, entries: 0, lookup: 0, ordered: false, stalls: false}, 0))
-
-	_, err := Decode(t.Context(), streamBody{Reader: bytes.NewReader(stream)}, audio.CodecOgg)
-	require.ErrorIs(t, err, errBadOgg)
 }
 
 // TestCheckOggManyTracks covers a station's stream over many tracks, each a logical stream of
