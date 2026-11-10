@@ -75,7 +75,7 @@ func TestTerminalMenu(t *testing.T) {
 
 	rig.typeKeys(t, keymap.Down, keymap.Down, keymap.Down, keymap.Up, keymap.Down, keymap.Enter)
 	assert.Nil(t, rig.state.menu)
-	assert.Equal(t, "kitty.desktop", rig.state.values.text(settings.TerminalKey))
+	assert.Equal(t, "kitty.desktop", rig.state.values.Text(settings.TerminalKey))
 
 	rig.press(t, keymap.Enter)
 	assert.Equal(t, 3, rig.state.menu.cursor, "the cursor starts on kitty")
@@ -86,7 +86,7 @@ func TestTerminalMenu(t *testing.T) {
 
 	rig.press(t, keymap.Enter)
 	rig.land(t, mustClick(t, rig, PickerItemZone{Index: 0}))
-	assert.Empty(t, rig.state.values.text(settings.TerminalKey))
+	assert.Empty(t, rig.state.values.Text(settings.TerminalKey))
 
 	rig.press(t, keymap.Enter)
 	rig.state.Click(LineZone{Stop: 0})

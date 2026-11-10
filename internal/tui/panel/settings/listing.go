@@ -34,7 +34,7 @@ func (s *State) Current() (*theme.Theme, bool) {
 // Returns:
 //   - []string: the folders, in their order.
 func (s *State) Folders() []string {
-	return s.values.folders()
+	return s.values.Folders()
 }
 
 // Link returns how a service is linked, as [scrobble.StatusOf] reads it from the links the view

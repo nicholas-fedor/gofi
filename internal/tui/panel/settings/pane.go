@@ -214,7 +214,7 @@ func (s *State) change(lines []paneLine, stops []int, by int) tea.Cmd {
 // Returns:
 //   - int: the pill, or 0 when the setting holds none of the choices.
 func (s *State) chosenOf(act *paneAct) int {
-	text := s.values.text(act.key)
+	text := s.values.Text(act.key)
 
 	for i, choice := range act.choices {
 		if choice == text {
@@ -337,7 +337,7 @@ func (s *State) stepChoice(act *paneAct, by int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the write, or nil when the setting is at the end of its range already.
 func (s *State) stepBy(act *paneAct, by int) tea.Cmd {
-	now := s.values.number(act.key)
+	now := s.values.Number(act.key)
 	next := max(min(now+float64(by)*act.step, act.hi), act.lo)
 
 	if next == now {

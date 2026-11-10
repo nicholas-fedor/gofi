@@ -47,12 +47,6 @@ type Registry struct {
 	defs  []Def
 }
 
-// textOn is the canonical text of a boolean setting that is on.
-const textOn = "true"
-
-// textOff is the canonical text of a boolean setting that is off.
-const textOff = "false"
-
 // textAuto is the value of a setting that leaves its choice to gofi.
 const textAuto = "auto"
 
@@ -114,7 +108,7 @@ func localDefs() []Def {
 			Key:     LocalWatchKey,
 			Doc:     "Whether the running gofi watches the music folders for changes",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -132,7 +126,7 @@ func localDefs() []Def {
 			Key:     SearchLocalKey,
 			Doc:     "Whether a search of every source includes the music folders",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -168,7 +162,7 @@ func interfaceDefs() []Def {
 			Key:     MouseKey,
 			Doc:     "Whether gofi takes the mouse, or leaves it to the terminal's own selection",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: true,
@@ -186,7 +180,7 @@ func interfaceDefs() []Def {
 			Key:     FirstRunKey,
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: true,
@@ -204,7 +198,7 @@ func desktopDefs() []Def {
 			Key:     NotificationsKey,
 			Doc:     "Whether a desktop notification shows when the track changes",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -233,7 +227,7 @@ func serviceDefs() []Def {
 			Key:     TrayKey,
 			Doc:     "Whether gofi shows an icon with the player's controls in the system tray",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -242,7 +236,7 @@ func serviceDefs() []Def {
 			Key:     AutostartKey,
 			Doc:     "Whether gofi starts in the background when you log in, as its systemd user service",
 			Kind:    KindBool,
-			Default: textOff,
+			Default: TextFalse,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -260,7 +254,7 @@ func serviceDefs() []Def {
 			Key:     ResumeKey,
 			Doc:     "Whether the TUI of gofi serve opens as it was left, rather than afresh",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -290,7 +284,7 @@ func scrobbleDefs() []Def {
 			Key:     ListenBrainzKey,
 			Doc:     "Whether plays go to ListenBrainz once linked (with gofi scrobble listenbrainz login)",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -299,7 +293,7 @@ func scrobbleDefs() []Def {
 			Key:     LastfmKey,
 			Doc:     "Whether plays go to Last.fm once linked (with gofi scrobble lastfm login)",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
@@ -308,7 +302,7 @@ func scrobbleDefs() []Def {
 			Key:     ScrobbleServersKey,
 			Doc:     "Whether music servers hear of the plays of their own tracks",
 			Kind:    KindBool,
-			Default: textOn,
+			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,

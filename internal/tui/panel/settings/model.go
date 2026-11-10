@@ -28,12 +28,6 @@ import (
 // Section is a section of the Settings view, by its place in the section list.
 type Section int
 
-// Setter stores one setting, as [settings.Settings] does.
-type Setter interface {
-	// Set validates args for key and stores the result.
-	Set(ctx context.Context, key string, args []string) (settings.Value, error)
-}
-
 // Lister reads every setting, as [settings.Settings] does.
 type Lister interface {
 	// List returns every setting's value, in registry order.
@@ -80,7 +74,7 @@ type Exporter interface {
 // for a TUI that has none, whose rows then show or do nothing.
 type Deps struct {
 	// Store keeps the changes the sections make, or is nil to keep them for the session only.
-	Store Setter
+	Store settings.Setter
 	// Lister reads the settings the sections show, or is nil to show the defaults.
 	Lister Lister
 	// Links reads how the scrobbling services are linked and unlinks them.
@@ -130,9 +124,9 @@ type State struct {
 	// rt is how the view's work runs.
 	rt *panel.Runtime
 	// values holds the settings the sections show, by key.
-	values settingValues
-	// writes holds the settings with a write in flight, by key.
-	writes map[string]*queuedWrite
+	values settings.Values
+	// writes orders the writes of each setting the sections change.
+	writes *settings.WriteQueue
 	// edit is the text setting being edited in its field, or nil.
 	edit *fieldEdit
 	// menu is the open Terminal menu, or nil.
@@ -222,11 +216,8 @@ const (
 	focusAppearance
 )
 
-// The settings store must keep and list the settings the sections show.
-var (
-	_ Setter = (*settings.Settings)(nil)
-	_ Lister = (*settings.Settings)(nil)
-)
+// The settings store must list the settings the sections show.
+var _ Lister = (*settings.Settings)(nil)
 
 // New returns the Settings view on the Appearance section, with the theme list focused and the
 // cursor on the theme the kept pick paints with. The other sections show the settings' defaults
@@ -246,7 +237,7 @@ func New(rt *panel.Runtime, deps *Deps) *State {
 	}
 
 	state := &State{
-		rt: rt, deps: *deps, values: defaultValues(), writes: map[string]*queuedWrite{},
+		rt: rt, deps: *deps, values: settings.DefaultValues(), writes: settings.NewWriteQueue(),
 		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
 		links: nil, resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
 		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},

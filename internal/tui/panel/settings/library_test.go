@@ -88,23 +88,11 @@ func TestFolderStatus(t *testing.T) {
 	rewatch(source.FolderPolled, 0)
 	assert.Equal(t, "checking every 1 min", state.folderStatus(settingstest.BoardNASFolder), "at least a minute")
 
-	state.write(settings.LocalWatchKey, textFalse)
+	state.write(settings.LocalWatchKey, settings.TextFalse)
 	assert.Empty(t, state.folderStatus(music), "watching is off")
 
 	state.deps.Sources = nil
 	assert.Empty(t, state.folderStatus(music))
-}
-
-// TestWithoutFolder covers leaving one folder out of the music folders, in their order, without
-// changing the list it was given.
-func TestWithoutFolder(t *testing.T) {
-	t.Parallel()
-
-	folders := []string{"/a", "/b", "/c"}
-
-	assert.Equal(t, []string{"/a", "/c"}, withoutFolder(folders, "/b"))
-	assert.Equal(t, []string{"/a", "/b", "/c"}, folders)
-	assert.Equal(t, folders, withoutFolder(folders, "/d"))
 }
 
 // TestFolderWrites covers a folder added at the end of the music folders and one removed, each

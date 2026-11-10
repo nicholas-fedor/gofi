@@ -96,7 +96,7 @@ func (s *State) loadTerminals() tea.Cmd {
 // Returns:
 //   - string: the text.
 func (s *State) pickerText() string {
-	choice := s.values.text(settings.TerminalKey)
+	choice := s.values.Text(settings.TerminalKey)
 
 	switch {
 	case choice == "" && s.terminals.preferred != "":
@@ -138,7 +138,7 @@ func (s *State) pickerValue() paneValue {
 // Returns:
 //   - *pickerMenu: the menu.
 func (s *State) terminalMenu() *pickerMenu {
-	choice := s.values.text(settings.TerminalKey)
+	choice := s.values.Text(settings.TerminalKey)
 	rows := make([]pickerRow, 0, len(s.terminals.found)+menuExtras)
 
 	rows = append(rows, pickerRow{name: systemDefaultCopy, value: "", custom: false})
@@ -172,7 +172,7 @@ func (s *State) terminalMenu() *pickerMenu {
 // editCommand edits the custom command in the Terminal row's field, from the one held, as Custom
 // command in the menu does.
 func (s *State) editCommand() {
-	held := s.values.text(settings.TerminalKey)
+	held := s.values.Text(settings.TerminalKey)
 	if held == "" || strings.HasSuffix(held, ".desktop") {
 		held = ""
 	}

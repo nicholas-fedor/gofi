@@ -6,49 +6,9 @@ package settings
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strconv"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/settings"
 )
-
-// settingValues holds the value of every setting the sections show, by key.
-type settingValues map[string]settings.Value
-
-// queuedWrite is the write of a setting in flight, and the change that waits for it, so the
-// writes of one setting reach the store one at a time and in the order they were made.
-type queuedWrite struct {
-	// next is the value of the change that waits, as gofi config set takes it.
-	next []string
-	// waiting reports whether a change waits.
-	waiting bool
-}
-
-// Canonical texts of the boolean settings.
-const (
-	// textTrue is a boolean setting that is on.
-	textTrue = "true"
-	// textFalse is a boolean setting that is off.
-	textFalse = "false"
-)
-
-// defaultValues returns every built-in setting at its default, which the sections show until
-// the settings are read.
-//
-// Returns:
-//   - settingValues: the defaults, by key.
-func defaultValues() settingValues {
-	defs := settings.Builtin().Defs()
-	values := make(settingValues, len(defs))
-
-	for _, def := range defs {
-		values[def.Key] = settings.Value{Text: def.Default, Def: def, Default: true}
-	}
-
-	return values
-}
 
 // Open reads the settings the sections show, outside the update loop, as the view opens and again
 // once a change made outside it lands. A view without a lister shows the defaults.
@@ -96,91 +56,11 @@ func (s *State) write(key string, args ...string) tea.Cmd {
 		return nil
 	}
 
-	if queued, busy := s.writes[key]; busy {
-		queued.next, queued.waiting = slices.Clone(args), true
-
+	if !s.writes.Start(key, args) {
 		return nil
 	}
-
-	s.writes[key] = &queuedWrite{next: nil, waiting: false}
 
 	return s.send(key, args)
-}
-
-// bounds returns the range a number setting must lie in.
-//
-// Parameters:
-//   - key: the setting.
-//
-// Returns:
-//   - lo: the least value, or 0 when the setting names no range.
-//   - hi: the greatest value, or 0 when the setting names no range.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (v settingValues) bounds(key string) (lo, hi float64) {
-	if limits := v[key].Def.Bounds; limits != nil {
-		return limits.Min, limits.Max
-	}
-
-	return 0, 0
-}
-
-// folders returns the music folders, the value of local.paths.
-//
-// Returns:
-//   - []string: the folders, or nil when the setting holds none.
-func (v settingValues) folders() []string {
-	value := v[settings.LocalPathsKey]
-
-	decoded, err := value.Def.Decode(value.Text)
-	if err != nil {
-		return nil
-	}
-
-	paths, ok := decoded.([]string)
-	if !ok {
-		return nil
-	}
-
-	return paths
-}
-
-// number returns the value of a number setting.
-//
-// Parameters:
-//   - key: the setting.
-//
-// Returns:
-//   - float64: the value, or 0 when it is not a number.
-func (v settingValues) number(key string) float64 {
-	number, err := strconv.ParseFloat(v[key].Text, 64)
-	if err != nil {
-		return 0
-	}
-
-	return number
-}
-
-// on returns the value of a boolean setting.
-//
-// Parameters:
-//   - key: the setting.
-//
-// Returns:
-//   - bool: whether the setting is on.
-func (v settingValues) on(key string) bool {
-	return v[key].Text == textTrue
-}
-
-// text returns the canonical text of a setting.
-//
-// Parameters:
-//   - key: the setting.
-//
-// Returns:
-//   - string: the text, or "" for a setting the view does not know.
-func (v settingValues) text(key string) string {
-	return v[key].Text
 }
 
 // landValues takes in the settings as they were read. A failed read keeps the values the view
@@ -194,7 +74,7 @@ func (s *State) landValues(msg *ReadMsg) {
 	}
 
 	for _, value := range msg.values {
-		if _, busy := s.writes[value.Def.Key]; !busy {
+		if !s.writes.Busy(value.Def.Key) {
 			s.values[value.Def.Key] = value
 		}
 	}
@@ -210,15 +90,9 @@ func (s *State) landValues(msg *ReadMsg) {
 // Returns:
 //   - tea.Cmd: the write of the change that waited, the read after a failed write, or nil.
 func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
-	if queued, busy := s.writes[msg.key]; busy && queued.waiting {
-		next := queued.next
-
-		queued.next, queued.waiting = nil, false
-
+	if next, waited := s.writes.Done(msg.key); waited {
 		return s.send(msg.key, next)
 	}
-
-	delete(s.writes, msg.key)
 
 	if msg.Err != nil {
 		return s.Open()

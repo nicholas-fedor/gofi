@@ -81,7 +81,7 @@ func TestFieldEdit(t *testing.T) {
 
 	rig.typeKeys(t, keymap.Home, keymap.Right, keymap.Delete, "O", keymap.Enter)
 	assert.False(t, rig.state.Typing())
-	assert.Equal(t, "kOnsole -e", rig.state.values.text(settings.TerminalKey))
+	assert.Equal(t, "kOnsole -e", rig.state.values.Text(settings.TerminalKey))
 	assert.Equal(t, []string{settings.TerminalKey + "=kOnsole -e"}, rig.store.Writes())
 }
 
@@ -96,7 +96,7 @@ func TestFieldEditUnchanged(t *testing.T) {
 		rig.typeKeys(t, keys...)
 
 		assert.False(t, rig.state.Typing())
-		assert.Empty(t, rig.state.values.text(settings.TerminalKey))
+		assert.Empty(t, rig.state.values.Text(settings.TerminalKey))
 		assert.Empty(t, rig.store.Writes())
 		assert.False(t, rig.state.paste("x"), "a paste with nothing edited goes elsewhere")
 	}

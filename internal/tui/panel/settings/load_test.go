@@ -31,12 +31,12 @@ func TestUpdate(t *testing.T) {
 	cmd, ok := state.Update(ReadMsg{Err: nil, values: []settings.Value{{Text: "track", Def: def, Default: false}}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, "track", state.values.text(settings.ReplayGainKey))
+	assert.Equal(t, "track", state.values.Text(settings.ReplayGainKey))
 
 	cmd, ok = state.Update(WrittenMsg{Err: nil, key: settings.ReplayGainKey, value: settings.Value{Text: "off", Def: def, Default: false}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, "off", state.values.text(settings.ReplayGainKey))
+	assert.Equal(t, "off", state.values.Text(settings.ReplayGainKey))
 
 	linked := []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
 

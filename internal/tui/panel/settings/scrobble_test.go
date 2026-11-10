@@ -176,11 +176,11 @@ func TestScrobbleReportClicks(t *testing.T) {
 	require.Equal(t, 5, rig.state.stop(), "the cursor is on radio-browser.info")
 
 	rig.press(t, "right")
-	assert.False(t, rig.state.values.on(settings.ReportClicksKey))
+	assert.False(t, rig.state.values.On(settings.ReportClicksKey))
 
 	rig.press(t, "enter")
-	assert.True(t, rig.state.values.on(settings.ReportClicksKey))
+	assert.True(t, rig.state.values.On(settings.ReportClicksKey))
 	assert.Equal(t, []string{
-		settings.ReportClicksKey + "=" + textFalse, settings.ReportClicksKey + "=" + textTrue,
+		settings.ReportClicksKey + "=" + settings.TextFalse, settings.ReportClicksKey + "=" + settings.TextTrue,
 	}, rig.store.Writes())
 }

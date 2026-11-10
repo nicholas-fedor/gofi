@@ -27,20 +27,20 @@ func TestPaneChoiceKeys(t *testing.T) {
 	require.Equal(t, 1, rig.state.stop(), "the board's cursor is on ReplayGain")
 
 	rig.press(t, "right")
-	assert.Equal(t, "auto", rig.state.values.text(settings.ReplayGainKey))
+	assert.Equal(t, "auto", rig.state.values.Text(settings.ReplayGainKey))
 
 	rig.press(t, "right")
 	rig.press(t, "l")
 	assert.Equal(t, []string{settings.ReplayGainKey + "=auto"}, rig.store.Writes(), "the last pill writes nothing more")
 
 	rig.press(t, "enter")
-	assert.Equal(t, "off", rig.state.values.text(settings.ReplayGainKey), "enter goes round to the first pill")
+	assert.Equal(t, "off", rig.state.values.Text(settings.ReplayGainKey), "enter goes round to the first pill")
 
 	rig.press(t, "left")
-	assert.Equal(t, "off", rig.state.values.text(settings.ReplayGainKey))
+	assert.Equal(t, "off", rig.state.values.Text(settings.ReplayGainKey))
 
 	rig.press(t, "h", "enter", "enter")
-	assert.Equal(t, "album", rig.state.values.text(settings.ReplayGainKey))
+	assert.Equal(t, "album", rig.state.values.Text(settings.ReplayGainKey))
 	assert.Equal(t, []string{
 		settings.ReplayGainKey + "=auto", settings.ReplayGainKey + "=off", settings.ReplayGainKey + "=track", settings.ReplayGainKey + "=album",
 	}, rig.store.Writes())
@@ -56,7 +56,7 @@ func TestPaneStepperKeys(t *testing.T) {
 	require.Equal(t, 2, rig.state.stop(), "the cursor is on the preamp")
 
 	rig.press(t, "right", "right", "left")
-	assert.InDelta(t, 0.5, rig.state.values.number(settings.ReplayGainPreampKey), 1e-9)
+	assert.InDelta(t, 0.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9)
 
 	rig.press(t, "enter")
 	assert.Equal(t, []string{settings.ReplayGainPreampKey + "=0.5", settings.ReplayGainPreampKey + "=1", settings.ReplayGainPreampKey + "=0.5"}, rig.store.Writes())
@@ -68,7 +68,7 @@ func TestPaneStepperKeys(t *testing.T) {
 		rig.press(t, "left")
 	}
 
-	assert.InDelta(t, -15.0, rig.state.values.number(settings.ReplayGainFallbackKey), 1e-9, "the gain stops at its range")
+	assert.InDelta(t, -15.0, rig.state.values.Number(settings.ReplayGainFallbackKey), 1e-9, "the gain stops at its range")
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
@@ -91,7 +91,7 @@ func TestPaneRateMenu(t *testing.T) {
 
 	rig.typeKeys(t, "down", "down", "down", "down", "enter")
 	assert.Nil(t, rig.state.menu)
-	assert.Equal(t, "96000", rig.state.values.text(settings.SampleRateKey))
+	assert.Equal(t, "96000", rig.state.values.Text(settings.SampleRateKey))
 
 	picker := rig.state.playbackLines()[2].value
 	assert.Equal(t, "96 kHz", picker.text)

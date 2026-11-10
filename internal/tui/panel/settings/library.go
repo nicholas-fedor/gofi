@@ -63,7 +63,7 @@ const (
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) AddFolder(root string) tea.Cmd {
-	return s.write(settings.LocalPathsKey, append(s.values.folders(), root)...)
+	return s.write(settings.LocalPathsKey, append(s.values.Folders(), root)...)
 }
 
 // RemoveFolder removes a folder from the music folders, as the dialog that asks before it does.
@@ -74,7 +74,7 @@ func (s *State) AddFolder(root string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) RemoveFolder(folder string) tea.Cmd {
-	return s.write(settings.LocalPathsKey, withoutFolder(s.values.folders(), folder)...)
+	return s.write(settings.LocalPathsKey, settings.WithoutFolder(s.values.Folders(), folder)...)
 }
 
 // folderStatus says how a music folder is kept current, as the watch last reported it. The
@@ -88,7 +88,7 @@ func (s *State) RemoveFolder(folder string) tea.Cmd {
 //   - string: the status, or "".
 func (s *State) folderStatus(folder string) string {
 	sources := s.deps.Sources
-	if sources == nil || !s.values.on(settings.LocalWatchKey) {
+	if sources == nil || !s.values.On(settings.LocalWatchKey) {
 		return ""
 	}
 
@@ -133,7 +133,7 @@ func (s *State) libraryLines() []paneLine {
 		}))
 	pane.rule()
 
-	folders := s.values.folders()
+	folders := s.values.Folders()
 	if len(folders) == 0 {
 		pane.item(noFoldersCopy, nil, noValue(), nil)
 	}
@@ -154,27 +154,15 @@ func (s *State) libraryLines() []paneLine {
 	pane.blank()
 	pane.toggle(watchCopy, watchHintCopy, settings.LocalWatchKey, s.values)
 
-	lo, hi := s.values.bounds(settings.LocalPollKey)
+	lo, hi := s.values.Bounds(settings.LocalPollKey)
 	pane.add(pollCopy, pollHintCopy+rangeFromCopy+strconv.Itoa(int(lo))+rangeToCopy+strconv.Itoa(int(hi))+
 		sourcecard.MinutesUnit+rangeEndCopy,
-		stepperValue(strconv.Itoa(int(s.values.number(settings.LocalPollKey)))+sourcecard.MinutesUnit),
+		stepperValue(strconv.Itoa(int(s.values.Number(settings.LocalPollKey)))+sourcecard.MinutesUnit),
 		stepAct(settings.LocalPollKey, pollStep, lo, hi))
 	pane.group()
 	pane.toggle(includeCopy, includeHintCopy, settings.SearchLocalKey, s.values)
 
 	return pane.lines
-}
-
-// withoutFolder returns the music folders without one of them.
-//
-// Parameters:
-//   - folders: the music folders.
-//   - folder: the folder to leave out.
-//
-// Returns:
-//   - []string: the other folders, in their order.
-func withoutFolder(folders []string, folder string) []string {
-	return slices.DeleteFunc(slices.Clone(folders), func(each string) bool { return each == folder })
 }
 
 // cursorButtonValue returns one button that shows on the cursor's row alone.

@@ -68,7 +68,7 @@ func (s *State) typeKey(key, text string) (tea.Cmd, bool) {
 		s.edit = nil
 
 		value := strings.TrimSpace(edit.input.Text())
-		if value == "" || value == s.values.text(edit.key) {
+		if value == "" || value == s.values.Text(edit.key) {
 			return nil, true
 		}
 
@@ -105,7 +105,7 @@ func (s *State) Typing() bool {
 func (s *State) fieldValue(key string) paneValue {
 	value := noValue()
 
-	value.text, value.kind = s.values.text(key), valueField
+	value.text, value.kind = s.values.Text(key), valueField
 
 	if s.edit != nil && s.edit.key == key {
 		value.input = &s.edit.input
@@ -119,7 +119,7 @@ func (s *State) fieldValue(key string) paneValue {
 // Parameters:
 //   - key: the setting.
 func (s *State) startEdit(key string) {
-	s.edit = &fieldEdit{key: key, input: form.NewInput(s.values.text(key))}
+	s.edit = &fieldEdit{key: key, input: form.NewInput(s.values.Text(key))}
 }
 
 // drawField draws a text setting's field ending before a column: in focus with its caret and the

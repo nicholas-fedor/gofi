@@ -259,3 +259,97 @@ func TestDisplay(t *testing.T) {
 	plain := Value{Def: Def{Kind: KindInt}, Text: "5"}
 	assert.Equal(t, "5", plain.Display())
 }
+
+// TestDefaultValues covers every built-in setting at its default, as the Settings view shows them
+// until the settings are read, with each setting's choices and range.
+func TestDefaultValues(t *testing.T) {
+	t.Parallel()
+
+	values := DefaultValues()
+
+	assert.Len(t, values, len(Builtin().Defs()))
+	assert.Equal(t, "auto", values.Text(SampleRateKey))
+	assert.True(t, values[SampleRateKey].Default)
+	assert.Equal(t, []string{"off", "track", "album", "auto"}, values[ReplayGainKey].Def.Choices)
+	assert.True(t, values.On(ReplayGainClipKey))
+	assert.InDelta(t, 15.0, values.Number(LocalPollKey), 0)
+	assert.Empty(t, values.Folders())
+
+	lo, hi := values.Bounds(ReplayGainPreampKey)
+	assert.InDelta(t, -15.0, lo, 0)
+	assert.InDelta(t, 15.0, hi, 0)
+
+	lo, hi = values.Bounds(ReplayGainKey)
+	assert.Zero(t, lo, "a setting with no range")
+	assert.Zero(t, hi)
+}
+
+// TestSettingValuesOdd covers the values the getters cannot read: a number that is no number,
+// a folder list that is no list, and a setting the values do not hold.
+func TestSettingValuesOdd(t *testing.T) {
+	t.Parallel()
+
+	values := DefaultValues()
+	broken := values[ReplayGainPreampKey]
+	broken.Text = "loud"
+	values[ReplayGainPreampKey] = broken
+
+	folders := values[LocalPathsKey]
+	folders.Text = "{"
+	values[LocalPathsKey] = folders
+
+	assert.Zero(t, values.Number(ReplayGainPreampKey))
+	assert.Nil(t, values.Folders())
+	assert.Empty(t, values.Text("no.such"))
+	assert.False(t, values.On("no.such"))
+}
+
+// TestWithoutFolder covers leaving one folder out of the music folders, in their order, without
+// changing the list it was given.
+func TestWithoutFolder(t *testing.T) {
+	t.Parallel()
+
+	folders := []string{"/a", "/b", "/c"}
+
+	assert.Equal(t, []string{"/a", "/c"}, WithoutFolder(folders, "/b"))
+	assert.Equal(t, []string{"/a", "/b", "/c"}, folders)
+	assert.Equal(t, folders, WithoutFolder(folders, "/d"))
+}
+
+// TestWriteQueue covers the writes of one setting going one at a time. The first goes at once,
+// and a change made while it is in flight waits in place of the one that waited before it. The
+// change that waited goes once the first is done, and the setting is free once the last is done.
+// Another setting's writes go at once beside it.
+func TestWriteQueue(t *testing.T) {
+	t.Parallel()
+
+	queue := NewWriteQueue()
+	assert.False(t, queue.Busy(ReplayGainPreampKey))
+
+	assert.True(t, queue.Start(ReplayGainPreampKey, []string{"0.5"}), "the first write goes at once")
+	assert.True(t, queue.Busy(ReplayGainPreampKey))
+
+	args := []string{"1"}
+	assert.False(t, queue.Start(ReplayGainPreampKey, args), "the second change waits")
+	assert.False(t, queue.Start(ReplayGainPreampKey, []string{"1.5"}), "and the third takes its place")
+	assert.True(t, queue.Start(ReplayGainKey, []string{"track"}), "another setting goes at once")
+
+	waiting := []string{"album"}
+	assert.False(t, queue.Start(ReplayGainKey, waiting))
+
+	waiting[0] = "off"
+
+	next, waited := queue.Done(ReplayGainPreampKey)
+	assert.True(t, waited)
+	assert.Equal(t, []string{"1.5"}, next, "the last change goes next")
+	assert.True(t, queue.Busy(ReplayGainPreampKey), "the change that waited is in flight")
+
+	next, waited = queue.Done(ReplayGainPreampKey)
+	assert.False(t, waited)
+	assert.Nil(t, next)
+	assert.False(t, queue.Busy(ReplayGainPreampKey))
+
+	next, waited = queue.Done(ReplayGainKey)
+	assert.True(t, waited)
+	assert.Equal(t, []string{"album"}, next, "the queue keeps its own copy of a waiting change")
+}

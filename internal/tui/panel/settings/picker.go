@@ -206,7 +206,7 @@ func (s *State) pickEntry(index int) tea.Cmd {
 func (s *State) rateMenu() *pickerMenu {
 	choices := s.values[settings.SampleRateKey].Def.Choices
 	rows := make([]pickerRow, 0, len(choices))
-	held, chosen, longest := s.values.text(settings.SampleRateKey), 0, 0
+	held, chosen, longest := s.values.Text(settings.SampleRateKey), 0, 0
 
 	for i, choice := range choices {
 		name := rateLabel(choice)
@@ -234,7 +234,7 @@ func (s *State) rateMenu() *pickerMenu {
 //   - paneValue: the value.
 func (s *State) ratePickerValue() paneValue {
 	value := noValue()
-	text := rateLabel(s.values.text(settings.SampleRateKey))
+	text := rateLabel(s.values.Text(settings.SampleRateKey))
 
 	value.text, value.kind, value.menu = text, valuePicker, s.menuOf(settings.SampleRateKey)
 	value.width = len([]rune(text)) + pickerPad

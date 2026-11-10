@@ -141,10 +141,10 @@ func (s *State) advancedLines() []paneLine {
 	covers := choiceAct(settings.CoverArtKey, s.values[settings.CoverArtKey].Def.Choices...)
 	pane.add(coverArtCopy, coverArtHintCopy, pillsValue(s.chosenOf(covers), "Auto", "Kitty", "Sixel", "Blocks"), covers)
 	pane.add(secretsCopy, secretsHintCopy,
-		textValue("", theme.Text, sourcecard.BackendName(s.values.text(settings.SecretsBackendKey)),
+		textValue("", theme.Text, sourcecard.BackendName(s.values.Text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)
 	pane.add(caption.FirstRunLabel, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
-		return tea.Batch(s.write(settings.FirstRunKey, "true"), panel.Ask(panel.WelcomeMsg{}))
+		return tea.Batch(s.write(settings.FirstRunKey, settings.TextTrue), panel.Ask(panel.WelcomeMsg{}))
 	}))
 	pane.group()
 
@@ -251,10 +251,10 @@ func (s *State) desktopValue() paneValue {
 //   - hint: the hint, before the range.
 //   - key: the setting.
 func (s *State) gainRow(pane *paneRows, label, hint, key string) {
-	lo, hi := s.values.bounds(key)
+	lo, hi := s.values.Bounds(key)
 
 	pane.add(label, hint+rangeFromCopy+signed(lo)+rangeToCopy+signed(hi)+format.DecibelUnit+rangeEndCopy,
-		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
+		stepperValue(format.Decibels(s.values.Number(key))), stepAct(key, gainStep, lo, hi))
 }
 
 // playbackLines returns the lines of the Playback section: the sample rate and the output, then

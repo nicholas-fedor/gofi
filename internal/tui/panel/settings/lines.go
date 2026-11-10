@@ -6,6 +6,7 @@ package settings
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -107,11 +108,11 @@ func (p *paneRows) rule() {
 //   - hint: the hint below the row, or "".
 //   - key: the setting.
 //   - values: the settings.
-func (p *paneRows) toggle(label, hint, key string, values settingValues) {
-	act := choiceAct(key, textTrue, textFalse)
+func (p *paneRows) toggle(label, hint, key string, values settings.Values) {
+	act := choiceAct(key, settings.TextTrue, settings.TextFalse)
 	chosen := 1
 
-	if values.on(key) {
+	if values.On(key) {
 		chosen = 0
 	}
 

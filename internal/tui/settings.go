@@ -104,7 +104,7 @@ func (m *Model) closeSettings() {
 // Returns:
 //   - tea.Cmd: the writes, which deliver a settingsSavedMsg.
 func (m *Model) keepPick(pick theme.Pick) tea.Cmd {
-	var store settingsview.Setter = m.opts.Settings
+	var store settings.Setter = m.opts.Settings
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		return settingsSavedMsg{err: savePick(ctx, store, pick)}
@@ -257,7 +257,7 @@ func (m *Model) landThemeExported(msg *settingsview.ExportedMsg) tea.Cmd {
 //
 // Returns:
 //   - error: the failed writes, or nil.
-func savePick(ctx context.Context, store settingsview.Setter, pick theme.Pick) error {
+func savePick(ctx context.Context, store settings.Setter, pick theme.Pick) error {
 	_, themeErr := store.Set(ctx, settings.ThemeKey, []string{pick.Name})
 	_, modeErr := store.Set(ctx, settings.AppearanceKey, []string{pick.Mode})
 

@@ -72,12 +72,12 @@ func TestPaneTitleButton(t *testing.T) {
 func TestPaneToggle(t *testing.T) {
 	t.Parallel()
 
-	values := defaultValues()
+	values := settings.DefaultValues()
 	pane := newPaneRows("Title", "", nil)
 	pane.toggle("Clip", "", settings.ReplayGainClipKey, values)
 
 	off := values[settings.ReplayGainClipKey]
-	off.Text = textFalse
+	off.Text = settings.TextFalse
 	values[settings.ReplayGainClipKey] = off
 
 	pane.toggle("Clip", "", settings.ReplayGainClipKey, values)
@@ -85,7 +85,7 @@ func TestPaneToggle(t *testing.T) {
 	assert.Equal(t, []string{onCopy, offCopy}, pane.lines[2].value.pills)
 	assert.Equal(t, 0, pane.lines[2].value.chosen)
 	assert.Equal(t, 1, pane.lines[4].value.chosen)
-	assert.Equal(t, []string{textTrue, textFalse}, pane.lines[2].act.choices)
+	assert.Equal(t, []string{settings.TextTrue, settings.TextFalse}, pane.lines[2].act.choices)
 	assert.Equal(t, actChoice, pane.lines[2].act.kind)
 }
 
