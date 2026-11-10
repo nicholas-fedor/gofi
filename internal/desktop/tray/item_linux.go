@@ -22,6 +22,34 @@ type item struct {
 	t *tray
 }
 
+// The types below are the structs of the StatusNotifierItem interface. godbus builds a struct's
+// D-Bus signature from the order of its fields, so their order is the signature's and must not
+// change. Each struct carries betteralign's ignore marker, so betteralign never reorders its
+// fields.
+
+// pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte
+// order, (iiay).
+type pixmap struct { // betteralign:ignore
+	// Width is the picture's width in pixels.
+	Width int32
+	// Height is the picture's height in pixels.
+	Height int32
+	// Data is the pixels, four bytes each.
+	Data []byte
+}
+
+// toolTip is the item's tooltip: an icon, a title and a description, (sa(iiay)ss).
+type toolTip struct { // betteralign:ignore
+	// IconName names the icon in the icon theme.
+	IconName string
+	// IconPixmap holds the icon's pictures, for a host that cannot find it by name.
+	IconPixmap []pixmap
+	// Title is the tooltip's first line.
+	Title string
+	// Description is the tooltip's text below the title.
+	Description string
+}
+
 // The StatusNotifierItem.
 const (
 	// itemPath is the item's object.

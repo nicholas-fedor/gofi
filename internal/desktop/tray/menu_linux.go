@@ -16,6 +16,40 @@ type menu struct {
 	t *tray
 }
 
+// The types below are the structs of the dbusmenu interface. godbus builds a struct's D-Bus
+// signature from the order of its fields, so their order is the signature's and must not change.
+// Each struct carries betteralign's ignore marker, so betteralign never reorders its fields.
+
+// menuLayout is a menu item and the items below it, (ia{sv}av).
+type menuLayout struct { // betteralign:ignore
+	// ID is the item's id.
+	ID int32
+	// Properties are the item's properties.
+	Properties map[string]dbus.Variant
+	// Children are the items below it, each a menuLayout in a variant.
+	Children []dbus.Variant
+}
+
+// menuProperties is a menu item's properties, (ia{sv}).
+type menuProperties struct { // betteralign:ignore
+	// ID is the item's id.
+	ID int32
+	// Properties are the item's properties.
+	Properties map[string]dbus.Variant
+}
+
+// menuEvent is an event on a menu item, (isvu).
+type menuEvent struct { // betteralign:ignore
+	// ID is the item's id.
+	ID int32
+	// EventID is the event, such as clicked.
+	EventID string
+	// Data is the event's data.
+	Data dbus.Variant
+	// Timestamp is when it happened.
+	Timestamp uint32
+}
+
 // The dbusmenu.
 const (
 	// menuPath is the menu's object.
