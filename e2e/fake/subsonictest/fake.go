@@ -4,8 +4,6 @@
 package subsonictest
 
 import (
-	"crypto/md5" //nolint:gosec // The Subsonic protocol signs requests with MD5.
-	"encoding/hex"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -181,9 +179,7 @@ func (s *Fake) authorized(query url.Values) bool {
 		return query.Get("apiKey") == s.APIKey && !query.Has("u")
 	}
 
-	sum := md5.Sum([]byte(s.Password + query.Get("s"))) //nolint:gosec // The Subsonic protocol signs requests with MD5.
-
-	return query.Get("u") == s.User && query.Get("t") == hex.EncodeToString(sum[:])
+	return signedIn(query, s.User, s.Password)
 }
 
 // serve answers one API call.

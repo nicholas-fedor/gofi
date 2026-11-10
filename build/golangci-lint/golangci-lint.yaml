@@ -179,6 +179,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/source/subsonic/*.go"
+            - "**/internal/source/subsonic/api/*.go"
             - "**/internal/source/jellyfin/*.go"
             - "**/internal/source/jellyfin/api/*.go"
             - "**/internal/source/plex/*.go"
@@ -309,6 +310,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/source/subsonic/*.go"
+            - "**/internal/source/subsonic/api/*.go"
             - "**/internal/source/jellyfin/*.go"
             - "**/internal/source/jellyfin/api/*.go"
             - "**/internal/source/plex/*.go"
@@ -369,6 +371,16 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin/api
               desc: the Jellyfin API client belongs to the Jellyfin driver, and no other driver imports it
+        subsonic-api-apart:
+          list-mode: lax
+          files:
+            - "**/internal/source/**/*.go"
+            - "!**/internal/source/subsonic/*.go"
+            - "!**/internal/source/subsonic/api/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic/api
+              desc: the Subsonic API client belongs to the Subsonic driver, and no other driver imports it
         contract-above-drivers:
           list-mode: lax
           files:
@@ -4409,6 +4421,7 @@ linters:
         # A server's API client says what failed, and its driver returns those failures as its
         # own.
         - github.com/nicholas-fedor/gofi/internal/source/jellyfin/api
+        - github.com/nicholas-fedor/gofi/internal/source/subsonic/api
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:
@@ -4597,7 +4610,7 @@ linters:
           - importas
       # A server driver keeps its server's API client in a package named api beneath it, so the
       # import path names the server the API belongs to.
-      - path: internal/source/jellyfin/api/
+      - path: internal/source/(jellyfin|subsonic)/api/
         linters:
           - revive
         text: '^package-naming: don''t use "api"'

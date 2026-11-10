@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
 	"context"
@@ -32,7 +32,7 @@ type Client struct {
 }
 
 // APIError is an error the server reported.
-type APIError struct {
+type APIError struct { //nolint:revive // The failure the Subsonic API itself reports.
 	// Message is the server's description.
 	Message string `json:"message"`
 	// Code is the Subsonic error code.

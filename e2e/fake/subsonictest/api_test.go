@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // sortFixture returns albums newest first. Their names, artists, years and play counts each give
@@ -41,7 +41,7 @@ func sortFixture() []fixture.Album {
 //
 // Returns:
 //   - []string: the names.
-func titles(albums []subsonic.Album) []string {
+func titles(albums []api.Album) []string {
 	names := make([]string, 0, len(albums))
 
 	for i := range albums {
@@ -65,10 +65,10 @@ func TestSubsonicAlbumList(t *testing.T) {
 	server := New(sortFixture())
 	t.Cleanup(server.Close)
 
-	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))
+	auth, err := api.TokenAuth(server.User, secrets.New(server.Password))
 	require.NoError(t, err)
 
-	client, err := subsonic.New(server.URL(), auth, httpx.NewClient())
+	client, err := api.New(server.URL(), auth, httpx.NewClient())
 	require.NoError(t, err)
 
 	// tests lists each order and the list it returns.

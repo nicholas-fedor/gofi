@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // fakeClient returns gofi's own Subsonic client of a fake server, signed in with a token.
@@ -21,14 +21,14 @@ import (
 //   - server: the fake server.
 //
 // Returns:
-//   - *subsonic.Client: the client.
-func fakeClient(t *testing.T, server *Fake) *subsonic.Client {
+//   - *api.Client: the client.
+func fakeClient(t *testing.T, server *Fake) *api.Client {
 	t.Helper()
 
-	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))
+	auth, err := api.TokenAuth(server.User, secrets.New(server.Password))
 	require.NoError(t, err)
 
-	client, err := subsonic.New(server.URL(), auth, httpx.NewClient())
+	client, err := api.New(server.URL(), auth, httpx.NewClient())
 	require.NoError(t, err)
 
 	return client
@@ -45,15 +45,15 @@ func TestSubsonicLogins(t *testing.T) {
 	_, err := fakeClient(t, server).Ping(t.Context())
 	require.NoError(t, err)
 
-	keyed, err := subsonic.New(server.URL(), subsonic.APIKeyAuth(secrets.New(server.APIKey)), httpx.NewClient())
+	keyed, err := api.New(server.URL(), api.APIKeyAuth(secrets.New(server.APIKey)), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = keyed.Ping(t.Context())
 	require.NoError(t, err)
 
-	wrong, err := subsonic.New(server.URL(), subsonic.APIKeyAuth(secrets.New("not-the-key")), httpx.NewClient())
+	wrong, err := api.New(server.URL(), api.APIKeyAuth(secrets.New("not-the-key")), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = wrong.Ping(t.Context())
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 }

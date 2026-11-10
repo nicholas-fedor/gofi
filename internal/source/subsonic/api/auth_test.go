@@ -1,0 +1,113 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api
+
+import (
+	"net/url"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
+
+// TestTokenAuth covers each login getting a fresh salt and the token never being the password.
+// It also covers the token parameters going on requests.
+func TestTokenAuth(t *testing.T) {
+	t.Parallel()
+
+	first, err := TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
+	require.NoError(t, err)
+
+	second, err := TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
+	require.NoError(t, err)
+
+	assert.NotEqual(t, first.Salt.Reveal(), second.Salt.Reveal(), "each login has its own salt")
+	assert.Len(t, first.Token.Reveal(), 32)
+	assert.NotContains(t, first.Token.Reveal(), subsonictest.ServerPassword)
+
+	query := url.Values{}
+	require.NoError(t, first.apply(query))
+	assert.Equal(t, subsonictest.ServerUser, query.Get("u"))
+	assert.Equal(t, first.Token.Reveal(), query.Get("t"))
+	assert.Equal(t, first.Salt.Reveal(), query.Get("s"))
+	assert.Empty(t, query.Get("p"))
+}
+
+// TestAPIKeyAuth covers an API key replacing the user and token, and empty credentials being
+// refused.
+func TestAPIKeyAuth(t *testing.T) {
+	t.Parallel()
+
+	query := url.Values{}
+	auth := APIKeyAuth(secrets.New(subsonictest.CatalogKey))
+	require.NoError(t, auth.apply(query))
+	assert.Equal(t, url.Values{"apiKey": {subsonictest.CatalogKey}}, query)
+
+	empty := Auth{}
+	require.ErrorIs(t, empty.apply(url.Values{}), ErrNoCredentials)
+}
+
+// TestFieldsRoundTrip covers token and API key credentials surviving the trip through stored
+// fields, and fields that hold neither being refused.
+func TestFieldsRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	token, err := TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
+	require.NoError(t, err)
+
+	back, err := AuthFromFields(subsonictest.ServerUser, token.Fields())
+	require.NoError(t, err)
+	assert.Equal(t, token, back)
+
+	key := APIKeyAuth(secrets.New(subsonictest.CatalogKey))
+
+	back, err = AuthFromFields("", key.Fields())
+	require.NoError(t, err)
+	assert.Equal(t, key, back)
+
+	_, err = AuthFromFields(subsonictest.ServerUser, map[string]secrets.Secret{fieldToken: secrets.New("t")})
+	require.ErrorIs(t, err, ErrNoCredentials)
+
+	_, err = AuthFromFields("", token.Fields())
+	require.ErrorIs(t, err, ErrNoCredentials)
+}
+
+// passwordAuth returns the credentials of nick made from password.
+func passwordAuth(t *testing.T, password string) Auth {
+	t.Helper()
+
+	auth, err := TokenAuth(subsonictest.ServerUser, secrets.New(password))
+	require.NoError(t, err)
+
+	return auth
+}
+
+// TestLogIn covers a login that reads the server's software and its album count, and one
+// whose server counts nothing. It also covers the ways it fails: a refused password and an
+// address that is not http or https.
+func TestLogIn(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	login, err := LogIn(ctx, subsonictest.NewTokenServer(t, "2104").URL, passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, "navidrome", login.Software.Type)
+	assert.Equal(t, "0.58.0", login.Software.Version)
+	assert.Equal(t, 2104, login.Albums)
+
+	login, err = LogIn(ctx, subsonictest.NewTokenServer(t, "").URL, passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, TotalUnknown, login.Albums)
+
+	_, err = LogIn(ctx, subsonictest.NewTokenServer(t, "").URL, passwordAuth(t, "wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	_, err = LogIn(ctx, "music.example", passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
+}

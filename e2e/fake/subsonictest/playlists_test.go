@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // TestSubsonicPlaylists covers the fake's playlist calls through gofi's own Subsonic client:
@@ -26,10 +26,10 @@ func TestSubsonicPlaylists(t *testing.T) {
 	server := New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))
+	auth, err := api.TokenAuth(server.User, secrets.New(server.Password))
 	require.NoError(t, err)
 
-	client, err := subsonic.New(server.URL(), auth, httpx.NewClient())
+	client, err := api.New(server.URL(), auth, httpx.NewClient())
 	require.NoError(t, err)
 
 	lists, err := client.Playlists(t.Context())
@@ -51,5 +51,5 @@ func TestSubsonicPlaylists(t *testing.T) {
 	assert.Equal(t, []string{"Paradise Circus", "Music Is Math", "Dawn Chorus"}, names)
 
 	_, _, err = client.Playlist(t.Context(), "pl-9")
-	require.ErrorIs(t, err, subsonic.ErrNotFound)
+	require.ErrorIs(t, err, api.ErrNotFound)
 }

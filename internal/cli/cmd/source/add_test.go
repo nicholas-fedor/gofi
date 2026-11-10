@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -321,8 +322,8 @@ func TestAddSubsonicRefusals(t *testing.T) {
 
 	sess, store, opts := fixture(t, "wrong", password)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{}, opts), ErrNoUser)
-	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), subsonic.ErrBadCredentials)
-	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", "music.example", user, opts), subsonic.ErrBadURL)
+	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), api.ErrBadCredentials)
+	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", "music.example", user, opts), api.ErrBadURL)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), errNoAnswer)
 
 	keyless := sourceflags.AddFlags{User: "", APIKey: true}

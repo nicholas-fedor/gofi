@@ -16,9 +16,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -71,7 +73,7 @@ func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/rest/getOpenSubsonicExtensions":
 		s.asked++
 
-		writeJSON(w, s.extensions)
+		subsonictest.WriteJSON(w, s.extensions)
 	case query.Get("format") == "raw":
 		s.ranges = append(s.ranges, r.Header.Get("Range"))
 
@@ -158,7 +160,7 @@ func newSeekServer(t *testing.T, extensions string) (*seekServer, *Source) {
 		},
 	}
 
-	return fake, NewSource(newClient(t, fakeServer(t, fake.serve), testPassword))
+	return fake, sourceOf(t, subsonictest.NewServer(t, fake.serve))
 }
 
 // transcodeOffsets is a getOpenSubsonicExtensions body that lists transcodeOffset, as
@@ -254,12 +256,12 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		auth, err := TokenAuth(testUser, secrets.New(testPassword))
+		auth, err := api.TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
 		require.NoError(t, err)
 
 		server := &stalledTranscode{}
 
-		client, err := New("http://navidrome.test/", auth, &http.Client{Transport: server})
+		client, err := api.New("http://navidrome.test/", auth, &http.Client{Transport: server})
 		require.NoError(t, err)
 
 		source := NewSource(client)

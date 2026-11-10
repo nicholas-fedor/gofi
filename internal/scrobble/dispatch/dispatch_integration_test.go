@@ -37,6 +37,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -230,7 +231,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 			scrobble.FieldAPIKey: secrets.New(leakAccount.Key), scrobble.FieldSharedSecret: secrets.New(leakAccount.Secret),
 		})
 
-		auth := subsonic.APIKeyAuth(secrets.New(leakServerKey))
+		auth := api.APIKeyAuth(secrets.New(leakServerKey))
 		acct, err := accounts.Add(ctx, db, creds, &accounts.Account{
 			Kind: accounts.KindSubsonic, Name: "den", URL: "http://navidrome.invalid", Server: "navidrome",
 			InSearch: true,

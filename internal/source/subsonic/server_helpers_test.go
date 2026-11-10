@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -23,6 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // serverKey is the source key of the Subsonic server the tests connect to.
@@ -81,6 +84,27 @@ func connectedWithKey(t *testing.T, served subsonictest.Catalog, key string) (*s
 	require.NoError(t, err)
 
 	return server, count
+}
+
+// sourceOf returns a source that plays from server, signed in as [subsonictest.ServerUser] with
+// a token made from [subsonictest.ServerPassword].
+//
+// Parameters:
+//   - t: the test.
+//   - server: the server, as [subsonictest.NewServer] starts it.
+//
+// Returns:
+//   - *Source: the source.
+func sourceOf(t *testing.T, server *httptest.Server) *Source {
+	t.Helper()
+
+	auth, err := api.TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
+	require.NoError(t, err)
+
+	client, err := api.New(server.URL+"/", auth, httpx.NewClient())
+	require.NoError(t, err)
+
+	return NewSource(client)
 }
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests
@@ -313,3 +337,15 @@ type artCase struct {
 
 // reportedAt is when the plays the report tests send started.
 var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
+
+// openStore opens an empty database in the test's directory, closed when the test ends.
+func openStore(t *testing.T) *store.Store {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	return db
+}

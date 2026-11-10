@@ -1,15 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
+	"context"
 	"crypto/md5" //nolint:gosec // The Subsonic token is md5(password + salt) by specification.
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"net/url"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -25,6 +29,15 @@ type Auth struct {
 	APIKey secrets.Secret
 	// User is the account name, empty for an API key.
 	User string
+}
+
+// Login is what a Subsonic server that accepted a login reports.
+type Login struct {
+	// Software is what the server says about itself.
+	Software Software
+	// Albums is how many albums the server holds, or [TotalUnknown] when it does not
+	// say.
+	Albums int
 }
 
 // Credential field names in the secrets store.
@@ -77,7 +90,7 @@ func TokenAuth(user string, password secrets.Secret) (Auth, error) {
 //
 // Returns:
 //   - Auth: the key alone.
-func APIKeyAuth(key secrets.Secret) Auth {
+func APIKeyAuth(key secrets.Secret) Auth { //nolint:revive // It pairs with TokenAuth, each named for its credential.
 	return Auth{User: "", Salt: secrets.Secret{}, Token: secrets.Secret{}, APIKey: key}
 }
 
@@ -135,4 +148,42 @@ func (a *Auth) apply(query url.Values) error {
 	}
 
 	return nil
+}
+
+// LogIn logs in to a Subsonic server and reads what it says about itself and how many
+// albums it holds. It stores nothing, so the add flows can test a login before adding the
+// server.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within the API timeout.
+//   - rawURL: the server address.
+//   - auth: the credentials, a salted token or an API key.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - Login: what the server reports.
+//   - error: [ErrBadURL], a login failure such as [ErrBadCredentials], or the
+//     call failure.
+func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (Login, error) {
+	server, err := New(rawURL, auth, client)
+	if err != nil {
+		return Login{}, err
+	}
+
+	pingCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	about, err := server.Ping(pingCtx)
+	if err != nil {
+		return Login{}, fmt.Errorf("log in: %w", err)
+	}
+
+	// A server that will not count its albums still accepted the login, so the count is only
+	// left unknown.
+	_, total, err := server.AlbumList(pingCtx, catalog.SortAdded, 0, 1)
+	if err != nil {
+		total = TotalUnknown
+	}
+
+	return Login{Software: about, Albums: total}, nil
 }

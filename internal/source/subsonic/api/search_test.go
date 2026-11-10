@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
 	"net/http"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
 // everyKind is a search3 answer with two artists, two albums and two songs. It holds fields gofi
@@ -149,17 +151,17 @@ func TestSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 				query := r.URL.Query()
 				assert.Equal(t, "/rest/search3", r.URL.Path)
 				assert.Equal(t, tt.wantQuery, query.Get("query"))
 				assert.Equal(t, tt.wantCounts, [3]string{
 					query.Get("artistCount"), query.Get("albumCount"), query.Get("songCount"),
 				})
-				writeJSON(w, tt.body)
+				subsonictest.WriteJSON(w, tt.body)
 			})
 
-			got, err := newClient(t, server, testPassword).Search(t.Context(), tt.query, tt.artists, tt.albums, tt.songs)
+			got, err := newClient(t, server, subsonictest.ServerPassword).Search(t.Context(), tt.query, tt.artists, tt.albums, tt.songs)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 		})
@@ -192,12 +194,12 @@ func TestSearchSendsNothing(t *testing.T) {
 
 			var requests atomic.Int32
 
-			server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
 				requests.Add(1)
-				writeJSON(w, everyKind)
+				subsonictest.WriteJSON(w, everyKind)
 			})
 
-			got, err := newClient(t, server, testPassword).Search(t.Context(), tt.query, tt.artists, tt.albums, tt.songs)
+			got, err := newClient(t, server, subsonictest.ServerPassword).Search(t.Context(), tt.query, tt.artists, tt.albums, tt.songs)
 			require.NoError(t, err)
 			assert.Equal(t, Result{}, got)
 			assert.Zero(t, requests.Load(), "no request reaches the server")
@@ -225,7 +227,7 @@ func TestSearchErrors(t *testing.T) {
 		status int
 	}{
 		{
-			name: "server error", password: testPassword, status: http.StatusOK,
+			name: "server error", password: subsonictest.ServerPassword, status: http.StatusOK,
 			body:    `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"not found"}}}`,
 			wantErr: ErrNotFound,
 		},
@@ -233,11 +235,11 @@ func TestSearchErrors(t *testing.T) {
 			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: ErrBadCredentials,
 		},
 		{
-			name: "HTTP failure", password: testPassword, status: http.StatusBadGateway, body: "down",
+			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",
 			wantErr: ErrBadResponse,
 		},
 		{
-			name: "not Subsonic JSON", password: testPassword, status: http.StatusOK, body: "<html>",
+			name: "not Subsonic JSON", password: subsonictest.ServerPassword, status: http.StatusOK, body: "<html>",
 			wantErr: ErrBadResponse,
 		},
 	}
@@ -246,7 +248,7 @@ func TestSearchErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(tt.status)
 				_, _ = w.Write([]byte(tt.body))
 			})
@@ -263,11 +265,11 @@ func TestSearchErrors(t *testing.T) {
 func TestSearchServerMessage(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":10,"message":"missing query"}}}`)
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":10,"message":"missing query"}}}`)
 	})
 
-	_, err := newClient(t, server, testPassword).Search(t.Context(), "massive", 1, 1, 1)
+	_, err := newClient(t, server, subsonictest.ServerPassword).Search(t.Context(), "massive", 1, 1, 1)
 
 	var apiErr *APIError
 	require.ErrorAs(t, err, &apiErr)

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // TestSubsonicScrobbles covers the fake's scrobble calls through gofi's own Subsonic client. A
@@ -28,7 +28,7 @@ func TestSubsonicScrobbles(t *testing.T) {
 
 	require.NoError(t, client.NowPlaying(t.Context(), "so-0-1"))
 	require.NoError(t, client.Scrobble(t.Context(), "so-0-1", started))
-	require.ErrorIs(t, client.Scrobble(t.Context(), "so-9-0", started), subsonic.ErrNotFound)
+	require.ErrorIs(t, client.Scrobble(t.Context(), "so-9-0", started), api.ErrNotFound)
 
 	assert.Equal(t, []Scrobble{
 		{At: time.Time{}, ID: "so-0-1", Submission: false},

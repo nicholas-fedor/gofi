@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -356,7 +356,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.adder.AddErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
+	rig.adder.AddErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
 
 	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 
@@ -377,7 +377,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
+	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: api.TotalUnknown, Gen: 1})
 	assert.Len(t, rig.model.follower.All(), 3)
 
 	_, counted := rig.model.follower.Total("subsonic:4")

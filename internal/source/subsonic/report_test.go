@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels. The
@@ -27,7 +28,7 @@ func TestServerArt(t *testing.T) {
 
 	checkArt(t, server, []artCase{
 		{album: "al1", want: subsonictest.CatalogCover("al1"), wantType: "image/png"},
-		{album: "al9", wantErr: ErrNotFound, noArt: true},
+		{album: "al9", wantErr: api.ErrNotFound, noArt: true},
 		{album: "empty", wantErr: httpx.ErrEmptyImage, noArt: true},
 	})
 	assert.Equal(t, 3, count.calls("/rest/getCoverArt"))
@@ -63,7 +64,7 @@ func TestServerReports(t *testing.T) {
 
 	missing := &source.Play{At: reportedAt, Ref: "s9-1", Title: "", Position: 0, Length: 0}
 	require.ErrorIs(t, server.ReportPlayed(ctx, missing), source.ErrUnknownTrack)
-	require.ErrorIs(t, server.ReportPlaying(ctx, missing), ErrNotFound)
+	require.ErrorIs(t, server.ReportPlaying(ctx, missing), api.ErrNotFound)
 }
 
 // TestReportsSignIn covers a server's play reports failing. A refused credential matches
@@ -109,7 +110,7 @@ func TestCover(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "RIFF", string(data))
 
-	for _, failure := range []error{ErrNotFound, httpx.ErrEmptyImage} {
+	for _, failure := range []error{api.ErrNotFound, httpx.ErrEmptyImage} {
 		_, _, err = cover(httpx.Image{Type: "", Data: nil}, failure)
 		require.ErrorIs(t, err, source.ErrNoArt, failure.Error())
 		require.ErrorIs(t, err, failure)

@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // TestSubsonicSearch covers the fake's search3 through gofi's own Subsonic client. A query
@@ -24,10 +24,10 @@ func TestSubsonicSearch(t *testing.T) {
 	server := New(fixture.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	auth, err := subsonic.TokenAuth(server.User, secrets.New(server.Password))
+	auth, err := api.TokenAuth(server.User, secrets.New(server.Password))
 	require.NoError(t, err)
 
-	client, err := subsonic.New(server.URL(), auth, httpx.NewClient())
+	client, err := api.New(server.URL(), auth, httpx.NewClient())
 	require.NoError(t, err)
 
 	found, err := client.Search(t.Context(), "CIRCUS", 5, 5, 5)
@@ -56,7 +56,7 @@ func TestSubsonicSearch(t *testing.T) {
 //
 // Returns:
 //   - []string: the titles.
-func songTitles(songs []subsonic.Song) []string {
+func songTitles(songs []api.Song) []string {
 	names := make([]string, 0, len(songs))
 
 	for i := range songs {

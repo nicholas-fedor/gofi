@@ -5,102 +5,117 @@ package subsonic
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// Playlist is one playlist on the server, as getPlaylists and getPlaylist describe it.
-type Playlist struct {
-	// ID identifies the playlist on the server.
-	ID string `json:"id"`
-	// Name is the playlist name.
-	Name string `json:"name"`
-	// Owner is the user name of the playlist's owner, or "" when the server does not say.
-	Owner string `json:"owner"`
-	// CoverArt is the cover art ID of the playlist, or "" when the server sends none. The
-	// getCoverArt method takes it. Navidrome sends pl-, the playlist ID and a hash of the cover.
-	CoverArt string `json:"coverArt"`
-	// SongCount is how many songs the playlist holds, or 0 when the server does not say.
-	SongCount int `json:"songCount"`
-	// Duration is the playlist's length in seconds, or 0 when the server does not say.
-	Duration int `json:"duration"`
-}
-
-// playlistList is the getPlaylists result.
-type playlistList struct {
-	// Playlist lists every playlist the user may play.
-	Playlist []Playlist `json:"playlist"`
-}
-
-// playlistWithSongs is the getPlaylist result, which holds the playlist's own fields beside its
-// songs.
-type playlistWithSongs struct {
-	// Playlist holds the playlist's own fields, or nil when the server sent none.
-	*Playlist
-
-	// Entry lists the playlist's songs in playlist order.
-	Entry []Song `json:"entry"`
-}
-
-// Length returns the playlist's length.
-//
-// Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
-func (p *Playlist) Length() time.Duration {
-	length, ok := audio.FrameTime(int64(p.Duration), 1)
-	if !ok {
-		return 0
-	}
-
-	return length
-}
-
-// Playlists returns every playlist the user may play through one getPlaylists call: the user's
-// own and the public ones of other users. They come in the server's order. The call takes no
-// paging, so the whole list arrives at once.
+// Playlists returns one page of the playlists the user may play: the user's own and the public
+// ones of other users. The page is cut from the whole list one getPlaylists call returns, in
+// the server's order. Each playlist's Ref is its ID, which [server.PlaylistTracks] and
+// [server.Art] take. The listing's cover art IDs are kept for Art.
 //
 // Parameters:
-//   - ctx: bounds the call.
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the page.
 //
 // Returns:
-//   - []Playlist: the playlists, or nil when the user has none.
-//   - error: [ErrBadResponse] for an answer without the list, or the call failure.
-func (c *Client) Playlists(ctx context.Context) ([]Playlist, error) {
-	resp, err := c.call(ctx, "getPlaylists", nil)
+//   - catalog.Page[catalog.Playlist]: the playlists, each with its owner, song count and length
+//     when the server sends them, and how many the list holds.
+//   - error: [catalog.ErrBadListQuery], or the call failure.
+func (s *server) Playlists(
+	ctx context.Context, query catalog.ListQuery,
+) (catalog.Page[catalog.Playlist], error) {
+	err := catalog.CheckListQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	lists, err := s.client.Playlists(ctx)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	s.keepCovers(lists)
+
+	return catalog.Page[catalog.Playlist]{
+		Items: catalog.Convert(catalog.Window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
+	}, nil
+}
+
+// PlaylistTracks returns a playlist's songs in playlist order, through one getPlaylist call.
+// Each track's Ref is its song ID, as an album's tracks' are.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - playlist: the playlist ID.
+//
+// Returns:
+//   - []catalog.Track: the playable songs as tracks.
+//   - error: [api.ErrNotFound] for a playlist the server does not have, or the call
+//     failure.
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	_, songs, err := s.client.Playlist(ctx, playlist)
 	if err != nil {
 		return nil, err
 	}
 
-	if resp.Playlists == nil {
-		return nil, fmt.Errorf("getPlaylists: %w", ErrBadResponse)
-	}
-
-	return resp.Playlists.Playlist, nil
+	return catalog.Playable(songs, s.track), nil
 }
 
-// Playlist returns a playlist and its songs in playlist order through getPlaylist.
+// coverID returns the cover art ID of an album or a playlist. For a playlist whose ID is ref, it
+// is the one the last playlist listing gave it. Otherwise it is ref itself. getCoverArt takes
+// that for an album, and for a playlist on Navidrome.
 //
 // Parameters:
-//   - ctx: bounds the call.
-//   - id: the playlist ID.
+//   - ref: the album's or the playlist's Ref.
 //
 // Returns:
-//   - Playlist: the playlist.
-//   - []Song: the playlist's songs.
-//   - error: [ErrNotFound] for a playlist the server does not have, [ErrBadResponse] for an
-//     answer without the playlist, or the call failure.
-func (c *Client) Playlist(ctx context.Context, id string) (Playlist, []Song, error) {
-	resp, err := c.call(ctx, "getPlaylist", url.Values{"id": {id}})
-	if err != nil {
-		return Playlist{}, nil, err
+//   - string: the cover art ID.
+func (s *server) coverID(ref string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if cover, ok := s.covers[ref]; ok {
+		return cover
 	}
 
-	if resp.Playlist == nil || resp.Playlist.Playlist == nil {
-		return Playlist{}, nil, fmt.Errorf("getPlaylist: %w", ErrBadResponse)
-	}
+	return ref
+}
 
-	return *resp.Playlist.Playlist, resp.Playlist.Entry, nil
+// keepCovers records the cover art ID of each listed playlist whose ID getCoverArt might not
+// take. A playlist's cover art ID then comes from the last listing.
+//
+// Parameters:
+//   - lists: the listed playlists.
+func (s *server) keepCovers(lists []api.Playlist) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for i := range lists {
+		if lists[i].CoverArt != "" && lists[i].CoverArt != lists[i].ID {
+			s.covers[lists[i].ID] = lists[i].CoverArt
+		}
+	}
+}
+
+// playlist turns a playlist into a listed playlist.
+//
+// Parameters:
+//   - list: the playlist as the server describes it.
+//
+// Returns:
+//   - catalog.Playlist: the playlist, whose Ref is its ID.
+func (s *server) playlist(list *api.Playlist) catalog.Playlist {
+	return catalog.Playlist{
+		Source: s.key, Ref: list.ID, Title: list.Name, Owner: list.Owner, Count: list.SongCount,
+		Duration: list.Length(),
+	}
 }

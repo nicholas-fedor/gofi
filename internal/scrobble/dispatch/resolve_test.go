@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // navidrome is a fake Subsonic server that records each scrobble call and has one song.
@@ -117,7 +118,7 @@ func (n *navidrome) scrobbles() []url.Values {
 func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, string) {
 	t.Helper()
 
-	auth := subsonic.APIKeyAuth(secrets.New(navidromeKey))
+	auth := api.APIKeyAuth(secrets.New(navidromeKey))
 
 	acct, err := accounts.Add(t.Context(), r.deps.Store, r.creds, &accounts.Account{
 		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
 // Art returns an album's or a playlist's cover image through getCoverArt, scaled to
@@ -47,7 +48,7 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return source.UnknownTrack(s.client.NowPlaying(ctx, play.Ref), ErrNotFound)
+	return source.UnknownTrack(s.client.NowPlaying(ctx, play.Ref), api.ErrNotFound)
 }
 
 // ReportPlayed adds one to the song's play count, at the time the play started.
@@ -62,7 +63,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return source.UnknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), ErrNotFound)
+	return source.UnknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), api.ErrNotFound)
 }
 
 // ReportStopped sends nothing, because a Subsonic server shows a song as playing now only for a
@@ -89,7 +90,7 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	switch {
 	case err == nil:
 		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
-	case errors.Is(err, ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
+	case errors.Is(err, api.ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
 		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
 	default:
 		return nil, "", err

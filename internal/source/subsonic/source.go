@@ -9,26 +9,59 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"sync/atomic"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
-
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // Source plays songs from one server. Each stream is read ahead on its own goroutine, so the
 // audio thread never waits on the network. A song seeks by opening again partway through.
 type Source struct {
 	// client calls the server.
-	client *Client
+	client *api.Client
 	// offsets records whether the server starts a transcode partway through.
 	offsets offsetSupport
 }
+
+// server is a Subsonic-compatible server, such as Navidrome.
+type server struct {
+	// client calls the server.
+	client *api.Client
+	// openSubsonic records whether the last successful ping reported the OpenSubsonic
+	// extensions, or holds nil before any ping succeeded.
+	openSubsonic atomic.Pointer[bool]
+	// covers maps the ID of each listed playlist to the cover art ID the listing gave it when the
+	// two differ. [server.Art] then fetches a playlist's cover by its Ref.
+	covers map[string]string
+	// key is the source key the server's artists, albums, playlists and tracks carry.
+	key string
+	// mu guards covers.
+	mu sync.Mutex
+}
+
+// subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one
+// search3 call returns. Servers cut a larger size to it, so a page that asks for more takes
+// several calls.
+const subsonicPage = 500
 
 // ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
 var ErrUnknownFormat = errors.New("unknown audio format")
 
 var _ source.Source = (*Source)(nil)
+
+var (
+	_ source.Server          = (*server)(nil)
+	_ source.ArtistBrowser   = (*server)(nil)
+	_ source.TrackBrowser    = (*server)(nil)
+	_ source.PlaylistBrowser = (*server)(nil)
+)
 
 // NewSource returns a source that plays from client's server.
 //
@@ -37,7 +70,7 @@ var _ source.Source = (*Source)(nil)
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(client *Client) *Source {
+func NewSource(client *api.Client) *Source {
 	return &Source{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
 }
 
@@ -70,4 +103,211 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
 	return &audio.Stream{Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
+}
+
+// newServer builds a Subsonic server from an account's credential fields.
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - *server: the server.
+//   - error: missing credentials or a bad URL.
+func newServer(
+	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client,
+) (*server, error) {
+	auth, err := api.AuthFromFields(acct.User, fields)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", acct.Name, err)
+	}
+
+	sub, err := api.New(acct.URL, auth, client)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", acct.Name, err)
+	}
+
+	return &server{
+		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: acct.Key(),
+		mu: sync.Mutex{},
+	}, nil
+}
+
+// AlbumTracks returns an album's songs in the server's order, which is by disc and then by
+// track. Each track's Ref is its song ID.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - album: the album ID.
+//
+// Returns:
+//   - []catalog.Track: the songs as tracks.
+//   - error: [api.ErrNotFound] for an album the server does not have, or the call failure.
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	_, songs, err := s.client.Album(ctx, album)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog.Playable(songs, s.track), nil
+}
+
+// Describe pings the server, and records whether it reports the OpenSubsonic extensions.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - string: the server software, such as navidrome, or "".
+//   - error: the ping failure.
+func (s *server) Describe(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	server, err := s.ping(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return server.Type, nil
+}
+
+// Search finds the artists, albums and songs that match query, through one search3 call that
+// asks for up to limit of each. A search of one kind asks for up to limit of that kind and none
+// of the others. search3 finds no playlists, so a search of playlists sends no call.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the words to match. A blank query sends no request.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
+//   - limit: the most artists, albums and songs to return, at most 500 of each.
+//
+// Returns:
+//   - catalog.Results: the matches, in the server's order.
+//   - error: the call failure.
+func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
+	switch kind {
+	case catalog.KindArtists:
+		return s.searchCounts(ctx, query, limit, 0, 0)
+	case catalog.KindAlbums:
+		return s.searchCounts(ctx, query, 0, limit, 0)
+	case catalog.KindTracks:
+		return s.searchCounts(ctx, query, 0, 0, limit)
+	case catalog.KindPlaylists:
+		return catalog.Results{}, nil
+	case catalog.KindAll:
+		return s.searchCounts(ctx, query, limit, limit, limit)
+	default:
+		return s.searchCounts(ctx, query, limit, limit, limit)
+	}
+}
+
+// Source returns the playback source.
+//
+// Returns:
+//   - source.Seekable: the source.
+func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
+	return NewSource(s.client)
+}
+
+// album turns an album into a listed album.
+//
+// Parameters:
+//   - album: the album as the server describes it.
+//
+// Returns:
+//   - catalog.Album: the album, whose Ref is its ID.
+func (s *server) album(album *api.Album) catalog.Album {
+	return catalog.Album{
+		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
+		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
+	}
+}
+
+// artist turns an artist into a listed artist.
+//
+// Parameters:
+//   - artist: the artist as the server describes it.
+//
+// Returns:
+//   - catalog.Artist: the artist, whose Ref is its ID.
+func (s *server) artist(artist *api.Artist) catalog.Artist {
+	return catalog.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
+}
+
+// ping pings the server and records whether it reports the OpenSubsonic extensions. A failed
+// ping records nothing.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - Software: what the server reports.
+//   - error: the ping failure.
+func (s *server) ping(ctx context.Context) (api.Software, error) {
+	server, err := s.client.Ping(ctx)
+	if err != nil {
+		return api.Software{}, err
+	}
+
+	s.openSubsonic.Store(new(server.OpenSubsonic))
+
+	return server, nil
+}
+
+// searchCounts finds the artists, albums and songs that match query through one search3 call.
+// The call asks for up to the given count of each, where 0 asks for none.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the words to match.
+//   - artists: the most artists to return.
+//   - albums: the most albums to return.
+//   - songs: the most songs to return.
+//
+// Returns:
+//   - catalog.Results: the matches, in the server's order.
+//   - error: the call failure.
+func (s *server) searchCounts(
+	ctx context.Context, query string, artists, albums, songs int,
+) (catalog.Results, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	found, err := s.client.Search(ctx, query, artists, albums, songs)
+	if err != nil {
+		return catalog.Results{}, err
+	}
+
+	return catalog.Results{
+		Artists:   catalog.Convert(found.Artists, s.artist),
+		Albums:    catalog.Convert(found.Albums, s.album),
+		Tracks:    catalog.Playable(found.Songs, s.track),
+		Playlists: nil,
+	}, nil
+}
+
+// track turns a song into a listed track.
+//
+// Parameters:
+//   - song: the song.
+//
+// Returns:
+//   - catalog.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
+//   - bool: whether the song can be played, which takes an ID.
+func (s *server) track(song *api.Song) (catalog.Track, bool) {
+	return catalog.Track{
+		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
+		AlbumRef: song.AlbumID, Genre: song.Genre,
+		Format: audio.Format{
+			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: max(song.BitRate, 0),
+		},
+		Gain: audio.NewGain(song.ReplayGain.TrackGain, song.ReplayGain.TrackPeak, song.ReplayGain.AlbumGain,
+			song.ReplayGain.AlbumPeak),
+		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
+	}, song.ID != ""
 }

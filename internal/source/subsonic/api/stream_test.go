@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
 	"net/http"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -22,7 +23,7 @@ const pngMagic = "\x89PNG\r\n\x1a\n"
 func TestCoverArt(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/rest/getCoverArt" {
 			http.NotFound(w, r)
 
@@ -43,12 +44,12 @@ func TestCoverArt(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html")
 			_, _ = w.Write([]byte("<html>"))
 		case "odd":
-			writeJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok"}}`)
 		default:
-			writeJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"no art"}}}`)
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"no art"}}}`)
 		}
 	})
-	client := newClient(t, server, testPassword)
+	client := newClient(t, server, subsonictest.ServerPassword)
 	ctx := t.Context()
 
 	img, err := client.CoverArt(ctx, "al-1", 300)
@@ -89,8 +90,8 @@ func TestCoverArt(t *testing.T) {
 func TestCoverArtRedactsCredentials(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(http.ResponseWriter, *http.Request) {})
-	client := newClient(t, server, testPassword)
+	server := subsonictest.NewServer(t, func(http.ResponseWriter, *http.Request) {})
+	client := newClient(t, server, subsonictest.ServerPassword)
 
 	server.Close()
 

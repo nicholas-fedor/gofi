@@ -1,9 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package subsonic talks to Subsonic-compatible servers such as Navidrome, Gonic and Airsonic.
-//
-// It never stores or sends the user's password. Login turns the password into the salted
-// token the Subsonic API accepts, or uses an API key on servers that offer the OpenSubsonic
-// apiKeyAuthentication extension. Errors never carry request URLs with their query strings.
+// Package subsonic is the source driver for Subsonic-compatible servers such as Navidrome, Gonic
+// and Airsonic. Its kind signs in to a server and keeps only the salted token or the API key.
+// Its server browses, searches and plays the library through the client in
+// [github.com/nicholas-fedor/gofi/internal/source/subsonic/api].
 package subsonic

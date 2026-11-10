@@ -1,18 +1,22 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
 	"encoding/json"
 	"io"
 	"math"
 	"net/http"
+	"net/url"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
 // TestSongCodec covers naming a song's format from its suffix, or from its media type when the
@@ -101,7 +105,7 @@ func TestSongReplayGain(t *testing.T) {
 func TestStream(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		assert.Equal(t, "raw", query.Get("format"))
 
@@ -110,12 +114,12 @@ func TestStream(t *testing.T) {
 			w.Header().Set("Content-Type", "audio/flac")
 			_, _ = w.Write([]byte("fLaC-audio"))
 		case "odd":
-			writeJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok"}}`)
 		default:
-			writeJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"no song"}}}`)
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"no song"}}}`)
 		}
 	})
-	client := newClient(t, server, testPassword)
+	client := newClient(t, server, subsonictest.ServerPassword)
 
 	stream, err := client.Stream(t.Context(), "s1")
 	require.NoError(t, err)
@@ -143,4 +147,87 @@ func TestSoftwareString(t *testing.T) {
 	assert.Equal(t, "navidrome 0.53.3", Software{Type: "navidrome", Version: "0.53.3"}.String())
 	assert.Equal(t, "gonic", Software{Type: "gonic"}.String())
 	assert.Equal(t, "Subsonic API 1.16.1", Software{API: "1.16.1"}.String())
+}
+
+// scrobbles returns a fake server that records the query of every scrobble call, and answers
+// a song it does not have with error 70.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Client: a client of the server.
+//   - func() []url.Values: the recorded queries, in order.
+func scrobbles(t *testing.T) (*Client, func() []url.Values) {
+	t.Helper()
+
+	var (
+		mu   sync.Mutex
+		seen []url.Values
+	)
+
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/scrobble" {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		query := r.URL.Query()
+
+		mu.Lock()
+		seen = append(seen, url.Values{
+			"id": query["id"], "time": query["time"], "submission": query["submission"],
+		})
+		mu.Unlock()
+
+		if query.Get("id") != "song-1" {
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"failed","version":"1.16.1",
+				"error":{"code":70,"message":"Song not found"}}}`)
+
+			return
+		}
+
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1"}}`)
+	})
+
+	return newClient(t, server, subsonictest.ServerPassword), func() []url.Values {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return append([]url.Values(nil), seen...)
+	}
+}
+
+// TestNowPlaying covers the now-playing report, a scrobble call that is no submission and
+// carries no time. It also covers the server's not found for a song it does not have.
+func TestNowPlaying(t *testing.T) {
+	t.Parallel()
+
+	client, seen := scrobbles(t)
+
+	require.NoError(t, client.NowPlaying(t.Context(), "song-1"))
+	require.ErrorIs(t, client.NowPlaying(t.Context(), "song-2"), ErrNotFound)
+
+	assert.Equal(t, []url.Values{
+		{"id": {"song-1"}, "time": nil, "submission": {"false"}},
+		{"id": {"song-2"}, "time": nil, "submission": {"false"}},
+	}, seen())
+}
+
+// TestScrobble covers the play report, a submission that carries when the play started in
+// milliseconds. It also covers the server's not found for a song it does not have.
+func TestScrobble(t *testing.T) {
+	t.Parallel()
+
+	client, seen := scrobbles(t)
+	at := time.UnixMilli(1_700_000_000_123)
+
+	require.NoError(t, client.Scrobble(t.Context(), "song-1", at))
+	require.ErrorIs(t, client.Scrobble(t.Context(), "song-2", at), ErrNotFound)
+
+	assert.Equal(t, []url.Values{
+		{"id": {"song-1"}, "time": {"1700000000123"}, "submission": {"true"}},
+		{"id": {"song-2"}, "time": {"1700000000123"}, "submission": {"true"}},
+	}, seen())
 }

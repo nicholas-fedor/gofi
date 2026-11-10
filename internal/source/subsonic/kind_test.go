@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -51,7 +52,7 @@ const managedTotal = 2104
 //   - *signin.Inputs: the inputs.
 func passwordInputs(rawURL, password string) *signin.Inputs {
 	return &signin.Inputs{
-		Text:    map[string]string{signin.FieldURL: rawURL, signin.FieldUser: tokenUser},
+		Text:    map[string]string{signin.FieldURL: rawURL, signin.FieldUser: subsonictest.ServerUser},
 		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New(password)},
 	}
 }
@@ -89,7 +90,7 @@ func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 func addServer(t *testing.T, db *store.Store, creds secrets.Store, name, rawURL string) accounts.Account {
 	t.Helper()
 
-	found, err := signIn(t, rawURL, tokenPassword)
+	found, err := signIn(t, rawURL, subsonictest.ServerPassword)
 	require.NoError(t, err)
 
 	added, err := accounts.Record(t.Context(), db, creds, accounts.KindSubsonic, name, &found)
@@ -187,7 +188,7 @@ func signInAgainThrough(t *testing.T, accts *manager.Manager, key string, in *si
 //   - *signin.Inputs: the inputs.
 func keptInputs(rawURL string) *signin.Inputs {
 	return &signin.Inputs{
-		Text: map[string]string{signin.FieldURL: rawURL, signin.FieldUser: tokenUser}, Secrets: nil,
+		Text: map[string]string{signin.FieldURL: rawURL, signin.FieldUser: subsonictest.ServerUser}, Secrets: nil,
 	}
 }
 
@@ -197,32 +198,32 @@ func keptInputs(rawURL string) *signin.Inputs {
 func TestKindBegin(t *testing.T) {
 	t.Parallel()
 
-	server := tokenServer(t, "12")
+	server := subsonictest.NewTokenServer(t, "12")
 
-	found, err := signIn(t, server.URL, tokenPassword)
+	found, err := signIn(t, server.URL, subsonictest.ServerPassword)
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome", found.Name)
 	assert.Equal(t, "navidrome", found.Software)
 	assert.Equal(t, "Navidrome 0.58.0", found.Summary)
 	assert.Equal(t, 12, found.Albums)
-	assert.Equal(t, tokenUser, found.User)
+	assert.Equal(t, subsonictest.ServerUser, found.User)
 	assert.Equal(t, server.URL, found.URL)
 	assert.ElementsMatch(t, []string{"salt", "token"}, keysOf(found.Secrets))
 
 	for field, value := range found.Secrets {
-		assert.NotEqual(t, tokenPassword, value.Reveal(), "the password is no credential, %s", field)
+		assert.NotEqual(t, subsonictest.ServerPassword, value.Reveal(), "the password is no credential, %s", field)
 	}
 
 	_, err = signIn(t, server.URL, "wrong")
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
-	noUser := passwordInputs(server.URL, tokenPassword)
+	noUser := passwordInputs(server.URL, subsonictest.ServerPassword)
 	noUser.Text[signin.FieldUser] = ""
 
 	_, err = Kind{}.Begin(t.Context(), signin.MethodPassword, noUser, nil, nil, nil)
 	require.ErrorIs(t, err, ErrNoUser)
 
-	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), nil, nil, httpx.NewClient())
+	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, subsonictest.ServerPassword), nil, nil, httpx.NewClient())
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
@@ -248,7 +249,7 @@ func TestKindCheck(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
-	server := tokenServer(t, "12")
+	server := subsonictest.NewTokenServer(t, "12")
 	added := addServer(t, db, creds, "Navidrome", server.URL)
 
 	stored, err := accounts.Credentials(ctx, creds, &added)
@@ -264,15 +265,15 @@ func TestKindCheck(t *testing.T) {
 	other.User = "someone"
 
 	_, err = Kind{}.Check(ctx, &other, stored, nil, httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadCredentials, "the token belongs to its user")
+	require.ErrorIs(t, err, api.ErrBadCredentials, "the token belongs to its user")
 
-	keyed := APIKeyAuth(secrets.New("k3y"))
+	keyed := api.APIKeyAuth(secrets.New("k3y"))
 
 	_, err = Kind{}.Check(ctx, &added, keyed.Fields(), nil, nil)
 	require.ErrorIs(t, err, ErrKeyHasNoUser)
 
 	_, err = Kind{}.Check(ctx, &added, nil, nil, nil)
-	require.ErrorIs(t, err, ErrNoCredentials)
+	require.ErrorIs(t, err, api.ErrNoCredentials)
 }
 
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
@@ -281,14 +282,14 @@ func TestKindRecord(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
-	server := tokenServer(t, "12")
+	server := subsonictest.NewTokenServer(t, "12")
 
 	added := addServer(t, db, creds, "Navidrome", server.URL)
 	assert.Equal(t, "navidrome", added.Server)
-	assert.Equal(t, tokenUser, added.User)
+	assert.Equal(t, subsonictest.ServerUser, added.User)
 	assert.Equal(t, []string{"salt", "token"}, added.Fields)
 
-	found, err := signIn(t, server.URL, tokenPassword)
+	found, err := signIn(t, server.URL, subsonictest.ServerPassword)
 	require.NoError(t, err)
 
 	_, err = accounts.Record(ctx, db, creds, accounts.KindSubsonic, "local", &found)
@@ -310,7 +311,7 @@ func TestKindRecord(t *testing.T) {
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
-	server, creds, ctx := tokenServer(t, "2104"), secretstest.NewMemory(), t.Context()
+	server, creds, ctx := subsonictest.NewTokenServer(t, "2104"), secretstest.NewMemory(), t.Context()
 	opens := 0
 	m := openManager(t, func(context.Context) (secrets.Store, error) {
 		opens++
@@ -319,18 +320,18 @@ func TestKindThroughManager(t *testing.T) {
 	})
 	accts, db, enlisted := m.accts, m.db, m.enlisted
 
-	tested, err := accts.Test(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordInputs(server.URL, tokenPassword))
+	tested, err := accts.Test(ctx, accounts.KindSubsonic, signin.MethodPassword, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 	assert.Equal(t, managedTotal, tested.Albums)
 	assert.Empty(t, creds.Items(), "a test stores nothing")
 
-	first, found, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
+	first, found, err := addThrough(t, accts, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
 	assert.Equal(t, "Navidrome", first.Name)
 	assert.Equal(t, managedTotal, found.Albums)
 
-	second, _, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
+	second, _, err := addThrough(t, accts, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome-2", second.Name)
 	assert.Equal(t, 1, opens)
@@ -338,16 +339,16 @@ func TestKindThroughManager(t *testing.T) {
 
 	before := creds.Items()
 
-	relinked, err := signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, tokenPassword))
+	relinked, err := signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 	assert.Equal(t, first.Key, relinked.Key, "the account keeps its ID")
 	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
 
 	_, err = signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	_, _, err = addThrough(t, accts, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	all, err := accounts.List(ctx, db)
 	require.NoError(t, err)
@@ -362,13 +363,13 @@ func TestKindThroughManager(t *testing.T) {
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
-	server, moved, creds, ctx := tokenServer(t, "2104"), tokenServer(t, ""), secretstest.NewMemory(), t.Context()
+	server, moved, creds, ctx := subsonictest.NewTokenServer(t, "2104"), subsonictest.NewTokenServer(t, ""), secretstest.NewMemory(), t.Context()
 	m := openManager(t, memoryOpener(creds))
 
-	first, _, err := addThrough(t, m.accts, passwordInputs(server.URL, tokenPassword))
+	first, _, err := addThrough(t, m.accts, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 
-	second, _, err := addThrough(t, m.accts, passwordInputs(server.URL, tokenPassword))
+	second, _, err := addThrough(t, m.accts, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 
 	key := first.Key
@@ -377,7 +378,7 @@ func TestKindEdit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, managedTotal, found.Albums, "the stored token logs in")
 
-	_, err = m.accts.TestEdit(ctx, key, signin.MethodPassword, passwordInputs(server.URL, tokenPassword))
+	_, err = m.accts.TestEdit(ctx, key, signin.MethodPassword, passwordInputs(server.URL, subsonictest.ServerPassword))
 	require.NoError(t, err)
 
 	before := creds.Items()
@@ -400,7 +401,7 @@ func TestKindEdit(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrExists)
 
 	_, err = m.accts.Edit(ctx, key, "Other", signin.MethodPassword, passwordInputs(moved.URL, "wrong"))
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	all, err := accounts.List(ctx, m.db)
 	require.NoError(t, err)
@@ -444,17 +445,17 @@ func TestKindConnect(t *testing.T) {
 	require.NoError(t, refused.Err)
 
 	_, err = refused.Browser.Albums(ctx, query)
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	none := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
-	require.ErrorIs(t, none.Err, ErrNoCredentials)
+	require.ErrorIs(t, none.Err, api.ErrNoCredentials)
 	assert.Nil(t, none.Open)
 
 	bad := acct
 	bad.URL = "music.example"
 
 	broken := Kind{}.Connect(ctx, &bad, storedFor(t, &bad, keyed), client)
-	require.ErrorIs(t, broken.Err, ErrBadURL)
+	require.ErrorIs(t, broken.Err, api.ErrBadURL)
 }
 
 // storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
@@ -551,8 +552,9 @@ func TestKindDeclaration(t *testing.T) {
 	assert.True(t, password.Fields[0].EditRequired, "an edit needs the address")
 	assert.True(t, password.Fields[2].Kept, "an edit keeps the stored password")
 
-	assert.Equal(t, "salt", fieldSalt)
-	assert.Equal(t, "token", fieldToken)
+	token, err := api.TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"salt", "token"}, slices.Collect(maps.Keys(token.Fields())))
 	assert.Equal(t, "apikey", signin.FieldAPIKey)
 }
 
@@ -607,4 +609,51 @@ func TestMethodOf(t *testing.T) {
 			assert.Equal(t, tt.want, Kind{}.MethodOf(&acct))
 		})
 	}
+}
+
+// TestResult covers what an API key login reports. Its credentials are the key alone. A server
+// that names no software is summed up by its API version and gets the fallback name.
+func TestResult(t *testing.T) {
+	t.Parallel()
+
+	auth := api.APIKeyAuth(secrets.New("key-1"))
+	found := result("https://music.example", &auth, &api.Login{Software: api.Software{Type: "", API: "1.16.1"}, Albums: 3})
+	assert.Equal(t, []string{"apikey"}, keysOf(found.Secrets))
+	assert.Equal(t, "Subsonic API 1.16.1", found.Summary, "a server that names no software names its API")
+	assert.Equal(t, Name, found.Name)
+	assert.Equal(t, 3, found.Albums)
+}
+
+// TestServerName covers naming a server after its software, kept to what a source name allows.
+// It also covers the fallback for software that leaves nothing or names the local files.
+func TestServerName(t *testing.T) {
+	t.Parallel()
+
+	for software, want := range map[string]string{
+		"navidrome":         "Navidrome",
+		"Airsonic Advanced": "Airsonic-Advanced",
+		"gonic/0.16":        "Gonic0.16",
+		"":                  Name,
+		"Ñandú":             "And",
+		"_.":                Name,
+		"local":             Name,
+	} {
+		assert.Equal(t, want, serverName(software, Name), software)
+	}
+}
+
+// keysOf returns the field names of credentials.
+//
+// Parameters:
+//   - fields: the credentials.
+//
+// Returns:
+//   - []string: the names, in no order.
+func keysOf(fields map[string]secrets.Secret) []string {
+	keys := make([]string, 0, len(fields))
+	for key := range fields {
+		keys = append(keys, key)
+	}
+
+	return keys
 }

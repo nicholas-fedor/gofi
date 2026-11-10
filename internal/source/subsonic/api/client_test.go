@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package api
 
 import (
 	"errors"
@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
@@ -40,20 +41,20 @@ func TestNew(t *testing.T) {
 func TestPing(t *testing.T) {
 	t.Parallel()
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/rest/ping", r.URL.Path)
-		writeJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome",
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome",
 			"serverVersion":"0.53.3","openSubsonic":true}}`)
 	})
 
-	got, err := newClient(t, server, testPassword).Ping(t.Context())
+	got, err := newClient(t, server, subsonictest.ServerPassword).Ping(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, Software{Type: "navidrome", Version: "0.53.3", API: "1.16.1", OpenSubsonic: true}, got)
 
 	_, err = newClient(t, server, "wrong").Ping(t.Context())
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	keyed, err := New(server.URL, APIKeyAuth(secrets.New(testAPIKey)), httpx.NewClient())
+	keyed, err := New(server.URL, APIKeyAuth(secrets.New(subsonictest.CatalogKey)), httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = keyed.Ping(t.Context())
@@ -80,16 +81,16 @@ func TestResponseErrors(t *testing.T) {
 		"/rest/html":    `<html>`,
 	}
 
-	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/rest/broken" {
 			http.Error(w, "boom", http.StatusInternalServerError)
 
 			return
 		}
 
-		writeJSON(w, bodies[r.URL.Path])
+		subsonictest.WriteJSON(w, bodies[r.URL.Path])
 	})
-	client := newClient(t, server, testPassword)
+	client := newClient(t, server, subsonictest.ServerPassword)
 	ctx := t.Context()
 
 	_, err := client.Ping(ctx)
@@ -167,7 +168,7 @@ func TestStatusFailure(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 
-			client := newClient(t, server, testPassword)
+			client := newClient(t, server, subsonictest.ServerPassword)
 
 			_, err := client.Ping(t.Context())
 			require.ErrorIs(t, err, tt.want)
@@ -188,10 +189,10 @@ func TestStatusFailure(t *testing.T) {
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
-	token, err := TokenAuth(testUser, secrets.New(testPassword))
+	token, err := TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
 	require.NoError(t, err)
 
-	for _, auth := range []Auth{token, APIKeyAuth(secrets.New(testAPIKey))} {
+	for _, auth := range []Auth{token, APIKeyAuth(secrets.New(subsonictest.CatalogKey))} {
 		for _, start := range []func(*testing.T, string, int) *httptest.Server{
 			httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
 		} {

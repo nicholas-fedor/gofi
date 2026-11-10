@@ -5,29 +5,93 @@ package subsonic
 
 import (
 	"bytes"
-	"errors"
+	"context"
+	"io"
 	"math"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-// keeps each run fast.
-const maxFuzzBody = 1 << 16
+// answer is an HTTP transport that answers every request with its bytes as a JSON body.
+type answer []byte
 
-// FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send. It turns
-// what it decodes into gofi's artists, albums, playlists and tracks as the server does. It
-// checks that a failure is an [*APIError] or wraps [ErrBadResponse]. It checks that a decoded
-// response has the ok status. It also checks that every converted track has a ref, a bitrate of
-// at least 0 and gain data a source may give.
+// The fuzz target's limits.
+const (
+	// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
+	// keeps each run fast.
+	maxFuzzBody = 1 << 16
+	// fuzzPage is how many of each kind the fuzz target's listings ask for, the most a page holds.
+	fuzzPage = 500
+)
+
+// The API client's unit-test answers, which the fuzz target seeds with so the server converts
+// every field they hold.
+const (
+	// everyKind is a search3 answer with two artists, two albums and two songs. It holds fields
+	// gofi does not read, and one artist without an album count.
+	everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
+		"artist":[
+			{"id":"ar1","name":"Massive Attack","albumCount":6,"coverArt":"ar-ar1"},
+			{"id":"ar2","name":"Massive Attack vs Mad Professor"}
+		],
+		"album":[
+			{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
+			 "songCount":11,"duration":3800},
+			{"id":"al4","name":"No Protection","artist":"Massive Attack vs Mad Professor","artistId":"ar2",
+			 "year":1995,"songCount":8,"duration":2950}
+		],
+		"song":[
+			{"id":"s9","title":"Angel","album":"Mezzanine","artist":"Massive Attack","duration":379,
+			 "track":1,"discNumber":1,"year":1998,"suffix":"flac","contentType":"audio/flac","bitRate":1011},
+			{"id":"s2","title":"Risingson","album":"Mezzanine","artist":"Massive Attack","duration":298,
+			 "track":2,"discNumber":1,"year":1998,"suffix":"mp3","contentType":"audio/mpeg","bitRate":320}
+		]
+	}}}`
+	// pageOfTwo is a getAlbumList2 page of two albums, with fields gofi does not read.
+	pageOfTwo = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
+		{"id":"al1","name":"Mezzanine","title":"Mezzanine","artist":"Massive Attack","artistId":"ar1",
+		 "year":1998,"songCount":11,"duration":3800,"coverArt":"al-al1","created":"2024-05-01T10:00:00Z",
+		 "genre":"Trip Hop"},
+		{"id":"al2","name":"Dummy","artist":"Portishead","artistId":"ar2","year":1994,"songCount":11,
+		 "duration":2940}
+	]}}}`
+	// pageOfOne is a getAlbumList2 page of one album.
+	pageOfOne = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
+		{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
+		 "songCount":11,"duration":3800,"created":"2024-05-01T10:00:00Z","genre":"Trip Hop"}
+	]}}}`
+	// threeGroups is a getArtists answer with three index groups in the server's order. It holds
+	// fields gofi does not read, and one artist without an album count.
+	threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome",
+		"openSubsonic":true,"artists":{"ignoredArticles":"The El La Los Las Le Les","index":[
+			{"name":"A","artist":[
+				{"id":"ar3","name":"Air","coverArt":"ar-ar3","albumCount":4,"artistImageUrl":"https://x/a.jpg"}
+			]},
+			{"name":"B","artist":[
+				{"id":"ar1","name":"The Beatles","albumCount":13,"starred":"2024-01-01T00:00:00Z"},
+				{"id":"ar2","name":"Björk","albumCount":10}
+			]},
+			{"name":"#","artist":[
+				{"id":"ar9","name":"+44"}
+			]}
+		]}}}`
+)
+
+// FuzzDecode feeds arbitrary bytes to the server as the answer to every call, as any server can
+// send. The client decodes each answer, and the server turns what it decodes into gofi's
+// artists, albums, playlists and tracks. It checks that every converted track has a ref, a
+// bitrate of at least 0 and gain data a source may give.
 //
-// The seed corpus holds the search3, getAlbumList2, getArtists, getAlbum and getPlaylist
-// answers of the unit tests. It also holds a failed answer and replay gain values past their
-// limits. Last, it holds answers whose album or playlist is missing.
+// The seed corpus holds the search3, getAlbumList2 and getArtists answers of the API client's
+// unit tests, and getAlbum and getPlaylist answers. It also holds a failed answer and replay
+// gain values past their limits. Last, it holds answers whose album or playlist is missing.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
 		everyKind, pageOfTwo, pageOfOne, threeGroups,
@@ -51,94 +115,100 @@ func FuzzDecode(f *testing.F) {
 			return
 		}
 
-		resp, err := decodeResponse(bytes.NewReader(data), "fuzz")
+		client, err := api.New("http://subsonic.test", api.APIKeyAuth(secrets.New("key")), &http.Client{
+			Transport: answer(data), CheckRedirect: nil, Jar: nil, Timeout: 0,
+		})
 		if err != nil {
-			if _, sent := errors.AsType[*APIError](err); !sent && !errors.Is(err, ErrBadResponse) {
-				t.Fatalf("failed without an API error or ErrBadResponse: %v", err)
-			}
-
-			return
-		}
-
-		if resp.Status != statusOK {
-			t.Fatalf("decoded a response whose status is %q", resp.Status)
+			t.Fatal(err)
 		}
 
 		server := &server{
-			client: nil, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: "subsonic:1",
+			client: client, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: "subsonic:1",
 			mu: sync.Mutex{},
 		}
 
-		for _, track := range responseTracks(server, resp) {
+		for _, track := range responseTracks(t.Context(), server) {
 			checkTrack(t, &track)
 		}
 
-		convertListings(server, resp)
+		convertListings(t.Context(), server)
 	})
 }
 
-// responseTracks turns the songs of every result a response holds into tracks, as the server's
-// search, album and playlist listings do.
+// responseTracks turns the songs of every call that answers with songs into tracks, as the
+// server's search, album and playlist listings do. A call whose answer does not decode adds
+// none.
 //
 // Parameters:
-//   - server: the server that converts them.
-//   - resp: the decoded response.
+//   - ctx: bounds the calls.
+//   - server: the server that calls and converts.
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-func responseTracks(server *server, resp *response) []catalog.Track {
-	var songs []Song
+func responseTracks(ctx context.Context, server *server) []catalog.Track {
+	var songs []api.Song
 
-	if resp.SearchResult3 != nil {
-		songs = append(songs, resp.SearchResult3.Song...)
+	found, err := server.client.Search(ctx, "fuzz", fuzzPage, fuzzPage, fuzzPage)
+	if err == nil {
+		songs = append(songs, found.Songs...)
 	}
 
-	if resp.Album != nil {
-		songs = append(songs, resp.Album.Song...)
+	_, album, err := server.client.Album(ctx, "al1")
+	if err == nil {
+		songs = append(songs, album...)
 	}
 
-	if resp.Playlist != nil {
-		songs = append(songs, resp.Playlist.Entry...)
+	_, entries, err := server.client.Playlist(ctx, "pl1")
+	if err == nil {
+		songs = append(songs, entries...)
 	}
 
 	return catalog.Playable(songs, server.track)
 }
 
-// convertListings turns the artists, albums and playlists of every result a response holds
-// into gofi's listings, as the server does. Any panic in the converters then shows.
+// convertListings turns the artists, albums and playlists of every call that answers with them
+// into gofi's listings, as the server does. Any panic in the converters then shows. A call whose
+// answer does not decode converts nothing.
 //
 // Parameters:
-//   - server: the server that converts them.
-//   - resp: the decoded response.
-func convertListings(server *server, resp *response) {
-	if resp.SearchResult3 != nil {
-		catalog.Convert(resp.SearchResult3.Artist, server.artist)
-		catalog.Convert(resp.SearchResult3.Album, server.album)
+//   - ctx: bounds the calls.
+//   - server: the server that calls and converts.
+func convertListings(ctx context.Context, server *server) {
+	found, err := server.client.Search(ctx, "fuzz", fuzzPage, fuzzPage, fuzzPage)
+	if err == nil {
+		catalog.Convert(found.Artists, server.artist)
+		catalog.Convert(found.Albums, server.album)
 	}
 
-	if resp.AlbumList2 != nil {
-		catalog.Convert(resp.AlbumList2.Album, server.album)
+	albums, _, err := server.client.AlbumList(ctx, catalog.SortAdded, 0, fuzzPage)
+	if err == nil {
+		catalog.Convert(albums, server.album)
 	}
 
-	if resp.Artist != nil {
-		catalog.Convert(resp.Artist.Album, server.album)
+	albums, err = server.client.Artist(ctx, "ar1")
+	if err == nil {
+		catalog.Convert(albums, server.album)
 	}
 
-	if resp.Album != nil && resp.Album.Album != nil {
-		server.album(resp.Album.Album)
+	album, _, err := server.client.Album(ctx, "al1")
+	if err == nil {
+		server.album(&album)
 	}
 
-	if resp.Artists != nil {
-		catalog.Convert(flatten(resp.Artists.Index), server.artist)
+	artists, err := server.client.Artists(ctx)
+	if err == nil {
+		catalog.Convert(artists, server.artist)
 	}
 
-	if resp.Playlists != nil {
-		server.keepCovers(resp.Playlists.Playlist)
-		catalog.Convert(resp.Playlists.Playlist, server.playlist)
+	lists, err := server.client.Playlists(ctx)
+	if err == nil {
+		server.keepCovers(lists)
+		catalog.Convert(lists, server.playlist)
 	}
 
-	if resp.Playlist != nil && resp.Playlist.Playlist != nil {
-		server.playlist(resp.Playlist.Playlist)
+	list, _, err := server.client.Playlist(ctx, "pl1")
+	if err == nil {
+		server.playlist(&list)
 	}
 }
 
@@ -179,4 +249,19 @@ func plausibleGain(gain *audio.Gain) bool {
 
 	return gainOK(gain.TrackGain, gain.TrackGainKnown) && gainOK(gain.AlbumGain, gain.AlbumGainKnown) &&
 		peakOK(gain.TrackPeak, gain.TrackPeakKnown) && peakOK(gain.AlbumPeak, gain.AlbumPeakKnown)
+}
+
+// RoundTrip answers a request with the answer.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the response, with status 200.
+//   - error: nil.
+func (a answer) RoundTrip(req *http.Request) (*http.Response, error) {
+	return &http.Response{
+		Status: "200 OK", StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"application/json"}},
+		Body: io.NopCloser(bytes.NewReader(a)), Request: req,
+	}, nil
 }

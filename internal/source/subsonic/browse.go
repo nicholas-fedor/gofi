@@ -5,218 +5,259 @@ package subsonic
 
 import (
 	"context"
-	"fmt"
-	"net/http"
-	"net/url"
-	"strconv"
-	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// Album is one album on the server, as the ID3 browse and search calls describe it.
-type Album struct {
-	// ID identifies the album on the server.
-	ID string `json:"id"`
-	// Name is the album title.
-	Name string `json:"name"`
-	// Artist is the album artist.
-	Artist string `json:"artist"`
-	// ArtistID identifies the album artist, or "" when the server does not say.
-	ArtistID string `json:"artistId"`
-	// Genre is the album's genre, or "".
-	Genre string `json:"genre"`
-	// Created is when the server added the album in ISO 8601, or "". It stays text so that a
-	// server's odd date cannot fail the whole response.
-	Created string `json:"created"`
-	// Year is the release year, or 0.
-	Year int `json:"year"`
-	// SongCount is how many songs the album holds.
-	SongCount int `json:"songCount"`
-	// Duration is the album's length in seconds.
-	Duration int `json:"duration"`
-	// PlayCount is how many times the album was played, or 0 when the server does not say.
-	PlayCount int `json:"playCount"`
-}
-
-// albumList is the getAlbumList2 result.
-type albumList struct {
-	// Album lists one page of albums.
-	Album []Album `json:"album"`
-}
-
-// albumWithSongs is the getAlbum result, which holds the album's own fields beside its songs.
-type albumWithSongs struct {
-	// Album holds the album's own fields, or nil when the server sent none.
-	*Album
-
-	// Song lists the album's songs in the server's order.
-	Song []Song `json:"song"`
-}
-
-// artistWithAlbums is the getArtist result, of which gofi reads only the albums.
-type artistWithAlbums struct {
-	// Album lists every album of the artist.
-	Album []Album `json:"album"`
-}
-
-// Album list paging.
-const (
-	// TotalUnknown is the total [Client.AlbumList] reports when the server does not send one.
-	TotalUnknown = -1
-	// maxPage is the most items one list or search call asks for, which is the getAlbumList2
-	// limit.
-	maxPage = 500
-	// totalHeader is the response header in which Navidrome sends a list's total.
-	totalHeader = "X-Total-Count"
-)
-
-// Added returns when the server added the album.
+// Albums returns one page of the server's albums in the order query.Sort names, one of
+// [AlbumSorts]. It reads the getAlbumList2 list of that order. When query.Artist is set, the
+// page holds that artist's albums. One getArtist call returns them whole and in the server's
+// own order, so gofi sorts them itself. A random listing holds one sample of up to 500 albums,
+// as [catalog.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
+// leaves the albums never played out of the most played list.
+//
+// Parameters:
+//   - ctx: bounds the calls, within the API timeout.
+//   - query: the page, whose Artist is an artist ID, or "" for every album.
 //
 // Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
-//     is not RFC 3339.
-func (a Album) Added() time.Time {
-	added, err := time.Parse(time.RFC3339Nano, a.Created)
+//   - catalog.Page[catalog.Album]: the albums, with the total Navidrome sends or
+//     [catalog.TotalUnknown]. For an artist's albums the total is the artist's album count. For
+//     a random sample it is the sample's size.
+//   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
+//     [api.ErrNotFound] for an artist the server does not have, or the call failure.
+func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
-		return time.Time{}
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return added
+	if catalog.PastSample(query) {
+		return catalog.AfterSample(), nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	switch {
+	case query.Artist != "":
+		return s.artistAlbums(ctx, query)
+	case query.Sort == catalog.SortRandom:
+		return s.sample(ctx, query.Limit)
+	default:
+		return s.albumList(ctx, query)
+	}
 }
 
-// Length returns the album's length.
+// albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
+// as the server's page limit takes.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - query: the page, already checked, in an order other than the random one.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.
-func (a Album) Length() time.Duration {
-	length, ok := audio.FrameTime(int64(a.Duration), 1)
-	if !ok {
-		return 0
+//   - catalog.Page[catalog.Album]: the albums, with the total the last call reported.
+//   - error: the call failure.
+func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	page := catalog.Page[catalog.Album]{Items: nil, Total: catalog.TotalUnknown}
+
+	for len(page.Items) < query.Limit {
+		want := min(query.Limit-len(page.Items), subsonicPage)
+
+		albums, total, err := s.client.AlbumList(ctx, query.Sort, query.Offset+len(page.Items), want)
+		if err != nil {
+			return catalog.Page[catalog.Album]{}, err
+		}
+
+		// The client reports an unknown total as TotalUnknown, which has the same value.
+		page.Items, page.Total = append(page.Items, catalog.Convert(albums, s.album)...), total
+
+		if len(albums) < want {
+			break
+		}
 	}
 
-	return length
+	return page, nil
 }
 
-// Album returns an album and its songs in the server's order, which is by disc and then by
-// track.
+// artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order. It
+// cuts the page from the whole list one getArtist call returns.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - id: the album ID.
+//   - query: the page, already checked, whose Artist is the artist ID.
 //
 // Returns:
-//   - Album: the album.
-//   - []Song: the album's songs.
-//   - error: [ErrNotFound] for an album the server does not have, [ErrBadResponse] for an
-//     answer without the album, or the call failure.
-func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
-	resp, err := c.call(ctx, "getAlbum", url.Values{"id": {id}})
+//   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
+//     random sample holds.
+//   - error: [api.ErrNotFound], or the call failure.
+func (s *server) artistAlbums(
+	ctx context.Context, query catalog.AlbumQuery,
+) (catalog.Page[catalog.Album], error) {
+	albums, err := s.client.Artist(ctx, query.Artist)
 	if err != nil {
-		return Album{}, nil, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	if resp.Album == nil || resp.Album.Album == nil {
-		return Album{}, nil, fmt.Errorf("getAlbum: %w", ErrBadResponse)
-	}
-
-	return *resp.Album.Album, resp.Album.Song, nil
+	return catalog.SortedPage(catalog.Convert(albums, s.played), query)
 }
 
-// AlbumList returns one page of the album list in an order through getAlbumList2: the
-// [ListNewest], [ListByName], [ListByArtist], [ListByYear], [ListFrequent] or [ListRandom] list.
-// The byYear list spans every year, oldest first.
+// played turns an album into a listed album with its play count, for the orders gofi applies
+// itself.
+//
+// Parameters:
+//   - album: the album as the server describes it.
+//
+// Returns:
+//   - catalog.PlayedAlbum: the album, whose Ref is its ID.
+func (s *server) played(album *api.Album) catalog.PlayedAlbum {
+	return catalog.PlayedAlbum{Album: s.album(album), Plays: album.PlayCount}
+}
+
+// sample returns a random sample of the server's albums through one getAlbumList2 call, which
+// returns at most 500. A second call would reshuffle and repeat albums, so a larger page holds
+// 500 at most.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - sort: the order of the list.
-//   - offset: how many albums to skip, where below 0 counts as 0.
-//   - size: the page size, clamped to 1 through 500.
+//   - limit: the most albums the sample holds.
 //
 // Returns:
-//   - []Album: the page, shorter than size at the end of the list.
-//   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
-//     is [TotalUnknown] when the server sends none.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, which sends no
-//     request. Otherwise the call failure.
-func (c *Client) AlbumList(ctx context.Context, sort catalog.AlbumSort, offset, size int) ([]Album, int, error) {
-	params, err := listParams(sort)
+//   - catalog.Page[catalog.Album]: the sample, whose total is its size.
+//   - error: the call failure.
+func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
+	albums, _, err := s.client.AlbumList(ctx, catalog.SortRandom, 0, min(limit, subsonicPage))
 	if err != nil {
-		return nil, 0, err
+		return catalog.Page[catalog.Album]{}, err
 	}
 
-	limit := min(max(size, 1), maxPage)
-
-	params.Set("size", strconv.Itoa(limit))
-	params.Set("offset", strconv.Itoa(max(offset, 0)))
-
-	resp, err := c.call(ctx, "getAlbumList2", params)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	total := listTotal(resp.header)
-
-	if resp.AlbumList2 == nil {
-		return nil, total, nil
-	}
-
-	return head(resp.AlbumList2.Album, limit), total, nil
+	return catalog.Sample(catalog.Convert(albums, s.album)), nil
 }
 
-// Artist returns every album of an artist, in the server's order.
+// Artists returns one page of the server's artists, cut from the whole index one getArtists
+// call returns. The index keeps the server's order, which is by name with leading articles
+// such as The ignored. So the page is not sorted again.
 //
 // Parameters:
-//   - ctx: bounds the call.
-//   - id: the artist ID.
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the page.
 //
 // Returns:
-//   - []Album: the artist's albums.
-//   - error: [ErrNotFound] for an artist the server does not have, [ErrBadResponse] for an
-//     answer without the artist, or the call failure.
-func (c *Client) Artist(ctx context.Context, id string) ([]Album, error) {
-	resp, err := c.call(ctx, "getArtist", url.Values{"id": {id}})
+//   - catalog.Page[catalog.Artist]: the artists, each with the album count the server sends,
+//     and how many the index holds.
+//   - error: [catalog.ErrBadListQuery], or the call failure.
+func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+	err := catalog.CheckListQuery(query)
 	if err != nil {
-		return nil, err
+		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	if resp.Artist == nil {
-		return nil, fmt.Errorf("getArtist: %w", ErrBadResponse)
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	artists, err := s.client.Artists(ctx)
+	if err != nil {
+		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	return resp.Artist.Album, nil
+	return catalog.Page[catalog.Artist]{
+		Items: catalog.Convert(catalog.Window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
+	}, nil
 }
 
-// head returns at most limit items from the front of items, so a server that sends more than
-// it was asked for cannot overfill a page.
+// Tracks returns one page of every song on the server in the server's own stable order. It
+// reads them through search3 calls with the query that matches everything. Only OpenSubsonic
+// servers answer that query with the whole library. So the first call pings the server to find
+// out, and a server without the extensions is asked for no songs. Each track's Ref is its song
+// ID.
 //
 // Parameters:
-//   - items: the items.
-//   - limit: the most items to keep.
+//   - ctx: bounds the calls, within the API timeout.
+//   - query: the page.
 //
 // Returns:
-//   - []T: the first items, or nil when there are none or limit is below 1.
-func head[T any](items []T, limit int) []T {
-	if limit < 1 || len(items) == 0 {
-		return nil
+//   - catalog.Page[catalog.Track]: the playable songs as tracks, with [catalog.TotalUnknown]
+//     because search3 does not count its matches.
+//   - error: [catalog.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the
+//     OpenSubsonic extensions, or the ping or call failure.
+func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	err := catalog.CheckListQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.Track]{}, err
 	}
 
-	return items[:min(len(items), limit)]
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	open, err := s.listsTracks(ctx)
+	if err != nil {
+		return catalog.Page[catalog.Track]{}, err
+	}
+
+	if !open {
+		return catalog.Page[catalog.Track]{}, source.ErrNoTrackListing
+	}
+
+	return s.songs(ctx, query)
 }
 
-// listTotal reads the list total a server sent in the x-total-count header.
+// listsTracks reports whether the server answers the query that matches everything with the
+// whole library, which OpenSubsonic servers do. It takes what the last successful ping
+// recorded, and pings the server when none has succeeded yet.
 //
 // Parameters:
-//   - header: the response headers.
+//   - ctx: bounds the ping.
 //
 // Returns:
-//   - int: the total, or [TotalUnknown] when the header is missing or does not hold a count.
-func listTotal(header http.Header) int {
-	total, err := strconv.Atoi(header.Get(totalHeader))
-	if err != nil || total < 0 {
-		return TotalUnknown
+//   - bool: whether the server reports the OpenSubsonic extensions.
+//   - error: the ping failure.
+func (s *server) listsTracks(ctx context.Context) (bool, error) {
+	if open := s.openSubsonic.Load(); open != nil {
+		return *open, nil
 	}
 
-	return total
+	server, err := s.ping(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	return server.OpenSubsonic, nil
+}
+
+// songs returns one page of every song on the server, in as many search3 calls as the
+// server's page limit takes. A call that returns fewer songs than it asked for ends the
+// listing.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - query: the page, already checked.
+//
+// Returns:
+//   - catalog.Page[catalog.Track]: the playable songs as tracks, with [catalog.TotalUnknown].
+//   - error: the call failure.
+func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+	page := catalog.Page[catalog.Track]{Items: nil, Total: catalog.TotalUnknown}
+
+	for listed := 0; listed < query.Limit; {
+		want := min(query.Limit-listed, subsonicPage)
+
+		songs, err := s.client.Songs(ctx, query.Offset+listed, want)
+		if err != nil {
+			return catalog.Page[catalog.Track]{}, err
+		}
+
+		page.Items = append(page.Items, catalog.Playable(songs, s.track)...)
+
+		listed += len(songs)
+
+		if len(songs) < want {
+			break
+		}
+	}
+
+	return page, nil
 }
