@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -235,7 +234,7 @@ func TestTracksInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('G'))
 	assert.Equal(t, total-1, m.view.tracks.Cursor())
-	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.Offsets(), "the end key loads the last page")
+	assert.Equal(t, []int{0, catalog.DefaultPageSize}, files.Offsets(), "the end key loads the last page")
 
 	last := queue.ItemOf(files.Listing[total-1])
 
@@ -390,7 +389,7 @@ func TestArtistsInModel(t *testing.T) {
 	pressAndLoad(t, m, keyRune('1'))
 	require.Equal(t, tabArtists, m.view.tab)
 
-	assert.Len(t, slices.Collect(m.view.artists.Artists()), paging.DefaultPageSize)
+	assert.Len(t, slices.Collect(m.view.artists.Artists()), catalog.DefaultPageSize)
 	assert.Contains(t, plainFrame(m), "╭─ Artists 336")
 
 	// The mock expects no seek, so an arrow that seeks fails the test.
@@ -439,7 +438,7 @@ func TestArtistsInModel(t *testing.T) {
 		assert.Equal(t, step.name, m.view.artists.Source())
 		assert.Equal(t, artists.PaneArtists, m.view.artists.Focus(), "the view starts from the top")
 		assert.Equal(t, 0, m.view.artists.Cursor(artists.PaneArtists), "the view starts from the top")
-		assert.Len(t, slices.Collect(m.view.artists.Artists()), paging.DefaultPageSize)
+		assert.Len(t, slices.Collect(m.view.artists.Artists()), catalog.DefaultPageSize)
 	}
 }
 

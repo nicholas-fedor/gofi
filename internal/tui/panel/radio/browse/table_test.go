@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
@@ -98,14 +97,14 @@ func TestBrowseRowNotes(t *testing.T) {
 	assert.Contains(t, rows[0], style.GlyphFailed+" "+offlineCopy+style.Separator+keymap.Refresh)
 
 	asking(t, r.bs)
-	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: stationsUpTo(paging.DefaultPageSize), Total: 250})
-	_, rows = drawnRowsFrom(t, r.bs, &none, paging.DefaultPageSize-1, 3)
+	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: stationsUpTo(catalog.DefaultPageSize), Total: 250})
+	_, rows = drawnRowsFrom(t, r.bs, &none, catalog.DefaultPageSize-1, 3)
 	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[1]), "a station still loading")
 
-	r.bs.results.Point(paging.DefaultPageSize)
+	r.bs.results.Point(catalog.DefaultPageSize)
 	_ = r.bs.results.Load(t.Context(), r.bs.gen)
 	fail(r.bs, 1)
-	_, rows = drawnRowsFrom(t, r.bs, &none, paging.DefaultPageSize-1, 3)
+	_, rows = drawnRowsFrom(t, r.bs, &none, catalog.DefaultPageSize-1, 3)
 	assert.Contains(t, rows[1], offlineCopy, "a later page that failed")
 }
 

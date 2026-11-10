@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -185,6 +185,6 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 
 	asked := r.dir.Asked()
 	require.NotEmpty(t, asked)
-	assert.Equal(t, directory.Query{CountryCode: "GB", Order: directory.OrderName, Limit: paging.DefaultPageSize},
+	assert.Equal(t, directory.Query{CountryCode: "GB", Order: directory.OrderName, Limit: catalog.DefaultPageSize},
 		asked[len(asked)-1])
 }

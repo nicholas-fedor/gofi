@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -172,7 +171,7 @@ func BoardTracks() []catalog.Track {
 		{"So What", "Miles Davis", "Kind of Blue", designtest.MinSec(9, 22)},
 	}
 
-	tracks := TrackListing(source.LocalKey, paging.DefaultPageSize)
+	tracks := TrackListing(source.LocalKey, catalog.DefaultPageSize)
 	for i, track := range named {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
 		tracks[i].Duration = track.length

@@ -47,7 +47,7 @@ type PageMsg[T any] struct {
 // It holds no lock, so only the update loop may use it.
 type List[T any] struct {
 	// window holds the rows that have loaded.
-	window *paging.Window[T]
+	window *catalog.Window[T]
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
 	// wrap makes the view's own message of a page.
@@ -74,7 +74,7 @@ type List[T any] struct {
 //   - *List[T]: the list.
 func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	return &List[T]{
-		window: paging.NewWindow[T](paging.DefaultPageSize),
+		window: catalog.NewWindow[T](catalog.DefaultPageSize),
 		pager:  nil,
 		wrap:   wrap,
 		key:    "",
@@ -121,7 +121,7 @@ func (l *List[T]) Count() string {
 // Returns:
 //   - error: the failure.
 func (l *List[T]) Err() error {
-	return l.window.Err() //nolint:wrapcheck // The view's pager already wraps the failure it returns.
+	return l.window.Err()
 }
 
 // Find returns the first loaded row that match reports, by its place in the listing.

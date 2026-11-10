@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -592,9 +591,9 @@ func TestRandomSampleTotal(t *testing.T) {
 		t.Run(fmt.Sprint(order), func(t *testing.T) {
 			t.Parallel()
 
-			win := paging.NewWindow[int](paging.DefaultPageSize)
+			win := catalog.NewWindow[int](catalog.DefaultPageSize)
 			pages := map[int]catalog.Page[int]{
-				0: sourcePage(0, paging.DefaultPageSize, paging.DefaultPageSize),
+				0: sourcePage(0, catalog.DefaultPageSize, catalog.DefaultPageSize),
 				1: {Items: []int{}, Total: catalog.TotalUnknown},
 			}
 
@@ -603,7 +602,7 @@ func TestRandomSampleTotal(t *testing.T) {
 			}
 
 			length, more := win.Length()
-			assert.Equal(t, paging.DefaultPageSize, length)
+			assert.Equal(t, catalog.DefaultPageSize, length)
 			assert.False(t, more)
 		})
 	}

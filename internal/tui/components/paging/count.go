@@ -6,6 +6,7 @@ package paging
 import (
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
@@ -17,7 +18,7 @@ import (
 //
 // Returns:
 //   - string: the count, or "" while nothing has loaded.
-func CountText[T any](win *Window[T]) string {
+func CountText[T any](win *catalog.Window[T]) string {
 	length, more := win.Length()
 
 	switch {

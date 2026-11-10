@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -78,7 +77,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	require.NoError(t, err)
 
 	files := listingBrowser(source.LocalKey, 40, 40)
-	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: paging.DefaultPageSize, refreshes: 0}
+	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: catalog.DefaultPageSize, refreshes: 0}
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Listed: []source.Connection{
 			withCapabilities(source.Connection{
@@ -178,7 +177,7 @@ func TestSortChoose(t *testing.T) {
 
 	assert.False(t, m.view.albums.Menu())
 	assert.Equal(t, 0, m.view.albums.Cursor())
-	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
 		lastQuery(t, files))
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
@@ -243,13 +242,13 @@ func TestSortArtist(t *testing.T) {
 	press(t, m, keyRune('k'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	assert.Equal(t, catalog.AlbumQuery{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "ar-1", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
 		lastQuery(t, files))
 	assert.Equal(t, "ar-1", m.view.albums.Artist().Ref, "the artist filter stays")
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
-	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortAdded},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded},
 		lastQuery(t, files))
 
 	drain(t, m, m.openArtist(&artist))
@@ -338,11 +337,11 @@ func TestRandomSample(t *testing.T) {
 	}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortRandom},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortRandom},
 		lastQuery(t, server.fakeBrowser))
 
 	length, more := m.view.albums.Length()
-	assert.Equal(t, paging.DefaultPageSize, length)
+	assert.Equal(t, catalog.DefaultPageSize, length)
 	assert.False(t, more)
 
 	count, _ = m.follower.Total("server:1")

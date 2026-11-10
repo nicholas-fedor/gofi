@@ -7,13 +7,12 @@ import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // errWindowLoad stands in for a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")
 
-// sourcePage returns one page of a listing as a source with pages of [paging.DefaultPageSize]
+// sourcePage returns one page of a listing as a source with pages of [catalog.DefaultPageSize]
 // rows returns it. Each row holds its own index, so a lookup shows where its value came from.
 //
 // Parameters:
@@ -24,9 +23,9 @@ var errWindowLoad = errors.New("connection refused")
 // Returns:
 //   - catalog.Page[int]: the page.
 func sourcePage(index, length, reported int) catalog.Page[int] {
-	first := index * paging.DefaultPageSize
+	first := index * catalog.DefaultPageSize
 
-	items := make([]int, max(min(paging.DefaultPageSize, length-first), 0))
+	items := make([]int, max(min(catalog.DefaultPageSize, length-first), 0))
 	for i := range items {
 		items[i] = first + i
 	}
@@ -40,7 +39,7 @@ func sourcePage(index, length, reported int) catalog.Page[int] {
 //   - win: the window.
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func deliver[T any](win *paging.Window[T], index int, page catalog.Page[T]) {
+func deliver[T any](win *catalog.Window[T], index int, page catalog.Page[T]) {
 	win.Request(index)
 	win.Store(index, page)
 }

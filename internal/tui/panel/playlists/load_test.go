@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -39,7 +38,7 @@ func TestOpen(t *testing.T) {
 
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.Equal(t, "YouTube", r.s.SourceName())
-	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.Pages)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, lister.Pages)
 	assert.Equal(t, []report{{err: nil, key: accounts.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
 	assert.Equal(t, map[string]int{accounts.YouTubeKey: 14}, r.lineup.tallies)
 
@@ -300,8 +299,8 @@ func TestUpdate(t *testing.T) {
 	_, gen := r.s.generation()
 
 	rows := playlists.YouTubePlaylistRows()
-	full := slices.Repeat([]catalog.Album{AlbumOf(&rows[0])}, paging.DefaultPageSize)
-	page := catalog.Page[catalog.Album]{Items: full, Total: 2 * paging.DefaultPageSize}
+	full := slices.Repeat([]catalog.Album{AlbumOf(&rows[0])}, catalog.DefaultPageSize)
+	page := catalog.Page[catalog.Album]{Items: full, Total: 2 * catalog.DefaultPageSize}
 
 	_ = r.s.Load()
 

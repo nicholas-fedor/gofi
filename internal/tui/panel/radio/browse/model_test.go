@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -154,10 +154,10 @@ func TestStationBrowseStart(t *testing.T) {
 
 	asked := r.dir.Asked()
 	require.Len(t, asked, 1)
-	assert.Equal(t, directory.Query{Order: directory.OrderVotes, Reverse: true, Limit: paging.DefaultPageSize}, asked[0])
+	assert.Equal(t, directory.Query{Order: directory.OrderVotes, Reverse: true, Limit: catalog.DefaultPageSize}, asked[0])
 
 	length, more := r.bs.results.Length()
-	assert.Equal(t, paging.DefaultPageSize, length)
+	assert.Equal(t, catalog.DefaultPageSize, length)
 	assert.True(t, more)
 
 	assert.Nil(t, r.bs.start(), "Browse keeps its query when it opens again")
@@ -176,10 +176,10 @@ func TestStationBrowsePaging(t *testing.T) {
 
 	asked := r.dir.Asked()
 	require.Len(t, asked, 2)
-	assert.Equal(t, paging.DefaultPageSize, asked[1].Offset)
+	assert.Equal(t, catalog.DefaultPageSize, asked[1].Offset)
 
 	settle(t, r.bs, r.bs.move("G"))
-	assert.Equal(t, 2*paging.DefaultPageSize-1, r.bs.results.Cursor(), "G goes to the last station loaded")
+	assert.Equal(t, 2*catalog.DefaultPageSize-1, r.bs.results.Cursor(), "G goes to the last station loaded")
 
 	length, more := r.bs.results.Length()
 	assert.Equal(t, radio.BrowseTotal, length)
@@ -213,7 +213,7 @@ func TestStationBrowseStaleAnswers(t *testing.T) {
 	settle(t, r.bs, second)
 
 	length, _ = r.bs.results.Length()
-	assert.Equal(t, paging.DefaultPageSize, length)
+	assert.Equal(t, catalog.DefaultPageSize, length)
 }
 
 // TestStationBrowseFailure covers a page that fails: the failure stays until ctrl+r asks again, and
@@ -237,7 +237,7 @@ func TestStationBrowseFailure(t *testing.T) {
 	require.NoError(t, r.bs.results.Err())
 
 	length, _ := r.bs.results.Length()
-	assert.Equal(t, paging.DefaultPageSize, length)
+	assert.Equal(t, catalog.DefaultPageSize, length)
 }
 
 // TestStationBrowseResize covers a taller list asking for no page the prefetch covers, and a list

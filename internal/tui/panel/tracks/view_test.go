@@ -263,7 +263,7 @@ func TestPanelOf(t *testing.T) {
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
-	page := catalog.Page[catalog.Track]{Items: library.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: catalog.TotalUnknown}
+	page := catalog.Page[catalog.Track]{Items: library.TrackListing(designtest.ServerKey, catalog.DefaultPageSize), Total: catalog.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
 	// that holds no source. Each case also gives the page that lands and the cursor. It gives

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -254,7 +254,7 @@ func TestAlbumGridPrefetch(t *testing.T) {
 
 	first := g.top * boardGrid.cols
 	for card := first; card < min(first+g.Visible(), library.AlbumsCount); card++ {
-		assert.Contains(t, pages, card/paging.DefaultPageSize, "the page of card %d is asked for", card)
+		assert.Contains(t, pages, card/catalog.DefaultPageSize, "the page of card %d is asked for", card)
 	}
 
 	require.True(t, g.Key("k", board))

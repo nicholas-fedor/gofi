@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -111,7 +110,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	assert.Equal(t, tabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
-	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, lister.pages)
 
 	frame := plainFrame(m)
 	rows := splitFrame(m)

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -58,7 +57,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)
 
-	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries)
+	assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize}}, files.queries)
 	assert.Equal(t, []error{nil}, files.albumCtxErrs)
 	assert.Empty(t, server.queries, "no server is asked until it is chosen")
 

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -25,7 +24,7 @@ import (
 const testGen = 1
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [paging.DefaultPageSize] albums does. It fails the pages given.
+// [catalog.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
 //   - albums: the albums the listing holds.
@@ -36,7 +35,7 @@ const testGen = 1
 //   - list.Pager[catalog.Album]: the pager.
 func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalog.Album] {
 	return func(_ context.Context, offset, _ int) (catalog.Page[catalog.Album], error) {
-		index := offset / paging.DefaultPageSize
+		index := offset / catalog.DefaultPageSize
 		if slices.Contains(failed, index) {
 			return catalog.Page[catalog.Album]{}, errRefused
 		}
@@ -102,11 +101,11 @@ func run(cmd tea.Cmd) []pageMsg {
 	return pages
 }
 
-// listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize]
+// listingPage returns one page of a listing as a source with pages of [catalog.DefaultPageSize]
 // albums returns it.
 func listingPage(albums []catalog.Album, index, total int) catalog.Page[catalog.Album] {
-	first := min(index*paging.DefaultPageSize, len(albums))
-	last := min(first+paging.DefaultPageSize, len(albums))
+	first := min(index*catalog.DefaultPageSize, len(albums))
+	last := min(first+catalog.DefaultPageSize, len(albums))
 
 	return catalog.Page[catalog.Album]{Items: albums[first:last], Total: total}
 }
@@ -167,7 +166,7 @@ func TestLoad(t *testing.T) {
 	settle(t, s, s.Load())
 
 	require.Len(t, files.Queries, 1)
-	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortAdded},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded},
 		files.Queries[0])
 	require.ErrorIs(t, lineup.reports[0].err, context.Canceled, "the request runs under the generation's context")
 

@@ -6,6 +6,7 @@
 // orders. A track carries its format and ReplayGain data, and the queue remembers the list it
 // came from. The paging arithmetic that every source shares lives here too. It checks a query
 // and cuts a page out of a whole listing. It also sorts or samples albums a server sends whole.
+// A window holds a listing that a frontend loads lazily, one page at a time.
 //
 // It imports nothing of gofi's own but the audio vocabulary of package audio, so every package
 // can use it.

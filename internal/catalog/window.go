@@ -1,18 +1,17 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package paging
+package catalog
 
 import (
 	"iter"
 	"maps"
 	"math"
 	"slices"
-
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// Window holds a list the TUI loads lazily, one page at a time, such as the albums of a source.
+// Window holds a listing a frontend loads lazily, one page at a time, such as the albums of a
+// source.
 //
 // It is pure data. The caller fetches the pages Missing names and reports each one back through
 // Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
@@ -27,7 +26,7 @@ type Window[T any] struct {
 	err error
 	// size is how many rows a page holds.
 	size int
-	// total is how many rows the listing holds, or [catalog.TotalUnknown] until a page reports
+	// total is how many rows the listing holds, or [TotalUnknown] until a page reports
 	// it or a short page ends the listing.
 	total int
 }
@@ -58,7 +57,7 @@ func NewWindow[T any](size int) *Window[T] {
 		loading: map[int]struct{}{},
 		err:     nil,
 		size:    size,
-		total:   catalog.TotalUnknown,
+		total:   TotalUnknown,
 	}
 }
 
@@ -84,7 +83,7 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 	reach := max(visible, 0) + prefetchRows
 	first, last := max(cursor-reach, 0), cursor+reach
 
-	if w.total != catalog.TotalUnknown {
+	if w.total != TotalUnknown {
 		last = min(last, w.total-1)
 	}
 
@@ -120,7 +119,7 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 // Parameters:
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func (w *Window[T]) Store(index int, page catalog.Page[T]) {
+func (w *Window[T]) Store(index int, page Page[T]) {
 	if !w.land(index) {
 		return
 	}
@@ -232,7 +231,7 @@ func (w *Window[T]) All() iter.Seq[T] {
 //     page.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
 func (w *Window[T]) Length() (int, bool) {
-	if w.total != catalog.TotalUnknown {
+	if w.total != TotalUnknown {
 		return w.total, false
 	}
 
@@ -285,7 +284,7 @@ func (w *Window[T]) Reset() {
 	clear(w.loading)
 
 	w.err = nil
-	w.total = catalog.TotalUnknown
+	w.total = TotalUnknown
 }
 
 // Err returns the last failure to load a page since the last reset.
@@ -332,7 +331,7 @@ func (w *Window[T]) land(index int) bool {
 // Parameters:
 //   - n: the row count a page reports or implies.
 func (w *Window[T]) limit(n int) {
-	if w.total == catalog.TotalUnknown || n < w.total {
+	if w.total == TotalUnknown || n < w.total {
 		w.total = n
 	}
 }

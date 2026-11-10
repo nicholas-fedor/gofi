@@ -11,6 +11,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
+// storedWindow returns a window of 100 rows per page with its first pages landed in order.
+//
+// Parameters:
+//   - total: the total each page reports, or [catalog.TotalUnknown].
+//   - rows: how many rows each landed page holds.
+//
+// Returns:
+//   - *catalog.Window[int]: the window, with nothing in flight.
+func storedWindow(total int, rows ...int) *catalog.Window[int] {
+	win := catalog.NewWindow[int](catalog.DefaultPageSize)
+
+	for index, n := range rows {
+		win.Request(index)
+		win.Store(index, catalog.Page[int]{Items: make([]int, n), Total: total})
+	}
+
+	return win
+}
+
 // TestCountText covers the count of a listing:
 //   - empty while nothing has loaded.
 //   - the total once it is known.
@@ -20,14 +39,14 @@ func TestCountText(t *testing.T) {
 
 	// tests lists a window with the count it should show.
 	tests := []struct {
-		win  *Window[int]
+		win  *catalog.Window[int]
 		name string
 		want string
 	}{
-		{name: "nothing loaded", win: NewWindow[int](DefaultPageSize), want: ""},
-		{name: "known total", win: loadedWindow(1046, 1046, 0), want: "1,046"},
-		{name: "unknown total", win: loadedWindow(800, catalog.TotalUnknown, 0, 1, 2, 3, 4), want: "500+"},
-		{name: "empty listing", win: loadedWindow(0, 0, 0), want: "0"},
+		{name: "nothing loaded", win: storedWindow(catalog.TotalUnknown), want: ""},
+		{name: "known total", win: storedWindow(1046, 100), want: "1,046"},
+		{name: "unknown total", win: storedWindow(catalog.TotalUnknown, 100, 100, 100, 100, 100), want: "500+"},
+		{name: "empty listing", win: storedWindow(0, 0), want: "0"},
 	}
 
 	for _, tt := range tests {

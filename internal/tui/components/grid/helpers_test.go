@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
@@ -42,7 +41,7 @@ const (
 var errRefused = errors.New("refused")
 
 // pagerOf returns a pager that serves the pages of a listing of albums as a source with pages of
-// [paging.DefaultPageSize] albums does. It fails the pages given.
+// [catalog.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
 //   - albums: the albums the listing holds.
@@ -53,13 +52,13 @@ var errRefused = errors.New("refused")
 //   - list.Pager[catalog.Album]: the pager.
 func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalog.Album] {
 	return func(_ context.Context, offset, _ int) (catalog.Page[catalog.Album], error) {
-		index := offset / paging.DefaultPageSize
+		index := offset / catalog.DefaultPageSize
 		if slices.Contains(failed, index) {
 			return catalog.Page[catalog.Album]{}, errRefused
 		}
 
-		first := min(index*paging.DefaultPageSize, len(albums))
-		last := min(first+paging.DefaultPageSize, len(albums))
+		first := min(index*catalog.DefaultPageSize, len(albums))
+		last := min(first+catalog.DefaultPageSize, len(albums))
 
 		return catalog.Page[catalog.Album]{Items: albums[first:last], Total: total}, nil
 	}

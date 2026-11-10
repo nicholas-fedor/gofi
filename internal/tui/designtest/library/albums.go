@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -308,7 +307,7 @@ func PageFailedAlbums() []catalog.Album {
 //
 //nolint:mnd // The lengths and the years are the board's data.
 func RowsLoadingAlbums() []catalog.Album {
-	return listing(designtest.ServerKey, paging.DefaultPageSize, 94, []listedAlbum{
+	return listing(designtest.ServerKey, catalog.DefaultPageSize, 94, []listedAlbum{
 		{"Protection", designtest.BoardArtist, designtest.MinSec(50, 13), 1994},
 		{"Third", designtest.BoardPortishead, designtest.MinSec(49, 18), 2008},
 		{"Tomorrow’s Harvest", AlbumsArtist, designtest.MinSec(62, 0), 2013},

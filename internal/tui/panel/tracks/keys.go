@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -26,7 +27,7 @@ type sorts struct {
 
 // playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks
 // after it, as many as a page holds.
-const playLimit = paging.DefaultPageSize
+const playLimit = catalog.DefaultPageSize
 
 // sortLabel names the order of the Tracks view's listing. The local files list by each track's
 // artist, then album and track number, and the servers list their tracks the way they keep them.

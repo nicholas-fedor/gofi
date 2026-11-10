@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -324,9 +323,9 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	albums := library.BoardAlbums()
 
 	// pending has its first page loaded and two albums of its second page still loading.
-	pending := listOf(pagerOf(albums, paging.DefaultPageSize+4))
+	pending := listOf(pagerOf(albums, catalog.DefaultPageSize+4))
 	landAll(t, pending, pending.Load(t.Context(), testGen))
-	pending.Point(paging.DefaultPageSize + 2)
+	pending.Point(catalog.DefaultPageSize + 2)
 	_ = pending.LoadAround(t.Context(), testGen, 1)
 
 	loading := listOf(pagerOf(albums, library.AlbumsCount))
@@ -335,7 +334,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	// failed has its first page loaded and its second page failed.
 	failed := listOf(pagerOf(albums, catalog.TotalUnknown, 1))
 	landAll(t, failed, failed.Load(t.Context(), testGen))
-	failed.Point(paging.DefaultPageSize - 1)
+	failed.Point(catalog.DefaultPageSize - 1)
 	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
 	// tests list a listing and a cursor with cells of the panel's rows.
@@ -352,14 +351,14 @@ func TestDrawAlbumGridStates(t *testing.T) {
 		{"loading albums", pending, map[int]map[int]string{
 			10: {2: style.GlyphPending + "   ", 21: style.GlyphPending + "   ", 40: strings.Repeat(" ", 18)},
 			14: {43: "103–104 of 104"},
-		}, paging.DefaultPageSize + 2},
+		}, catalog.DefaultPageSize + 2},
 		{"first page loading", loading, map[int]map[int]string{
 			1:  {2: style.GlyphLoading + loadingCopy + "Local" + style.GlyphPending},
 			10: {2: strings.Repeat(" ", 56)},
 		}, 0},
 		{"page failed", failed, map[int]map[int]string{
 			1: {21: "× load failed · ctrl+r"},
-		}, paging.DefaultPageSize - 1},
+		}, catalog.DefaultPageSize - 1},
 	}
 
 	for _, tt := range tests {
@@ -408,11 +407,11 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 
 			failed := listOf(pagerOf(library.BoardAlbums(), catalog.TotalUnknown, 1))
 			landAll(t, failed, failed.Load(t.Context(), testGen))
-			failed.Point(paging.DefaultPageSize - 1)
+			failed.Point(catalog.DefaultPageSize - 1)
 			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
-			s := smallState(t, failed, paging.DefaultPageSize-1)
-			scrollGrid(s, tt.width, height, paging.DefaultPageSize-1)
+			s := smallState(t, failed, catalog.DefaultPageSize-1)
+			scrollGrid(s, tt.width, height, catalog.DefaultPageSize-1)
 			rows := strings.Split(gridCanvas(t, tt.width, height, s).Plain(), "\n")
 			row := []rune(rows[1+cardRowHeight])
 

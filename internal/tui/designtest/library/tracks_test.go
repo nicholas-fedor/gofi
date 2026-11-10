@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // TestTracksBrowser covers the Tracks board's listing: a full first page with Reckoner under the
@@ -23,15 +22,15 @@ func TestTracksBrowser(t *testing.T) {
 
 	files := &TracksBrowser{Browser: nil, Err: nil, Listing: BoardTracks(), Queries: nil, Total: TracksTotal}
 
-	page, err := files.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: paging.DefaultPageSize})
+	page, err := files.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: catalog.DefaultPageSize})
 	require.NoError(t, err)
-	require.Len(t, page.Items, paging.DefaultPageSize)
+	require.Len(t, page.Items, catalog.DefaultPageSize)
 	assert.Equal(t, "Reckoner", page.Items[TracksCursor].Title)
 	assert.Equal(t, TracksTotal, page.Total)
 
-	_, err = files.Tracks(t.Context(), catalog.ListQuery{Offset: paging.DefaultPageSize, Limit: 10})
+	_, err = files.Tracks(t.Context(), catalog.ListQuery{Offset: catalog.DefaultPageSize, Limit: 10})
 	require.NoError(t, err)
-	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.Offsets())
+	assert.Equal(t, []int{0, catalog.DefaultPageSize}, files.Offsets())
 
 	files.Err = errBoard
 	_, err = files.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
@@ -214,7 +213,7 @@ func pageFailedAlbums(t *testing.T, src *source.Connection, width, height int) *
 	}
 	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 
-	for range library.PageFailedLoaded / paging.DefaultPageSize {
+	for range library.PageFailedLoaded / catalog.DefaultPageSize {
 		cmd, _ := s.Key("G", "")
 		settleAlbums(t, s, cmd)
 	}

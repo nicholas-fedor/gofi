@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -308,7 +307,7 @@ func TestArtistsOpen(t *testing.T) {
 
 	s, _, files := artistsBoardState(t)
 
-	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, files.ArtistQueries)
+	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, files.ArtistQueries)
 
 	length, more := s.artists.Length()
 	assert.Equal(t, library.ArtistsCount, length)
@@ -377,7 +376,7 @@ func TestArtistsResize(t *testing.T) {
 	t.Parallel()
 
 	files := library.ArtistsBoard()
-	files.ArtistList = files.ArtistList[:paging.DefaultPageSize*3]
+	files.ArtistList = files.ArtistList[:catalog.DefaultPageSize*3]
 	files.Total = catalog.TotalUnknown
 	s, _ := newArtistsTest(t, 10, files)
 

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -61,7 +61,7 @@ func TestListing(t *testing.T) {
 	assert.Equal(t, library.ArtistsArtistRow, s.Cursor(PaneArtists))
 	assert.Equal(t, library.ArtistsAlbumRow, s.Cursor(PaneAlbums))
 	assert.Equal(t, 0, s.Cursor(PaneTracks))
-	assert.Len(t, slices.Collect(s.Artists()), paging.DefaultPageSize, "the first page has loaded")
+	assert.Len(t, slices.Collect(s.Artists()), catalog.DefaultPageSize, "the first page has loaded")
 	assert.Len(t, slices.Collect(s.Albums()), 5)
 	assert.Equal(t, library.MezzanineTracks(), slices.Collect(s.Tracks()))
 

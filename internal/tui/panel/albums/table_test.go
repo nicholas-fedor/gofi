@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -126,7 +125,7 @@ func TestAlbumRows(t *testing.T) {
 	pal := designtest.Palette(t)
 	failed := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount, 1))
 	landAll(t, failed, failed.Load(t.Context(), testGen))
-	failed.Point(paging.DefaultPageSize - 1)
+	failed.Point(catalog.DefaultPageSize - 1)
 	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
 	ends := listOf(pagerOf(library.BoardAlbums(), library.AlbumsCount))

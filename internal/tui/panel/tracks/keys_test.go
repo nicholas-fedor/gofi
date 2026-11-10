@@ -19,7 +19,6 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -83,7 +82,7 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 	require.True(t, handled)
 	landTrackPages(t, state, cmd)
 
-	assert.Equal(t, paging.DefaultPageSize-1, state.list.Cursor())
+	assert.Equal(t, catalog.DefaultPageSize-1, state.list.Cursor())
 	assert.Equal(t, []int{0, 100}, browser.Offsets())
 	assert.Equal(t, "200+", state.list.Count())
 }

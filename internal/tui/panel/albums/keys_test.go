@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -212,7 +211,7 @@ func TestSortBy(t *testing.T) {
 	assert.Equal(t, 0, s.Cursor())
 	assert.Equal(t, catalog.SortName, s.Order())
 	require.NotEmpty(t, files.Queries)
-	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: catalog.SortName},
+	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
 		files.Queries[len(files.Queries)-1])
 
 	assert.Nil(t, s.SortBy(catalog.SortName), "the order in use lists nothing again")

@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -27,7 +26,7 @@ func TestAlbumsListings(t *testing.T) {
 	assert.Equal(t, "2", AlbumListing(designtest.ServerKey, 3)[2].Ref)
 
 	loading := RowsLoadingAlbums()
-	require.Len(t, loading, paging.DefaultPageSize)
+	require.Len(t, loading, catalog.DefaultPageSize)
 	assert.Equal(t, "Tomorrow’s Harvest", loading[96].Title)
 
 	failed := PageFailedAlbums()
