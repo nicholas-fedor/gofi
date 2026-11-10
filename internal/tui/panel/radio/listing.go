@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -201,9 +202,9 @@ func stationRows(ctx context.Context, deps *Deps) ([]Station, error) {
 		return nil, fmt.Errorf("list stations: %w", err)
 	}
 
-	marked, err := favoriteStations(ctx, deps.Favorites, listed)
+	marked, err := library.FavoriteStations(ctx, deps.Favorites, listed)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // FavoriteStations says what failed.
 	}
 
 	rows := make([]Station, 0, len(listed))
@@ -228,32 +229,4 @@ func stationRows(ctx context.Context, deps *Deps) ([]Station, error) {
 	})
 
 	return rows, nil
-}
-
-// favoriteStations tells which of the stations are favorites.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - favs: the favorites, or nil to mark none.
-//   - listed: the stations.
-//
-// Returns:
-//   - map[int64]bool: true for the ID of each favorite station.
-//   - error: the query failure.
-func favoriteStations(ctx context.Context, favs StationFavorites, listed []stations.Station) (map[int64]bool, error) {
-	if favs == nil || len(listed) == 0 {
-		return map[int64]bool{}, nil
-	}
-
-	ids := make([]int64, 0, len(listed))
-	for i := range listed {
-		ids = append(ids, listed[i].ID)
-	}
-
-	marked, err := favs.FavoriteStations(ctx, ids)
-	if err != nil {
-		return nil, fmt.Errorf("find favorite stations: %w", err)
-	}
-
-	return marked, nil
 }
