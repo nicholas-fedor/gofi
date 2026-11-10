@@ -56,13 +56,6 @@ type command struct {
 	readOnly bool
 }
 
-// subscriber receives the latest snapshot. stop cancels the close scheduled for when the
-// subscriber's context ends.
-type subscriber struct {
-	ch   chan State
-	stop func() bool
-}
-
 // Controller is the single owner of playback state.
 //
 // All state lives on the goroutine running [Controller.Run]. Other goroutines call the
@@ -79,7 +72,6 @@ type Controller struct {
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
-	unsubs   chan *subscriber
 	// streams keeps what each live stream the queue plays said about itself.
 	streams *open.Streams
 	// jobs runs the opens of the current entry and of the entry to follow it, and the reopen of a
@@ -92,7 +84,8 @@ type Controller struct {
 	// ended holds the failures of streams that failed while they played, since the current
 	// entry changed last.
 	ended []error
-	subs  []*subscriber
+	// subs hands each snapshot to the subscribers.
+	subs  *subscribers
 	state State
 	tick  time.Duration
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
@@ -140,7 +133,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		tick = defaultTick
 	}
 
-	workers := &sync.WaitGroup{}
+	workers, done := &sync.WaitGroup{}, make(chan struct{})
 
 	return &Controller{
 		sink:     sink,
@@ -148,11 +141,10 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		engine:   eng,
 		queue:    queue.New(rng),
 		cmds:     make(chan command),
-		unsubs:   make(chan *subscriber),
-		done:     make(chan struct{}),
+		done:     done,
 		failures: make(map[uint64]error),
 		ended:    nil,
-		subs:     nil,
+		subs:     newSubscribers(done),
 		streams:  open.NewStreams(),
 		tracks:   open.NewTracks(workers),
 		state:    startState(),
@@ -187,8 +179,8 @@ func (c *Controller) Run(ctx context.Context) error {
 			return nil
 		case cmd := <-c.cmds:
 			c.execute(ctx, &cmd)
-		case sub := <-c.unsubs:
-			c.unsubscribe(sub)
+		case sub := <-c.subs.leaving:
+			c.subs.remove(sub)
 		case res := <-c.jobs.Opened():
 			c.finishOpen(ctx, &res)
 			c.changed()
@@ -292,23 +284,6 @@ func (c *Controller) onTick() {
 	}
 }
 
-// publish sends a new snapshot to every subscriber.
-func (c *Controller) publish() {
-	c.state.Version++
-
-	snap := c.snapshot()
-
-	for _, sub := range c.subs {
-		// Only this goroutine sends, so after draining there is room for the new value.
-		select {
-		case <-sub.ch:
-		default:
-		}
-
-		sub.ch <- snap
-	}
-}
-
 // retime sets ticker to the refresh interval of the state now, since the position moves only
 // while playing.
 //
@@ -368,30 +343,7 @@ func (c *Controller) shutdown() {
 	// The tracks collect hands to the workers close before shutdown returns.
 	c.workers.Wait()
 
-	for _, sub := range c.subs {
-		sub.stop()
-		close(sub.ch)
-	}
-
-	c.subs = nil
-}
-
-// snapshot returns a copy of the state that callers cannot mutate.
-func (c *Controller) snapshot() State {
-	st := c.state
-
-	st.Queue = c.queue.Ordered()
-	st.QueueVersion = c.queue.Version
-	st.Shuffle = c.queue.Shuffle
-	st.Output = c.sink.Device()
-	st.StreamTitle = ""
-	st.Stream = audio.Live{}
-
-	if entry, ok := c.queue.Entry(st.Current); ok {
-		st.StreamTitle, st.Stream = c.streams.Of(&entry.Item)
-	}
-
-	return st
+	c.subs.closeAll()
 }
 
 // view runs fn on the controller goroutine without publishing a snapshot.
