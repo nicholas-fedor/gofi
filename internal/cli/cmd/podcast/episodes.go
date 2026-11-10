@@ -15,6 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
+// unknown stands for a date the feed does not give.
+const unknown = "-"
+
 // listEpisodes writes one line per episode of a podcast, newest first. A line holds the
 // episode's number, which podcast play takes. Then it holds the date, the length, how far it
 // played and the title.

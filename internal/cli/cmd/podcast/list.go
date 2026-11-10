@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -41,4 +42,15 @@ func listPodcasts(ctx context.Context, out io.Writer, sess *session.Session) err
 	}
 
 	return table.Flush()
+}
+
+// episodeCount counts episodes in words.
+//
+// Parameters:
+//   - n: how many.
+//
+// Returns:
+//   - string: such as 1 episode or 200 episodes.
+func episodeCount(n int) string {
+	return format.Count(n, "episode", "episodes")
 }
