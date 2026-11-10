@@ -5,6 +5,8 @@ package source
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
@@ -42,3 +44,150 @@ type Browser interface {
 	//   - error: the failure to list the tracks.
 	AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error)
 }
+
+// AvailabilityChecker is a source whose listings keep the tracks it cannot play in full, so the
+// TUI can show them dimmed. SoundCloud's listings, for example, keep a track it serves only as a
+// preview and one it blocks for the account. [Source.Open] refuses such a track. A source that
+// leaves those tracks out of its listings leaves the interface out.
+type AvailabilityChecker interface {
+	// Availability returns how much of a track the source lets gofi play, as its listings last
+	// said.
+	//
+	// Parameters:
+	//   - ref: the track's Ref.
+	//
+	// Returns:
+	//   - catalog.Availability: [catalog.Available] for a track the source plays, or one it has not
+	//     listed.
+	Availability(ref string) catalog.Availability
+}
+
+// ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
+// The TUI's Artists view asks for it, and a source that cannot list its artists leaves it out.
+type ArtistBrowser interface {
+	// Artists returns one page of the source's album artists, sorted by name. A page shorter
+	// than q.Limit ends the listing, and an offset at or past the end returns an empty page.
+	// [Artist.Ref] selects the artist's albums through [AlbumQuery.Artist].
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - q: the page to return.
+	//
+	// Returns:
+	//   - Page[Artist]: the artists, with the full count of the listing or [TotalUnknown].
+	//   - error: the failure to list the artists.
+	Artists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error)
+}
+
+// TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
+// The TUI's Tracks view asks for it, and a source that cannot list its tracks leaves it out.
+type TrackBrowser interface {
+	// Tracks returns one page of the source's playable tracks. A source that sorts them itself,
+	// as the local files do, sorts them by each track's own artist first. That is the artist a
+	// listed [Track.Artist] names. Then it sorts by album, then by disc and track number. A server
+	// lists them in its own stable order, such as by album artist. gofi keeps that order. A page
+	// shorter than q.Limit ends the listing, and an offset at or past the end returns an empty
+	// page.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - q: the page to return.
+	//
+	// Returns:
+	//   - Page[Track]: the tracks, with the full count of the listing or [TotalUnknown].
+	//   - error: the failure to list the tracks.
+	Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)
+}
+
+// PlaylistBrowser lists a source's playlists and their tracks live, read-only. A source that
+// keeps playlists implements it beside its [Browser]. YouTube does, since it is organized around
+// playlists rather than albums. The library servers do too, and list their playlists beside
+// their albums. A wrapper around a source's browser, such as a listing cache, implements it
+// exactly when the browser behind it does. Callers find it by type assertion on either.
+type PlaylistBrowser interface {
+	// Playlists returns one page of the playlists the source keeps for the user. A page shorter
+	// than q.Limit ends the listing, and an offset at or past the end returns an empty page. A
+	// source with no account to list playlists for returns an empty page.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - q: the page to return.
+	//
+	// Returns:
+	//   - Page[Playlist]: the playlists, with the full count of the listing or [TotalUnknown].
+	//   - error: the failure to list the playlists.
+	Playlists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error)
+	// PlaylistTracks returns the playable tracks of the playlist whose Ref is playlist, in
+	// playlist order. Tracks the source cannot open are left out. An [AvailabilityChecker] keeps
+	// them and says how much of each it plays.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - playlist: the Ref of the playlist.
+	//
+	// Returns:
+	//   - []Track: the tracks.
+	//   - error: the failure to list the tracks.
+	PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error)
+}
+
+// Searcher finds the artists, albums and tracks of one source that match a query. It stays
+// apart from [Browser], so a source can be browsed before it can be searched.
+type Searcher interface {
+	// Search returns up to limit matches of each kind for query, in the source's own order of
+	// relevance. Each match carries the source's key. It stops and returns an error once ctx is
+	// done. Its refs and errors never carry credentials. A kind other than [catalog.KindAll]
+	// narrows the search to that kind. A source whose service finds each kind apart asks it for
+	// that kind alone. Any other source may answer with every kind, and its caller keeps the one.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - query: the words to match, as the user typed them.
+	//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
+	//   - limit: the most artists, the most albums and the most tracks to return.
+	//
+	// Returns:
+	//   - catalog.Results: the matches by kind.
+	//   - error: the failure to search.
+	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
+}
+
+// Server is a library server gofi browses, searches and plays from live. It may be of any kind,
+// such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
+// carries the key of the server's account as its Source. Every kind of server keeps cover art
+// and hears of the plays of its own tracks, so fetching art and reporting plays are part of the
+// contract. A server may also be an [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser].
+// Its failures that signing in again fixes match [ErrSignIn].
+//
+//nolint:iface // Server is a plug-in contract. Its implementers and consumers live in other packages.
+type Server interface {
+	Browser
+	ArtistBrowser
+	TrackBrowser
+	PlaylistBrowser
+	ArtFetcher
+	Reporter
+
+	// Describe checks the server and returns the software it runs, such as navidrome, or "".
+	Describe(ctx context.Context) (string, error)
+	// Search finds the artists, albums and tracks that match query, in the server's order of
+	// relevance, as [Searcher] does. A blank query or a limit below 1 finds nothing.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - query: the words to match, as the user typed them.
+	//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
+	//   - limit: the most artists, the most albums and the most tracks to return.
+	//
+	// Returns:
+	//   - Results: the matches by kind, leaving out tracks the server cannot play.
+	//   - error: the failure to search.
+	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
+	// Source returns the playback source for the server's songs.
+	Source() Seekable
+}
+
+// ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every
+// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
+// [errors.ErrUnsupported].
+var ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)

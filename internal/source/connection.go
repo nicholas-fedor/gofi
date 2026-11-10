@@ -5,8 +5,11 @@ package source
 
 import (
 	"context"
+	"errors"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // Connection is one source as the player browses and searches it: the local files, one account
@@ -87,4 +90,113 @@ type Tested struct {
 	Playlists int
 	// Counted reports whether the test counted the playlists, so Playlists holds a count.
 	Counted bool
+}
+
+// Player plays the items of one source. The [Registry] holds it under the source's key, and the
+// source's [Connection] carries it. Each capability interface is nil when the source lacks it, so
+// playback checks the field and never asks the source what it is.
+type Player struct {
+	// Open opens an item from its start.
+	Open Source
+	// Seek opens an item partway through, or is nil for a source whose items open from their
+	// start only, such as a station.
+	Seek Seeker
+	// Warm knows which items cannot play, or is nil for a source that never finds out ahead of
+	// playing, such as a media server.
+	Warm Warmer
+	// Report tells the source's server of the plays of its tracks, or is nil for a source whose
+	// server hears of none.
+	Report Reporter
+	// Live reports whether the source's items are live streams, such as a station's. Playback
+	// keeps such a stream connected only while it is about to be heard, since what it holds goes
+	// stale while nobody listens.
+	Live bool
+}
+
+// Source opens items by reference.
+type Source interface {
+	// Open returns the stream for ref. The caller closes it.
+	Open(ctx context.Context, ref string) (*audio.Stream, error)
+}
+
+// Status is what the outcome of a source's last call says about it.
+type Status int
+
+// The keys gofi's built-in sources register under, which queue items name as their source. An
+// account's source registers under the account's own key instead, such as "subsonic:3". That key
+// never takes one of these.
+const (
+	// LocalKey is the key of the local music folders. A local item's ref is the file's absolute
+	// path.
+	LocalKey = "local"
+	// RadioKey is the key of internet radio. A station's ref is its stream address.
+	RadioKey = "radio"
+	// PodcastKey is the key of podcasts. An episode's ref is its ID.
+	PodcastKey = "podcast"
+	// PlaylistsKey is the key of gofi's own playlists as a source, beside the sources that play
+	// their entries.
+	PlaylistsKey = "gofi"
+)
+
+// The labels of gofi's built-in sources, as gofi names their kinds.
+const (
+	// LocalLabel names the local music folders.
+	LocalLabel = "Local"
+	// RadioLabel names internet radio.
+	RadioLabel = "Internet radio"
+)
+
+// The statuses of a source.
+const (
+	// StatusConnected means the source answered its last call, or holds the local files.
+	StatusConnected Status = iota + 1
+	// StatusUnchecked means nothing has been asked of the server yet. Every server starts with
+	// it, because gofi contacts none at startup.
+	StatusUnchecked
+	// StatusSignIn means the server refused its credentials, or they are missing.
+	StatusSignIn
+	// StatusOffline means the server could not be reached, or failed in some other way.
+	StatusOffline
+)
+
+// ErrUnknownSource is returned for an item of a source that does not play, such as one that is
+// not registered or could not be built.
+var ErrUnknownSource = errors.New("unknown source")
+
+// ErrSignIn is matched by every failure that signing in to a source again fixes, such as
+// credentials missing from the secrets store, credentials the service refuses, or a sign-in the
+// service revoked. Sources wrap such failures with it, so callers tell them apart with
+// [errors.Is] whatever the source's kind.
+var ErrSignIn = errors.New("sign in again")
+
+// ErrNotAllowed is matched by a refusal of one operation to the account, such as a stream or a
+// scrobble its user has no permission for. The service answered, and signing in again does not
+// change what the account may do.
+var ErrNotAllowed = errors.New("the server does not allow this account to do that")
+
+// StatusOf returns the status the outcome of a call gives a source.
+//
+// Parameters:
+//   - err: the call's error, or nil.
+//
+// Returns:
+//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]).
+//     It is [StatusSignIn] for an error that signing in again fixes: [ErrSignIn], or a keyring
+//     that cannot be reached ([secrets.ErrUnavailable]). It is [StatusOffline] for any other
+//     error.
+func StatusOf(err error) Status {
+	switch {
+	case err == nil:
+		return StatusConnected
+	case errors.Is(err, ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
+		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
+		// ones where they can be reached.
+		return StatusSignIn
+	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed):
+		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
+		// server, or refused the one operation to the account. Either way it stays connected.
+		return StatusConnected
+	default:
+		return StatusOffline
+	}
 }
