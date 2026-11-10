@@ -141,7 +141,10 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 	c.tracks.Add(track, id, cancel)
 	c.gains.Keep(track, gain)
 
-	c.recordLive(id, dec)
+	// A live stream's details show in the state while its entry is current.
+	if entry, ok := c.queue.Entry(id); ok && dec.Live != nil {
+		c.streams.Record(&entry.Item, dec.Live.Info, c.queue)
+	}
 
 	return track
 }

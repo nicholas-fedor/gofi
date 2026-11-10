@@ -5,7 +5,6 @@ package playback
 
 import (
 	"context"
-	"slices"
 	"testing"
 	"time"
 
@@ -31,33 +30,6 @@ var grooveSalad = audio.Live{
 var lossless = audio.Live{
 	Name: "", Genre: "", Description: "", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 	Variable: true, ICY: false,
-}
-
-// streamKeys returns the keys of the streams the controller keeps, sorted.
-//
-// Parameters:
-//   - t: the test.
-//   - h: the harness.
-//
-// Returns:
-//   - []string: the keys.
-func streamKeys(t *testing.T, h *harness) []string {
-	t.Helper()
-
-	var keys []string
-
-	err := h.c.view(t.Context(), func(context.Context) error {
-		for key := range h.c.streams {
-			keys = append(keys, key)
-		}
-
-		return nil
-	})
-	require.NoError(t, err)
-
-	slices.Sort(keys)
-
-	return keys
 }
 
 // liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live
@@ -134,34 +106,6 @@ func TestTakeTitles(t *testing.T) {
 
 	st = h.titles(t)
 	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "each stream keeps its own title")
-}
-
-// TestLivePrunes covers dropping the details and titles of streams no queue entry plays, so a
-// long session of stations does not hold every stream it ever opened. It also covers an entry
-// that is not a live stream showing none.
-func TestLivePrunes(t *testing.T) {
-	t.Parallel()
-
-	other := &audio.LiveFeed{Info: lossless}
-	feeds := map[string]*audio.LiveFeed{"station": {Info: grooveSalad}, "other": other}
-	h := liveHarness(t, feeds, "station", "song", "other")
-	ctx := t.Context()
-
-	require.NoError(t, h.c.Play(ctx, items("station", "song", "other"), 0))
-	h.settle(t)
-
-	require.NoError(t, h.c.Next(ctx))
-
-	st := h.settle(t)
-	assert.Equal(t, audio.Live{}, st.Stream, "an entry that is not a live stream shows none")
-
-	require.NoError(t, h.c.Remove(ctx, st.Queue[0].ID))
-	require.NoError(t, h.c.Next(ctx))
-
-	other.SetTitle("Air - Alone in Kyoto")
-	h.titles(t)
-
-	assert.Equal(t, []string{items("other")[0].StreamKey()}, streamKeys(t, h), "a removed entry's stream is dropped")
 }
 
 // TestTickTakesTitles covers the controller's tick taking a title and publishing it to its

@@ -92,12 +92,8 @@ type Controller struct {
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
 	unsubs   chan *subscriber
-	// streams holds what each live stream said about itself when it opened. It is keyed by the
-	// stream's source and ref, and holds only the streams that queue entries still play.
-	streams map[string]audio.Live
-	// titles holds the latest title each live stream reported. It is keyed by the stream's source
-	// and ref, and holds only the streams that queue entries still play.
-	titles map[string]string
+	// streams keeps what each live stream the queue plays said about itself.
+	streams *open.Streams
 	// reopening is the seek waiting for its track to reopen, or nil.
 	reopening *reopen
 	// reopened receives what each reopen's goroutine opened.
@@ -183,8 +179,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
-		streams:   make(map[string]audio.Live),
-		titles:    make(map[string]string),
+		streams:   open.NewStreams(),
 		tracks:    open.NewTracks(workers),
 		state:     startState(),
 		tick:      tick,
@@ -323,7 +318,7 @@ func (c *Controller) interval() time.Duration {
 // onTick takes the titles the live streams set and refreshes the position. It publishes a
 // snapshot when either changed.
 func (c *Controller) onTick() {
-	titled := c.takeTitles()
+	titled := c.streams.Take(c.tracks.All(), c.queue)
 
 	if c.refresh() || titled {
 		c.publish()
@@ -426,10 +421,7 @@ func (c *Controller) snapshot() State {
 	st.Stream = audio.Live{}
 
 	if entry, ok := c.queue.Entry(st.Current); ok {
-		key := entry.Item.StreamKey()
-
-		st.StreamTitle = c.titles[key]
-		st.Stream = c.streams[key]
+		st.StreamTitle, st.Stream = c.streams.Of(&entry.Item)
 	}
 
 	return st

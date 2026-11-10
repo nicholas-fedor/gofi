@@ -320,7 +320,7 @@ func (h *harness) titles(t *testing.T) State {
 
 	h.settle(t)
 	require.NoError(t, h.c.do(t.Context(), func(context.Context) error {
-		h.c.takeTitles()
+		h.c.streams.Take(h.c.tracks.All(), h.c.queue)
 
 		return nil
 	}))
