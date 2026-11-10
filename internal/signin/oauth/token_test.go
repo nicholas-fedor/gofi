@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/oauth2"
 )
 
 // TestNewToken covers the tokens of a token endpoint's answer. The access token lasts the
@@ -64,6 +65,39 @@ func TestSeconds(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.want, Seconds(tt.count, time.Minute))
+		})
+	}
+}
+
+// TestTokenOf covers the tokens of an answer as golang.org/x/oauth2 reads it. The access token
+// lasts the seconds of the answer's expires_in. An answer that gives none, or a count too long
+// for a Duration, gets an hour, rather than the 68 years x/oauth2 caps such a count at.
+func TestTokenOf(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		extra map[string]any
+		name  string
+		life  time.Duration
+	}{
+		{name: "ten minutes", extra: map[string]any{"expires_in": float64(600)}, life: 10 * time.Minute},
+		{name: "none given", extra: map[string]any{}, life: time.Hour},
+		{name: "too long for a Duration", extra: map[string]any{"expires_in": float64(math.MaxInt)}, life: time.Hour},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			answer := (&oauth2.Token{
+				AccessToken: "a-1", TokenType: "Bearer", RefreshToken: "r-1",
+				Expiry: time.Now().Add(68 * 365 * 24 * time.Hour), ExpiresIn: 0,
+			}).WithExtra(tt.extra)
+
+			token := TokenOf(answer)
+			assert.Equal(t, "a-1", token.Access.Reveal())
+			assert.Equal(t, "r-1", token.Refresh.Reveal())
+			assert.WithinDuration(t, time.Now().Add(tt.life), token.Expires, time.Minute)
 		})
 	}
 }

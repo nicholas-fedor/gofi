@@ -5,7 +5,10 @@ package oauth
 
 import (
 	"context"
+	"math"
 	"time"
+
+	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -38,9 +41,14 @@ type Refresher interface {
 	Refresh(ctx context.Context, refresh secrets.Secret) (Token, error)
 }
 
-// defaultLifetime is how long an access token lasts when the token endpoint's answer does not
-// say. It is about the lifetime Google and SoundCloud give their access tokens.
-const defaultLifetime = time.Hour
+// Reading a token endpoint's answer.
+const (
+	// defaultLifetime is how long an access token lasts when the token endpoint's answer does not
+	// say. It is about the lifetime Google and SoundCloud give their access tokens.
+	defaultLifetime = time.Hour
+	// expiresIn is the answer's count of seconds the access token lasts.
+	expiresIn = "expires_in"
+)
 
 // NewToken returns the tokens of a token endpoint's answer, as RFC 6749 section 5.1 lays it out.
 // The access token lasts expiresIn seconds from now, read as [Seconds] reads them. An answer
@@ -62,6 +70,28 @@ func NewToken(access, refresh string, expiresIn int) Token {
 	}
 
 	return token
+}
+
+// TokenOf returns the tokens of a token endpoint's answer as golang.org/x/oauth2 reads it. The
+// access token lasts the seconds of the answer's own expires_in, read as [NewToken] reads them,
+// so a count too long for a [time.Duration] gets an hour. The lifetime x/oauth2 parses would cap
+// such a count at about 68 years instead.
+//
+// Parameters:
+//   - token: the answer, as [oauth2.Config] reads it.
+//
+// Returns:
+//   - Token: the tokens, with an empty refresh token when the answer gave none.
+func TokenOf(token *oauth2.Token) Token {
+	count := 0
+
+	// A JSON answer's numbers read as float64. One past the range of an int gives no count.
+	seconds, ok := token.Extra(expiresIn).(float64)
+	if ok && seconds > 0 && seconds < math.MaxInt {
+		count = int(seconds)
+	}
+
+	return NewToken(token.AccessToken, token.RefreshToken, count)
 }
 
 // Seconds returns a count of seconds an OAuth answer gives as a time, such as the expires_in of a

@@ -8,11 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
 	"golang.org/x/oauth2"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -97,25 +95,20 @@ func (e *SignInError) Error() string {
 	return text
 }
 
-// tokenFailure turns a failed call to the token endpoint into the error the callers check. It
-// never quotes the answer beyond SoundCloud's code, since the answer may hold a token.
+// tokenFailure turns the token endpoint's answer to a failed call into the error the callers
+// check. It never quotes the answer beyond SoundCloud's code, since the answer may hold a token.
 //
 // Parameters:
-//   - err: the call's failure, as [oauth2.Config] returns it.
+//   - err: the call's failure, as [oauth2.Config] returns it for an answer.
 //   - grant: the error invalid_grant becomes. That is [ErrCodeRefused] for a code,
 //     and [ErrSignedOut] for a refresh token.
 //
 // Returns:
 //   - error: [ErrRateLimited], grant, [ErrInvalidClient] or a [*SignInError] for an error
-//     answer, [ErrBadResponse] for an answer without an access token, or the request failure
-//     with its URL redacted.
+//     answer, or [ErrBadResponse] for an answer without an access token.
 func tokenFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
-		if _, sent := errors.AsType[*url.Error](err); sent {
-			return fmt.Errorf("reach SoundCloud: %w", httpx.Redact(err))
-		}
-
 		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
 		// answer, so none of them is kept.
 		return fmt.Errorf("%w: an answer without an access token", ErrBadResponse)

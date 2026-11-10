@@ -5,10 +5,7 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"math"
 	"net/http"
 	"time"
 
@@ -38,29 +35,12 @@ type Client struct {
 	config *oauth2.Config
 }
 
-// answerReads sends a call's requests and keeps the first failure to read an answer. x/oauth2
-// tells of that failure in its own words alone, without the cause.
-type answerReads struct {
-	// base sends the requests.
-	base http.RoundTripper
-	// failure is the first failure to read an answer, or nil.
-	failure error
-}
-
-// answerBody is an answer's body that tells its reads' failures to the call's [answerReads].
-type answerBody struct {
-	io.ReadCloser
-
-	// reads keeps the failure.
-	reads *answerReads
-}
-
 // Talking to the token endpoint.
 const (
 	// maxCode is the longest error code an error repeats.
 	maxCode = 64
-	// expiresIn is the token answer's count of seconds the access token lasts.
-	expiresIn = "expires_in"
+	// service is what errors call SoundCloud.
+	service = "SoundCloud"
 )
 
 // The app renews the tokens of its sessions.
@@ -117,9 +97,9 @@ func (c *Client) AuthorizeURL(pkce PKCE) string {
 //   - error: [ErrCodeRefused], [ErrInvalidClient],
 //     [ErrRateLimited], [ErrBadResponse], or the call failure.
 func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (oauth.Token, error) {
-	token, err := c.fetch(ctx, ErrCodeRefused, func(ctx context.Context) (*oauth2.Token, error) {
+	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
 		return c.config.Exchange(ctx, code.Reveal(), oauth2.VerifierOption(verifier.Reveal()))
-	})
+	}, func(err error) error { return tokenFailure(err, ErrCodeRefused) })
 	if err != nil {
 		return oauth.Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w", err)
 	}
@@ -128,7 +108,7 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 		return oauth.Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w: no refresh token", ErrBadResponse)
 	}
 
-	return tokenOf(token), nil
+	return oauth.TokenOf(token), nil
 }
 
 // Refresh spends a refresh token for a new access token and the refresh token that replaces
@@ -153,111 +133,12 @@ func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Tok
 		AccessToken: "", TokenType: "", RefreshToken: refresh.Reveal(), Expiry: time.Time{}, ExpiresIn: 0,
 	}
 
-	token, err := c.fetch(ctx, ErrSignedOut, func(ctx context.Context) (*oauth2.Token, error) {
+	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
 		return c.config.TokenSource(ctx, spent).Token()
-	})
+	}, func(err error) error { return tokenFailure(err, ErrSignedOut) })
 	if err != nil {
 		return oauth.Token{}, fmt.Errorf("renew the SoundCloud sign-in: %w", err)
 	}
 
-	return tokenOf(token), nil
-}
-
-// RoundTrip sends the request and hands back its answer with a body that tells its failures.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *[http.Response]: the answer.
-//   - error: the request failure.
-func (a *answerReads) RoundTrip(req *http.Request) (*http.Response, error) {
-	resp, err := a.base.RoundTrip(req)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // A RoundTripper hands back its base's failure as it is.
-	}
-
-	resp.Body = &answerBody{ReadCloser: resp.Body, reads: a}
-
-	return resp, nil
-}
-
-// Read reads the body, and keeps the first failure that is not the body's end.
-//
-// Parameters:
-//   - buf: the buffer to fill.
-//
-// Returns:
-//   - int: the count of bytes read.
-//   - error: [io.EOF] at the body's end, or the read's failure, both as they are.
-func (b *answerBody) Read(buf []byte) (int, error) {
-	n, err := b.ReadCloser.Read(buf)
-	if err != nil && !errors.Is(err, io.EOF) && b.reads.failure == nil {
-		b.reads.failure = err
-	}
-
-	return n, err //nolint:wrapcheck // A body hands back its reads' io.EOF and failures as they are.
-}
-
-// fetch makes one call to the token endpoint and reads its failure. The call ends within
-// [httpx.APITimeout] and goes through the client's guarded HTTP client.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - grant: the error SoundCloud's invalid_grant becomes.
-//   - call: the call, which sends its requests through the client its context carries.
-//
-// Returns:
-//   - *oauth2.Token: the answer's tokens.
-//   - error: the call's end for a call that ran out of time or was canceled, the failure to
-//     read the answer, or the answer's failure as [tokenFailure] reads it.
-func (c *Client) fetch(
-	ctx context.Context, grant error, call func(ctx context.Context) (*oauth2.Token, error),
-) (*oauth2.Token, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	reads := &answerReads{base: c.http.Transport, failure: nil}
-	if reads.base == nil {
-		reads.base = http.DefaultTransport
-	}
-
-	client := *c.http
-
-	client.Transport = reads
-
-	token, err := call(context.WithValue(ctx, oauth2.HTTPClient, &client))
-
-	switch {
-	case err == nil:
-		return token, nil
-	case ctx.Err() != nil:
-		return nil, fmt.Errorf("reach SoundCloud: %w", context.Cause(ctx))
-	case reads.failure != nil:
-		return nil, fmt.Errorf("read SoundCloud's answer: %w", httpx.Redact(reads.failure))
-	default:
-		return nil, tokenFailure(err, grant)
-	}
-}
-
-// tokenOf returns the tokens of an answer of the token endpoint. The access token lasts the
-// seconds of the answer's own expires_in, read as [oauth.NewToken] reads them, so a count too
-// long for a [time.Duration] gets an hour. The parsed lifetime would cap such a count at about
-// 68 years instead.
-//
-// Parameters:
-//   - token: the answer, as [oauth2.Config] reads it.
-//
-// Returns:
-//   - oauth.Token: the tokens.
-func tokenOf(token *oauth2.Token) oauth.Token {
-	count := 0
-
-	// A JSON answer's numbers read as float64. One past the range of an int gives no count.
-	seconds, ok := token.Extra(expiresIn).(float64)
-	if ok && seconds > 0 && seconds < math.MaxInt {
-		count = int(seconds)
-	}
-
-	return oauth.NewToken(token.AccessToken, token.RefreshToken, count)
+	return oauth.TokenOf(token), nil
 }
