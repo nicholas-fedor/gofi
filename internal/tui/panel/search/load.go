@@ -201,10 +201,7 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 	s.cancel = cancel
 	s.pending = len(targets)
 
-	limit := limitAll
-	if s.scope != "" {
-		limit = limitOne
-	}
+	limit := search.Limit(s.scope)
 
 	cmds := make([]tea.Cmd, 0, len(targets))
 	for _, target := range targets {

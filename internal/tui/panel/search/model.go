@@ -4,10 +4,8 @@
 package search
 
 import (
-	"cmp"
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -138,11 +136,6 @@ const (
 const (
 	// debounce is how long typing must pause before the search starts.
 	debounce = 200 * time.Millisecond
-	// limitAll is the most matches of each kind asked of each source when every source is
-	// searched. The view shows fewer.
-	limitAll = 10
-	// limitOne is the most matches of each kind asked of the one source in scope.
-	limitOne = 50
 	// allSourcesName names the scope of a search of every source in search.
 	allSourcesName = "all sources"
 )
@@ -262,39 +255,7 @@ func (s *State) gone(track *catalog.Track) bool {
 //   - []search.Participant: the sources, in a new slice.
 func (s *State) members() []search.Participant {
 	members := slices.Clone(s.deps.Lineup.Participants())
-	slices.SortStableFunc(members, compareParticipants)
+	slices.SortStableFunc(members, search.Compare)
 
 	return members
-}
-
-// compareParticipants orders sources as the design does: Local first, then by name.
-//
-// Parameters:
-//   - left: one source.
-//   - right: the other source.
-//
-// Returns:
-//   - int: a negative number when left comes first, a positive one when right does, and 0
-//     otherwise.
-func compareParticipants(left, right search.Participant) int {
-	return cmp.Or(
-		cmp.Compare(localRank(left), localRank(right)),
-		strings.Compare(strings.ToLower(left.Name), strings.ToLower(right.Name)),
-		strings.Compare(left.Key, right.Key),
-	)
-}
-
-// localRank ranks Local before every other source.
-//
-// Parameters:
-//   - member: the source.
-//
-// Returns:
-//   - int: 0 for Local and 1 for any other source.
-func localRank(member search.Participant) int {
-	if member.Key == source.LocalKey {
-		return 0
-	}
-
-	return 1
 }

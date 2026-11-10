@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
 // resultKind is a kind of match.
@@ -87,7 +88,8 @@ const (
 //   - []resultLine: the lines.
 func (s *State) lines(rows int) []resultLine {
 	if s.scope != "" {
-		one := shares{limitOne, limitOne, limitOne, limitOne}
+		limit := search.Limit(s.scope)
+		one := shares{limit, limit, limit, limit}
 
 		return layoutLines(s.groups, wanted(s.groups, one), kindGap)
 	}

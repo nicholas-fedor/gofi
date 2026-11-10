@@ -158,7 +158,7 @@ func TestSearchScope(t *testing.T) {
 	assert.Equal(t, "subsonic:1", s.scope, "a name is kept as its source's key")
 
 	_, limits := navidrome.Asked()
-	assert.Equal(t, []int{limitOne}, limits)
+	assert.Equal(t, []int{search.LimitOne}, limits)
 	assert.Equal(t, "0 results · 1 of 1 source", s.counts())
 
 	answers = answersOf(t, s.tick(tickOf(t, s.setScope("plex:3"))))
@@ -167,7 +167,7 @@ func TestSearchScope(t *testing.T) {
 	assert.Equal(t, map[string]groupStatus{"Plex": statusSearching}, statuses(s))
 
 	_, limits = plex.Asked()
-	assert.Equal(t, []int{limitOne}, limits)
+	assert.Equal(t, []int{search.LimitOne}, limits)
 
 	// The scopes run every source in search, then Local, Jellyfin, Navidrome and Plex.
 	require.NotNil(t, s.cycleScope(1))
