@@ -25,6 +25,12 @@
       "description": "Automerge non-major updates",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
+    },
+    {
+      "description": "modernc.org/sqlite supports only the exact modernc.org/libc version its own go.mod names, so libc moves only with sqlite",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["modernc.org/libc"],
+      "enabled": false
     }
   ]
 }

@@ -90,18 +90,18 @@ func (_e *MockSetter_Expecter) Set(ctx any, key any, args any) *MockSetter_Set_C
 }
 
 func (_c *MockSetter_Set_Call) Run(run func(ctx context.Context, key string, args []string)) *MockSetter_Set_Call {
-	_c.Call.Run(func(args mock.Arguments) {
+	_c.Call.Run(func(args1 mock.Arguments) {
 		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
+		if args1[0] != nil {
+			arg0 = args1[0].(context.Context)
 		}
 		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
+		if args1[1] != nil {
+			arg1 = args1[1].(string)
 		}
 		var arg2 []string
-		if args[2] != nil {
-			arg2 = args[2].([]string)
+		if args1[2] != nil {
+			arg2 = args1[2].([]string)
 		}
 		run(
 			arg0,

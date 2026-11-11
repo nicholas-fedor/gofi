@@ -140,6 +140,16 @@ tasks:
     cmds:
       - go get -u ./...
       - go get -u tool
+      # modernc.org/sqlite supports only the exact modernc.org/libc version its own go.mod names, and
+      # go get -u moves libc past it. This puts libc back on that version.
+      - cmd: |
+          sqlite="$(go list -m modernc.org/sqlite | tr ' ' '@')"
+          libc="$(go mod graph | awk -v m="$sqlite" '$1 == m && $2 ~ /^modernc\.org\/libc@/ { print $2 }')"
+          if [ -z "$libc" ]; then
+            echo "$sqlite names no modernc.org/libc version" >&2
+            exit 1
+          fi
+          go get "$libc"
       - go mod tidy
 
   run:
