@@ -13,6 +13,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
+// TestCellStyle covers the style read by column: two cells that show the same character in two
+// styles read apart, and the second cell of a wide character reads as its first.
+func TestCellStyle(t *testing.T) {
+	t.Parallel()
+
+	pal := Palette(t)
+	accent := pal.Style(theme.Accent, theme.Background, true)
+
+	cv := canvas.New(8, 1, pal.Base)
+	cv.Text(0, 0, "x", pal.Base, -1)
+	cv.Text(2, 0, "x", accent, -1)
+	cv.Text(4, 0, "音", accent, -1)
+
+	row, _, _ := strings.Cut(cv.Render(), "\n")
+
+	assert.Equal(t, SGR(pal.Base), CellStyle(t, row, 0))
+	assert.Equal(t, SGR(pal.Base), CellStyle(t, row, 1))
+	assert.Equal(t, SGR(accent), CellStyle(t, row, 2))
+	assert.Equal(t, SGR(accent), CellStyle(t, row, 5), "the wide character's second cell")
+	assert.Equal(t, SGR(pal.Base), CellStyle(t, row, 6))
+}
+
 // TestStyles covers the escape sequences of a style: the one a run starts with, the one a canvas
 // emits for it, and the one in effect where a text starts on a rendered row.
 func TestStyles(t *testing.T) {

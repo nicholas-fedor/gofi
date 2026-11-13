@@ -40,7 +40,7 @@ func TestAlbumsListings(t *testing.T) {
 }
 
 // TestAlbumsBrowser covers the browser's pages of the listing and of an artist's albums, the
-// tracks of any album, the queries it records, and its failures.
+// tracks of any album, and its failures. It records every call with the error of its context.
 func TestAlbumsBrowser(t *testing.T) {
 	t.Parallel()
 
@@ -84,6 +84,11 @@ func TestAlbumsBrowser(t *testing.T) {
 
 	_, err = files.AlbumTracks(t.Context(), "1")
 	require.ErrorIs(t, err, errBoard)
+
+	assert.Equal(t, []int{1, 0, 4, 0, 0}, files.Offsets())
+	assert.Equal(t, []error{nil, nil, nil, context.Canceled, nil}, files.AlbumCtxErrs)
+	assert.Equal(t, []string{"1", "1", "1"}, files.Refs)
+	assert.Equal(t, []error{nil, context.Canceled, nil}, files.TrackCtxErrs)
 }
 
 // TestAlbumsBrowserFavorites covers the browser as a source's favorite albums: a page of the

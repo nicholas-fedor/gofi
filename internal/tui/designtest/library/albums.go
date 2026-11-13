@@ -19,8 +19,9 @@ import (
 )
 
 // AlbumsBrowser is a source's browser that lists albums, the albums of each artist and the tracks
-// of any album from memory. It records what it is asked. Its calls fail with the context's error
-// once the context ends, as a server's would.
+// of any album from memory. It records what it is asked, along with the error of the context each
+// call ran under. Its calls fail with the context's error once the context ends, as a server's
+// would.
 type AlbumsBrowser struct {
 	// Err fails every call when set.
 	Err error
@@ -33,8 +34,12 @@ type AlbumsBrowser struct {
 	Tracks []catalog.Track
 	// Queries records the album queries, in order.
 	Queries []catalog.AlbumQuery
+	// AlbumCtxErrs records the error of the context of each Albums call when it was made.
+	AlbumCtxErrs []error
 	// Refs records the album refs AlbumTracks was asked for, in order.
 	Refs []string
+	// TrackCtxErrs records the error of the context of each AlbumTracks call when it was made.
+	TrackCtxErrs []error
 	// Total is the total Albums reports, or [catalog.TotalUnknown].
 	Total int
 	// FailFrom fails every page that starts at or past it, when it is above zero.
@@ -42,7 +47,7 @@ type AlbumsBrowser struct {
 	// Counted makes AlbumTracks return, while Tracks is nil, as many tracks as the listed album
 	// with the ref counts, which last as long as the album in all.
 	Counted bool
-	// mu guards Queries and Refs, which calls running at once record, as a page of favorite
+	// mu guards the records of the calls, which calls running at once make, as a page of favorite
 	// albums looks up its albums' tracks.
 	mu sync.Mutex
 }
@@ -109,7 +114,7 @@ var _ source.Browser = (*AlbumsBrowser)(nil)
 // AlbumTracks records the call and returns the tracks.
 //
 // Parameters:
-//   - ctx: the context, whose error fails the call.
+//   - ctx: the context, whose error is recorded and fails the call.
 //   - album: the album's ref, which is recorded.
 //
 // Returns:
@@ -119,6 +124,7 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]catalo
 	b.mu.Lock()
 
 	b.Refs = append(b.Refs, album)
+	b.TrackCtxErrs = append(b.TrackCtxErrs, ctx.Err())
 	b.mu.Unlock()
 
 	if ctx.Err() != nil {
@@ -139,7 +145,7 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]catalo
 // Albums records the query and returns its page of the listing, or of the artist's albums.
 //
 // Parameters:
-//   - ctx: the context, whose error fails the call.
+//   - ctx: the context, whose error is recorded and fails the call.
 //   - query: the page, which is recorded.
 //
 // Returns:
@@ -149,6 +155,7 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 	b.mu.Lock()
 
 	b.Queries = append(b.Queries, query)
+	b.AlbumCtxErrs = append(b.AlbumCtxErrs, ctx.Err())
 	b.mu.Unlock()
 
 	switch {
@@ -205,6 +212,22 @@ func (b *AlbumsBrowser) From(
 	}
 
 	return catalog.Page[favorites.Favorite]{Items: favs, Total: page.Total}, nil
+}
+
+// Offsets returns the offsets of the album queries, in order.
+//
+// Returns:
+//   - []int: the offsets.
+func (b *AlbumsBrowser) Offsets() []int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	all := make([]int, 0, len(b.Queries))
+	for _, query := range b.Queries {
+		all = append(all, query.Offset)
+	}
+
+	return all
 }
 
 // counted returns as many tracks as the listed album with ref counts, each an equal share of its
