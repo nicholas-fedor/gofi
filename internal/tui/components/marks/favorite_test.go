@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -92,7 +93,7 @@ func (s fakeStations) Keep(_ context.Context, entry *stations.Entry, _ stations.
 }
 
 // now runs work at once, under the test's context.
-func now(t *testing.T) Run {
+func now(t *testing.T) ask.Run {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {

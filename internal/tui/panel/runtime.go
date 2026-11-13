@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Player is the playback controller as the views drive it.
@@ -56,9 +57,9 @@ type Runtime struct {
 	// favorites.
 	Favorites FavoriteLister
 	// Run turns work into a command that runs outside the update loop and delivers its message.
-	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
+	Run ask.Run
 	// Call turns a call into a command that runs outside the update loop and reports its failure.
-	Call func(fn func(ctx context.Context) error) tea.Cmd
+	Call ask.Call
 	// Load turns a load of what a key acts on into a command that runs outside the update loop:
 	// items loads the tracks as queue items, and act hands them to the player. The command
 	// reports how both went for the source with key in generation gen, so the outcome sets the

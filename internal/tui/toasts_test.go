@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -170,7 +171,7 @@ func TestToastsInModel(t *testing.T) {
 
 	assert.Nil(t, press(t, m, tabPress(tabQueue)))
 
-	_, cmd := m.Update(errMsg{err: errRefused})
+	_, cmd := m.Update(ask.CallFailedMsg{Err: errRefused})
 	assert.Nil(t, cmd, "an error toast has no timer")
 	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts))
 

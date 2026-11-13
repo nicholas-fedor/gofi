@@ -56,7 +56,7 @@ func TestKeysDriveTheController(t *testing.T) {
 	assert.Equal(t, 2, ctrl.reshuffles)
 }
 
-// TestKeysReportFailures covers a failed controller call coming back as an errMsg.
+// TestKeysReportFailures covers a failed controller call coming back as a failure message.
 func TestKeysReportFailures(t *testing.T) {
 	t.Parallel()
 

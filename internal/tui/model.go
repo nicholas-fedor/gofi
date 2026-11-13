@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -31,12 +32,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
-
-// errMsg reports a failed controller call.
-type errMsg struct {
-	// err is the error the call returned.
-	err error
-}
 
 // Model is the root Bubble Tea model.
 type Model struct {
@@ -133,7 +128,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model := &Model{
 		ctx:      ctx,
 		ctrl:     ctrl,
-		run:      runUnder(ctx),
+		run:      ask.Under(ctx),
 		lineup:   lineup.New(ctx, follower),
 		follower: follower,
 		changes:  nil,
@@ -298,10 +293,10 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		return m.setState(&st)
 	case tracksMsg:
 		return m.landTracks(&msg)
-	case errMsg:
-		m.log.Warn().Err(msg.err).Msg("playback command failed")
+	case ask.CallFailedMsg:
+		m.log.Warn().Err(msg.Err).Msg("playback command failed")
 
-		return m.view.toasts.Fail(msg.err, toast.PlayTitle)
+		return m.view.toasts.Fail(msg.Err, toast.PlayTitle)
 	case toast.TickMsg:
 		m.view.toasts.Tick(msg)
 	case tea.KeyPressMsg:

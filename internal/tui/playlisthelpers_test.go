@@ -28,6 +28,7 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -207,7 +208,7 @@ func boardPlaylistsView(
 	log := zerolog.Nop()
 	set := lineup.New(t.Context(), sourcelist.NewFollower(nil))
 	s := playlistsview.New(&panel.Runtime{
-		Ctx: t.Context(), Run: runUnder(t.Context()), Player: mocks.NewMockControls(t),
+		Ctx: t.Context(), Run: ask.Under(t.Context()), Player: mocks.NewMockControls(t),
 		Lineup:    set.Tab(sourcelist.CountPlaylists, &log, playlistsview.Title),
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{

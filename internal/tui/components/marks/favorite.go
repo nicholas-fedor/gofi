@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -50,7 +51,7 @@ type Favorites struct {
 	// marks is the marks the change sets.
 	marks *Marks
 	// run turns the change into a command that runs outside the update loop.
-	run Run
+	run ask.Run
 }
 
 // toggledMsg reports how a change of the favorites went.
@@ -86,7 +87,7 @@ const (
 //
 // Returns:
 //   - *Favorites: the favorites.
-func NewFavorites(lib Library, kept Stations, marks *Marks, run Run) *Favorites {
+func NewFavorites(lib Library, kept Stations, marks *Marks, run ask.Run) *Favorites {
 	return &Favorites{lib: lib, kept: kept, marks: marks, run: run}
 }
 

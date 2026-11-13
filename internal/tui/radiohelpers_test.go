@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -99,8 +100,8 @@ func (c *boardClock) now() time.Time {
 //   - t: the test, whose context the work runs under.
 //
 // Returns:
-//   - runFunc: the runner.
-func testRun(t *testing.T) runFunc {
+//   - ask.Run: the runner.
+func testRun(t *testing.T) ask.Run {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {

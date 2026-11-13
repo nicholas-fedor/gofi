@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 )
@@ -161,15 +162,16 @@ func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*M
 }
 
 // testCall returns a caller that runs each controller call at once under the test's context,
-// and delivers its failure as an errMsg, as the model's own controller calls deliver theirs.
-func testCall(t *testing.T) callFunc {
+// and delivers its failure as an [ask.CallFailedMsg], as the model's own controller calls deliver
+// theirs.
+func testCall(t *testing.T) ask.Call {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) error) tea.Cmd {
 		return func() tea.Msg {
 			err := fn(t.Context())
 			if err != nil {
-				return errMsg{err: err}
+				return ask.CallFailedMsg{Err: err}
 			}
 
 			return nil

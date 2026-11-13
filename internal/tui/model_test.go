@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -206,8 +207,8 @@ func TestCursorAndJump(t *testing.T) {
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 }
 
-// TestQuitAndErrors covers a controller error coming back as an errMsg the model absorbs, and
-// q and ctrl+c quitting.
+// TestQuitAndErrors covers a controller error coming back as an [ask.CallFailedMsg] the model
+// absorbs, and q and ctrl+c quitting.
 func TestQuitAndErrors(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +216,7 @@ func TestQuitAndErrors(t *testing.T) {
 	ctrl.EXPECT().Next(mock.Anything).Return(errRefused).Once()
 
 	msg := press(t, m, keyRune('n'))
-	assert.Equal(t, errMsg{err: errRefused}, msg)
+	assert.Equal(t, ask.CallFailedMsg{Err: errRefused}, msg)
 
 	_, cmd := m.Update(msg)
 	assert.Nil(t, cmd)

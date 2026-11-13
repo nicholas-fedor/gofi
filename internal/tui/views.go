@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"context"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -13,27 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
-
-// runFunc turns work into a command that runs outside the update loop, under the context the
-// model was made with, as [Model]'s run does.
-type runFunc func(fn func(ctx context.Context) tea.Msg) tea.Cmd
-
-// callFunc turns a controller call into a command that runs outside the update loop and
-// reports its failure as an errMsg, as the model's own controller calls report theirs.
-type callFunc func(fn func(ctx context.Context) error) tea.Cmd
-
-// runUnder returns the runFunc of work that runs under ctx.
-//
-// Parameters:
-//   - ctx: the context the work runs under.
-//
-// Returns:
-//   - runFunc: the runner.
-func runUnder(ctx context.Context) runFunc {
-	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
-		return func() tea.Msg { return fn(ctx) }
-	}
-}
 
 // openTab opens a view of the compact and full layouts. It closes the album and playlist details,
 // so the Albums and Playlists keys go back to their lists. A view that changes readies its state

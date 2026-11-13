@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // fakeLookup answers from the favorites it holds. It finds a favorite of every track and of no
@@ -87,8 +88,8 @@ func (f *fakeLookup) CurrentIs(ctx context.Context, item *queue.Item) (bool, err
 //   - t: the test.
 //
 // Returns:
-//   - Run: the runner.
-func runNow(t *testing.T) Run {
+//   - ask.Run: the runner.
+func runNow(t *testing.T) ask.Run {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {

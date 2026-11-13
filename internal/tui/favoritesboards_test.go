@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
@@ -165,7 +165,7 @@ func markTracks(vw *view, tracks []catalog.Track, titles ...string) {
 func markPlaying(t *testing.T, vw *view, st playback.State) {
 	t.Helper()
 
-	if cmd := vw.marks.AskPlaying(designtest.FavoritesOf(&st), &st, marks.Run(runUnder(t.Context()))); cmd != nil {
+	if cmd := vw.marks.AskPlaying(designtest.FavoritesOf(&st), &st, ask.Under(t.Context())); cmd != nil {
 		vw.marks.Update(cmd())
 	}
 }

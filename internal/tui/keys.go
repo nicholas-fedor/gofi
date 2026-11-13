@@ -11,11 +11,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// call turns a controller call into a command that reports its failure as an errMsg.
+// call turns a controller call into a command that reports its failure as an [ask.CallFailedMsg].
 //
 // Parameters:
 //   - fn: the controller call.
@@ -26,7 +27,7 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		err := fn(ctx)
 		if err != nil {
-			return errMsg{err: err}
+			return ask.CallFailedMsg{Err: err}
 		}
 
 		return nil

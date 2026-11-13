@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Lookup is the part of the favorites the marks ask.
@@ -21,9 +22,6 @@ type Lookup interface {
 	// CurrentIs reports whether a queue item is a favorite.
 	CurrentIs(ctx context.Context, item *queue.Item) (bool, error)
 }
-
-// Run turns work into a command that runs outside the update loop.
-type Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 
 // answerMsg delivers which of a set of keys are favorites.
 type answerMsg struct {
@@ -63,7 +61,7 @@ type playingMsg struct {
 // Returns:
 //   - tea.Cmd: the question, which delivers its answer to Update, or nil when nothing is left to
 //     ask.
-func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run Run) tea.Cmd {
+func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run ask.Run) tea.Cmd {
 	keys := m.unasked(wanted)
 	if len(keys) == 0 {
 		return nil
@@ -92,7 +90,7 @@ func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run Run) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the question, which delivers its answer to Update, or nil.
-func (m *Marks) AskPlaying(lib Lookup, st *playback.State, run Run) tea.Cmd {
+func (m *Marks) AskPlaying(lib Lookup, st *playback.State, run ask.Run) tea.Cmd {
 	item, ok := st.CurrentItem()
 	if !ok {
 		m.playing = playing{source: "", ref: "", gen: m.gen, asking: false, favorite: false}
