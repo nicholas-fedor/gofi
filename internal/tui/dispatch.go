@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -82,7 +81,7 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 		return m.openLibrarySettings(), true
 	case panelview.RefreshMsg:
 		return m.refreshSource(), true
-	case sourcesview.ChangedMsg:
+	case panelview.SourcesChangedMsg:
 		return m.sourcesChanged(msg), true
 	default:
 		return nil, false

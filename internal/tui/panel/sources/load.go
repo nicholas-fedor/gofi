@@ -17,26 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// ChangedMsg tells the caller that the source list changed: a source joined or left search, or
-// was removed. The search asks the new list from its next query.
-type ChangedMsg struct {
-	// Switched reports whether the active source changed, because the removed source was
-	// active. The caller then lists the new active source.
-	Switched bool
-}
-
-// SearchMsg delivers the outcome of putting a source in search or leaving it out. It comes from
-// the view's own change or from a change the caller made elsewhere, such as a gofi source
-// command.
-type SearchMsg struct {
-	// Err is the change's failure, or nil.
-	Err error
-	// Key is the key of the source.
-	Key string
-	// On reports whether the source was put in search.
-	On bool
-}
-
 // detailsMsg delivers the details the cards show.
 type detailsMsg struct {
 	// err is why the details could not be read, or nil.
@@ -113,7 +93,8 @@ func (s *State) Open() tea.Cmd {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the command delivering a [ChangedMsg] when the source list changed, or nil.
+//   - tea.Cmd: the command delivering a [view.SourcesChangedMsg] when the source list changed, or
+//     nil.
 //   - bool: whether the message was the view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
@@ -125,7 +106,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.landTest(&msg)
 
 		return nil, true
-	case SearchMsg:
+	case view.SourceSearchMsg:
 		return s.landSearch(&msg), true
 	case ask.StoreChangedMsg:
 		return s.Open(), true

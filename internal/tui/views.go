@@ -8,7 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -144,7 +143,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the commands for the new active source's first pages, or nil.
-func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
+func (m *Model) sourcesChanged(msg panelview.SourcesChangedMsg) tea.Cmd {
 	if !msg.Switched {
 		return nil
 	}

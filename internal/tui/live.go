@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -44,7 +44,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ListedMsg:
 		return m.takeListing(&msg), true
 	case live.SearchMsg:
-		return m.view.partMsg(tabSources, sourcesview.SearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
+		return m.view.partMsg(tabSources, panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
 	case themesReadMsg:
 		m.landThemes(&msg)
 
@@ -133,7 +133,7 @@ func (m *Model) followLocalSearch(msg *ask.LocalSearchMsg) {
 // Returns:
 //   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
 func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
-	return m.sourcesChanged(sourcesview.ChangedMsg{Switched: m.lineup.Take(&msg.Listing)})
+	return m.sourcesChanged(panelview.SourcesChangedMsg{Switched: m.lineup.Take(&msg.Listing)})
 }
 
 // takePick takes in the pick the settings hold. While the Settings view or the first run shows, it

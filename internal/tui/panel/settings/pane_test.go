@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestPaneChoiceKeys covers a choice under the cursor. Left and right move to the pill beside and
@@ -184,7 +184,7 @@ func TestPaneFlip(t *testing.T) {
 		msgs := rig.press(t, key)
 		require.Len(t, msgs, 1, key)
 
-		searched, ok := msgs[0].(sourcesview.SearchMsg)
+		searched, ok := msgs[0].(panelview.SourceSearchMsg)
 		require.True(t, ok, key)
 		assert.Equal(t, accounts.PlexKey, searched.Key)
 		assert.Equal(t, i%2 == 0, searched.On, "each key flips Plex, which starts out of search")

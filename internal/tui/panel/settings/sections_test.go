@@ -37,7 +37,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // listLineup is a lineup that holds the sources in memory and counts nothing. It takes in a change
@@ -161,7 +161,7 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 	log := zerolog.Nop()
 	lineup := &listLineup{list: boardSources()}
 	admin := accountstest.NewSourceAdmin()
-	view := sourcesview.New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
+	view := sourcesview.New(&panelview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: &log, Kinds: nil,
 	})
 	view.Watch(&source.WatchStatus{
@@ -429,7 +429,7 @@ func TestSourcesLines(t *testing.T) {
 
 	msgs := runCmds(lines[6].act.press(0))
 	require.Len(t, msgs, 1)
-	assert.Equal(t, sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
+	assert.Equal(t, panelview.SourceSearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
 }
 
 // TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists

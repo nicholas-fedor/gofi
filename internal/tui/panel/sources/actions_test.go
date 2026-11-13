@@ -169,7 +169,7 @@ func TestSourcesToggle(t *testing.T) {
 
 	next := landed(t, s, cmd)
 	require.NotNil(t, next)
-	assert.Equal(t, ChangedMsg{Switched: false}, next())
+	assert.Equal(t, view.SourcesChangedMsg{Switched: false}, next())
 
 	src, _ := s.byKey(source.LocalKey)
 	assert.False(t, src.InSearch)
@@ -230,7 +230,7 @@ func TestSourcesRemove(t *testing.T) {
 
 			next := landed(t, s, cmd)
 			require.NotNil(t, next)
-			assert.Equal(t, ChangedMsg{Switched: tt.switched}, next())
+			assert.Equal(t, view.SourcesChangedMsg{Switched: tt.switched}, next())
 			assert.Equal(t, []string{accounts.PlexKey}, admin.Removed)
 
 			_, ok = s.byKey(accounts.PlexKey)

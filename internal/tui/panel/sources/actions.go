@@ -64,8 +64,8 @@ func (s *State) Test(key string) tea.Cmd {
 //   - key: the source's key.
 //
 // Returns:
-//   - tea.Cmd: the command that records the change and delivers a [SearchMsg], or nil for a
-//     source the sources do not hold.
+//   - tea.Cmd: the command that records the change and delivers a [view.SourceSearchMsg], or nil
+//     for a source the sources do not hold.
 func (s *State) ToggleSearch(key string) tea.Cmd {
 	src, ok := s.byKey(key)
 	if !ok {
@@ -81,7 +81,7 @@ func (s *State) ToggleSearch(key string) tea.Cmd {
 	on, accts := !src.InSearch, s.deps.Accounts
 
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
-		return SearchMsg{Err: accts.SetInSearch(ctx, key, on), Key: key, On: on}
+		return view.SourceSearchMsg{Err: accts.SetInSearch(ctx, key, on), Key: key, On: on}
 	})
 }
 
@@ -107,7 +107,7 @@ func (s *State) landDetails(msg *detailsMsg) {
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the command delivering a [ChangedMsg], or nil when the removal failed.
+//   - tea.Cmd: the command delivering a [view.SourcesChangedMsg], or nil when the removal failed.
 func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.busy, msg.key)
 
@@ -123,7 +123,7 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.testing, msg.key)
 	s.FocusedSource()
 
-	return ask.Ask(ChangedMsg{Switched: switched})
+	return ask.Ask(view.SourcesChangedMsg{Switched: switched})
 }
 
 // landSearch takes in the outcome of putting a source in search or leaving it out. A failed
@@ -133,8 +133,8 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the command delivering a [ChangedMsg], or nil when the change failed.
-func (s *State) landSearch(msg *SearchMsg) tea.Cmd {
+//   - tea.Cmd: the command delivering a [view.SourcesChangedMsg], or nil when the change failed.
+func (s *State) landSearch(msg *view.SourceSearchMsg) tea.Cmd {
 	delete(s.busy, msg.Key)
 
 	if msg.Err != nil {
@@ -145,7 +145,7 @@ func (s *State) landSearch(msg *SearchMsg) tea.Cmd {
 
 	s.deps.Lineup.MarkInSearch(msg.Key, msg.On)
 
-	return ask.Ask(ChangedMsg{Switched: false})
+	return ask.Ask(view.SourcesChangedMsg{Switched: false})
 }
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
@@ -276,7 +276,7 @@ func (s *State) testFocused() tea.Cmd {
 // flight.
 //
 // Returns:
-//   - tea.Cmd: the command that records the change and delivers a [SearchMsg], or nil.
+//   - tea.Cmd: the command that records the change and delivers a [view.SourceSearchMsg], or nil.
 func (s *State) toggle() tea.Cmd {
 	src, ok := s.FocusedSource()
 	if !ok {

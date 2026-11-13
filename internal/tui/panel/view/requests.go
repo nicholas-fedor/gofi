@@ -44,3 +44,23 @@ type LibrarySettingsMsg struct{}
 // RefreshMsg asks the TUI to refresh the active source and list it again, as ctrl+r does, such as
 // after the source was signed in to again.
 type RefreshMsg struct{}
+
+// SourcesChangedMsg tells the TUI that the Sources view changed the source list: a source joined
+// or left search, or was removed. The search asks the new list from its next query.
+type SourcesChangedMsg struct {
+	// Switched reports whether the active source changed, because the removed source was
+	// active. The caller then lists the new active source.
+	Switched bool
+}
+
+// SourceSearchMsg delivers the outcome of putting a source in search or leaving it out. It comes
+// from the Sources view's own change or from a change the caller made elsewhere, such as a gofi
+// source command.
+type SourceSearchMsg struct {
+	// Err is the change's failure, or nil.
+	Err error
+	// Key is the key of the source.
+	Key string
+	// On reports whether the source was put in search.
+	On bool
+}
