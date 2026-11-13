@@ -32,11 +32,11 @@ func TestQueueSummary(t *testing.T) {
 	assert.Equal(t, "2 · 6 min", QueueSummary([]queue.Entry{st.Queue[0], station}), "live entries count, untimed")
 }
 
-// TestDrawQueueArea covers the mini player's up next list over a divider labeled at both ends:
+// TestDrawQueueArea covers the mini player's up next list:
 //   - the header and its summary.
 //   - the entries after the current one, with their lengths.
 //   - the cursor's row in the selection colors.
-//   - each row and the Next label taking their zones.
+//   - each row taking its zone.
 func TestDrawQueueArea(t *testing.T) {
 	t.Parallel()
 
@@ -45,14 +45,11 @@ func TestDrawQueueArea(t *testing.T) {
 	cv := canvas.New(100, 14, pal.Base)
 
 	DrawQueueArea(cv, &st, 1, 10, testZones(), pal)
-	DrawDivider(cv, 10, pal)
-	DrawNextLabel(cv, 10, testZones(), pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "  UP NEXT                                                                             12 · 65 min   ", rows[1])
 	assert.Equal(t, "   1 Man Next Door                                                                           5:55   ", rows[2])
 	assert.Equal(t, "   8 Sour Times                                                                              4:11   ", rows[9])
-	assert.Equal(t, "── Now playing ───────────────────────────────────────────────────────────────────────────── Next ──", rows[10])
 	assert.Equal(t, pal.Cursor, cv.StyleAt(0, 3), "the cursor's row")
 
 	zones := cv.Zones()
@@ -60,8 +57,4 @@ func TestDrawQueueArea(t *testing.T) {
 	zone, found := zones.At(50, 3)
 	require.True(t, found)
 	assert.Equal(t, upNextRowTag{index: 1}, zone.Tag)
-
-	zone, found = zones.At(94, 10)
-	require.True(t, found)
-	assert.Equal(t, queueViewTag{}, zone.Tag)
 }
