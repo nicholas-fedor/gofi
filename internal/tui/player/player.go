@@ -102,6 +102,21 @@ func infoEnds(tr Transport) [layout.BlockRows]int {
 	return [layout.BlockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
 }
 
+// MarkInfoBlock marks the rows of a player's info block, each as far as it may run. A click on
+// the title, the artist or the album then opens the Now playing view.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - col: the first column of the block.
+//   - row: the title row.
+//   - tr: the controls beside the block.
+//   - zones: the zones to mark with.
+func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport, zones *Zones) {
+	for i, end := range infoEnds(tr) {
+		cv.Mark(col, row+i, end-col, 1, zones.NowView)
+	}
+}
+
 // InsetBlock returns the info area and the boxed controls of a block player that keeps inset
 // cells free at each side of the window, as the compact and mini layouts do. From 80 columns,
 // shuffle and repeat are icons.
@@ -167,6 +182,36 @@ func drawInfoBlock(
 		written := cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
 		cv.Text(col+written+1, row+i, mark, pal.Accent, canvas.Width(mark))
 	}
+}
+
+// drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
+// short for it, the hint flows from the artist's row on to the album's. Those are the rooms a
+// track's artist and album would take. So the hint reads whole at the narrower players. Only
+// what still does not fit is cut.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the left column of the block.
+//   - row: the title row.
+//   - ends: the column just right of the space for each row.
+//   - pal: the styles to draw with.
+func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, pal *style.Palette) {
+	last := layout.BlockRows - 1
+	if canvas.Width(caption.IdleHint) <= ends[last]-col {
+		cv.Text(col, row+last, caption.IdleHint, pal.Dim, -1)
+
+		return
+	}
+
+	words := strings.Fields(caption.IdleHint)
+	first, room := 0, ends[1]-col
+
+	for first < len(words) && canvas.Width(strings.Join(words[:first+1], " ")) <= room {
+		first++
+	}
+
+	cv.Text(col, row+1, strings.Join(words[:first], " "), pal.Dim, -1)
+	cv.Text(col, row+last, canvas.Fit(strings.Join(words[first:], " "), ends[last]-col), pal.Dim, -1)
 }
 
 // DrawNextBlock draws the rows of the next track from row down, right-aligned to end. They mirror

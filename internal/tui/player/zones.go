@@ -36,21 +36,6 @@ type Zones struct {
 // to a narrow glyph still hits it.
 const controlPad = 1
 
-// MarkInfoBlock marks the rows of a player's info block, each as far as it may run. A click on
-// the title, the artist or the album then opens the Now playing view.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - col: the first column of the block.
-//   - row: the title row.
-//   - tr: the controls beside the block.
-//   - zones: the zones to mark with.
-func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport, zones *Zones) {
-	for i, end := range infoEnds(tr) {
-		cv.Mark(col, row+i, end-col, 1, zones.NowView)
-	}
-}
-
 // markTransport marks the controls tr places, each with a cell either side. Shuffle and repeat
 // are marked across their boxes where tr has them. The play/pause button is marked across its
 // box when it has one.
