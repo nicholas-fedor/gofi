@@ -542,6 +542,8 @@ linters:
               desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         dialogs-apart:
           list-mode: lax
           files:
@@ -558,6 +560,8 @@ linters:
               desc: a dialog shares what a screen draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Albums view shows its album detail in its
         # list's place.
         screens-apart-albums:
@@ -572,6 +576,8 @@ linters:
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Radio view shows Browse in its list's place.
         screens-apart-radio:
           list-mode: lax
@@ -585,6 +591,8 @@ linters:
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         screens-in-tui:
           list-mode: lax
           files:
