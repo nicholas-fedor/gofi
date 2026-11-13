@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
@@ -145,7 +146,7 @@ func TestDrawOverlays(t *testing.T) {
 
 	zone, ok := cv.Zones().At(60, 18)
 	assert.True(t, ok)
-	assert.Equal(t, HelpCloseZone{}, zone.Tag)
+	assert.Equal(t, help.CloseZone{}, zone.Tag)
 }
 
 // TestDrawCompact covers the compact layout: the header and the tab strip with the open tab, the

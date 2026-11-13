@@ -89,7 +89,7 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 		over := DialogArea(width, height)
 
 		help.Draw(cv, &over, screen.Help, pal)
-		cv.Mark(0, 0, width, height, HelpCloseZone{})
+		cv.Mark(0, 0, width, height, help.CloseZone{})
 	}
 }
 

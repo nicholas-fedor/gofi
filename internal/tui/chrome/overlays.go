@@ -12,9 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// HelpCloseZone covers the window while the help overlay shows, so any click closes it.
-type HelpCloseZone struct{}
-
 // ToastZone is a toast, which a click dismisses.
 type ToastZone struct {
 	// Index is the toast's place in the stack, oldest first.

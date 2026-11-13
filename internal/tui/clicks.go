@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 )
 
 // zoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
@@ -58,7 +59,7 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 		m.view.help.Open = true
 
 		return nil, true
-	case chrome.HelpCloseZone:
+	case help.CloseZone:
 		m.view.help.Open = false
 
 		return nil, true

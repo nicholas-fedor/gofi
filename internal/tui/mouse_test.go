@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 )
 
 // gesture is what a board test does with the mouse over a zone.
@@ -192,7 +193,7 @@ func TestHelpTakesClicks(t *testing.T) {
 	require.True(t, r.m.view.help.Open)
 
 	col, row := 60, 32
-	assert.Equal(t, chrome.HelpCloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
+	assert.Equal(t, help.CloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
 
 	r.wheel(t, col, row, tea.MouseWheelUp)
 	r.click(t, col, row)

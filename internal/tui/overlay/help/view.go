@@ -14,6 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
+// CloseZone covers the window while the help overlay shows, so any click closes it.
+type CloseZone struct{}
+
 // overlay is the help overlay's box, drawn as [box.DrawFitted] fits a dialog to its area. It keeps
 // the arrangement it drew last, which names its blank rows.
 type overlay struct {
