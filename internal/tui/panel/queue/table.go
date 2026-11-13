@@ -12,12 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // columns are the columns of the Queue list inside a panel.
@@ -333,11 +333,11 @@ func footerText(count, playing int) string {
 //   - item: the entry's item.
 //
 // Returns:
-//   - string: player.LiveLength, "", or the length, such as "6:05".
+//   - string: caption.LiveLength, "", or the length, such as "6:05".
 func lengthText(item *queue.Item) string {
 	switch {
 	case stations.IsStation(item):
-		return player.LiveLength
+		return caption.LiveLength
 	case item.Duration <= 0:
 		return ""
 	default:

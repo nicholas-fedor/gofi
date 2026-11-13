@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -230,7 +231,7 @@ func TestDrawBlock(t *testing.T) {
 	next, ok := st.Next()
 	require.True(t, ok)
 
-	lines := TrackLines(&next, pal)
+	lines := caption.TrackLines(&next, pal)
 	DrawNextBlock(cv, free, area.Col+area.Width, 0, lines[:], testZones())
 
 	assert.Equal(t, []string{

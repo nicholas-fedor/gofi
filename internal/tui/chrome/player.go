@@ -4,6 +4,7 @@
 package chrome
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -85,6 +86,6 @@ func drawCompactPlayer(cv *canvas.Canvas, playing *Playing, pal *style.Palette) 
 
 	player.DrawNextLabel(cv, row, zones, &surface)
 
-	lines := player.TrackLines(&next, &surface)
+	lines := caption.TrackLines(&next, &surface)
 	player.DrawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:], zones)
 }

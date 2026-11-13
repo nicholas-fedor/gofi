@@ -6,6 +6,7 @@ package player
 import (
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -24,13 +25,13 @@ import (
 //   - pal: the styles to draw with.
 func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, pal *style.Palette) {
 	last := layout.BlockRows - 1
-	if canvas.Width(IdleHint) <= ends[last]-col {
-		cv.Text(col, row+last, IdleHint, pal.Dim, -1)
+	if canvas.Width(caption.IdleHint) <= ends[last]-col {
+		cv.Text(col, row+last, caption.IdleHint, pal.Dim, -1)
 
 		return
 	}
 
-	words := strings.Fields(IdleHint)
+	words := strings.Fields(caption.IdleHint)
 	first, room := 0, ends[1]-col
 
 	for first < len(words) && canvas.Width(strings.Join(words[:first+1], " ")) <= room {

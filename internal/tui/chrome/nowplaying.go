@@ -111,7 +111,7 @@ func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)
 
 	if next, ok := st.Next(); ok {
-		lines := player.TrackLines(&next, &surface)
+		lines := caption.TrackLines(&next, &surface)
 
 		player.DrawNextLabel(cv, row, zones, &surface)
 		player.DrawNextBlock(cv, free, end, row+1, lines[:layout.BlockRows-1], zones)

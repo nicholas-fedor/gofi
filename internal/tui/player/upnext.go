@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -30,10 +30,6 @@ const (
 	NowPlayingLabel = " Now playing "
 	// nextLabel names the next track at the right of the divider.
 	nextLabel = " Next "
-	// UpNextHeader heads the up next list of the mini player and of the Now playing view.
-	UpNextHeader = "UP NEXT"
-	// LiveLength takes the place of a live entry's length in the lists that show lengths.
-	LiveLength = "live"
 	// artistMinWidth is the narrowest window whose queue shows an artist column.
 	artistMinWidth = 120
 	// headerMinHeight is the lowest window that shows the up next header.
@@ -58,7 +54,7 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, z
 	next := st.UpNext()
 
 	if height >= headerMinHeight {
-		cv.Text(layout.Margin, top, UpNextHeader, pal.DimBold, -1)
+		cv.Text(layout.Margin, top, caption.UpNextHeader, pal.DimBold, -1)
 
 		summary := QueueSummary(next)
 		cv.Text(end-canvas.Width(summary), top, summary, pal.Dim, -1)
@@ -102,7 +98,7 @@ func drawQueueRows(
 		num := strconv.Itoa(i + 1)
 		cv.Text(queueIndexEnd-canvas.Width(num), row, num, index, -1)
 
-		length := EntryLength(&item)
+		length := caption.EntryLength(&item)
 		titleEnd := end - canvas.Width(length) - layout.Margin
 
 		if artist {
@@ -174,7 +170,7 @@ func QueueSummary(entries []queue.Entry) string {
 	}
 
 	if timed == 0 && len(entries) > 0 {
-		return strconv.Itoa(len(entries)) + style.Separator + LiveLength
+		return strconv.Itoa(len(entries)) + style.Separator + caption.LiveLength
 	}
 
 	return fmt.Sprintf(
@@ -183,20 +179,4 @@ func QueueSummary(entries []queue.Entry) string {
 		style.Separator,
 		int(total.Round(time.Minute)/time.Minute),
 	)
-}
-
-// EntryLength formats an entry's length for the up next lists. A live entry shows live. Any
-// other entry shows its length, or 0:00 when it is unknown.
-//
-// Parameters:
-//   - item: the entry's item.
-//
-// Returns:
-//   - string: LiveLength, or the length, such as "6:05".
-func EntryLength(item *queue.Item) string {
-	if stations.IsStation(item) {
-		return LiveLength
-	}
-
-	return format.Clock(item.Duration)
 }

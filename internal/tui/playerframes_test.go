@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // renderRows returns the rows of a plain render of st at the given size, listing the design
@@ -216,7 +216,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 			t.Parallel()
 
 			rows := renderRows(t, tt.width, tt.height, &idle)
-			top := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, player.IdleTitle) })
+			top := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, caption.IdleTitle) })
 			require.GreaterOrEqual(t, top, 0)
 
 			info := rows[top : top+layout.BlockRows]

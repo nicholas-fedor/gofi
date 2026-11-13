@@ -13,12 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // Look is what the Now playing view draws beside the playback state and its own state:
@@ -229,13 +229,13 @@ func drawInfo(
 
 	item, ok := st.NowPlaying()
 	if !ok {
-		infoText(cv, inside, row, player.IdleTitle, pal.MutedBold)
-		infoText(cv, inside, row+layout.BlockRows-1, player.IdleHint, pal.Dim)
+		infoText(cv, inside, row, caption.IdleTitle, pal.MutedBold)
+		infoText(cv, inside, row+layout.BlockRows-1, caption.IdleHint, pal.Dim)
 
 		return
 	}
 
-	lines := player.TrackLines(&item, pal)
+	lines := caption.TrackLines(&item, pal)
 
 	// The artist and the album stand out more here than in the player. The album line says
 	// where the track sits on the album, which the player leaves out.
@@ -269,11 +269,11 @@ func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []queue.Entry, pal 
 	header := inside.Row + upNextRow
 	col, end := inside.Col+infoCol, inside.Col+inside.Width-endInset
 
-	infoText(cv, inside, header, player.UpNextHeader, pal.DimBold)
+	infoText(cv, inside, header, caption.UpNextHeader, pal.DimBold)
 
 	for i := range min(len(next), upNextMax, inside.Row+inside.Height-header-1) {
 		item, row := &next[i].Item, header+1+i
-		length := player.EntryLength(item)
+		length := caption.EntryLength(item)
 		lengthCol := end - canvas.Width(length)
 		titleCol := col + upNextTitleCol
 

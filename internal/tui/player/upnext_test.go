@@ -32,16 +32,6 @@ func TestQueueSummary(t *testing.T) {
 	assert.Equal(t, "2 · 6 min", QueueSummary([]queue.Entry{st.Queue[0], station}), "live entries count, untimed")
 }
 
-// TestEntryLength covers an entry's length in the up next lists. A live entry shows live. Any
-// other entry shows its length, or 0:00 when it is unknown.
-func TestEntryLength(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, LiveLength, EntryLength(&queue.Item{Source: source.RadioKey}))
-	assert.Equal(t, "6:05", EntryLength(&queue.Item{Source: source.LocalKey, Duration: mmss(6, 5)}))
-	assert.Equal(t, "0:00", EntryLength(&queue.Item{Source: source.LocalKey}))
-}
-
 // TestDrawQueueArea covers the mini player's up next list over a divider labeled at both ends:
 //   - the header and its summary.
 //   - the entries after the current one, with their lengths.

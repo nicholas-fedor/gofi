@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -194,9 +195,9 @@ func TestText(t *testing.T) {
 		{name: "length", got: lengthText(&queue.Item{Duration: designtest.MinSec(6, 5)}), want: "6:05"},
 		{name: "hour-long", got: lengthText(&queue.Item{Duration: designtest.MinSec(61, 2)}), want: "1:01:02"},
 		{name: "unknown length", got: lengthText(&queue.Item{}), want: ""},
-		{name: "live length", got: lengthText(&station), want: player.LiveLength},
-		{name: "live up next", got: player.EntryLength(&station), want: player.LiveLength},
-		{name: "unknown up next", got: player.EntryLength(&queue.Item{}), want: "0:00"},
+		{name: "live length", got: lengthText(&station), want: caption.LiveLength},
+		{name: "live up next", got: caption.EntryLength(&station), want: caption.LiveLength},
+		{name: "unknown up next", got: caption.EntryLength(&queue.Item{}), want: "0:00"},
 		{name: "one station", got: countText(stations[:1]), want: "1 station"},
 		{name: "stations", got: countText(stations), want: "2 stations"},
 		{name: "tracks and a station", got: countText(mixed), want: "2 tracks · 11 min · 1 station"},

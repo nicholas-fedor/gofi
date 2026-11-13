@@ -6,6 +6,7 @@ package player
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -120,7 +121,7 @@ func DrawUpNextPanel(
 //   - title: the style of the title.
 //   - length: the style of the length.
 func drawUpNextRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *queue.Item, title, length canvas.Style) {
-	text := EntryLength(item)
+	text := caption.EntryLength(item)
 	end := inside.Col + inside.Width - upNextEndInset
 	lengthCol := end - canvas.Width(text)
 	titleCol := inside.Col + upNextTitleInset

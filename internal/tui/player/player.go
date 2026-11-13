@@ -5,25 +5,16 @@ package player
 
 import (
 	"math"
-	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-)
-
-// Player text and geometry.
-const (
-	// IdleTitle takes the title's place when nothing is current.
-	IdleTitle = "Nothing playing"
-	// IdleHint takes the album's place when nothing is current.
-	IdleHint = "Pick something from your library"
 )
 
 // DrawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
@@ -39,7 +30,7 @@ const (
 func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	item, ok := st.NowPlaying()
 	if !ok {
-		text := canvas.Fit(IdleTitle, width)
+		text := canvas.Fit(caption.IdleTitle, width)
 		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.MutedBold, -1)
 
 		return
@@ -149,7 +140,7 @@ func drawInfoBlock(
 ) {
 	item, ok := st.NowPlaying()
 	if !ok {
-		cv.Text(col, row, canvas.Fit(IdleTitle, ends[0]-col), pal.MutedBold, -1)
+		cv.Text(col, row, canvas.Fit(caption.IdleTitle, ends[0]-col), pal.MutedBold, -1)
 		drawIdleHint(cv, col, row, ends, pal)
 
 		return
@@ -166,7 +157,7 @@ func drawInfoBlock(
 		}
 	}
 
-	for i, line := range TrackLines(&item, pal) {
+	for i, line := range caption.TrackLines(&item, pal) {
 		if i != marked {
 			cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col), line.Style, -1)
 
@@ -196,32 +187,6 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 
 		cv.Text(end-width, row+i, text, line.Style, -1)
 		cv.Mark(end-width, row+i, width, 1, zones.QueueView)
-	}
-}
-
-// TrackLines returns the three rows of a track's info block with their styles.
-//
-// Parameters:
-//   - item: the track.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - [layout.BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
-func TrackLines(item *queue.Item, pal *style.Palette) [layout.BlockRows]style.Segment {
-	var parts []string
-
-	if item.Album != "" {
-		parts = append(parts, item.Album)
-	}
-
-	if item.Year > 0 {
-		parts = append(parts, strconv.Itoa(item.Year))
-	}
-
-	return [layout.BlockRows]style.Segment{
-		{Style: pal.Title, Text: item.Title},
-		{Style: pal.Muted, Text: item.Artist},
-		{Style: pal.Dim, Text: strings.Join(parts, style.Separator)},
 	}
 }
 
