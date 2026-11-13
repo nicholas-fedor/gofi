@@ -17,11 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
 )
 
@@ -191,8 +190,8 @@ func TestArtistAddStops(t *testing.T) {
 		lineupOf(s).next()
 
 		ended := step(t, land(t, s, step(t, next)))
-		assert.Equal(t, panel.ToastMsg{
-			Err: nil, Title: "Stopped adding Massive Attack", Body: "2 of 5 albums added", Kind: toast.Info,
+		assert.Equal(t, ask.ToastMsg{
+			Err: nil, Title: "Stopped adding Massive Attack", Body: "2 of 5 albums added", Kind: ask.Info,
 		}, ended)
 		assert.Empty(t, progress(t, s, boardWidth))
 	})
@@ -217,8 +216,8 @@ func TestArtistAddStops(t *testing.T) {
 		batch, ok := started().(tea.BatchMsg)
 		require.True(t, ok, "the stop's end and the new listing")
 		require.Len(t, batch, 2)
-		assert.Equal(t, panel.ToastMsg{
-			Err: nil, Title: "Stopped adding Massive Attack", Body: "1 of 5 albums added", Kind: toast.Info,
+		assert.Equal(t, ask.ToastMsg{
+			Err: nil, Title: "Stopped adding Massive Attack", Body: "1 of 5 albums added", Kind: ask.Info,
 		}, batch[0]())
 	})
 
@@ -248,12 +247,12 @@ func TestArtistAddFailures(t *testing.T) {
 
 		files.Err = errWindowLoad
 
-		ended, ok := step(t, land(t, s, step(t, listing))).(panel.ToastMsg)
+		ended, ok := step(t, land(t, s, step(t, listing))).(ask.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
 		assert.Equal(t, "Could not add Massive Attack", ended.Title)
-		assert.Equal(t, toast.LogBody, ended.Body, "no album joined, and the albums were never listed")
-		assert.Equal(t, toast.Error, ended.Kind)
+		assert.Equal(t, ask.LogBody, ended.Body, "no album joined, and the albums were never listed")
+		assert.Equal(t, ask.Error, ended.Kind)
 		assert.ErrorIs(t, lineupOf(s).reports[source.LocalKey], errWindowLoad)
 	})
 
@@ -268,10 +267,10 @@ func TestArtistAddFailures(t *testing.T) {
 		next = land(t, s, step(t, next))
 		files.Err = errWindowLoad
 
-		ended, ok := step(t, land(t, s, step(t, next))).(panel.ToastMsg)
+		ended, ok := step(t, land(t, s, step(t, next))).(ask.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, "1 of 5 albums added · "+toast.LogBody, ended.Body)
+		assert.Equal(t, "1 of 5 albums added · "+ask.LogBody, ended.Body)
 		assert.ErrorIs(t, lineupOf(s).reports[source.LocalKey], errWindowLoad)
 	})
 
@@ -283,10 +282,10 @@ func TestArtistAddFailures(t *testing.T) {
 
 		ctrl.EXPECT().Add(mock.Anything, albumItems(files, 0)).Return(errWindowLoad).Once()
 
-		ended, ok := step(t, land(t, s, step(t, next))).(panel.ToastMsg)
+		ended, ok := step(t, land(t, s, step(t, next))).(ask.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, toast.LogBody, ended.Body, "no album joined")
+		assert.Equal(t, ask.LogBody, ended.Body, "no album joined")
 		assert.NoError(t, lineupOf(s).reports[source.LocalKey], "a refusal leaves the source's status")
 	})
 }

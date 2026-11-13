@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -226,7 +226,7 @@ func TestToggleFavoriteFails(t *testing.T) {
 	require.NoError(t, r.db.Close())
 
 	r.key(t, "*")
-	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+ask.LogBody)
 
 	m, _ := newTestModel(t, "dark")
 	assert.Nil(t, m.toggleFavorite(), "gofi keeps no favorites")

@@ -24,11 +24,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
 
@@ -251,7 +251,7 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 	r.m.opts.Radio.Stations = nil
 
 	r.key(t, "*")
-	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+ask.LogBody)
 
 	r.m.opts.Favorites = nil
 	assert.Nil(t, r.m.toggleFavorite())

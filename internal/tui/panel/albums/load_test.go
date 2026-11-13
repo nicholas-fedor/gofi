@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -391,7 +392,7 @@ func TestUpdateOthers(t *testing.T) {
 
 	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 
-	for _, msg := range []tea.Msg{panel.ToastMsg{}, tea.KeyPressMsg{Code: tea.KeyEnter}} {
+	for _, msg := range []tea.Msg{ask.ToastMsg{}, tea.KeyPressMsg{Code: tea.KeyEnter}} {
 		cmd, ok := s.Update(msg)
 
 		assert.False(t, ok)

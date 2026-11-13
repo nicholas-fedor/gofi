@@ -93,7 +93,7 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette, t
 //   - item: the toast.
 //   - pal: the styles to draw with.
 func drawToast(cv *canvas.Canvas, box *layout.Rect, item *Item, pal *style.Palette) {
-	mark, tone := item.Kind.look()
+	mark, tone := lookOf(item.Kind)
 	edge := pal.Style(tone, theme.Surface, false)
 	fill := pal.Style(theme.Text, theme.Surface, false)
 	gutter := pal.Style(theme.Text, theme.Background, false)

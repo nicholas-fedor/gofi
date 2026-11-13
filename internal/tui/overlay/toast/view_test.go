@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -59,12 +60,12 @@ func boardToasts() Stack {
 	return Stack{shown: []Item{
 		{
 			Expires: time.Time{}, Title: "Audio device unavailable",
-			Body: "ALSA: device busy · run gofi doctor", Kind: Error,
+			Body: "ALSA: device busy · run gofi doctor", Kind: ask.Error,
 		},
-		{Expires: time.Time{}, Title: "Plex not linked", Body: "Open Sources to sign in", Kind: Warning},
+		{Expires: time.Time{}, Title: "Plex not linked", Body: "Open Sources to sign in", Kind: ask.Warning},
 		{
 			Expires: time.Time{}, Title: "3 scrobbles queued", Body: "Sent when Last.fm is reachable",
-			Kind: Info,
+			Kind: ask.Info,
 		},
 	}}
 }
@@ -169,7 +170,7 @@ func TestDrawToastsFit(t *testing.T) {
 	t.Parallel()
 
 	device := Stack{shown: []Item{{
-		Expires: time.Time{}, Title: "Audio device unavailable", Body: "ALSA: device busy", Kind: Error,
+		Expires: time.Time{}, Title: "Audio device unavailable", Body: "ALSA: device busy", Kind: ask.Error,
 	}}}
 
 	// tests lists each panel and stack with the rows of the canvas it should draw.
@@ -256,11 +257,11 @@ func TestToastColors(t *testing.T) {
 		// tone is the kind's color.
 		tone theme.Token
 		// kind is the kind.
-		kind Kind
+		kind ask.Kind
 	}{
-		{name: "error", title: "Audio device unavailable", mark: "×", tone: theme.Error, kind: Error},
-		{name: "warning", title: "Plex not linked", mark: "▲", tone: theme.Warning, kind: Warning},
-		{name: "info", title: "3 scrobbles queued", mark: "i", tone: theme.Accent, kind: Info},
+		{name: "error", title: "Audio device unavailable", mark: "×", tone: theme.Error, kind: ask.Error},
+		{name: "warning", title: "Plex not linked", mark: "▲", tone: theme.Warning, kind: ask.Warning},
+		{name: "info", title: "3 scrobbles queued", mark: "i", tone: theme.Accent, kind: ask.Info},
 	}
 
 	for _, tt := range tests {

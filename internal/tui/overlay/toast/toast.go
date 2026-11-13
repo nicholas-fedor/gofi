@@ -7,13 +7,11 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
-
-// Kind is how serious a toast is. It sets the toast's mark, its color and how long it shows.
-type Kind int
 
 // Item is one notification in the stack.
 type Item struct {
@@ -25,7 +23,7 @@ type Item struct {
 	// Body is the line inside the box.
 	Body string
 	// Kind is how serious the toast is.
-	Kind Kind
+	Kind ask.Kind
 }
 
 // Stack is the stack of toasts drawn over the main panel. It holds the toasts oldest first, so
@@ -35,16 +33,6 @@ type Stack struct {
 	// shown holds the toasts on screen, oldest first.
 	shown []Item
 }
-
-// The kinds of toast, from the toast component board.
-const (
-	// Info reports something that needs no action. It leaves after 4 seconds.
-	Info Kind = iota + 1
-	// Warning reports something the user may want to act on. It leaves after 8 seconds.
-	Warning
-	// Error reports a failure. It stays until it is dismissed or replaced.
-	Error
-)
 
 // glyphInfo marks an info toast.
 const glyphInfo = "i"
@@ -88,17 +76,20 @@ func (s *Stack) Shown() []Item {
 	return slices.Clone(s.shown)
 }
 
-// look returns how a kind of toast shows: a cross in the error color, a triangle in the warning
+// lookOf returns how a kind of toast shows: a cross in the error color, a triangle in the warning
 // color, or an i in the accent color.
+//
+// Parameters:
+//   - kind: the kind of toast.
 //
 // Returns:
 //   - string: the mark before the title.
 //   - theme.Token: the color of the mark and the border.
-func (k Kind) look() (string, theme.Token) {
-	switch k {
-	case Error:
+func lookOf(kind ask.Kind) (string, theme.Token) {
+	switch kind {
+	case ask.Error:
 		return style.GlyphFailed, theme.Error
-	case Warning:
+	case ask.Warning:
 		return style.GlyphSignIn, theme.Warning
 	default:
 		// Info, and any kind not named, takes the info look.
@@ -106,16 +97,19 @@ func (k Kind) look() (string, theme.Token) {
 	}
 }
 
-// timeout returns how long a kind of toast shows.
+// timeoutOf returns how long a kind of toast shows.
+//
+// Parameters:
+//   - kind: the kind of toast.
 //
 // Returns:
 //   - [time.Duration]: the timeout, or 0 for an error toast, which stays until it is dismissed or
 //     replaced.
-func (k Kind) timeout() time.Duration {
-	switch k {
-	case Error:
+func timeoutOf(kind ask.Kind) time.Duration {
+	switch kind {
+	case ask.Error:
 		return 0
-	case Warning:
+	case ask.Warning:
 		return warningTimeout
 	default:
 		// Info, and any kind not named, leaves as soon as an info toast does.

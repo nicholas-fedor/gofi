@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -104,12 +104,12 @@ func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 
 		logged := panel.Ask(panel.LogMsg{Err: msg.Err, Msg: "could not remove the station"})
 
-		title, body, ok := toast.Failure(msg.Err, removeFailedTitle)
+		title, body, ok := ask.Failure(msg.Err, removeFailedTitle)
 		if !ok {
 			return tea.Batch(logged, changed), true
 		}
 
-		failed := panel.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Error}
+		failed := ask.ToastMsg{Err: nil, Title: title, Body: body, Kind: ask.Error}
 
 		return tea.Batch(logged, panel.Ask(failed), changed), true
 	default:

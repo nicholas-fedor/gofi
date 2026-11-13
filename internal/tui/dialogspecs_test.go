@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -37,7 +38,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -303,7 +303,7 @@ func TestEditFails(t *testing.T) {
 	bad := catalog.Album{Source: source.PlaylistsKey, Ref: "late-night", Title: "Late Night"}
 
 	drain(t, r.m, r.m.view.lists.Delete(&bad))
-	assert.Contains(t, toastTitles(r.m), "Could not change playlist | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), "Could not change playlist | "+ask.LogBody)
 }
 
 // TestDialogLand covers the outcomes of the dialogs whose packages own them, which the model takes
@@ -315,7 +315,7 @@ func TestDialogLand(t *testing.T) {
 	r := newRadioRig(t)
 
 	drain(t, r.m, send(r.m, stationdialog.RemovedMsg{Err: errEditor, Name: "FIP"}))
-	assert.Contains(t, toastTitles(r.m), "Could not remove station | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), "Could not remove station | "+ask.LogBody)
 
 	cmd, ok := r.m.dialogLand(stationimport.ImportedMsg{Err: nil, Owner: nil, Tally: stations.Tally{Added: 4}, Gen: 0})
 	require.True(t, ok)

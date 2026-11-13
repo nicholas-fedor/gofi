@@ -246,7 +246,7 @@ func settleRadio(t *testing.T, rs *radio.State, cmd tea.Cmd) {
 			queue = append(queue, msg...)
 		case nil:
 			// The command delivered nothing.
-		case panel.ToastMsg:
+		case ask.ToastMsg:
 			// The TUI pushes the toast.
 		default:
 			follow, ok := rs.Update(msg)

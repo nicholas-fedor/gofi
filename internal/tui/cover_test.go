@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 )
@@ -209,7 +209,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 	pressAndLoad(t, m, keyRune('x'))
 	require.True(t, m.view.sources.Removing())
 
-	m.view.toasts.Push(toast.Error, toast.PlayTitle, toast.LogBody)
+	m.view.toasts.Push(ask.Error, ask.PlayTitle, ask.LogBody)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyRune(','))
@@ -218,5 +218,5 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.False(t, m.view.sources.Removing(), "esc closes the dialog")
-	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
+	assert.Equal(t, []string{ask.PlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
 }

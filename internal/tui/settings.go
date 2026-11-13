@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -240,12 +241,12 @@ func (m *Model) landThemeExported(msg *settingsview.ExportedMsg) tea.Cmd {
 	if msg.Err != nil {
 		m.log.Warn().Err(msg.Err).Msg("could not export the theme")
 
-		return m.view.toasts.Push(toast.Error, toastExportFailedTitle, toast.LogBody)
+		return m.view.toasts.Push(ask.Error, toastExportFailedTitle, ask.LogBody)
 	}
 
 	body := canvas.FitTail(format.HomePath(msg.Path), toast.BodyWidth)
 
-	return m.view.toasts.Push(toast.Info, toastExportedTitle+msg.Name, body)
+	return m.view.toasts.Push(ask.Info, toastExportedTitle+msg.Name, body)
 }
 
 // savePick writes a pick to the settings.

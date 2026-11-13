@@ -8,8 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -74,7 +74,7 @@ func imported(msg *ImportedMsg) tea.Cmd {
 	}
 
 	body := format.Plural(msg.Tally.Added, "station") + importedCopy
-	counted := panel.ToastMsg{Err: nil, Title: importedTitle, Body: body, Kind: toast.Info}
+	counted := ask.ToastMsg{Err: nil, Title: importedTitle, Body: body, Kind: ask.Info}
 
 	return tea.Batch(logged, panel.Ask(panel.ChangedMsg{Kind: changes.KindStations}), panel.Ask(counted))
 }

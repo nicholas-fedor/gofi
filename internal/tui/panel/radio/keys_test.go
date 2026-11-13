@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -249,8 +249,8 @@ func TestRadioBrowseAdd(t *testing.T) {
 
 	cmd, ok := s.Key(keymap.Add, "")
 	require.True(t, ok)
-	assert.Contains(t, settleView(t, s, cmd), tea.Msg(panel.ToastMsg{
-		Err: nil, Title: "Added to stations", Body: radio.BrowseStations()[0].Name, Kind: toast.Info,
+	assert.Contains(t, settleView(t, s, cmd), tea.Msg(ask.ToastMsg{
+		Err: nil, Title: "Added to stations", Body: radio.BrowseStations()[0].Name, Kind: ask.Info,
 	}))
 	assert.Len(t, editor.Added, 1)
 }

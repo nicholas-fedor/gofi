@@ -18,12 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
@@ -60,7 +60,7 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	vw.dialog = settingsBoardDialog(t, board)
 
 	if board == boardSignInAgain {
-		vw.toasts.Push(toast.Warning, scrobble.LabelOf(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
+		vw.toasts.Push(ask.Warning, scrobble.LabelOf(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
 	}
 
 	return true

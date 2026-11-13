@@ -11,6 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // runTick runs a toast timer and returns the message it delivers.
@@ -41,9 +43,9 @@ func runTick(t *testing.T, cmd tea.Cmd) TickMsg {
 func TestToastPush(t *testing.T) {
 	t.Parallel()
 
-	device := pushed{title: "Audio device unavailable", body: "ALSA: device busy", kind: Error}
-	plex := pushed{title: "Plex not linked", body: "Open Sources to sign in", kind: Warning}
-	queued := pushed{title: "3 scrobbles queued", body: "Sent when Last.fm is reachable", kind: Info}
+	device := pushed{title: "Audio device unavailable", body: "ALSA: device busy", kind: ask.Error}
+	plex := pushed{title: "Plex not linked", body: "Open Sources to sign in", kind: ask.Warning}
+	queued := pushed{title: "3 scrobbles queued", body: "Sent when Last.fm is reachable", kind: ask.Info}
 
 	// tests lists each run of pushes with the stack it leaves.
 	tests := []struct {
@@ -68,33 +70,33 @@ func TestToastPush(t *testing.T) {
 		{
 			name: "a repeat takes the new body and moves to the bottom",
 			pushes: []pushed{
-				device, plex, {title: device.title, body: "Device unplugged", kind: Error},
+				device, plex, {title: device.title, body: "Device unplugged", kind: ask.Error},
 			},
-			want: []pushed{plex, {title: device.title, body: "Device unplugged", kind: Error}},
+			want: []pushed{plex, {title: device.title, body: "Device unplugged", kind: ask.Error}},
 		},
 		{
 			name:   "the same title of another kind is another toast",
-			pushes: []pushed{plex, {title: plex.title, body: plex.body, kind: Error}},
-			want:   []pushed{plex, {title: plex.title, body: plex.body, kind: Error}},
+			pushes: []pushed{plex, {title: plex.title, body: plex.body, kind: ask.Error}},
+			want:   []pushed{plex, {title: plex.title, body: plex.body, kind: ask.Error}},
 		},
 		{
 			name: "the oldest timed toast leaves a full stack",
 			pushes: []pushed{
-				device, plex, queued, {title: "Library updated", body: "12 new albums", kind: Info},
+				device, plex, queued, {title: "Library updated", body: "12 new albums", kind: ask.Info},
 			},
-			want: []pushed{device, queued, {title: "Library updated", body: "12 new albums", kind: Info}},
+			want: []pushed{device, queued, {title: "Library updated", body: "12 new albums", kind: ask.Info}},
 		},
 		{
 			name: "a stack of errors drops its oldest error",
 			pushes: []pushed{
 				device,
-				{title: "ffmpeg not installed", body: "Install it, then run gofi doctor", kind: Error},
-				{title: "Playback failed", body: "Track could not be opened", kind: Error},
+				{title: "ffmpeg not installed", body: "Install it, then run gofi doctor", kind: ask.Error},
+				{title: "Playback failed", body: "Track could not be opened", kind: ask.Error},
 				queued,
 			},
 			want: []pushed{
-				{title: "ffmpeg not installed", body: "Install it, then run gofi doctor", kind: Error},
-				{title: "Playback failed", body: "Track could not be opened", kind: Error},
+				{title: "ffmpeg not installed", body: "Install it, then run gofi doctor", kind: ask.Error},
+				{title: "Playback failed", body: "Track could not be opened", kind: ask.Error},
 				queued,
 			},
 		},
@@ -124,10 +126,10 @@ func TestToastTimers(t *testing.T) {
 		var state Stack
 
 		start := time.Now()
-		info := state.Push(Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
-		warning := state.Push(Warning, "Plex not linked", "Open Sources to sign in")
+		info := state.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
+		warning := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
 
-		assert.Nil(t, state.Push(Error, "Audio device unavailable", "ALSA: device busy"))
+		assert.Nil(t, state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy"))
 
 		tick := runTick(t, info)
 		assert.Equal(t, infoTimeout, tick.At.Sub(start))
@@ -156,11 +158,11 @@ func TestToastRepushRestartsTimer(t *testing.T) {
 		var state Stack
 
 		start := time.Now()
-		first := state.Push(Warning, "Plex not linked", "Open Sources to sign in")
+		first := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
 
 		time.Sleep(5 * time.Second)
 
-		second := state.Push(Warning, "Plex not linked", "Open Sources to sign in")
+		second := state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
 
 		tick := runTick(t, first)
 		assert.Equal(t, warningTimeout, tick.At.Sub(start))

@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -276,7 +276,7 @@ func (s *State) landEdited(msg *editedMsg) tea.Cmd {
 		return s.Changed()
 	}
 
-	failed := panel.ToastMsg{Err: msg.err, Title: editFailedTitle, Body: toast.LogBody, Kind: toast.Error}
+	failed := ask.ToastMsg{Err: msg.err, Title: editFailedTitle, Body: ask.LogBody, Kind: ask.Error}
 
 	return tea.Batch(func() tea.Msg { return failed }, s.Changed())
 }

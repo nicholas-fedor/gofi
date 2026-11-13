@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -81,7 +82,7 @@ func TestSpecLand(t *testing.T) {
 	require.True(t, isBatch)
 	require.Len(t, batch, 3)
 	assert.Equal(t, panel.LogMsg{Err: errSpec, Msg: "could not remove the station"}, batch[0]())
-	failed, isToast := batch[1]().(panel.ToastMsg)
+	failed, isToast := batch[1]().(ask.ToastMsg)
 	require.True(t, isToast)
 	assert.Equal(t, removeFailedTitle, failed.Title)
 	assert.Equal(t, changed, batch[2]())

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
@@ -111,18 +112,18 @@ func TestTrackReports(t *testing.T) {
 		{name: "loaded", want: source.StatusConnected},
 		{
 			name: "loaded and refused by the controller", playErr: errRefused, want: source.StatusConnected,
-			toasts: []string{toast.PlayTitle},
+			toasts: []string{ask.PlayTitle},
 		},
 		{
 			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), want: source.StatusSignIn,
-			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
+			toasts: []string{ask.AlbumTitle, localName + toast.SignInSuffix},
 		},
 		{
 			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: source.StatusOffline,
-			toasts: []string{toast.AlbumTitle},
+			toasts: []string{ask.AlbumTitle},
 		},
 		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: source.StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: source.StatusUnchecked, toasts: []string{toast.AlbumTitle}},
+		{name: "old generation", loadErr: errRefused, stale: true, want: source.StatusUnchecked, toasts: []string{ask.AlbumTitle}},
 	}
 
 	for _, tt := range tests {

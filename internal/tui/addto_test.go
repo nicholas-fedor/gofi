@@ -20,9 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -183,7 +183,7 @@ func TestAddToFails(t *testing.T) {
 	r := newListsRig(t)
 
 	settled(t, r.m, func() tea.Msg { return playlistsview.ListedMsg{Err: errors.New("boom"), Names: nil} })
-	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+ask.LogBody)
 
 	failing := playlistsview.AddRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return nil, errors.New("gone") },
@@ -192,7 +192,7 @@ func TestAddToFails(t *testing.T) {
 	settled(t, r.m, r.m.view.addTo.Add("Late Night", failing))
 
 	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(new(queue.ItemOf(localTrack("Angel"))))))
-	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
+	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+ask.LogBody)
 
 	_, err := r.own.Find(t.Context(), "Nowhere")
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)

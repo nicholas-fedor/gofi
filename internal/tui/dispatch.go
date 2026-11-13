@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -100,7 +101,7 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such an ask.
 func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case panel.ToastMsg:
+	case ask.ToastMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
 		}

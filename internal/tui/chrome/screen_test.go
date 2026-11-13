@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -126,7 +127,7 @@ func TestDrawOverlays(t *testing.T) {
 	st := designtest.State()
 	screen := screenOf(&st, 0)
 	screen.Focused = false
-	screen.Toasts.Push(toast.Info, "Saved theme Dusk", "")
+	screen.Toasts.Push(ask.Info, "Saved theme Dusk", "")
 	screen.Main = func(_ *canvas.Canvas, _ *layout.Rect, pal *style.Palette) {
 		assert.True(t, pal.Blurred, "another panel has focus")
 	}

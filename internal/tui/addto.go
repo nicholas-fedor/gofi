@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
@@ -58,7 +58,7 @@ func (m *Model) openAddTo() tea.Cmd {
 	}
 
 	if row.Kind == favorites.KindStation {
-		return m.view.toasts.Push(toast.Info, toastNoStationTitle, toastNoStationBody)
+		return m.view.toasts.Push(ask.Info, toastNoStationTitle, toastNoStationBody)
 	}
 
 	request, ok := m.addRequest(&row)
@@ -85,7 +85,7 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not list the playlists")
 
-			return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody), true
+			return m.view.toasts.Push(ask.Error, toastAddFailedTitle, ask.LogBody), true
 		}
 
 		if !m.view.menuOpen() && m.view.dialog == nil {
@@ -97,10 +97,10 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("playlist", msg.Name).Msg("could not add to the playlist")
 
-			return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody), true
+			return m.view.toasts.Push(ask.Error, toastAddFailedTitle, ask.LogBody), true
 		}
 
-		added := m.view.toasts.Push(toast.Info, toastAddedPrefix+msg.Name, msg.Body)
+		added := m.view.toasts.Push(ask.Info, toastAddedPrefix+msg.Name, msg.Body)
 
 		return tea.Batch(added, m.libraryChanged(changes.KindPlaylists)), true
 	default:

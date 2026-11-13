@@ -17,13 +17,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -194,7 +194,7 @@ func TestThemeEditorRefused(t *testing.T) {
 
 	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toast.Warning, shown[0].Kind)
+	assert.Equal(t, ask.Warning, shown[0].Kind)
 	assert.Equal(t, "Theme editor needs 120×28", shown[0].Title)
 	assert.Equal(t, "This window is 80×24", shown[0].Body)
 }
@@ -248,7 +248,7 @@ func TestThemeEditorSaved(t *testing.T) {
 
 	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toast.Info, shown[0].Kind)
+	assert.Equal(t, ask.Info, shown[0].Kind)
 	assert.Equal(t, "Saved theme gofi Dark copy", shown[0].Title)
 	assert.Equal(t, keeper.savePath, shown[0].Body)
 
@@ -305,9 +305,9 @@ func TestThemeEditorSaveFails(t *testing.T) {
 
 	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toast.Error, shown[0].Kind)
+	assert.Equal(t, ask.Error, shown[0].Kind)
 	assert.Equal(t, toastSaveFailedTitle, shown[0].Title)
-	assert.Equal(t, toast.LogBody, shown[0].Body)
+	assert.Equal(t, ask.LogBody, shown[0].Body)
 
 	closed := newFlowRig(t, false)
 	closed.model.landThemeSaved(&themeeditordialog.SavedMsg{
@@ -369,7 +369,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 
 	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toast.Warning, shown[0].Kind)
+	assert.Equal(t, ask.Warning, shown[0].Kind)
 	assert.Equal(t, editorHeldTitle, shown[0].Title)
 	assert.Equal(t, editorHeldBody, shown[0].Body)
 

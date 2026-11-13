@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -113,16 +113,16 @@ func (s *Browser) land(msg *pageMsg) tea.Cmd {
 func landAdded(msg *AddedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, stations.ErrExists):
-		return panel.Ask(panel.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: toast.Info})
+		return panel.Ask(ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: ask.Info})
 	case msg.Err != nil:
-		title, body, ok := toast.Failure(msg.Err, addFailedTitle)
+		title, body, ok := ask.Failure(msg.Err, addFailedTitle)
 		if !ok {
 			return nil
 		}
 
-		return panel.Ask(panel.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: toast.Error})
+		return panel.Ask(ask.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: ask.Error})
 	default:
-		added := panel.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: toast.Info}
+		added := ask.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: ask.Info}
 
 		return tea.Batch(panel.Ask(panel.ChangedMsg{Kind: changes.KindStations}), panel.Ask(added))
 	}

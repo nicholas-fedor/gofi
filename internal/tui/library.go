@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
@@ -44,15 +44,15 @@ func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 	case msg.loadErr != nil && msg.playlist:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load playlist")
 
-		return m.view.toasts.Fail(msg.loadErr, toast.PlaylistTitle)
+		return m.view.toasts.Fail(msg.loadErr, ask.PlaylistTitle)
 	case msg.loadErr != nil:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load album")
 
-		return m.view.toasts.Fail(msg.loadErr, toast.AlbumTitle)
+		return m.view.toasts.Fail(msg.loadErr, ask.AlbumTitle)
 	case msg.playErr != nil:
 		m.log.Warn().Err(msg.playErr).Msg("playback command failed")
 
-		return m.view.toasts.Fail(msg.playErr, toast.PlayTitle)
+		return m.view.toasts.Fail(msg.playErr, ask.PlayTitle)
 	default:
 		// The album plays or joins the queue.
 		return nil

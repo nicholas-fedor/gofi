@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -54,7 +54,7 @@ func TestSpec(t *testing.T) {
 
 	assert.Equal(t, []tea.Msg{
 		panel.ChangedMsg{Kind: changes.KindStations},
-		panel.ToastMsg{Err: nil, Title: importedTitle, Body: "4 stations added", Kind: toast.Info},
+		ask.ToastMsg{Err: nil, Title: importedTitle, Body: "4 stations added", Kind: ask.Info},
 	}, asked)
 
 	failed := errors.New("unreadable playlist")

@@ -296,7 +296,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case ask.CallFailedMsg:
 		m.log.Warn().Err(msg.Err).Msg("playback command failed")
 
-		return m.view.toasts.Fail(msg.Err, toast.PlayTitle)
+		return m.view.toasts.Fail(msg.Err, ask.PlayTitle)
 	case toast.TickMsg:
 		m.view.toasts.Tick(msg)
 	case tea.KeyPressMsg:

@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -107,8 +106,8 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if toggled.err != nil {
-		return panel.Ask(panel.ToastMsg{
-			Err: toggled.err, Title: favoriteFailedTitle, Body: toast.LogBody, Kind: toast.Error,
+		return panel.Ask(ask.ToastMsg{
+			Err: toggled.err, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
 		}), true
 	}
 
@@ -125,7 +124,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 
 	body := format.Join(toggled.fav.Title, toggled.fav.Artist)
 
-	return tea.Batch(panel.Ask(panel.ToastMsg{Err: nil, Title: title, Body: body, Kind: toast.Info}),
+	return tea.Batch(panel.Ask(ask.ToastMsg{Err: nil, Title: title, Body: body, Kind: ask.Info}),
 		panel.Ask(panel.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
@@ -219,7 +218,7 @@ func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 
 		switch {
 		case errors.Is(err, stations.ErrExists):
-			return panel.ToastMsg{Err: nil, Title: caption.StationKept, Body: entry.Name, Kind: toast.Info}
+			return ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: entry.Name, Kind: ask.Info}
 		case err != nil:
 			return toggledMsg{err: err, fav: fav, stream: "", added: false}
 		default:

@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
 // OpenArtistMsg asks the TUI to open an artist's albums on the artist's own source, as enter on
@@ -38,19 +37,6 @@ type ActivateSourceMsg struct {
 	// Step is how many places to step through the sources that list a catalog, such as 1 for
 	// the next one or -1 for the one before, when Key is "".
 	Step int
-}
-
-// ToastMsg asks the TUI to show a toast. A toast that tells of a failure carries it in Err,
-// which the TUI logs, since the toast's body may point to the log.
-type ToastMsg struct {
-	// Err is the failure the toast tells of, or nil.
-	Err error
-	// Title is the toast's title.
-	Title string
-	// Body is the toast's body.
-	Body string
-	// Kind is how the toast shows, such as an error.
-	Kind toast.Kind
 }
 
 // Ask returns the command that delivers msg, as a view asks the TUI for a request verb or a

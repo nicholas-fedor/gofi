@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -50,12 +50,12 @@ func (m *Model) scrobbled(msg *live.ScrobbleMsg) tea.Cmd {
 
 		if notice.Refused {
 			cmds = append(cmds, scrobbleChanged(),
-				m.view.toasts.Push(toast.Warning, name+toastRefusedAfter, toastSignInAgain))
+				m.view.toasts.Push(ask.Warning, name+toastRefusedAfter, toastSignInAgain))
 
 			continue
 		}
 
-		cmds = append(cmds, m.view.toasts.Push(toast.Info, queuedTitle(notice.Queued),
+		cmds = append(cmds, m.view.toasts.Push(ask.Info, queuedTitle(notice.Queued),
 			toastSentBefore+name+toastSentAfter))
 	}
 

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -182,16 +183,16 @@ func TestThemeExport(t *testing.T) {
 		err   error
 		name  string
 		path  string
-		kind  toast.Kind
+		kind  ask.Kind
 		title string
 		body  string
 	}{
 		{
-			name: "written", path: "~/.config/gofi/themes/exported/gofi-dark.toml", kind: toast.Info,
+			name: "written", path: "~/.config/gofi/themes/exported/gofi-dark.toml", kind: ask.Info,
 			title: "Exported gofi Dark", body: "~/.config/gofi/themes/exported/gofi-dark.toml",
 		},
 		{
-			name: "failed", err: errDiskFull, kind: toast.Error, title: "Could not export theme",
+			name: "failed", err: errDiskFull, kind: ask.Error, title: "Could not export theme",
 			body: "Details in gofi.log",
 		},
 	}

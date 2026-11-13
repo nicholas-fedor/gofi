@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
@@ -83,7 +84,7 @@ func (m *Model) refusedToast() tea.Cmd {
 
 	m.view.refused = false
 
-	return m.view.toasts.Push(toast.Warning, editorHeldTitle, editorHeldBody)
+	return m.view.toasts.Push(ask.Warning, editorHeldTitle, editorHeldBody)
 }
 
 // landThemeSaved takes in the theme the editor saved. The theme joins the themes the model paints
@@ -104,12 +105,12 @@ func (m *Model) landThemeSaved(msg *themeeditordialog.SavedMsg) tea.Cmd {
 	case msg.Err != nil:
 		m.log.Warn().Err(msg.Err).Msg("could not save the theme")
 
-		return m.view.toasts.Push(toast.Error, toastSaveFailedTitle, toast.LogBody)
+		return m.view.toasts.Push(ask.Error, toastSaveFailedTitle, ask.LogBody)
 	default:
 		// The theme was saved.
 	}
 
-	pushed := m.view.toasts.Push(toast.Info, toastSavedTitle+msg.Saved.Name,
+	pushed := m.view.toasts.Push(ask.Info, toastSavedTitle+msg.Saved.Name,
 		canvas.FitTail(format.HomePath(msg.Path), toast.BodyWidth))
 
 	m.opts.Themes = theme.With(m.opts.Themes, msg.Saved)

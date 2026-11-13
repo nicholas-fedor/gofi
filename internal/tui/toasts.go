@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
@@ -28,7 +29,7 @@ func (m *Model) signInToasts(before []sourcelist.Choice) tea.Cmd {
 	for i := range signIns {
 		title := toast.SignInTitle(signIns[i].Kind, signIns[i].Name)
 
-		cmds = append(cmds, m.view.toasts.Push(toast.Warning, title, toast.SignInBody))
+		cmds = append(cmds, m.view.toasts.Push(ask.Warning, title, toast.SignInBody))
 	}
 
 	return tea.Batch(cmds...)
@@ -45,8 +46,8 @@ func (m *Model) signInToasts(before []sourcelist.Choice) tea.Cmd {
 //   - tea.Cmd: the toast's timer, or nil.
 func (m *Model) playToast(st *playback.State) tea.Cmd {
 	if _, alone := stations.Failed(st); alone {
-		return m.view.toasts.FailBrief(st.Err, toast.PlayTitle)
+		return m.view.toasts.FailBrief(st.Err, ask.PlayTitle)
 	}
 
-	return m.view.toasts.Fail(st.Err, toast.PlayTitle)
+	return m.view.toasts.Fail(st.Err, ask.PlayTitle)
 }

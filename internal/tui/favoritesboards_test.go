@@ -181,7 +181,7 @@ func markPlaying(t *testing.T, vw *view, st playback.State) {
 func boardToast(title, body string) toast.Stack {
 	var stack toast.Stack
 
-	stack.Push(toast.Info, title, body)
+	stack.Push(ask.Info, title, body)
 
 	return stack
 }

@@ -12,11 +12,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // adding is an artist's add on its way. Its albums join the queue one at a time, each once its
@@ -317,18 +316,18 @@ func (s *State) addMenus(area *layout.Rect, menus []style.Segment, pal *style.Pa
 //   - albums: how many albums the artist has, or 0 when they could not be listed.
 //
 // Returns:
-//   - panel.ToastMsg: the toast.
-func endedToast(err error, artist string, added, albums int) panel.ToastMsg {
+//   - ask.ToastMsg: the toast.
+func endedToast(err error, artist string, added, albums int) ask.ToastMsg {
 	progress := strconv.Itoa(added) + ofCopy + strconv.Itoa(albums) + addedCopy
 
 	switch {
 	case err == nil:
-		return panel.ToastMsg{Err: nil, Title: stoppedTitle + artist, Body: progress, Kind: toast.Info}
+		return ask.ToastMsg{Err: nil, Title: stoppedTitle + artist, Body: progress, Kind: ask.Info}
 	case added == 0:
-		return panel.ToastMsg{Err: err, Title: failedTitle + artist, Body: toast.LogBody, Kind: toast.Error}
+		return ask.ToastMsg{Err: err, Title: failedTitle + artist, Body: ask.LogBody, Kind: ask.Error}
 	default:
-		return panel.ToastMsg{
-			Err: err, Title: failedTitle + artist, Body: progress + style.Separator + toast.LogBody, Kind: toast.Error,
+		return ask.ToastMsg{
+			Err: err, Title: failedTitle + artist, Body: progress + style.Separator + ask.LogBody, Kind: ask.Error,
 		}
 	}
 }

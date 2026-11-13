@@ -26,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -140,13 +139,13 @@ func TestFavoritesToggle(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, marks.Is(key))
 	assert.Equal(t, []tea.Msg{
-		panel.ToastMsg{Err: nil, Title: favoredTitle, Body: "Mezzanine · Massive Attack", Kind: toast.Info},
+		ask.ToastMsg{Err: nil, Title: favoredTitle, Body: "Mezzanine · Massive Attack", Kind: ask.Info},
 		panel.ChangedMsg{Kind: changes.KindFavorites},
 	}, asks(cmd))
 
 	cmd, _ = f.Land(f.Toggle(&row)())
 	assert.False(t, marks.Is(key))
-	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(panel.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
+	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
 
 	stream := panel.RowOf(favorites.KindTrack)
 	stream.Item = &queue.Item{Source: source.RadioKey, Ref: "https://fip.example/hifi", Title: "FIP"}
@@ -170,12 +169,12 @@ func TestFavoritesFound(t *testing.T) {
 	assert.True(t, marks.Is(favorites.StationKey(8)))
 
 	taken := NewFavorites(lib, fakeStations{err: stations.ErrExists}, &marks, now(t))
-	assert.Equal(t, panel.ToastMsg{Err: nil, Title: caption.StationKept, Body: "dublab", Kind: toast.Info},
+	assert.Equal(t, ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: "dublab", Kind: ask.Info},
 		taken.Toggle(&found)())
 
 	none := NewFavorites(lib, nil, &marks, now(t))
 	cmd, _ := none.Land(none.Toggle(&found)())
-	assert.Equal(t, favoriteFailedTitle, asks(cmd)[0].(panel.ToastMsg).Title) //nolint:forcetypeassert // The ask is the toast.
+	assert.Equal(t, favoriteFailedTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The ask is the toast.
 }
 
 // TestFavoritesFails covers a change that fails, which asks for the error toast that points at
@@ -192,14 +191,14 @@ func TestFavoritesFails(t *testing.T) {
 
 	cmd, ok := f.Land(f.Toggle(&row)())
 	require.True(t, ok)
-	assert.Equal(t, []tea.Msg{panel.ToastMsg{
-		Err: errFake, Title: favoriteFailedTitle, Body: toast.LogBody, Kind: toast.Error,
+	assert.Equal(t, []tea.Msg{ask.ToastMsg{
+		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
 	}}, asks(cmd))
 	fav := favorites.FromArtist(&row.Artist)
 	assert.False(t, marks.Is(fav.Key()))
 
 	removed, _ := f.Land(f.Remove(fav)())
-	require.ErrorIs(t, asks(removed)[0].(panel.ToastMsg).Err, errFake) //nolint:forcetypeassert // The ask is the toast.
+	require.ErrorIs(t, asks(removed)[0].(ask.ToastMsg).Err, errFake) //nolint:forcetypeassert // The ask is the toast.
 
 	_, ok = f.Land(tea.FocusMsg{})
 	assert.False(t, ok, "another message is left alone")

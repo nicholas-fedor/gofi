@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -418,8 +418,8 @@ func TestToastZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	r.m.view.toasts.Push(toast.Error, "First", "the first body")
-	r.m.view.toasts.Push(toast.Error, "Second", "the second body")
+	r.m.view.toasts.Push(ask.Error, "First", "the first body")
+	r.m.view.toasts.Push(ask.Error, "Second", "the second body")
 	r.m.keepZones()
 
 	r.clickText(t, "the first body", 0)

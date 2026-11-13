@@ -53,9 +53,9 @@ var boardMainPanel = layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 func boardToasts() toast.Stack {
 	var stack toast.Stack
 
-	stack.Push(toast.Error, "Audio device unavailable", "ALSA: device busy · run gofi doctor")
-	stack.Push(toast.Warning, "Plex not linked", "Open Sources to sign in")
-	stack.Push(toast.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
+	stack.Push(ask.Error, "Audio device unavailable", "ALSA: device busy · run gofi doctor")
+	stack.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
+	stack.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
 
 	return stack
 }
@@ -167,25 +167,28 @@ func titlesOf(stack *toast.Stack) []string {
 func TestToastsInModel(t *testing.T) {
 	t.Parallel()
 
+	// ffmpegTitle is the title of the toast for a track that needs ffmpeg, from the toast boards.
+	const ffmpegTitle = "ffmpeg not installed"
+
 	m, _ := fullTestModel(t)
 
 	assert.Nil(t, press(t, m, tabPress(tabQueue)))
 
 	_, cmd := m.Update(ask.CallFailedMsg{Err: errRefused})
 	assert.Nil(t, cmd, "an error toast has no timer")
-	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts))
+	assert.Equal(t, []string{ask.PlayTitle}, titlesOf(&m.view.toasts))
 
 	st := designtest.QueueState()
 	st.Err = fmt.Errorf("play %q: %w", "Angel", decode.ErrNeedsFFmpeg)
 
 	m.Update(live.StateMsg(st))
 	m.Update(live.StateMsg(st))
-	assert.Equal(t, []string{toast.PlayTitle, toast.FFmpegTitle}, titlesOf(&m.view.toasts), "one toast per new error")
+	assert.Equal(t, []string{ask.PlayTitle, ffmpegTitle}, titlesOf(&m.view.toasts), "one toast per new error")
 
-	timer := m.view.toasts.Push(toast.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
+	timer := m.view.toasts.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
 	require.NotNil(t, timer)
 	m.Update(toast.TickMsg{At: time.Now().Add(time.Minute)})
-	assert.Equal(t, []string{toast.PlayTitle, toast.FFmpegTitle}, titlesOf(&m.view.toasts), "the info toast left")
+	assert.Equal(t, []string{ask.PlayTitle, ffmpegTitle}, titlesOf(&m.view.toasts), "the info toast left")
 
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.Empty(t, m.view.toasts.Shown())
@@ -203,11 +206,11 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	st.Err = &queue.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
 
 	m.Update(live.StateMsg(st))
-	require.Equal(t, []string{toast.PlayTitle + " " + long}, titlesOf(&m.view.toasts))
+	require.Equal(t, []string{ask.PlayTitle + " " + long}, titlesOf(&m.view.toasts))
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "× Could not play Unfinished Sympathy Unfini… ─╮")
-	assert.Contains(t, frame, toast.LogBody)
+	assert.Contains(t, frame, ask.LogBody)
 }
 
 // TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another. The
@@ -231,7 +234,7 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	st.Loading, st.Status = false, playback.StatusStopped
 	m.Update(live.StateMsg(st))
 
-	assert.Equal(t, []string{toast.PlayTitle + " Angel"}, titlesOf(&m.view.toasts))
+	assert.Equal(t, []string{ask.PlayTitle + " Angel"}, titlesOf(&m.view.toasts))
 }
 
 // TestSignInToasts covers the warnings for the servers that need signing in to. Init warns of those
@@ -256,7 +259,7 @@ func TestSignInToasts(t *testing.T) {
 		loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.NotNil(t, cmd, "the new warning has a timer")
-	assert.Equal(t, []string{toast.PlexTitle, toast.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(&m.view.toasts))
+	assert.Equal(t, []string{toast.PlexTitle, ask.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(&m.view.toasts))
 
 	_, cmd = m.Update(tracksMsg{
 		loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), playErr: nil, key: "server:2", gen: gen,

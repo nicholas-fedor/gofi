@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -175,7 +175,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	lister.listErr = errPlaylists
 
 	pressAndLoad(t, m, keyRune('a'))
-	assert.Contains(t, plainFrame(m), toast.PlaylistTitle)
+	assert.Contains(t, plainFrame(m), ask.PlaylistTitle)
 }
 
 // TestPlaylistSources covers the sources each source menu offers. The Playlists view's menu lists

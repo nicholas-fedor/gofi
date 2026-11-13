@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -143,7 +144,7 @@ func TestDelete(t *testing.T) {
 	lib.Err = errRefused
 	msgs := settle(t, r.s, r.s.Delete(&row))
 	require.Len(t, msgs, 1)
-	msg, ok := msgs[0].(panel.ToastMsg)
+	msg, ok := msgs[0].(ask.ToastMsg)
 	require.True(t, ok, "a failed change asks for a toast")
 	require.ErrorIs(t, msg.Err, errRefused)
 	assert.Equal(t, editFailedTitle, msg.Title)
@@ -153,7 +154,7 @@ func TestDelete(t *testing.T) {
 	bad.Ref = "late-night"
 	msgs = settle(t, r.s, r.s.Delete(&bad))
 	require.Len(t, msgs, 1)
-	msg, ok = msgs[0].(panel.ToastMsg)
+	msg, ok = msgs[0].(ask.ToastMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, library.ErrBadRef)
 

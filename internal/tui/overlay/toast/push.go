@@ -8,6 +8,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TickMsg is sent when the time of a timed toast is up.
@@ -40,8 +42,8 @@ const (
 // Returns:
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for an
 //     error toast, which has no timeout.
-func (s *Stack) Push(kind Kind, title, body string) tea.Cmd {
-	return s.show(kind, title, body, kind.timeout())
+func (s *Stack) Push(kind ask.Kind, title, body string) tea.Cmd {
+	return s.show(kind, title, body, timeoutOf(kind))
 }
 
 // Tick removes the timed toasts whose time is up. A toast that was pushed again since the timer
@@ -68,7 +70,7 @@ func (s *Stack) Tick(msg TickMsg) {
 // Returns:
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil without a
 //     timeout.
-func (s *Stack) show(kind Kind, title, body string, timeout time.Duration) tea.Cmd {
+func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) tea.Cmd {
 	// The deadline is taken before the timer starts, so the timer never fires before it.
 	now := time.Now()
 	next := Item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}

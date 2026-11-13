@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -20,7 +21,7 @@ type pushed struct {
 	// body is the toast's body.
 	body string
 	// kind is the toast's kind.
-	kind Kind
+	kind ask.Kind
 }
 
 // stackOf returns the toasts a stack shows, oldest first, without their deadlines.
@@ -69,8 +70,8 @@ func TestToastKey(t *testing.T) {
 			var state Stack
 
 			if tt.toasts {
-				state.Push(Error, "Audio device unavailable", "ALSA: device busy")
-				state.Push(Warning, "Plex not linked", "Open Sources to sign in")
+				state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy")
+				state.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
 			}
 
 			assert.Equal(t, tt.handled, state.Key(tt.key))
@@ -88,9 +89,9 @@ func TestStackDismiss(t *testing.T) {
 
 	var state Stack
 
-	state.Push(Error, "Audio device unavailable", "ALSA: device busy")
-	state.Push(Error, "ffmpeg not installed", "Install it, then run gofi doctor")
-	state.Push(Error, "Could not play", "Details in gofi.log")
+	state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy")
+	state.Push(ask.Error, "ffmpeg not installed", "Install it, then run gofi doctor")
+	state.Push(ask.Error, "Could not play", "Details in gofi.log")
 
 	shown := state.Shown()
 	shown[0].Title = "changed"
@@ -115,13 +116,13 @@ func TestToastLook(t *testing.T) {
 		// tone is the color of the mark and border.
 		tone theme.Token
 		// kind is the kind.
-		kind Kind
+		kind ask.Kind
 		// timeout is how long the toast shows.
 		timeout time.Duration
 	}{
-		{name: "info", mark: "i", tone: theme.Accent, kind: Info, timeout: infoTimeout},
-		{name: "warning", mark: "▲", tone: theme.Warning, kind: Warning, timeout: warningTimeout},
-		{name: "error", mark: "×", tone: theme.Error, kind: Error, timeout: 0},
+		{name: "info", mark: "i", tone: theme.Accent, kind: ask.Info, timeout: infoTimeout},
+		{name: "warning", mark: "▲", tone: theme.Warning, kind: ask.Warning, timeout: warningTimeout},
+		{name: "error", mark: "×", tone: theme.Error, kind: ask.Error, timeout: 0},
 		{name: "unnamed kind", mark: "i", tone: theme.Accent, kind: 0, timeout: infoTimeout},
 	}
 
@@ -129,11 +130,11 @@ func TestToastLook(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			mark, tone := tt.kind.look()
+			mark, tone := lookOf(tt.kind)
 
 			assert.Equal(t, tt.mark, mark)
 			assert.Equal(t, tt.tone, tone)
-			assert.Equal(t, tt.timeout, tt.kind.timeout())
+			assert.Equal(t, tt.timeout, timeoutOf(tt.kind))
 		})
 	}
 }

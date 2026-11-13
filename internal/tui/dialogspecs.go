@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -23,7 +24,6 @@ import (
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -169,7 +169,7 @@ func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 
 			title := fmt.Sprintf(tooSmallTitle, full.FullOnly(), layout.FullMinWidth, layout.FullMinHeight)
 
-			return m.view.toasts.Push(toast.Warning, title, fmt.Sprintf(windowSizeBody, m.width, m.height)), true
+			return m.view.toasts.Push(ask.Warning, title, fmt.Sprintf(windowSizeBody, m.width, m.height)), true
 		}
 
 		if !m.openDialog(opened) {
