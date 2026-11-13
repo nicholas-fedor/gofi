@@ -216,8 +216,12 @@ const (
 	focusAppearance
 )
 
-// The settings store must list the settings the sections show.
-var _ Lister = (*settings.Settings)(nil)
+// The settings store must list the settings the sections show, and the Settings view takes keys,
+// messages and the pointer through the view contract.
+var (
+	_ Lister     = (*settings.Settings)(nil)
+	_ panel.View = (*State)(nil)
+)
 
 // New returns the Settings view on the Appearance section, with the theme list focused and the
 // cursor on the theme the kept pick paints with. The other sections show the settings' defaults

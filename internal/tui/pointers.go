@@ -5,31 +5,6 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
-)
-
-// Every view the TUI runs as a part takes keys, messages and the pointer through the view
-// contract.
-var (
-	_ panel.View = (*artists.State)(nil)
-	_ panel.View = (*albumsview.State)(nil)
-	_ panel.View = (*tracks.State)(nil)
-	_ panel.View = (*playlistsview.State)(nil)
-	_ panel.View = (*queue.State)(nil)
-	_ panel.View = (*radio.State)(nil)
-	_ panel.View = (*sourcesview.State)(nil)
-	_ panel.View = (*searchview.State)(nil)
-	_ panel.View = (*settingsview.State)(nil)
-	_ panel.View = (*nowplaying.State)(nil)
 )
 
 // pointers returns the views the pointer acts on, in the order a click, a double-click or a step of

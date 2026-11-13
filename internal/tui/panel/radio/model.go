@@ -132,6 +132,9 @@ const (
 	streamGap = 2
 )
 
+// The Radio view is a tab's view.
+var _ panel.View = (*State)(nil)
+
 // New returns the Radio view with no stations loaded and Browse closed.
 //
 // Parameters:

@@ -121,6 +121,9 @@ type State struct {
 	cursor int
 }
 
+// The Sources view is a tab's view.
+var _ panel.View = (*State)(nil)
+
 // New returns the Sources view, with the first card focused, no details read yet and the add
 // source menu closed.
 //
