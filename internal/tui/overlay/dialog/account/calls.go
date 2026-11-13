@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -23,8 +23,8 @@ import (
 // are wiped.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers a [signindialog.ServerAddedMsg] or a
-//     [signindialog.SourceEditedMsg], or nil.
+//   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg] or an [ask.SourceEditedMsg],
+//     or nil.
 func (d *Dialog) submit() tea.Cmd {
 	if d.mode == modeEdit && d.kind.Decl.UserSignsIn && !d.secretGiven() {
 		return d.save()
@@ -56,8 +56,8 @@ func (d *Dialog) submit() tea.Cmd {
 		return d.deps.Run(func(ctx context.Context) tea.Msg {
 			conn, err := signInAgain(ctx, accts, key, method, in)
 
-			return signindialog.ServerAddedMsg{
-				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
+			return ask.ServerAddedMsg{
+				Err: err, Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: true,
 			}
 		})
 	default:
@@ -71,7 +71,7 @@ func (d *Dialog) submit() tea.Cmd {
 // name is empty. A name that did not change closes the dialog at once.
 //
 // Returns:
-//   - tea.Cmd: the rename, which delivers a [signindialog.SourceRenamedMsg], or nil.
+//   - tea.Cmd: the rename, which delivers an [ask.SourceRenamedMsg], or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) rename() (tea.Cmd, bool) {
 	name := strings.TrimSpace(d.name.Text())
@@ -96,10 +96,10 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		acct, err := accts.Rename(ctx, key, name)
 		if err != nil {
-			return signindialog.SourceRenamedMsg{Err: err, Owner: d, Key: key, Name: "", Gen: gen}
+			return ask.SourceRenamedMsg{Err: err, Owner: d, Key: key, Name: "", Gen: gen}
 		}
 
-		return signindialog.SourceRenamedMsg{Err: nil, Owner: d, Key: key, Name: acct.DisplayName(label), Gen: gen}
+		return ask.SourceRenamedMsg{Err: nil, Owner: d, Key: key, Name: acct.DisplayName(label), Gen: gen}
 	}), false
 }
 
@@ -146,14 +146,14 @@ func (d *Dialog) test() tea.Cmd {
 //   - in: what the edit gives.
 //
 // Returns:
-//   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg].
+//   - tea.Cmd: the edit, which delivers an [ask.SourceEditedMsg].
 func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
 	accts, gen, key := d.deps.Accounts, d.gen, d.key
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		conn, err := accts.Edit(ctx, key, name, method, in)
 
-		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+		return ask.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 	})
 }
 
@@ -165,14 +165,14 @@ func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
 //   - in: what the sign-in takes.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg].
+//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg].
 func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
 	accts, gen, kind := d.deps.Accounts, d.gen, d.kind.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		conn, found, err := add(ctx, accts, kind, method, in)
 
-		return signindialog.ServerAddedMsg{
+		return ask.ServerAddedMsg{
 			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
 		}
 	})

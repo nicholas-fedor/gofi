@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -28,8 +28,8 @@ import (
 var errRefused = errors.New("refused")
 
 // boardJellyfin returns the Jellyfin server the boards list, with its address and user.
-func boardJellyfin() *signindialog.Source {
-	return &signindialog.Source{
+func boardJellyfin() *ask.Source {
+	return &ask.Source{
 		Key: accounts.JellyfinKey, Name: "Jellyfin", URL: accounts.BoardJellyfinURL, User: "nick",
 	}
 }

@@ -12,13 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // Expected panels.
@@ -241,7 +241,7 @@ func TestDrawCardCutsLongText(t *testing.T) {
 		status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		name:   "a-very-long-server-name", kind: "Subsonic",
 		details: "https://music.example.com · someone · 2,104 albums · in search",
-		stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy}, focused: false,
+		stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{caption.TestCopy}, focused: false,
 	}, pal)
 
 	require.Equal(t, strings.Join([]string{

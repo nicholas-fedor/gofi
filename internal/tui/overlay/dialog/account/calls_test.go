@@ -19,9 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -94,10 +94,10 @@ func TestDialogSignIn(t *testing.T) {
 	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
-	added, ok := cmd().(signindialog.ServerAddedMsg)
+	added, ok := cmd().(ask.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, added.Relinked)
-	assert.Equal(t, signindialog.NoCount, added.Albums)
+	assert.Equal(t, ask.NoCount, added.Albums)
 	assert.Equal(t, designtest.ServerKey, adder.Forms[0].User, "the sign-in names the server")
 }
 
@@ -141,7 +141,7 @@ func TestDialogFailures(t *testing.T) {
 	assert.False(t, d.busy)
 	assert.Equal(t, form.Status{Text: "No secrets store to keep the credentials in", Tone: form.ToneFailed}, d.status)
 
-	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: source.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
+	_, closed, ok = d.Land(ask.ServerAddedMsg{Err: nil, Conn: source.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
 	assert.True(t, ok)
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }

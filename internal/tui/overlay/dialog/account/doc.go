@@ -7,6 +7,6 @@
 // user approves it. A kind may bring a form of its own, as YouTube does, which the dialog shows in
 // place of the fields until the code it asked for shows alone. The dialog's calls run outside the
 // update loop through the accounts the TUI hands it. The sources it adds, signs in to and edits
-// come back as [signindialog.ServerAddedMsg] and [signindialog.SourceEditedMsg]. A call that
+// come back as [ask.ServerAddedMsg] and [ask.SourceEditedMsg]. A call that
 // finds the secrets store closed asks for it with a [SecretsMsg].
 package account

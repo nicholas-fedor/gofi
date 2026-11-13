@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -109,7 +110,7 @@ func TestLinks(t *testing.T) {
 	told, closed, ok := d.Land(wait())
 	require.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, signindialog.LinkedMsg{}, told())
+	assert.Equal(t, ask.LinkedMsg{}, told())
 	assert.Equal(t, donePhase, d.phase)
 	assert.Equal(t, form.Status{Text: "Linked as nick", Tone: form.ToneDone}, d.Status())
 	assert.True(t, flow.closed.Load(), "the sign-in is dropped once it is stored")

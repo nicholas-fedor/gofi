@@ -27,12 +27,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
@@ -216,7 +216,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := signindialog.Source{Key: key, Name: "YouTube", URL: "", User: "", Method: ""}
+		src := ask.Source{Key: key, Name: "YouTube", URL: "", User: "", Method: ""}
 
 		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{
@@ -269,7 +269,7 @@ func TestSourcesZones(t *testing.T) {
 	r.doubleClick(t, serverCol, serverRow)
 	assert.Equal(t, 1, r.tested.Tests, "a double-click tests the server")
 
-	r.clickText(t, " "+signindialog.TestCopy+" ", 0)
+	r.clickText(t, " "+caption.TestCopy+" ", 0)
 	assert.Equal(t, 2, r.tested.Tests, "the card's button tests the server")
 
 	col, row := r.cellIn(t, "+ "+caption.AddSourceLabel, 1, layout.SidebarWidth)
@@ -327,11 +327,11 @@ func TestYouTubeCardButtons(t *testing.T) {
 	_, top := rig.cellOf(t, "YouTube ─ YouTube", fullTop)
 
 	// A card's buttons sit on the row two below its top border.
-	signIn, row := rig.cellIn(t, " "+signindialog.SignInCopy+" ", top+2, 0)
-	test, _ := rig.cellIn(t, " "+signindialog.TestCopy+" ", row, 0)
-	assert.Equal(t, sourcesview.ButtonZone{Label: signindialog.SignInCopy, Index: at}, rig.tagAt(signIn, row))
-	assert.Equal(t, sourcesview.ButtonZone{Label: signindialog.TestCopy, Index: at}, rig.tagAt(test, row))
-	assert.Equal(t, signIn-box.ButtonGap-canvas.Width(" "+signindialog.TestCopy+" "), test, "the buttons are two cells apart")
+	signIn, row := rig.cellIn(t, " "+caption.SignInCopy+" ", top+2, 0)
+	test, _ := rig.cellIn(t, " "+caption.TestCopy+" ", row, 0)
+	assert.Equal(t, sourcesview.ButtonZone{Label: caption.SignInCopy, Index: at}, rig.tagAt(signIn, row))
+	assert.Equal(t, sourcesview.ButtonZone{Label: caption.TestCopy, Index: at}, rig.tagAt(test, row))
+	assert.Equal(t, signIn-box.ButtonGap-canvas.Width(" "+caption.TestCopy+" "), test, "the buttons are two cells apart")
 
 	sources.Click(sourcesview.CardZone{Index: 0})
 
@@ -346,7 +346,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 	for _, press := range []func() tea.Cmd{
 		func() tea.Cmd {
-			cmd, _ := sources.Click(sourcesview.ButtonZone{Label: signindialog.TestCopy, Index: at})
+			cmd, _ := sources.Click(sourcesview.ButtonZone{Label: caption.TestCopy, Index: at})
 
 			return cmd
 		},

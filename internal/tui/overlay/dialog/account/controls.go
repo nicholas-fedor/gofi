@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
@@ -152,7 +152,7 @@ func (d *Dialog) formFields() []Field {
 //
 // Parameters:
 //   - src: the source.
-func (d *Dialog) fill(src *signindialog.Source) {
+func (d *Dialog) fill(src *ask.Source) {
 	for i, name := range d.names {
 		switch name {
 		case signin.FieldURL:

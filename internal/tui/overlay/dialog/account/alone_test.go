@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -30,14 +31,14 @@ import (
 var errFake = errors.New("fake failure")
 
 // boardPlex returns the Plex server the Sources board lists, to sign in to again or edit.
-func boardPlex() *signindialog.Source {
-	return &signindialog.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
+func boardPlex() *ask.Source {
+	return &ask.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
 
 // linking returns Link Plex over linker as it opened with its code showing. The dialog is for a
 // new server, or for src to sign in to again. It also returns the time its countdown counts with,
 // which the test moves, and the commands that wait for approval and tick.
-func linking(t *testing.T, linker *accounts.Plex, src *signindialog.Source) (*Dialog, *time.Time, []tea.Cmd) {
+func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
 	at := library.BoardNow()

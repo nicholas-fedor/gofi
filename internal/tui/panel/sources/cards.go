@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // card is one card of the Sources view as it is drawn.
@@ -197,10 +197,10 @@ func (s *State) localCard(src *sourcecard.Source) card {
 func (s *State) serverCard(src *sourcecard.Source) card {
 	acct := s.details.servers[src.Key]
 	shown := format.Join(acct.URL, acct.User, s.albums(src.Key), src.SearchWord())
-	button := signin.TestCopy
+	button := caption.TestCopy
 
 	if src.Status == source.StatusSignIn {
-		button = signin.SignInCopy
+		button = caption.SignInCopy
 
 		if src.Kind == accounts.KindPlex {
 			shown = format.Join(notLinkedLead, src.SearchWord())
@@ -257,7 +257,7 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card {
 	return card{
 		status: s.statusOf(src), name: src.Name, kind: src.KindName(),
 		details: format.Join(append(parts, src.SearchWord())...), stored: stored,
-		buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}, focused: false,
+		buttons: []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}, focused: false,
 	}
 }
 

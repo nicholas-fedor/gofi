@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -33,13 +33,13 @@ func TestSourcesClick(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, s.Cursor())
 
-	cmd, ok = s.Click(ButtonZone{Label: signin.SignInCopy, Index: 3})
+	cmd, ok = s.Click(ButtonZone{Label: caption.SignInCopy, Index: 3})
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
 	assertSignIn(t, accounts.PlexKey, cmd())
 	assert.Equal(t, 3, s.Cursor(), "the click focuses the card")
 
-	cmd, ok = s.Click(ButtonZone{Label: signin.TestCopy, Index: 1})
+	cmd, ok = s.Click(ButtonZone{Label: caption.TestCopy, Index: 1})
 	assert.True(t, ok)
 	landed(t, s, cmd)
 	assert.Equal(t, 1, server.Tests)
@@ -94,7 +94,7 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, s.Cursor())
 
-	_, ok = s.DoubleClick(ButtonZone{Label: signin.TestCopy, Index: 1})
+	_, ok = s.DoubleClick(ButtonZone{Label: caption.TestCopy, Index: 1})
 	assert.False(t, ok)
 
 	_, ok = s.Scroll(RemoveZone{Confirm: true}, keymap.Up)

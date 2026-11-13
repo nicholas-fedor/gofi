@@ -19,13 +19,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.
-func boardYouTube() *signindialog.Source {
-	return &signindialog.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: ""}
+func boardYouTube() *ask.Source {
+	return &ask.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: ""}
 }
 
 // TestYouTubeSignIn covers signing in to a YouTube source again, in a dialog titled after the

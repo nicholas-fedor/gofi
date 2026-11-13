@@ -14,14 +14,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // keyServer returns the Navidrome server of the API key boards, which signs in with an API key
 // and so has no user.
-func keyServer() *signindialog.Source {
-	return &signindialog.Source{
+func keyServer() *ask.Source {
+	return &ask.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
 		Method: signin.MethodAPIKey,
 	}

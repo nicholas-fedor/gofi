@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -229,7 +230,7 @@ func (d *Dialog) leftButtons() []form.Button {
 		case SwitchControl:
 			label = d.shown().Switch
 		default:
-			label = signindialog.TestCopy
+			label = caption.TestCopy
 		}
 
 		left = append(left, d.button(name, label, form.ButtonSecondary))

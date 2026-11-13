@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -137,7 +137,7 @@ func TestChooseAgain(t *testing.T) {
 	add, _ := land(t, d, cmds[0])
 	require.NotNil(t, add)
 
-	msg, ok := add().(signindialog.ServerAddedMsg)
+	msg, ok := add().(ask.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 	assert.Equal(t, []string{"start", "wait", "relink " + accounts.PlexKey}, linker.Calls)

@@ -4641,6 +4641,12 @@ linters:
         linters:
           - revive
         text: '^package-naming: don''t use "api"'
+      # The TUI's asks are one vocabulary of messages, each a struct of its own type, since the
+      # parts of the TUI tell them apart by type. Its files group them by what they ask for.
+      - path: internal/tui/foundations/ask/
+        linters:
+          - revive
+        text: '^max-public-structs:'
 
     # Which file paths to exclude: they will be analyzed, but issues from them won't be reported.
     # "/" will be replaced by the current OS file path separator to properly work on Windows.

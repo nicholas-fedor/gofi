@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -101,7 +101,7 @@ func (d *Dialog) startStatus() {
 // empty. Nor does it save when the user changed without a new sign-in.
 //
 // Returns:
-//   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg], or nil.
+//   - tea.Cmd: the edit, which delivers an [ask.SourceEditedMsg], or nil.
 func (d *Dialog) save() tea.Cmd {
 	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
 
@@ -207,9 +207,8 @@ func (d *Dialog) cancelWait() {
 //   - prompt: the prompt that shows the code to approve.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers a
-//     [signindialog.ServerAddedMsg], or the edit, which delivers a
-//     [signindialog.SourceEditedMsg].
+//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
+//     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
 func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 	ctx, cancel := context.WithTimeout(d.deps.Parent, signin.ApprovalWait(prompt))
 
@@ -231,9 +230,8 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 //   - flow: the sign-in, past its first step.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers a
-//     [signindialog.ServerAddedMsg], or the edit, which delivers a
-//     [signindialog.SourceEditedMsg].
+//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
+//     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
 func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 	accts, gen, key, kind, edit, added := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit, d.added
 	name := strings.TrimSpace(d.name.Text())
@@ -243,17 +241,17 @@ func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 		case edit:
 			conn, err := accts.EditSignIn(ctx, key, name, flow)
 
-			return signindialog.SourceEditedMsg{Err: expired(ctx, err), Owner: d, Conn: conn, Gen: gen}
+			return ask.SourceEditedMsg{Err: expired(ctx, err), Owner: d, Conn: conn, Gen: gen}
 		case key != "":
 			conn, err := accts.SignInAgain(ctx, key, flow)
 
-			return signindialog.ServerAddedMsg{
-				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
+			return ask.ServerAddedMsg{
+				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: true,
 			}
 		default:
 			conn, found, err := accts.Add(ctx, kind, added, flow)
 
-			return signindialog.ServerAddedMsg{
+			return ask.ServerAddedMsg{
 				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
 			}
 		}

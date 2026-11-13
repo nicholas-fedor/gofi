@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -123,7 +123,7 @@ func (d *Dialog) Focus() int {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: the command that delivers a [signindialog.LinkedMsg], or nil.
+//   - tea.Cmd: the command that delivers an [ask.LinkedMsg], or nil.
 //   - bool: whether the dialog closed.
 //   - bool: whether the message was the dialog's.
 //
@@ -150,7 +150,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return nil, false, true
 	}
 
-	return func() tea.Msg { return signindialog.LinkedMsg{} }, true, true
+	return func() tea.Msg { return ask.LinkedMsg{} }, true, true
 }
 
 // Release wipes the token, as the dialog closes.

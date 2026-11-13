@@ -95,7 +95,7 @@ func (d *Dialog) prompted(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 // It runs under a context of its own that the dialog cancels when it closes.
 //
 // Returns:
-//   - tea.Cmd: the wait, which delivers a [signindialog.ServerAddedMsg].
+//   - tea.Cmd: the wait, which delivers an [ask.ServerAddedMsg].
 func (d *Dialog) waitPaste() tea.Cmd {
 	ctx, cancel := context.WithCancel(d.deps.Parent)
 

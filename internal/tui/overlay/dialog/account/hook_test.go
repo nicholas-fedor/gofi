@@ -24,9 +24,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -345,13 +345,13 @@ func TestYouTubeStaleOutcomes(t *testing.T) {
 	add := ytSubmit(d)
 	require.NotNil(t, add)
 
-	stale := signindialog.ServerAddedMsg{Err: nil, Owner: d, Gen: d.gen - 1, Albums: signindialog.NoCount}
+	stale := ask.ServerAddedMsg{Err: nil, Owner: d, Gen: d.gen - 1, Albums: ask.NoCount}
 
 	_, closed, ok := d.Land(stale)
 	assert.True(t, ok, "the dialog's own outcome")
 	assert.False(t, closed, "of a call it no longer waits for")
 
-	canceled := signindialog.ServerAddedMsg{Err: context.Canceled, Owner: d, Gen: d.gen, Albums: signindialog.NoCount}
+	canceled := ask.ServerAddedMsg{Err: context.Canceled, Owner: d, Gen: d.gen, Albums: ask.NoCount}
 
 	next, closed, ok := d.Land(canceled)
 	assert.True(t, ok)

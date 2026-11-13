@@ -67,7 +67,7 @@ func soundcloudFormDialog(t *testing.T, adder *accounts.SoundCloud) *accountdial
 //
 // Returns:
 //   - *accountdialog.Dialog: the dialog.
-//   - tea.Cmd: the wait, which delivers a [signin.ServerAddedMsg].
+//   - tea.Cmd: the wait, which delivers an [ask.ServerAddedMsg].
 func startedDialog(t *testing.T, adder *accounts.SoundCloud) (*accountdialog.Dialog, tea.Cmd) {
 	t.Helper()
 

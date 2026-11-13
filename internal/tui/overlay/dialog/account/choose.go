@@ -14,13 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -92,7 +92,7 @@ func (d *Dialog) approved(msg *approvedMsg) tea.Cmd {
 //   - choice: the option's place among the choices.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg], or nil when the choice
+//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg], or nil when the choice
 //     was refused.
 func (d *Dialog) choose(choice int) tea.Cmd {
 	err := d.pick(choice)
@@ -120,8 +120,8 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 			conn, _, err = accts.Add(ctx, kind, added, flow)
 		}
 
-		return signindialog.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: key != "",
+		return ask.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: key != "",
 		}
 	})
 }

@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // testedMsg delivers the outcome of testing a login.
@@ -141,11 +141,11 @@ func (m tickMsg) Call() (any, uint64) {
 //nolint:nonamedreturns // Same-type returns need names.
 func endOf(msg tea.Msg) (edit, known bool, err error) {
 	switch msg := msg.(type) {
-	case signindialog.ServerAddedMsg:
+	case ask.ServerAddedMsg:
 		return false, true, msg.Err
-	case signindialog.SourceEditedMsg:
+	case ask.SourceEditedMsg:
 		return true, true, msg.Err
-	case signindialog.SourceRenamedMsg:
+	case ask.SourceRenamedMsg:
 		return true, true, msg.Err
 	default:
 		return false, false, nil

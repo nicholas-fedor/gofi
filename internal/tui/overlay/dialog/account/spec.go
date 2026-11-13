@@ -6,15 +6,15 @@ package account
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // opensMsg asks for an account dialog once the secrets store is open.
 type opensMsg struct {
 	// src is the source an edit or a sign-in opens on, or nil for an add.
-	src *signindialog.Source
+	src *ask.Source
 	// kind declares the dialog.
 	kind Kind
 	// mode is what the dialog does.
@@ -50,12 +50,12 @@ func Spec(base Deps) panel.DialogSpec {
 			return opened(&deps, msg)
 		},
 		Land: func(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
-			ask, ok := msg.(SecretsMsg)
+			handOff, ok := msg.(SecretsMsg)
 			if !ok {
 				return nil, false
 			}
 
-			return panel.Ask(panel.SecretsMsg{Then: reopensMsg{ask: ask}, Err: ask.Err}), true
+			return panel.Ask(panel.SecretsMsg{Then: reopensMsg{ask: handOff}, Err: handOff.Err}), true
 		},
 	}
 }
@@ -103,7 +103,7 @@ func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 //   - bool: always true.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func (d *Deps) asked(name string, src *signindialog.Source, mode mode) (dialog.Dialog, tea.Cmd, bool) {
+func (d *Deps) asked(name string, src *ask.Source, mode mode) (dialog.Dialog, tea.Cmd, bool) {
 	kind, ok := Named(name)
 	if !ok {
 		return nil, nil, true
@@ -156,7 +156,7 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 // nothing to sign in with or stopped listing its source meanwhile.
 //
 // Parameters:
-//   - ask: the dialog's hand-off.
+//   - handOff: the dialog's hand-off.
 //
 // Returns:
 //   - dialog.Dialog: the dialog, or nil.
@@ -164,13 +164,13 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 //   - bool: always true.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func (d *Deps) reopen(ask *SecretsMsg) (dialog.Dialog, tea.Cmd, bool) {
-	gone := ask.Key != "" && d.Listed != nil && !d.Listed(ask.Key)
+func (d *Deps) reopen(handOff *SecretsMsg) (dialog.Dialog, tea.Cmd, bool) {
+	gone := handOff.Key != "" && d.Listed != nil && !d.Listed(handOff.Key)
 	if d.Accounts == nil || gone {
 		return nil, nil, true
 	}
 
-	dlg := Reopen(*d, ask, ask.src)
+	dlg := Reopen(*d, handOff, handOff.src)
 	opening := dlg.Open()
 
 	return dlg, opening, true

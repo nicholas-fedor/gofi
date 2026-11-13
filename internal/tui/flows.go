@@ -8,13 +8,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -139,7 +139,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such an outcome.
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg.(type) {
-	case signin.ServerAddedMsg, signin.SourceEditedMsg, signin.SourceRenamedMsg:
+	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
 		return m.view.partMsg(tabSources, msg), true
 	default:
 		return nil, accountdialog.StopStrayStart(msg, m.view.dialog)

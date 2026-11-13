@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
@@ -42,7 +43,7 @@ type Dialog struct {
 	own formHook
 	// src is the source the dialog signs in to again or edits, as it opened on it, or nil for an
 	// add.
-	src *signindialog.Source
+	src *ask.Source
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
 	// added is the name the source an add's code or browser sign-in adds takes, as the accounts
@@ -165,7 +166,7 @@ func New(deps Deps, kind Kind) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
+func NewEdit(deps Deps, kind Kind, src *ask.Source) *Dialog {
 	dlg := newDialog(deps, kind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, box.SaveCopy
@@ -191,10 +192,10 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
+func NewSignIn(deps Deps, kind Kind, src *ask.Source) *Dialog {
 	dlg := newDialog(deps, kind)
 
-	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
+	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, caption.SignInCopy
 	dlg.src = new(*src)
 	dlg.openOn(src.Method)
 	dlg.fill(src)
@@ -310,7 +311,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.tick(), false, true
 	case pastedMsg:
 		return d.pasted(&msg), false, true
-	case signindialog.ServerAddedMsg, signindialog.SourceEditedMsg, signindialog.SourceRenamedMsg:
+	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
 		return d.landed(msg)
 	default:
 		return nil, false, false
@@ -383,8 +384,8 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 // sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.
 //
 // Parameters:
-//   - msg: the end, a [signindialog.ServerAddedMsg], a [signindialog.SourceEditedMsg] or a
-//     [signindialog.SourceRenamedMsg].
+//   - msg: the end, an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
+//     [ask.SourceRenamedMsg].
 //
 // Returns:
 //   - cmd: the ask for the secrets store, or nil.

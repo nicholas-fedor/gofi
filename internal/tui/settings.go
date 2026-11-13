@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
@@ -148,7 +147,7 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was the Settings view's.
 func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case scrobbleChangedMsg, signin.LinkedMsg:
+	case scrobbleChangedMsg, ask.LinkedMsg:
 		if m.view.settings == nil {
 			return nil, true
 		}

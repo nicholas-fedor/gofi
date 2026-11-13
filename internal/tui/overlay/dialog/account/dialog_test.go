@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // TestNew covers Add Navidrome / Subsonic as it opens. It is titled for an add, with its fields
@@ -45,7 +45,7 @@ func TestNewSignIn(t *testing.T) {
 	d := NewSignIn(deps(t, accounts.NewAccounts(t)), Subsonic(), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
-	assert.Equal(t, signindialog.SignInCopy, d.action)
+	assert.Equal(t, caption.SignInCopy, d.action)
 	assert.Equal(t, "https://music.home.lan", d.inputs[urlField].Text())
 	assert.Equal(t, "nick", d.inputs[userField].Text())
 	assert.Equal(t, d.Control(signin.FieldPassword), d.Focus())
@@ -100,11 +100,11 @@ func TestEditLand(t *testing.T) {
 
 	stale := d.submit()
 
-	_, closed, ok := d.Land(signindialog.SourceEditedMsg{Err: errors.New("late"), Owner: d, Conn: source.Connection{}, Gen: 0})
+	_, closed, ok := d.Land(ask.SourceEditedMsg{Err: errors.New("late"), Owner: d, Conn: source.Connection{}, Gen: 0})
 	assert.True(t, ok, "an old outcome is the dialog's")
 	assert.False(t, closed)
 
-	_, _, ok = d.Land(signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: source.Connection{}, Gen: d.gen})
+	_, _, ok = d.Land(ask.SourceEditedMsg{Err: nil, Owner: nil, Conn: source.Connection{}, Gen: d.gen})
 	assert.False(t, ok, "another dialog's outcome")
 
 	assert.True(t, designtest.Landed(t, d, stale), "a saved edit closes the dialog")
@@ -140,12 +140,12 @@ func TestLandOtherMode(t *testing.T) {
 
 	add := New(deps(t, nil), Subsonic())
 
-	_, _, ok := add.Land(signindialog.SourceEditedMsg{Err: nil, Owner: add, Conn: source.Connection{}, Gen: 0})
+	_, _, ok := add.Land(ask.SourceEditedMsg{Err: nil, Owner: add, Conn: source.Connection{}, Gen: 0})
 	assert.False(t, ok, "an add takes no edit's outcome")
 
 	edit := editDialog(t, nil)
 
-	_, _, ok = edit.Land(signindialog.ServerAddedMsg{
+	_, _, ok = edit.Land(ask.ServerAddedMsg{
 		Err: nil, Conn: source.Connection{}, Owner: edit, Albums: 0, Gen: 0, Relinked: false,
 	})
 	assert.False(t, ok, "an edit takes no add's outcome")

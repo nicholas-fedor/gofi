@@ -33,6 +33,7 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -156,10 +157,10 @@ func TestWarnFailed(t *testing.T) {
 
 	rig := newFlowRig(t, false)
 
-	rig.send(t, signindialog.ServerAddedMsg{Err: context.Canceled, Albums: signindialog.NoCount})
+	rig.send(t, ask.ServerAddedMsg{Err: context.Canceled, Albums: ask.NoCount})
 	assert.NotContains(t, rig.log.String(), "could not add the source")
 
-	rig.send(t, signindialog.SourceEditedMsg{Err: errors.New("disk full")})
+	rig.send(t, ask.SourceEditedMsg{Err: errors.New("disk full")})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 }
 
@@ -377,7 +378,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: api.TotalUnknown, Gen: 1})
+	rig.send(t, ask.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: api.TotalUnknown, Gen: 1})
 	assert.Len(t, rig.model.follower.All(), 3)
 
 	_, counted := rig.model.follower.Total("subsonic:4")
@@ -712,8 +713,8 @@ func openFlow(t *testing.T, m *Model, msg tea.Msg) tea.Cmd {
 //
 // Returns:
 //   - string: the source's kind.
-//   - signindialog.Source: its account.
-func sourceAccount(t *testing.T, m *Model, key string) (string, signindialog.Source) {
+//   - ask.Source: its account.
+func sourceAccount(t *testing.T, m *Model, key string) (string, ask.Source) {
 	t.Helper()
 
 	src, ok := m.follower.ByKey(key)
@@ -721,7 +722,7 @@ func sourceAccount(t *testing.T, m *Model, key string) (string, signindialog.Sou
 
 	details := m.view.sources.Server(key)
 
-	return src.Kind, signindialog.Source{Key: key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
+	return src.Kind, ask.Source{Key: key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
 }
 
 // editAsk returns the ask of a source's Edit button: the Library section for the local files, and
@@ -904,12 +905,12 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Contains(t, drawnDialog(t, plexDlg), "Waiting for approval")
 	assert.Equal(t, []string{"start"}, plexLinker.Calls)
 
-	rig.send(t, signindialog.AgainMsg{Key: accountstest.JellyfinKey})
+	rig.send(t, ask.AgainMsg{Key: accountstest.JellyfinKey})
 	jellyfinDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, jellyfinDlg), "Sign in to Jellyfin")
 
-	rig.send(t, signindialog.AgainMsg{Key: designtest.ServerKey})
+	rig.send(t, ask.AgainMsg{Key: designtest.ServerKey})
 	subsonicDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	shown := drawnDialog(t, subsonicDlg)
@@ -918,10 +919,10 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Equal(t, subsonicDlg.Control(signin.FieldPassword), subsonicDlg.Focus())
 
 	rig.model.closeDialog()
-	rig.send(t, signindialog.AgainMsg{Key: source.LocalKey})
+	rig.send(t, ask.AgainMsg{Key: source.LocalKey})
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.send(t, signindialog.AgainMsg{Key: "nowhere:1"})
+	rig.send(t, ask.AgainMsg{Key: "nowhere:1"})
 	assert.Nil(t, rig.model.view.dialog)
 }
 
@@ -951,7 +952,7 @@ func TestRelinkedServer(t *testing.T) {
 
 	conn := accountstest.Served(t, &accounts.Account{ID: 4, Name: "Plex", Kind: accounts.KindPlex}, nil, errFake)
 
-	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
+	_, cmd := rig.model.Update(ask.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: ask.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
 	src, ok := rig.model.follower.ByKey(accountstest.PlexKey)
@@ -963,7 +964,7 @@ func TestRelinkedServer(t *testing.T) {
 	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, accountstest.PlexKey).Mark,
 		"the card tests the server at once")
 
-	rig.model.Update(signindialog.ServerAddedMsg{Err: errFake, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
+	rig.model.Update(ask.ServerAddedMsg{Err: errFake, Conn: conn, Owner: nil, Albums: ask.NoCount, Gen: 0, Relinked: true})
 	assert.Contains(t, rig.log.String(), "could not sign in to the server")
 }
 
@@ -975,7 +976,7 @@ func TestAddedServerTested(t *testing.T) {
 	rig, _, _ := signInRig(t)
 	conn := accountstest.Served(t, &accounts.Account{ID: 8, Name: "Jellyfin", Kind: accounts.KindJellyfin}, nil, errFake)
 
-	_, cmd := rig.model.Update(signindialog.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signindialog.NoCount, Gen: 0, Relinked: false})
+	_, cmd := rig.model.Update(ask.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: ask.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
 	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Key).Mark)
 }
@@ -1001,7 +1002,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 
-	cmd := openFlow(t, rig.model, signindialog.AgainMsg{Key: boardYouTubeKey})
+	cmd := openFlow(t, rig.model, ask.AgainMsg{Key: boardYouTubeKey})
 
 	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok, "Sign in opens the Google sign-in in the account dialog")
@@ -1092,13 +1093,13 @@ func TestLandEdit(t *testing.T) {
 	rig.send(t, tabPress(tabSources))
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 1})
 
-	rig.send(t, signindialog.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: source.Connection{}, Gen: 0})
+	rig.send(t, ask.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: source.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 
 	conn := accountstest.ServerConn(accounts.KindYouTube+":5", "Aardvark", accounts.KindYouTube)
 
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
-	rig.send(t, signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
+	rig.send(t, ask.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
 
 	src, ok := rig.model.follower.ByKey(boardYouTubeKey)
 	require.True(t, ok)

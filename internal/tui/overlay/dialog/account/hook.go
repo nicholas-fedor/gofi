@@ -8,10 +8,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -72,7 +72,7 @@ type formHost struct {
 	// status is the dialog's status line.
 	status *form.Status
 	// src is the source an edit edits, or nil for an add.
-	src *signindialog.Source
+	src *ask.Source
 	// deps is what the dialog calls outside itself.
 	deps Deps
 }
@@ -99,7 +99,7 @@ type SecretsMsg struct {
 	held any
 	// src is the source the dialog signed in to again or edited, as it opened on it, or nil for an
 	// add.
-	src *signindialog.Source
+	src *ask.Source
 	// Key is the key of the source the dialog signed in to again or edited, or "" for an add.
 	Key string
 	// kind declares the dialog.
@@ -119,7 +119,7 @@ type SecretsMsg struct {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func Reopen(deps Deps, msg *SecretsMsg, src *signindialog.Source) *Dialog {
+func Reopen(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
 	var dlg *Dialog
 
 	switch msg.mode {
@@ -217,7 +217,7 @@ func (d *Dialog) ownPress(press formPress) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - src: the source an edit edits, or nil for an add.
-func (d *Dialog) useForm(src *signindialog.Source) {
+func (d *Dialog) useForm(src *ask.Source) {
 	if d.kind.newForm != nil {
 		d.own = d.kind.newForm(&formHost{status: &d.status, src: src, deps: d.deps})
 	}

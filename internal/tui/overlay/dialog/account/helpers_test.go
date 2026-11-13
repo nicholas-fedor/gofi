@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // boardServerName is what the Sources board calls its Navidrome server.
@@ -115,8 +115,8 @@ func newSoundCloud(t *testing.T) *accounts.SoundCloud {
 }
 
 // boardSoundCloud returns the boards' SoundCloud source, by key and name.
-func boardSoundCloud() *signindialog.Source {
-	return &signindialog.Source{Key: accounts.SoundCloudKey, Name: "SoundCloud", URL: "", User: "", Method: ""}
+func boardSoundCloud() *ask.Source {
+	return &ask.Source{Key: accounts.SoundCloudKey, Name: "SoundCloud", URL: "", User: "", Method: ""}
 }
 
 // soundcloudForm returns Add SoundCloud over fake with the fake's app typed in and the focus on
@@ -156,8 +156,8 @@ func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cm
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user,
 // which signs in with a password.
-func boardServer() *signindialog.Source {
-	return &signindialog.Source{
+func boardServer() *ask.Source {
+	return &ask.Source{
 		Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
 		Method: signin.MethodPassword,
 	}

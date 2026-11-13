@@ -10,8 +10,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -181,7 +182,7 @@ func (s *State) press() tea.Cmd {
 	}
 
 	if s.signsIn(&src) {
-		return s.pressButton(signin.SignInCopy)
+		return s.pressButton(caption.SignInCopy)
 	}
 
 	return s.testFocused()
@@ -215,7 +216,7 @@ func (s *State) pressButton(label string) tea.Cmd {
 		return panel.Ask(panel.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 	case src.Local:
 		return nil
-	case label == signin.SignInCopy:
+	case label == caption.SignInCopy:
 		return s.signIn(key)
 	case label == box.RemoveCopy:
 		s.ask()
@@ -233,11 +234,11 @@ func (s *State) pressButton(label string) tea.Cmd {
 //   - src: the source.
 //
 // Returns:
-//   - signin.Source: the source's account.
-func (s *State) account(src *sourcecard.Source) signin.Source {
+//   - ask.Source: the source's account.
+func (s *State) account(src *sourcecard.Source) ask.Source {
 	details := s.Server(src.Key)
 
-	return signin.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
+	return ask.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
 }
 
 // signIn asks for the sign-in to a source again, as its card's Sign in button and the account

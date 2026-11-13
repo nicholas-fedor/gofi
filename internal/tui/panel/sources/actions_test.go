@@ -15,11 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -288,11 +288,11 @@ func TestSourcesButtons(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, s.removing)
 
 	s.removing = ""
-	cmd = s.pressButton(signin.SignInCopy)
+	cmd = s.pressButton(caption.SignInCopy)
 	require.NotNil(t, cmd)
 	assertSignIn(t, designtest.ServerKey, cmd())
 
-	landed(t, s, s.pressButton(signin.TestCopy))
+	landed(t, s, s.pressButton(caption.TestCopy))
 	assert.Equal(t, 1, server.Tests)
 
 	empty := testState(t, nil)

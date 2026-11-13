@@ -3,5 +3,5 @@
 
 // Package listenbrainz holds the Link ListenBrainz dialog of the Settings view's Scrobbling
 // section. It asks for the user token, masked. The linker the TUI hands it checks and stores the
-// token outside the update loop. A linked service comes back as a [signin.LinkedMsg].
+// token outside the update loop. A linked service comes back as an [ask.LinkedMsg].
 package listenbrainz

@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // Click focuses the control at a place in the focus order, and presses it when it is a button,
@@ -248,7 +248,7 @@ func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 	case RelinkControl:
 		key := d.key
 
-		return func() tea.Msg { return signindialog.AgainMsg{Key: key} }, true
+		return func() tea.Msg { return ask.AgainMsg{Key: key} }, true
 	case CopyControl:
 		return d.copyLink(), false
 	case SwitchControl:

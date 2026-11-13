@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -310,7 +311,7 @@ func TestPasteSignInAgain(t *testing.T) {
 	require.NotNil(t, wait)
 	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status)
 
-	msg, ok := accounts.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait).(signindialog.ServerAddedMsg)
+	msg, ok := accounts.ApprovedWait(t, adder.Fake, d.paste.prompt.URL, wait).(ask.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 

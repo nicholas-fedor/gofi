@@ -3,13 +3,14 @@
 
 package signin
 
+import (
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+)
+
 // Copy the source dialogs share, from the flow boards and in their voice. The source dialogs are
 // those that add or edit a source and those that sign in to one again.
 const (
-	// SignInCopy is the button that signs in to a source again.
-	SignInCopy = "Sign in"
-	// TestCopy is the button that tests a login.
-	TestCopy = "Test"
 	// ServerURLCopy labels a server's address.
 	ServerURLCopy = "Server URL"
 	// UsernameCopy labels an account's name.
@@ -44,8 +45,12 @@ const (
 	signInToCopy = "Sign in to "
 )
 
-// NoCount stands for an album count a server did not give.
-const NoCount = -1
+// The outcomes name the dialog that asked.
+var (
+	_ dialog.Outcome = (*ask.ServerAddedMsg)(nil)
+	_ dialog.Outcome = (*ask.SourceEditedMsg)(nil)
+	_ dialog.Outcome = (*ask.SourceRenamedMsg)(nil)
+)
 
 // Title returns the title of a dialog that signs in to a source again.
 //

@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -158,7 +158,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	rig, adder := soundcloudRig(t)
 	rig.model.lineup.Add(new(boardSoundCloudSource()))
 
-	start := openFlow(t, rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
+	start := openFlow(t, rig.model, ask.AgainMsg{Key: boardSoundCloudKey})
 
 	dialog, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -217,18 +217,18 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 	rig, adder := soundcloudRig(t)
 
-	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
+	assert.Nil(t, send(rig.model, ask.SourceRenamedMsg{
 		Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Name: "", Gen: 0,
 	}))
 	assert.Contains(t, rig.log.String(), "could not rename the source")
 
-	assert.Nil(t, send(rig.model, signin.SourceRenamedMsg{
+	assert.Nil(t, send(rig.model, ask.SourceRenamedMsg{
 		Err: nil, Owner: nil, Key: boardSoundCloudKey, Name: "", Gen: 0,
 	}), "a source the model no longer lists keeps nothing to rename")
 
 	closedDialog := accountdialog.NewSignIn(accountdialog.Deps{
 		Parent: t.Context(), Accounts: rig.accts, Run: testRun(t),
-	}, accountdialog.SoundCloud(), &signin.Source{Key: boardSoundCloudKey, Name: "SoundCloud", URL: "", User: "", Method: ""})
+	}, accountdialog.SoundCloud(), &ask.Source{Key: boardSoundCloudKey, Name: "SoundCloud", URL: "", User: "", Method: ""})
 	start := closedDialog.Open()
 	require.NotNil(t, start)
 

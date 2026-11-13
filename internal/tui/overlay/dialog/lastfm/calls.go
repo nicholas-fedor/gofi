@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -50,7 +51,7 @@ func (d *Dialog) linked(msg *linkedMsg) tea.Cmd {
 
 		d.drop()
 
-		return func() tea.Msg { return signindialog.LinkedMsg{} }
+		return func() tea.Msg { return ask.LinkedMsg{} }
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case errors.Is(msg.err, lastfm.ErrNotAllowed), errors.Is(msg.err, context.DeadlineExceeded):

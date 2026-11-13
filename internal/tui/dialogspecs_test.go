@@ -33,7 +33,6 @@ import (
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -431,7 +430,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 	require.NotNil(t, rig.model.view.welcome, "esc closed the dialog over the first run")
 
-	rig.send(t, signin.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: menuServerCount, Gen: 0})
+	rig.send(t, ask.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: menuServerCount, Gen: 0})
 	assert.NotContains(t, plainFrame(rig.model), noSourcesCopy)
 	assert.Contains(t, plainFrame(rig.model), "Navidrome   2,104")
 

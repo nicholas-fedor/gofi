@@ -18,12 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // TestServerCard covers what a server's card shows in each status:
@@ -60,35 +60,35 @@ func TestServerCard(t *testing.T) {
 	}{
 		{
 			name: "connected", kind: accounts.KindSubsonic, state: source.StatusConnected,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		},
 		{
 			name: "not checked", kind: accounts.KindJellyfin, state: source.StatusUnchecked,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim},
 		},
 		{
 			name: "offline", kind: accounts.KindSubsonic, state: source.StatusOffline, err: errUnreachable,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphFailed, Word: sourcecard.OfflineCopy, Tone: theme.Error},
 		},
 		{
 			name: "sign in", kind: accounts.KindJellyfin, state: source.StatusSignIn, err: source.ErrSignIn,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
-			button: signin.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
+			button: caption.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "plex not linked", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
+			details: "Not linked · in search", stored: noCredentialsCopy, button: caption.SignInCopy,
 			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("den: %w", tv.ErrSignedOut),
-			details: "Not linked · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.SignInCopy,
+			details: "Not linked · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.SignInCopy,
 			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
@@ -96,11 +96,11 @@ func TestServerCard(t *testing.T) {
 			state:   source.StatusSignIn,
 			err:     fmt.Errorf("open secrets: %w", secrets.ErrUnavailable),
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
-			button: signin.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
+			button: caption.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "testing", kind: accounts.KindSubsonic, state: source.StatusOffline, testing: true,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: caption.TestCopy,
 			status: sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent},
 		},
 	}
@@ -301,7 +301,7 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, "SoundCloud", shown.kind)
 	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", shown.details)
 	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), shown.stored)
-	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, box.RemoveCopy}, shown.buttons)
+	assert.Equal(t, []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}, shown.buttons)
 
 	delete(s.summaries, accountstest.SoundCloudKey)
 	assert.Equal(t, "soundcloud.com · nick · in search", s.soundcloudCard(&src).details, "nothing counted yet")

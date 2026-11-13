@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -142,7 +143,7 @@ func TestRelink(t *testing.T) {
 	cmd, closed := d.Click(d.Control(RelinkControl))
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
-	assert.Equal(t, signindialog.AgainMsg{Key: accounts.PlexKey}, cmd())
+	assert.Equal(t, ask.AgainMsg{Key: accounts.PlexKey}, cmd())
 }
 
 // TestPasteFormKeys covers the keys of SoundCloud's form. Typing fills the field in focus. Tab,
@@ -231,8 +232,8 @@ func TestPasteWaitKeys(t *testing.T) {
 	d.Key(keymap.NextFocus, "")
 	assert.Equal(t, d.Control(CancelControl), d.focus.At)
 
-	cmd, closed, ok := d.Land(signindialog.ServerAddedMsg{
-		Err: nil, Owner: d, Conn: source.Connection{}, Albums: signindialog.NoCount, Gen: d.gen - 1, Relinked: false,
+	cmd, closed, ok := d.Land(ask.ServerAddedMsg{
+		Err: nil, Owner: d, Conn: source.Connection{}, Albums: ask.NoCount, Gen: d.gen - 1, Relinked: false,
 	})
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "an older outcome is dropped")

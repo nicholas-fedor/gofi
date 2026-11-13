@@ -13,7 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -129,7 +129,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landSearch(&msg), true
 	case panel.StoreChangedMsg:
 		return s.Open(), true
-	case signin.AgainMsg:
+	case ask.AgainMsg:
 		return s.signIn(msg.Key), true
 	case removedMsg:
 		return s.landRemoval(&msg), true
@@ -148,7 +148,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the read of the details, the test and the ask to list the active source again, or
 //     nil after a failure.
-func (s *State) added(msg *signin.ServerAddedMsg) tea.Cmd {
+func (s *State) added(msg *ask.ServerAddedMsg) tea.Cmd {
 	what := "could not add the source"
 	if msg.Relinked {
 		what = "could not sign in to the server"
@@ -192,7 +192,7 @@ func (s *State) failed(err error, what string) bool {
 //
 // Returns:
 //   - tea.Cmd: the read of the details and the test.
-func (s *State) join(msg *signin.ServerAddedMsg) tea.Cmd {
+func (s *State) join(msg *ask.ServerAddedMsg) tea.Cmd {
 	src := msg.Conn
 	if msg.Albums >= 0 {
 		s.deps.Lineup.Tallied(src.Key, msg.Albums)
@@ -222,15 +222,15 @@ func (s *State) join(msg *signin.ServerAddedMsg) tea.Cmd {
 //   - bool: whether the message was such an outcome.
 func (s *State) landAccount(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case signin.ServerAddedMsg:
+	case ask.ServerAddedMsg:
 		return s.added(&msg), true
-	case signin.SourceEditedMsg:
+	case ask.SourceEditedMsg:
 		if s.failed(msg.Err, "could not edit the source") {
 			return nil, true
 		}
 
 		return s.replace(&msg.Conn), true
-	case signin.SourceRenamedMsg:
+	case ask.SourceRenamedMsg:
 		return s.renamed(&msg), true
 	default:
 		return nil, false
@@ -246,7 +246,7 @@ func (s *State) landAccount(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the read of the details and the test, or nil after a failure or for a source the
 //     view no longer lists.
-func (s *State) renamed(msg *signin.SourceRenamedMsg) tea.Cmd {
+func (s *State) renamed(msg *ask.SourceRenamedMsg) tea.Cmd {
 	if msg.Err != nil {
 		s.deps.Log.Warn().Err(msg.Err).Msg("could not rename the source")
 

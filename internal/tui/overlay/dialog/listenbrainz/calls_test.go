@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz/mocks"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -63,7 +63,7 @@ func TestLink(t *testing.T) {
 	next, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
-	assert.Equal(t, signindialog.LinkedMsg{}, next())
+	assert.Equal(t, ask.LinkedMsg{}, next())
 }
 
 // TestLinkFails covers an empty token, which the dialog refuses. It also covers a token

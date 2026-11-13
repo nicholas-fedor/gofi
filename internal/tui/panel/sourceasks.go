@@ -3,9 +3,7 @@
 
 package panel
 
-import (
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
-)
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 
 // AddSourceMsg asks for the dialog that adds a source of a kind.
 type AddSourceMsg struct {
@@ -18,7 +16,7 @@ type EditSourceMsg struct {
 	// Kind is the source's kind.
 	Kind string
 	// Source is the source, with its address and user as its card shows them.
-	Source signin.Source
+	Source ask.Source
 }
 
 // SignInSourceMsg asks for the dialog that signs in to a source again.
@@ -26,7 +24,7 @@ type SignInSourceMsg struct {
 	// Kind is the source's kind.
 	Kind string
 	// Source is the source, with its address and user as its card shows them.
-	Source signin.Source
+	Source ask.Source
 }
 
 // LibrarySettingsMsg asks the TUI to open the Settings view on its Library section, where the

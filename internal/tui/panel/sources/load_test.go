@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -107,7 +107,7 @@ func TestLandAccount(t *testing.T) {
 
 	added := source.Connection{Key: "subsonic:8", Name: "Den", Kind: "subsonic", Label: "Subsonic"}
 
-	cmd, ok := s.Update(signindialog.ServerAddedMsg{Err: nil, Owner: nil, Conn: added, Albums: 12, Gen: 0, Relinked: false})
+	cmd, ok := s.Update(ask.ServerAddedMsg{Err: nil, Owner: nil, Conn: added, Albums: 12, Gen: 0, Relinked: false})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
 	assert.Equal(t, 12, lineup.albums["subsonic:8"])
@@ -116,21 +116,21 @@ func TestLandAccount(t *testing.T) {
 	lineup.active = designtest.ServerKey
 	again := source.Connection{Key: designtest.ServerKey, Name: "Zed", Kind: "subsonic", Label: "Subsonic"}
 
-	cmd, ok = s.Update(signindialog.ServerAddedMsg{Err: nil, Owner: nil, Conn: again, Albums: signindialog.NoCount, Gen: 0, Relinked: true})
+	cmd, ok = s.Update(ask.ServerAddedMsg{Err: nil, Owner: nil, Conn: again, Albums: ask.NoCount, Gen: 0, Relinked: true})
 	require.True(t, ok)
 	assert.Contains(t, delivered(cmd), tea.Msg(panel.RefreshMsg{}), "the active source is listed again")
 
-	_, ok = s.Update(signindialog.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Name: "Attic"})
+	_, ok = s.Update(ask.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Name: "Attic"})
 	require.True(t, ok)
 
 	renamed, _ := lineup.Connection(designtest.ServerKey)
 	assert.Equal(t, "Attic", renamed.Name)
 
-	_, ok = s.Update(signindialog.ServerAddedMsg{Err: context.Canceled, Albums: signindialog.NoCount})
+	_, ok = s.Update(ask.ServerAddedMsg{Err: context.Canceled, Albums: ask.NoCount})
 	require.True(t, ok)
 	assert.NotContains(t, logs.String(), "could not add the source", "a dialog that stopped its call logs nothing")
 
-	_, ok = s.Update(signindialog.SourceEditedMsg{Err: errWrite})
+	_, ok = s.Update(ask.SourceEditedMsg{Err: errWrite})
 	require.True(t, ok)
 	assert.Contains(t, logs.String(), "could not edit the source")
 
