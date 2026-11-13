@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
@@ -86,7 +87,7 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	}
 
 	if screen.Help != nil {
-		over := DialogArea(width, height)
+		over := dialog.Area(width, height)
 
 		help.Draw(cv, &over, screen.Help, pal)
 		cv.Mark(0, 0, width, height, help.CloseZone{})

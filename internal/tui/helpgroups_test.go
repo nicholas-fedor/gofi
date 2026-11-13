@@ -14,13 +14,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
@@ -223,7 +223,7 @@ func TestDrawHelpCompact(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(80, 24, pal.Base)
-	area := chrome.DialogArea(80, 24)
+	area := dialog.Area(80, 24)
 	box := layout.Rect{Col: 1, Row: 3, Width: 77, Height: 15}
 
 	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)

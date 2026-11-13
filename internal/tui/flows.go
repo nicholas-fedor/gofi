@@ -6,7 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -227,7 +226,7 @@ func (m *Model) closeWelcome() {
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
-	area := chrome.DialogArea(cv.Width(), cv.Height())
+	area := dialog.Area(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
 		box.DrawFitted(cv, &area, vw.welcome, pal)

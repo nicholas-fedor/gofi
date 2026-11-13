@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -39,9 +38,9 @@ const offscreenRows = 200
 func TestDialogArea(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, chrome.DialogArea(120, 36))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, chrome.DialogArea(80, 24))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, chrome.DialogArea(200, 27), "a compact layout's panel")
+	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, dialog.Area(120, 36))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, dialog.Area(80, 24))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialog.Area(200, 27), "a compact layout's panel")
 }
 
 // welcomeStartCopy is the Welcome dialog's Start button, which its last rows show.
@@ -191,7 +190,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 	w := welcomeOf(t, rig.model)
 	require.NotNil(t, w)
 
-	inside := chrome.DialogArea(80, 24)
+	inside := dialog.Area(80, 24)
 
 	for _, control := range []welcomedialog.Control{welcomedialog.Dark, welcomedialog.Skip, welcomedialog.Start} {
 		_, row := rig.cellOfZone(t, w.ZoneOf(control))

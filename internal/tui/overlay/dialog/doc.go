@@ -5,6 +5,7 @@
 //   - the interface the TUI drives an open dialog through and the layouts a dialog shows in.
 //   - the outcomes of a dialog's calls and how the dialog claims its own.
 //   - the zones of a dialog's controls and of what is beneath it.
+//   - the part of the window the dialogs and the help overlay show over.
 //
 // Package box draws the dialog's box, fits it and draws the confirm box.
 package dialog
