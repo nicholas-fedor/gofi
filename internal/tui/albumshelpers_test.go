@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -39,7 +39,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 	t.Helper()
 
 	log := zerolog.Nop()
-	set := lineup.New(t.Context(), sourcelist.NewFollower([]source.Connection{withCapabilities(source.Connection{
+	set := active.NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{withCapabilities(source.Connection{
 		Browser: src.Browser, Searcher: nil, Err: nil, Key: src.Key, Name: src.Name, Kind: src.Key,
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
 	})}))
@@ -47,7 +47,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 	s := albumsview.New(&panelview.Runtime{
 		Player: mocks.NewMockControls(t),
 		Lineup: albumsBoardLineup{
-			Tab: set.Tab(sourcelist.CountAlbums, &log, albumsview.Title),
+			TabSources: set.ForTab(sourcelist.CountAlbums, &log, albumsview.Title),
 		},
 		Favorites: boardFavorites(src),
 		Call:      testCall(t),
@@ -67,7 +67,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 // albumsBoardLineup is the lineup of a board's Albums view: the board's one source, whose source menu
 // offers the sources the source menu boards list.
 type albumsBoardLineup struct {
-	lineup.Tab
+	*active.TabSources
 }
 
 // Choices returns the sources the source menu boards list.

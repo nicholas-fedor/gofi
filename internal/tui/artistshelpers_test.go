@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -58,14 +58,14 @@ func newModelArtists(
 	}
 
 	follower := sourcelist.NewFollower(list)
-	set := lineup.New(t.Context(), follower)
+	set := active.NewSources(t.Context(), follower)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 	run := testRun(t)
 
 	s := artists.New(&panelview.Runtime{
 		Player:    ctrl,
-		Lineup:    set.Tab(sourcelist.CountArtists, &log, artists.Title),
+		Lineup:    set.ForTab(sourcelist.CountArtists, &log, artists.Title),
 		Favorites: nil,
 		Call:      testCall(t),
 		Load: func(

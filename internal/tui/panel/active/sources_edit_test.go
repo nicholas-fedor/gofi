@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package active
 
 import (
 	"testing"
@@ -15,7 +15,7 @@ import (
 
 // TestLineupDropActive covers which source is active after a removal: the active source stays
 // active when another one goes, and the first source becomes active, in a new generation, when
-// the active one goes. A key the lineup does not hold changes nothing.
+// the active one goes. An unlisted key changes nothing.
 func TestLineupDropActive(t *testing.T) {
 	t.Parallel()
 
@@ -44,7 +44,7 @@ func TestLineupDropActive(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 4)))
+			set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 4)))
 			require.True(t, set.Activate(tt.active))
 
 			_, before := set.Generation()
@@ -63,7 +63,7 @@ func TestLineupDropActive(t *testing.T) {
 }
 
 // TestLineupAddActive covers the active source staying active as servers the user added shift the
-// list, and the first server added to an empty lineup becoming active.
+// list, and the first server added to an empty set of sources becoming active.
 func TestLineupAddActive(t *testing.T) {
 	t.Parallel()
 
@@ -71,7 +71,7 @@ func TestLineupAddActive(t *testing.T) {
 		return source.Connection{Key: key, Name: name, Kind: "subsonic", Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true}
 	}
 
-	set := New(t.Context(), sourcelist.NewFollower([]source.Connection{
+	set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
 		{Key: source.LocalKey, Name: localName, Kind: source.LocalKey}, server("b:1", "beta"), server("d:2", "Delta"),
 	}))
 	require.True(t, set.Activate("d:2"))
@@ -86,7 +86,7 @@ func TestLineupAddActive(t *testing.T) {
 	assert.Equal(t, "d:2", active.Key)
 	assert.Equal(t, 4, set.position())
 
-	alone := New(t.Context(), sourcelist.NewFollower(nil))
+	alone := NewSources(t.Context(), sourcelist.NewFollower(nil))
 	alone.Add(new(server("a:1", "Alpha")))
 
 	only, ok := alone.Active()
@@ -95,12 +95,12 @@ func TestLineupAddActive(t *testing.T) {
 }
 
 // TestLineupReplaceActive covers whether a server signed in to again or edited is the active
-// source, and the active source staying active when a renamed server moves among the others. A
-// key the lineup does not hold changes nothing.
+// source, and the active source staying active when a renamed server moves among the others. An
+// unlisted key changes nothing.
 func TestLineupReplaceActive(t *testing.T) {
 	t.Parallel()
 
-	set := New(t.Context(), sourcelist.NewFollower(mockSources(t, 3)))
+	set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 3)))
 	require.True(t, set.Activate("s1"))
 
 	assert.True(t, set.Replace(&source.Connection{Key: "s1", Name: "source 1", Status: source.StatusUnchecked}))
@@ -108,7 +108,7 @@ func TestLineupReplaceActive(t *testing.T) {
 	assert.False(t, set.Replace(&source.Connection{Key: "s9", Name: "nowhere"}))
 	assert.Len(t, set.follower.All(), 3)
 
-	renamed := New(t.Context(), sourcelist.NewFollower([]source.Connection{
+	renamed := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
 		{Key: source.LocalKey, Name: localName},
 		{Key: "a:1", Name: "Alpha"},
 		{Key: "m:2", Name: "Mid"},
@@ -130,13 +130,13 @@ func TestLineupReplaceActive(t *testing.T) {
 }
 
 // TestLineupTakeActive covers the active source staying active while the registry lists it, and
-// the first source becoming active in a new generation once it does not. An empty lineup taking
-// an empty listing has nothing to switch from.
+// the first source becoming active in a new generation once it does not. An empty set of sources
+// taking an empty listing has nothing to switch from.
 func TestLineupTakeActive(t *testing.T) {
 	t.Parallel()
 
 	list := mockSources(t, 3)
-	set := New(t.Context(), sourcelist.NewFollower(list))
+	set := NewSources(t.Context(), sourcelist.NewFollower(list))
 	require.True(t, set.Activate("s1"))
 
 	_, gen := set.Generation()
@@ -162,6 +162,6 @@ func TestLineupTakeActive(t *testing.T) {
 	_, after := set.Generation()
 	assert.Greater(t, after, before, "a new generation")
 
-	empty := New(t.Context(), sourcelist.NewFollower(nil))
+	empty := NewSources(t.Context(), sourcelist.NewFollower(nil))
 	assert.False(t, empty.Take(&source.Listing{Builds: nil, Sources: nil}), "nothing to switch from")
 }

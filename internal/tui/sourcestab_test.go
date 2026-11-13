@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -50,7 +50,7 @@ func TestCardSources(t *testing.T) {
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
 
-	shown := lineup.New(t.Context(), sourcelist.NewFollower(list)).Tab(sourcelist.CountAlbums, nil, "").Sources()
+	shown := active.NewSources(t.Context(), sourcelist.NewFollower(list)).ForTab(sourcelist.CountAlbums, nil, "").Sources()
 
 	require.Len(t, shown, 4)
 	require.NotNil(t, shown[2].Test, "the card tests the server as the source declares")
@@ -79,12 +79,12 @@ func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
 	follower := sourcelist.NewFollower(boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
-	set := lineup.New(t.Context(), follower)
+	set := active.NewSources(t.Context(), follower)
 	set.Add(new(youtubeBoardSource(accountstest.YouTubeGoogleAccount()).src))
 	follower.Tallied(accountstest.JellyfinKey, sourcelist.CountAlbums, accountstest.JellyfinAlbums)
 	follower.Tallied(boardYouTubeKey, sourcelist.CountPlaylists, boardPlaylistCount)
 
-	lineup := set.Tab(sourcelist.CountAlbums, nil, "")
+	lineup := set.ForTab(sourcelist.CountAlbums, nil, "")
 
 	total, ok := lineup.Albums(accountstest.JellyfinKey)
 	assert.True(t, ok)

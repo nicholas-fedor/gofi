@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
@@ -72,7 +72,7 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 	t.Helper()
 
 	follower := sourcelist.NewFollower(srcs)
-	set := lineup.New(t.Context(), follower)
+	set := active.NewSources(t.Context(), follower)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
@@ -83,7 +83,7 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 
 	state := tracks.New(&panelview.Runtime{
 		Player: ctrl,
-		Lineup: set.Tab(sourcelist.CountTracks, &log, tracks.Title),
+		Lineup: set.ForTab(sourcelist.CountTracks, &log, tracks.Title),
 		Call:   testCall(t),
 		Load: func(
 			string, uint64, func(ctx context.Context) ([]queue.Item, error),

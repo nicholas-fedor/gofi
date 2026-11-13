@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -75,7 +75,7 @@ func sourcesViewOf(t *testing.T, set *sourcelist.Follower, admin sourceAdmin, lo
 		Ctx: t.Context(), Run: designtest.Run(t), Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
 		State: nil, Gone: nil, Now: nil,
 	}, sourcesview.Deps{
-		Lineup: lineup.New(t.Context(), set).Tab(sourcelist.CountAlbums, nil, ""), Accounts: admin, Backend: admin, Folders: admin, Log: log,
+		Lineup: active.NewSources(t.Context(), set).ForTab(sourcelist.CountAlbums, nil, ""), Accounts: admin, Backend: admin, Folders: admin, Log: log,
 		Kinds: addKinds(accountstest.NewAccounts(t)),
 	})
 }

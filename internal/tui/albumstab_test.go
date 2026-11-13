@@ -42,7 +42,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
+	set := m.lineup.ForTab(sourcelist.CountAlbums, nil, "")
 
 	_, gen := set.Generation()
 	set.Bump()

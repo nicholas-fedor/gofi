@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -45,7 +45,7 @@ type Model struct {
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds which source is active, and the generation of its requests.
-	lineup *lineup.Lineup
+	lineup *active.Sources
 	// follower holds the sources and what the TUI learns of each, which lineup shares.
 	follower *sourcelist.Follower
 	// changes signals each change of the settings, which [Run] forwards. [New] takes it before it
@@ -128,7 +128,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		ctx:      ctx,
 		ctrl:     ctrl,
 		run:      ask.Under(ctx),
-		lineup:   lineup.New(ctx, follower),
+		lineup:   active.NewSources(ctx, follower),
 		follower: follower,
 		changes:  nil,
 		listings: nil,

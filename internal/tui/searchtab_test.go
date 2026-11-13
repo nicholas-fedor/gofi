@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -29,9 +30,18 @@ func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
+	set := m.lineup.ForTab(sourcelist.CountAlbums, nil, "")
 
-	assert.Equal(t, m.lineup.Participants(), set.Participants())
+	members := set.Participants()
+	listed := m.follower.All()
+	require.Len(t, members, len(listed))
+
+	for i := range listed {
+		want := search.Participant{
+			Searcher: listed[i].Searcher, Key: listed[i].Key, Name: listed[i].Name, InSearch: listed[i].InSearch,
+		}
+		assert.Equal(t, want, members[i])
+	}
 
 	_, gen := set.Generation()
 	_, want := m.lineup.Generation()

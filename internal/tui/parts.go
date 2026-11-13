@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
@@ -28,8 +28,8 @@ import (
 
 // The lineup serves the views that list from the sources beside the tabs.
 var (
-	_ searchview.Lineup  = lineup.Tab{}
-	_ sourcesview.Lineup = lineup.Tab{}
+	_ searchview.Lineup  = (*active.TabSources)(nil)
+	_ sourcesview.Lineup = (*active.TabSources)(nil)
 )
 
 // register makes a view the part of a tab.
@@ -71,7 +71,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 	admin := m.opts.Admin
 
 	m.view.sources = sourcesview.New(m.runtime(panelview.TabSources), sourcesview.Deps{
-		Lineup:   m.lineup.Tab(sourcelist.CountAlbums, &m.log, sourcesview.Title),
+		Lineup:   m.lineup.ForTab(sourcelist.CountAlbums, &m.log, sourcesview.Title),
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(m.opts.SignIn),
 	})
 	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
@@ -79,7 +79,7 @@ func (m *Model) registerParts(lists *library.Lists) {
 		SourceName: func(key string) string { return sourceTitle(m.view.lineup, m.view.kinds, key) },
 	})
 	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
-		Lineup:       m.lineup.Tab(sourcelist.CountAlbums, &m.log, searchview.Title),
+		Lineup:       m.lineup.ForTab(sourcelist.CountAlbums, &m.log, searchview.Title),
 		Asker:        nil,
 		LoadPlaylist: m.loadPlaylistItems,
 	})
@@ -334,7 +334,7 @@ func (m *Model) runtime(t panelview.TabNumber) *panelview.Runtime {
 	spec := m.view.spec(t)
 	rt := m.viewRuntime()
 
-	rt.Lineup = m.lineup.Tab(spec.tab.Count, &m.log, spec.tab.Title)
+	rt.Lineup = m.lineup.ForTab(spec.tab.Count, &m.log, spec.tab.Title)
 
 	return rt
 }

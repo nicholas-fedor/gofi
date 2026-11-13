@@ -217,7 +217,7 @@ func TestFoundPlaylist(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	set := m.lineup.Tab(sourcelist.CountAlbums, nil, "")
+	set := m.lineup.ForTab(sourcelist.CountAlbums, nil, "")
 	origin := catalog.Origin{Source: boardYouTubeKey, Ref: "PL1"}
 	items := playlistItems(lister.videos, origin)
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package lineup
+package active
 
 import (
 	"bytes"
@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -51,8 +52,8 @@ func TestTabReport(t *testing.T) {
 			var logs bytes.Buffer
 
 			log := zerolog.New(&logs)
-			set := New(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil)}))
-			tabs := Tab{lineup: set, kind: sourcelist.CountTracks, log: &log, title: "Tracks"}
+			set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil)}))
+			tabs := &TabSources{sources: set, kind: sourcelist.CountTracks, log: &log, title: "Tracks"}
 			_, gen := tabs.Generation()
 
 			if tt.stale {
@@ -80,8 +81,8 @@ func TestTabSources(t *testing.T) {
 	lists := trackSource("lists:1", "lists", nil)
 	lists.PlaylistsOnly = true
 
-	set := New(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil), lists}))
-	tabs := Tab{lineup: set, kind: sourcelist.CountTracks, log: nil, title: "Tracks"}
+	set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{trackSource(source.LocalKey, localName, nil), lists}))
+	tabs := &TabSources{sources: set, kind: sourcelist.CountTracks, log: nil, title: "Tracks"}
 
 	active, ok := tabs.Active()
 	require.True(t, ok)
@@ -95,20 +96,53 @@ func TestTabSources(t *testing.T) {
 	assert.Equal(t, 12, choices[0].Count)
 	assert.True(t, choices[0].Counted)
 
-	_, ok = Tab{lineup: New(t.Context(), sourcelist.NewFollower(nil)), kind: sourcelist.CountTracks}.Active()
+	_, ok = (&TabSources{sources: NewSources(t.Context(), sourcelist.NewFollower(nil)), kind: sourcelist.CountTracks}).Active()
 	assert.False(t, ok, "no source")
 }
 
-// TestTabPlaylists covers the lineup as the Playlists view reports to it: its generation, the
-// status a call reports, the count of playlists it tallies and the refresh of a source's cache.
+// TestLineupParticipants covers every source taking part in search in display order, with
+// its searcher, key, name and in-search setting, a server that could not be connected
+// included.
+func TestLineupParticipants(t *testing.T) {
+	t.Parallel()
+
+	list := mockSources(t, 2)
+	list[1].InSearch = false
+
+	down := source.Unreachable{Err: errors.New("connect den: unknown source kind")}
+	list = append(list, source.Connection{
+		Browser: down, Searcher: down, Err: down.Err, Key: "tape:7", Name: "den", Kind: "tape",
+		Status: source.StatusOffline, InSearch: true,
+	})
+
+	set := NewSources(t.Context(), sourcelist.NewFollower(list)).ForTab(sourcelist.CountAlbums, nil, "")
+
+	want := []search.Participant{
+		{Searcher: list[0].Searcher, Key: "s0", Name: "source 0", InSearch: true},
+		{Searcher: list[1].Searcher, Key: "s1", Name: "source 1", InSearch: false},
+		{Searcher: down, Key: "tape:7", Name: "den", InSearch: true},
+	}
+
+	got := set.Participants()
+	assert.Equal(t, want, got)
+
+	got[0].Name = "changed"
+	assert.Equal(t, want, set.Participants(), "the participants are a new slice")
+
+	assert.Empty(t, NewSources(t.Context(), sourcelist.NewFollower(nil)).ForTab(sourcelist.CountAlbums, nil, "").Participants())
+}
+
+// TestTabPlaylists covers the tab's sources as the Playlists view reports to them: their
+// generation, the status a call reports, the count of playlists they tally and the refresh of a
+// source's cache.
 func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{PlaylistLister: &playlists.PlaylistLister{}}
-	set := New(t.Context(), sourcelist.NewFollower([]source.Connection{
+	set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
 		{Browser: &library.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
 	}))
-	tab := set.Tab(sourcelist.CountPlaylists, nil, "")
+	tab := set.ForTab(sourcelist.CountPlaylists, nil, "")
 
 	_, gen := tab.Generation()
 	_, want := set.Generation()
