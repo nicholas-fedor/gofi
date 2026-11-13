@@ -9,14 +9,16 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // boardGroups returns the global table with the keys the model binds, as the help overlay
 // board lists them.
 //
 // Returns:
-//   - []Group: the groups.
-func boardGroups() []Group {
+//   - []keymap.Group: the groups.
+func boardGroups() []keymap.Group {
 	return Groups(&Bindings{Views: []string{"1", "2", "3", "4", "5", "6", "7"}, Grid: "v", Seek: 5 * time.Second})
 }
 

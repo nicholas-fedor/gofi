@@ -16,8 +16,8 @@ import (
 //   - vw: the TUI state, which names the open view.
 //
 // Returns:
-//   - []help.Group: the groups, from the left of the overlay.
-func helpGroups(vw *view) []help.Group {
+//   - []keymap.Group: the groups, from the left of the overlay.
+func helpGroups(vw *view) []keymap.Group {
 	views := tabs()
 	viewKeys := make([]string, 0, len(views))
 
@@ -38,11 +38,11 @@ func helpGroups(vw *view) []help.Group {
 //   - vw: the TUI state.
 //
 // Returns:
-//   - []help.Group: the group, or none.
-func viewHelp(vw *view) []help.Group {
+//   - []keymap.Group: the group, or none.
+func viewHelp(vw *view) []keymap.Group {
 	if vw.tab != tabSources || vw.settings != nil || vw.nowPlaying.Showing() || vw.search.Showing() {
 		return nil
 	}
 
-	return []help.Group{sourcesview.Help()}
+	return []keymap.Group{sourcesview.Help()}
 }

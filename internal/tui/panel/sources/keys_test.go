@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
@@ -96,7 +95,7 @@ func TestHelp(t *testing.T) {
 	group := Help()
 
 	assert.Equal(t, helpTitle, group.Title)
-	assert.Equal(t, []help.Entry{
+	assert.Equal(t, []keymap.Entry{
 		{Caps: "n", Text: "add", Keys: []string{"n"}},
 		{Caps: "e", Text: "edit", Keys: []string{"e"}},
 		{Caps: "t", Text: "test", Keys: []string{"t"}},

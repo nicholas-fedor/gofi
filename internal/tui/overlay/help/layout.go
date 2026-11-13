@@ -5,6 +5,7 @@ package help
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -12,7 +13,7 @@ import (
 // keyColumn is one column of keys in the help overlay.
 type keyColumn struct {
 	// groups are the groups stacked in the column, from the top.
-	groups []Group
+	groups []keymap.Group
 	// keys is how far the descriptions start from the left of the column.
 	keys int
 	// width is how many cells the column takes.
@@ -87,7 +88,7 @@ const (
 //
 // Returns:
 //   - arrangement: where the parts of the overlay go.
-func fit(area *layout.Rect, groups []Group) arrangement {
+func fit(area *layout.Rect, groups []keymap.Group) arrangement {
 	room := area.Width - insetLeft - insetRight
 	columns, gap := fitColumns(groups, room)
 	content := min(columnsWidth(columns, gap), room)
@@ -119,7 +120,7 @@ func fit(area *layout.Rect, groups []Group) arrangement {
 // Returns:
 //   - []keyColumn: the columns.
 //   - int: the space between columns.
-func fitColumns(groups []Group, width int) ([]keyColumn, int) {
+func fitColumns(groups []keymap.Group, width int) ([]keyColumn, int) {
 	spacings := spacingsFor(len(groups))
 
 	for _, each := range spacings {
@@ -170,10 +171,10 @@ func spacingsFor(count int) []spacing {
 //
 // Returns:
 //   - []keyColumn: the columns, from the left.
-func columnsOf(groups []Group, spaced *spacing) []keyColumn {
+func columnsOf(groups []keymap.Group, spaced *spacing) []keyColumn {
 	keys := spaced.keys
 	if keys == 0 {
-		keys = widestEntry(groups, func(entry *Entry) string { return entry.Caps }) + keyGap
+		keys = widestEntry(groups, func(entry *keymap.Entry) string { return entry.Caps }) + keyGap
 	}
 
 	columns := make([]keyColumn, 0, spaced.columns)
@@ -193,7 +194,7 @@ func columnsOf(groups []Group, spaced *spacing) []keyColumn {
 			described = groups
 		}
 
-		columns[i].width = keys + widestEntry(described, func(entry *Entry) string { return entry.Text })
+		columns[i].width = keys + widestEntry(described, func(entry *keymap.Entry) string { return entry.Text })
 	}
 
 	return columns
@@ -207,7 +208,7 @@ func columnsOf(groups []Group, spaced *spacing) []keyColumn {
 //
 // Returns:
 //   - int: the width in cells, or 0 for no entries.
-func widestEntry(groups []Group, part func(entry *Entry) string) int {
+func widestEntry(groups []keymap.Group, part func(entry *keymap.Entry) string) int {
 	widest := 0
 
 	for i := range groups {

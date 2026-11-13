@@ -16,10 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
@@ -134,7 +134,7 @@ func TestDrawOverlays(t *testing.T) {
 
 	dialogs := 0
 	screen.Dialogs = func(*canvas.Canvas, *style.Palette) { dialogs++ }
-	screen.Help = []help.Group{{Title: "Playback", Entries: nil}}
+	screen.Help = []keymap.Group{{Title: "Playback", Entries: nil}}
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 36, pal.Base)

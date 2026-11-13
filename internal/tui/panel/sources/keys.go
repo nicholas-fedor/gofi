@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 )
 
 // addMenu is the state of the add source menu, which hangs under the Sources panel's add source
@@ -244,18 +243,18 @@ func (s *State) removeKey(key string) (tea.Cmd, bool) {
 // key line names them.
 //
 // Returns:
-//   - help.Group: the SOURCES group.
-func Help() help.Group {
-	return help.Group{Title: helpTitle, Entries: keyEntries()}
+//   - keymap.Group: the SOURCES group.
+func Help() keymap.Group {
+	return keymap.Group{Title: helpTitle, Entries: keyEntries()}
 }
 
 // keyEntries returns the view keys and what each does, in the order the key line and the help
 // overlay name them.
 //
 // Returns:
-//   - []help.Entry: the keys.
-func keyEntries() []help.Entry {
-	return []help.Entry{
+//   - []keymap.Entry: the keys.
+func keyEntries() []keymap.Entry {
+	return []keymap.Entry{
 		{Caps: keymap.New, Text: "add", Keys: []string{keymap.New}},
 		{Caps: keymap.Edit, Text: "edit", Keys: []string{keymap.Edit}},
 		{Caps: keymap.Test, Text: "test", Keys: []string{keymap.Test}},

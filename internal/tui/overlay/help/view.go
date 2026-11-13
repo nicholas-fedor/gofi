@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -17,7 +18,7 @@ import (
 // the arrangement it drew last, which names its blank rows.
 type overlay struct {
 	// groups are the groups of keys the overlay lists.
-	groups []Group
+	groups []keymap.Group
 	// placed is where the parts of the overlay went when it was last drawn.
 	placed arrangement
 }
@@ -40,7 +41,7 @@ var (
 //   - area: where to center the overlay, such as the window above the player.
 //   - groups: the groups of keys, from the left.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, area *layout.Rect, groups []Group, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, area *layout.Rect, groups []keymap.Group, pal *style.Palette) {
 	cv.Restyle(dimmer(pal))
 
 	box.DrawFitted(cv, area, &overlay{groups: groups, placed: arrangement{}}, pal)

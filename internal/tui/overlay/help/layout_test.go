@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -101,7 +102,7 @@ func TestWrapFooter(t *testing.T) {
 func TestFitFourGroups(t *testing.T) {
 	t.Parallel()
 
-	view := Group{Title: "SOURCES", Entries: []Entry{{Caps: "a", Text: "add", Keys: []string{"a"}}}}
+	view := keymap.Group{Title: "SOURCES", Entries: []keymap.Entry{{Caps: "a", Text: "add", Keys: []string{"a"}}}}
 	area := boardArea()
 
 	assert.Len(t, fit(&area, append(boardGroups(), view)).columns, 4)

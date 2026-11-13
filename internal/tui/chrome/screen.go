@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -29,7 +30,7 @@ type Screen struct {
 	// Playing is what the players show.
 	Playing Playing
 	// Help is the help overlay's groups while it shows, or nil.
-	Help []help.Group
+	Help []keymap.Group
 	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
 	Crumbs []string
 	// Tabs are the tabs of the compact layout's tab strip, in strip order.

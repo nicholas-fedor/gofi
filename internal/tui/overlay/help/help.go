@@ -16,25 +16,6 @@ type State struct {
 	Open bool
 }
 
-// Group is one titled group of keys in the help overlay, such as GLOBAL.
-type Group struct {
-	// Title is the heading of the group.
-	Title string
-	// Entries are the keys of the group, one per row.
-	Entries []Entry
-}
-
-// Entry is one row of the help overlay: the keys as the help shows them, what they do, and the
-// key presses they stand for.
-type Entry struct {
-	// Caps are the keys as the help shows them, such as "n  p".
-	Caps string
-	// Text says what the keys do.
-	Text string
-	// Keys are the key presses the entry stands for, as [tea.Key.String] names them.
-	Keys []string
-}
-
 // Bindings are the keys of the global table that the code binding them sets, so the help names
 // them as they are bound.
 type Bindings struct {
@@ -100,13 +81,13 @@ func (h *State) Key(key string) bool {
 //   - bound: the keys the code binding them sets. Views holds at least one key.
 //
 // Returns:
-//   - []Group: the groups, from the left of the overlay.
-func Groups(bound *Bindings) []Group {
+//   - []keymap.Group: the groups, from the left of the overlay.
+func Groups(bound *Bindings) []keymap.Group {
 	lowest, highest := bound.Views[0], bound.Views[len(bound.Views)-1]
 	seek := "seek ±" + strconv.Itoa(int(bound.Seek/time.Second)) + " s"
 
-	return []Group{
-		{Title: "GLOBAL", Entries: []Entry{
+	return []keymap.Group{
+		{Title: "GLOBAL", Entries: []keymap.Entry{
 			{Caps: keymap.Help, Text: "this help", Keys: []string{keymap.Help}},
 			{Caps: keymap.Search, Text: "search", Keys: []string{keymap.Search}},
 			{Caps: lowest + viewsDash + highest, Text: "library views", Keys: bound.Views},
@@ -117,7 +98,7 @@ func Groups(bound *Bindings) []Group {
 			{Caps: keymap.SourceMenu, Text: "source menu", Keys: []string{keymap.SourceMenu}},
 			{Caps: keymap.SortMenu, Text: "sort menu", Keys: []string{keymap.SortMenu}},
 		}},
-		{Title: "PLAYBACK", Entries: []Entry{
+		{Title: "PLAYBACK", Entries: []keymap.Entry{
 			{Caps: keymap.Space, Text: "play / pause", Keys: []string{keymap.Space}},
 			{
 				Caps: keymap.Next + capsGap + keymap.Prev, Text: "next / prev track",
@@ -131,7 +112,7 @@ func Groups(bound *Bindings) []Group {
 			},
 			{Caps: keymap.Mute, Text: "mute", Keys: []string{keymap.Mute}},
 		}},
-		{Title: "LISTS", Entries: []Entry{
+		{Title: "LISTS", Entries: []keymap.Entry{
 			{
 				Caps: "↑↓ " + keymap.ListDown + " " + keymap.ListUp, Text: "move",
 				Keys: []string{keymap.Up, keymap.Down, keymap.ListDown, keymap.ListUp},
