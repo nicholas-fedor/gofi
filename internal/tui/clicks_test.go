@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -38,13 +39,13 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 	require.True(t, r.m.view.search.Showing())
 	r.clickText(t, "≡ Queue", 0)
 	assert.False(t, r.m.view.search.Showing(), "the search stops")
-	assert.Equal(t, tabQueue, r.m.view.tab)
+	assert.Equal(t, panelview.TabQueue, r.m.view.tab)
 
 	r.clickText(t, "Dissolved Girl", 36-nowPlayingRows)
 	require.True(t, r.m.view.nowPlaying.Showing())
 	r.clickText(t, "♫ Artists", 0)
 	assert.False(t, r.m.view.nowPlaying.Showing(), "the Now playing view closes")
-	assert.Equal(t, tabArtists, r.m.view.tab)
+	assert.Equal(t, panelview.TabArtists, r.m.view.tab)
 
 	r.clickText(t, "⚙ Settings", 0)
 	require.NotNil(t, r.m.view.settings)
@@ -62,7 +63,7 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 
 	back := theme.Pick{Name: r.m.opts.Theme, Mode: r.m.opts.Appearance}
 	assert.Equal(t, kept, back, "and puts back the kept theme")
-	assert.Equal(t, tabAlbums, r.m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, r.m.view.tab)
 }
 
 // TestTabZoneClosesDetail covers a click on the open view's own row, which goes back to the
@@ -144,7 +145,7 @@ func TestSourceZones(t *testing.T) {
 	col, row := r.cellOf(t, "Add source", 0)
 	assert.Equal(t, chrome.AddSourceZone{}, r.tagAt(col, row))
 	r.click(t, col, row)
-	assert.Equal(t, tabSources, r.m.view.tab, "the sidebar's Add source row opens the Sources view")
+	assert.Equal(t, panelview.TabSources, r.m.view.tab, "the sidebar's Add source row opens the Sources view")
 	assert.True(t, r.m.view.sources.MenuOpen(), "with its add source menu")
 }
 
@@ -174,15 +175,15 @@ func TestPlaylistsSidebarClicks(t *testing.T) {
 	)
 
 	drain(t, m, m.pickSource(2))
-	assert.Equal(t, tabPlaylists, m.view.tab)
+	assert.Equal(t, panelview.TabPlaylists, m.view.tab)
 	assert.Equal(t, boardYouTubeKey, m.view.lists.SourceKey())
 
 	drain(t, m, m.pickSource(1))
-	assert.Equal(t, tabPlaylists, m.view.tab)
+	assert.Equal(t, panelview.TabPlaylists, m.view.tab)
 	assert.Equal(t, "subsonic:1", m.view.lists.SourceKey())
 
 	drain(t, m, m.pickSource(0))
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 	assert.Nil(t, m.pickSource(9), "no source sits there")
 }
 
@@ -228,7 +229,7 @@ func TestQueueViewZone(t *testing.T) {
 		r.clickText(t, "Dissolved Girl", top)
 		r.clickText(t, "Next", top)
 		assert.False(t, r.m.view.nowPlaying.Showing())
-		assert.Equal(t, tabQueue, r.m.view.tab, "%dx%d", size[0], size[1])
+		assert.Equal(t, panelview.TabQueue, r.m.view.tab, "%dx%d", size[0], size[1])
 	}
 }
 

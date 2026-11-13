@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Rows and columns of the frames the tests read, as the 80x24, 120x36 and 200x50 boards place
@@ -312,7 +313,7 @@ func TestFullViews(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 }
 
 // TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel

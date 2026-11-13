@@ -21,6 +21,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The station of the Browse board that would not play.
@@ -52,7 +53,7 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	st := radioScreenPlayback()
-	vw.tab = tabRadio
+	vw.tab = panelview.TabRadio
 	vw.radio = radioBoardView(t, &st)
 
 	switch board {
@@ -68,7 +69,7 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.register(tabRadio, vw.radio)
+	vw.register(panelview.TabRadio, vw.radio)
 
 	return true
 }

@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -69,9 +70,9 @@ func TestQueueViewKeys(t *testing.T) {
 		ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
 	)
 
-	press(t, m, tabPress(tabQueue))
+	press(t, m, tabPress(panelview.TabQueue))
 
-	assert.Equal(t, tabQueue, m.view.tab)
+	assert.Equal(t, panelview.TabQueue, m.view.tab)
 	assert.Equal(t, m.state.Queue[designtest.QueuePlaying].Item, queueFocus(t, m))
 	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
 
@@ -144,7 +145,7 @@ func TestRadioViewInModel(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, []queue.Item{station}, 0).Return(nil).Once()
 
-	pressAndLoad(t, m, tabPress(tabRadio))
+	pressAndLoad(t, m, tabPress(panelview.TabRadio))
 	assert.Contains(t, plainFrame(m), "Radio 1 station")
 
 	for _, key := range []rune{'n', 'e', 'i'} {
@@ -171,7 +172,7 @@ func TestRadioViewInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "NOW STREAMING")
 
 	pressAndLoad(t, m, keyRune('2'))
-	pressAndLoad(t, m, tabPress(tabRadio))
+	pressAndLoad(t, m, tabPress(panelview.TabRadio))
 	assert.Contains(t, plainFrame(m), "Radio 2 stations", "the stations stay loaded")
 }
 
@@ -225,7 +226,7 @@ func TestSourcesViewInModel(t *testing.T) {
 	pressAndLoad(t, m, keyRune(']'))
 	require.Equal(t, boardServerName, m.view.albums.Source())
 
-	pressAndLoad(t, m, tabPress(tabSources))
+	pressAndLoad(t, m, tabPress(panelview.TabSources))
 	assert.Contains(t, plainFrame(m), "/music · ", "the Local card names the music folder")
 	assert.Contains(t, plainFrame(m), "Sources 2 configured")
 
@@ -263,12 +264,12 @@ func TestHelpOverlayInModel(t *testing.T) {
 	require.True(t, m.view.help.Open)
 	assert.Contains(t, plainFrame(m), "Keyboard shortcuts")
 
-	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), tabPress(tabQueue), {Code: tea.KeyEnter}} {
+	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), tabPress(panelview.TabQueue), {Code: tea.KeyEnter}} {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
 
 	assert.True(t, m.view.help.Open, "the overlay takes the keys")
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 
 	_, cmd := m.Update(ctrlKey('c'))
 	require.NotNil(t, cmd)

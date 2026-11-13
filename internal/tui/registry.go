@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"strconv"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -19,54 +17,20 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// tab is one of the library sections in the tab strip.
-type tab int
-
-// tabSpec is one tab of the strip and the sidebar: what it is called, what the sidebar counts while
-// it shows, and its view, which the TUI opens, sizes, keys, draws and asks for its row.
-type tabSpec struct {
+// tabPart is one tab of the strip and the sidebar with its view, which the TUI opens, sizes, keys,
+// draws and asks for its row.
+type tabPart struct {
 	// part is the tab's view, or nil until the TUI registers it.
 	part panelview.View
-	// title is the tab's name in the strip, the sidebar and the breadcrumb.
-	title string
-	// icon is the glyph the sidebar shows before the name, or "" for none.
-	icon string
-	// find is the kind of match a find in the view asks for, when finds is true.
-	find catalog.Kind
-	// count is what the sidebar counts for each source while the view shows.
-	count sourcelist.CountKind
-	// kind is the tab.
-	kind tab
-	// finds reports whether the view has a find.
-	finds bool
-	// browses reports whether the tab's part lists the active source, so a new generation opens
-	// it again while it shows.
-	browses bool
+	// tab is what the tab is.
+	tab panelview.Tab
 }
-
-// Tabs, in the order of the tab strip and the sidebar. Their number is the key that opens them.
-const (
-	// tabArtists browses artists.
-	tabArtists tab = iota + 1
-	// tabAlbums lists albums.
-	tabAlbums
-	// tabTracks lists tracks.
-	tabTracks
-	// tabPlaylists lists the playlists of one source.
-	tabPlaylists
-	// tabQueue shows the play queue.
-	tabQueue
-	// tabRadio lists radio stations.
-	tabRadio
-	// tabSources lists music sources.
-	tabSources
-)
 
 // tabSpecs returns every tab, in the order of the strip and the sidebar.
 //
 // Returns:
-//   - []tabSpec: the tabs.
-func tabSpecs() []tabSpec {
+//   - []tabPart: the tabs.
+func tabSpecs() []tabPart {
 	return append(browsingTabs(), ownTabs()...)
 }
 
@@ -74,28 +38,36 @@ func tabSpecs() []tabSpec {
 // and Playlists.
 //
 // Returns:
-//   - []tabSpec: the tabs.
-func browsingTabs() []tabSpec {
-	return []tabSpec{
+//   - []tabPart: the tabs.
+func browsingTabs() []tabPart {
+	return []tabPart{
 		{
-			part:  nil,
-			title: artists.Title, icon: style.IconArtists,
-			find: catalog.KindArtists, count: sourcelist.CountArtists, kind: tabArtists, finds: true, browses: true,
+			part: nil,
+			tab: panelview.Tab{
+				Title: artists.Title, Icon: style.IconArtists, Find: catalog.KindArtists,
+				Count: sourcelist.CountArtists, Number: panelview.TabArtists, Finds: true, Browses: true,
+			},
 		},
 		{
-			part:  nil,
-			title: albumsview.Title, icon: style.IconAlbums, find: catalog.KindAlbums, count: sourcelist.CountAlbums,
-			kind: tabAlbums, finds: true, browses: false,
+			part: nil,
+			tab: panelview.Tab{
+				Title: albumsview.Title, Icon: style.IconAlbums, Find: catalog.KindAlbums,
+				Count: sourcelist.CountAlbums, Number: panelview.TabAlbums, Finds: true, Browses: false,
+			},
 		},
 		{
-			part:  nil,
-			title: tracks.Title, icon: style.IconTracks, find: catalog.KindTracks, count: sourcelist.CountTracks,
-			kind: tabTracks, finds: true, browses: true,
+			part: nil,
+			tab: panelview.Tab{
+				Title: tracks.Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
+				Number: panelview.TabTracks, Finds: true, Browses: true,
+			},
 		},
 		{
-			part:  nil,
-			title: playlistsview.Title, icon: style.IconPlaylists, find: catalog.KindPlaylists,
-			count: sourcelist.CountPlaylists, kind: tabPlaylists, finds: true, browses: false,
+			part: nil,
+			tab: panelview.Tab{
+				Title: playlistsview.Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists,
+				Count: sourcelist.CountPlaylists, Number: panelview.TabPlaylists, Finds: true, Browses: false,
+			},
 		},
 	}
 }
@@ -104,23 +76,30 @@ func browsingTabs() []tabSpec {
 // and Sources views.
 //
 // Returns:
-//   - []tabSpec: the tabs.
-func ownTabs() []tabSpec {
-	return []tabSpec{
+//   - []tabPart: the tabs.
+func ownTabs() []tabPart {
+	return []tabPart{
 		{
-			part: nil, title: queue.Title, icon: style.IconQueue, find: catalog.KindAll,
-			count: sourcelist.CountAlbums, kind: tabQueue, finds: false, browses: false,
+			part: nil,
+			tab: panelview.Tab{
+				Title: queue.Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+				Number: panelview.TabQueue, Finds: false, Browses: false,
+			},
 		},
 		{
-			part:  nil,
-			title: radio.Title, icon: style.IconRadio, find: catalog.KindAll, count: sourcelist.CountAlbums,
-			kind: tabRadio, finds: false, browses: false,
+			part: nil,
+			tab: panelview.Tab{
+				Title: radio.Title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+				Number: panelview.TabRadio, Finds: false, Browses: false,
+			},
 		},
 		{
 			part: nil,
 			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			title: sourcesview.Title, icon: "", find: catalog.KindAll, count: sourcelist.CountAlbums, kind: tabSources,
-			finds: false, browses: false,
+			tab: panelview.Tab{
+				Title: sourcesview.Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+				Number: panelview.TabSources, Finds: false, Browses: false,
+			},
 		},
 	}
 }
@@ -131,15 +110,15 @@ func ownTabs() []tabSpec {
 //   - t: the tab.
 //
 // Returns:
-//   - tabSpec: the tab's entry, or the zero tabSpec for no tab.
-func (vw *view) spec(t tab) tabSpec {
+//   - tabPart: the tab's entry, or the zero tabPart for no tab.
+func (vw *view) spec(t panelview.TabNumber) tabPart {
 	for i := range vw.tabs {
-		if vw.tabs[i].kind == t {
+		if vw.tabs[i].tab.Number == t {
 			return vw.tabs[i]
 		}
 	}
 
-	return tabSpec{}
+	return tabPart{}
 }
 
 // countKind returns what the sidebar counts for each source while vw shows:
@@ -158,31 +137,9 @@ func (vw *view) countKind() sourcelist.CountKind {
 		return sourcelist.CountAlbums
 	}
 
-	if count := vw.spec(vw.tab).count; count != 0 {
+	if count := vw.spec(vw.tab).tab.Count; count != 0 {
 		return count
 	}
 
 	return sourcelist.CountAlbums
-}
-
-// key returns the key that opens the tab.
-//
-// Returns:
-//   - string: the tab's number.
-func (t tab) key() string {
-	return strconv.Itoa(int(t))
-}
-
-// tabs returns every tab in strip order, which is the order of their numbers.
-//
-// Returns:
-//   - []tab: the tabs.
-func tabs() []tab {
-	every := make([]tab, 0, int(tabSources))
-
-	for each := tabArtists; each <= tabSources; each++ {
-		every = append(every, each)
-	}
-
-	return every
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // artistModel builds an 80x24 model over the local files and one server, and opens the albums of
@@ -158,13 +159,13 @@ func TestCrumbsOf(t *testing.T) {
 	m, _ := fullTestModel(t)
 	m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: library.AlbumsArtist})
 
-	m.view.tab = tabAlbums
+	m.view.tab = panelview.TabAlbums
 	assert.Equal(t, []string{"Albums", library.AlbumsArtist}, crumbsOf(&m.view))
 
-	m.view.tab = tabTracks
+	m.view.tab = panelview.TabTracks
 	assert.Equal(t, []string{"Tracks"}, crumbsOf(&m.view))
 
-	searching := view{tabs: tabSpecs(), search: shownSearch(t), tab: tabAlbums}
+	searching := view{tabs: tabSpecs(), search: shownSearch(t), tab: panelview.TabAlbums}
 	assert.Equal(t, []string{"Search"}, crumbsOf(&searching))
 
 	m.view.welcome = welcomeBoard(t)
@@ -193,7 +194,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	drain(t, m, send(m, keyCode(tea.KeyEnter)))
 
 	assert.False(t, m.view.search.Showing())
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 	assert.Equal(t, albumsview.Artist{Ref: "ar-1", Name: library.AlbumsArtist}, m.view.albums.Artist())
 	assert.True(t, m.view.search.Holds(), "the search keeps its results")
 

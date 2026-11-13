@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // warmLister is a YouTube source's browser that also warms its videos, recording each warm. It
@@ -134,7 +135,7 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 
 	m, ctrl := playlistsModelWith(t, nil, src)
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
@@ -164,7 +165,7 @@ func TestCursorItem(t *testing.T) {
 	assert.Equal(t, warm.Target{Source: boardYouTubeKey, Ref: lister.videos[1].Ref}, m.cursorItem())
 
 	m.state = designtest.State()
-	m.view.tab = tabQueue
+	m.view.tab = panelview.TabQueue
 	assert.Equal(t, warm.Target{Source: m.state.Queue[0].Item.Source, Ref: m.state.Queue[0].Item.Ref}, m.cursorItem())
 
 	m.view.welcome = welcomeBoard(t)

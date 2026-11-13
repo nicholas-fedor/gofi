@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sidebarOf returns the rows of the sidebar of a 120x36 frame, as plain text.
@@ -61,17 +62,17 @@ func TestSidebarSelection(t *testing.T) {
 		},
 		{
 			name:   "another view",
-			change: func(vw *view) { vw.tab = tabTracks },
+			change: func(vw *view) { vw.tab = panelview.TabTracks },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 4: "│▎ ♪ Tracks          3 │"},
 		},
 		{
 			name:   "the Sources view selects the SOURCES header",
-			change: func(vw *view) { vw.tab = tabSources },
+			change: func(vw *view) { vw.tab = panelview.TabSources },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
 		},
 		{
 			name:   "the Playlists view",
-			change: func(vw *view) { vw.tab, vw.active = tabPlaylists, -1 },
+			change: func(vw *view) { vw.tab, vw.active = panelview.TabPlaylists, -1 },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local       1,046 │"},
 		},
 		{

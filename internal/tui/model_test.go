@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -100,8 +101,8 @@ func keyRune(r rune) tea.KeyPressMsg {
 }
 
 // tabPress builds the key press that opens a tab.
-func tabPress(each tab) tea.KeyPressMsg {
-	return keyRune([]rune(each.key())[0])
+func tabPress(each panelview.TabNumber) tea.KeyPressMsg {
+	return keyRune([]rune(each.Key())[0])
 }
 
 // TestKeysDriveTheController covers each playback key calling the controller, in order, with

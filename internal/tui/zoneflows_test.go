@@ -21,6 +21,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // mouseFlowRig returns the flow rig with the mouse on and the zones of its first frame kept.
@@ -95,7 +96,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	t.Parallel()
 
 	rig := mouseFlowRig(t, false)
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 	rig.model.keepZones()
 

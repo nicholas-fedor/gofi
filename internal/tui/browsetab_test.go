@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Browse's cells at 120 columns.
@@ -91,7 +92,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	r := &favBrowseRig{m: m, db: db, favs: favs, found: found}
 
 	settled(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
-	r.key(t, tabRadio.key())
+	r.key(t, panelview.TabRadio.Key())
 	r.key(t, keymap.Browse)
 	require.True(t, m.view.radio.Browsing())
 

@@ -37,9 +37,9 @@ var (
 // Parameters:
 //   - t: the tab.
 //   - part: the tab's view.
-func (vw *view) register(t tab, part panelview.View) {
+func (vw *view) register(t panelview.TabNumber, part panelview.View) {
 	for i := range vw.tabs {
-		if vw.tabs[i].kind == t {
+		if vw.tabs[i].tab.Number == t {
 			vw.tabs[i].part = part
 		}
 	}
@@ -61,16 +61,16 @@ func (m *Model) registerParts(lists *library.Lists) {
 		builtins = lists
 	}
 
-	m.view.lists = playlistsview.New(m.runtime(tabPlaylists), playlistsview.Deps{
+	m.view.lists = playlistsview.New(m.runtime(panelview.TabPlaylists), playlistsview.Deps{
 		Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Load: m.loadPlaylistItems,
 		SourceName: func(key string) string { return sidebarName(m.view.lineup, m.view.kinds, key) },
 		Stations:   m.opts.Radio.Stations,
 	})
-	m.view.radio = radio.New(m.runtime(tabRadio), m.radioDeps())
+	m.view.radio = radio.New(m.runtime(panelview.TabRadio), m.radioDeps())
 
 	admin := m.opts.Admin
 
-	m.view.sources = sourcesview.New(m.runtime(tabSources), sourcesview.Deps{
+	m.view.sources = sourcesview.New(m.runtime(panelview.TabSources), sourcesview.Deps{
 		Lineup:   m.lineup.Tab(sourcelist.CountAlbums, &m.log, sourcesview.Title),
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(m.opts.SignIn),
 	})
@@ -84,20 +84,20 @@ func (m *Model) registerParts(lists *library.Lists) {
 		LoadPlaylist: m.loadPlaylistItems,
 	})
 
-	m.view.queue = queue.New(m.runtime(tabQueue))
-	m.view.albums = albumsview.New(m.runtime(tabAlbums))
-	m.view.tracks = tracks.New(m.runtime(tabTracks))
-	m.view.artists = artists.New(m.runtime(tabArtists), func() catalog.AlbumSort {
+	m.view.queue = queue.New(m.runtime(panelview.TabQueue))
+	m.view.albums = albumsview.New(m.runtime(panelview.TabAlbums))
+	m.view.tracks = tracks.New(m.runtime(panelview.TabTracks))
+	m.view.artists = artists.New(m.runtime(panelview.TabArtists), func() catalog.AlbumSort {
 		return m.view.albums.ArtistOrder()
 	})
 
-	m.view.register(tabQueue, m.view.queue)
-	m.view.register(tabAlbums, m.view.albums)
-	m.view.register(tabTracks, m.view.tracks)
-	m.view.register(tabArtists, m.view.artists)
-	m.view.register(tabPlaylists, m.view.lists)
-	m.view.register(tabRadio, m.view.radio)
-	m.view.register(tabSources, m.view.sources)
+	m.view.register(panelview.TabQueue, m.view.queue)
+	m.view.register(panelview.TabAlbums, m.view.albums)
+	m.view.register(panelview.TabTracks, m.view.tracks)
+	m.view.register(panelview.TabArtists, m.view.artists)
+	m.view.register(panelview.TabPlaylists, m.view.lists)
+	m.view.register(panelview.TabRadio, m.view.radio)
+	m.view.register(panelview.TabSources, m.view.sources)
 }
 
 // radioDeps returns what the Radio view lists from and changes: the options' stations, favorites
@@ -292,7 +292,7 @@ func (vw *view) partsAll(msg tea.Msg) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command the part starts, or nil.
-func (vw *view) partMsg(t tab, msg tea.Msg) tea.Cmd {
+func (vw *view) partMsg(t panelview.TabNumber, msg tea.Msg) tea.Cmd {
 	part := vw.spec(t).part
 	if part == nil {
 		return nil
@@ -330,11 +330,11 @@ func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
 //
 // Returns:
 //   - *panelview.Runtime: the runtime.
-func (m *Model) runtime(t tab) *panelview.Runtime {
+func (m *Model) runtime(t panelview.TabNumber) *panelview.Runtime {
 	spec := m.view.spec(t)
 	rt := m.viewRuntime()
 
-	rt.Lineup = m.lineup.Tab(spec.count, &m.log, spec.title)
+	rt.Lineup = m.lineup.Tab(spec.tab.Count, &m.log, spec.tab.Title)
 
 	return rt
 }

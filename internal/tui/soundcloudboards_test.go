@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The SoundCloud source of the SoundCloud boards. No fake SoundCloud's catalog holds its sample
@@ -89,7 +90,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	vw.lineup = soundcloudLineup()
-	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
+	vw.tab, vw.active = panelview.TabPlaylists, len(vw.lineup)-1
 
 	if vw.search.Showing() {
 		// The search counts albums, which SoundCloud lists none of.

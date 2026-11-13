@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The Radio board's player, from the 120x36 frame.
@@ -76,7 +77,7 @@ func liveRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 
 	vw := designView(t, "radio-120x36.txt")
-	vw.tab = tabAlbums
+	vw.tab = panelview.TabAlbums
 
 	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
 }

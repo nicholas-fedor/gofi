@@ -28,9 +28,9 @@ func (m *Model) openArtist(artist *catalog.Artist) tea.Cmd {
 
 	m.view.search.Hide()
 
-	m.view.tab = tabAlbums
+	m.view.tab = panelview.TabAlbums
 
-	return m.view.partMsg(tabAlbums, panelview.OpenArtistMsg{Artist: *artist})
+	return m.view.partMsg(panelview.TabAlbums, panelview.OpenArtistMsg{Artist: *artist})
 }
 
 // openAlbum opens an album's detail on its source, which becomes the active one. The Albums tab
@@ -48,11 +48,11 @@ func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 		return nil
 	}
 
-	m.view.tab = tabAlbums
+	m.view.tab = panelview.TabAlbums
 
 	closed := m.view.partsAll(panelview.TabKeyMsg{})
 
-	return tea.Batch(closed, m.view.partMsg(tabAlbums, panelview.OpenAlbumMsg{Album: *album}))
+	return tea.Batch(closed, m.view.partMsg(panelview.TabAlbums, panelview.OpenAlbumMsg{Album: *album}))
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
@@ -56,7 +57,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 
 	require.True(t, m.view.search.Showing())
 	assert.True(t, m.view.search.Typing())
-	assert.Equal(t, tabTracks, m.view.tab, "the tab stays for esc to go back to")
+	assert.Equal(t, panelview.TabTracks, m.view.tab, "the tab stays for esc to go back to")
 	assert.NotContains(t, strings.Split(m.View().Content, "\n")[1], selected, "no tab is highlighted")
 	assert.Contains(t, headerRow(m), "gofi › Search     ▎/ ▏")
 	assert.Contains(t, headerRow(m), "all sources ▾")
@@ -68,7 +69,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 	send(m, keyCode(tea.KeyEscape))
 
 	assert.False(t, m.view.search.Showing())
-	assert.Equal(t, tabTracks, m.view.tab)
+	assert.Equal(t, panelview.TabTracks, m.view.tab)
 	assert.False(t, m.view.search.Holds(), "esc stops the search")
 	assert.Contains(t, headerRow(m), "gofi › Tracks")
 

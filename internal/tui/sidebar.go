@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sidebarList returns what the sidebar lists: the Library views with their icons, the length of the
@@ -40,16 +41,17 @@ func (vw *view) sidebarList(st *playback.State) chrome.Sidebar {
 		side.Cursor = max(vw.sidebar, 0)
 	}
 
-	for _, each := range tabs() {
+	for _, each := range panelview.AllTabs() {
 		spec := vw.spec(each)
 		note := ""
 
-		if each == tabQueue && len(st.Queue) > 0 {
+		if each == panelview.TabQueue && len(st.Queue) > 0 {
 			note = strconv.Itoa(len(st.Queue))
 		}
 
 		side.Views = append(side.Views, chrome.SidebarView{
-			Icon: spec.icon, Title: spec.title, Note: note, Number: int(each), Header: each == tabSources,
+			Icon: spec.tab.Icon, Title: spec.tab.Title, Note: note, Number: int(each),
+			Header: each == panelview.TabSources,
 		})
 	}
 

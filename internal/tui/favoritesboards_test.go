@@ -21,6 +21,7 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // favoritesBoard sets up the TUI state of the boards that mark favorites:
@@ -49,9 +50,9 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "tracks-120x36-favorites":
-		vw.tab = tabTracks
+		vw.tab = panelview.TabTracks
 		vw.tracks = boardTrackView(t)
-		vw.register(tabTracks, vw.tracks)
+		vw.register(panelview.TabTracks, vw.tracks)
 		vw.lineup = tracksLineup()
 		markTracks(vw, slices.Collect(vw.tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
@@ -68,21 +69,21 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 			vw.marks.Set(favorites.AlbumKey(&albums[i]), true)
 		}
 	case "artists-120x36-favorites":
-		vw.tab = tabArtists
+		vw.tab = panelview.TabArtists
 		vw.artists, _, _ = artistsBoardState(t)
 		vw.lineup = browsedArtistsLineup()
-		vw.register(tabArtists, vw.artists)
+		vw.register(panelview.TabArtists, vw.artists)
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.albums = detailBoardState(t)
-		vw.register(tabAlbums, vw.albums)
+		vw.register(panelview.TabAlbums, vw.albums)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
 		st := radioScreenPlayback()
-		vw.tab = tabRadio
+		vw.tab = panelview.TabRadio
 		vw.radio = favoriteRadioView(t, &st)
-		vw.register(tabRadio, vw.radio)
+		vw.register(panelview.TabRadio, vw.radio)
 	default:
 		return false
 	}

@@ -17,6 +17,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // ownBoard sets up the TUI state of the Playlists boards of gofi's own lists, which play Dissolved
@@ -63,7 +64,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	vw.lineup = playlistsLineup()
-	vw.tab, vw.active = tabPlaylists, -1
+	vw.tab, vw.active = panelview.TabPlaylists, -1
 
 	if board != "playlists-120x36-gofi" && board != "playlists-120x36-new-playlist" {
 		markPlaying(t, vw, stateFor(board+".txt"))

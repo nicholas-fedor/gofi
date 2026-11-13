@@ -222,7 +222,9 @@ func coverLeaves(key string) bool {
 	case keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.SourceMenu, keymap.SortMenu:
 		return true
 	default:
-		return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })
+		return slices.ContainsFunc(panelview.AllTabs(), func(each panelview.TabNumber) bool {
+			return each.Key() == key
+		})
 	}
 }
 

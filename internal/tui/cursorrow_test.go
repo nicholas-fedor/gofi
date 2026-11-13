@@ -54,7 +54,7 @@ func TestActionRow(t *testing.T) {
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "a detail with no track is on no row")
 
-	for _, view := range []tab{tabQueue, tabSources, tabPlaylists, tabRadio} {
+	for _, view := range []panelview.TabNumber{panelview.TabQueue, panelview.TabSources, panelview.TabPlaylists, panelview.TabRadio} {
 		r.m.view.tab = view
 		_, ok = r.m.actionRow()
 		assert.False(t, ok, "%v has no row under its cursor here", view)

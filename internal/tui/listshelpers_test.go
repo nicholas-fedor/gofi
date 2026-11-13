@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // listsRig is a model over a database of its own that keeps gofi's own playlists, the favorites
@@ -237,8 +238,8 @@ func localTrack(title string) catalog.Track {
 func (r *listsRig) openOwnLists(t *testing.T) {
 	t.Helper()
 
-	pressAndLoad(t, r.m, tabPress(tabPlaylists))
-	require.Equal(t, tabPlaylists, r.m.view.tab)
+	pressAndLoad(t, r.m, tabPress(panelview.TabPlaylists))
+	require.Equal(t, panelview.TabPlaylists, r.m.view.tab)
 	require.Equal(t, source.PlaylistsKey, r.m.view.lists.SourceKey())
 }
 

@@ -73,12 +73,12 @@ func designView(t *testing.T, file string) view {
 		search: nil,
 		queue:  queue.New(&panelview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
-		tab:    tabAlbums,
+		tab:    panelview.TabAlbums,
 		active: 0,
 		cursor: 0,
 	}
 
-	vw.register(tabQueue, vw.queue)
+	vw.register(panelview.TabQueue, vw.queue)
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)
@@ -137,13 +137,13 @@ func designView(t *testing.T, file string) view {
 		vw.search.Key(keymap.Down, "")
 	case "queue-120x36":
 		st := designtest.QueueState()
-		vw.tab = tabQueue
+		vw.tab = panelview.TabQueue
 		vw.queue = boardQueueState(t, &st, layout.PanelHeight(36))
 		vw.marks = queueBoardMarks(&st)
 	case "album-detail-120x36":
 		vw.albums = localBoardAlbums(t, width, height)
 		vw.albums = detailBoardState(t)
-		vw.register(tabAlbums, vw.albums)
+		vw.register(panelview.TabAlbums, vw.albums)
 	case "albums-grid-120x36":
 		// The board highlights Moon Safari, the third album.
 		vw.albums = localBoardAlbums(t, width, height)
@@ -173,19 +173,19 @@ func designView(t *testing.T, file string) view {
 			markSearchBoard(&vw)
 		}
 	case "artists-120x36":
-		vw.tab = tabArtists
+		vw.tab = panelview.TabArtists
 		vw.artists, _, _ = artistsBoardState(t)
 		vw.lineup = artistsLineup()
-		vw.register(tabArtists, vw.artists)
+		vw.register(panelview.TabArtists, vw.artists)
 	case "artists-120x36-adding":
-		vw.tab = tabArtists
+		vw.tab = panelview.TabArtists
 		vw.artists = artistsAddingBoardState(t)
 		vw.lineup = artistsLineup()
-		vw.register(tabArtists, vw.artists)
+		vw.register(panelview.TabArtists, vw.artists)
 	case "tracks-120x36":
-		vw.tab = tabTracks
+		vw.tab = panelview.TabTracks
 		vw.tracks = boardTrackView(t)
-		vw.register(tabTracks, vw.tracks)
+		vw.register(panelview.TabTracks, vw.tracks)
 		vw.lineup = tracksLineup()
 	case "sources-120x36", "flow-add-navidrome-120x36", "flow-add-navidrome-120x36-api-key",
 		"flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36", "flow-keyring-unavailable-120x36",
@@ -197,9 +197,9 @@ func designView(t *testing.T, file string) view {
 		vw.lineup = designMenu()[:1]
 	case "radio-120x36":
 		st := radioScreenPlayback()
-		vw.tab = tabRadio
+		vw.tab = panelview.TabRadio
 		vw.radio = radioBoardView(t, &st)
-		vw.register(tabRadio, vw.radio)
+		vw.register(panelview.TabRadio, vw.radio)
 	case "albums-80x24-load-failed":
 		files := &library.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
@@ -221,15 +221,15 @@ func designView(t *testing.T, file string) view {
 // Returns:
 //   - view: the state with the parts registered.
 func registered(vw view) view {
-	vw.register(tabAlbums, vw.albums)
-	vw.register(tabPlaylists, vw.lists)
+	vw.register(panelview.TabAlbums, vw.albums)
+	vw.register(panelview.TabPlaylists, vw.lists)
 
 	if vw.artists != nil {
-		vw.register(tabArtists, vw.artists)
+		vw.register(panelview.TabArtists, vw.artists)
 	}
 
 	if vw.tracks != nil {
-		vw.register(tabTracks, vw.tracks)
+		vw.register(panelview.TabTracks, vw.tracks)
 	}
 
 	return vw

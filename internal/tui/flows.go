@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
@@ -138,7 +139,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg.(type) {
 	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
-		return m.view.partMsg(tabSources, msg), true
+		return m.view.partMsg(panelview.TabSources, msg), true
 	default:
 		return nil, accountdialog.StopStrayStart(msg, m.view.dialog)
 	}

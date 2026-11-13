@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // libraryRescannedMsg delivers the outcome of the Library section's Rescan now.
@@ -183,7 +184,7 @@ func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
 	case settingsview.ActionOpenSources:
 		m.closeSettings()
 
-		return m.openTab(tabSources)
+		return m.openTab(panelview.TabSources)
 	case settingsview.ActionRescan:
 		return m.rescanLibrary()
 	default:

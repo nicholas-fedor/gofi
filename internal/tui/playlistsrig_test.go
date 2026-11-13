@@ -23,6 +23,7 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its videos
@@ -37,7 +38,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	require.True(t, m.view.lists.Detailed())
@@ -59,7 +60,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 3 ")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	assert.False(t, m.view.lists.Detailed(), "the Playlists key goes back to the list")
 }
 
@@ -80,7 +81,7 @@ func TestServerPlaylistDetail(t *testing.T) {
 
 	m, _ := playlistsModelWith(t, nil, playlistServer(designtest.ServerKey, boardServerName, lister))
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	assert.Contains(t, splitFrame(m)[fullTop+1], "Tracks     Length")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -105,9 +106,9 @@ func TestPlaylistsView(t *testing.T) {
 
 	ctrl.EXPECT().Add(mock.Anything, playlistItems(lister.videos, catalog.Origin{Source: lister.playlists[1].Source, Ref: lister.playlists[1].Ref})).Return(nil).Once()
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
-	assert.Equal(t, tabPlaylists, m.view.tab)
+	assert.Equal(t, panelview.TabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
 	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, lister.pages)
 
@@ -154,7 +155,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	empty.playlists = nil
 
 	m, _ := playlistsModel(t, empty)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	assert.Contains(t, plainFrame(m), "No playlists yet")
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 0 ──")
 
@@ -162,14 +163,14 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	failing.listErr = errPlaylists
 
 	m, _ = playlistsModel(t, failing)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
 	assert.Equal(t, source.StatusOffline, m.follower.All()[1].Status)
 
 	lister := newFakePlaylists()
 
 	m, _ = playlistsModel(t, lister)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
 	lister.listErr = errPlaylists
 
@@ -203,13 +204,13 @@ func TestPlaylistSources(t *testing.T) {
 	}
 
 	albums := make([]string, 0, 3)
-	for _, choice := range m.runtime(tabAlbums).Lineup.Choices() {
+	for _, choice := range m.runtime(panelview.TabAlbums).Lineup.Choices() {
 		albums = append(albums, choice.Name)
 	}
 
 	assert.Equal(t, []string{localName, "Navidrome", "Zeta"}, albums, "the Albums menu lists the sources with albums")
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	assert.Equal(t, source.PlaylistsKey, m.view.lists.SourceName(), "the view opens on gofi's own playlists")
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
@@ -250,7 +251,7 @@ func ownModel(t *testing.T) (*Model, *mocks.MockControls, *playlists.Library) {
 	require.NoError(t, err)
 
 	m, ctrl := playlistsModelWith(t, lib)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
 	return m, ctrl, lib
 }
@@ -383,6 +384,6 @@ func TestPlaylistsChanged(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "Kitchen Disco")
 
 	other, _ := playlistsModel(t, newFakePlaylists())
-	pressAndLoad(t, other, tabPress(tabPlaylists))
+	pressAndLoad(t, other, tabPress(panelview.TabPlaylists))
 	assert.Nil(t, other.view.lists.Changed(), "another source lists nothing again")
 }

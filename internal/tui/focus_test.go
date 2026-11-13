@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
@@ -143,12 +144,12 @@ func TestSidebarFocusKeys(t *testing.T) {
 	assert.Equal(t, 4, vw.sidebar, "past Playlists, which follows Tracks")
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
-	assert.Equal(t, tabQueue, vw.tab, "enter opens the Queue view")
+	assert.Equal(t, panelview.TabQueue, vw.tab, "enter opens the Queue view")
 	assert.Equal(t, focusSidebar, vw.focus, "the sidebar keeps the focus")
 
 	// The views, then Local and server 1, then the add source row and Settings.
 	pressAndLoad(t, rig.m, keyRune('G'))
-	assert.Equal(t, len(tabs())+3, vw.sidebar)
+	assert.Equal(t, len(panelview.AllTabs())+3, vw.sidebar)
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
 	require.NotNil(t, vw.settings, "enter on Settings opens the Settings view")
@@ -160,13 +161,13 @@ func TestSidebarFocusKeys(t *testing.T) {
 
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
-	assert.Equal(t, tabSources, vw.tab, "the add source row opens the Sources view")
+	assert.Equal(t, panelview.TabSources, vw.tab, "the add source row opens the Sources view")
 	assert.True(t, vw.sources.MenuOpen())
 	assert.Equal(t, focusMain, vw.focus, "the menu takes the focus to the main panel")
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEscape))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
-	assert.Equal(t, len(tabs())-1, vw.sidebar, "the cursor starts on the SOURCES header of the open view")
+	assert.Equal(t, len(panelview.AllTabs())-1, vw.sidebar, "the cursor starts on the SOURCES header of the open view")
 
 	rig.ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 	pressAndLoad(t, rig.m, keyRune(' '))
@@ -220,7 +221,7 @@ func TestSourcesCardKeepsFocus(t *testing.T) {
 	t.Parallel()
 
 	rig := focusRig(t, 120, 36)
-	pressAndLoad(t, rig.m, tabPress(tabSources))
+	pressAndLoad(t, rig.m, tabPress(panelview.TabSources))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 
 	cv := rig.m.frame()
@@ -319,7 +320,7 @@ func TestKeepFocus(t *testing.T) {
 	}
 
 	rig := focusRig(t, 120, 36)
-	pressAndLoad(t, rig.m, tabPress(tabSources))
+	pressAndLoad(t, rig.m, tabPress(panelview.TabSources))
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, rig.m, keyRune('x'))
@@ -333,7 +334,7 @@ func TestKeepFocus(t *testing.T) {
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 
-	views := len(tabs())
+	views := len(panelview.AllTabs())
 
 	rig := focusRig(t, 120, 36)
 	targets := rig.m.sidebarRows()

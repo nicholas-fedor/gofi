@@ -81,11 +81,11 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 //
 // Returns:
 //   - []chrome.Tab: the tabs.
-func stripTabs(specs []tabSpec) []chrome.Tab {
+func stripTabs(specs []tabPart) []chrome.Tab {
 	strip := make([]chrome.Tab, 0, len(specs))
 
 	for i := range specs {
-		strip = append(strip, chrome.Tab{Title: specs[i].title, Number: int(specs[i].kind)})
+		strip = append(strip, chrome.Tab{Title: specs[i].tab.Title, Number: int(specs[i].tab.Number)})
 	}
 
 	return strip

@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
@@ -87,7 +88,7 @@ func TestPlaylistDetailZones(t *testing.T) {
 	_, ok := m.viewClick(detail.RowZone{Index: 1})
 	assert.False(t, ok, "no detail shows on the Albums tab")
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
@@ -137,7 +138,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
@@ -158,7 +159,7 @@ func TestPlaylistZones(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, _ := playlistsModel(t, lister)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
 	drain(t, m, m.clickTag(playlistsview.RowZone{Index: 1}))
 	assert.Equal(t, 1, m.view.lists.Cursor())

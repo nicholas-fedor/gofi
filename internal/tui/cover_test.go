@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model:
@@ -65,7 +66,7 @@ func TestNowPlayingInModel(t *testing.T) {
 
 	press(t, m, keyRune('3'))
 	assert.False(t, m.view.nowPlaying.Showing())
-	assert.Equal(t, tabTracks, m.view.tab)
+	assert.Equal(t, panelview.TabTracks, m.view.tab)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyCode(tea.KeyEscape))
@@ -113,9 +114,9 @@ func TestSettingsInModel(t *testing.T) {
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))
-	press(t, m, tabPress(tabQueue))
+	press(t, m, tabPress(panelview.TabQueue))
 	assert.Nil(t, m.view.settings)
-	assert.Equal(t, tabQueue, m.view.tab)
+	assert.Equal(t, panelview.TabQueue, m.view.tab)
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "leaving the view puts the preview back")
 
 	press(t, m, keyRune(','))
@@ -202,7 +203,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 
 	m, _ := sourcesModel(t)
 
-	pressAndLoad(t, m, tabPress(tabSources))
+	pressAndLoad(t, m, tabPress(panelview.TabSources))
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('x'))
 	require.True(t, m.view.sources.Removing())

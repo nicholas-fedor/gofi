@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -121,7 +122,7 @@ func TestWantedArt(t *testing.T) {
 			want: []string{coverRef + " 1"},
 		},
 		{
-			name: "queue", width: 120, height: 36, keys: []tea.KeyPressMsg{tabPress(tabQueue)},
+			name: "queue", width: 120, height: 36, keys: []tea.KeyPressMsg{tabPress(panelview.TabQueue)},
 			want: []string{coverRef + " 1"},
 		},
 	}

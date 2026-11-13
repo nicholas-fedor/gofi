@@ -34,6 +34,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // errUnreachable is a server that could not be reached.
@@ -250,7 +251,7 @@ func TestSourcesZones(t *testing.T) {
 
 	r := newMouseRig(t, 120, 36)
 	r.clickText(t, "SOURCES", 0)
-	require.Equal(t, tabSources, r.m.view.tab)
+	require.Equal(t, panelview.TabSources, r.m.view.tab)
 
 	// A card's details start two cells in, on the row below its top border.
 	serverCol, serverRow := r.cellOf(t, "╭─ server 1", 0)
@@ -291,7 +292,7 @@ func TestRemoveDialogZones(t *testing.T) {
 
 	r.clickText(t, "◉ Albums", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, tabSources, r.m.view.tab, "the dialog keeps the click from the sidebar")
+	assert.Equal(t, panelview.TabSources, r.m.view.tab, "the dialog keeps the click from the sidebar")
 	assert.Equal(t, 1, r.m.view.sources.Cursor(), "and the wheel from the cards")
 
 	r.clickText(t, " "+box.CancelCopy+" ", 0)
@@ -315,7 +316,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	rig.m.lineup.Add(new(youtubeBoardSource(accountstest.YouTubeGoogleAccount()).src))
 	rig.admin.Listed = []accounts.Account{accountstest.YouTubeGoogleAccount()}
 
-	pressAndLoad(t, rig.m, tabPress(tabSources))
+	pressAndLoad(t, rig.m, tabPress(panelview.TabSources))
 
 	sources := rig.m.view.sources
 	rig.m.keepZones()
@@ -369,7 +370,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 	t.Parallel()
 
 	m, _ := playlistsModel(t, newFakePlaylists())
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 36, pal.Base)

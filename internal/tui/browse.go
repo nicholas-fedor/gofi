@@ -26,8 +26,8 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) browse(key string) tea.Cmd {
-	for _, each := range tabs() {
-		if key == each.key() {
+	for _, each := range panelview.AllTabs() {
+		if key == each.Key() {
 			return m.openTab(each)
 		}
 	}
@@ -155,7 +155,7 @@ func (m *Model) refreshSource() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the open view, or nil.
 func (m *Model) reopenTab() tea.Cmd {
-	if spec := m.view.spec(m.view.tab); spec.part != nil && spec.browses {
+	if spec := m.view.spec(m.view.tab); spec.part != nil && spec.tab.Browses {
 		return spec.part.Open()
 	}
 

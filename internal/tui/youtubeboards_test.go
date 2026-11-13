@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The YouTube source of the YouTube boards.
@@ -68,7 +69,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	vw.lineup = playlistsLineup()
-	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
+	vw.tab, vw.active = panelview.TabPlaylists, len(vw.lineup)-1
 
 	if vw.search.Showing() {
 		// The search counts albums, which YouTube lists none of.

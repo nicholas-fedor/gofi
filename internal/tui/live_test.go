@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -73,7 +74,7 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.model.openTab(tabSources)
+	rig.model.openTab(panelview.TabSources)
 
 	_, cmd := rig.model.Update(live.SettingsMsg{Pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}})
 	require.NotNil(t, cmd)
@@ -113,7 +114,7 @@ func TestLocalSearchInModel(t *testing.T) {
 
 	m, _ := sourcesModel(t)
 
-	pressAndLoad(t, m, tabPress(tabSources))
+	pressAndLoad(t, m, tabPress(panelview.TabSources))
 	require.NotContains(t, plainFrame(m), notInSearchWord)
 
 	_, cmd := m.Update(ask.LocalSearchMsg{On: false})

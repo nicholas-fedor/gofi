@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sampleBrowser is a server's browser that lists its albums as fakeBrowser does. It lists the
@@ -140,7 +141,7 @@ func TestSortMenuKeys(t *testing.T) {
 	assert.True(t, m.view.albums.Menu())
 	assert.False(t, m.view.help.Open, "the open menu takes ?")
 	assert.False(t, m.view.albums.GridOn())
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 	assert.Len(t, files.queries, 1, "nothing was asked again")
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
 
@@ -275,7 +276,7 @@ func TestSortAndSourceMenus(t *testing.T) {
 
 	press(t, m, keyCode(tea.KeyEscape))
 
-	m.view.tab = tabArtists
+	m.view.tab = panelview.TabArtists
 
 	press(t, m, ctrlKey('o'))
 	assert.False(t, m.view.menuOpen(), "the Artists tab has no sort picker")

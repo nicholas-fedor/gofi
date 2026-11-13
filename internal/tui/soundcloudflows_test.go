@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // soundcloudRig returns the flow rig with a fake SoundCloud adder, on the Sources view.
@@ -36,7 +37,7 @@ func soundcloudRig(t *testing.T) (*flowRig, *accountstest.SoundCloud) {
 	adder := accountstest.NewSoundCloud(t, new(boardSoundCloudSource()))
 	rig.accts.SoundCloud = adder
 
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 
 	return rig, adder
 }

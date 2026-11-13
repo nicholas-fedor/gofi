@@ -27,6 +27,7 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
@@ -43,7 +44,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	accts.SoundCloud = accounts.NewSoundCloud(t, new(boardSoundCloudSource()))
 	useYouTube(&rig.m.opts, accts, newFakeYouTube(t))
 
-	pressAndLoad(t, rig.m, tabPress(tabSources))
+	pressAndLoad(t, rig.m, tabPress(panelview.TabSources))
 
 	return rig
 }
@@ -200,7 +201,7 @@ func TestAddMenuOpens(t *testing.T) {
 	require.True(t, rig.m.view.search.Showing())
 
 	rig.clickText(t, "+ "+caption.AddSourceLabel, fullTop)
-	assert.Equal(t, tabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
+	assert.Equal(t, panelview.TabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
 	assert.False(t, rig.m.view.search.Showing(), "the search closes")
 	assert.True(t, rig.m.view.sources.MenuOpen())
 
@@ -228,7 +229,7 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	t.Parallel()
 
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	rig.send(t, keyRune('n'))
 	rig.send(t, keyCode(tea.KeyEnter))
 
@@ -247,7 +248,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	adder := newFakeYouTube(t)
 	useYouTube(&rig.model.opts, rig.accts, adder)
 
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	rig.send(t, keyRune('n'))
 
 	for range 4 {
@@ -302,7 +303,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	tested := &accounts.TestedServer{Err: nil, Tests: 0}
 	adder.Source.Searcher, adder.Source.Test = tested, tested.Test
 
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	rig.send(t, keyRune('n'))
 
 	for range 4 {

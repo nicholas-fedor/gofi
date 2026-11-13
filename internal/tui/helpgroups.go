@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
@@ -18,11 +19,11 @@ import (
 // Returns:
 //   - []keymap.Group: the groups, from the left of the overlay.
 func helpGroups(vw *view) []keymap.Group {
-	views := tabs()
+	views := panelview.AllTabs()
 	viewKeys := make([]string, 0, len(views))
 
 	for _, each := range views {
-		viewKeys = append(viewKeys, each.key())
+		viewKeys = append(viewKeys, each.Key())
 	}
 
 	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: seekStep})
@@ -40,7 +41,7 @@ func helpGroups(vw *view) []keymap.Group {
 // Returns:
 //   - []keymap.Group: the group, or none.
 func viewHelp(vw *view) []keymap.Group {
-	if vw.tab != tabSources || vw.settings != nil || vw.nowPlaying.Showing() || vw.search.Showing() {
+	if vw.tab != panelview.TabSources || vw.settings != nil || vw.nowPlaying.Showing() || vw.search.Showing() {
 		return nil
 	}
 

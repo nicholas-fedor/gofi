@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // ctrlKey builds the key press for ctrl and a letter.
@@ -152,7 +153,7 @@ func TestMenuTakesKeys(t *testing.T) {
 	}
 
 	assert.True(t, m.view.albums.Menu())
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
 
@@ -171,7 +172,7 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 
 	m, _ := menuModel(t)
 
-	press(t, m, tabPress(tabQueue))
+	press(t, m, tabPress(panelview.TabQueue))
 	press(t, m, ctrlKey('s'))
 	assert.False(t, m.view.menuOpen(), "the Queue tab has no source picker")
 
@@ -214,7 +215,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 		press(t, m, ctrlKey('s'))
 
-		choices := m.runtime(tabAlbums).Lineup.Choices
+		choices := m.runtime(panelview.TabAlbums).Lineup.Choices
 
 		want := []sourcelist.Choice{
 			{Key: "local", Name: localName, Count: 40, Status: source.StatusConnected, Counted: true},

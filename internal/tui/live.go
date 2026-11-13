@@ -44,7 +44,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ListedMsg:
 		return m.takeListing(&msg), true
 	case live.SearchMsg:
-		return m.view.partMsg(tabSources, panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
+		return m.view.partMsg(panelview.TabSources, panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
 	case themesReadMsg:
 		m.landThemes(&msg)
 
@@ -100,7 +100,7 @@ func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
 		read = tea.Batch(read, m.view.settings.Open())
 	}
 
-	if m.view.tab == tabSources {
+	if m.view.tab == panelview.TabSources {
 		return tea.Batch(read, m.view.sources.Open())
 	}
 

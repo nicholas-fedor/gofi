@@ -37,6 +37,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
@@ -77,7 +78,7 @@ type YouTubeTools = accountdialog.Tools
 // or the zero value, for a model that has none, whose rows then show or do nothing.
 type SettingsHooks struct {
 	// Scanner scans the music folders for Rescan now.
-	Scanner LibraryScanner
+	Scanner panelview.Scanner
 	// Scrobble links and unlinks ListenBrainz and Last.fm, and reads how they are linked.
 	Scrobble ScrobbleLinker
 	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
@@ -126,14 +127,6 @@ type ScrobbleLinker interface {
 	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
 	UnlinkScrobble(ctx context.Context, service string) error
-}
-
-// LibraryScanner scans the music folders of the running gofi, as gofi local scan does over
-// the socket, and tells the TUI how far the scan has come. Its calls run outside the update
-// loop.
-type LibraryScanner interface {
-	// ScanLibrary indexes the music folders unless a scan runs already.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error)
 }
 
 // SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes

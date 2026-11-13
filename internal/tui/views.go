@@ -20,7 +20,7 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
-func (m *Model) openTab(next tab) tea.Cmd {
+func (m *Model) openTab(next panelview.TabNumber) tea.Cmd {
 	closed := m.view.partsAll(panelview.TabKeyMsg{})
 
 	if next == m.view.tab {
@@ -168,13 +168,13 @@ func (m *Model) pickSource(index int) tea.Cmd {
 	}
 
 	src := &all[index]
-	shown := m.view.tab == tabPlaylists && !tabHidden(&m.view)
+	shown := m.view.tab == panelview.TabPlaylists && !tabHidden(&m.view)
 
 	switch {
 	case src.Lists != nil && (src.PlaylistsOnly || shown):
-		return tea.Batch(m.goTo(tabPlaylists), m.view.lists.Choose(src.Key))
+		return tea.Batch(m.goTo(panelview.TabPlaylists), m.view.lists.Choose(src.Key))
 	case shown:
-		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.Choose(src.Key) }))
+		return tea.Batch(m.goTo(panelview.TabAlbums), m.switchSource(func() bool { return m.lineup.Choose(src.Key) }))
 	default:
 		return m.switchSource(func() bool { return m.lineup.Choose(src.Key) })
 	}
@@ -189,7 +189,7 @@ func (m *Model) pickSource(index int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
-func (m *Model) goTo(next tab) tea.Cmd {
+func (m *Model) goTo(next panelview.TabNumber) tea.Cmd {
 	m.leaveSearch()
 	m.closeCovers()
 

@@ -134,7 +134,7 @@ func TestAddToRows(t *testing.T) {
 	_, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	r.m.view.tab = tabRadio
+	r.m.view.tab = panelview.TabRadio
 	r.key(t, keymap.Refresh)
 	r.key(t, "P")
 	assert.False(t, r.m.view.addTo.Showing())
@@ -201,7 +201,7 @@ func TestAddToFails(t *testing.T) {
 	assert.Nil(t, m.openAddTo())
 	assert.Nil(t, m.view.addTo.Add("Late Night", failing))
 
-	r.m.view.tab = tabSources
+	r.m.view.tab = panelview.TabSources
 	r.m.view.sources.OpenMenu()
 	settled(t, r.m, func() tea.Msg { return playlistsview.ListedMsg{Err: nil, Names: []string{"A"}} })
 	assert.False(t, r.m.view.addTo.Showing(), "the menu opens over no other menu")

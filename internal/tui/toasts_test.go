@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -172,7 +173,7 @@ func TestToastsInModel(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 
-	assert.Nil(t, press(t, m, tabPress(tabQueue)))
+	assert.Nil(t, press(t, m, tabPress(panelview.TabQueue)))
 
 	_, cmd := m.Update(ask.CallFailedMsg{Err: errRefused})
 	assert.Nil(t, cmd, "an error toast has no timer")

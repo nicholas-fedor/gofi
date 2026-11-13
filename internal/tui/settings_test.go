@@ -26,9 +26,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // errDiskFull is a write failure of the fake theme keeper.
@@ -43,7 +44,7 @@ func TestSettingsOpenSources(t *testing.T) {
 
 	update(m, settingsview.ActionMsg{Act: settingsview.ActionOpenSources})
 	assert.Nil(t, m.view.settings)
-	assert.Equal(t, tabSources, m.view.tab)
+	assert.Equal(t, panelview.TabSources, m.view.tab)
 }
 
 // TestSettingsWelcomeAgain covers the ask of Show the welcome again, whose Welcome dialog shows in
@@ -69,7 +70,7 @@ func TestSettingsRescan(t *testing.T) {
 
 	var logs bytes.Buffer
 
-	scanner := mocks.NewMockLibraryScanner(t)
+	scanner := viewmocks.NewMockScanner(t)
 	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrScanning).Once()
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)

@@ -35,8 +35,8 @@ func TestParts(t *testing.T) {
 	vw := view{tabs: tabSpecs()}
 	area := layout.Rect{Col: 24, Row: 2, Width: 96, Height: 29}
 
-	vw.register(tabRadio, part)
-	assert.Equal(t, part, vw.spec(tabRadio).part)
+	vw.register(panelview.TabRadio, part)
+	assert.Equal(t, part, vw.spec(panelview.TabRadio).part)
 
 	part.EXPECT().Resize(area).Return(nil).Once()
 	assert.Nil(t, vw.resizeParts(area))
@@ -150,7 +150,7 @@ func TestPartsFollow(t *testing.T) {
 	vw := view{tabs: tabSpecs()}
 	st := playback.State{}
 
-	vw.register(tabRadio, part)
+	vw.register(panelview.TabRadio, part)
 	part.EXPECT().Update(panelview.PlaybackMsg{State: &st}).Return(nil, true).Once()
 
 	assert.Nil(t, vw.partsAll(panelview.PlaybackMsg{State: &st}))
@@ -163,17 +163,17 @@ func TestTypingPart(t *testing.T) {
 	t.Parallel()
 
 	part := viewmocks.NewMockView(t)
-	vw := view{tabs: tabSpecs(), tab: tabRadio}
+	vw := view{tabs: tabSpecs(), tab: panelview.TabRadio}
 
-	vw.register(tabRadio, part)
+	vw.register(panelview.TabRadio, part)
 	part.EXPECT().Typing().Return(true).Once()
 	assert.Equal(t, part, vw.typingPart(layout.Full))
 	assert.Nil(t, vw.typingPart(layout.Mini), "a layout without the main panel types nowhere")
 
-	vw.tab = tabQueue
+	vw.tab = panelview.TabQueue
 	assert.Nil(t, vw.typingPart(layout.Full), "the open tab's part alone takes the keys")
 
-	vw.tab = tabRadio
+	vw.tab = panelview.TabRadio
 	part.EXPECT().Typing().Return(false).Once()
 	assert.Nil(t, vw.typingPart(layout.Full))
 }

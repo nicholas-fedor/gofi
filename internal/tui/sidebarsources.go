@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
@@ -30,7 +31,7 @@ func (m *Model) listSources() {
 // Returns:
 //   - string: the key, or "" while there is none.
 func (m *Model) listedKey() string {
-	if m.view.tab == tabPlaylists {
+	if m.view.tab == panelview.TabPlaylists {
 		return m.view.lists.SourceKey()
 	}
 
@@ -71,7 +72,7 @@ func (m *Model) openAddMenu() tea.Cmd {
 		return nil
 	}
 
-	cmd := m.goTo(tabSources)
+	cmd := m.goTo(panelview.TabSources)
 
 	m.view.closeMenus()
 

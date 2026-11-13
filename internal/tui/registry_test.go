@@ -181,10 +181,10 @@ func boardTrackView(t *testing.T) *tracks.State {
 //
 // Returns:
 //   - string: the name.
-func titleOf(open tab) string {
+func titleOf(open panelview.TabNumber) string {
 	vw := view{tabs: tabSpecs()}
 
-	return vw.spec(open).title
+	return vw.spec(open).tab.Title
 }
 
 // TestTabSpecs covers the table of tabs. It holds one entry for each tab, in the order of their
@@ -195,17 +195,17 @@ func TestTabSpecs(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 	specs := m.view.tabs
-	require.Len(t, specs, len(tabs()))
+	require.Len(t, specs, len(panelview.AllTabs()))
 
 	vw := &m.view
 
-	for i, each := range tabs() {
-		assert.Equal(t, each, specs[i].kind, "the table follows the tabs' numbers")
-		assert.NotEmpty(t, vw.spec(each).title)
+	for i, each := range panelview.AllTabs() {
+		assert.Equal(t, each, specs[i].tab.Number, "the table follows the tabs' numbers")
+		assert.NotEmpty(t, vw.spec(each).tab.Title)
 		assert.NotNil(t, vw.spec(each).part, "tab %d has its part", each)
 	}
 
-	assert.Equal(t, tab(0), vw.spec(0).kind)
+	assert.Equal(t, panelview.TabNumber(0), vw.spec(0).tab.Number)
 }
 
 // TestTracksInModel covers the Tracks view in the model. 3 opens it on the active source's first
@@ -227,7 +227,7 @@ func TestTracksInModel(t *testing.T) {
 	m, ctrl := tabsModel(t, layout.CompactMinWidth, layout.CompactMinHeight, files, server)
 
 	pressAndLoad(t, m, keyRune('3'))
-	require.Equal(t, tabTracks, m.view.tab)
+	require.Equal(t, panelview.TabTracks, m.view.tab)
 	assert.Equal(t, []int{0}, files.Offsets())
 	assert.Contains(t, plainFrame(m), "╭─ Tracks 150")
 
@@ -269,7 +269,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	m, ctrl := tabsModel(t, layout.CompactMinWidth, layout.CompactMinHeight, files)
 
 	pressAndLoad(t, m, keyRune('3'))
-	require.Equal(t, tabTracks, m.view.tab)
+	require.Equal(t, panelview.TabTracks, m.view.tab)
 
 	_, cmd := m.Update(keyRune('A'))
 	assert.Nil(t, cmd, "the first track names no album")
@@ -386,7 +386,7 @@ func TestArtistsInModel(t *testing.T) {
 	m, ctrl := tabsModel(t, layout.FullMinWidth, 36, files, server)
 
 	pressAndLoad(t, m, keyRune('1'))
-	require.Equal(t, tabArtists, m.view.tab)
+	require.Equal(t, panelview.TabArtists, m.view.tab)
 
 	assert.Len(t, slices.Collect(m.view.artists.Artists()), catalog.DefaultPageSize)
 	assert.Contains(t, plainFrame(m), "╭─ Artists 336")
@@ -398,7 +398,7 @@ func TestArtistsInModel(t *testing.T) {
 		pressAndLoad(t, m, keyCode(tea.KeyDown))
 	}
 
-	assert.Equal(t, []string{titleOf(tabArtists), "Massive Attack"}, crumbsOf(&m.view))
+	assert.Equal(t, []string{titleOf(panelview.TabArtists), "Massive Attack"}, crumbsOf(&m.view))
 
 	for _, key := range []tea.KeyPressMsg{keyCode(tea.KeyRight), keyRune('j'), keyRune('j'), keyCode(tea.KeyRight)} {
 		pressAndLoad(t, m, key)
@@ -486,19 +486,19 @@ func TestCountKind(t *testing.T) {
 	// tests lists a view with what it counts.
 	tests := []struct {
 		name     string
-		open     tab
+		open     panelview.TabNumber
 		covered  func(vw *view)
 		expected sourcelist.CountKind
 	}{
-		{name: "artists", open: tabArtists, expected: sourcelist.CountArtists},
-		{name: "albums", open: tabAlbums, expected: sourcelist.CountAlbums},
-		{name: "tracks", open: tabTracks, expected: sourcelist.CountTracks},
-		{name: "playlists", open: tabPlaylists, expected: sourcelist.CountPlaylists},
-		{name: "queue", open: tabQueue, expected: sourcelist.CountAlbums},
-		{name: "radio", open: tabRadio, expected: sourcelist.CountAlbums},
-		{name: "sources", open: tabSources, expected: sourcelist.CountAlbums},
-		{name: "search", open: tabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: sourcelist.CountAlbums},
-		{name: "now playing", open: tabTracks, covered: func(vw *view) {
+		{name: "artists", open: panelview.TabArtists, expected: sourcelist.CountArtists},
+		{name: "albums", open: panelview.TabAlbums, expected: sourcelist.CountAlbums},
+		{name: "tracks", open: panelview.TabTracks, expected: sourcelist.CountTracks},
+		{name: "playlists", open: panelview.TabPlaylists, expected: sourcelist.CountPlaylists},
+		{name: "queue", open: panelview.TabQueue, expected: sourcelist.CountAlbums},
+		{name: "radio", open: panelview.TabRadio, expected: sourcelist.CountAlbums},
+		{name: "sources", open: panelview.TabSources, expected: sourcelist.CountAlbums},
+		{name: "search", open: panelview.TabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: sourcelist.CountAlbums},
+		{name: "now playing", open: panelview.TabTracks, covered: func(vw *view) {
 			vw.nowPlaying = nowplaying.New(nil, nowplaying.Deps{})
 			vw.nowPlaying.Show()
 		}, expected: sourcelist.CountAlbums},

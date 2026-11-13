@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
@@ -45,7 +46,7 @@ func (m *Model) zoneClick(tag any) (tea.Cmd, bool) {
 func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case chrome.TabZone:
-		return m.goTo(tab(zone.Number)), true
+		return m.goTo(panelview.TabNumber(zone.Number)), true
 	case chrome.SourceZone:
 		return m.pickSource(zone.Index), true
 	case chrome.AddSourceZone:
@@ -95,7 +96,7 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 
 		return nil, true
 	case player.QueueViewZone:
-		return m.goTo(tabQueue), true
+		return m.goTo(panelview.TabQueue), true
 	case player.UpNextRowZone:
 		m.view.cursor = zone.Index
 

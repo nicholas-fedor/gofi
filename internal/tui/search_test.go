@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestFindKind covers the kind of match a find asks for on each view: the kind the view lists,
@@ -25,16 +26,16 @@ func TestFindKind(t *testing.T) {
 
 	// tests lists each view with its kind, and whether it has a find.
 	tests := []struct {
-		open tab
+		open panelview.TabNumber
 		kind catalog.Kind
 		ok   bool
 	}{
-		{open: tabAlbums, kind: catalog.KindAlbums, ok: true},
-		{open: tabArtists, kind: catalog.KindArtists, ok: true},
-		{open: tabTracks, kind: catalog.KindTracks, ok: true},
-		{open: tabQueue, kind: catalog.KindAll, ok: false},
-		{open: tabRadio, kind: catalog.KindAll, ok: false},
-		{open: tabSources, kind: catalog.KindAll, ok: false},
+		{open: panelview.TabAlbums, kind: catalog.KindAlbums, ok: true},
+		{open: panelview.TabArtists, kind: catalog.KindArtists, ok: true},
+		{open: panelview.TabTracks, kind: catalog.KindTracks, ok: true},
+		{open: panelview.TabQueue, kind: catalog.KindAll, ok: false},
+		{open: panelview.TabRadio, kind: catalog.KindAll, ok: false},
+		{open: panelview.TabSources, kind: catalog.KindAll, ok: false},
 	}
 
 	for _, tt := range tests {
@@ -61,12 +62,12 @@ func TestFind(t *testing.T) {
 	tests := []struct {
 		scope, heading, count string
 		key                   rune
-		open                  tab
+		open                  panelview.TabNumber
 		kind                  catalog.Kind
 	}{
-		{key: '2', open: tabAlbums, kind: catalog.KindAlbums, scope: "Local · albums ▾", heading: "ALBUMS", count: "6"},
-		{key: '1', open: tabArtists, kind: catalog.KindArtists, scope: "Local · artists ▾", heading: "ARTISTS", count: "1"},
-		{key: '3', open: tabTracks, kind: catalog.KindTracks, scope: "Local · tracks ▾", heading: "TRACKS", count: "36"},
+		{key: '2', open: panelview.TabAlbums, kind: catalog.KindAlbums, scope: "Local · albums ▾", heading: "ALBUMS", count: "6"},
+		{key: '1', open: panelview.TabArtists, kind: catalog.KindArtists, scope: "Local · artists ▾", heading: "ARTISTS", count: "1"},
+		{key: '3', open: panelview.TabTracks, kind: catalog.KindTracks, scope: "Local · tracks ▾", heading: "TRACKS", count: "36"},
 	}
 
 	headings := []string{"ARTISTS", "ALBUMS", "TRACKS"}
@@ -117,7 +118,7 @@ func TestFindNowhere(t *testing.T) {
 
 	m, _, _ := searchModel(t)
 
-	for _, each := range []tab{tabQueue, tabRadio} {
+	for _, each := range []panelview.TabNumber{panelview.TabQueue, panelview.TabRadio} {
 		pressAndLoad(t, m, tabPress(each))
 		pressAndLoad(t, m, keyRune('f'))
 		assert.False(t, m.view.search.Showing(), "view %s has no find", titleOf(each))
@@ -180,7 +181,7 @@ func TestFindPlaylists(t *testing.T) {
 
 	youtube.Reply = library.AnswerWith(0, library.YouTubeSearchResults(), nil)
 
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 	pressAndLoad(t, m, keyRune('f'))
 
 	assert.Contains(t, headerRow(m), "YouTube · playlists ▾")
@@ -193,7 +194,7 @@ func TestFindPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 
 	own, _ := playlistsModelWith(t, ownTestLibrary(t))
-	pressAndLoad(t, own, tabPress(tabPlaylists))
+	pressAndLoad(t, own, tabPress(panelview.TabPlaylists))
 	assert.False(t, own.openFind(), "gofi's own playlists have no find")
 }
 
@@ -222,7 +223,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 	assert.Contains(t, headerRow(m), "▎/ q 2[]asnm+▏")
 	assert.True(t, m.view.search.Showing())
 	assert.True(t, m.view.search.Typing(), "down has no row to move to")
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 	assert.False(t, m.view.menuOpen())
 
 	_, after := m.lineup.Generation()
@@ -349,7 +350,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	send(m, keyRune('3'))
 
 	assert.False(t, m.view.search.Showing())
-	assert.Equal(t, tabTracks, m.view.tab)
+	assert.Equal(t, panelview.TabTracks, m.view.tab)
 	assert.False(t, m.view.search.Holds())
 }
 
@@ -367,6 +368,6 @@ func TestPassesSearch(t *testing.T) {
 		assert.False(t, passesSearch(key), key)
 	}
 
-	assert.True(t, isTabKey(tabQueue.key()))
+	assert.True(t, isTabKey(panelview.TabQueue.Key()))
 	assert.False(t, isTabKey("9"))
 }

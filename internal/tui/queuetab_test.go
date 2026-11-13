@@ -102,7 +102,7 @@ func TestQueueZones(t *testing.T) {
 
 	r := newMouseRig(t, 120, 36)
 	r.clickText(t, "≡ Queue", 0)
-	require.Equal(t, tabQueue, r.m.view.tab)
+	require.Equal(t, panelview.TabQueue, r.m.view.tab)
 
 	r.clickText(t, "Black Milk", 0)
 	assert.Equal(t, r.m.state.Queue[2].Item, queueFocus(t, r.m))
@@ -159,8 +159,8 @@ func queueRig(t *testing.T) (*listsRig, []queue.Item) {
 	drain(t, r.m, send(r.m, live.StateMsg(playback.State{
 		Queue: queued, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
-	r.key(t, tabQueue.key())
-	require.Equal(t, tabQueue, r.m.view.tab)
+	r.key(t, panelview.TabQueue.Key())
+	require.Equal(t, panelview.TabQueue, r.m.view.tab)
 
 	return r, items
 }
@@ -259,7 +259,7 @@ func TestQueueMarksLoad(t *testing.T) {
 	})))
 	assert.False(t, r.m.view.marks.Is(favorites.StreamKey(groove.URL)), "the queue is not asked about out of sight")
 
-	r.key(t, tabQueue.key())
+	r.key(t, panelview.TabQueue.Key())
 
 	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Angel"))
 	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Groove Salad"))
@@ -304,7 +304,7 @@ func TestQueueUnavailable(t *testing.T) {
 			return heldIf(key == items[1].Source && ref == items[1].Ref)
 		},
 	})
-	r.m.view.register(tabQueue, r.m.view.queue)
+	r.m.view.register(panelview.TabQueue, r.m.view.queue)
 	r.m.view.queue.Resize(layout.MainPanel(r.m.width, r.m.height))
 	r.m.view.queue.Open()
 

@@ -26,6 +26,7 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
@@ -80,7 +81,7 @@ type view struct {
 	kinds accounts.Declarer
 	// tabs are the tabs of the strip and the sidebar, with how each opens, keys and draws, built
 	// once.
-	tabs []tabSpec
+	tabs []tabPart
 	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
 	// reported.
 	scrobble scrobble.Reports
@@ -95,7 +96,7 @@ type view struct {
 	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
-	tab tab
+	tab panelview.TabNumber
 	// active is the position in lineup of the source the sidebar marks. That is the active source, or
 	// the Playlists view's source while that view shows. It is -1 for gofi's own playlists, which the
 	// sidebar does not list.
@@ -150,7 +151,7 @@ func newView(kinds accounts.Declarer) view {
 		lineup:     nil,
 		kinds:      kinds,
 		addTo:      playlistsview.NewAddTo(nil, nil),
-		tab:        tabAlbums,
+		tab:        panelview.TabAlbums,
 		tabs:       tabSpecs(),
 		active:     0,
 		cursor:     0,

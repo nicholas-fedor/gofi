@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -112,7 +113,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, _ := playlistsModel(t, lister)
-	pressAndLoad(t, m, tabPress(tabPlaylists))
+	pressAndLoad(t, m, tabPress(panelview.TabPlaylists))
 
 	video := favorites.TrackKey(lister.videos[0].Source, lister.videos[0].Ref)
 	assert.NotContains(t, m.view.marked(), video)
@@ -197,7 +198,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	assert.True(t, r.m.view.marks.PlayingIs(&item))
 
 	r.key(t, "o")
-	r.key(t, tabRadio.key())
+	r.key(t, panelview.TabRadio.Key())
 	listed := r.m.view.radio.Stations()
 	require.Len(t, listed, 2)
 	assert.Equal(t, "Groove Salad", listed[0].Name, "a favorite station lists first")
@@ -279,13 +280,13 @@ func TestFavoritesDetailKeys(t *testing.T) {
 
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Enter)
-	assert.Equal(t, tabAlbums, r.m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, r.m.view.tab)
 	require.True(t, detailShows(&r.m.view))
 	assert.Equal(t, r.files.listing[1].Title, openedTitle(&r.m.view))
 
 	r, _ = favoritesRig(t)
 	r.key(t, keymap.Enter)
-	assert.Equal(t, tabAlbums, r.m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, r.m.view.tab)
 	assert.Equal(t, albumsview.Artist{Ref: "Air", Name: "Air"}, r.m.view.albums.Artist())
 }
 

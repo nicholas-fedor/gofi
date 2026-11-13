@@ -309,7 +309,7 @@ func TestAddSourceFlow(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	rig.send(t, keyRune('n'))
 	require.True(t, rig.model.view.sources.MenuOpen())
 
@@ -1090,7 +1090,7 @@ func TestLandEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := editRig(t)
-	rig.send(t, tabPress(tabSources))
+	rig.send(t, tabPress(panelview.TabSources))
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 1})
 
 	rig.send(t, ask.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: source.Connection{}, Gen: 0})

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // newCompactModel builds an 80x24 model browsing the design albums of the local files, with the
@@ -72,8 +73,8 @@ func TestBrowseKeys(t *testing.T) {
 		assert.Equal(t, step.cursor, m.view.albums.Cursor(), step.key.String())
 	}
 
-	press(t, m, tabPress(tabQueue))
-	assert.Equal(t, tabQueue, m.view.tab)
+	press(t, m, tabPress(panelview.TabQueue))
+	assert.Equal(t, panelview.TabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))
 	assert.Equal(t, 0, m.view.albums.Cursor(), "other tabs leave the album cursor alone")
@@ -82,7 +83,7 @@ func TestBrowseKeys(t *testing.T) {
 	assert.Equal(t, localName, m.view.albums.Source())
 
 	press(t, m, keyRune('2'))
-	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tab)
 }
 
 // TestSwitchSource covers ] and [ moving between the sources and listing each from its first

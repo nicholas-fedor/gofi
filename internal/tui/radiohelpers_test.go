@@ -192,8 +192,8 @@ func useRadio(m *Model, lister *fakeRadioLister) {
 
 	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, radiotest.Decoder
 
-	m.view.radio = radio.New(m.runtime(tabRadio), deps)
-	m.view.register(tabRadio, m.view.radio)
+	m.view.radio = radio.New(m.runtime(panelview.TabRadio), deps)
+	m.view.register(panelview.TabRadio, m.view.radio)
 }
 
 // observeRadio hands the Radio view a playback snapshot.

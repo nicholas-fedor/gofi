@@ -25,6 +25,7 @@ import (
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // errEditor stands in for a station the editor refuses.
@@ -159,7 +160,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 	r.key(t, keymap.Browse)
 	require.True(t, r.m.view.radio.Browsing())
-	assert.Equal(t, []string{titleOf(tabRadio), browse.Title}, crumbsOf(&r.m.view))
+	assert.Equal(t, []string{titleOf(panelview.TabRadio), browse.Title}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "gofi › Radio › Browse")
 	assert.Contains(t, r.screen(), "Browse 100+ stations", "the first page leaves the end unknown")
 	assert.Contains(t, r.screen(), "1–22 of 100+")
@@ -169,7 +170,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 	r.key(t, keymap.Esc)
 	assert.False(t, r.m.view.radio.Browsing())
-	assert.Equal(t, []string{titleOf(tabRadio)}, crumbsOf(&r.m.view))
+	assert.Equal(t, []string{titleOf(panelview.TabRadio)}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "Radio 9 stations")
 
 	r.key(t, keymap.Browse)
@@ -177,7 +178,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 	assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
 	r.key(t, "2")
-	assert.Equal(t, []string{titleOf(tabAlbums)}, crumbsOf(&r.m.view), "the breadcrumb follows the open view")
+	assert.Equal(t, []string{titleOf(panelview.TabAlbums)}, crumbsOf(&r.m.view), "the breadcrumb follows the open view")
 }
 
 // TestRadioBrowseTyping covers the search field taking every key but ctrl+c while it has focus. The
@@ -225,7 +226,7 @@ func TestRadioTypingElsewhere(t *testing.T) {
 	r.key(t, keymap.Browse)
 	r.key(t, keymap.Search)
 
-	r.m.view.tab = tabAlbums
+	r.m.view.tab = panelview.TabAlbums
 
 	assert.Nil(t, r.m.view.typingPart(layout.For(r.m.width, r.m.height)))
 	r.key(t, "?")

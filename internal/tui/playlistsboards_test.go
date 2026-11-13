@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The sample data of the Navidrome Playlists board and the two-disc album board.
@@ -54,7 +55,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	case "album-detail-120x36-discs":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.albums = discsDetail(t)
-		vw.register(tabAlbums, vw.albums)
+		vw.register(panelview.TabAlbums, vw.albums)
 
 		return true
 	default:
@@ -62,7 +63,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	vw.lineup = playlistsLineup()
-	vw.tab = tabPlaylists
+	vw.tab = panelview.TabPlaylists
 
 	return true
 }

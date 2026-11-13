@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // followWarm keeps the warms in step with what the frame shows, after every message: the item
@@ -18,7 +19,7 @@ import (
 func (m *Model) followWarm() tea.Cmd {
 	shown := warm.Shown{Row: m.cursorItem(), Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
 
-	if playlist, ok := m.view.lists.Opened(); ok && m.view.tab == tabPlaylists {
+	if playlist, ok := m.view.lists.Opened(); ok && m.view.tab == panelview.TabPlaylists {
 		shown.Opened, shown.Loaded = warm.Target{Source: playlist.Source, Ref: playlist.Ref}, m.view.lists.Loaded()
 
 		for track := range m.view.lists.Tracks() {
@@ -66,14 +67,14 @@ func (m *Model) cursorItem() warm.Target {
 		}
 
 		return warm.Target{}
-	case vw.tab == tabPlaylists:
+	case vw.tab == panelview.TabPlaylists:
 		row, ok := vw.lists.Focused()
 		if !ok {
 			return warm.Target{}
 		}
 
 		return warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
-	case vw.tab == tabQueue:
+	case vw.tab == panelview.TabQueue:
 		row, ok := vw.queue.Focused()
 		if !ok {
 			return warm.Target{}

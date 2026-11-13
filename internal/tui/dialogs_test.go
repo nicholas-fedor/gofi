@@ -26,6 +26,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // offscreenRows is how tall the canvas is that TestDialogGapsAreBlank draws a dialog on, taller
@@ -153,8 +154,8 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 			vw.dialog = shown
 		default:
 			if name == "remove" {
-				vw.tab, vw.sources = tabSources, boardSources(t).view
-				vw.register(tabSources, vw.sources)
+				vw.tab, vw.sources = panelview.TabSources, boardSources(t).view
+				vw.register(panelview.TabSources, vw.sources)
 				_, _ = vw.sources.Key("x", "")
 
 				break

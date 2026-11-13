@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
@@ -20,7 +21,7 @@ func TestNewView(t *testing.T) {
 
 	vw := newView(nil)
 
-	assert.Equal(t, tabAlbums, vw.tab)
+	assert.Equal(t, panelview.TabAlbums, vw.tab)
 	assert.Nil(t, vw.nowPlaying, "the Now playing view is built with the parts")
 	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
 	assert.Nil(t, vw.queue)

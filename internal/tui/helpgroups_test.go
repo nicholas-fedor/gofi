@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // helpBoardBox returns where the help overlay board draws the overlay, border included.
@@ -80,7 +81,7 @@ func seedCanvas(rows []string, box layout.Rect, pal *style.Palette) *canvas.Canv
 func TestHelpGroups(t *testing.T) {
 	t.Parallel()
 
-	groups := helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums})
+	groups := helpGroups(&view{tabs: tabSpecs(), tab: panelview.TabAlbums})
 	described := map[string]string{}
 
 	assert.Len(t, groups, 3)
@@ -102,7 +103,7 @@ func TestHelpGroups(t *testing.T) {
 	}
 
 	assert.Equal(t, "1–7", described["1"], "the tab keys")
-	assert.Equal(t, described["1"], described[tabSources.key()], "the tab keys")
+	assert.Equal(t, described["1"], described[panelview.TabSources.Key()], "the tab keys")
 	assert.Equal(t, "seek ±5 s", groups[1].Entries[2].Text, "the seek step")
 }
 
@@ -112,7 +113,7 @@ func TestHelpGroups(t *testing.T) {
 func TestViewHelp(t *testing.T) {
 	t.Parallel()
 
-	vw := view{tabs: tabSpecs(), tab: tabSources}
+	vw := view{tabs: tabSpecs(), tab: panelview.TabSources}
 	groups := viewHelp(&vw)
 	require.Len(t, groups, 1)
 	assert.Equal(t, "SOURCES", groups[0].Title)
@@ -129,10 +130,10 @@ func TestViewHelp(t *testing.T) {
 	assert.Empty(t, viewHelp(&vw))
 
 	vw.search.Hide()
-	vw.tab = tabAlbums
+	vw.tab = panelview.TabAlbums
 	assert.Empty(t, viewHelp(&vw))
 
-	vw.tab = tabSources
+	vw.tab = panelview.TabSources
 	assert.Len(t, helpGroups(&vw), 4, "the Sources view's group follows the global table")
 }
 
@@ -150,7 +151,7 @@ func TestDrawHelpBoard(t *testing.T) {
 	require.Len(t, frame, 36)
 	require.NotEqual(t, cutRows(frame, box), cutRows(strings.Split(cv.Plain(), "\n"), box))
 
-	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: panelview.TabAlbums}), pal)
 
 	got := strings.Split(cv.Plain(), "\n")
 
@@ -176,7 +177,7 @@ func TestDrawHelpStyles(t *testing.T) {
 	cv.Text(1, 32, "▀", canvas.Style{FG: art, BG: art}, 1)
 	cv.Fill(2, 32, 1, 1, pal.Art)
 
-	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: panelview.TabAlbums}), pal)
 
 	// tests lists cells with the style the board gives them.
 	tests := []struct {
@@ -226,7 +227,7 @@ func TestDrawHelpCompact(t *testing.T) {
 	area := dialog.Area(80, 24)
 	box := layout.Rect{Col: 1, Row: 3, Width: 77, Height: 15}
 
-	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: panelview.TabAlbums}), pal)
 
 	assert.Equal(t, []string{
 		"╭─ Keyboard shortcuts ──────────────────────────────────────────────────────╮",
@@ -265,7 +266,7 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 	sources := sourcesview.Help().Title
 	keys := []helpKey{}
 
-	for _, group := range helpGroups(&view{tabs: tabSpecs(), tab: tabSources}) {
+	for _, group := range helpGroups(&view{tabs: tabSpecs(), tab: panelview.TabSources}) {
 		for _, entry := range group.Entries {
 			for _, key := range entry.Keys {
 				keys = append(keys, helpKey{key: key, group: group.Title})
@@ -284,7 +285,7 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 			switch {
 			case each.group == sources:
 				m, _ = sourcesModel(t)
-				pressAndLoad(t, m, namedKey(tabSources.key()))
+				pressAndLoad(t, m, namedKey(panelview.TabSources.Key()))
 			case key == keymap.PrevSource || key == keymap.NextSource:
 				m, _ = tabsModel(t, 120, 36, listingBrowser(source.LocalKey, 30, 30), listingBrowser("server:1", 30, 30))
 			default:
@@ -297,8 +298,8 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 				// The Sources view's keys act on the focused card.
 			case key == keymap.Esc:
 				pressAndLoad(t, m, namedKey(keymap.Enter))
-			case key == tabAlbums.key():
-				pressAndLoad(t, m, namedKey(tabArtists.key()))
+			case key == panelview.TabAlbums.Key():
+				pressAndLoad(t, m, namedKey(panelview.TabArtists.Key()))
 			default:
 			}
 

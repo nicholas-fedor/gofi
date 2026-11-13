@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // openSearch shows the Search view over the open tab, with the input in focus.
@@ -120,13 +121,13 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 //   - catalog.Kind: albums for the Albums view, artists for the Artists view, tracks for the
 //     Tracks view and playlists for the Playlists view.
 //   - bool: false for a view with no find.
-func (vw *view) findKind(open tab) (catalog.Kind, bool) {
+func (vw *view) findKind(open panelview.TabNumber) (catalog.Kind, bool) {
 	spec := vw.spec(open)
-	if !spec.finds {
+	if !spec.tab.Finds {
 		return catalog.KindAll, false
 	}
 
-	return spec.find, true
+	return spec.tab.Find, true
 }
 
 // isTabKey reports whether a key opens a tab.
@@ -137,7 +138,9 @@ func (vw *view) findKind(open tab) (catalog.Kind, bool) {
 // Returns:
 //   - bool: whether key is the number of a tab.
 func isTabKey(key string) bool {
-	return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })
+	return slices.ContainsFunc(panelview.AllTabs(), func(each panelview.TabNumber) bool {
+		return each.Key() == key
+	})
 }
 
 // passesSearch reports whether a key keeps its global meaning while the search results have

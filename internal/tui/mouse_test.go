@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // gesture is what a board test does with the mouse over a zone.
@@ -206,11 +207,11 @@ func TestBoardZonesFull(t *testing.T) {
 	t.Parallel()
 
 	zones := append(commonZones(36-nowPlayingRows), []boardZone{
-		{name: "view nav sources", text: "SOURCES", check: onTab(tabSources)},
-		{name: "view nav artists", text: "♫ Artists", check: onTab(tabArtists)},
-		{name: "view nav tracks", text: "♪ Tracks", check: onTab(tabTracks)},
-		{name: "view nav queue", text: "≡ Queue", check: onTab(tabQueue)},
-		{name: "view nav radio", text: "◎ Radio", check: onTab(tabRadio)},
+		{name: "view nav sources", text: "SOURCES", check: onTab(panelview.TabSources)},
+		{name: "view nav artists", text: "♫ Artists", check: onTab(panelview.TabArtists)},
+		{name: "view nav tracks", text: "♪ Tracks", check: onTab(panelview.TabTracks)},
+		{name: "view nav queue", text: "≡ Queue", check: onTab(panelview.TabQueue)},
+		{name: "view nav radio", text: "◎ Radio", check: onTab(panelview.TabRadio)},
 		{name: "source row", text: "server 1", check: func(r *mouseRig) bool { return activeIndex(r.m) == 1 }},
 		{name: "settings", text: "⚙ Settings", check: func(r *mouseRig) bool { return r.m.view.settings != nil }},
 	}...)
@@ -224,8 +225,8 @@ func TestBoardZonesCompact(t *testing.T) {
 	t.Parallel()
 
 	zones := commonZones(24 - compactPlayerRows)
-	for _, each := range tabs() {
-		zones = append(zones, boardZone{name: "tab " + titleOf(each), text: each.key() + " " + titleOf(each), check: onTab(each)})
+	for _, each := range panelview.AllTabs() {
+		zones = append(zones, boardZone{name: "tab " + titleOf(each), text: each.Key() + " " + titleOf(each), check: onTab(each)})
 	}
 
 	runBoardZones(t, 80, 24, zones)
@@ -305,7 +306,7 @@ func commonZones(player int) []boardZone {
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {
 			return r.m.view.nowPlaying.Showing()
 		}},
-		{name: "queue", text: "Man Next Door", from: player, check: onTab(tabQueue)},
+		{name: "queue", text: "Man Next Door", from: player, check: onTab(panelview.TabQueue)},
 		{name: "shuffle", text: style.GlyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 		}},
@@ -331,7 +332,7 @@ func commonZones(player int) []boardZone {
 }
 
 // onTab returns the check that a view is open.
-func onTab(want tab) func(r *mouseRig) bool {
+func onTab(want panelview.TabNumber) func(r *mouseRig) bool {
 	return func(r *mouseRig) bool { return r.m.view.tab == want && !tabHidden(&r.m.view) }
 }
 
@@ -352,7 +353,7 @@ func TestOtherPickers(t *testing.T) {
 	}, nil)
 
 	tracks.clickText(t, "♪ Tracks", 0)
-	require.Equal(t, tabTracks, tracks.m.view.tab)
+	require.Equal(t, panelview.TabTracks, tracks.m.view.tab)
 
 	col, row := tracks.cellOf(t, "Artist"+style.MenuArrow, 0)
 	tracks.click(t, col, row)

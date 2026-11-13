@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // radioRig is a 120x36 model with the mouse on, showing the Radio view's board stations. It has a
@@ -97,7 +98,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	useRadio(m, lister)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
-	drain(t, m, send(m, tabPress(tabRadio)))
+	drain(t, m, send(m, tabPress(panelview.TabRadio)))
 	require.True(t, m.view.radio.Loaded())
 
 	return m, ctrl, lister
