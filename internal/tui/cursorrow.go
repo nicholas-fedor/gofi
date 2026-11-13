@@ -4,7 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // actionRow returns the row under the cursor of the part the main panel shows, which the shared
@@ -12,12 +12,12 @@ import (
 // a row of the open tab.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - panelview.Row: the row.
 //   - bool: whether the cursor is on a row the keys act on.
-func (m *Model) actionRow() (panel.Row, bool) {
+func (m *Model) actionRow() (panelview.Row, bool) {
 	part := m.view.shownPart()
 	if part == nil {
-		return panel.Row{}, false
+		return panelview.Row{}, false
 	}
 
 	return part.Focused()

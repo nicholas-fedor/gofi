@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Section is a section of the Settings view, by its place in the section list.
@@ -122,7 +122,7 @@ type Deps struct {
 // their outcome back as messages for Update.
 type State struct {
 	// rt is how the view's work runs.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// values holds the settings the sections show, by key.
 	values settings.Values
 	// writes orders the writes of each setting the sections change.
@@ -219,8 +219,8 @@ const (
 // The settings store must list the settings the sections show, and the Settings view takes keys,
 // messages and the pointer through the view contract.
 var (
-	_ Lister     = (*settings.Settings)(nil)
-	_ panel.View = (*State)(nil)
+	_ Lister    = (*settings.Settings)(nil)
+	_ view.View = (*State)(nil)
 )
 
 // New returns the Settings view on the Appearance section, with the theme list focused and the
@@ -234,7 +234,7 @@ var (
 //
 // Returns:
 //   - *State: the view, showing the kept pick, which reads nothing until Open is called.
-func New(rt *panel.Runtime, deps *Deps) *State {
+func New(rt *view.Runtime, deps *Deps) *State {
 	choices := make([]themeChoice, 0, len(deps.Themes))
 	for _, each := range deps.Themes {
 		choices = append(choices, themeChoice{theme: each, mode: each.Appearance.String()})
@@ -278,10 +278,10 @@ func (s *State) Crumbs() []string {
 // Focused returns the row the shared keys act on, which no line of the Settings view is.
 //
 // Returns:
-//   - panel.Row: the zero row.
+//   - view.Row: the zero row.
 //   - bool: always false.
-func (s *State) Focused() (panel.Row, bool) {
-	return panel.Row{}, false
+func (s *State) Focused() (view.Row, bool) {
+	return view.Row{}, false
 }
 
 // Marked appends no keys, since the Settings view shows no favorite's mark.

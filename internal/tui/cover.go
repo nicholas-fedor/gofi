@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // coverKey hands a key press to what covers the open tab of the compact and full layouts, before
@@ -192,8 +192,8 @@ func tabHidden(vw *view) bool {
 // none.
 //
 // Returns:
-//   - panel.View: the part, or nil while the first run shows.
-func (vw *view) shownPart() panel.View { //nolint:ireturn // The parts are views of many types, held as panel.View.
+//   - panelview.View: the part, or nil while the first run shows.
+func (vw *view) shownPart() panelview.View { //nolint:ireturn // The parts are views of many types, held as View.
 	switch {
 	case vw.welcome != nil:
 		return nil

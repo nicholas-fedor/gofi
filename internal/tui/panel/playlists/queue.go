@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Act hands the items that play a playlist to the controller, such as playing them or adding
@@ -111,7 +111,7 @@ func (s *State) withPlaylist(act Act) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func addAll(ctx context.Context, ctrl panel.Player, items []queue.Item) error {
+func addAll(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

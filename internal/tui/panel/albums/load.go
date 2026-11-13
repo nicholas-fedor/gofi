@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // pageMsg delivers one page of a source's albums, or why it could not be loaded.
@@ -87,21 +87,21 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was one the view follows.
 func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case panel.ListingMsg:
+	case view.ListingMsg:
 		s.startOver(msg.Why)
 
 		return s.Load(), true
-	case panel.TabKeyMsg:
+	case view.TabKeyMsg:
 		s.detail.Close()
 
 		return nil, true
-	case panel.OpenArtistMsg:
+	case view.OpenArtistMsg:
 		s.detail.Close()
 		s.Filter(Artist{Ref: msg.Artist.Ref, Name: msg.Artist.Name})
 		s.Show()
 
 		return s.Load(), true
-	case panel.OpenAlbumMsg:
+	case view.OpenAlbumMsg:
 		s.Filter(Artist{Ref: "", Name: ""})
 		s.Show()
 
@@ -187,15 +187,15 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 //
 // Parameters:
 //   - why: why the listing starts over.
-func (s *State) startOver(why panel.Relist) {
+func (s *State) startOver(why view.Relist) {
 	switch why {
-	case panel.Switched:
+	case view.Switched:
 		s.Filter(Artist{Ref: "", Name: ""})
 		s.detail.Close()
 		s.Show()
-	case panel.Rescanned:
+	case view.Rescanned:
 		s.rescan()
-	case panel.Unfiltered:
+	case view.Unfiltered:
 		s.Filter(Artist{Ref: "", Name: ""})
 		s.Show()
 	default:

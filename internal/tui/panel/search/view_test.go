@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeMarks calls an album or a track a favorite as its predicates say, and no artist or queue
@@ -35,7 +35,7 @@ type fakeMarks struct {
 }
 
 // The fake stands in for the TUI's marks.
-var _ panel.Marks = fakeMarks{album: nil, track: nil}
+var _ view.Marks = fakeMarks{album: nil, track: nil}
 
 // Album reports what the album predicate says.
 func (f fakeMarks) Album(album *catalog.Album) bool { return f.album(album) }
@@ -115,7 +115,7 @@ func drawn(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
-	s.Draw(cv, &area, &panel.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	return cv
 }
@@ -135,7 +135,7 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	cv := canvas.New(80, 24, pal.Base)
 	area := layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}
-	s.Draw(cv, &area, &panel.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, boardPanel, strings.Join(plain[2:19], "\n"))
@@ -351,7 +351,7 @@ func TestDrawMarks(t *testing.T) {
 		album: func(album *catalog.Album) bool { return album.Title == "Geogaddi" },
 		track: func(*catalog.Track) bool { return false },
 	}
-	s.Draw(cv, &area, &panel.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
+	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
 
 	for line := range strings.SplitSeq(cv.Plain(), "\n") {
 		cells := []rune(line)

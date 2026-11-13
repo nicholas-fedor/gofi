@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // pageMsg delivers one page of a source's tracks, or why it could not be loaded. It is the
@@ -27,7 +27,7 @@ type pageMsg struct {
 // own tracks.
 type favoriteTracks struct {
 	// lister lists the favorites.
-	lister panel.FavoriteLister
+	lister view.FavoriteLister
 	// key is the key of the source.
 	key string
 }

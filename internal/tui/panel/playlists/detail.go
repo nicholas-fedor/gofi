@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // tracksLoader lists the tracks of a playlist in playlist order, as
@@ -32,7 +32,7 @@ type tracksLoader func(ctx context.Context, playlist string) ([]catalog.Track, e
 // a playlist that is no longer open, or one asked for before a refresh, is dropped.
 type openPlaylist struct {
 	// ctrl plays the playlist and adds to the queue.
-	ctrl panel.Player
+	ctrl view.Player
 	// call runs the controller calls outside the update loop.
 	call func(fn func(ctx context.Context) error) tea.Cmd
 	// now reads the clock, which the Recently played detail's Played column counts from.
@@ -69,7 +69,7 @@ type openPlaylist struct {
 //
 // Returns:
 //   - *openPlaylist: the detail's state.
-func newDetail(playlist *catalog.Album, rt *panel.Runtime) *openPlaylist {
+func newDetail(playlist *catalog.Album, rt *view.Runtime) *openPlaylist {
 	return &openPlaylist{
 		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,

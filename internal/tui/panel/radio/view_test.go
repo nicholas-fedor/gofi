@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // drawnRadio draws the Radio panel alone on a canvas of its own size.
@@ -42,7 +42,7 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, s *State) *
 	cv := canvas.New(width, height, pal.Base)
 
 	s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height},
-		&panel.Frame{Playback: st, Marks: nil, Control: nil, Covers: nil}, pal)
+		&view.Frame{Playback: st, Marks: nil, Control: nil, Covers: nil}, pal)
 
 	return cv
 }

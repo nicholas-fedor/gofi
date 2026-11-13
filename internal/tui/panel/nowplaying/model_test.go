@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // fixedReports holds one report.
@@ -40,10 +40,10 @@ func (f fixedReports) Report() scrobble.Report {
 
 // partOf returns the Now playing view over st, whose double-clicks go to player at once under the
 // test's context.
-func partOf(t *testing.T, st *playback.State, player panel.Player) *State {
+func partOf(t *testing.T, st *playback.State, player view.Player) *State {
 	t.Helper()
 
-	return New(&panel.Runtime{
+	return New(&view.Runtime{
 		Ctx: t.Context(), Run: nil, Player: player, Lineup: nil, Favorites: nil,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
 			return func() tea.Msg { return fn(t.Context()) }
@@ -98,11 +98,11 @@ func TestPart(t *testing.T) {
 	followed := st
 	followed.Output = device
 
-	_, ok = s.Update(panel.PlaybackMsg{State: &followed})
+	_, ok = s.Update(view.PlaybackMsg{State: &followed})
 	assert.True(t, ok)
 	assert.Equal(t, device, s.Output)
 
-	_, _ = s.Update(panel.PlaybackMsg{State: &playback.State{Volume: 1}})
+	_, _ = s.Update(view.PlaybackMsg{State: &playback.State{Volume: 1}})
 	assert.Equal(t, device, s.Output, "a snapshot without an output keeps the one known")
 
 	_, ok = s.Update(tea.KeyPressMsg{})

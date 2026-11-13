@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Accounts changes the servers the Sources view lists. Its calls run outside the update loop. The
@@ -99,7 +99,7 @@ type Deps struct {
 // their outcome back as messages for Update.
 type State struct {
 	// rt is how the view's calls run.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// deps is what the view lists, counts and changes.
 	deps Deps
 	// testing holds the keys of the sources being tested.
@@ -122,7 +122,7 @@ type State struct {
 }
 
 // The Sources view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the Sources view, with the first card focused, no details read yet and the add
 // source menu closed.
@@ -134,7 +134,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view, which reads nothing until Open is called.
-func New(rt *panel.Runtime, deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	return &State{
 		rt: rt, deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		summaries: map[string]source.Tested{}, removing: "",

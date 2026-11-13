@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeLineup is a lineup the Tracks view lists under: one of its sources is active, and it
@@ -83,7 +83,7 @@ const (
 )
 
 // The fake lineup serves the view.
-var _ panel.Catalog = (*fakeLineup)(nil)
+var _ view.Catalog = (*fakeLineup)(nil)
 
 // errTrackLoad is the failure of a page of tracks in the tests.
 var errTrackLoad = errors.New("server unreachable")
@@ -215,7 +215,7 @@ func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 	player := viewmocks.NewMockPlayer(t)
 	run := t.Context()
 
-	state := New(&panel.Runtime{
+	state := New(&view.Runtime{
 		Player: player,
 		Lineup: lineup,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
@@ -628,7 +628,7 @@ func TestListing(t *testing.T) {
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, browser.Listing[1], row.Track)
 	assert.Equal(t, browser.Listing, slices.Collect(state.Tracks()))
-	assert.Equal(t, panel.TrackKeys(nil, slices.Values(browser.Listing)), state.Marked(nil))
+	assert.Equal(t, view.TrackKeys(nil, slices.Values(browser.Listing)), state.Marked(nil))
 	assert.Nil(t, state.Art(layout.Rect{}))
 	assert.Equal(t, []string{Title}, state.Crumbs())
 

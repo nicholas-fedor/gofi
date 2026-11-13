@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included.
@@ -187,7 +187,7 @@ func TestDetailSourceKeys(t *testing.T) {
 
 	cmd, ok := s.Key(keymap.NextSource, "")
 	require.True(t, ok)
-	assert.Equal(t, panel.ActivateSourceMsg{Key: "", Step: 1}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: 1}, cmd())
 
 	_, ok = s.Key("x", "x")
 	assert.False(t, ok, "a key the detail leaves goes no further")
@@ -298,5 +298,5 @@ func TestKeyLeavesArtist(t *testing.T) {
 
 	cmd, ok := s.Key(keymap.Esc, "")
 	require.True(t, ok)
-	assert.Equal(t, panel.CloseArtistMsg{}, cmd())
+	assert.Equal(t, view.CloseArtistMsg{}, cmd())
 }

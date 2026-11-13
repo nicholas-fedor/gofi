@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // Keys and refs of the SoundCloud tracks the tests find.
@@ -42,7 +42,7 @@ func previewGone(_, ref string) catalog.Availability {
 
 // heldState returns a search of SoundCloud that found the preview and then a track that plays.
 // The tracks are checked with gone, and the player and its calls are those rt gives.
-func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *panel.Runtime) *State {
+func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *view.Runtime) *State {
 	t.Helper()
 
 	found := catalog.Results{Tracks: []catalog.Track{
@@ -51,7 +51,7 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 	}}
 
 	if rt == nil {
-		rt = &panel.Runtime{}
+		rt = &view.Runtime{}
 	}
 
 	rt.Gone = gone
@@ -94,7 +94,7 @@ func TestSearchEnterHeldBack(t *testing.T) {
 	ctrl := viewmocks.NewMockPlayer(t)
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
 
-	s := heldState(t, previewGone, &panel.Runtime{Player: ctrl, Call: callNow(t)})
+	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
 	s.cursor = rowKey{key: soundcloudKey, kind: kindTrack, index: 0}
 
 	assert.Nil(t, s.enter(), "enter on a preview plays nothing")

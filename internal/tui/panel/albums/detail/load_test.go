@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestDetailLoad covers the request asking the album's source for its own Ref under the lineup's

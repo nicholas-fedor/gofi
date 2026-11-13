@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/albums/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Artist is the artist whose albums the Albums view lists, on the active source.
@@ -35,7 +36,7 @@ type Artist struct {
 // It holds no lock, so only the update loop may use it.
 type State struct {
 	// rt is how the view reaches the sources, the player and the TUI.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// detail is the album detail, which shows in place of the list while it is open.
 	detail *detail.Detail
 	// albums lists the albums of the active source in the order in use. Otherwise it lists the
@@ -74,7 +75,7 @@ type order struct {
 }
 
 // The Albums view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the Albums view with nothing listed, in the session's default orders: recently
 // added for every album, and year for an artist's albums, as the Albums boards show them.
@@ -85,7 +86,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view.
-func New(rt *panel.Runtime) *State {
+func New(rt *view.Runtime) *State {
 	state := &State{
 		rt:      rt,
 		detail:  detail.New(rt),
@@ -98,7 +99,7 @@ func New(rt *panel.Runtime) *State {
 		pickers: panel.Pickers{},
 	}
 
-	state.pickers = panel.NewPickers(panel.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers = panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
 }

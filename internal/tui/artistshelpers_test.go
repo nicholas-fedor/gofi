@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // newModelArtists returns the Artists view over the browsers as the model makes it, before it first
@@ -63,7 +63,7 @@ func newModelArtists(
 	log := zerolog.Nop()
 	run := testRun(t)
 
-	s := artists.New(&panel.Runtime{
+	s := artists.New(&panelview.Runtime{
 		Player:    ctrl,
 		Lineup:    set.Tab(sourcelist.CountArtists, &log, artists.Title),
 		Favorites: nil,

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Source is a source the Playlists view lists: its key, its display name and its playlists.
@@ -103,7 +104,7 @@ type State struct {
 	// ctx bounds the requests of the current generation.
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
 	// rt is how the view reaches the lineup, the player, the clock and the TUI.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// cancel ends ctx.
 	cancel context.CancelFunc
 	// playlists lists the source's playlists, which its rows hold as albums, under the view's
@@ -138,7 +139,7 @@ type sources struct {
 }
 
 // The Playlists view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // The Playlists view's sources serve its pickers.
 var _ panel.Sources = sources{state: nil}
@@ -153,7 +154,7 @@ var _ panel.Sources = sources{state: nil}
 //
 // Returns:
 //   - *State: the view.
-func New(rt *panel.Runtime, deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	ctx, cancel := context.WithCancel(rt.Ctx)
 
 	state := &State{

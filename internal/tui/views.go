@@ -8,8 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // openTab opens a view of the compact and full layouts. It closes the album and playlist details,
@@ -22,7 +22,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	closed := m.view.partsAll(panel.TabKeyMsg{})
+	closed := m.view.partsAll(panelview.TabKeyMsg{})
 
 	if next == m.view.tab {
 		return closed
@@ -149,7 +149,7 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.relist(panel.Switched)
+	return m.relist(panelview.Switched)
 }
 
 // pickSource lists a source of the sidebar, as a click on its row does. A source that keeps

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Pane is one column of the Artists view.
@@ -46,7 +47,7 @@ type pick struct {
 // It holds no lock, so only the update loop may use it.
 type State struct {
 	// rt is how the view reaches the sources, the player and the TUI.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
 	// Albums column lists in that order.
 	order func() catalog.AlbumSort
@@ -93,7 +94,7 @@ const (
 )
 
 // The Artists view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns an Artists view that lists no source until it is opened.
 //
@@ -104,13 +105,13 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view, with the Artists column in focus.
-func New(rt *panel.Runtime, order func() catalog.AlbumSort) *State {
+func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 	return &State{
 		rt: rt, order: order, browser: nil, add: nil, tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
-		pickers: panel.NewPickers(panel.ActiveSources{Lineup: rt.Lineup}, nil),
+		pickers: panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
 		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
 		tracksDone: false,
 	}

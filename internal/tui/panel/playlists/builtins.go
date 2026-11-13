@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.
@@ -54,7 +54,7 @@ func (s *openPlaylist) builtin() string {
 //
 // Returns:
 //   - bool: whether the track is a favorite to mark.
-func (s *openPlaylist) marked(at int, favs panel.Marks) bool {
+func (s *openPlaylist) marked(at int, favs view.Marks) bool {
 	return s.builtin() == "" && at < len(s.list.Tracks) && favs.Track(&s.list.Tracks[at])
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Spec returns the spec of the dialog that asks before something is done, as a view's
@@ -18,7 +19,7 @@ import (
 //   - panel.DialogSpec: the spec.
 func Spec() panel.DialogSpec {
 	return panel.DialogSpec{
-		Open: func(_ *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(_ *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.ConfirmMsg)
 			if !ok {
 				return nil, nil, false

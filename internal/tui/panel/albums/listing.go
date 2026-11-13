@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Albums returns the albums that have loaded.
@@ -73,14 +73,14 @@ func (s *State) FavoritesOnly() bool {
 // the album detail's cursor while it shows, or the album under the list's or the grid's.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	if s.detail.Showing() {
 		return s.detail.Focused()
 	}
 
-	row := panel.RowOf(favorites.KindAlbum)
+	row := view.RowOf(favorites.KindAlbum)
 	album, ok := s.albums.Focused()
 
 	row.Album = album
@@ -136,7 +136,7 @@ func (s *State) Crumbs() []string {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	keys = panel.AlbumKeys(keys, s.Albums())
+	keys = view.AlbumKeys(keys, s.Albums())
 
 	if !s.detail.Showing() {
 		return keys

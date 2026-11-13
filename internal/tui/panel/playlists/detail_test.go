@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Refs of the SoundCloud tracks of the tests that do not play in full.
@@ -74,7 +74,7 @@ func soundCloudDetail(t *testing.T) *openPlaylist {
 	t.Helper()
 
 	likes := catalog.Album{Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
-	s := newDetail(&likes, &panel.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
+	s := newDetail(&likes, &view.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
 	s.list.Tracks = []catalog.Track{
 		{
 			Source: accounts.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
@@ -98,7 +98,7 @@ func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &panel.Runtime{})
+	s := newDetail(&liked, &view.Runtime{})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -205,7 +205,7 @@ func TestDetailWaitsForTracks(t *testing.T) {
 	t.Parallel()
 
 	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &panel.Runtime{})
+	s := newDetail(&liked, &view.Runtime{})
 
 	assert.Nil(t, s.play())
 	assert.Nil(t, s.addTrack())

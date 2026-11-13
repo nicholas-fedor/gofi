@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeLibrary keeps the favorites in memory, failing every change with err when set.
@@ -130,7 +130,7 @@ func TestFavoritesToggle(t *testing.T) {
 	lib := &fakeLibrary{err: nil, kept: map[favorites.Key]bool{}}
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 
-	row := panel.RowOf(favorites.KindAlbum)
+	row := view.RowOf(favorites.KindAlbum)
 	row.Album = catalog.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine", Artist: "Massive Attack"}
 	fav := favorites.FromAlbum(&row.Album)
 	key := fav.Key()
@@ -147,7 +147,7 @@ func TestFavoritesToggle(t *testing.T) {
 	assert.False(t, marks.Is(key))
 	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
 
-	stream := panel.RowOf(favorites.KindTrack)
+	stream := view.RowOf(favorites.KindTrack)
 	stream.Item = &queue.Item{Source: source.RadioKey, Ref: "https://fip.example/hifi", Title: "FIP"}
 
 	f.Land(f.Toggle(&stream)())
@@ -161,7 +161,7 @@ func TestFavoritesFound(t *testing.T) {
 
 	marks := New()
 	lib := &fakeLibrary{err: nil, kept: map[favorites.Key]bool{}}
-	found := panel.RowOf(favorites.KindStation)
+	found := view.RowOf(favorites.KindStation)
 	found.Found = &directory.Station{UUID: "u", Name: "dublab", URL: "https://dublab.example/live"}
 
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
@@ -186,7 +186,7 @@ func TestFavoritesFails(t *testing.T) {
 	lib := &fakeLibrary{err: errFake, kept: map[favorites.Key]bool{}}
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 
-	row := panel.RowOf(favorites.KindArtist)
+	row := view.RowOf(favorites.KindArtist)
 	row.Artist = catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	cmd, ok := f.Land(f.Toggle(&row)())
@@ -225,14 +225,14 @@ func TestFavoriteOf(t *testing.T) {
 
 	track := library.PlayItem(&history.Play{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
 
-	row := panel.RowOf(favorites.KindTrack)
+	row := view.RowOf(favorites.KindTrack)
 	row.Play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
 	fav, err := favorites.Resolve(ctx, favs, kept, new(row.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, favorites.Key{Source: source.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
-	row = panel.RowOf(favorites.KindStation)
+	row = view.RowOf(favorites.KindStation)
 	row.Play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
 
 	fav, err = favorites.Resolve(ctx, favs, kept, new(row.Subject()))
@@ -243,21 +243,21 @@ func TestFavoriteOf(t *testing.T) {
 	_, err = favorites.Resolve(ctx, favs, kept, new(row.Subject()))
 	require.ErrorIs(t, err, stations.ErrGone)
 
-	listed := panel.RowOf(favorites.KindStation)
+	listed := view.RowOf(favorites.KindStation)
 	listed.Station = &stations.Station{ID: station.ID, Name: station.Name}
 
 	fav, err = favorites.Resolve(ctx, favs, kept, new(listed.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, station.Name, fav.Title)
 
-	artist := panel.RowOf(favorites.KindArtist)
+	artist := view.RowOf(favorites.KindArtist)
 	artist.Artist = catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = favorites.Resolve(ctx, favs, kept, new(artist.Subject()))
 	require.NoError(t, err)
 	assert.Equal(t, favorites.KindArtist, fav.Kind)
 
-	unknown := panel.RowOf(favorites.Kind(9))
+	unknown := view.RowOf(favorites.Kind(9))
 
 	_, err = favorites.Resolve(ctx, favs, kept, new(unknown.Subject()))
 	require.ErrorIs(t, err, favorites.ErrBadKind)

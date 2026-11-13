@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Stations adds, saves and removes the stations the dialogs change.
@@ -38,7 +39,7 @@ const removeFailedTitle = "Could not remove station"
 //   - panel.DialogSpec: the spec.
 func Spec(kept Stations) panel.DialogSpec {
 	return panel.DialogSpec{
-		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg.(type) {
 			case ask.AddStationMsg, ask.EditStationMsg, RemoveAskMsg:
 				if kept == nil {
@@ -65,7 +66,7 @@ func Spec(kept Stations) panel.DialogSpec {
 //   - dialog.Dialog: the dialog.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func opened(kept Stations, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
+func opened(kept Stations, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
 	deps := Deps{Adder: kept, Editor: kept, Remover: kept, Run: rt.Run}
 
 	switch msg := msg.(type) {
@@ -89,7 +90,7 @@ func opened(kept Stations, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 // Returns:
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 //   - bool: whether the message was such an outcome.
-func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+func landed(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	changed := ask.Ask(ask.ChangedMsg{Kind: changes.KindStations})
 
 	switch msg := msg.(type) {

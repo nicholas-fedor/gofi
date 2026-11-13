@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Radio panel layout, from the 120x36 Radio board.
@@ -55,7 +55,7 @@ const (
 //   - area: where the panel goes, including its border.
 //   - frame: the playback state, which marks the playing station and holds its stream title.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	if s.browse.Showing() {
 		streams := browse.Streams{Favorites: s.favoriteStreams(), Failed: s.failedStreams()}
 

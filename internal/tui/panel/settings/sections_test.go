@@ -36,8 +36,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // listLineup is a lineup that holds the sources in memory and counts nothing. It takes in a change
@@ -161,7 +161,7 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 	log := zerolog.Nop()
 	lineup := &listLineup{list: boardSources()}
 	admin := accountstest.NewSourceAdmin()
-	view := sourcesview.New(&panel.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
+	view := sourcesview.New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: &log, Kinds: nil,
 	})
 	view.Watch(&source.WatchStatus{

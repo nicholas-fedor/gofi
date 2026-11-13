@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -278,7 +278,7 @@ func (_c *MockView_DoubleClick_Call) RunAndReturn(run func(tag any) (tea.Cmd, bo
 }
 
 // Draw provides a mock function for the type MockView
-func (_mock *MockView) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (_mock *MockView) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	_mock.Called(cv, area, frame, pal)
 	return
 }
@@ -291,13 +291,13 @@ type MockView_Draw_Call struct {
 // Draw is a helper method to define mock.On call
 //   - cv *canvas.Canvas
 //   - area *layout.Rect
-//   - frame *panel.Frame
+//   - frame *view.Frame
 //   - pal *style.Palette
 func (_e *MockView_Expecter) Draw(cv any, area any, frame any, pal any) *MockView_Draw_Call {
 	return &MockView_Draw_Call{Call: _e.mock.On("Draw", cv, area, frame, pal)}
 }
 
-func (_c *MockView_Draw_Call) Run(run func(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette)) *MockView_Draw_Call {
+func (_c *MockView_Draw_Call) Run(run func(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette)) *MockView_Draw_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 *canvas.Canvas
 		if args[0] != nil {
@@ -307,9 +307,9 @@ func (_c *MockView_Draw_Call) Run(run func(cv *canvas.Canvas, area *layout.Rect,
 		if args[1] != nil {
 			arg1 = args[1].(*layout.Rect)
 		}
-		var arg2 *panel.Frame
+		var arg2 *view.Frame
 		if args[2] != nil {
-			arg2 = args[2].(*panel.Frame)
+			arg2 = args[2].(*view.Frame)
 		}
 		var arg3 *style.Palette
 		if args[3] != nil {
@@ -330,28 +330,28 @@ func (_c *MockView_Draw_Call) Return() *MockView_Draw_Call {
 	return _c
 }
 
-func (_c *MockView_Draw_Call) RunAndReturn(run func(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette)) *MockView_Draw_Call {
+func (_c *MockView_Draw_Call) RunAndReturn(run func(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette)) *MockView_Draw_Call {
 	_c.Run(run)
 	return _c
 }
 
 // Focused provides a mock function for the type MockView
-func (_mock *MockView) Focused() (panel.Row, bool) {
+func (_mock *MockView) Focused() (view.Row, bool) {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Focused")
 	}
 
-	var r0 panel.Row
+	var r0 view.Row
 	var r1 bool
-	if returnFunc, ok := ret.Get(0).(func() (panel.Row, bool)); ok {
+	if returnFunc, ok := ret.Get(0).(func() (view.Row, bool)); ok {
 		return returnFunc()
 	}
-	if returnFunc, ok := ret.Get(0).(func() panel.Row); ok {
+	if returnFunc, ok := ret.Get(0).(func() view.Row); ok {
 		r0 = returnFunc()
 	} else {
-		r0 = ret.Get(0).(panel.Row)
+		r0 = ret.Get(0).(view.Row)
 	}
 	if returnFunc, ok := ret.Get(1).(func() bool); ok {
 		r1 = returnFunc()
@@ -378,12 +378,12 @@ func (_c *MockView_Focused_Call) Run(run func()) *MockView_Focused_Call {
 	return _c
 }
 
-func (_c *MockView_Focused_Call) Return(row panel.Row, b bool) *MockView_Focused_Call {
+func (_c *MockView_Focused_Call) Return(row view.Row, b bool) *MockView_Focused_Call {
 	_c.Call.Return(row, b)
 	return _c
 }
 
-func (_c *MockView_Focused_Call) RunAndReturn(run func() (panel.Row, bool)) *MockView_Focused_Call {
+func (_c *MockView_Focused_Call) RunAndReturn(run func() (view.Row, bool)) *MockView_Focused_Call {
 	_c.Call.Return(run)
 	return _c
 }

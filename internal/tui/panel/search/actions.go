@@ -15,12 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // trackAction is what a key does with the track under the cursor, such as playing it in place of
 // the queue.
-type trackAction func(ctx context.Context, ctrl panel.Player, items []queue.Item) error
+type trackAction func(ctx context.Context, ctrl view.Player, items []queue.Item) error
 
 // add appends the track under the cursor to the queue, unless its source found it cannot play.
 // On an album or a playlist, it adds the album's tracks or the playlist's videos.
@@ -74,7 +74,7 @@ func (s *State) enter() tea.Cmd {
 	}
 
 	if artist, ok := s.FocusedArtist(); ok {
-		return ask.Ask(panel.OpenArtistMsg{Artist: artist})
+		return ask.Ask(view.OpenArtistMsg{Artist: artist})
 	}
 
 	return nil
@@ -195,7 +195,7 @@ func (s *State) withTrack(track *catalog.Track, fn trackAction) tea.Cmd {
 //
 // Returns:
 //   - error: the controller's refusal.
-func playItems(ctx context.Context, ctrl panel.Player, items []queue.Item) error {
+func playItems(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Play(ctx, items, 0)
 	if err != nil {
 		return fmt.Errorf("play: %w", err)
@@ -213,7 +213,7 @@ func playItems(ctx context.Context, ctrl panel.Player, items []queue.Item) error
 //
 // Returns:
 //   - error: the controller's refusal.
-func addItems(ctx context.Context, ctrl panel.Player, items []queue.Item) error {
+func addItems(ctx context.Context, ctrl view.Player, items []queue.Item) error {
 	err := ctrl.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

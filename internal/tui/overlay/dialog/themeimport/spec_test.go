@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestSpec covers the Import theme ask: the dialog, no dialog while gofi has nothing to import
@@ -22,7 +22,7 @@ func TestSpec(t *testing.T) {
 	t.Parallel()
 
 	themes := func() []*theme.Theme { return settings.BuiltinThemes(t) }
-	rt := &panel.Runtime{Run: designtest.Run(t)}
+	rt := &view.Runtime{Run: designtest.Run(t)}
 	spec := Spec(settings.NewThemeKeeper(nil), themes)
 
 	opened, cmd, ok := spec.Open(rt, ask.ImportThemeMsg{})

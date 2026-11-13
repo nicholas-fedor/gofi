@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeLineup is a lineup that holds a fixed list of search participants and records the
@@ -93,11 +93,11 @@ func newState(t *testing.T, members []search.Participant) *State {
 // newStateWith returns a closed Search view over fixed sources, with the player, the check of
 // the tracks that do not play in full, the calls and the loads rt gives, or none for a nil rt.
 // The view asks the sources itself.
-func newStateWith(t *testing.T, members []search.Participant, rt *panel.Runtime) *State {
+func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) *State {
 	t.Helper()
 
 	if rt == nil {
-		rt = &panel.Runtime{}
+		rt = &view.Runtime{}
 	}
 
 	rt.Ctx = t.Context()
@@ -287,7 +287,7 @@ func TestGone(t *testing.T) {
 
 	assert.False(t, newState(t, nil).gone(&track))
 
-	held := newStateWith(t, nil, &panel.Runtime{Gone: func(_, ref string) catalog.Availability {
+	held := newStateWith(t, nil, &view.Runtime{Gone: func(_, ref string) catalog.Availability {
 		if ref == "t1" {
 			return catalog.PreviewOnly
 		}

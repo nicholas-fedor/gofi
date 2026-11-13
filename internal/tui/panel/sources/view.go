@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // cardButton is one button a card shows, and where.
@@ -70,7 +70,7 @@ const (
 //   - area: where the panel goes, including its border.
 //   - frame: unused, as the cards show no playback.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *style.Palette) {
 	state := s
 	cards := state.cards()
 	count := len(cards)

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Asker asks one source for the matches of a query, within the source's own timeout. Its calls
@@ -30,7 +30,7 @@ type Asker interface {
 // ask, the generation of the lineup's requests, the status the outcome of a search gives a
 // source, and each source by key, whose albums and playlists the view plays.
 type Lineup interface {
-	panel.Lineup
+	view.Lineup
 
 	// Participants returns every source as a search participant, in display order.
 	Participants() []search.Participant
@@ -82,7 +82,7 @@ type sourceGroup struct {
 type State struct {
 	// rt is the player a track's keys drive, how its calls and loads run, and which tracks do
 	// not play in full.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// derive returns a context for a new generation, derived from the context the state was
 	// made with, and its cancel function.
 	derive func() (context.Context, context.CancelFunc)
@@ -141,7 +141,7 @@ const (
 )
 
 // The Search view takes keys, messages and the pointer through the view contract.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the Search view closed, with no query and every source in scope. The contexts of
 // its requests derive from the runtime's, so they end when it does.
@@ -153,7 +153,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view, which asks nothing until a query is typed.
-func New(rt *panel.Runtime, deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	return &State{
 		rt:      rt,
 		derive:  func() (context.Context, context.CancelFunc) { return context.WithCancel(rt.Ctx) },

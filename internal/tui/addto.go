@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // menuItemZone is an entry of the Add to playlist menu.
@@ -117,7 +117,7 @@ func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - playlistsview.AddRequest: the request.
 //   - bool: whether the row is a track or an album.
-func (m *Model) addRequest(row *panel.Row) (playlistsview.AddRequest, bool) {
+func (m *Model) addRequest(row *panelview.Row) (playlistsview.AddRequest, bool) {
 	switch {
 	case row.Item != nil:
 		return itemRequest(row.Item), true

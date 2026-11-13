@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestOpen covers the view opening on the first source it lists and asking for its first page.
@@ -346,7 +346,7 @@ func TestUpdateTabKey(t *testing.T) {
 	r := builtinRig(t, 0)
 	require.True(t, r.s.Detailed())
 
-	cmd, ok := r.s.Update(panel.TabKeyMsg{})
+	cmd, ok := r.s.Update(view.TabKeyMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, r.s.Detailed())

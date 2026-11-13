@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Test checks the server with key with the server built for it, so it sends one request and
@@ -211,7 +211,7 @@ func (s *State) pressButton(label string) tea.Cmd {
 
 	switch {
 	case label == editButtonCopy && src.Local:
-		return ask.Ask(panel.LibrarySettingsMsg{})
+		return ask.Ask(view.LibrarySettingsMsg{})
 	case label == editButtonCopy:
 		return ask.Ask(ask.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 	case src.Local:

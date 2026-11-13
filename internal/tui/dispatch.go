@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -70,17 +70,17 @@ func (m *Model) parts() []part {
 //   - bool: whether the message was such an ask.
 func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case panel.OpenArtistMsg:
+	case panelview.OpenArtistMsg:
 		return m.openArtist(&msg.Artist), true
-	case panel.CloseArtistMsg:
+	case panelview.CloseArtistMsg:
 		return m.leaveArtist(), true
-	case panel.OpenAlbumMsg:
+	case panelview.OpenAlbumMsg:
 		return m.openAlbum(&msg.Album), true
-	case panel.ActivateSourceMsg:
+	case panelview.ActivateSourceMsg:
 		return m.activateSource(msg), true
-	case panel.LibrarySettingsMsg:
+	case panelview.LibrarySettingsMsg:
 		return m.openLibrarySettings(), true
-	case panel.RefreshMsg:
+	case panelview.RefreshMsg:
 		return m.refreshSource(), true
 	case sourcesview.ChangedMsg:
 		return m.sourcesChanged(msg), true
@@ -111,7 +111,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
 
 		return nil, true
-	case panel.UnfavorMsg:
+	case panelview.UnfavorMsg:
 		return m.favorites().Remove(msg.Favorite), true
 	case ask.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true

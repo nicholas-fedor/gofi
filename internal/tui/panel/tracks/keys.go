@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sorts is the sort side of the Tracks view's pickers. Its menu offers the one order the view
@@ -272,7 +273,7 @@ func (s *State) play() tea.Cmd {
 //
 // Returns:
 //   - error: the player's refusal.
-func addAll(ctx context.Context, player panel.Player, items []queue.Item) error {
+func addAll(ctx context.Context, player view.Player, items []queue.Item) error {
 	err := player.Add(ctx, items)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)

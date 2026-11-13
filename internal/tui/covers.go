@@ -30,7 +30,7 @@ func (m *Model) loadArt() tea.Cmd {
 }
 
 // panelArt returns the art tiles the main panel shows in its area: those of the part it shows, as
-// the part's [panel.View.Art] gives them.
+// the part's [panelview.View.Art] gives them.
 //
 // Parameters:
 //   - area: the main panel.

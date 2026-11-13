@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
@@ -93,15 +93,15 @@ func (s *State) Detailed() bool {
 // on: a favorite, a play, or a track. The listing has no row the keys act on.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row of the detail.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	focused, ok := s.detailRow()
 	if !ok {
-		return panel.Row{}, false
+		return view.Row{}, false
 	}
 
-	row := panel.RowOf(focused.Kind)
+	row := view.RowOf(focused.Kind)
 
 	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
 
@@ -132,7 +132,7 @@ func (s *State) Loaded() bool {
 // Returns:
 //   - []favorites.Key: keys with the detail's, or keys alone while no detail shows.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return panel.TrackKeys(keys, s.Tracks())
+	return view.TrackKeys(keys, s.Tracks())
 }
 
 // Menu reports whether the source menu shows.

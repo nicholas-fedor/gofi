@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // albumLines returns the count and the visible lines of the Albums column. It shows nothing
@@ -131,7 +131,7 @@ func (s *State) trackLines(first, rows int, numbers []string, playing *queue.Ite
 //
 // Returns:
 //   - bool: whether it is, false for a row not loaded.
-func (s *State) favored(pane Pane, at int, favs panel.Marks) bool {
+func (s *State) favored(pane Pane, at int, favs view.Marks) bool {
 	switch pane {
 	case PaneArtists:
 		artist, ok := s.artists.Row(at)
@@ -155,7 +155,7 @@ func (s *State) favored(pane Pane, at int, favs panel.Marks) bool {
 //   - pane: the column.
 //   - col: the column as drawn, whose lines it marks.
 //   - favs: which rows are favorites.
-func (s *State) markLines(pane Pane, col *column, favs panel.Marks) {
+func (s *State) markLines(pane Pane, col *column, favs view.Marks) {
 	for i := range col.lines {
 		line := &col.lines[i]
 		if line.gap == gapNone && !line.pending {

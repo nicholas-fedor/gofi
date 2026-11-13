@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // loader loads the tracks of what a key acts on, such as an album, as queue items.
@@ -247,7 +247,7 @@ func moved(pos paging.Position, length, rows int, key string) paging.Position {
 //
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
-func addAll(ctrl panel.Player) actFunc {
+func addAll(ctrl view.Player) actFunc {
 	return func(ctx context.Context, items []queue.Item) error {
 		err := ctrl.Add(ctx, items)
 		if err != nil {
@@ -265,7 +265,7 @@ func addAll(ctrl panel.Player) actFunc {
 //
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
-func playAll(ctrl panel.Player) actFunc {
+func playAll(ctrl view.Player) actFunc {
 	return func(ctx context.Context, items []queue.Item) error {
 		err := ctrl.Play(ctx, items, 0)
 		if err != nil {

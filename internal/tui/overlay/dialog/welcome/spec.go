@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // dismissFailedCopy says the first run's dismissal was not recorded, in the log.
@@ -26,7 +27,7 @@ const dismissFailedCopy = "could not keep the first run dismissed"
 //   - panel.DialogSpec: the spec.
 func Spec(deps *Deps) panel.DialogSpec {
 	return panel.DialogSpec{
-		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			if _, ok := msg.(ask.WelcomeMsg); !ok {
 				return nil, nil, false
 			}
@@ -40,7 +41,7 @@ func Spec(deps *Deps) panel.DialogSpec {
 
 			return opened, count, true
 		},
-		Land: func(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			dismissed, ok := msg.(dismissedMsg)
 			switch {
 			case !ok:

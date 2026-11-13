@@ -29,7 +29,7 @@ func (m *Model) loadMarks() tea.Cmd {
 }
 
 // marked returns the keys of the rows the part the main panel shows holds that show a favorite's
-// mark, as the part's [panel.View.Marked] gives them.
+// mark, as the part's [panelview.View.Marked] gives them.
 //
 // Returns:
 //   - []favorites.Key: the keys, perhaps with some twice, or none while no part shows.

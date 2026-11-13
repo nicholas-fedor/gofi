@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // settingsRig is a Settings view wired to fakes.
@@ -63,7 +63,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 	t.Helper()
 
 	rig := &settingsRig{state: nil, kept: nil, applied: nil}
-	rig.state = New(&panel.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &Deps{
+	rig.state = New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Platform: platform.Features{Integrations: true, Attach: true},
 		Exporter: nil, KeepPick: func(pick theme.Pick) tea.Cmd {
 			rig.kept = append(rig.kept, pick)

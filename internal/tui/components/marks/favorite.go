@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Library is the part of the favorites the favorite key changes.
@@ -128,7 +128,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
-// Remove unmarks a favorite at once, as a view's [panel.UnfavorMsg] asks.
+// Remove unmarks a favorite at once, as a view's [view.UnfavorMsg] asks.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -161,7 +161,7 @@ func (f *Favorites) Remove(fav favorites.Favorite) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites.
-func (f *Favorites) Toggle(row *panel.Row) tea.Cmd {
+func (f *Favorites) Toggle(row *view.Row) tea.Cmd {
 	lib, kept := f.lib, f.kept
 	if lib == nil {
 		return nil

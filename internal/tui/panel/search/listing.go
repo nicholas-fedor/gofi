@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Albums returns the albums the results hold, group by group.
@@ -96,11 +96,11 @@ func (s *State) Holds() bool {
 // cursor. A playlist found by a search is no such row.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on such a row.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	if artist, ok := s.FocusedArtist(); ok {
-		row := panel.RowOf(favorites.KindArtist)
+		row := view.RowOf(favorites.KindArtist)
 
 		row.Artist = artist
 
@@ -108,7 +108,7 @@ func (s *State) Focused() (panel.Row, bool) {
 	}
 
 	if album, ok := s.FocusedAlbum(); ok {
-		row := panel.RowOf(favorites.KindAlbum)
+		row := view.RowOf(favorites.KindAlbum)
 
 		row.Album = album
 
@@ -116,14 +116,14 @@ func (s *State) Focused() (panel.Row, bool) {
 	}
 
 	if track, ok := s.FocusedTrack(); ok {
-		row := panel.RowOf(favorites.KindTrack)
+		row := view.RowOf(favorites.KindTrack)
 
 		row.Track = track
 
 		return row, true
 	}
 
-	return panel.Row{}, false
+	return view.Row{}, false
 }
 
 // Art returns no art tiles, since the Search view shows no cover.
@@ -153,7 +153,7 @@ func (s *State) Crumbs() []string {
 // Returns:
 //   - []favorites.Key: keys with the results'.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return panel.TrackKeys(panel.AlbumKeys(keys, s.Albums()), s.Tracks())
+	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
 }
 
 // Menu reports whether the view shows an open menu, which the Search view never does.

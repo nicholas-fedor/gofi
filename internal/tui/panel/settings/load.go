@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // unlinkedMsg delivers the outcome of unlinking a scrobbling service.
@@ -97,7 +97,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.PasteMsg:
 		return nil, s.paste(msg.Content)
-	case panel.PlaybackMsg:
+	case view.PlaybackMsg:
 		if msg.State.Output.SampleRate > 0 {
 			s.setOutput(msg.State.Output)
 		}

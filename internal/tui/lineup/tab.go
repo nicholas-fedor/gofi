@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Tab is the lineup as a tab that lists the active source reads it, counting what that tab
@@ -26,7 +26,7 @@ type Tab struct {
 }
 
 // The lineup serves the tabs that list the active source.
-var _ panel.Catalog = Tab{lineup: nil, kind: sourcelist.CountTracks, log: nil, title: ""}
+var _ view.Catalog = Tab{lineup: nil, kind: sourcelist.CountTracks, log: nil, title: ""}
 
 // Tab returns the lineup as a tab or a view reads it, counting kind and logging the failures its
 // calls report under title.

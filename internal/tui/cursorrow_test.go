@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
@@ -50,7 +50,7 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, "Angel", row.Track.Title)
 
-	r.m.view.albums.Update(panel.OpenAlbumMsg{Album: r.files.listing[0]})
+	r.m.view.albums.Update(panelview.OpenAlbumMsg{Album: r.files.listing[0]})
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "a detail with no track is on no row")
 

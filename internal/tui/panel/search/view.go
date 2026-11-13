@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // columns are the columns of the search results inside a panel.
@@ -74,7 +74,7 @@ const (
 //   - area: where the panel goes, including its border.
 //   - frame: which matches are favorites.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	state, look := s, frame.Marks
 
 	rows := area.Height - style.BorderCells
@@ -140,7 +140,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, p
 //   - look: which matches are favorites.
 //   - selected: the styles of the cursor row.
 func drawCursor(cv *canvas.Canvas, inside *layout.Rect, row int, cols *columns, state *State,
-	line *resultLine, look panel.Marks, selected *itemStyles,
+	line *resultLine, look view.Marks, selected *itemStyles,
 ) {
 	table.MarkCursor(cv, cols.first, row)
 	markLine(cv, inside, row, state, line)
@@ -288,7 +288,7 @@ func drawHeader(cv *canvas.Canvas, row int, cols *columns, state *State, group *
 //   - look: which matches are favorites.
 //   - styles: the styles of the row.
 func drawMark(cv *canvas.Canvas, row int, cols *columns, state *State, line *resultLine,
-	look panel.Marks, styles *itemStyles,
+	look view.Marks, styles *itemStyles,
 ) {
 	if favorite(state, line, look) {
 		cv.Text(cols.first-resultInset, row, style.GlyphFavorite, styles.mark, 1)
@@ -358,7 +358,7 @@ func statusSegments(group *sourceGroup, lead string, room int, pal *style.Palett
 //
 // Returns:
 //   - bool: whether the match is a favorite album or track.
-func favorite(state *State, line *resultLine, look panel.Marks) bool {
+func favorite(state *State, line *resultLine, look view.Marks) bool {
 	results := &state.groups[line.group].results
 
 	switch line.kind {

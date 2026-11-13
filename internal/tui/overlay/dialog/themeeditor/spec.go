@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Spec returns the spec of the theme editor, which opens on a copy of a theme, or on the theme
@@ -25,7 +26,7 @@ import (
 //   - panel.DialogSpec: the spec.
 func Spec(keeper Keeper, paint func(), themes func() []*theme.Theme) panel.DialogSpec {
 	return panel.DialogSpec{
-		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.EditThemeMsg)
 			switch {
 			case !ok:

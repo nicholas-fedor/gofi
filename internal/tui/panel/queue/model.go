@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // State is the state of the Queue view: its cursor over the queue's entries and the way to the
@@ -23,11 +23,11 @@ type State struct {
 	// cursor is the cursor with its scroll position, and the keys that act on its entry.
 	cursor *table.QueueCursor
 	// rt is what the view drives and reads.
-	rt *panel.Runtime
+	rt *view.Runtime
 }
 
 // The Queue view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the state of a Queue view that has not opened yet.
 //
@@ -37,7 +37,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the state, with the cursor on the first entry.
-func New(rt *panel.Runtime) *State {
+func New(rt *view.Runtime) *State {
 	return &State{cursor: table.NewQueueCursor(rt.Player, rt.Call, rt.State), rt: rt}
 }
 
@@ -63,15 +63,15 @@ func (s *State) Crumbs() []string {
 // Focused returns the entry under the cursor.
 //
 // Returns:
-//   - panel.Row: the entry's row.
+//   - view.Row: the entry's row.
 //   - bool: false for an empty queue.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	st := s.rt.State()
 	if len(st.Queue) == 0 {
-		return panel.Row{}, false
+		return view.Row{}, false
 	}
 
-	return panel.ItemRow(&st.Queue[s.cursor.Position(st)].Item), true
+	return view.ItemRow(&st.Queue[s.cursor.Position(st)].Item), true
 }
 
 // Marked appends the keys of the entries the queue holds: a radio stream's under its address, as

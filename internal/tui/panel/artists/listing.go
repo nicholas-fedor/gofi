@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Albums returns the albums of the picked artist that have loaded.
@@ -53,19 +53,19 @@ func (s *State) Focus() Pane {
 // on: an artist, an album or a track.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	switch s.focus {
 	case PaneArtists:
-		row := panel.RowOf(favorites.KindArtist)
+		row := view.RowOf(favorites.KindArtist)
 		artist, ok := s.artists.Focused()
 
 		row.Artist = artist
 
 		return row, ok
 	case PaneAlbums:
-		row := panel.RowOf(favorites.KindAlbum)
+		row := view.RowOf(favorites.KindAlbum)
 		album, ok := s.albums.Focused()
 
 		row.Album = album
@@ -73,16 +73,16 @@ func (s *State) Focused() (panel.Row, bool) {
 		return row, ok
 	case PaneTracks:
 		if s.trackList.Cursor >= len(s.tracks) {
-			return panel.Row{}, false
+			return view.Row{}, false
 		}
 
-		row := panel.RowOf(favorites.KindTrack)
+		row := view.RowOf(favorites.KindTrack)
 
 		row.Track = s.tracks[s.trackList.Cursor]
 
 		return row, true
 	default:
-		return panel.Row{}, false
+		return view.Row{}, false
 	}
 }
 
@@ -110,7 +110,7 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 		keys = append(keys, favorites.ArtistKey(&artist))
 	}
 
-	return panel.TrackKeys(panel.AlbumKeys(keys, s.Albums()), s.Tracks())
+	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
 }
 
 // Menu reports whether the source menu shows.

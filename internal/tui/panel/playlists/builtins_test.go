@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestLoadBuiltin covers loading Favorites and Recently played for their details, one track per
@@ -118,8 +118,8 @@ func TestBuiltinEmptyCopy(t *testing.T) {
 
 	rows := playlists.OwnPlaylistRows()
 
-	assert.Equal(t, noFavoritesCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[0])), &panel.Runtime{})))
-	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[1])), &panel.Runtime{})))
+	assert.Equal(t, noFavoritesCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[0])), &view.Runtime{})))
+	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(newDetail(new(AlbumOf(&rows[1])), &view.Runtime{})))
 }
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is. Favorites and Recently played

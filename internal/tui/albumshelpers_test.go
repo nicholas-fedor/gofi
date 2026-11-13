@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // newBoardAlbums returns the Albums view of a design board, listing src in a window width wide and
@@ -44,7 +44,7 @@ func newBoardAlbums(t *testing.T, src *source.Connection, width, height int) *al
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
 	})}))
 
-	s := albumsview.New(&panel.Runtime{
+	s := albumsview.New(&panelview.Runtime{
 		Player: mocks.NewMockControls(t),
 		Lineup: albumsBoardLineup{
 			Tab: set.Tab(sourcelist.CountAlbums, &log, albumsview.Title),
@@ -82,8 +82,8 @@ func (albumsBoardLineup) Choices() []sourcelist.Choice {
 //   - src: the source the board lists.
 //
 // Returns:
-//   - panel.FavoriteLister: the favorites.
-func boardFavorites(src *source.Connection) panel.FavoriteLister {
+//   - panelview.FavoriteLister: the favorites.
+func boardFavorites(src *source.Connection) panelview.FavoriteLister {
 	files, ok := src.Browser.(*library.AlbumsBrowser)
 	if !ok {
 		return &library.AlbumsBrowser{}

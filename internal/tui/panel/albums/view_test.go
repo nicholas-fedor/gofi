@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // favoriteRefs marks the albums and the tracks whose Refs it holds as favorites.
@@ -32,7 +32,7 @@ const gridBoard = "albums-grid-120x36.txt"
 const cardRowHeight = 13
 
 // The fake serves the view's marks.
-var _ panel.Marks = favoriteRefs{}
+var _ view.Marks = favoriteRefs{}
 
 // gridBoardPanel is where the main panel sits on the 120x36 grid board, as on every board of
 // the full layout.
@@ -62,13 +62,13 @@ func (f favoriteRefs) Track(track *catalog.Track) bool { return f[track.Ref] }
 //
 // Returns:
 //   - *canvas.Canvas: the canvas.
-func drawPanel(t *testing.T, s *State, width, height int, marks panel.Marks) *canvas.Canvas {
+func drawPanel(t *testing.T, s *State, width, height int, marks view.Marks) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	st := designtest.State()
 	cv := canvas.New(width, height, pal.Base)
-	frame := panel.Frame{Playback: &st, Marks: marks, Control: nil, Covers: noCovers{}}
+	frame := view.Frame{Playback: &st, Marks: marks, Control: nil, Covers: noCovers{}}
 
 	s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &frame, pal)
 

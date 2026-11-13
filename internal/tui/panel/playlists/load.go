@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // pageMsg delivers one page of a source's playlists, one row per playlist, or why it could not
@@ -244,7 +244,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landEdited(&msg), true
 	case ask.ChangedMsg:
 		return s.relist(msg.Kind)
-	case panel.TabKeyMsg:
+	case view.TabKeyMsg:
 		s.Close()
 
 		return nil, true

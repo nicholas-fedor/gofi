@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Detail is the album detail the Albums view shows in place of its list while it is open: one
@@ -23,7 +23,7 @@ import (
 // It holds no lock, so only the update loop may use it.
 type Detail struct {
 	// rt is what the detail reaches outside itself through.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// album is the album.
 	album catalog.Album
 	// list holds the album's tracks, the cursor and the scroll position.
@@ -42,7 +42,7 @@ type Detail struct {
 //
 // Returns:
 //   - *Detail: the widget.
-func New(rt *panel.Runtime) *Detail {
+func New(rt *view.Runtime) *Detail {
 	return &Detail{
 		rt: rt, album: catalog.Album{}, height: 0, shown: false,
 		list: detail.List{
@@ -80,10 +80,10 @@ func (d *Detail) Close() {
 // Focused returns the row the shared keys act on: the track under the cursor.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded track.
-func (d *Detail) Focused() (panel.Row, bool) {
-	row := panel.RowOf(favorites.KindTrack)
+func (d *Detail) Focused() (view.Row, bool) {
+	row := view.RowOf(favorites.KindTrack)
 
 	if d.list.Pos.Cursor >= len(d.list.Tracks) {
 		return row, false
@@ -104,7 +104,7 @@ func (d *Detail) Focused() (panel.Row, bool) {
 func (d *Detail) Marked(keys []favorites.Key) []favorites.Key {
 	keys = append(keys, favorites.AlbumKey(&d.album))
 
-	return panel.TrackKeys(keys, slices.Values(d.list.Tracks))
+	return view.TrackKeys(keys, slices.Values(d.list.Tracks))
 }
 
 // Open shows the album detail of an album of the active source in place of the Albums view's

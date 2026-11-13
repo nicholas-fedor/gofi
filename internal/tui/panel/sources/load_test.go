@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // errDetails is the failure of a details read in the tests.
@@ -118,7 +118,7 @@ func TestLandAccount(t *testing.T) {
 
 	cmd, ok = s.Update(ask.ServerAddedMsg{Err: nil, Owner: nil, Conn: again, Albums: ask.NoCount, Gen: 0, Relinked: true})
 	require.True(t, ok)
-	assert.Contains(t, delivered(cmd), tea.Msg(panel.RefreshMsg{}), "the active source is listed again")
+	assert.Contains(t, delivered(cmd), tea.Msg(view.RefreshMsg{}), "the active source is listed again")
 
 	_, ok = s.Update(ask.SourceRenamedMsg{Err: nil, Key: designtest.ServerKey, Name: "Attic"})
 	require.True(t, ok)

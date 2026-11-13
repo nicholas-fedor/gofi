@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeRadioLister serves the Radio view's stations from memory, and marks its favorites.
@@ -158,7 +158,7 @@ func radioViewOf(
 
 	clock := &boardClock{at: radiotest.Epoch()}
 	log := zerolog.Nop()
-	rs := radio.New(&panel.Runtime{
+	rs := radio.New(&panelview.Runtime{
 		Ctx: t.Context(), Run: testRun(t), Player: nil,
 		Lineup:    lineup.New(t.Context(), sourcelist.NewFollower(nil)).Tab(sourcelist.CountAlbums, &log, radio.Title),
 		Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: clock.now,
@@ -202,7 +202,7 @@ func useRadio(m *Model, lister *fakeRadioLister) {
 //   - rs: the view.
 //   - st: the snapshot.
 func observeRadio(rs *radio.State, st *playback.State) {
-	_, _ = rs.Update(panel.PlaybackMsg{State: st})
+	_, _ = rs.Update(panelview.PlaybackMsg{State: st})
 }
 
 // landRadio runs a load of the Radio view and hands it what the load delivers.

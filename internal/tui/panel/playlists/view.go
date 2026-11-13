@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // look is what the Playlists panel draws with beside the playback state and its own state: which
@@ -24,7 +24,7 @@ import (
 // of the grid's cards and the cover of the detail's playlist.
 type look struct {
 	// favorites tells which tracks of the detail are favorites.
-	favorites panel.Marks
+	favorites view.Marks
 	// cover returns the cover of a grid's card, or nil while the placeholder shows.
 	cover func(playlist *catalog.Album) *artwork.Tile
 	// detailCover is the cover of the detail's playlist, or nil while the placeholder shows.
@@ -46,7 +46,7 @@ type look struct {
 //   - frame: the playback state, which marks the playing playlist or track, which tracks are
 //     favorites, and the covers.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	bg := pal.Theme.Color(theme.Background)
 	drawn := look{
 		favorites: frame.Marks,

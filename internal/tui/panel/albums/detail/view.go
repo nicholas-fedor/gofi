@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Draw draws the album detail panel:
@@ -37,7 +37,7 @@ import (
 //   - frame: the playback state, whose current item marks the track that plays when it comes
 //     from the album's source, which rows are favorites, and the covers.
 //   - pal: the styles to draw with.
-func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	album, list := &d.album, &d.list
 	numbers := caption.TrackNumbers(list.Tracks)
 	playing, _ := frame.Playback.CurrentItem()

@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // searchFakes holds the browser and the searcher of each source a search model lists, by key.
@@ -187,7 +187,7 @@ func newBoardSearch(
 ) *searchview.State {
 	t.Helper()
 
-	return searchview.New(&panel.Runtime{
+	return searchview.New(&panelview.Runtime{
 		Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
 		Gone: gone, Now: nil,
 	}, searchview.Deps{Lineup: memberLineup{ctx: t.Context(), members: members}, Asker: asker, LoadPlaylist: nil})

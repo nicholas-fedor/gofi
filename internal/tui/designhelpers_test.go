@@ -22,11 +22,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
@@ -65,13 +65,13 @@ func designView(t *testing.T, file string) view {
 
 	vw := view{
 		tabs: tabSpecs(),
-		lists: playlistsview.New(&panel.Runtime{
+		lists: playlistsview.New(&panelview.Runtime{
 			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
 			Gone: nil, Now: nil,
 		}, playlistsview.Deps{Sources: func() []playlistsview.Source { return nil }}),
 		now:    library.BoardNow,
 		search: nil,
-		queue:  queue.New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
+		queue:  queue.New(&panelview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
 		tab:    tabAlbums,
 		active: 0,
@@ -241,7 +241,7 @@ func registered(vw view) view {
 //   - t: the test.
 //   - part: the part.
 //   - key: the menu's key, such as ctrl+s for the source menu.
-func openMenu(t *testing.T, part panel.View, key string) {
+func openMenu(t *testing.T, part panelview.View, key string) {
 	t.Helper()
 
 	_, ok := part.Key(key, "")

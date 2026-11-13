@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // State is the state of the Tracks view: the listing of the active source's tracks, with its
@@ -32,7 +33,7 @@ type State struct {
 	// down is why the source could not be connected, or nil.
 	down error
 	// rt is how the view reaches the sources, the player and the TUI.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// list is the listing of the source's tracks.
 	list *list.List[catalog.Track]
 	// source is the display name of the source the view lists, such as "Local".
@@ -45,7 +46,7 @@ type State struct {
 }
 
 // The Tracks view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns a Tracks view that lists no source until it is opened.
 //
@@ -55,7 +56,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view.
-func New(rt *panel.Runtime) *State {
+func New(rt *view.Runtime) *State {
 	state := &State{
 		rt:        rt,
 		down:      nil,
@@ -65,7 +66,7 @@ func New(rt *panel.Runtime) *State {
 		favorites: false,
 	}
 
-	state.pickers = panel.NewPickers(panel.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers = panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
 }
@@ -108,10 +109,10 @@ func (s *State) FavoritesOnly() bool {
 // Focused returns the track under the cursor as the row the shared keys act on.
 //
 // Returns:
-//   - panel.Row: the row of the track.
+//   - view.Row: the row of the track.
 //   - bool: whether the cursor is on a loaded track.
-func (s *State) Focused() (panel.Row, bool) {
-	row := panel.RowOf(favorites.KindTrack)
+func (s *State) Focused() (view.Row, bool) {
+	row := view.RowOf(favorites.KindTrack)
 	track, ok := s.list.Focused()
 
 	row.Track = track
@@ -127,7 +128,7 @@ func (s *State) Focused() (panel.Row, bool) {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return panel.TrackKeys(keys, s.Tracks())
+	return view.TrackKeys(keys, s.Tracks())
 }
 
 // Menu reports whether a menu of the panel's pickers shows.

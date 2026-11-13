@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -17,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // tab is one of the library sections in the tab strip.
@@ -26,7 +26,7 @@ type tab int
 // it shows, and its view, which the TUI opens, sizes, keys, draws and asks for its row.
 type tabSpec struct {
 	// part is the tab's view, or nil until the TUI registers it.
-	part panel.View
+	part panelview.View
 	// title is the tab's name in the strip, the sidebar and the breadcrumb.
 	title string
 	// icon is the glyph the sidebar shows before the name, or "" for none.

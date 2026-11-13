@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Directory finds stations in radio-browser.info. Its calls run outside the update loop.
@@ -70,7 +70,7 @@ type Browser struct {
 	// ctx bounds the requests of the current query, or is nil before the first query.
 	ctx context.Context //nolint:containedctx // The next query cancels the requests of this one.
 	// rt is what Browse plays its stations through and runs its requests with.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// dir is radio-browser.info.
 	dir Directory
 	// noter remembers the stations played from Browse, or is nil.
@@ -112,7 +112,7 @@ type Browser struct {
 //
 // Returns:
 //   - *Browser: Browse, or nil without a directory.
-func New(rt *panel.Runtime, deps *Deps) *Browser {
+func New(rt *view.Runtime, deps *Deps) *Browser {
 	if deps.Directory == nil {
 		return nil
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // errSpec is the failure of a station call the spec tests make fail.
@@ -26,7 +26,7 @@ var errSpec = errors.New("database locked")
 func TestSpecOpen(t *testing.T) {
 	t.Parallel()
 
-	rt := &panel.Runtime{}
+	rt := &view.Runtime{}
 	spec := Spec(radio.NewStations())
 
 	opened, _, ok := spec.Open(rt, ask.AddStationMsg{})

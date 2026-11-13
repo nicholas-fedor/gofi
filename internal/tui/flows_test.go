@@ -44,8 +44,8 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // flowRig is a model wired to fake adders, at the full layout's size.
@@ -739,7 +739,7 @@ func editAsk(t *testing.T, m *Model, key string) tea.Msg {
 	t.Helper()
 
 	if key == source.LocalKey {
-		return panel.LibrarySettingsMsg{}
+		return panelview.LibrarySettingsMsg{}
 	}
 
 	kind, account := sourceAccount(t, m, key)

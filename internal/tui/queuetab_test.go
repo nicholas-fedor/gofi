@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	queueview "github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -42,7 +42,7 @@ import (
 func boardQueueState(t *testing.T, st *playback.State, height int) *queueview.State {
 	t.Helper()
 
-	state := queueview.New(&panel.Runtime{
+	state := queueview.New(&panelview.Runtime{
 		Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil,
 	})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
@@ -298,7 +298,7 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue = queueview.New(&panel.Runtime{
+	r.m.view.queue = queueview.New(&panelview.Runtime{
 		Player: r.m.ctrl, Call: r.m.call, State: r.m.snapshot,
 		Gone: func(key, ref string) catalog.Availability {
 			return heldIf(key == items[1].Source && ref == items[1].Ref)

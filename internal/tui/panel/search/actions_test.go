@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // errRefused is the controller's refusal in the tests.
@@ -84,10 +84,10 @@ func run(t *testing.T, cmd tea.Cmd) tea.Msg {
 
 // navidromeState returns a search scoped to no source, with the controller ctrl. Navidrome
 // answered it with an artist, an album and two tracks.
-func navidromeState(t *testing.T, ctrl panel.Player) *State {
+func navidromeState(t *testing.T, ctrl view.Player) *State {
 	t.Helper()
 
-	s := newStateWith(t, library.IdleSearchMembers(t), &panel.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
+	s := newStateWith(t, library.IdleSearchMembers(t), &view.Runtime{Player: ctrl, Call: callNow(t), Load: loadNow(t)})
 	s.Resize(panelOf(30))
 	require.NotNil(t, s.setQuery("boards"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 3)
@@ -110,7 +110,7 @@ func TestEnterAndAdd(t *testing.T) {
 	s := navidromeState(t, ctrl)
 	found := library.NavidromeSearchResults()
 
-	assert.Equal(t, panel.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
+	assert.Equal(t, view.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
 	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
@@ -154,7 +154,7 @@ func TestPlaylistActions(t *testing.T) {
 
 	ctrl := viewmocks.NewMockPlayer(t)
 	found := library.YouTubeSearchResults()
-	s := newStateWith(t, nil, &panel.Runtime{Player: ctrl, Call: callNow(t)})
+	s := newStateWith(t, nil, &view.Runtime{Player: ctrl, Call: callNow(t)})
 	s.deps.LoadPlaylist = loadNow(t)
 	s.groups = []sourceGroup{{
 		err: nil, source: search.Participant{Searcher: nil, Key: accounts.YouTubeKey, Name: "YouTube", InSearch: true}, results: found, took: 0, status: statusDone,

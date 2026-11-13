@@ -16,14 +16,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // look is what the Albums panel draws with beside its own state: which albums are favorites, the
 // source and sort pickers in the top border, and the covers of the grid's cards.
 type look struct {
 	// favorites reports which albums are favorites.
-	favorites panel.Marks
+	favorites view.Marks
 	// cover returns the cover of a card's album, or nil while the placeholder shows.
 	cover func(album *catalog.Album) *artwork.Tile
 	// menus are the source and sort pickers and their labels in a wide panel. The sort picker is
@@ -56,7 +56,7 @@ const (
 //   - frame: the playback state, which marks the playing album, which albums are favorites, and
 //     the covers.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	if s.detail.Showing() {
 		s.detail.Draw(cv, area, frame, pal)
 

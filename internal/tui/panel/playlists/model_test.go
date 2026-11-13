@@ -28,8 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // report is an outcome a lineup was told about.
@@ -108,12 +108,12 @@ var errRefused = errors.New("refused")
 
 // The fakes serve the view.
 var (
-	_ panel.Catalog = (*fakeLineup)(nil)
-	_ panel.Marks   = favoriteRefs{}
+	_ view.Catalog = (*fakeLineup)(nil)
+	_ view.Marks   = favoriteRefs{}
 )
 
 // The fake serves the view's frame.
-var _ panel.Covers = noCovers{}
+var _ view.Covers = noCovers{}
 
 // Active returns no source, since the Playlists view lists its own.
 func (*fakeLineup) Active() (source.Connection, bool) {
@@ -225,7 +225,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...Source) 
 		}
 	}
 
-	r.s = New(&panel.Runtime{
+	r.s = New(&view.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: r.ctrl, Lineup: r.lineup, Favorites: nil, Call: testCall(t), Load: nil, State: nil, Gone: nil,
 		Now: playliststest.RecentNow,
 	}, deps)
@@ -502,7 +502,7 @@ func TestSourceMenu(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
-	frame := panel.Frame{Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
+	frame := view.Frame{Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
 	r.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
 	assert.Contains(t, cv.Plain(), "YouTube", "the menu lists the sources")
 	assert.True(t, zoneTags(cv)[menu.ItemZone{Menu: menu.Sources, Index: 1}])

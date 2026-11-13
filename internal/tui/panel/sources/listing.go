@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Art returns no art tiles, since the Sources view shows no cover.
@@ -47,10 +47,10 @@ func (s *State) Cursor() int {
 // Focused returns the row the shared keys act on, which no card of the Sources view is.
 //
 // Returns:
-//   - panel.Row: the zero row.
+//   - view.Row: the zero row.
 //   - bool: always false.
-func (s *State) Focused() (panel.Row, bool) {
-	return panel.Row{}, false
+func (s *State) Focused() (view.Row, bool) {
+	return view.Row{}, false
 }
 
 // FocusedSource returns the source of the focused card, keeping the cursor on the list.

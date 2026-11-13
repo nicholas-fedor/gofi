@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The station the fake stations hold.
@@ -69,11 +69,11 @@ func TestFavoritesKeys(t *testing.T) {
 		key  string
 		row  int
 	}{
-		{panel.OpenAlbumMsg{Album: favs[1].AsAlbum()}, "an album opens", keymap.Enter, 1},
-		{panel.OpenArtistMsg{Artist: catalog.Artist{
+		{view.OpenAlbumMsg{Album: favs[1].AsAlbum()}, "an album opens", keymap.Enter, 1},
+		{view.OpenArtistMsg{Artist: catalog.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
-		{panel.UnfavorMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
+		{view.UnfavorMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
 	}
 
 	for _, tt := range tests {

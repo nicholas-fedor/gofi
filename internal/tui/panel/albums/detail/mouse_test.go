@@ -14,7 +14,7 @@ import (
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestDetailClick covers these clicks:

@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Station is one row of the Radio view. Only the name and the URL are always known. The rest is
@@ -82,7 +82,7 @@ type Deps struct {
 // It holds no lock, so only the update loop may use it.
 type State struct {
 	// rt is what the view reaches outside itself through.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// browse is Browse, or nil without a directory.
 	browse *browse.Browser
 	// since is when the stream title last changed.
@@ -133,7 +133,7 @@ const (
 )
 
 // The Radio view is a tab's view.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the Radio view with no stations loaded and Browse closed.
 //
@@ -145,7 +145,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view, which loads nothing until Open or Load is called.
-func New(rt *panel.Runtime, deps *Deps) *State {
+func New(rt *view.Runtime, deps *Deps) *State {
 	return &State{
 		rt: rt, deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
 		browse: browse.New(rt, &browse.Deps{Directory: deps.Directory, Noter: deps.Noter, Adder: deps.Adder}),

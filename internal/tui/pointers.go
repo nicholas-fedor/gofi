@@ -4,7 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // pointers returns the views the pointer acts on, in the order a click, a double-click or a step of
@@ -14,9 +14,9 @@ import (
 // a zone only while it shows comes after the one that always takes it.
 //
 // Returns:
-//   - []panel.Pointer: the views.
-func (m *Model) pointers() []panel.Pointer {
-	var part []panel.Pointer
+//   - []panelview.Pointer: the views.
+func (m *Model) pointers() []panelview.Pointer {
+	var part []panelview.Pointer
 
 	if open := m.view.spec(m.view.tab).part; open != nil {
 		part = append(part, open)

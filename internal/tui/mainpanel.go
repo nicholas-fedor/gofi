@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
@@ -60,9 +60,9 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 //   - st: the playback state.
 //
 // Returns:
-//   - *panel.Frame: the frame, whose player controls do what their keys do.
-func (vw *view) frame(st *playback.State) *panel.Frame {
-	return &panel.Frame{
+//   - *panelview.Frame: the frame, whose player controls do what their keys do.
+func (vw *view) frame(st *playback.State) *panelview.Frame {
+	return &panelview.Frame{
 		Playback: st, Marks: &vw.marks, Control: func(key string) any { return player.TransportZone{Key: key} },
 		Covers: vw.artwork,
 	}

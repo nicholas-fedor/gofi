@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestTrackKeys covers the list keys moving the cursor within the listing and asking for the
@@ -204,7 +204,7 @@ func TestTrackKeyFollowsSource(t *testing.T) {
 		cmd, handled := press(state, key)
 		require.True(t, handled)
 		require.NotNil(t, cmd)
-		assert.Equal(t, panel.ActivateSourceMsg{Key: "", Step: step}, cmd())
+		assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: step}, cmd())
 	}
 
 	assert.Equal(t, localName, state.source, "the TUI makes the other source active")
@@ -277,7 +277,7 @@ func TestTrackPickers(t *testing.T) {
 
 	cmd, _ = press(state, keymap.Enter)
 	require.NotNil(t, cmd)
-	assert.Equal(t, panel.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd())
 	assert.False(t, state.Menu())
 	assert.Equal(t, 0, state.Cursor())
 }

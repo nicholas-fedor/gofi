@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Look is what the Now playing view draws beside the playback state and its own state:
@@ -111,7 +111,7 @@ const (
 //   - area: where the panel goes, including its border.
 //   - frame: the playback state to show and the covers drawn so far.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	st := frame.Playback
 	look := s.look(st, frame.Covers, pal)
 
@@ -128,7 +128,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, p
 //
 // Returns:
 //   - Look: what the view draws.
-func (s *State) look(st *playback.State, covers panel.Covers, pal *style.Palette) Look {
+func (s *State) look(st *playback.State, covers view.Covers, pal *style.Palette) Look {
 	shown := Look{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
 
 	item, ok := st.NowPlaying()

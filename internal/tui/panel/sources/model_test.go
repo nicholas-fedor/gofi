@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeLineup is a lineup that holds the sources in memory and counts them from maps. It records
@@ -201,7 +201,7 @@ type admin interface {
 func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logger) *State {
 	t.Helper()
 
-	return New(&panel.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, Deps{
+	return New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: log, Kinds: boardKinds(),
 	})
 }

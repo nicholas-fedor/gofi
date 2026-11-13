@@ -26,11 +26,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // trackSource returns a connected source with key and name that browses through browser.
@@ -76,12 +76,12 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
-	var favs panel.FavoriteLister
+	var favs panelview.FavoriteLister
 	if liked != nil {
 		favs = liked
 	}
 
-	state := tracks.New(&panel.Runtime{
+	state := tracks.New(&panelview.Runtime{
 		Player: ctrl,
 		Lineup: set.Tab(sourcelist.CountTracks, &log, tracks.Title),
 		Call:   testCall(t),

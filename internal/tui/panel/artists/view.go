@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // cellKind is how a value of a row is drawn.
@@ -236,7 +236,7 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) colu
 //   - area: where the panel goes.
 //   - frame: the playback state, which marks the playing track, and which rows are favorites.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *panel.Frame, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	var menus []style.Segment
 
 	if s.source != "" {

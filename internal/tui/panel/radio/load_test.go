@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // failedEntry is the queue entry of a station that would not play.
@@ -125,7 +125,7 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	st := radio.Playback()
 	s := newEmpty(t, time.Now)
 
-	_, ok := s.Update(panel.PlaybackMsg{State: &st})
+	_, ok := s.Update(view.PlaybackMsg{State: &st})
 	assert.True(t, ok)
 	assert.True(t, s.streaming, "the view follows the snapshot")
 

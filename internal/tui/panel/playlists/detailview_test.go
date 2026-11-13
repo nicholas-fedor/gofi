@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel, with no
@@ -143,7 +143,7 @@ func TestDetailText(t *testing.T) {
 	assert.False(t, detailRow(s, playliststest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &panel.Runtime{})
+	waiting := newDetail(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))

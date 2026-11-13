@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // ChangedMsg tells the caller that the source list changed: a source joined or left search, or
@@ -277,7 +277,7 @@ func (s *State) replace(src *source.Connection) tea.Cmd {
 	var relist tea.Cmd
 
 	if s.deps.Lineup.Replace(src) {
-		relist = ask.Ask(panel.RefreshMsg{})
+		relist = ask.Ask(view.RefreshMsg{})
 	}
 
 	s.Follow(focused.Key)

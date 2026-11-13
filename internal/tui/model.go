@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -380,7 +380,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
-	return tea.Batch(cmd, m.view.partsAll(panel.PlaybackMsg{State: &m.state}))
+	return tea.Batch(cmd, m.view.partsAll(panelview.PlaybackMsg{State: &m.state}))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

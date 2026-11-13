@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sorts is the sort side of the Albums view's pickers. Its menu offers the orders the active
@@ -244,7 +245,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		return func() tea.Msg { return panel.CloseArtistMsg{} }, true
+		return func() tea.Msg { return view.CloseArtistMsg{} }, true
 	default:
 		if !paging.Moves(key) {
 			return nil, false

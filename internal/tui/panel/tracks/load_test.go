@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // favoritesFake lists the favorites it was asked for from the page it holds, or fails with err.
@@ -34,7 +34,7 @@ type favoritesFake struct {
 var errFavorites = errors.New("favorites query failed")
 
 // The fake serves the favorite tracks' tests.
-var _ panel.FavoriteLister = (*favoritesFake)(nil)
+var _ view.FavoriteLister = (*favoritesFake)(nil)
 
 // From records what it was asked and returns the page, or err.
 //

@@ -15,9 +15,9 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
@@ -55,7 +55,7 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.focus, vw.sidebar = focusSidebar, 4
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()
-		vw.nowPlaying = nowplaying.New(&panel.Runtime{
+		vw.nowPlaying = nowplaying.New(&panelview.Runtime{
 			Ctx: nil, Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
 			State: func() *playback.State { return &st }, Gone: nil, Now: nil,
 		}, nowplaying.Deps{

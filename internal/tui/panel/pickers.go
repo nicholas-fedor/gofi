@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Sources is the source side of a tab's pickers: the sources its source menu offers, the one the
@@ -45,14 +46,6 @@ type Sorts interface {
 	Sort(at int) tea.Cmd
 }
 
-// ActiveSources is the source side of the pickers of a tab that lists the active source. Its
-// source menu offers the lineup's sources, and a pick or a step asks the TUI for another active
-// source.
-type ActiveSources struct {
-	// Lineup holds the sources and the active one.
-	Lineup Catalog
-}
-
 // Pickers is the source and sort pickers in the top border of a tab that lists a source, with
 // the menu one of them shows. It holds no lock, so only the update loop may use it.
 type Pickers struct {
@@ -65,48 +58,7 @@ type Pickers struct {
 }
 
 // The active sources serve the pickers.
-var _ Sources = ActiveSources{Lineup: nil}
-
-// Choices returns the lineup's sources, as a source menu offers them.
-//
-// Returns:
-//   - []sourcelist.Choice: the sources.
-func (a ActiveSources) Choices() []sourcelist.Choice {
-	return a.Lineup.Choices()
-}
-
-// Choose returns the command that asks the TUI to make a source the active one.
-//
-// Parameters:
-//   - key: the source.
-//
-// Returns:
-//   - tea.Cmd: the command, whose message is an [ActivateSourceMsg].
-func (ActiveSources) Choose(key string) tea.Cmd {
-	return func() tea.Msg { return ActivateSourceMsg{Key: key, Step: 0} }
-}
-
-// Listed returns the key of the active source.
-//
-// Returns:
-//   - string: the key, or "" while there is none.
-func (a ActiveSources) Listed() string {
-	src, _ := a.Lineup.Active()
-
-	return src.Key
-}
-
-// Step returns the command that asks the TUI to make the source by places after the active one
-// active.
-//
-// Parameters:
-//   - by: the places, negative for a source before the active one.
-//
-// Returns:
-//   - tea.Cmd: the command, whose message is an [ActivateSourceMsg].
-func (ActiveSources) Step(by int) tea.Cmd {
-	return func() tea.Msg { return ActivateSourceMsg{Key: "", Step: by} }
-}
+var _ Sources = view.ActiveSources{Lineup: nil}
 
 // NewPickers returns a tab's pickers with no menu showing.
 //

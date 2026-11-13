@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestKeyTyping covers the keys while the input has focus. Every key that types edits the query,
@@ -105,7 +105,7 @@ func TestKeyActs(t *testing.T) {
 
 	enter, ok := s.Key(keymap.Enter, "")
 	require.True(t, ok)
-	assert.IsType(t, panel.OpenArtistMsg{}, run(t, enter))
+	assert.IsType(t, view.OpenArtistMsg{}, run(t, enter))
 
 	add, ok := s.Key("a", "a")
 	require.True(t, ok)

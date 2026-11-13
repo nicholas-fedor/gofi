@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers a click on a row moving the focus to its column and selecting it. That lists
@@ -130,7 +130,7 @@ func TestArtistsSourceMenu(t *testing.T) {
 
 	cmd, _ = s.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assert.Equal(t, panel.ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
 	assert.False(t, s.Menu())
 
 	_, _ = s.Key(keymap.SourceMenu, "")

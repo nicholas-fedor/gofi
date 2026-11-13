@@ -23,9 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -151,7 +151,7 @@ func TestAddToRows(t *testing.T) {
 	r.key(t, keymap.Esc)
 	r.key(t, "o")
 
-	request, ok := r.m.addRequest(&panel.Row{
+	request, ok := r.m.addRequest(&panelview.Row{
 		Kind: favorites.KindTrack, Play: &history.Play{Source: source.LocalKey, Ref: angel.Ref, Title: "Angel"},
 	})
 	require.True(t, ok)
@@ -159,16 +159,16 @@ func TestAddToRows(t *testing.T) {
 	assert.Empty(t, request.Artist)
 
 	fav := favorites.FromAlbum(&r.files.listing[0])
-	request, ok = r.m.addRequest(&panel.Row{Kind: favorites.KindAlbum, Favorite: &fav})
+	request, ok = r.m.addRequest(&panelview.Row{Kind: favorites.KindAlbum, Favorite: &fav})
 	require.True(t, ok)
 	assert.True(t, request.Album)
 
 	track := favoriteTrackOf(t, &angel)
-	request, ok = r.m.addRequest(&panel.Row{Kind: favorites.KindTrack, Favorite: &track})
+	request, ok = r.m.addRequest(&panelview.Row{Kind: favorites.KindTrack, Favorite: &track})
 	require.True(t, ok)
 	assert.False(t, request.Album)
 
-	_, ok = r.m.addRequest(&panel.Row{Kind: favorites.KindArtist})
+	_, ok = r.m.addRequest(&panelview.Row{Kind: favorites.KindArtist})
 	assert.False(t, ok, "an artist adds nothing")
 
 	_, ok = r.m.albumRequest("subsonic:404", "al", "Gone")

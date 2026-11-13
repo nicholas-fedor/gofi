@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Reporter holds the scrobbler's latest report, which the Scrobble row shows.
@@ -36,7 +36,7 @@ type Deps struct {
 // panel's place.
 type State struct {
 	// rt is the player a double-click on the up next list drives and the latest snapshot.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// deps names the sources and the scrobbling services and holds the scrobbler's report.
 	deps Deps
 	// Output is what the audio output plays through, which the view's Output row names. It is
@@ -47,7 +47,7 @@ type State struct {
 }
 
 // The Now playing view takes keys, messages and the pointer through the view contract.
-var _ panel.View = (*State)(nil)
+var _ view.View = (*State)(nil)
 
 // New returns the Now playing view, closed, with no output known yet.
 //
@@ -58,7 +58,7 @@ var _ panel.View = (*State)(nil)
 //
 // Returns:
 //   - *State: the view.
-func New(rt *panel.Runtime, deps Deps) *State {
+func New(rt *view.Runtime, deps Deps) *State {
 	return &State{rt: rt, deps: deps, Output: output.Device{}, shown: false}
 }
 
@@ -97,15 +97,15 @@ func (s *State) Crumbs() []string {
 // Focused returns the row the shared keys act on: what plays.
 //
 // Returns:
-//   - panel.Row: the current item's row.
+//   - view.Row: the current item's row.
 //   - bool: whether an item is current.
-func (s *State) Focused() (panel.Row, bool) {
+func (s *State) Focused() (view.Row, bool) {
 	item, _ := s.rt.State().CurrentItem()
 	if item.Source == "" {
-		return panel.Row{}, false
+		return view.Row{}, false
 	}
 
-	return panel.ItemRow(&item), true
+	return view.ItemRow(&item), true
 }
 
 // Marked appends no keys, since the Now playing view shows no favorite's mark.
@@ -179,7 +179,7 @@ func (s *State) Typing() bool {
 //   - tea.Cmd: nil.
 //   - bool: whether the message was a snapshot.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
-	followed, ok := msg.(panel.PlaybackMsg)
+	followed, ok := msg.(view.PlaybackMsg)
 	if !ok {
 		return nil, false
 	}

@@ -24,9 +24,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/listenbrainz"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The settings boards the setup names.
@@ -107,7 +107,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 
 	sources := boardSettingsSources(t)
 	report := scrobble.NewReports()
-	state := settingsview.New(&panel.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
+	state := settingsview.New(&panelview.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: &settings.Lister{Err: nil, Values: settings.Values()},
 		Links: &settings.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
 		Probe: settings.BoardProbe, Terminals: settings.BoardTerminals{}, Platform: boardPlatform(board),
@@ -259,7 +259,7 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 func boardSettings(t *testing.T) *settingsview.State {
 	t.Helper()
 
-	state := settingsview.New(&panel.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
+	state := settingsview.New(&panelview.Runtime{Ctx: t.Context(), Run: testRun(t)}, &settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil, KeepPick: nil,
 		ServiceName: scrobble.LabelOf, Apply: func(string, string) {}, Dirs: settings.BoardDirs(),
 		LogLevel: settings.BoardLogLevel, Output: settings.BoardOutput(),

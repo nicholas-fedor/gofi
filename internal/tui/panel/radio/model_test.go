@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // failMsg is the message the test's call turns a failed controller call into.
@@ -45,7 +45,7 @@ type fakeLister struct {
 // fakePlayer records the play and add commands it receives.
 type fakePlayer struct {
 	// Player panics on the calls the view never makes.
-	panel.Player
+	view.Player
 
 	// err fails every call when set.
 	err error
@@ -60,7 +60,7 @@ type fakePlayer struct {
 // fakeLineup records the failures the view reports.
 type fakeLineup struct {
 	// Catalog panics on the calls the view never makes.
-	panel.Catalog
+	view.Catalog
 
 	// ctx is the generation's context.
 	ctx context.Context //nolint:containedctx // The generation's context is the test's.
@@ -81,7 +81,7 @@ var errRadio = errors.New("radio fake failed")
 
 // The fakes stand in for the controller, the stations and the favorites.
 var (
-	_ panel.Player     = (*fakePlayer)(nil)
+	_ view.Player      = (*fakePlayer)(nil)
 	_ StationLister    = (*fakeLister)(nil)
 	_ StationFavorites = (*fakeLister)(nil)
 )
@@ -218,7 +218,7 @@ func boardStations() []Station {
 //
 // Returns:
 //   - *State: the view.
-func newWith(t *testing.T, lister *fakeLister, player panel.Player, now func() time.Time) *State {
+func newWith(t *testing.T, lister *fakeLister, player view.Player, now func() time.Time) *State {
 	t.Helper()
 
 	return New(runtimeOf(t, player, now, &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}), &Deps{
@@ -236,11 +236,11 @@ func newWith(t *testing.T, lister *fakeLister, player panel.Player, now func() t
 //   - lineup: where the view's failures go.
 //
 // Returns:
-//   - *panel.Runtime: the runtime.
-func runtimeOf(t *testing.T, player panel.Player, now func() time.Time, lineup panel.Catalog) *panel.Runtime {
+//   - *view.Runtime: the runtime.
+func runtimeOf(t *testing.T, player view.Player, now func() time.Time, lineup view.Catalog) *view.Runtime {
 	t.Helper()
 
-	return &panel.Runtime{
+	return &view.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: player, Lineup: lineup, Favorites: nil,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
 			return func() tea.Msg {
@@ -416,7 +416,7 @@ func loaded(t *testing.T, s *State, cmd tea.Cmd) {
 //
 // Returns:
 //   - *State: the view.
-func radioWith(t *testing.T, player panel.Player, rows int) *State {
+func radioWith(t *testing.T, player view.Player, rows int) *State {
 	t.Helper()
 
 	s := newWith(t, &fakeLister{stations: boardStations(), err: nil}, player, time.Now)

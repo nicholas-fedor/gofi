@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // report is an outcome a lineup was told about.
@@ -97,9 +97,9 @@ var errRefused = errors.New("refused")
 
 // The fakes serve the view.
 var (
-	_ panel.Catalog = (*fakeLineup)(nil)
-	_ panel.Marks   = noMarks{}
-	_ panel.Covers  = noCovers{}
+	_ view.Catalog = (*fakeLineup)(nil)
+	_ view.Marks   = noMarks{}
+	_ view.Covers  = noCovers{}
 )
 
 // Active returns the first source, which is the active one.
@@ -181,12 +181,12 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 	}
 	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, list: []source.Connection{src}, gen: 1}
 
-	var liked panel.FavoriteLister
+	var liked view.FavoriteLister
 	if favs != nil {
 		liked = favs
 	}
 
-	s := New(&panel.Runtime{
+	s := New(&view.Runtime{
 		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Call: testCall(t), Load: testLoad,
 		State: nil, Gone: nil, Now: library.BoardNow,
 	})
@@ -300,7 +300,7 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, list: nil, gen: 1}
-	s := New(&panel.Runtime{
+	s := New(&view.Runtime{
 		Player: nil, Lineup: lineup, Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: nil,
 	})
 

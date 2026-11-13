@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Cursor returns where the cursor is in the list.
@@ -55,15 +55,15 @@ func (s *State) Browsing() bool {
 // Browse shows, the station under its cursor that the directory lists.
 //
 // Returns:
-//   - panel.Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a station.
-func (s *State) Focused() (panel.Row, bool) {
-	row := panel.RowOf(favorites.KindStation)
+func (s *State) Focused() (view.Row, bool) {
+	row := view.RowOf(favorites.KindStation)
 
 	if s.browse.Showing() {
 		found, ok := s.browse.Station()
 		if !ok {
-			return panel.Row{}, false
+			return view.Row{}, false
 		}
 
 		row.Found = &found
@@ -73,7 +73,7 @@ func (s *State) Focused() (panel.Row, bool) {
 
 	listed, ok := s.station()
 	if !ok {
-		return panel.Row{}, false
+		return view.Row{}, false
 	}
 
 	row.Station = &stations.Station{

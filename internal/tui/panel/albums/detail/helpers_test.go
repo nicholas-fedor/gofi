@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // report is one outcome the detail reported to the lineup.
@@ -34,7 +34,7 @@ type report struct {
 // lists. It records the outcomes it is told about.
 type fakeLineup struct {
 	// Catalog panics on the calls the detail never makes.
-	panel.Catalog
+	view.Catalog
 
 	// ctx is the generation's context.
 	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
@@ -60,9 +60,9 @@ type noCovers struct{}
 
 // The fakes serve the detail.
 var (
-	_ panel.Catalog = (*fakeLineup)(nil)
-	_ panel.Marks   = noMarks{}
-	_ panel.Covers  = noCovers{}
+	_ view.Catalog = (*fakeLineup)(nil)
+	_ view.Marks   = noMarks{}
+	_ view.Covers  = noCovers{}
 )
 
 // Active returns the first source, which is the active one.
@@ -129,14 +129,14 @@ func listFrom(d *Detail, browser source.Browser) {
 
 // newDetail returns the album detail of the board's album open over the local files in
 // generation 1, as tall as the full layout's main panel, with no tracks loaded. It drives ctrl.
-func newDetail(t *testing.T, ctrl panel.Player) (*Detail, *fakeLineup) {
+func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 	t.Helper()
 
 	local := source.Connection{Key: source.LocalKey, Name: "Local"}
 	local.Browser = &detailBrowser{err: nil, tracks: library.DetailTracks(), asked: nil}
 
 	lineup := &fakeLineup{ctx: t.Context(), reports: nil, list: []source.Connection{local}, gen: 1}
-	d := New(&panel.Runtime{
+	d := New(&view.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: ctrl, Lineup: lineup, Favorites: nil,
 		Call: testCall(t), Load: nil, State: nil, Gone: nil, Now: nil,
 	})
@@ -150,7 +150,7 @@ func newDetail(t *testing.T, ctrl panel.Player) (*Detail, *fakeLineup) {
 
 // loadedDetail returns the album detail of the board's album with its tracks landed in
 // generation 1, the cursor on the first track, and room for rows tracks.
-func loadedDetail(t *testing.T, ctrl panel.Player, rows int) *Detail {
+func loadedDetail(t *testing.T, ctrl view.Player, rows int) *Detail {
 	t.Helper()
 
 	d, _ := newDetail(t, ctrl)
@@ -168,7 +168,7 @@ func loadedDetail(t *testing.T, ctrl panel.Player, rows int) *Detail {
 type favoriteRefs map[string]bool
 
 // The fake serves the detail's marks.
-var _ panel.Marks = favoriteRefs{}
+var _ view.Marks = favoriteRefs{}
 
 // Album reports whether the album's Ref is a favorite.
 func (f favoriteRefs) Album(album *catalog.Album) bool { return f[album.Ref] }

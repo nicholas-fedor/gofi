@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a
@@ -461,7 +461,7 @@ func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Trac
 	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: album.Source, Name: localName}, layout.FullMinWidth, 36)
 
 	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
-	opened, ok := s.Update(panel.OpenAlbumMsg{Album: *album})
+	opened, ok := s.Update(panelview.OpenAlbumMsg{Album: *album})
 	require.True(t, ok)
 	settleAlbums(t, s, opened)
 

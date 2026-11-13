@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Control is a control of the Welcome dialog that takes focus.
@@ -74,7 +74,7 @@ type Deps struct {
 // and hand their outcome back as messages for Land.
 type Dialog struct {
 	// rt is the runtime the dialog's counts and writes run under.
-	rt *panel.Runtime
+	rt *view.Runtime
 	// deps counts, previews and keeps.
 	deps Deps
 	// cancel stops the count in flight, or is nil.
@@ -136,7 +136,7 @@ var (
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(rt *panel.Runtime, deps *Deps) *Dialog {
+func New(rt *view.Runtime, deps *Deps) *Dialog {
 	opened := &Dialog{
 		rt: rt, deps: *deps, cancel: nil, appearances: appearances(), pick: deps.Kept(),
 		folders: []form.Input{form.NewInput(deps.Folder)}, count: folderCount{files: 0, state: countNone},

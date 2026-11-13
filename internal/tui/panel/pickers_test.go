@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeCatalog is a lineup of sources with the first active.
@@ -45,8 +46,8 @@ type sortedMsg struct {
 
 // The fakes serve the pickers.
 var (
-	_ Catalog = fakeCatalog{list: nil}
-	_ Sorts   = fakeSorts{sorted: nil, names: nil, inUse: 0}
+	_ view.Catalog = fakeCatalog{list: nil}
+	_ Sorts        = fakeSorts{sorted: nil, names: nil, inUse: 0}
 )
 
 // Active returns the first source.
@@ -115,24 +116,9 @@ func testPickers() (*Pickers, *[]int) {
 		{Key: source.LocalKey, Name: "Local", Status: source.StatusConnected},
 		{Key: "server:1", Name: "server", Status: source.StatusOffline},
 	}}
-	pickers := NewPickers(ActiveSources{Lineup: lineup}, fakeSorts{sorted: &sorted, names: []string{"Name", "Year"}, inUse: 1})
+	pickers := NewPickers(view.ActiveSources{Lineup: lineup}, fakeSorts{sorted: &sorted, names: []string{"Name", "Year"}, inUse: 1})
 
 	return &pickers, &sorted
-}
-
-// TestActiveSources covers the source side of a tab that lists the active source: its choices are
-// the lineup's, the listed source is the active one, and a pick or a step asks the TUI for another
-// active source.
-func TestActiveSources(t *testing.T) {
-	t.Parallel()
-
-	side := ActiveSources{Lineup: fakeCatalog{list: []source.Connection{{Key: source.LocalKey, Name: "Local"}}}}
-
-	assert.Equal(t, source.LocalKey, side.Listed())
-	assert.Len(t, side.Choices(), 1)
-	assert.Equal(t, ActivateSourceMsg{Key: "server:1", Step: 0}, side.Choose("server:1")())
-	assert.Equal(t, ActivateSourceMsg{Key: "", Step: -1}, side.Step(-1)())
-	assert.Empty(t, ActiveSources{Lineup: fakeCatalog{list: nil}}.Listed(), "no source")
 }
 
 // TestPickersKeys covers the pickers' keys. [ and ] step through the sources. ctrl+s and ctrl+o
@@ -146,11 +132,11 @@ func TestPickersKeys(t *testing.T) {
 
 	cmd, took := pickers.Key(keymap.NextSource)
 	require.True(t, took)
-	assert.Equal(t, ActivateSourceMsg{Key: "", Step: 1}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: 1}, cmd())
 
 	cmd, took = pickers.Key(keymap.PrevSource)
 	require.True(t, took)
-	assert.Equal(t, ActivateSourceMsg{Key: "", Step: -1}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: -1}, cmd())
 
 	_, took = pickers.Key(keymap.Enter)
 	assert.False(t, took, "enter is the tab's while no menu shows")
@@ -174,7 +160,7 @@ func TestPickersKeys(t *testing.T) {
 
 	cmd, took = pickers.Key(keymap.Enter)
 	require.True(t, took)
-	assert.Equal(t, ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
+	assert.Equal(t, view.ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
 	assert.False(t, pickers.Menu())
 
 	_, _ = pickers.Key(keymap.SourceMenu)
@@ -195,7 +181,7 @@ func TestPickersKeys(t *testing.T) {
 func TestPickersAlone(t *testing.T) {
 	t.Parallel()
 
-	pickers := NewPickers(ActiveSources{Lineup: fakeCatalog{list: []source.Connection{{Key: source.LocalKey}}}}, nil)
+	pickers := NewPickers(view.ActiveSources{Lineup: fakeCatalog{list: []source.Connection{{Key: source.LocalKey}}}}, nil)
 
 	_, took := pickers.Key(keymap.SortMenu)
 	assert.False(t, took)
@@ -217,7 +203,7 @@ func TestPickersSortsEmpty(t *testing.T) {
 
 	var sorted []int
 
-	pickers := NewPickers(ActiveSources{Lineup: fakeCatalog{list: nil}}, fakeSorts{sorted: &sorted, names: nil, inUse: 0})
+	pickers := NewPickers(view.ActiveSources{Lineup: fakeCatalog{list: nil}}, fakeSorts{sorted: &sorted, names: nil, inUse: 0})
 
 	_, took := pickers.Key(keymap.SortMenu)
 	assert.True(t, took)

@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // testGen is the generation the test listings belong to.
@@ -410,7 +410,7 @@ func TestUpdateOpenAlbum(t *testing.T) {
 
 	album := library.DetailAlbum()
 
-	cmd, ok := s.Update(panel.OpenAlbumMsg{Album: album})
+	cmd, ok := s.Update(view.OpenAlbumMsg{Album: album})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
 	assert.Empty(t, s.Artist().Ref, "every album of the source shows under it")
@@ -433,13 +433,13 @@ func TestUpdateListing(t *testing.T) {
 	// tests lists each reason with the filter and detail it leaves.
 	tests := []struct {
 		name     string
-		why      panel.Relist
+		why      view.Relist
 		filtered bool
 		detailed bool
 	}{
-		{"another source", panel.Switched, false, false},
-		{"a refresh", panel.Refreshed, true, true},
-		{"a dropped filter", panel.Unfiltered, false, true},
+		{"another source", view.Switched, false, false},
+		{"a refresh", view.Refreshed, true, true},
+		{"a dropped filter", view.Unfiltered, false, true},
 	}
 
 	for _, tt := range tests {
@@ -450,7 +450,7 @@ func TestUpdateListing(t *testing.T) {
 			s.Filter(artist)
 			s.detail.Open(&album)
 
-			cmd, ok := s.Update(panel.ListingMsg{Why: tt.why})
+			cmd, ok := s.Update(view.ListingMsg{Why: tt.why})
 			require.True(t, ok)
 			assert.NotNil(t, cmd, "the first pages load")
 			assert.Equal(t, tt.filtered, s.Artist().Ref != "")
@@ -464,7 +464,7 @@ func TestUpdateListing(t *testing.T) {
 	focused, ok := s.albums.Focused()
 	require.True(t, ok)
 
-	_, ok = s.Update(panel.ListingMsg{Why: panel.Rescanned})
+	_, ok = s.Update(view.ListingMsg{Why: view.Rescanned})
 	require.True(t, ok)
 	assert.Equal(t, focused.Ref, s.held, "a scan goes back to the cursor's album once it lands")
 }
@@ -479,7 +479,7 @@ func TestUpdateHandOffs(t *testing.T) {
 
 	s.detail.Open(&album)
 
-	cmd, ok := s.Update(panel.TabKeyMsg{})
+	cmd, ok := s.Update(view.TabKeyMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 
@@ -488,7 +488,7 @@ func TestUpdateHandOffs(t *testing.T) {
 
 	s.detail.Open(&album)
 
-	cmd, ok = s.Update(panel.OpenArtistMsg{Artist: catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
+	cmd, ok = s.Update(view.OpenArtistMsg{Artist: catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the artist's first albums load")
 	assert.Equal(t, Artist{Ref: "ar-1", Name: "Air"}, s.Artist())

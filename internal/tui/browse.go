@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // browse handles the keys of the compact and full layouts:
@@ -95,7 +95,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 		return nil
 	}
 
-	return m.relist(panel.Switched)
+	return m.relist(panelview.Switched)
 }
 
 // relist tells the views that the active source's listing starts over, and why. The Albums tab
@@ -107,8 +107,8 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil.
-func (m *Model) relist(why panel.Relist) tea.Cmd {
-	return tea.Batch(m.view.partsAll(panel.ListingMsg{Why: why}), m.reopenTab())
+func (m *Model) relist(why panelview.Relist) tea.Cmd {
+	return tea.Batch(m.view.partsAll(panelview.ListingMsg{Why: why}), m.reopenTab())
 }
 
 // activateSource makes another source the active one, as a view asked: the source a menu chose,
@@ -120,7 +120,7 @@ func (m *Model) relist(why panel.Relist) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the new source, or nil.
-func (m *Model) activateSource(msg panel.ActivateSourceMsg) tea.Cmd {
+func (m *Model) activateSource(msg panelview.ActivateSourceMsg) tea.Cmd {
 	switch {
 	case msg.Key != "":
 		return m.switchSource(func() bool { return m.lineup.Choose(msg.Key) })
@@ -144,7 +144,7 @@ func (m *Model) activateSource(msg panel.ActivateSourceMsg) tea.Cmd {
 func (m *Model) refreshSource() tea.Cmd {
 	m.lineup.Refresh()
 
-	return m.relist(panel.Refreshed)
+	return m.relist(panelview.Refreshed)
 }
 
 // reopenTab lists the active source again in the open Artists view, or opens the open tab's part

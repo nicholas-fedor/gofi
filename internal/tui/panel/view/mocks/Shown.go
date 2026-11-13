@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -151,22 +151,22 @@ func (_c *MockShown_Crumbs_Call) RunAndReturn(run func() []string) *MockShown_Cr
 }
 
 // Focused provides a mock function for the type MockShown
-func (_mock *MockShown) Focused() (panel.Row, bool) {
+func (_mock *MockShown) Focused() (view.Row, bool) {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Focused")
 	}
 
-	var r0 panel.Row
+	var r0 view.Row
 	var r1 bool
-	if returnFunc, ok := ret.Get(0).(func() (panel.Row, bool)); ok {
+	if returnFunc, ok := ret.Get(0).(func() (view.Row, bool)); ok {
 		return returnFunc()
 	}
-	if returnFunc, ok := ret.Get(0).(func() panel.Row); ok {
+	if returnFunc, ok := ret.Get(0).(func() view.Row); ok {
 		r0 = returnFunc()
 	} else {
-		r0 = ret.Get(0).(panel.Row)
+		r0 = ret.Get(0).(view.Row)
 	}
 	if returnFunc, ok := ret.Get(1).(func() bool); ok {
 		r1 = returnFunc()
@@ -193,12 +193,12 @@ func (_c *MockShown_Focused_Call) Run(run func()) *MockShown_Focused_Call {
 	return _c
 }
 
-func (_c *MockShown_Focused_Call) Return(row panel.Row, b bool) *MockShown_Focused_Call {
+func (_c *MockShown_Focused_Call) Return(row view.Row, b bool) *MockShown_Focused_Call {
 	_c.Call.Return(row, b)
 	return _c
 }
 
-func (_c *MockShown_Focused_Call) RunAndReturn(run func() (panel.Row, bool)) *MockShown_Focused_Call {
+func (_c *MockShown_Focused_Call) RunAndReturn(run func() (view.Row, bool)) *MockShown_Focused_Call {
 	_c.Call.Return(run)
 	return _c
 }

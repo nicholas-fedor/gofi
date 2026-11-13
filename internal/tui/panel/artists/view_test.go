@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
@@ -51,8 +51,8 @@ type favoriteRefs map[string]bool
 
 // Both stand in for the caller's favorites.
 var (
-	_ panel.Marks = noFavorites{}
-	_ panel.Marks = favoriteRefs{}
+	_ view.Marks = noFavorites{}
+	_ view.Marks = favoriteRefs{}
 )
 
 // Artists board geometry: the main panel of the full layout at 120x36.
@@ -126,14 +126,14 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 
 // artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
 // layout's main panel at 120x36, with the board's source picker and favs marking the favorites.
-func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs panel.Marks) *canvas.Canvas {
+func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs view.Marks) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: boardWidth, Height: boardHeight}
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
-	frame := panel.Frame{Playback: st, Marks: favs, Control: nil}
+	frame := view.Frame{Playback: st, Marks: favs, Control: nil}
 
 	s.Draw(cv, &area, &frame, pal)
 

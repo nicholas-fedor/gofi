@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // sourcesBoard is a Sources view as a board shows it, with the lineup its cards show and
@@ -71,7 +71,7 @@ func (b *sourcesBoard) show(vw *view) {
 func sourcesViewOf(t *testing.T, set *sourcelist.Follower, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
 	t.Helper()
 
-	return sourcesview.New(&panel.Runtime{
+	return sourcesview.New(&panelview.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
 		State: nil, Gone: nil, Now: nil,
 	}, sourcesview.Deps{

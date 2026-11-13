@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
@@ -24,6 +23,7 @@ import (
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // The lineup serves the views that list from the sources beside the tabs.
@@ -37,7 +37,7 @@ var (
 // Parameters:
 //   - t: the tab.
 //   - part: the tab's view.
-func (vw *view) register(t tab, part panel.View) {
+func (vw *view) register(t tab, part panelview.View) {
 	for i := range vw.tabs {
 		if vw.tabs[i].kind == t {
 			vw.tabs[i].part = part
@@ -148,8 +148,8 @@ func addKinds(accts accountdialog.Accounts) []sourcesview.AddKind {
 // menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.
 //
 // Returns:
-//   - panel.View: the part, or nil when no part shows a menu.
-func (vw *view) menuPart() panel.View { //nolint:ireturn // The parts are views of many types, held as panel.View.
+//   - panelview.View: the part, or nil when no part shows a menu.
+func (vw *view) menuPart() panelview.View { //nolint:ireturn // The parts are views of many types, held as View.
 	part := vw.spec(vw.tab).part
 	if part == nil || tabHidden(vw) || !part.Menu() {
 		return nil
@@ -166,15 +166,15 @@ func (vw *view) menuPart() panel.View { //nolint:ireturn // The parts are views 
 //   - mode: the layout the terminal shows.
 //
 // Returns:
-//   - panel.View: the part, or nil when no part types.
+//   - panelview.View: the part, or nil when no part types.
 //
-//nolint:ireturn // The parts are views of many types, held as panel.View.
-func (vw *view) typingPart(mode layout.Mode) panel.View {
+//nolint:ireturn // The parts are views of many types, held as View.
+func (vw *view) typingPart(mode layout.Mode) panelview.View {
 	if !layout.Browses(mode) {
 		return nil
 	}
 
-	var part panel.View
+	var part panelview.View
 
 	switch {
 	case vw.settings != nil:
@@ -191,7 +191,7 @@ func (vw *view) typingPart(mode layout.Mode) panel.View {
 	return part
 }
 
-// typed hands a key press or pasted text to the part that types, as [panel.View.Typing]
+// typed hands a key press or pasted text to the part that types, as [panelview.View.Typing]
 // describes.
 //
 // Parameters:
@@ -238,9 +238,9 @@ func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Search views and the Settings view while it is open, which show over the open tab.
 //
 // Returns:
-//   - []panel.View: the parts.
-func (vw *view) parts() []panel.View {
-	var parts []panel.View
+//   - []panelview.View: the parts.
+func (vw *view) parts() []panelview.View {
+	var parts []panelview.View
 
 	for i := range vw.tabs {
 		if part := vw.tabs[i].part; part != nil {
@@ -329,8 +329,8 @@ func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
 //   - t: the tab.
 //
 // Returns:
-//   - *panel.Runtime: the runtime.
-func (m *Model) runtime(t tab) *panel.Runtime {
+//   - *panelview.Runtime: the runtime.
+func (m *Model) runtime(t tab) *panelview.Runtime {
 	spec := m.view.spec(t)
 	rt := m.viewRuntime()
 
@@ -344,16 +344,16 @@ func (m *Model) runtime(t tab) *panel.Runtime {
 // keeps them, which items cannot play, and the clock.
 //
 // Returns:
-//   - *panel.Runtime: the runtime, with no lineup.
-func (m *Model) viewRuntime() *panel.Runtime {
+//   - *panelview.Runtime: the runtime, with no lineup.
+func (m *Model) viewRuntime() *panelview.Runtime {
 	// A nil library must reach the view as no lister at all.
-	var favs panel.FavoriteLister
+	var favs panelview.FavoriteLister
 
 	if m.opts.Favorites != nil {
 		favs = m.opts.Favorites
 	}
 
-	return &panel.Runtime{
+	return &panelview.Runtime{
 		Ctx:       m.ctx,
 		Run:       m.run,
 		Player:    m.ctrl,

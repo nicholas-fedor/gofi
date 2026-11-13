@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // narrowestInside is the narrowest inside of a panel a detail draws in, from the album detail
@@ -50,7 +50,7 @@ func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
-	frame := panel.Frame{Playback: st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}
+	frame := view.Frame{Playback: st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}
 
 	s.Draw(cv, &area, &frame, pal)
 
@@ -92,7 +92,7 @@ func TestDetailDrawMatchesBoard(t *testing.T) {
 		cv := canvas.New(120, 36, pal.Base)
 		area := library.DetailPanel()
 
-		s.Draw(cv, &area, &panel.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
+		s.Draw(cv, &area, &view.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
 
 		for row, line := range strings.Split(cv.Plain(), "\n") {
 			cells := []rune(line)
@@ -241,7 +241,7 @@ func TestDetailDrawStaysInside(t *testing.T) {
 			cv := canvas.New(size.width+4, size.height+4, pal.Base)
 			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}
 
-			detailBoard(t).Draw(cv, &area, &panel.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
+			detailBoard(t).Draw(cv, &area, &view.Frame{Playback: &st, Marks: noMarks{}, Control: nil, Covers: noCovers{}}, pal)
 
 			for row, line := range strings.Split(cv.Plain(), "\n") {
 				cells := []rune(line)
@@ -294,7 +294,7 @@ func TestDetailDrawFavorites(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: rect.Width, Height: rect.Height}
 	favs := favoriteRefs{"mezzanine": true, "mezzanine/01": true}
 
-	detailBoard(t).Draw(cv, &area, &panel.Frame{Playback: &st, Marks: favs, Control: nil, Covers: noCovers{}}, pal)
+	detailBoard(t).Draw(cv, &area, &view.Frame{Playback: &st, Marks: favs, Control: nil, Covers: noCovers{}}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 

@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // fakeLineup is a lineup the Artists view lists from: the first of its sources is active,
@@ -53,7 +53,7 @@ type albumsBrowser struct {
 
 // The fakes serve the view.
 var (
-	_ panel.Catalog  = (*fakeLineup)(nil)
+	_ view.Catalog   = (*fakeLineup)(nil)
 	_ source.Browser = (*albumsBrowser)(nil)
 )
 
@@ -239,7 +239,7 @@ func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State,
 	ctrl := viewmocks.NewMockPlayer(t)
 	ctx := t.Context()
 
-	s := New(&panel.Runtime{
+	s := New(&view.Runtime{
 		Player:    ctrl,
 		Lineup:    newFakeLineup(t, browsers...),
 		Favorites: nil,

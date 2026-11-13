@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // errGate is a failure of the store that is none of the ones the gate tells apart.
@@ -53,11 +53,11 @@ func (*fakeKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
 //   - t: the test.
 //
 // Returns:
-//   - *panel.Runtime: the runtime.
-func testRuntime(t *testing.T) *panel.Runtime {
+//   - *view.Runtime: the runtime.
+func testRuntime(t *testing.T) *view.Runtime {
 	t.Helper()
 
-	return &panel.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+	return &view.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 }

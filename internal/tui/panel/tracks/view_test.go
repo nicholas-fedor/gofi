@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Board geometry: the main panels of the full layout and of the compact layout.
@@ -41,8 +41,8 @@ const (
 // noMarks marks no row as a favorite.
 type noMarks struct{}
 
-// The view reads its marks through panel.Marks.
-var _ panel.Marks = noMarks{}
+// The view reads its marks through view.Marks.
+var _ view.Marks = noMarks{}
 
 // tracksBoardArea is where the Tracks panel sits on the 120x36 board: the full layout's main
 // panel, right of the sidebar and below the header.
@@ -76,7 +76,7 @@ func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *Sta
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
-	frame := panel.Frame{Playback: st, Marks: noMarks{}, Control: nil}
+	frame := view.Frame{Playback: st, Marks: noMarks{}, Control: nil}
 
 	state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}, &frame, pal)
 

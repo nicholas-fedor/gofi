@@ -13,13 +13,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakePlayer records the play and add commands it receives.
 type fakePlayer struct {
 	// Player panics on the calls Browse never makes.
-	panel.Player
+	view.Player
 
 	// err fails every call when set.
 	err error
@@ -34,7 +34,7 @@ type fakePlayer struct {
 // fakeLineup records the failures Browse reports.
 type fakeLineup struct {
 	// Catalog panics on the calls Browse never makes.
-	panel.Catalog
+	view.Catalog
 
 	// ctx is the generation's context.
 	ctx context.Context //nolint:containedctx // The generation's context is the test's.
@@ -55,8 +55,8 @@ var errRadio = errors.New("browse fake failed")
 
 // The fakes stand in for the controller and the lineup.
 var (
-	_ panel.Player  = (*fakePlayer)(nil)
-	_ panel.Catalog = (*fakeLineup)(nil)
+	_ view.Player  = (*fakePlayer)(nil)
+	_ view.Catalog = (*fakeLineup)(nil)
 )
 
 // Play records the call.
@@ -87,10 +87,10 @@ func (f *fakeLineup) Report(_ uint64, key string, err error) {
 
 // runtimeOf returns the runtime of Browse that drives player, reads the time from now and
 // reports to lineup. Its calls turn a failure into a failMsg.
-func runtimeOf(t *testing.T, player panel.Player, now func() time.Time, lineup panel.Catalog) *panel.Runtime {
+func runtimeOf(t *testing.T, player view.Player, now func() time.Time, lineup view.Catalog) *view.Runtime {
 	t.Helper()
 
-	return &panel.Runtime{
+	return &view.Runtime{
 		Ctx: t.Context(), Run: designtest.Run(t), Player: player, Lineup: lineup, Favorites: nil,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
 			return func() tea.Msg {

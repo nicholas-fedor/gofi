@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // errRefused is the failure the mock controller reports when a test sets it.
@@ -47,7 +47,7 @@ func newTestState(t *testing.T, st *playback.State) (*State, *mocks.MockPlayer) 
 	ctrl := mocks.NewMockPlayer(t)
 	ctx := t.Context()
 
-	state := New(&panel.Runtime{Player: ctrl, Call: func(fn func(ctx context.Context) error) tea.Cmd {
+	state := New(&view.Runtime{Player: ctrl, Call: func(fn func(ctx context.Context) error) tea.Cmd {
 		return func() tea.Msg {
 			err := fn(ctx)
 			if err != nil {

@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // boardArea returns where the Queue panel sits on the 120x36 board, border included.
@@ -48,9 +48,9 @@ type boardMarks struct{}
 //   - st: the playback state.
 //
 // Returns:
-//   - *panel.Frame: the frame.
-func boardFrame(st *playback.State) *panel.Frame {
-	return &panel.Frame{Playback: st, Marks: boardMarks{}, Control: func(string) any { return repeatZone{} }}
+//   - *view.Frame: the frame.
+func boardFrame(st *playback.State) *view.Frame {
+	return &view.Frame{Playback: st, Marks: boardMarks{}, Control: func(string) any { return repeatZone{} }}
 }
 
 // Album marks no album.
@@ -93,7 +93,7 @@ type repeatZone struct{}
 // Returns:
 //   - *State: the state.
 func boardState(st *playback.State, height int) *State {
-	state := New(&panel.Runtime{Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil})
+	state := New(&view.Runtime{Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
 	state.Open()
 
@@ -212,7 +212,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
 	st := designtest.QueueState()
 
-	state := New(&panel.Runtime{Player: nil, Call: nil, State: func() *playback.State { return &st }, Gone: nil})
+	state := New(&view.Runtime{Player: nil, Call: nil, State: func() *playback.State { return &st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: area.Height})
 
 	// A click on the last entry keeps the list scrolled to the top, so the draw scrolls to it.
@@ -288,7 +288,7 @@ func TestDrawEmpty(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
 	st := playback.State{}
 
-	got := drawn(t, area.Width, area.Height, &area, &st, New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}))
+	got := drawn(t, area.Width, area.Height, &area, &st, New(&view.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}))
 
 	assert.True(t, strings.HasPrefix(got[0], "╭─ Queue ───"), got[0])
 	assert.Contains(t, got[1], "#  Title")

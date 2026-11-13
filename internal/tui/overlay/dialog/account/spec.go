@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // opensMsg asks for an account dialog once the secrets store is open.
@@ -42,14 +43,14 @@ type reopensMsg struct {
 //   - panel.DialogSpec: the spec.
 func Spec(base Deps) panel.DialogSpec {
 	return panel.DialogSpec{
-		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			deps := base
 
 			deps.Parent, deps.Run, deps.Now = rt.Ctx, rt.Run, rt.Now
 
 			return opened(&deps, msg)
 		},
-		Land: func(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			handOff, ok := msg.(SecretsMsg)
 			if !ok {
 				return nil, false
