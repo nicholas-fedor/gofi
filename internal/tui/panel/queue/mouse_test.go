@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -22,27 +23,27 @@ import (
 func TestClick(t *testing.T) {
 	t.Parallel()
 
-	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
+	state, ctrl := newTestState(t, &st)
 
-	openAt(state, &st)
+	ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Once()
+	ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once()
 
-	cmd, ok := clickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
+	state.Open()
+
+	cmd, ok := state.Click(RowZone{Index: designtest.QueueCursor})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, designtest.QueueCursor, state.Position(&st))
+	assert.Equal(t, designtest.QueueCursor, state.cursor.Position(&st))
 
 	for _, key := range []string{keymap.ShuffleQueue, keymap.Clear} {
-		cmd, ok = clickAt(state, ToolZone{Key: key}, &st)
+		cmd, ok = state.Click(ToolZone{Key: key})
 		require.True(t, ok, key)
 		require.NotNil(t, cmd, key)
 		assert.Nil(t, cmd(), key)
 	}
 
-	assert.Equal(t, 1, ctrl.reshuffles)
-	assert.Equal(t, 1, ctrl.clears)
-
-	cmd, ok = clickAt(state, repeatZone{}, &st)
+	cmd, ok = state.Click(repeatZone{})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 }
@@ -52,21 +53,22 @@ func TestClick(t *testing.T) {
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
-	state, ctrl := newTestState(t)
 	st := designtest.QueueState()
+	state, ctrl := newTestState(t, &st)
 
-	openAt(state, &st)
+	ctrl.EXPECT().Jump(mock.Anything, st.Queue[designtest.QueueCursor].ID).Return(nil).Once()
 
-	cmd, ok := doubleClickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
+	state.Open()
+
+	cmd, ok := state.DoubleClick(RowZone{Index: designtest.QueueCursor})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
-	assert.Equal(t, []uint64{st.Queue[designtest.QueueCursor].ID}, ctrl.jumps)
 
-	cmd, ok = doubleClickAt(state, ToolZone{Key: keymap.Clear}, &st)
+	// The mock fails the test on a call to Clear, which it does not expect.
+	cmd, ok = state.DoubleClick(ToolZone{Key: keymap.Clear})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Zero(t, ctrl.clears)
 }
 
 // TestScroll covers the wheel over a row moving the cursor as the arrow keys do, and the wheel
@@ -74,37 +76,20 @@ func TestDoubleClick(t *testing.T) {
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
-	state, _ := newTestState(t)
 	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
 
-	openAt(state, &st)
+	state.Open()
 
-	cmd, ok := scrollAt(state, RowZone{Index: 0}, keymap.Down, &st)
+	cmd, ok := state.Scroll(RowZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))
+	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
 
-	cmd, ok = scrollAt(state, ToolZone{Key: keymap.ShuffleQueue}, keymap.Up, &st)
+	cmd, ok = state.Scroll(ToolZone{Key: keymap.ShuffleQueue}, keymap.Up)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))
-}
-
-// TestPoint covers a click keeping the entries that show where they are, rather than scrolling
-// the picked entry into the middle.
-func TestPoint(t *testing.T) {
-	t.Parallel()
-
-	state, _ := newTestState(t)
-	st := designtest.QueueState()
-
-	openAt(state, &st)
-	offset := state.offset
-
-	state.point(&st, offset+1)
-
-	assert.Equal(t, offset, state.offset)
-	assert.Equal(t, offset+1, state.Position(&st))
+	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
 }
 
 // TestMarkToolbar covers the toolbar's buttons taking the view's zones and the caller's repeat

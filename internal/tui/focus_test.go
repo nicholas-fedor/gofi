@@ -13,11 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
@@ -355,7 +354,7 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus, vw.nextList = focusUpNext, queue.New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	vw.focus, vw.nextList = focusUpNext, table.NewQueueCursor(nil, nil, nil)
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

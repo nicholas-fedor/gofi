@@ -4,38 +4,26 @@
 package queue
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
-// State is the state of the Queue view: the cursor, the scroll position and the way to the
+// State is the state of the Queue view: its cursor over the queue's entries and the way to the
 // controller. It keeps no copy of the queue. Each draw and key press takes the latest snapshot.
 type State struct {
+	// cursor is the cursor with its scroll position, and the keys that act on its entry.
+	cursor *table.QueueCursor
 	// rt is what the view drives and reads.
 	rt *panel.Runtime
-	// cursor is the ID of the highlighted entry, so the cursor stays on it while the queue is
-	// shuffled or entries above it are removed. It is 0 before the view first opens.
-	cursor uint64
-	// at is the position of the highlighted entry when the cursor last moved. When the entry
-	// leaves the queue, the cursor takes the entry that moved into its place.
-	at int
-	// offset is the first visible row.
-	offset int
-	// rows is how many entries the list shows at once.
-	rows int
 }
 
 // The Queue view is a tab's view.
@@ -50,7 +38,7 @@ var _ panel.View = (*State)(nil)
 // Returns:
 //   - *State: the state, with the cursor on the first entry.
 func New(rt *panel.Runtime) *State {
-	return &State{rt: rt, cursor: 0, at: 0, offset: 0, rows: 0}
+	return &State{cursor: table.NewQueueCursor(rt.Player, rt.Call, rt.State), rt: rt}
 }
 
 // Art returns no art tiles, since the Queue view shows no cover.
@@ -72,14 +60,6 @@ func (s *State) Crumbs() []string {
 	return []string{Title}
 }
 
-// Fit takes how many entries a list without a header shows at once, such as the Up next panel.
-//
-// Parameters:
-//   - rows: the entries the list shows.
-func (s *State) Fit(rows int) {
-	s.rows = max(rows, 0)
-}
-
 // Focused returns the entry under the cursor.
 //
 // Returns:
@@ -91,7 +71,7 @@ func (s *State) Focused() (panel.Row, bool) {
 		return panel.Row{}, false
 	}
 
-	return panel.ItemRow(&st.Queue[s.Position(st)].Item), true
+	return panel.ItemRow(&st.Queue[s.cursor.Position(st)].Item), true
 }
 
 // Marked appends the keys of the entries the queue holds: a radio stream's under its address, as
@@ -132,34 +112,13 @@ func (s *State) Menu() bool {
 // Returns:
 //   - tea.Cmd: always nil.
 func (s *State) Open() tea.Cmd {
-	st := s.rt.State()
-	at := max(st.Index(), 0)
-
-	s.place(st, at)
-
-	s.offset = min(max(at-s.rows/layout.Halves, 0), max(len(st.Queue)-s.rows, 0))
+	s.cursor.Open()
 
 	return nil
 }
 
-// Position returns where the cursor is in the queue: at its entry while the entry is queued,
-// or else at the position it last had, kept within the queue.
-//
-// Parameters:
-//   - st: the playback state whose queue shows.
-//
-// Returns:
-//   - int: the cursor position, or 0 when the queue is empty.
-func (s *State) Position(st *playback.State) int {
-	at := slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == s.cursor })
-	if at >= 0 {
-		return at
-	}
-
-	return max(min(s.at, len(st.Queue)-1), 0)
-}
-
-// Resize takes the panel the view draws in.
+// Resize takes the panel the view draws in. The list shows as many entries as fit below the
+// header, inside the border.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -167,17 +126,9 @@ func (s *State) Position(st *playback.State) int {
 // Returns:
 //   - tea.Cmd: always nil.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
-	s.rows = max(area.Height-style.BorderCells-table.HeaderRows, 0)
+	s.cursor.Fit(area.Height - style.BorderCells - table.HeaderRows)
 
 	return nil
-}
-
-// Rows returns how many entries the list shows at once, as the last resize or fit gave it.
-//
-// Returns:
-//   - int: the entries.
-func (s *State) Rows() int {
-	return s.rows
 }
 
 // Typing reports whether a field of the view has the focus, which the Queue view never has, since
@@ -196,32 +147,6 @@ func (s *State) Typing() bool {
 //   - bool: always false.
 func (s *State) Update(tea.Msg) (tea.Cmd, bool) {
 	return nil, false
-}
-
-// place puts the cursor on the entry at a position.
-//
-// Parameters:
-//   - st: the playback state whose queue shows.
-//   - at: the position, which an empty queue leaves without an entry.
-func (s *State) place(st *playback.State, at int) {
-	s.at, s.cursor = at, 0
-
-	if at < len(st.Queue) {
-		s.cursor = st.Queue[at].ID
-	}
-}
-
-// top returns the first entry the list shows: the one that keeps the cursor in view, with no
-// blank rows below the last entry.
-//
-// Parameters:
-//   - st: the playback state whose queue shows.
-//   - visible: how many entries the list shows.
-//
-// Returns:
-//   - int: the position of the first visible entry.
-func (s *State) top(st *playback.State, visible int) int {
-	return paging.Scrolled(s.offset, s.Position(st), visible, len(st.Queue))
 }
 
 // unavailable reports whether an entry's source found it cannot play or plays it in part alone,

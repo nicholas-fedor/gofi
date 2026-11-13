@@ -154,9 +154,8 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// upNextPanelKey handles a key press while the Up next panel has focus, as the Queue view does.
-// enter plays the entry under the cursor, and x removes it. The list keys move the cursor, and the
-// panel scrolls to show it.
+// upNextPanelKey handles a key press while the Up next panel has focus. Its keys are the Queue
+// view's, as [table.QueueCursor.Key] lists them, and the panel scrolls to show the cursor.
 //
 // Parameters:
 //   - key: the key press.
@@ -167,7 +166,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 	m.view.nextList.Fit(upnext.Rows(m.height))
 
-	cmd, ok := m.view.nextList.Key(key, "")
+	cmd, ok := m.view.nextList.Key(key)
 	if ok {
 		m.revealNext()
 	}

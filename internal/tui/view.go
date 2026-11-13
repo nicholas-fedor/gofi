@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -65,7 +66,7 @@ type view struct {
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork.Artwork
 	// nextList is the cursor of the Up next panel while it has focus.
-	nextList *queue.State
+	nextList *table.QueueCursor
 	// warm readies the item under the cursor, and an open playlist's first entry, to start
 	// sooner.
 	warm *warm.Warms

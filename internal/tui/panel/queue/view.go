@@ -161,8 +161,8 @@ func drawList(
 	entries, playing := st.Queue, st.Index()
 	cols := columnsOf(inside, len(entries))
 	visible := inside.Height - table.HeaderRows
-	cursor := state.Position(st)
-	first := state.top(st, visible)
+	cursor := state.cursor.Position(st)
+	first := state.cursor.Top(st, visible)
 
 	drawHeader(cv, inside, &cols, pal)
 

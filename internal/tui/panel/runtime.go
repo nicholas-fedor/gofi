@@ -13,25 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Player is the playback controller as the views drive it.
+// Player is the playback controller as the views drive it: the Queue view's keys, and the calls
+// that start the queue and add to it.
 type Player interface {
+	table.QueuePlayer
+
 	// Play replaces the queue with items and plays the one at start.
 	Play(ctx context.Context, items []queue.Item, start int) error
 	// Add appends items to the queue.
 	Add(ctx context.Context, items []queue.Item) error
-	// Jump plays the queue entry with id.
-	Jump(ctx context.Context, id uint64) error
-	// Remove deletes the queue entry with id.
-	Remove(ctx context.Context, id uint64) error
-	// Move moves the queue entry with id by offset places in the play order.
-	Move(ctx context.Context, id uint64, offset int) error
-	// Clear removes every queue entry except the current one.
-	Clear(ctx context.Context) error
-	// Reshuffle shuffles the entries up next once.
-	Reshuffle(ctx context.Context) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }

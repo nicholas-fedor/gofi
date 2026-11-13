@@ -6,7 +6,6 @@ package queue
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -37,7 +36,7 @@ type ToolZone struct {
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case RowZone:
-		s.point(s.rt.State(), zone.Index)
+		s.cursor.Point(s.rt.State(), zone.Index)
 
 		return nil, true
 	case ToolZone:
@@ -64,7 +63,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	s.point(s.rt.State(), zone.Index)
+	s.cursor.Point(s.rt.State(), zone.Index)
 
 	cmd, _ := s.Key(keymap.Enter, "")
 
@@ -89,17 +88,6 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	cmd, _ := s.Key(key, "")
 
 	return cmd, true
-}
-
-// point puts the cursor on an entry a click picked, keeping the entries that show where they
-// are.
-//
-// Parameters:
-//   - st: the playback state whose queue shows.
-//   - at: the entry's position in play order.
-func (s *State) point(st *playback.State, at int) {
-	s.offset = s.top(st, s.rows)
-	s.place(st, at)
 }
 
 // markToolbar marks the buttons of the Queue toolbar, which act as their keys do:

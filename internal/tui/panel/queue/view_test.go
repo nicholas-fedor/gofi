@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -92,12 +93,12 @@ type repeatZone struct{}
 // Returns:
 //   - *State: the state.
 func boardState(st *playback.State, height int) *State {
-	state := New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	state := New(&panel.Runtime{Player: nil, Call: nil, State: func() *playback.State { return st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: height})
-	openAt(state, st)
+	state.Open()
 
 	for range designtest.QueueCursor - designtest.QueuePlaying {
-		state.move(st, "down")
+		state.Key(keymap.Down, "")
 	}
 
 	return state
@@ -211,16 +212,21 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
 	st := designtest.QueueState()
 
-	state := New(&panel.Runtime{Player: nil, Call: nil, State: nil, Gone: nil})
+	state := New(&panel.Runtime{Player: nil, Call: nil, State: func() *playback.State { return &st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: area.Height})
-	state.place(&st, len(st.Queue)-1)
+
+	// A click on the last entry keeps the list scrolled to the top, so the draw scrolls to it.
+	state.cursor.Point(&st, len(st.Queue)-1)
 
 	got := drawn(t, area.Width, area.Height, &area, &st, state)
 	assert.Contains(t, got[3], " 13  Roads")
 	assert.Contains(t, got[8], " 18  All I Need")
 
-	// A queue cut to three entries shows all of them from the top, whatever offset the list had.
-	state.offset = 12
+	// The last key scrolls the list to the last six entries. A queue cut to three entries then
+	// shows all of them from the top, whatever offset the list had.
+	_, handled := state.Key(keymap.ListBottom, "")
+	require.True(t, handled)
+
 	st.Queue = st.Queue[:3]
 
 	got = drawn(t, area.Width, area.Height, &area, &st, state)

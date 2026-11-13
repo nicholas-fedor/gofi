@@ -52,6 +52,7 @@ func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
 
 // TestQueueViewKeys covers the Queue view in the model. 4 opens it with the cursor on the playing
 // entry. Its keys drive the controller with that entry. The playback keys keep their meaning there.
+// The list pages by the rows the panel shows.
 func TestQueueViewKeys(t *testing.T) {
 	t.Parallel()
 
@@ -71,8 +72,7 @@ func TestQueueViewKeys(t *testing.T) {
 	press(t, m, tabPress(tabQueue))
 
 	assert.Equal(t, tabQueue, m.view.tab)
-	assert.Equal(t, designtest.QueuePlaying, m.view.queue.Position(&m.state))
-	assert.Equal(t, layout.PanelHeight(36)-style.BorderCells-table.HeaderRows, m.view.queue.Rows())
+	assert.Equal(t, m.state.Queue[designtest.QueuePlaying].Item, queueFocus(t, m))
 	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
 
 	for _, key := range []tea.KeyPressMsg{
@@ -80,6 +80,19 @@ func TestQueueViewKeys(t *testing.T) {
 	} {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
+
+	// At 80x24 a page is shorter than the queue. So a page up from the last entry lands on the
+	// entry as many places up as the panel shows rows below its header, and on no other.
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+
+	rows := layout.PanelHeight(24) - style.BorderCells - table.HeaderRows
+	last := len(m.state.Queue) - 1
+	require.Less(t, rows, last, "a page is shorter than the queue")
+
+	press(t, m, tea.KeyPressMsg{Code: tea.KeyEnd})
+	press(t, m, tea.KeyPressMsg{Code: tea.KeyPgUp})
+
+	assert.Equal(t, m.state.Queue[last-rows].Item, queueFocus(t, m))
 }
 
 // radioModel builds a 120x36 model over a store holding one station, driven by a mock controller

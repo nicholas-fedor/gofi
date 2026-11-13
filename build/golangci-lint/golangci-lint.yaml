@@ -504,6 +504,7 @@ linters:
             - "**/internal/tui/components/list/*.go"
             - "**/internal/tui/components/menu/*.go"
             - "**/internal/tui/components/table/*.go"
+            - "!**/internal/tui/components/table/queuecursor.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -528,6 +529,23 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the widgets draw the catalog vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
+        # The queue cursor is the one widget that knows the queue, since the Queue view and the
+        # Up next panel share its keys. It reads the playback snapshot and calls the controller
+        # through ask, and knows no other domain.
+        queue-cursor-reads-the-queue:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/table/queuecursor.go"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/playback$
+            - github.com/nicholas-fedor/gofi/internal/playback/queue$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/ask$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/layout$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/paging$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the queue cursor reads the playback snapshot and drives the controller, and knows no other domain
         screens-apart:
           list-mode: lax
           files:

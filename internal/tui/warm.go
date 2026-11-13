@@ -74,12 +74,12 @@ func (m *Model) cursorItem() warm.Target {
 
 		return warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
 	case vw.tab == tabQueue:
-		entries := m.state.Queue
-		if at := vw.queue.Position(&m.state); at < len(entries) {
-			return warm.Target{Source: entries[at].Item.Source, Ref: entries[at].Item.Ref}
+		row, ok := vw.queue.Focused()
+		if !ok {
+			return warm.Target{}
 		}
 
-		return warm.Target{}
+		return warm.Target{Source: row.Item.Source, Ref: row.Item.Ref}
 	default:
 		return warm.Target{}
 	}

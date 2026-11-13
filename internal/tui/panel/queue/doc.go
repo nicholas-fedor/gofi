@@ -9,5 +9,6 @@
 //   - the toolbar in the panel's top border.
 //
 // It keeps no copy of the queue. Every draw, key and click reads the playback state it is
-// handed. The same cursor drives the Up next panel of wide windows.
+// handed. The cursor and its keys are a [table.QueueCursor], as in the Up next panel of wide
+// windows.
 package queue

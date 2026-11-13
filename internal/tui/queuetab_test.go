@@ -56,6 +56,24 @@ func boardQueueState(t *testing.T, st *playback.State, height int) *queueview.St
 	return state
 }
 
+// queueFocus returns the item of the entry under the Queue view's cursor, as the view reports
+// it.
+//
+// Parameters:
+//   - t: the test.
+//   - m: the model, whose Queue view holds entries.
+//
+// Returns:
+//   - queue.Item: the item.
+func queueFocus(t *testing.T, m *Model) queue.Item {
+	t.Helper()
+
+	row, ok := m.view.queue.Focused()
+	require.True(t, ok)
+
+	return *row.Item
+}
+
 // queueBoardMarks returns the marks of the Queue board: Black Milk, Glory Box and Kelly Watch
 // the Stars are favorites.
 //
@@ -87,11 +105,11 @@ func TestQueueZones(t *testing.T) {
 	require.Equal(t, tabQueue, r.m.view.tab)
 
 	r.clickText(t, "Black Milk", 0)
-	assert.Equal(t, 2, r.m.view.queue.Position(&r.m.state))
+	assert.Equal(t, r.m.state.Queue[2].Item, queueFocus(t, r.m))
 
 	col, row := r.cellOf(t, "Black Milk", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, 3, r.m.view.queue.Position(&r.m.state))
+	assert.Equal(t, r.m.state.Queue[3].Item, queueFocus(t, r.m))
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Jump(mock.Anything, uint64(5)).Return(nil).Once(),
