@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
@@ -21,8 +22,8 @@ import (
 //   - row: the title row.
 //   - ends: the column just right of the space for each row.
 //   - pal: the styles to draw with.
-func drawIdleHint(cv *canvas.Canvas, col, row int, ends [BlockRows]int, pal *style.Palette) {
-	last := BlockRows - 1
+func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, pal *style.Palette) {
+	last := layout.BlockRows - 1
 	if canvas.Width(IdleHint) <= ends[last]-col {
 		cv.Text(col, row+last, IdleHint, pal.Dim, -1)
 

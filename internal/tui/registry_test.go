@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -154,7 +153,7 @@ func boardTrackView(t *testing.T) *tracks.State {
 		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.BoardTracks(), Queries: nil,
 		Total: library.TracksTotal,
 	}
-	state, _, _ := newPartTracks(t, chrome.PanelHeight(36), nil, trackSource(source.LocalKey, localName, browser))
+	state, _, _ := newPartTracks(t, layout.PanelHeight(36), nil, trackSource(source.LocalKey, localName, browser))
 
 	cmd := state.Open()
 	require.NotNil(t, cmd)

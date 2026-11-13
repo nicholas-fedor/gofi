@@ -11,16 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
-
-// TestPlayerInset covers the player lining up under the divider label from 80 columns.
-func TestPlayerInset(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, layout.Margin, Inset(labelMinWidth-1))
-	assert.Equal(t, labelInset, Inset(labelMinWidth))
-}
 
 // TestDrawShort covers the player of windows too low for the queue. From six rows it shows the
 // info line, the controls and the progress row. At five it shows the times beside the controls.

@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -131,5 +130,5 @@ func discsDetail(t *testing.T) *albumsview.State {
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 
-	return loadedAlbumDetail(t, &album, tracks, chrome.PanelHeight(36))
+	return loadedAlbumDetail(t, &album, tracks, layout.PanelHeight(36))
 }

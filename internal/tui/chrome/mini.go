@@ -32,7 +32,7 @@ const (
 	boxMinHeight = queueMinHeight + boxRows
 	// blockPlayerRows is the height of the block player below the queue: the divider, the info
 	// block, the progress row and a blank row.
-	blockPlayerRows = 1 + player.BlockRows + 1 + 1
+	blockPlayerRows = 1 + layout.BlockRows + 1 + 1
 )
 
 // drawMini draws the bottom-anchored player with the queue above it when there is room. The
@@ -60,7 +60,7 @@ func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, zones, pal)
 
-		player.DrawLiveDescription(cv, free[player.BlockRows-1], area.Col+area.Width, divider+player.BlockRows, st, pal)
+		player.DrawLiveDescription(cv, free[layout.BlockRows-1], area.Col+area.Width, divider+layout.BlockRows, st, pal)
 		drawQueueArea(cv, playing, divider, pal)
 	default:
 		drawLineMini(cv, playing, pal)
@@ -109,7 +109,7 @@ func drawQueueArea(cv *canvas.Canvas, playing *Playing, divider int, pal *style.
 	width, height := cv.Width(), cv.Height()
 
 	if height >= titleBarMinHeight {
-		end := width - player.Inset(width)
+		end := width - layout.PlayerInset(width)
 
 		cv.Text(layout.Margin, 0, build.Name, pal.AccentBold, -1)
 		cv.Text(end-1, 0, "?", pal.MutedBold, 1)

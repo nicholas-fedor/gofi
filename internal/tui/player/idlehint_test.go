@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // TestDrawIdleHint covers the idle hint on the album's row where it fits. Where that row is too
@@ -25,20 +26,20 @@ func TestDrawIdleHint(t *testing.T) {
 		// name names the case.
 		name string
 		// ends are the columns just right of the space for each row.
-		ends [BlockRows]int
+		ends [layout.BlockRows]int
 		// want are the rows.
 		want []string
 	}{
 		{
-			name: "room", ends: [BlockRows]int{40, 40, 40},
+			name: "room", ends: [layout.BlockRows]int{40, 40, 40},
 			want: []string{"", "", "Pick something from your library"},
 		},
 		{
-			name: "flows", ends: [BlockRows]int{20, 16, 20},
+			name: "flows", ends: [layout.BlockRows]int{20, 16, 20},
 			want: []string{"", "Pick something", "from your library"},
 		},
 		{
-			name: "cut", ends: [BlockRows]int{10, 5, 10},
+			name: "cut", ends: [layout.BlockRows]int{10, 5, 10},
 			want: []string{"", "Pick", "something…"},
 		},
 	}
@@ -47,7 +48,7 @@ func TestDrawIdleHint(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cv := canvas.New(40, BlockRows, pal.Base)
+			cv := canvas.New(40, layout.BlockRows, pal.Base)
 			drawIdleHint(cv, 0, 0, tt.ends, pal)
 
 			rows := strings.Split(cv.Plain(), "\n")
@@ -55,7 +56,7 @@ func TestDrawIdleHint(t *testing.T) {
 				assert.Equal(t, want, strings.TrimRight(rows[i], " "), "row %d", i)
 			}
 
-			assert.Equal(t, pal.Dim, cv.StyleAt(0, BlockRows-1))
+			assert.Equal(t, pal.Dim, cv.StyleAt(0, layout.BlockRows-1))
 		})
 	}
 }

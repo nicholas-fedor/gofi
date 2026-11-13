@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -159,7 +158,7 @@ func artistsBoardState(t *testing.T) (*artists.State, *mocks.MockControls, *libr
 	t.Helper()
 
 	files := library.ArtistsBoard()
-	s, _, ctrl := newModelArtists(t, chrome.PanelHeight(36), files)
+	s, _, ctrl := newModelArtists(t, layout.PanelHeight(36), files)
 
 	settleModelArtists(t, s, openModelArtists(s))
 

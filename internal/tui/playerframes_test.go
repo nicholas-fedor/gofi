@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
@@ -192,19 +193,19 @@ func TestIdleHintReadsWhole(t *testing.T) {
 		// width and height are the window size.
 		width, height int
 		// rows are the title, artist and album rows of the player, from the top.
-		rows [player.BlockRows]string
+		rows [layout.BlockRows]string
 	}{
 		{
 			name: "compact", width: 80, height: 24,
-			rows: [player.BlockRows]string{"   Nothing playing   ", "   Pick something from    ⇄", "   your library                   ╰"},
+			rows: [layout.BlockRows]string{"   Nothing playing   ", "   Pick something from    ⇄", "   your library                   ╰"},
 		},
 		{
 			name: "mini", width: 60, height: 12,
-			rows: [player.BlockRows]string{"  Nothing playing   ", "  Pick something   ⇄", "  from your library   "},
+			rows: [layout.BlockRows]string{"  Nothing playing   ", "  Pick something   ⇄", "  from your library   "},
 		},
 		{
 			name: "room to spare", width: 119, height: 27,
-			rows: [player.BlockRows]string{
+			rows: [layout.BlockRows]string{
 				"   Nothing playing   ", "                                             ⇄", "   Pick something from your library                  ╰",
 			},
 		},
@@ -218,7 +219,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 			top := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, player.IdleTitle) })
 			require.GreaterOrEqual(t, top, 0)
 
-			info := rows[top : top+player.BlockRows]
+			info := rows[top : top+layout.BlockRows]
 
 			for i, want := range tt.rows {
 				assert.True(t, strings.HasPrefix(info[i], want), "row %d: %q", i, info[i])

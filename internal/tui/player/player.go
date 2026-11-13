@@ -20,8 +20,6 @@ import (
 
 // Player text and geometry.
 const (
-	// BlockRows is the height of the track info block and of the boxed controls beside it.
-	BlockRows = 3
 	// IdleTitle takes the title's place when nothing is current.
 	IdleTitle = "Nothing playing"
 	// IdleHint takes the album's place when nothing is current.
@@ -78,12 +76,12 @@ func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - [BlockRows]int: the first column right of the controls on each info row, past the
+//   - [layout.BlockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
 func DrawBlock(
 	cv *canvas.Canvas, area *layout.Rect, tr Transport, st *playback.State, mark string, icons *artwork.ModeIcons,
 	zones *Zones, pal *style.Palette,
-) [BlockRows]int {
+) [layout.BlockRows]int {
 	drawTransport(cv, tr, st, icons, zones, pal)
 
 	volumeEnd := tr.end(st.Repeat)
@@ -95,9 +93,9 @@ func DrawBlock(
 	}
 
 	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, mark, pal)
-	drawProgress(cv, area.Col, area.Row+BlockRows, area.Width, st, zones, pal)
+	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, zones, pal)
 
-	return [BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+	return [layout.BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
 }
 
 // infoEnds returns where the rows of a block player's info block end. They keep a gutter of 2
@@ -108,9 +106,9 @@ func DrawBlock(
 //   - tr: the controls beside the block.
 //
 // Returns:
-//   - [BlockRows]int: the column just right of the space for each row.
-func infoEnds(tr Transport) [BlockRows]int {
-	return [BlockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
+//   - [layout.BlockRows]int: the column just right of the space for each row.
+func infoEnds(tr Transport) [layout.BlockRows]int {
+	return [layout.BlockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
 }
 
 // InsetBlock returns the info area and the boxed controls of a block player that keeps inset
@@ -126,9 +124,9 @@ func infoEnds(tr Transport) [BlockRows]int {
 //   - layout.Rect: the info area, from the inset to the inset at the right.
 //   - Transport: the controls, on the block's middle row.
 func InsetBlock(width, row, center int) (layout.Rect, Transport) {
-	inset := Inset(width)
+	inset := layout.PlayerInset(width)
 
-	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: BlockRows + 1},
+	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: layout.BlockRows + 1},
 		Transport{Center: center, Row: row + 1, Gap: ModeGap, Boxed: true, Icons: width >= modeIconMinWidth}
 }
 
@@ -147,7 +145,7 @@ func InsetBlock(width, row, center int) (layout.Rect, Transport) {
 //   - mark: the mark that follows the title, or "" for none.
 //   - pal: the styles to draw with.
 func drawInfoBlock(
-	cv *canvas.Canvas, col, row int, ends [BlockRows]int, st *playback.State, mark string, pal *style.Palette,
+	cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, st *playback.State, mark string, pal *style.Palette,
 ) {
 	item, ok := st.NowPlaying()
 	if !ok {
@@ -189,9 +187,9 @@ func drawInfoBlock(
 //   - starts: the leftmost column each row may use.
 //   - end: the column just right of the block.
 //   - row: the first row.
-//   - lines: the rows to draw, at most BlockRows of them.
+//   - lines: the rows to draw, at most [layout.BlockRows] of them.
 //   - zones: the zones the rows take clicks with.
-func DrawNextBlock(cv *canvas.Canvas, starts [BlockRows]int, end, row int, lines []style.Segment, zones *Zones) {
+func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int, lines []style.Segment, zones *Zones) {
 	for i, line := range lines {
 		text := canvas.Fit(line.Text, end-starts[i])
 		width := canvas.Width(text)
@@ -208,8 +206,8 @@ func DrawNextBlock(cv *canvas.Canvas, starts [BlockRows]int, end, row int, lines
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - [BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
-func TrackLines(item *queue.Item, pal *style.Palette) [BlockRows]style.Segment {
+//   - [layout.BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
+func TrackLines(item *queue.Item, pal *style.Palette) [layout.BlockRows]style.Segment {
 	var parts []string
 
 	if item.Album != "" {
@@ -220,7 +218,7 @@ func TrackLines(item *queue.Item, pal *style.Palette) [BlockRows]style.Segment {
 		parts = append(parts, strconv.Itoa(item.Year))
 	}
 
-	return [BlockRows]style.Segment{
+	return [layout.BlockRows]style.Segment{
 		{Style: pal.Title, Text: item.Title},
 		{Style: pal.Muted, Text: item.Artist},
 		{Style: pal.Dim, Text: strings.Join(parts, style.Separator)},

@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -356,7 +355,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	// A layout without the main panel gives the parts no room, which closes their menus.
 	area := layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}
 	if layout.Browses(layout.For(width, height)) {
-		area = chrome.MainPanel(width, height)
+		area = layout.MainPanel(width, height)
 	}
 
 	return m.view.resizeParts(area)

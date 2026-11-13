@@ -6,6 +6,7 @@ package player
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // Zones are the zones the parts of a player take clicks and the wheel with. The players mark
@@ -66,7 +67,7 @@ func markTransport(cv *canvas.Canvas, tr Transport, repeat string, zones *Zones)
 
 	if tr.Boxed {
 		width := tr.buttonEnd() - tr.buttonStart()
-		cv.Mark(tr.buttonStart(), tr.Row-1, width, BlockRows, zones.Control(keymap.Space))
+		cv.Mark(tr.buttonStart(), tr.Row-1, width, layout.BlockRows, zones.Control(keymap.Space))
 
 		return
 	}

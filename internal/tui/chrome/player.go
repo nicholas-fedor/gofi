@@ -62,11 +62,11 @@ func PlayerZones() *player.Zones {
 //   - pal: the styles to draw with.
 func drawCompactPlayer(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	zones := PlayerZones()
-	width, row := cv.Width(), cv.Height()-compactPlayerRows
+	width, row := cv.Width(), cv.Height()-layout.CompactPlayerRows
 	surface := style.On(pal.Theme, theme.Surface)
 	st := playing.State
 
-	cv.Fill(0, row, width, compactPlayerRows, surface.Base)
+	cv.Fill(0, row, width, layout.CompactPlayerRows, surface.Base)
 	player.DrawDivider(cv, row, &surface)
 
 	area, tr := player.InsetBlock(width, row+1, width/layout.Halves-compactShift)
@@ -78,7 +78,7 @@ func drawCompactPlayer(cv *canvas.Canvas, playing *Playing, pal *style.Palette) 
 	if !ok {
 		end := area.Col + area.Width
 
-		player.DrawLiveDescription(cv, free[player.BlockRows-1], end, row+player.BlockRows, st, &surface)
+		player.DrawLiveDescription(cv, free[layout.BlockRows-1], end, row+layout.BlockRows, st, &surface)
 
 		return
 	}

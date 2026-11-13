@@ -14,8 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
@@ -243,7 +243,7 @@ func TestColumnSortZones(t *testing.T) {
 		}{{"Album", catalog.SortName}, {"Artist", catalog.SortArtist}, {"Year", catalog.SortYear}} {
 			r := newMouseRig(t, size[0], size[1])
 			_, header := r.cellOf(t, "Length", 0)
-			col, row := r.cellIn(t, each.title, header, chrome.MainPanel(size[0], size[1]).Col)
+			col, row := r.cellIn(t, each.title, header, layout.MainPanel(size[0], size[1]).Col)
 
 			r.click(t, col, row)
 			require.NotEmpty(t, r.local.queries)

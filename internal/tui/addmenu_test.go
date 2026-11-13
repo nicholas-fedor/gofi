@@ -16,11 +16,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -73,7 +73,7 @@ func TestAddMenuBoard(t *testing.T) {
 			pressAndLoad(t, rig.m, keyRune('n'))
 			require.True(t, rig.m.view.sources.MenuOpen())
 
-			top := chrome.MainPanel(tt.width, tt.height).Row
+			top := layout.MainPanel(tt.width, tt.height).Row
 			button, _ := rig.cellIn(t, " + "+caption.AddSourceLabel+" ", top, 0)
 			rows := rig.rows()
 			end := tt.col + addMenuWidth - 1
@@ -270,7 +270,7 @@ func menuCursor(t *testing.T, rig *mouseRig) int {
 
 	const menuCol = 93
 
-	top := chrome.MainPanel(120, 36).Row
+	top := layout.MainPanel(120, 36).Row
 	cv := rig.m.frame()
 	selected := rig.m.palette.Style(theme.SelectionFg, theme.SelectionBg, true)
 

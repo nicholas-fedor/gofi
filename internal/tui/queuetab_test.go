@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -288,7 +287,7 @@ func TestQueueUnavailable(t *testing.T) {
 		},
 	})
 	r.m.view.register(tabQueue, r.m.view.queue)
-	r.m.view.queue.Resize(chrome.MainPanel(r.m.width, r.m.height))
+	r.m.view.queue.Resize(layout.MainPanel(r.m.width, r.m.height))
 	r.m.view.queue.Open()
 
 	frame := render(r.m.width, r.m.height, &r.m.state, &r.m.view, &r.m.palette)

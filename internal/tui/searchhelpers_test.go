@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -126,7 +125,7 @@ func (memberLineup) Connection(string) (source.Connection, bool) {
 // Returns:
 //   - int: the number of lines.
 func searchRows(height int) int {
-	return chrome.PanelHeight(height) - style.BorderCells
+	return layout.PanelHeight(height) - style.BorderCells
 }
 
 // openSearchAt opens the Search view in a panel with rows lines inside its border.

@@ -225,7 +225,7 @@ func TestDrawBlock(t *testing.T) {
 	assert.Equal(t, Transport{Center: 37, Row: 1, Gap: ModeGap, Boxed: true, Icons: true}, tr)
 
 	free := DrawBlock(cv, &area, tr, &st, style.GlyphFavorite, nil, testZones(), pal)
-	assert.Equal(t, [BlockRows]int{43, 59, 43}, free)
+	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
 
 	next, ok := st.Next()
 	require.True(t, ok)
@@ -305,7 +305,7 @@ func TestMarkInfoBlock(t *testing.T) {
 	MarkInfoBlock(cv, 3, 0, tr, testZones())
 
 	zones := cv.Zones()
-	require.Len(t, zones, BlockRows)
+	require.Len(t, zones, layout.BlockRows)
 
 	for i, end := range infoEnds(tr) {
 		assert.Equal(t, canvas.Zone{Tag: nowViewTag{}, Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])

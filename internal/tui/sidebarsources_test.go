@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 )
 
@@ -432,7 +432,7 @@ func TestArtistListingCounts(t *testing.T) {
 			files := library.ArtistsBoard()
 			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
-			s, set, _ := newModelArtists(t, chrome.PanelHeight(36), files)
+			s, set, _ := newModelArtists(t, layout.PanelHeight(36), files)
 			first, ok := s.Update(openModelArtists(s)())
 			require.True(t, ok)
 
@@ -459,7 +459,7 @@ func TestTrackListingCounts(t *testing.T) {
 
 	browser := listingTracks(t, source.LocalKey, 30, catalog.TotalUnknown)
 	liked := listingTracks(t, source.LocalKey, 3, 3)
-	state, set, _ := newPartTracks(t, chrome.PanelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
+	state, set, _ := newPartTracks(t, layout.PanelHeight(36), liked, trackSource(source.LocalKey, localName, browser))
 
 	landTrackPages(t, state, state.Open())
 

@@ -13,11 +13,6 @@ import (
 
 // One-line player layout, from the design's layout spec.
 const (
-	// labelInset is the column of the divider's label text. Windows wide enough for the label
-	// line the player up under it.
-	labelInset = layout.Margin + 1
-	// labelMinWidth is the narrowest window whose divider is labeled "Now playing".
-	labelMinWidth = 80
 	// shortControlsRow is the controls row of the windows too low for the queue, below the
 	// top padding, the info line and a blank row.
 	shortControlsRow = 3
@@ -39,7 +34,7 @@ func DrawLine(
 	pal *style.Palette,
 ) {
 	width, height := cv.Width(), cv.Height()
-	inset := Inset(width)
+	inset := layout.PlayerInset(width)
 
 	DrawInfoLine(cv, inset, row, width-inset-inset, st, pal)
 	drawTransport(cv, tr, st, icons, zones, pal)
@@ -58,7 +53,7 @@ func DrawLine(
 //   - pal: the styles to draw with.
 func DrawShort(cv *canvas.Canvas, st *playback.State, zones *Zones, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	inset := Inset(width)
+	inset := layout.PlayerInset(width)
 
 	// Row 0 is padding, and so is the last row.
 	const infoRow = 1
@@ -76,19 +71,4 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, zones *Zones, pal *style.P
 
 	drawEndVolume(cv, tr, width-inset, st, zones, pal)
 	drawProgress(cv, inset, height-1-1, width-inset-inset, st, zones, pal)
-}
-
-// Inset returns the empty cells at each side of the player and the queue.
-//
-// Parameters:
-//   - width: the window width.
-//
-// Returns:
-//   - int: the label inset where the divider is labeled, or the margin.
-func Inset(width int) int {
-	if width >= labelMinWidth {
-		return labelInset
-	}
-
-	return layout.Margin
 }

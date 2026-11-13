@@ -69,7 +69,7 @@ const (
 // Returns:
 //   - []any: the rows' zones.
 func (s *Sidebar) Targets(height int) []any {
-	room := s.room(PanelHeight(height) - style.BorderCells)
+	room := s.room(layout.PanelHeight(height) - style.BorderCells)
 	shown := min(len(s.Sources), max(room, 0))
 	targets := make([]any, 0, len(s.Views)+shown+sidebarEnds)
 
@@ -165,7 +165,9 @@ func (s *Sidebar) room(inside int) int {
 //   - side: what the sidebar lists.
 //   - pal: the styles to draw with.
 func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
-	area := layout.Rect{Col: 0, Row: fullTop, Width: layout.SidebarWidth, Height: PanelHeight(cv.Height())}
+	area := layout.Rect{
+		Col: 0, Row: layout.FullTop, Width: layout.SidebarWidth, Height: layout.PanelHeight(cv.Height()),
+	}
 	inside := style.DrawPanel(cv, &area, &style.Panel{
 		Title: caption.LibraryLabel, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Surface,
 		CountCells: 0, Dashes: 0, Focused: side.Cursor >= 0,

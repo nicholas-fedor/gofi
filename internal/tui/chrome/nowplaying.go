@@ -51,7 +51,7 @@ const (
 	// artWidth is the width of the cover art in cells.
 	artWidth = 8
 	// artRows is the height of the cover art: the info block and the progress row.
-	artRows = player.BlockRows + 1
+	artRows = layout.BlockRows + 1
 	// nowPlayingInfoCol is the first column of the info block and the progress row, past the art.
 	nowPlayingInfoCol = 12
 	// nowPlayingEndInset is how far the next track and the progress row end from the right edge
@@ -90,11 +90,11 @@ func PlayerTile() artwork.TileSize {
 //   - playing: what the panel shows.
 //   - pal: the styles to draw with.
 func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
-	width, row := cv.Width(), cv.Height()-nowPlayingRows
+	width, row := cv.Width(), cv.Height()-layout.NowPlayingRows
 	surface := style.On(pal.Theme, theme.Surface)
 	st := playing.State
 
-	box := layout.Rect{Col: 0, Row: row, Width: width, Height: nowPlayingRows}
+	box := layout.Rect{Col: 0, Row: row, Width: width, Height: layout.NowPlayingRows}
 	style.DrawRoundBox(cv, &box, surface.Border, surface.Base)
 	cv.Text(layout.Margin, row, player.NowPlayingLabel, surface.MutedBold, -1)
 	drawArt(cv, row+1, st, playing.Cover, pal)
@@ -114,12 +114,12 @@ func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 		lines := player.TrackLines(&next, &surface)
 
 		player.DrawNextLabel(cv, row, zones, &surface)
-		player.DrawNextBlock(cv, free, end, row+1, lines[:player.BlockRows-1], zones)
+		player.DrawNextBlock(cv, free, end, row+1, lines[:layout.BlockRows-1], zones)
 	} else {
 		player.DrawLiveDescription(cv, free[1], end, row+1+1, st, &surface)
 	}
 
-	drawSourceLine(cv, free[player.BlockRows-1], end, row+player.BlockRows, playing, &surface)
+	drawSourceLine(cv, free[layout.BlockRows-1], end, row+layout.BlockRows, playing, &surface)
 }
 
 // drawArt draws the current track's cover over the cover art placeholder once it has loaded.

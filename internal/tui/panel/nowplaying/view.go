@@ -230,7 +230,7 @@ func drawInfo(
 	item, ok := st.NowPlaying()
 	if !ok {
 		infoText(cv, inside, row, player.IdleTitle, pal.MutedBold)
-		infoText(cv, inside, row+player.BlockRows-1, player.IdleHint, pal.Dim)
+		infoText(cv, inside, row+layout.BlockRows-1, player.IdleHint, pal.Dim)
 
 		return
 	}

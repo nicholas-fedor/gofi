@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -94,7 +93,7 @@ func TestSettingsInModel(t *testing.T) {
 
 	assert.Equal(t, []string{caption.SettingsLabel, form.AppearanceCopy}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Settings ")
-	assert.True(t, strings.HasPrefix(frame[chrome.PanelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
+	assert.True(t, strings.HasPrefix(frame[layout.PanelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
 	press(t, m, keyCode(tea.KeyDown))

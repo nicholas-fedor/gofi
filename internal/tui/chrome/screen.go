@@ -77,7 +77,7 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 		return
 	}
 
-	area := MainPanel(width, height)
+	area := layout.MainPanel(width, height)
 
 	screen.Toasts.Draw(cv, &area, pal, ToastTag)
 
@@ -111,12 +111,15 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	drawSidebar(cv, &screen.Sidebar, pal)
 
 	if layout.ShowsUpNext(width, height) {
-		panel := layout.Rect{Col: width - upNextWidth, Row: fullTop, Width: upNextWidth, Height: PanelHeight(height)}
+		panel := layout.Rect{
+			Col: width - layout.UpNextWidth, Row: layout.FullTop, Width: layout.UpNextWidth,
+			Height: layout.PanelHeight(height),
+		}
 
 		player.DrawUpNextPanel(cv, &panel, screen.Playing.State, &screen.UpNext, PlayerZones(), pal)
 	}
 
-	main := MainPanel(width, height)
+	main := layout.MainPanel(width, height)
 	mainPal := *pal
 
 	mainPal.Blurred = !screen.Focused
@@ -135,7 +138,7 @@ func drawCompact(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	drawHeader(cv, screen.Crumbs, screen.Box, layout.Compact, pal)
 	drawTabs(cv, 1, screen.Tabs, screen.Open, pal)
 
-	main := MainPanel(cv.Width(), cv.Height())
+	main := layout.MainPanel(cv.Width(), cv.Height())
 
 	screen.Main(cv, &main, pal)
 	drawCompactPlayer(cv, &screen.Playing, pal)
@@ -166,5 +169,5 @@ func Art(width, height int, st *playback.State, panel func(area layout.Rect) []a
 		})
 	}
 
-	return append(wanted, panel(MainPanel(width, height))...)
+	return append(wanted, panel(layout.MainPanel(width, height))...)
 }

@@ -238,7 +238,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 	}
 
 	if dialog.ShowsOverPanel(vw.dialog, layout.For(cv.Width(), cv.Height())) {
-		area = chrome.MainPanel(cv.Width(), cv.Height())
+		area = layout.MainPanel(cv.Width(), cv.Height())
 	}
 
 	box.DrawFitted(cv, &area, vw.dialog, pal)

@@ -11,9 +11,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -120,7 +120,7 @@ func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Put(msg.Saved)
-	m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
+	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
 }
@@ -178,7 +178,7 @@ func (m *Model) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 	}
 
 	cmd := m.view.settings.Add(msg.Kept)
-	m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
+	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 
 	return cmd
 }
@@ -228,7 +228,7 @@ func (m *Model) knowThemes(read []*theme.Theme) {
 
 	if m.view.settings != nil {
 		m.view.settings.Offer(added)
-		m.view.settings.Resize(chrome.MainPanel(m.width, m.height))
+		m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 	}
 }
 

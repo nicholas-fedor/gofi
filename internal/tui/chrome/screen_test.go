@@ -106,7 +106,7 @@ func TestDrawFull(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[0], "gofi › Albums")
 	assert.Equal(t, "╭─ Library ────────────╮", string([]rune(rows[1])[:24]))
-	assert.Equal(t, MainPanel(120, 36), drewMain)
+	assert.Equal(t, layout.MainPanel(120, 36), drewMain)
 	assert.True(t, strings.HasPrefix(rows[30], "╭─ Now playing ─"))
 	assert.Contains(t, rows[33], style.GlyphStatus+" Navidrome")
 	assert.NotContains(t, rows[33], "FLAC", "a window without the Up next panel leaves the format out")
@@ -210,7 +210,7 @@ func TestArt(t *testing.T) {
 	require.Len(t, wanted, 2)
 	assert.Equal(t, artwork.Want{Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: PlayerTile()},
 		wanted[0])
-	assert.Equal(t, MainPanel(120, 36), asked)
+	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
 	assert.Len(t, Art(120, 36, &playback.State{}, panel), 1, "nothing plays")
 	assert.Nil(t, Art(80, 24, &st, panel), "the compact layout draws no cover")

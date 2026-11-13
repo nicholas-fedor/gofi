@@ -52,7 +52,7 @@ const (
 //   - pal: the styles to draw with.
 func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, zones *Zones, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	end := width - Inset(width)
+	end := width - layout.PlayerInset(width)
 	top := 1
 
 	next := st.UpNext()
@@ -131,7 +131,7 @@ func DrawDivider(cv *canvas.Canvas, row int, pal *style.Palette) {
 
 	style.DrawRule(cv, 0, row, width, pal.Border)
 
-	if width >= labelMinWidth {
+	if width >= layout.LabelMinWidth {
 		cv.Text(layout.Margin, row, NowPlayingLabel, pal.MutedBold, -1)
 	}
 }

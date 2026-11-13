@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
@@ -75,7 +76,7 @@ func TestModeIconColumns(t *testing.T) {
 			}
 
 			assert.Equal(t, tt.end, tt.tr.slotEnd())
-			assert.Equal(t, [BlockRows]int{tt.info, tt.artist, tt.info}, infoEnds(tt.tr))
+			assert.Equal(t, [layout.BlockRows]int{tt.info, tt.artist, tt.info}, infoEnds(tt.tr))
 		})
 	}
 }

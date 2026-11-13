@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -139,7 +138,7 @@ func designView(t *testing.T, file string) view {
 	case "queue-120x36":
 		st := designtest.QueueState()
 		vw.tab = tabQueue
-		vw.queue = boardQueueState(t, &st, chrome.PanelHeight(36))
+		vw.queue = boardQueueState(t, &st, layout.PanelHeight(36))
 		vw.marks = queueBoardMarks(&st)
 	case "album-detail-120x36":
 		vw.albums = localBoardAlbums(t, width, height)
