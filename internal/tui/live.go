@@ -8,8 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -31,7 +31,7 @@ import (
 //   - bool: whether the message was one of them.
 func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case live.LocalSearchMsg:
+	case ask.LocalSearchMsg:
 		m.followLocalSearch(&msg)
 
 		return nil, true
@@ -41,7 +41,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		m.qQuits = msg.Quits
 
 		return nil, true
-	case live.ListedMsg:
+	case ask.ListedMsg:
 		return m.takeListing(&msg), true
 	case live.SearchMsg:
 		return m.view.partMsg(tabSources, sourcesview.SearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
@@ -68,7 +68,7 @@ func (m *Model) libraryChanged(kind changes.Kind) tea.Cmd {
 		m.view.marks.Changed()
 	}
 
-	return m.view.partsAll(panel.ChangedMsg{Kind: kind})
+	return m.view.partsAll(ask.ChangedMsg{Kind: kind})
 }
 
 // settingsChanged takes in the settings after a change. A theme or appearance other than the one
@@ -115,7 +115,7 @@ func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
 //
 // Parameters:
 //   - msg: whether a search of every source asks the music folders.
-func (m *Model) followLocalSearch(msg *live.LocalSearchMsg) {
+func (m *Model) followLocalSearch(msg *ask.LocalSearchMsg) {
 	src, ok := m.follower.ByKey(source.LocalKey)
 	if !ok || src.InSearch == msg.On {
 		return
@@ -132,7 +132,7 @@ func (m *Model) followLocalSearch(msg *live.LocalSearchMsg) {
 //
 // Returns:
 //   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
-func (m *Model) takeListing(msg *live.ListedMsg) tea.Cmd {
+func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
 	return m.sourcesChanged(sourcesview.ChangedMsg{Switched: m.lineup.Take(&msg.Listing)})
 }
 
@@ -165,7 +165,7 @@ func (m *Model) takePick(pick theme.Pick) {
 //
 // Returns:
 //   - tea.Cmd: the count and the commands for the local files' pages, or nil.
-func (m *Model) landScan(msg *live.ScannedMsg) tea.Cmd {
+func (m *Model) landScan(msg *ask.ScannedMsg) tea.Cmd {
 	if msg.Err != nil {
 		m.log.Warn().Err(msg.Err).Msg("could not scan the music folders")
 

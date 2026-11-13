@@ -127,7 +127,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case SearchMsg:
 		return s.landSearch(&msg), true
-	case panel.StoreChangedMsg:
+	case ask.StoreChangedMsg:
 		return s.Open(), true
 	case ask.AgainMsg:
 		return s.signIn(msg.Key), true
@@ -277,7 +277,7 @@ func (s *State) replace(src *source.Connection) tea.Cmd {
 	var relist tea.Cmd
 
 	if s.deps.Lineup.Replace(src) {
-		relist = panel.Ask(panel.RefreshMsg{})
+		relist = ask.Ask(panel.RefreshMsg{})
 	}
 
 	s.Follow(focused.Key)

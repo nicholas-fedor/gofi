@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Settings and copy of the Scrobbling section, from its board.
@@ -91,8 +91,8 @@ func (s *State) LoadLinks() tea.Cmd {
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
 //
 // Returns:
-//   - panel.ConfirmMsg: the ask.
-func (s *State) unlinkQuestion(service string) panel.ConfirmMsg {
+//   - ask.ConfirmMsg: the ask.
+func (s *State) unlinkQuestion(service string) ask.ConfirmMsg {
 	status := s.Link(service)
 
 	drops := nothingQueuedCopy
@@ -106,12 +106,12 @@ func (s *State) unlinkQuestion(service string) panel.ConfirmMsg {
 		// No play waits.
 	}
 
-	lines := []panel.ConfirmLine{{Text: drops, Tone: theme.TextDim}}
+	lines := []ask.ConfirmLine{{Text: drops, Tone: theme.TextDim}}
 	if status.User != "" {
-		lines = append([]panel.ConfirmLine{{Text: LinkedAsCopy + status.User, Tone: theme.TextMuted}}, lines...)
+		lines = append([]ask.ConfirmLine{{Text: LinkedAsCopy + status.User, Tone: theme.TextMuted}}, lines...)
 	}
 
-	return panel.ConfirmMsg{
+	return ask.ConfirmMsg{
 		Yes: func() tea.Cmd { return s.unlink(service) }, Title: unlinkTitleCopy + s.deps.ServiceName(service),
 		Button: UnlinkCopy, Lines: lines,
 	}
@@ -213,10 +213,10 @@ func (s *State) scrobbleLines() []paneLine {
 
 		pane.add(service.name, service.hint, s.linkValue(service.service), pressAct(func(int) tea.Cmd {
 			if status := s.Link(service.service); status.Linked && !status.Refused {
-				return panel.Ask(panel.SecretsMsg{Then: s.unlinkQuestion(service.service), Err: nil})
+				return ask.Ask(ask.SecretsMsg{Then: s.unlinkQuestion(service.service), Err: nil})
 			}
 
-			return panel.Ask(panel.SecretsMsg{Then: panel.LinkScrobbleMsg{Service: service.service}, Err: nil})
+			return ask.Ask(ask.SecretsMsg{Then: ask.LinkScrobbleMsg{Service: service.service}, Err: nil})
 		}))
 		pane.toggle(sendPlaysCopy, "", service.send, s.values)
 	}

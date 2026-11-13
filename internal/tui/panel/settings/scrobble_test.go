@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestScrobbleLines covers the Scrobbling section. ListenBrainz and Last.fm come first, each with
@@ -39,15 +39,15 @@ func TestScrobbleLines(t *testing.T) {
 	require.NotNil(t, lines[at].act)
 	assert.Equal(t, settings.ReportClicksKey, lines[at].act.key)
 	assert.Equal(t, 0, lines[at].value.chosen, "On is chosen by default")
-	unlink, ok := lines[2].act.press(0)().(panel.SecretsMsg)
+	unlink, ok := lines[2].act.press(0)().(ask.SecretsMsg)
 	require.True(t, ok, "an unlink waits for the secrets store")
 
-	question, ok := unlink.Then.(panel.ConfirmMsg)
+	question, ok := unlink.Then.(ask.ConfirmMsg)
 	require.True(t, ok)
 	assert.Equal(t, "Unlink ListenBrainz", question.Title)
 	assert.Equal(t, UnlinkCopy, question.Button)
 
-	assert.Equal(t, panel.SecretsMsg{Then: panel.LinkScrobbleMsg{Service: scrobble.Lastfm}, Err: nil}, lines[9].act.press(0)())
+	assert.Equal(t, ask.SecretsMsg{Then: ask.LinkScrobbleMsg{Service: scrobble.Lastfm}, Err: nil}, lines[9].act.press(0)())
 	assert.Equal(t, settings.ListenBrainzKey, lines[5].act.key)
 }
 
@@ -112,12 +112,12 @@ func TestUnlinkQuestion(t *testing.T) {
 	// tests lists queued plays and the line that counts them.
 	tests := []struct {
 		user   string
-		want   []panel.ConfirmLine
+		want   []ask.ConfirmLine
 		queued int
 	}{
-		{"", []panel.ConfirmLine{{Text: nothingQueuedCopy, Tone: theme.TextDim}}, 0},
-		{"", []panel.ConfirmLine{{Text: "Drops 1 queued play", Tone: theme.TextDim}}, 1},
-		{settingstest.BoardUser, []panel.ConfirmLine{
+		{"", []ask.ConfirmLine{{Text: nothingQueuedCopy, Tone: theme.TextDim}}, 0},
+		{"", []ask.ConfirmLine{{Text: "Drops 1 queued play", Tone: theme.TextDim}}, 1},
+		{settingstest.BoardUser, []ask.ConfirmLine{
 			{Text: "linked as " + settingstest.BoardUser, Tone: theme.TextMuted},
 			{Text: "Drops 1,500 queued plays", Tone: theme.TextDim},
 		}, 1500},
@@ -163,7 +163,7 @@ func TestUnlink(t *testing.T) {
 
 	batch, isBatch := cmd().(tea.BatchMsg)
 	require.True(t, isBatch)
-	assert.Equal(t, panel.LogMsg{Err: errFake, Msg: "could not unlink the scrobbling service"}, batch[0]())
+	assert.Equal(t, ask.LogMsg{Err: errFake, Msg: "could not unlink the scrobbling service"}, batch[0]())
 }
 
 // TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor: right writes Off

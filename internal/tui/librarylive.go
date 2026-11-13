@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
@@ -56,9 +56,9 @@ func (m *Model) countLocal() tea.Cmd {
 //   - bool: whether the message was one of them.
 func (m *Model) landLibrary(msg tea.Msg) bool {
 	switch msg := msg.(type) {
-	case live.ScanProgressMsg:
+	case ask.ScanProgressMsg:
 		m.view.sources.Scan(msg.Running, msg.Percent)
-	case live.WatchMsg:
+	case ask.WatchMsg:
 		m.view.sources.Watch(&msg.Status)
 	case localCountMsg:
 		if msg.err != nil {

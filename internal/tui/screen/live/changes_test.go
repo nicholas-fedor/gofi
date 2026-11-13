@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TestForwardChanges covers the message each change the bus delivers hands the program:
@@ -60,14 +60,14 @@ func TestForwardChanges(t *testing.T) {
 		<-done
 
 		assert.Equal(t, []tea.Msg{
-			panel.ChangedMsg{Kind: changes.KindStations},
-			panel.ChangedMsg{Kind: changes.KindPlaylists},
-			panel.ChangedMsg{Kind: changes.KindFavorites},
-			panel.ChangedMsg{Kind: changes.KindHistory},
-			ScanProgressMsg{Percent: 40, Running: true},
-			ScannedMsg{Err: nil, Changed: true},
+			ask.ChangedMsg{Kind: changes.KindStations},
+			ask.ChangedMsg{Kind: changes.KindPlaylists},
+			ask.ChangedMsg{Kind: changes.KindFavorites},
+			ask.ChangedMsg{Kind: changes.KindHistory},
+			ask.ScanProgressMsg{Percent: 40, Running: true},
+			ask.ScannedMsg{Err: nil, Changed: true},
 			SearchMsg{Key: source.LocalKey, On: false},
-			WatchMsg{Status: status},
+			ask.WatchMsg{Status: status},
 			ScrobbleMsg(report),
 		}, sent)
 

@@ -6,7 +6,6 @@ package panel
 import (
 	"image/color"
 
-	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 )
@@ -30,14 +29,6 @@ type Frame struct {
 type PlaybackMsg struct {
 	// State is the snapshot.
 	State *playback.State
-}
-
-// ChangedMsg tells every view that one of gofi's own libraries changed, through the TUI or through
-// a command outside it, so a view that lists the library lists it again.
-type ChangedMsg struct {
-	// Kind is the library that changed: [changes.KindFavorites], [changes.KindHistory],
-	// [changes.KindPlaylists] or [changes.KindStations].
-	Kind changes.Kind
 }
 
 // Relist is why the active source's listing starts over.

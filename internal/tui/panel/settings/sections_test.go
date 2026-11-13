@@ -31,6 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -341,7 +342,7 @@ func TestAdvancedLines(t *testing.T) {
 	asked := lines[11].act.press(0)
 	require.NotNil(t, asked)
 
-	assert.Equal(t, panel.WelcomeMsg{}, asked(), "a view without a store writes nothing")
+	assert.Equal(t, ask.WelcomeMsg{}, asked(), "a view without a store writes nothing")
 	assert.Equal(t, "true", state.values[settings.FirstRunKey].Text)
 
 	file := state.values[settings.SecretsBackendKey]

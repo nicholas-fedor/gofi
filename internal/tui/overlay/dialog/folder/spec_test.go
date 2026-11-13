@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -27,17 +28,17 @@ func TestSpec(t *testing.T) {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 
-	opened, cmd, ok := Spec().Open(rt, panel.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
+	opened, cmd, ok := Spec().Open(rt, ask.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
 
 	removed := false
-	ask := panel.RemoveFolderMsg{
+	remove := ask.RemoveFolderMsg{
 		Remove: func() tea.Cmd { removed = true; return nil }, Folder: "/srv/music", Others: true,
 	}
 
-	opened, _, ok = Spec().Open(rt, ask)
+	opened, _, ok = Spec().Open(rt, remove)
 	require.True(t, ok)
 
 	question, isConfirm := opened.(*confirm.Dialog)
@@ -48,8 +49,8 @@ func TestSpec(t *testing.T) {
 	question.Key("y", "")
 	assert.True(t, removed, "yes removes the folder")
 
-	ask.Others = false
-	opened, _, _ = Spec().Open(rt, ask)
+	remove.Others = false
+	opened, _, _ = Spec().Open(rt, remove)
 	last, isConfirm := opened.(*confirm.Dialog)
 	require.True(t, isConfirm)
 	assert.Equal(t, keptTracksCopy, last.Lines()[1].Text, "the last folder's tracks stay")

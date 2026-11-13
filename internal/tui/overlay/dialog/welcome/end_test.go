@@ -12,9 +12,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog. They
@@ -64,7 +64,7 @@ func TestWelcomeStart(t *testing.T) {
 	require.True(t, closed)
 
 	msgs := runBatch(t, cmd)
-	assert.Contains(t, msgs, live.ScannedMsg{Err: nil, Changed: true})
+	assert.Contains(t, msgs, ask.ScannedMsg{Err: nil, Changed: true})
 	assert.Contains(t, msgs, themeKeptMsg{pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight}})
 	assert.Contains(t, msgs, dismissedMsg{err: nil})
 
@@ -102,7 +102,7 @@ func TestWelcomeStartFails(t *testing.T) {
 	cmd, _ := r.dialog.Key(keymap.Enter, "")
 	msgs := runBatch(t, cmd)
 
-	assert.Contains(t, msgs, live.ScannedMsg{Err: errFake, Changed: false})
+	assert.Contains(t, msgs, ask.ScannedMsg{Err: errFake, Changed: false})
 	assert.Zero(t, r.scans)
 
 	var dismissed dismissedMsg

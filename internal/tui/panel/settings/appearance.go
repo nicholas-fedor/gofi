@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // ThemeRowZone is a row of the theme list.
@@ -186,7 +186,7 @@ func (s *State) clickAppearance(tag any) (tea.Cmd, bool) {
 	case NewThemeZone:
 		return s.editAsk(false), true
 	case ImportThemeZone:
-		return panel.Ask(panel.ImportThemeMsg{}), true
+		return ask.Ask(ask.ImportThemeMsg{}), true
 	default:
 		return nil, false
 	}

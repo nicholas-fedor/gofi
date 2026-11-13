@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -42,7 +43,7 @@ func Spec(lib Library) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
-			case panel.NewPlaylistMsg, panel.RenamePlaylistMsg, panel.DeletePlaylistMsg:
+			case ask.NewPlaylistMsg, ask.RenamePlaylistMsg, ask.DeletePlaylistMsg:
 				if lib == nil {
 					return nil, nil, true
 				}
@@ -68,10 +69,10 @@ func Spec(lib Library) panel.DialogSpec {
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func open(lib Library, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
-	changed := func(string) tea.Cmd { return panel.Ask(panel.ChangedMsg{Kind: changes.KindPlaylists}) }
+	changed := func(string) tea.Cmd { return ask.Ask(ask.ChangedMsg{Kind: changes.KindPlaylists}) }
 
 	switch msg := msg.(type) {
-	case panel.NewPlaylistMsg:
+	case ask.NewPlaylistMsg:
 		done := changed
 		if msg.Then != nil {
 			done = msg.Then
@@ -85,7 +86,7 @@ func open(lib Library, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 			},
 			Done: done, Run: rt.Run,
 		})
-	case panel.RenamePlaylistMsg:
+	case ask.RenamePlaylistMsg:
 		name := msg.Name
 
 		return NewRename(Deps{
@@ -96,7 +97,7 @@ func open(lib Library, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 			},
 			Done: changed, Run: rt.Run,
 		}, name)
-	case panel.DeletePlaylistMsg:
+	case ask.DeletePlaylistMsg:
 		return confirm.Panel{Dialog: confirm.New(deleteCopy+" "+msg.Title, deleteCopy, []confirm.Line{
 			{Text: msg.Details, Tone: theme.TextMuted},
 		}, msg.Delete)}

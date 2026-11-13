@@ -16,9 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
-	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
 // themesReadMsg delivers the themes the themes directory keeps, read again for a pick whose
@@ -98,7 +96,7 @@ func (m *Model) refusedToast() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command that keeps the pick and the toast's timer, or nil.
-func (m *Model) landThemeSaved(msg *themeeditordialog.SavedMsg) tea.Cmd {
+func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, theme.ErrThemeTaken):
 		return nil
@@ -164,7 +162,7 @@ func (m *Model) themeEditorClick(tag any) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command that keeps the pick, or nil when the theme was not kept.
-func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
+func (m *Model) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 	if msg.Err != nil {
 		m.log.Warn().Err(msg.Err).Msg("could not keep the imported theme")
 
@@ -196,11 +194,11 @@ func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
 //   - bool: whether the message was one of them.
 func (m *Model) themeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case themeimportdialog.KeptMsg:
+	case ask.ThemeKeptMsg:
 		return m.landThemeKept(&msg), true
-	case settingsview.ExportedMsg:
+	case ask.ThemeExportedMsg:
 		return m.landThemeExported(&msg), true
-	case themeeditordialog.SavedMsg:
+	case ask.ThemeSavedMsg:
 		return m.landThemeSaved(&msg), true
 	default:
 		return nil, false

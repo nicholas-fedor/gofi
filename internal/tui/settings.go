@@ -21,10 +21,6 @@ import (
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
-// scrobbleChangedMsg tells the Settings view that a scrobbling service was linked or unlinked,
-// so it reads the links again.
-type scrobbleChangedMsg struct{}
-
 // libraryRescannedMsg delivers the outcome of the Library section's Rescan now.
 type libraryRescannedMsg struct {
 	// err is the failure, or nil.
@@ -147,7 +143,7 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was the Settings view's.
 func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case scrobbleChangedMsg, ask.LinkedMsg:
+	case ask.ScrobbleChangedMsg, ask.LinkedMsg:
 		if m.view.settings == nil {
 			return nil, true
 		}
@@ -236,7 +232,7 @@ func (m *Model) warn(err error, what string) {
 //
 // Returns:
 //   - tea.Cmd: the toast's timer.
-func (m *Model) landThemeExported(msg *settingsview.ExportedMsg) tea.Cmd {
+func (m *Model) landThemeExported(msg *ask.ThemeExportedMsg) tea.Cmd {
 	if msg.Err != nil {
 		m.log.Warn().Err(msg.Err).Msg("could not export the theme")
 

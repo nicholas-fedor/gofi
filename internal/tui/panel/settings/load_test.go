@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -77,11 +78,11 @@ func TestExport(t *testing.T) {
 	require.NotNil(t, cmd)
 
 	mocha := settingstest.Themes(t)[3]
-	assert.Equal(t, ExportedMsg{Err: nil, Name: "Catppuccin Mocha", Path: keeper.ExportPath}, cmd())
+	assert.Equal(t, ask.ThemeExportedMsg{Err: nil, Name: "Catppuccin Mocha", Path: keeper.ExportPath}, cmd())
 	assert.Equal(t, []*theme.Theme{mocha}, keeper.Exported, "the theme under the cursor")
 
 	keeper.ExportErr = errFake
-	msg, ok := rig.state.Export()().(ExportedMsg)
+	msg, ok := rig.state.Export()().(ask.ThemeExportedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 

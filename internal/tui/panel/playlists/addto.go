@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // AddRequest is what the Add to playlist menu adds: the items it loads, and what its outcome says
@@ -178,7 +178,7 @@ func (a *AddTo) Key(key string) tea.Cmd {
 		if a.cursor >= len(a.names) {
 			request := a.request
 
-			return panel.Ask(panel.NewPlaylistMsg{Then: func(name string) tea.Cmd { return a.Add(name, request) }})
+			return ask.Ask(ask.NewPlaylistMsg{Then: func(name string) tea.Cmd { return a.Add(name, request) }})
 		}
 
 		return a.Add(a.names[a.cursor], a.request)

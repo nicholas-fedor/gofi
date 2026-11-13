@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -73,7 +74,7 @@ func (s *State) enter() tea.Cmd {
 	}
 
 	if artist, ok := s.FocusedArtist(); ok {
-		return panel.Ask(panel.OpenArtistMsg{Artist: artist})
+		return ask.Ask(panel.OpenArtistMsg{Artist: artist})
 	}
 
 	return nil

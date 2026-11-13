@@ -6,6 +6,6 @@
 // Dark or Light, and the color of each of the 20 tokens. A hex field and R, G and B steppers set
 // each color. The caller paints the whole screen in [Dialog.Draft] while the editor is open. The
 // contrast policy is checked as the theme changes. Its save runs outside the update loop through
-// the keeper the TUI hands it. A theme saved comes back as a [SavedMsg], which the TUI takes in
+// the keeper the TUI hands it. A theme saved comes back as an [ask.ThemeSavedMsg], which the TUI takes in
 // whether the editor still shows or not.
 package themeeditor

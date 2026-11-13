@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -68,7 +67,7 @@ func TestLoadMarks(t *testing.T) {
 
 	_, err = r.favs.Remove(t.Context(), favorites.AlbumKey(&album))
 	require.NoError(t, err)
-	drain(t, r.m, send(r.m, panel.ChangedMsg{Kind: changes.KindFavorites}))
+	drain(t, r.m, send(r.m, ask.ChangedMsg{Kind: changes.KindFavorites}))
 
 	assert.False(t, r.m.view.marks.Is(favorites.AlbumKey(&album)), "a change by a command marks the rows again")
 	assert.NotContains(t, splitFrame(r.m)[fullTop+4], "* "+album.Title)
@@ -338,6 +337,6 @@ func TestRecentDetailKeys(t *testing.T) {
 		Return(nil).Once()
 	r.key(t, keymap.Enter)
 
-	drain(t, r.m, send(r.m, panel.ChangedMsg{Kind: changes.KindHistory}))
+	drain(t, r.m, send(r.m, ask.ChangedMsg{Kind: changes.KindHistory}))
 	assert.Len(t, slices.Collect(r.m.view.lists.Tracks()), 2, "a play that counted lists the plays again")
 }

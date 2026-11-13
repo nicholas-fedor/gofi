@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -26,7 +27,7 @@ func TestSpec(t *testing.T) {
 	rt := &panel.Runtime{Run: designtest.Run(t)}
 	spec := Spec(settings.NewThemeKeeper(nil), func() {}, themes)
 
-	opened, cmd, ok := spec.Open(rt, panel.EditThemeMsg{Theme: own, InPlace: false})
+	opened, cmd, ok := spec.Open(rt, ask.EditThemeMsg{Theme: own, InPlace: false})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	copied, isEditor := opened.(*Dialog)
@@ -34,19 +35,19 @@ func TestSpec(t *testing.T) {
 	assert.Equal(t, newThemeTitle, copied.title)
 	assert.Equal(t, "Dusk copy", copied.Draft().Name)
 
-	opened, _, ok = spec.Open(rt, panel.EditThemeMsg{Theme: own, InPlace: true})
+	opened, _, ok = spec.Open(rt, ask.EditThemeMsg{Theme: own, InPlace: true})
 	require.True(t, ok)
 	edited, isEditor := opened.(*Dialog)
 	require.True(t, isEditor)
 	assert.Equal(t, editThemeTitle, edited.title)
 	assert.Equal(t, "dusk", edited.Draft().ID)
 
-	opened, cmd, ok = Spec(nil, func() {}, themes).Open(rt, panel.EditThemeMsg{Theme: own, InPlace: false})
+	opened, cmd, ok = Spec(nil, func() {}, themes).Open(rt, ask.EditThemeMsg{Theme: own, InPlace: false})
 	assert.True(t, ok)
 	assert.Nil(t, opened, "nothing keeps themes")
 	assert.Nil(t, cmd)
 
-	_, _, ok = spec.Open(rt, panel.ImportThemeMsg{})
+	_, _, ok = spec.Open(rt, ask.ImportThemeMsg{})
 	assert.False(t, ok)
 	assert.Nil(t, spec.Land)
 }

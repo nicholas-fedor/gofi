@@ -55,7 +55,7 @@ func Spec(base Deps) panel.DialogSpec {
 				return nil, false
 			}
 
-			return panel.Ask(panel.SecretsMsg{Then: reopensMsg{ask: handOff}, Err: handOff.Err}), true
+			return ask.Ask(ask.SecretsMsg{Then: reopensMsg{ask: handOff}, Err: handOff.Err}), true
 		},
 	}
 }
@@ -74,11 +74,11 @@ func Spec(base Deps) panel.DialogSpec {
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case panel.AddSourceMsg:
+	case ask.AddSourceMsg:
 		return deps.asked(msg.Kind, nil, modeAdd)
-	case panel.EditSourceMsg:
+	case ask.EditSourceMsg:
 		return deps.asked(msg.Kind, &msg.Source, modeEdit)
-	case panel.SignInSourceMsg:
+	case ask.SignInSourceMsg:
 		return deps.asked(msg.Kind, &msg.Source, modeSignIn)
 	case opensMsg:
 		return deps.open(&msg)
@@ -116,10 +116,10 @@ func (d *Deps) asked(name string, src *ask.Source, mode mode) (dialog.Dialog, te
 	gated := mode == modeSignIn || (mode == modeAdd && kind.Decl.AddOpensStore()) ||
 		(mode == modeEdit && kind.Decl.EditOpensStore())
 	if gated {
-		return nil, panel.Ask(panel.SecretsMsg{Then: opens, Err: nil}), true
+		return nil, ask.Ask(ask.SecretsMsg{Then: opens, Err: nil}), true
 	}
 
-	return nil, panel.Ask(opens), true
+	return nil, ask.Ask(opens), true
 }
 
 // open opens the account dialog an ask names, unless gofi has nothing to sign in with.

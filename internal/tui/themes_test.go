@@ -24,7 +24,6 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -172,7 +171,7 @@ func TestThemeEditorOpens(t *testing.T) {
 	rig.model.closeDialog()
 
 	rig.model.opts.ThemeFiles = nil
-	cmd, took := rig.model.dialogAsk(panel.EditThemeMsg{Theme: before, InPlace: false})
+	cmd, took := rig.model.dialogAsk(ask.EditThemeMsg{Theme: before, InPlace: false})
 	assert.True(t, took)
 	assert.Nil(t, cmd)
 	assert.Nil(t, rig.model.view.dialog)
@@ -187,7 +186,7 @@ func TestThemeEditorRefused(t *testing.T) {
 	send(rig.model, tea.WindowSizeMsg{Width: 80, Height: 24})
 	require.NotNil(t, rig.model.view.settings)
 
-	cmd, asked := rig.model.dialogAsk(panel.EditThemeMsg{Theme: rig.model.palette.Theme, InPlace: false})
+	cmd, asked := rig.model.dialogAsk(ask.EditThemeMsg{Theme: rig.model.palette.Theme, InPlace: false})
 	assert.True(t, asked)
 	assert.NotNil(t, cmd, "the toast's timer starts")
 	assert.Nil(t, rig.model.view.dialog)
@@ -310,13 +309,13 @@ func TestThemeEditorSaveFails(t *testing.T) {
 	assert.Equal(t, ask.LogBody, shown[0].Body)
 
 	closed := newFlowRig(t, false)
-	closed.model.landThemeSaved(&themeeditordialog.SavedMsg{
+	closed.model.landThemeSaved(&ask.ThemeSavedMsg{
 		Err: nil, Owner: nil, Saved: settings.UserTheme(t), Path: "/nowhere/dusk.toml", Gen: 0,
 	})
 	assert.Equal(t, "dusk", closed.model.opts.Theme)
 
 	taken := newFlowRig(t, false)
-	assert.Nil(t, taken.model.landThemeSaved(&themeeditordialog.SavedMsg{
+	assert.Nil(t, taken.model.landThemeSaved(&ask.ThemeSavedMsg{
 		Err: theme.ErrThemeTaken, Owner: nil, Saved: nil, Path: "", Gen: 0,
 	}))
 	assert.Empty(t, taken.model.view.toasts.Shown(), "the editor says the name is taken")
@@ -363,7 +362,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 
 	rig, editor := heldEditor(t)
 
-	assert.NotNil(t, send(rig.model, panel.ImportThemeMsg{}), "the toast's timer starts")
+	assert.NotNil(t, send(rig.model, ask.ImportThemeMsg{}), "the toast's timer starts")
 	assert.Same(t, editor, rig.model.view.dialog, "the Import theme dialog does not open")
 	assert.False(t, rig.model.view.refused, "the refusal's toast went up")
 
@@ -376,7 +375,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
 		Adder: radio.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
-	refused, ok := rig.model.dialogAsk(gated(panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name}))
+	refused, ok := rig.model.dialogAsk(gated(ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name}))
 	assert.True(t, ok)
 	assert.Nil(t, refused, "the secrets store is not asked for a flow that cannot open")
 	assert.Same(t, editor, rig.model.view.dialog)
@@ -399,7 +398,7 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 	send(rig.model, tea.WindowSizeMsg{Width: 80, Height: 24})
 	assert.False(t, rig.model.editorHeld(), "the editor holds no edits")
 
-	send(rig.model, panel.ImportThemeMsg{})
+	send(rig.model, ask.ImportThemeMsg{})
 
 	_, ok := rig.model.view.dialog.(*themeimportdialog.Dialog)
 	assert.True(t, ok, "the Import theme dialog takes the editor's place")

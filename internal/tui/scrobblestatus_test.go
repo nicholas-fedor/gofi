@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -95,7 +96,7 @@ func TestScrobbledRefused(t *testing.T) {
 	assert.Equal(t, "Open Settings › Scrobbling to sign in again", m.view.toasts.Shown()[0].Body)
 	batch, ok := cmd().(tea.BatchMsg)
 	require.True(t, ok)
-	assert.Equal(t, scrobbleChangedMsg{}, batch[0](), "the links are read again")
+	assert.Equal(t, ask.ScrobbleChangedMsg{}, batch[0](), "the links are read again")
 
 	refused.Services[0].Failing = true
 
@@ -124,5 +125,5 @@ func TestQueuedTitle(t *testing.T) {
 func TestScrobbleChanged(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, scrobbleChangedMsg{}, scrobbleChanged()())
+	assert.Equal(t, ask.ScrobbleChangedMsg{}, scrobbleChanged()())
 }

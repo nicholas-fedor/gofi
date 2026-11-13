@@ -242,7 +242,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case editedMsg:
 		return s.landEdited(&msg), true
-	case panel.ChangedMsg:
+	case ask.ChangedMsg:
 		return s.relist(msg.Kind)
 	case panel.TabKeyMsg:
 		s.Close()

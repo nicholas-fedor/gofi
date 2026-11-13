@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -55,22 +56,11 @@ type DesktopMsg struct {
 	check doctor.Check
 }
 
-// ExportedMsg reports the export of the theme under the cursor, which the caller reports in a
-// toast whether the view still shows or not.
-type ExportedMsg struct {
-	// Err is why the theme was not written, or nil.
-	Err error
-	// Name is the theme's name.
-	Name string
-	// Path is where the theme went.
-	Path string
-}
-
 // Export writes the theme under the cursor as gofi TOML, outside the update loop, unless the view
 // has nothing to write themes with.
 //
 // Returns:
-//   - tea.Cmd: the export, which delivers an [ExportedMsg], or nil when the list is empty or the
+//   - tea.Cmd: the export, which delivers an [ask.ThemeExportedMsg], or nil when the list is empty or the
 //     view has nothing to write themes with.
 func (s *State) Export() tea.Cmd {
 	exporter := s.deps.Exporter
@@ -86,7 +76,7 @@ func (s *State) Export() tea.Cmd {
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		path, err := exporter.ExportTheme(ctx, th)
 
-		return ExportedMsg{Err: err, Name: th.Name, Path: path}
+		return ask.ThemeExportedMsg{Err: err, Name: th.Name, Path: path}
 	})
 }
 
@@ -142,9 +132,9 @@ func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case unlinkedMsg:
 		if msg.err != nil {
-			failed := panel.LogMsg{Err: msg.err, Msg: "could not unlink the scrobbling service"}
+			failed := ask.LogMsg{Err: msg.err, Msg: "could not unlink the scrobbling service"}
 
-			return tea.Batch(panel.Ask(failed), s.LoadLinks()), true
+			return tea.Batch(ask.Ask(failed), s.LoadLinks()), true
 		}
 
 		return s.LoadLinks(), true

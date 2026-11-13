@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSourcesClick covers clicks on the view's zones:
@@ -142,7 +142,7 @@ func TestSourcesMenuPointer(t *testing.T) {
 	cmd, ok = s.Click(KindZone{Index: 2})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, panel.AddSourceMsg{Kind: boardKinds()[2].Name}, cmd())
+	assert.Equal(t, ask.AddSourceMsg{Kind: boardKinds()[2].Name}, cmd())
 	assert.False(t, s.MenuOpen())
 
 	s.cursor = 1

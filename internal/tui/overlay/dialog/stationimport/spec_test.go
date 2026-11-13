@@ -27,11 +27,11 @@ func TestSpec(t *testing.T) {
 	rt := &panel.Runtime{}
 	spec := Spec(radio.NewStations())
 
-	opened, _, ok := spec.Open(rt, panel.ImportStationsMsg{Known: nil})
+	opened, _, ok := spec.Open(rt, ask.ImportStationsMsg{Known: nil})
 	require.True(t, ok)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, _, ok = Spec(nil).Open(rt, panel.ImportStationsMsg{Known: nil})
+	opened, _, ok = Spec(nil).Open(rt, ask.ImportStationsMsg{Known: nil})
 	assert.True(t, ok)
 	assert.Nil(t, opened)
 
@@ -53,7 +53,7 @@ func TestSpec(t *testing.T) {
 	}
 
 	assert.Equal(t, []tea.Msg{
-		panel.ChangedMsg{Kind: changes.KindStations},
+		ask.ChangedMsg{Kind: changes.KindStations},
 		ask.ToastMsg{Err: nil, Title: importedTitle, Body: "4 stations added", Kind: ask.Info},
 	}, asked)
 
@@ -61,7 +61,7 @@ func TestSpec(t *testing.T) {
 
 	cmd, ok = spec.Land(nil, ImportedMsg{Err: failed, Owner: nil, Tally: stations.Tally{}, Gen: 0})
 	require.True(t, ok)
-	assert.Equal(t, panel.LogMsg{Err: failed, Msg: "could not import the stations"}, cmd())
+	assert.Equal(t, ask.LogMsg{Err: failed, Msg: "could not import the stations"}, cmd())
 
 	_, ok = spec.Land(nil, tea.KeyPressMsg{})
 	assert.False(t, ok)

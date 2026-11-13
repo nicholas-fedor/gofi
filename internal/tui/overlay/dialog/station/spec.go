@@ -40,7 +40,7 @@ func Spec(kept Stations) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg.(type) {
-			case panel.AddStationMsg, panel.EditStationMsg, RemoveAskMsg:
+			case ask.AddStationMsg, ask.EditStationMsg, RemoveAskMsg:
 				if kept == nil {
 					return nil, nil, true
 				}
@@ -69,9 +69,9 @@ func opened(kept Stations, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 	deps := Deps{Adder: kept, Editor: kept, Remover: kept, Run: rt.Run}
 
 	switch msg := msg.(type) {
-	case panel.AddStationMsg:
+	case ask.AddStationMsg:
 		return New(Deps{Adder: kept, Editor: nil, Remover: nil, Run: rt.Run})
-	case panel.EditStationMsg:
+	case ask.EditStationMsg:
 		return NewEdit(deps, &Station{Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country})
 	case RemoveAskMsg:
 		return NewRemove(deps, &msg.Station)
@@ -90,7 +90,7 @@ func opened(kept Stations, rt *panel.Runtime, msg tea.Msg) dialog.Dialog {
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 //   - bool: whether the message was such an outcome.
 func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
-	changed := panel.Ask(panel.ChangedMsg{Kind: changes.KindStations})
+	changed := ask.Ask(ask.ChangedMsg{Kind: changes.KindStations})
 
 	switch msg := msg.(type) {
 	case AddedMsg:
@@ -102,7 +102,7 @@ func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			return changed, true
 		}
 
-		logged := panel.Ask(panel.LogMsg{Err: msg.Err, Msg: "could not remove the station"})
+		logged := ask.Ask(ask.LogMsg{Err: msg.Err, Msg: "could not remove the station"})
 
 		title, body, ok := ask.Failure(msg.Err, removeFailedTitle)
 		if !ok {
@@ -111,7 +111,7 @@ func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 
 		failed := ask.ToastMsg{Err: nil, Title: title, Body: body, Kind: ask.Error}
 
-		return tea.Batch(logged, panel.Ask(failed), changed), true
+		return tea.Batch(logged, ask.Ask(failed), changed), true
 	default:
 		return nil, false
 	}
@@ -128,7 +128,7 @@ func landed(_ *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the ask.
 func keptOr(err error, what string, changed tea.Cmd) tea.Cmd {
 	if err != nil {
-		return panel.Ask(panel.LogMsg{Err: err, Msg: what})
+		return ask.Ask(ask.LogMsg{Err: err, Msg: what})
 	}
 
 	return changed

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -108,24 +109,24 @@ func TestGateOpen(t *testing.T) {
 	t.Parallel()
 
 	rt := testRuntime(t)
-	ask := panel.SecretsMsg{Then: waitingMsg{}, Err: nil}
+	gated := ask.SecretsMsg{Then: waitingMsg{}, Err: nil}
 
-	_, cmd, ok := Spec(Deps{Keeper: &fakeKeeper{}, Refused: func() bool { return true }}).Open(rt, ask)
+	_, cmd, ok := Spec(Deps{Keeper: &fakeKeeper{}, Refused: func() bool { return true }}).Open(rt, gated)
 	require.True(t, ok)
 	assert.Nil(t, cmd, "a refused flow asks nothing")
 
-	_, cmd, _ = Spec(Deps{Keeper: nil, Refused: nil}).Open(rt, ask)
+	_, cmd, _ = Spec(Deps{Keeper: nil, Refused: nil}).Open(rt, gated)
 	assert.Equal(t, []tea.Msg{waitingMsg{}}, delivered(cmd))
 
 	spec := Spec(Deps{Keeper: &fakeKeeper{}, Refused: nil})
 
-	_, cmd, _ = spec.Open(rt, ask)
+	_, cmd, _ = spec.Open(rt, gated)
 
 	checked, isChecked := cmd().(checkedMsg)
 	require.True(t, isChecked)
 	require.NoError(t, checked.err)
 
-	_, cmd, _ = spec.Open(rt, panel.SecretsMsg{Then: waitingMsg{}, Err: secrets.ErrUnavailable})
+	_, cmd, _ = spec.Open(rt, ask.SecretsMsg{Then: waitingMsg{}, Err: secrets.ErrUnavailable})
 	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waitingMsg{}, choice: FileControl}}, delivered(cmd))
 
 	opened, _, ok := spec.Open(rt, askMsg{err: nil, then: waitingMsg{}, choice: RetryControl})
@@ -172,14 +173,14 @@ func TestGateLand(t *testing.T) {
 	}
 
 	cmd, _ = land(rt, checkedMsg{err: errGate, then: waiting, choice: FileControl})
-	assert.Equal(t, []tea.Msg{panel.LogMsg{Err: errGate, Msg: "the secrets store did not open"}, waiting}, delivered(cmd))
+	assert.Equal(t, []tea.Msg{ask.LogMsg{Err: errGate, Msg: "the secrets store did not open"}, waiting}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: nil, then: waiting, picked: true})
-	assert.Equal(t, []tea.Msg{waiting, panel.StoreChangedMsg{}}, delivered(cmd))
+	assert.Equal(t, []tea.Msg{waiting, ask.StoreChangedMsg{}}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: secrets.ErrPassphraseMismatch, then: waiting, picked: true})
 	assert.Equal(t, []tea.Msg{
-		panel.LogMsg{Err: secrets.ErrPassphraseMismatch, Msg: "could not keep credentials in the secrets file"},
+		ask.LogMsg{Err: secrets.ErrPassphraseMismatch, Msg: "could not keep credentials in the secrets file"},
 		askMsg{err: secrets.ErrPassphraseMismatch, then: waiting, choice: FileControl},
 	}, delivered(cmd))
 

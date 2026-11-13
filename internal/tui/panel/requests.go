@@ -4,8 +4,6 @@
 package panel
 
 import (
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
@@ -37,16 +35,4 @@ type ActivateSourceMsg struct {
 	// Step is how many places to step through the sources that list a catalog, such as 1 for
 	// the next one or -1 for the one before, when Key is "".
 	Step int
-}
-
-// Ask returns the command that delivers msg, as a view asks the TUI for a request verb or a
-// dialog.
-//
-// Parameters:
-//   - msg: the ask.
-//
-// Returns:
-//   - tea.Cmd: the command.
-func Ask(msg tea.Msg) tea.Cmd {
-	return func() tea.Msg { return msg }
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
@@ -61,7 +62,7 @@ func TestThemeKept(t *testing.T) {
 	rig.send(t, keyRune(','))
 
 	kept := importedTheme(t)
-	rig.send(t, themeimportdialog.KeptMsg{Err: nil, Owner: nil, Kept: kept, Gen: 0})
+	rig.send(t, ask.ThemeKeptMsg{Err: nil, Owner: nil, Kept: kept, Gen: 0})
 
 	assert.Contains(t, rig.model.opts.Themes, kept)
 	assert.Equal(t, kept.ID, rig.model.opts.Theme)
@@ -77,11 +78,11 @@ func TestThemeKept(t *testing.T) {
 	assert.Equal(t, kept.ID, rig.model.opts.Theme, "the import is kept, so closing keeps it")
 
 	closed := newFlowRig(t, false)
-	closed.send(t, themeimportdialog.KeptMsg{Err: nil, Owner: nil, Kept: importedTheme(t), Gen: 0})
+	closed.send(t, ask.ThemeKeptMsg{Err: nil, Owner: nil, Kept: importedTheme(t), Gen: 0})
 	assert.Equal(t, "dusk", closed.model.opts.Theme)
 
 	failed := newFlowRig(t, false)
-	failed.send(t, themeimportdialog.KeptMsg{Err: theme.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})
+	failed.send(t, ask.ThemeKeptMsg{Err: theme.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})
 	assert.NotEqual(t, "dusk", failed.model.opts.Theme)
 	assert.Contains(t, failed.log.String(), "could not keep the imported theme")
 }

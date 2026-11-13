@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
-	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 )
 
 // newBoardEditor returns the editor of a copy of one of the built-in themes, which saves with a
@@ -101,25 +101,25 @@ func TestThemeEditorLand(t *testing.T) {
 	editor := editorBoard(t, settings.BoardAccent)
 	editor.busy, editor.gen = true, 2
 
-	_, closed, ok := editor.Land(SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 1})
+	_, closed, ok := editor.Land(ask.ThemeSavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 1})
 	assert.True(t, ok, "a stale outcome is the editor's, and dropped")
 	assert.False(t, closed)
 	assert.True(t, editor.busy)
 
-	_, closed, ok = editor.Land(SavedMsg{Err: theme.ErrThemeTaken, Owner: editor, Saved: nil, Path: "", Gen: 2})
+	_, closed, ok = editor.Land(ask.ThemeSavedMsg{Err: theme.ErrThemeTaken, Owner: editor, Saved: nil, Path: "", Gen: 2})
 	assert.True(t, ok)
 	assert.False(t, closed)
 	assert.False(t, editor.busy)
 	assert.Equal(t, status.NameTakenCopy, editor.status.Text)
 
-	_, closed, _ = editor.Land(SavedMsg{Err: errors.New("disk full"), Owner: editor, Saved: nil, Path: "", Gen: 2})
+	_, closed, _ = editor.Land(ask.ThemeSavedMsg{Err: errors.New("disk full"), Owner: editor, Saved: nil, Path: "", Gen: 2})
 	assert.False(t, closed, "a failure keeps the edits")
 	assert.Equal(t, form.ToneNone, editor.status.Tone, "the toast says why")
 
-	_, closed, _ = editor.Land(SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 2})
+	_, closed, _ = editor.Land(ask.ThemeSavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: "", Gen: 2})
 	assert.True(t, closed)
 
-	_, _, ok = editor.Land(themeimportdialog.KeptMsg{Err: nil, Owner: nil, Kept: nil, Gen: 0})
+	_, _, ok = editor.Land(ask.ThemeKeptMsg{Err: nil, Owner: nil, Kept: nil, Gen: 0})
 	assert.False(t, ok)
 }
 

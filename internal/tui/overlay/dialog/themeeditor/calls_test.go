@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -63,9 +64,9 @@ func TestThemeEditorSave(t *testing.T) {
 	require.NotNil(t, save)
 	assert.True(t, editor.busy)
 
-	msg, ok := save().(SavedMsg)
+	msg, ok := save().(ask.ThemeSavedMsg)
 	require.True(t, ok)
-	assert.Equal(t, SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: keeper.SavePath, Gen: 1}, msg)
+	assert.Equal(t, ask.ThemeSavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: keeper.SavePath, Gen: 1}, msg)
 	assert.Equal(t, []*theme.Theme{editor.draft}, keeper.Created)
 
 	own := settings.UserTheme(t)

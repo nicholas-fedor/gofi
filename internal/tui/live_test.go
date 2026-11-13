@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -89,12 +89,12 @@ func TestRadioReload(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 
-	_, cmd := m.Update(panel.ChangedMsg{Kind: changes.KindStations})
+	_, cmd := m.Update(ask.ChangedMsg{Kind: changes.KindStations})
 	assert.Nil(t, cmd, "a Radio view that never listed its stations lists them when it opens")
 
 	drain(t, m, m.view.radio.Load())
 
-	_, cmd = m.Update(panel.ChangedMsg{Kind: changes.KindStations})
+	_, cmd = m.Update(ask.ChangedMsg{Kind: changes.KindStations})
 	require.NotNil(t, cmd)
 
 	_, ok := m.view.radio.Update(cmd())
@@ -116,7 +116,7 @@ func TestLocalSearchInModel(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabSources))
 	require.NotContains(t, plainFrame(m), notInSearchWord)
 
-	_, cmd := m.Update(live.LocalSearchMsg{On: false})
+	_, cmd := m.Update(ask.LocalSearchMsg{On: false})
 	assert.Nil(t, cmd)
 
 	src, ok := m.follower.ByKey(source.LocalKey)
@@ -126,10 +126,10 @@ func TestLocalSearchInModel(t *testing.T) {
 	assert.True(t, m.lineup.Participants()[1].InSearch, "the server stays in search")
 	assert.Contains(t, plainFrame(m), notInSearchWord, "the Local card says so")
 
-	m.Update(live.LocalSearchMsg{On: false})
+	m.Update(ask.LocalSearchMsg{On: false})
 	assert.False(t, m.lineup.Participants()[0].InSearch, "the same value changes nothing")
 
-	m.Update(live.LocalSearchMsg{On: true})
+	m.Update(ask.LocalSearchMsg{On: true})
 	assert.True(t, m.lineup.Participants()[0].InSearch, "the music folders join search again")
 	assert.NotContains(t, plainFrame(m), notInSearchWord)
 }
@@ -155,7 +155,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 		Key: "subsonic:9", Name: "Den", Kind: "subsonic", Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true,
 	})
 
-	m.liveMsg(live.ListedMsg{Listing: <-m.listings})
+	m.liveMsg(ask.ListedMsg{Listing: <-m.listings})
 
 	_, ok = m.follower.ByKey("subsonic:9")
 	assert.True(t, ok, "a source added elsewhere shows")
@@ -163,7 +163,7 @@ func TestNewFollowsRegistry(t *testing.T) {
 	m.view.albums.Filter(albumsview.Artist{Ref: "Air", Name: "Air"})
 	registry.Remove(source.LocalKey)
 
-	cmd, handled := m.liveMsg(live.ListedMsg{Listing: <-m.listings})
+	cmd, handled := m.liveMsg(ask.ListedMsg{Listing: <-m.listings})
 	assert.True(t, handled)
 	assert.NotNil(t, cmd, "the new active source lists")
 	assert.Empty(t, m.view.albums.Artist().Ref, "the removed source's artist filters nothing")

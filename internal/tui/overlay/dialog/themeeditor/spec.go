@@ -6,6 +6,7 @@ package themeeditor
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -25,7 +26,7 @@ import (
 func Spec(keeper Keeper, paint func(), themes func() []*theme.Theme) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(panel.EditThemeMsg)
+			asked, ok := msg.(ask.EditThemeMsg)
 			switch {
 			case !ok:
 				return nil, nil, false

@@ -170,7 +170,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.repaint()
 
 	if opts.Welcome {
-		model.opening, _ = model.dialogAsk(panel.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
+		model.opening, _ = model.dialogAsk(ask.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
 	}
 
 	return model

@@ -81,7 +81,7 @@ func queuedTitle(queued int) string {
 // unlinked.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers a scrobbleChangedMsg.
+//   - tea.Cmd: the command, which delivers an [ask.ScrobbleChangedMsg].
 func scrobbleChanged() tea.Cmd {
-	return func() tea.Msg { return scrobbleChangedMsg{} }
+	return func() tea.Msg { return ask.ScrobbleChangedMsg{} }
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -24,17 +25,17 @@ func TestSpec(t *testing.T) {
 	rt := &panel.Runtime{Run: designtest.Run(t)}
 	spec := Spec(settings.NewThemeKeeper(nil), themes)
 
-	opened, cmd, ok := spec.Open(rt, panel.ImportThemeMsg{})
+	opened, cmd, ok := spec.Open(rt, ask.ImportThemeMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, cmd, ok = Spec(nil, themes).Open(rt, panel.ImportThemeMsg{})
+	opened, cmd, ok = Spec(nil, themes).Open(rt, ask.ImportThemeMsg{})
 	assert.True(t, ok)
 	assert.Nil(t, opened, "nothing imports themes")
 	assert.Nil(t, cmd)
 
-	_, _, ok = spec.Open(rt, panel.EditThemeMsg{Theme: nil, InPlace: false})
+	_, _, ok = spec.Open(rt, ask.EditThemeMsg{Theme: nil, InPlace: false})
 	assert.False(t, ok)
 	assert.Nil(t, spec.Land)
 }

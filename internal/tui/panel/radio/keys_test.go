@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestRadioKeysMoveTheCursor covers the list keys moving the cursor within the stations and
@@ -144,12 +143,12 @@ func TestRadioAskKeys(t *testing.T) {
 		want tea.Msg
 		key  string
 	}{
-		{panel.AddStationMsg{}, keymap.New},
-		{panel.EditStationMsg{
+		{ask.AddStationMsg{}, keymap.New},
+		{ask.EditStationMsg{
 			Name: boardStations()[1].Name, URL: boardStations()[1].URL, Genre: boardStations()[1].Genre,
 			Country: boardStations()[1].Country,
 		}, keymap.Edit},
-		{panel.ImportStationsMsg{Known: knownStations()}, keymap.Import},
+		{ask.ImportStationsMsg{Known: knownStations()}, keymap.Import},
 	}
 
 	for _, tt := range tests {

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -48,7 +49,7 @@ func TestThemeEditorPress(t *testing.T) {
 	cmd, closed := editor.Press(SaveControl, 0)
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.IsType(t, SavedMsg{}, cmd())
+	assert.IsType(t, ask.ThemeSavedMsg{}, cmd())
 	assert.Len(t, keeper.Created, 1)
 
 	asking := editorBoard(t, settings.BoardAccent)

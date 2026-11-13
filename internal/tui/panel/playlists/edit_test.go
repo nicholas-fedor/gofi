@@ -17,7 +17,6 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // viewKey hands a key press to the view before the global keys, and returns whether it took it
@@ -48,13 +47,13 @@ func TestListEditKeys(t *testing.T) {
 
 	ok, msgs := viewKey(t, r, keymap.New)
 	assert.True(t, ok)
-	assert.Equal(t, []tea.Msg{panel.NewPlaylistMsg{Then: nil}}, msgs)
+	assert.Equal(t, []tea.Msg{ask.NewPlaylistMsg{Then: nil}}, msgs)
 
 	r.s.playlists.Point(playliststest.OwnCursor)
 	late := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	_, msgs = viewKey(t, r, keymap.Edit)
-	assert.Equal(t, []tea.Msg{panel.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
+	assert.Equal(t, []tea.Msg{ask.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
 
 	_, msgs = viewKey(t, r, keymap.Remove)
 	assertDeleteAsk(t, msgs, &late)
@@ -64,7 +63,7 @@ func TestListEditKeys(t *testing.T) {
 
 	cmd, ok := r.s.Key(keymap.Enter, "")
 	assert.True(t, ok)
-	assert.Equal(t, []tea.Msg{panel.NewPlaylistMsg{Then: nil}}, settle(t, r.s, cmd))
+	assert.Equal(t, []tea.Msg{ask.NewPlaylistMsg{Then: nil}}, settle(t, r.s, cmd))
 
 	_, ok = r.s.listKey("q")
 	assert.False(t, ok, "other keys are not the list's edits")
@@ -115,7 +114,7 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Equal(t, []string{"Late Night [3]"}, lib.Removed)
 
 	_, msgs = viewKey(t, r, keymap.Edit)
-	assert.Equal(t, []tea.Msg{panel.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
+	assert.Equal(t, []tea.Msg{ask.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
 
 	for _, key := range []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift} {
 		_, msgs = viewKey(t, r, key)
@@ -182,7 +181,7 @@ func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Album) {
 
 	require.Len(t, msgs, 1)
 
-	asked, ok := msgs[0].(panel.DeletePlaylistMsg)
+	asked, ok := msgs[0].(ask.DeletePlaylistMsg)
 	require.True(t, ok)
 	assert.Equal(t, playlist.Title, asked.Title)
 	assert.Equal(t, format.Join(format.Tracks(playlist.Tracks), LengthText(playlist.Duration)), asked.Details)

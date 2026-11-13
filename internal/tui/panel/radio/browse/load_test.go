@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestStationBrowseUpdate covers the messages Update takes in and leaves:
@@ -78,7 +77,7 @@ func TestLandAdded(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, []tea.Msg{
-		panel.ChangedMsg{Kind: changes.KindStations},
+		ask.ChangedMsg{Kind: changes.KindStations},
 		ask.ToastMsg{Err: nil, Title: addedTitle, Body: "FIP", Kind: ask.Info},
 	}, asks(landAdded(&AddedMsg{Err: nil, Name: "FIP"})))
 

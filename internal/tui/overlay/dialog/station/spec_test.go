@@ -29,11 +29,11 @@ func TestSpecOpen(t *testing.T) {
 	rt := &panel.Runtime{}
 	spec := Spec(radio.NewStations())
 
-	opened, _, ok := spec.Open(rt, panel.AddStationMsg{})
+	opened, _, ok := spec.Open(rt, ask.AddStationMsg{})
 	require.True(t, ok)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, _, ok = spec.Open(rt, panel.EditStationMsg{Name: "FIP", URL: "https://fip.example/stream", Genre: "", Country: "FR"})
+	opened, _, ok = spec.Open(rt, ask.EditStationMsg{Name: "FIP", URL: "https://fip.example/stream", Genre: "", Country: "FR"})
 	require.True(t, ok)
 
 	edited, isDialog := opened.(*Dialog)
@@ -44,7 +44,7 @@ func TestSpecOpen(t *testing.T) {
 	require.True(t, ok)
 	assert.IsType(t, &RemoveDialog{}, opened)
 
-	opened, _, ok = Spec(nil).Open(rt, panel.AddStationMsg{})
+	opened, _, ok = Spec(nil).Open(rt, ask.AddStationMsg{})
 	assert.True(t, ok)
 	assert.Nil(t, opened, "no stations to add to")
 
@@ -59,7 +59,7 @@ func TestSpecLand(t *testing.T) {
 	t.Parallel()
 
 	land := Spec(nil).Land
-	changed := panel.ChangedMsg{Kind: changes.KindStations}
+	changed := ask.ChangedMsg{Kind: changes.KindStations}
 
 	for _, done := range []tea.Msg{AddedMsg{}, SavedMsg{}, RemovedMsg{}} {
 		cmd, ok := land(nil, done)
@@ -69,11 +69,11 @@ func TestSpecLand(t *testing.T) {
 
 	cmd, ok := land(nil, AddedMsg{Err: errSpec})
 	require.True(t, ok)
-	assert.Equal(t, panel.LogMsg{Err: errSpec, Msg: "could not add the station"}, cmd())
+	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not add the station"}, cmd())
 
 	cmd, ok = land(nil, SavedMsg{Err: errSpec})
 	require.True(t, ok)
-	assert.Equal(t, panel.LogMsg{Err: errSpec, Msg: "could not save the station"}, cmd())
+	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not save the station"}, cmd())
 
 	cmd, ok = land(nil, RemovedMsg{Err: errSpec, Name: "FIP"})
 	require.True(t, ok)
@@ -81,7 +81,7 @@ func TestSpecLand(t *testing.T) {
 	batch, isBatch := cmd().(tea.BatchMsg)
 	require.True(t, isBatch)
 	require.Len(t, batch, 3)
-	assert.Equal(t, panel.LogMsg{Err: errSpec, Msg: "could not remove the station"}, batch[0]())
+	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not remove the station"}, batch[0]())
 	failed, isToast := batch[1]().(ask.ToastMsg)
 	require.True(t, isToast)
 	assert.Equal(t, removeFailedTitle, failed.Title)

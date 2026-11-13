@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -280,7 +281,7 @@ func TestSourcesButtons(t *testing.T) {
 	s.cursor = 2
 	cmd = s.pressButton(editButtonCopy)
 	require.NotNil(t, cmd)
-	edit, ok := cmd().(panel.EditSourceMsg)
+	edit, ok := cmd().(ask.EditSourceMsg)
 	require.True(t, ok)
 	assert.Equal(t, designtest.ServerKey, edit.Source.Key)
 
@@ -309,7 +310,7 @@ func TestSourcesButtons(t *testing.T) {
 func assertSignIn(t *testing.T, key string, msg tea.Msg) {
 	t.Helper()
 
-	asked, ok := msg.(panel.SignInSourceMsg)
+	asked, ok := msg.(ask.SignInSourceMsg)
 	require.True(t, ok, "%T asks for no sign-in", msg)
 	assert.Equal(t, key, asked.Source.Key)
 }

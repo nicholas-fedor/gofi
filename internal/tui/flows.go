@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
@@ -116,7 +115,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case live.ScannedMsg:
+	case ask.ScannedMsg:
 		return m.landScan(&msg), true
 	default:
 		if cmd, ok := m.dialogLand(msg); ok {

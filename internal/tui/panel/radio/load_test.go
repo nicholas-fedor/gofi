@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -103,14 +104,14 @@ func TestRadioChanged(t *testing.T) {
 	s := radioWith(t, &fakePlayer{}, 27)
 
 	for _, kind := range []changes.Kind{changes.KindStations, changes.KindFavorites} {
-		cmd, ok := s.Update(panel.ChangedMsg{Kind: kind})
+		cmd, ok := s.Update(ask.ChangedMsg{Kind: kind})
 		assert.True(t, ok, "%v", kind)
 
 		_, ok = cmd().(stationsMsg)
 		assert.True(t, ok, "%v lists the stations again", kind)
 	}
 
-	_, ok := s.Update(panel.ChangedMsg{Kind: changes.KindHistory})
+	_, ok := s.Update(ask.ChangedMsg{Kind: changes.KindHistory})
 	assert.False(t, ok, "the plays leave the stations as they are")
 }
 

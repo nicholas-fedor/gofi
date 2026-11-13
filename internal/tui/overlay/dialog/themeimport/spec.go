@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -25,7 +26,7 @@ import (
 func Spec(keeper Keeper, themes func() []*theme.Theme) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			if _, ok := msg.(panel.ImportThemeMsg); !ok {
+			if _, ok := msg.(ask.ImportThemeMsg); !ok {
 				return nil, nil, false
 			}
 

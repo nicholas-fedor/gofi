@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -23,7 +24,7 @@ import (
 func Spec(linker Linker) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(panel.LinkScrobbleMsg)
+			asked, ok := msg.(ask.LinkScrobbleMsg)
 			switch {
 			case !ok || asked.Service != scrobble.ListenBrainz:
 				return nil, nil, false

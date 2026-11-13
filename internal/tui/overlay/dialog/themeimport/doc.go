@@ -4,6 +4,6 @@
 // Package themeimport holds the Import theme dialog, which shows over the Settings view. It asks
 // for the theme file to import and reads it a pause after its path changes. Then it shows the
 // file's details and colors and whether it reads well. Its reads and keeps run outside the update
-// loop through the keeper the TUI hands it. A theme kept comes back as a [KeptMsg], which the TUI
+// loop through the keeper the TUI hands it. A theme kept comes back as an [ask.ThemeKeptMsg], which the TUI
 // takes in whether the dialog still shows or not.
 package themeimport

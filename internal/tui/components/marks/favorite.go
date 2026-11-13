@@ -106,7 +106,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if toggled.err != nil {
-		return panel.Ask(ask.ToastMsg{
+		return ask.Ask(ask.ToastMsg{
 			Err: toggled.err, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
 		}), true
 	}
@@ -124,8 +124,8 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 
 	body := format.Join(toggled.fav.Title, toggled.fav.Artist)
 
-	return tea.Batch(panel.Ask(ask.ToastMsg{Err: nil, Title: title, Body: body, Kind: ask.Info}),
-		panel.Ask(panel.ChangedMsg{Kind: changes.KindFavorites})), true
+	return tea.Batch(ask.Ask(ask.ToastMsg{Err: nil, Title: title, Body: body, Kind: ask.Info}),
+		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
 // Remove unmarks a favorite at once, as a view's [panel.UnfavorMsg] asks.

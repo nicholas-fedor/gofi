@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -34,7 +35,7 @@ func (d *Dialog) edited() tea.Cmd {
 //   - th: the theme to keep: the file's colors, or the adjusted ones.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers a [KeptMsg], or nil.
+//   - tea.Cmd: the call, which delivers an [ask.ThemeKeptMsg], or nil.
 func (d *Dialog) keep(th *theme.Theme) tea.Cmd {
 	if d.busy {
 		return nil
@@ -45,7 +46,7 @@ func (d *Dialog) keep(th *theme.Theme) tea.Cmd {
 	keeper, gen := d.deps.Keeper, d.gen
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		return KeptMsg{Err: keeper.KeepTheme(ctx, th), Owner: d, Kept: th, Gen: gen}
+		return ask.ThemeKeptMsg{Err: keeper.KeepTheme(ctx, th), Owner: d, Kept: th, Gen: gen}
 	})
 }
 

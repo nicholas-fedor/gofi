@@ -4,6 +4,7 @@
 package themeimport
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -28,34 +29,12 @@ type readMsg struct {
 	gen uint64
 }
 
-// KeptMsg delivers the outcome of keeping an imported theme. A theme kept joins the themes the
-// TUI paints with whether the dialog still shows or not.
-type KeptMsg struct {
-	// Err is the failure, or nil.
-	Err error
-	// Owner is the dialog that asked, which alone takes the outcome.
-	Owner any
-	// Kept is the theme kept.
-	Kept *theme.Theme
-	// Gen is the call's number in its dialog.
-	Gen uint64
-}
-
 // The dialog's calls name the dialog that asked.
 var (
 	_ dialog.Outcome = tickMsg{}
 	_ dialog.Outcome = readMsg{}
-	_ dialog.Outcome = KeptMsg{}
+	_ dialog.Outcome = ask.ThemeKeptMsg{}
 )
-
-// Call returns the dialog that asked for a keep of an imported theme, and the call's number.
-//
-// Returns:
-//   - any: the dialog.
-//   - uint64: the call's number.
-func (m KeptMsg) Call() (any, uint64) {
-	return m.Owner, m.Gen
-}
 
 // Call returns the dialog that asked for a read of a theme file, and the call's number.
 //

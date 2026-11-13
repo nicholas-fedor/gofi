@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -21,9 +22,9 @@ import (
 type Keeper interface {
 	// CheckSecrets opens the secrets store, or says why it cannot be opened.
 	CheckSecrets(ctx context.Context) error
-	// KeepSecretsFile creates or unlocks the encrypted secrets file, asking through ask, and
+	// KeepSecretsFile creates or unlocks the encrypted secrets file, asking through asker, and
 	// keeps credentials in it from now on.
-	KeepSecretsFile(ctx context.Context, ask secrets.Asker) error
+	KeepSecretsFile(ctx context.Context, asker secrets.Asker) error
 }
 
 // Deps is what the secrets gate reaches.
@@ -73,7 +74,7 @@ var (
 	_ tea.ExecCommand = (*passphrasePrompt)(nil)
 )
 
-// Spec returns the spec of the secrets gate, which delivers a [panel.SecretsMsg]'s ask once the
+// Spec returns the spec of the secrets gate, which delivers an [ask.SecretsMsg]'s ask once the
 // store is open:
 //   - a keyring that cannot be reached opens the No keyring available dialog in the flow's place.
 //   - a secrets file that is locked, or not there yet, asks for its passphrase on the terminal.
@@ -92,7 +93,7 @@ func Spec(deps Deps) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
-			case panel.SecretsMsg:
+			case ask.SecretsMsg:
 				return nil, deps.gate(rt, &msg), true
 			case askMsg:
 				words := WordsFor(runtime.GOOS)
@@ -137,15 +138,15 @@ func (d Deps) check(rt *panel.Runtime, then tea.Msg, choice int) tea.Cmd {
 func (d Deps) checked(rt *panel.Runtime, msg *checkedMsg) tea.Cmd {
 	switch {
 	case msg.err == nil:
-		return panel.Ask(msg.then)
+		return ask.Ask(msg.then)
 	case errors.Is(msg.err, secrets.ErrUnavailable):
-		return panel.Ask(askMsg{err: nil, then: msg.then, choice: msg.choice})
+		return ask.Ask(askMsg{err: nil, then: msg.then, choice: msg.choice})
 	case errors.Is(msg.err, secrets.ErrLocked), errors.Is(msg.err, secrets.ErrNoFile):
 		return d.prompt(rt, msg.then, false)
 	default:
-		logged := panel.LogMsg{Err: msg.err, Msg: "the secrets store did not open"}
+		logged := ask.LogMsg{Err: msg.err, Msg: "the secrets store did not open"}
 
-		return tea.Batch(panel.Ask(logged), panel.Ask(msg.then))
+		return tea.Batch(ask.Ask(logged), ask.Ask(msg.then))
 	}
 }
 
@@ -158,7 +159,7 @@ func (d Deps) checked(rt *panel.Runtime, msg *checkedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the failure's answer, the ask itself for a TUI with no store, the check, or nil for
 //     a refused flow.
-func (d Deps) gate(rt *panel.Runtime, msg *panel.SecretsMsg) tea.Cmd {
+func (d Deps) gate(rt *panel.Runtime, msg *ask.SecretsMsg) tea.Cmd {
 	if d.Refused != nil && d.Refused() {
 		return nil
 	}
@@ -169,7 +170,7 @@ func (d Deps) gate(rt *panel.Runtime, msg *panel.SecretsMsg) tea.Cmd {
 
 		return cmd
 	case d.Keeper == nil:
-		return panel.Ask(msg.Then)
+		return ask.Ask(msg.Then)
 	default:
 		return d.check(rt, msg.Then, FileControl)
 	}
@@ -216,7 +217,7 @@ func (d Deps) land(rt *panel.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the prompt, which delivers a keptMsg, or the ask itself for a TUI with no store.
 func (d Deps) prompt(rt *panel.Runtime, then tea.Msg, picked bool) tea.Cmd {
 	if d.Keeper == nil {
-		return panel.Ask(then)
+		return ask.Ask(then)
 	}
 
 	asking := newPassphrasePrompt(rt.Ctx, d.Keeper.KeepSecretsFile)
@@ -235,14 +236,14 @@ func (d Deps) prompt(rt *panel.Runtime, then tea.Msg, picked bool) tea.Cmd {
 //   - tea.Cmd: the asks the outcome makes of the TUI.
 func kept(msg *keptMsg) tea.Cmd {
 	if msg.err == nil {
-		return tea.Batch(panel.Ask(msg.then), panel.Ask(panel.StoreChangedMsg{}))
+		return tea.Batch(ask.Ask(msg.then), ask.Ask(ask.StoreChangedMsg{}))
 	}
 
-	logged := panel.Ask(panel.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})
+	logged := ask.Ask(ask.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})
 
 	if msg.picked {
-		return tea.Batch(logged, panel.Ask(askMsg{err: msg.err, then: msg.then, choice: FileControl}))
+		return tea.Batch(logged, ask.Ask(askMsg{err: msg.err, then: msg.then, choice: FileControl}))
 	}
 
-	return tea.Batch(logged, panel.Ask(msg.then))
+	return tea.Batch(logged, ask.Ask(msg.then))
 }

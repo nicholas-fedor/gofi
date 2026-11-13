@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSettingsThemeKeys covers the movement keys previewing the theme under the cursor at once.
@@ -242,14 +242,14 @@ func TestThemeAsk(t *testing.T) {
 		return cmd()
 	}
 
-	assert.Equal(t, panel.ImportThemeMsg{}, asks(keymap.Import))
-	assert.Equal(t, panel.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.New))
-	assert.Equal(t, panel.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.Edit))
+	assert.Equal(t, ask.ImportThemeMsg{}, asks(keymap.Import))
+	assert.Equal(t, ask.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.New))
+	assert.Equal(t, ask.EditThemeMsg{Theme: builtin, InPlace: false}, asks(keymap.Edit))
 
 	saved := settings.UserTheme(t)
 	rig.state.Add(saved)
-	assert.Equal(t, panel.EditThemeMsg{Theme: saved, InPlace: true}, asks(keymap.Edit))
-	assert.Equal(t, panel.EditThemeMsg{Theme: saved, InPlace: false}, asks(keymap.New))
+	assert.Equal(t, ask.EditThemeMsg{Theme: saved, InPlace: true}, asks(keymap.Edit))
+	assert.Equal(t, ask.EditThemeMsg{Theme: saved, InPlace: false}, asks(keymap.New))
 
 	cmd, ok := rig.state.themeAsk("x")
 	assert.False(t, ok)

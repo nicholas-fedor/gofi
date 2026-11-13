@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TestSavedMsgCall covers a save naming the editor that asked and the save's number.
@@ -15,7 +17,7 @@ func TestSavedMsgCall(t *testing.T) {
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	owner, gen := SavedMsg{Err: nil, Owner: editor, Saved: nil, Path: "", Gen: 3}.Call()
+	owner, gen := ask.ThemeSavedMsg{Err: nil, Owner: editor, Saved: nil, Path: "", Gen: 3}.Call()
 	assert.Same(t, editor, owner)
 	assert.Equal(t, uint64(3), gen)
 }

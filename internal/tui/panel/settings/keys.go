@@ -9,9 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Action names what a section asks of the caller, beyond a change of a setting.
@@ -111,8 +111,8 @@ func (s *State) appearancePaneKey(key string) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		if ask, ok := s.themeAsk(key); ok {
-			return ask, true
+		if cmd, ok := s.themeAsk(key); ok {
+			return cmd, true
 		}
 
 		if s.focus == focusAppearance {
@@ -140,7 +140,7 @@ func (s *State) editAsk(own bool) tea.Cmd {
 		return nil
 	}
 
-	return panel.Ask(panel.EditThemeMsg{Theme: chosen, InPlace: own && !theme.IsBuiltin(chosen.ID)})
+	return ask.Ask(ask.EditThemeMsg{Theme: chosen, InPlace: own && !theme.IsBuiltin(chosen.ID)})
 }
 
 // listKey handles a key press while the section list has focus. The list keys move between the
@@ -185,7 +185,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 func (s *State) themeAsk(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Import:
-		return panel.Ask(panel.ImportThemeMsg{}), true
+		return ask.Ask(ask.ImportThemeMsg{}), true
 	case keymap.New:
 		return s.editAsk(false), true
 	case keymap.Edit:

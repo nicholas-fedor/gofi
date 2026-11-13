@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TestLibraryLines covers the Library section. The buttons ask the caller for the Add folder
@@ -32,12 +32,12 @@ func TestLibraryLines(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	assert.Equal(t, []string{caption.FoldersLabel, "~/Music", settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy}, labels(lines))
-	added, ok := lines[2].act.press(addFolderButton)().(panel.AddFolderMsg)
+	added, ok := lines[2].act.press(addFolderButton)().(ask.AddFolderMsg)
 	require.True(t, ok)
 	assert.NotNil(t, added.Keep)
 	assert.Equal(t, ActionMsg{Act: ActionRescan}, lines[2].act.press(rescanButton)())
 	assert.Nil(t, lines[2].act.press(2))
-	removed, ok := lines[6].act.press(0)().(panel.RemoveFolderMsg)
+	removed, ok := lines[6].act.press(0)().(ask.RemoveFolderMsg)
 	require.True(t, ok)
 	assert.Equal(t, music, removed.Folder)
 	assert.True(t, removed.Others, "the NAS folder stays to rescan")

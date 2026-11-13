@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // forwardRate is the sample rate of the controller the bridge test runs.
@@ -54,9 +55,9 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 	return ctrl, stop
 }
 
-// TestForwardListings covers each listing of the registry reaching the program as a
-// ListedMsg. The forwarding ends once the registry closes the channel or the context ends. A
-// model without a registry forwards nothing.
+// TestForwardListings covers each listing of the registry reaching the program as an
+// [ask.ListedMsg]. The forwarding ends once the registry closes the channel or the context ends.
+// A model without a registry forwards nothing.
 func TestForwardListings(t *testing.T) {
 	t.Parallel()
 
@@ -73,7 +74,7 @@ func TestForwardListings(t *testing.T) {
 	listing := source.Listing{Builds: map[string]uint64{"s0": 1}, Sources: nil}
 	listings <- listing
 
-	assert.Equal(t, tea.Msg(ListedMsg{Listing: listing}), <-sent)
+	assert.Equal(t, tea.Msg(ask.ListedMsg{Listing: listing}), <-sent)
 
 	close(listings)
 	<-done

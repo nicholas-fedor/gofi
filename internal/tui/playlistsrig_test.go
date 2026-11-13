@@ -23,7 +23,6 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its videos
@@ -365,20 +364,20 @@ func TestPlaylistsChanged(t *testing.T) {
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	pressAndLoad(t, m, keyRune('j'))
-	drain(t, m, send(m, panel.ChangedMsg{Kind: changes.KindPlaylists}))
+	drain(t, m, send(m, ask.ChangedMsg{Kind: changes.KindPlaylists}))
 	assert.Contains(t, plainFrame(m), "Late Night", "the detail stays open")
 	assert.Equal(t, "Risingson", focusedTrack(t, m).Title, "the detail keeps its cursor")
 
 	renamed, err := lib.Rename(t.Context(), "Late Night", "Late Late Night")
 	require.NoError(t, err)
 
-	drain(t, m, send(m, panel.ChangedMsg{Kind: changes.KindPlaylists}))
+	drain(t, m, send(m, ask.ChangedMsg{Kind: changes.KindPlaylists}))
 	assert.Contains(t, splitFrame(m)[0], "gofi › Playlists › Late Late Night")
 
 	_, err = lib.Delete(t.Context(), renamed.ID, renamed.Count)
 	require.NoError(t, err)
 
-	drain(t, m, send(m, panel.ChangedMsg{Kind: changes.KindPlaylists}))
+	drain(t, m, send(m, ask.ChangedMsg{Kind: changes.KindPlaylists}))
 	assert.False(t, m.view.lists.Detailed(), "the deleted playlist's detail closes")
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 1 ──")
 	assert.Contains(t, plainFrame(m), "Kitchen Disco")

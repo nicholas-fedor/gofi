@@ -6,6 +6,7 @@ package welcome
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -26,7 +27,7 @@ const dismissFailedCopy = "could not keep the first run dismissed"
 func Spec(deps *Deps) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			if _, ok := msg.(panel.WelcomeMsg); !ok {
+			if _, ok := msg.(ask.WelcomeMsg); !ok {
 				return nil, nil, false
 			}
 
@@ -45,7 +46,7 @@ func Spec(deps *Deps) panel.DialogSpec {
 			case !ok:
 				return nil, false
 			case dismissed.err != nil:
-				return panel.Ask(panel.LogMsg{Err: dismissed.err, Msg: dismissFailedCopy}), true
+				return ask.Ask(ask.LogMsg{Err: dismissed.err, Msg: dismissFailedCopy}), true
 			default:
 				return nil, true
 			}

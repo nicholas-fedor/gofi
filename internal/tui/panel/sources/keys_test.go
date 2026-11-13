@@ -15,12 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestSourcesKeyMoves covers the list keys moving the focus between the cards and staying on
@@ -85,7 +85,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 	cmd, ok = s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, panel.AddSourceMsg{Kind: boardKinds()[0].Name}, cmd())
+	assert.Equal(t, ask.AddSourceMsg{Kind: boardKinds()[0].Name}, cmd())
 }
 
 // TestHelp covers the SOURCES group the help overlay names: the view keys in the order of the
@@ -202,7 +202,7 @@ func TestMenuKeys(t *testing.T) {
 
 	assert.False(t, s.Removing(), "x waits for the menu rather than asking to remove a source")
 
-	assert.Equal(t, panel.AddSourceMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
+	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
 	assert.False(t, s.MenuOpen(), "enter closes the menu")
 
 	for _, closer := range []string{keymap.Esc, keymap.New} {
@@ -218,7 +218,7 @@ func TestMenuKeys(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.QuitMsg{}, cmd(), "q quits from the menu")
 
-	assert.Equal(t, panel.AddSourceMsg{Kind: accounts.KindYouTube}, s.pick(4)())
+	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindYouTube}, s.pick(4)())
 	assert.False(t, s.MenuOpen())
 
 	s.OpenMenu()

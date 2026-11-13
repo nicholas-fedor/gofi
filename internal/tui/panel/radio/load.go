@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
@@ -59,7 +60,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case panel.PlaybackMsg:
 		return s.observe(msg.State), true
-	case panel.ChangedMsg:
+	case ask.ChangedMsg:
 		return s.changed(msg.Kind)
 	case tea.PasteMsg:
 		if !s.Typing() {

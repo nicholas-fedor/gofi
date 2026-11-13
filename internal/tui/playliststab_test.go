@@ -21,10 +21,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 )
 
@@ -256,7 +256,7 @@ func TestPlaylistsMsgs(t *testing.T) {
 	_, ok := m.dialogAsk("other")
 	assert.False(t, ok)
 
-	_, ok = m.dialogAsk(panel.RenamePlaylistMsg{Name: "Late Night"})
+	_, ok = m.dialogAsk(ask.RenamePlaylistMsg{Name: "Late Night"})
 	assert.True(t, ok)
 	assert.Nil(t, m.view.dialog, "gofi keeps no playlists to rename")
 }

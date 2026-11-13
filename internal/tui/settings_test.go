@@ -28,7 +28,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 )
 
@@ -54,7 +53,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 
 	m, _ := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
 
-	update(m, panel.WelcomeMsg{})
+	update(m, ask.WelcomeMsg{})
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
 	assert.Equal(t, []string{caption.FirstRunLabel}, crumbsOf(&m.view))
@@ -99,7 +98,7 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 		settingsview.ReadMsg{Err: nil},
 		settingsview.WrittenMsg{Err: errFake},
 		settingsview.LinksMsg{Err: nil},
-		scrobbleChangedMsg{},
+		ask.ScrobbleChangedMsg{},
 		settingsview.DesktopMsg{},
 	} {
 		cmd, ok := m.settingsMsg(msg)
@@ -109,7 +108,7 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 
 	assert.Contains(t, logs.String(), errFake.Error())
 
-	_, ok := m.settingsMsg(panel.ChangedMsg{Kind: changes.KindStations})
+	_, ok := m.settingsMsg(ask.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 
 	assert.Nil(t, m.view.dialog, "no dialog opens without the view")
@@ -208,7 +207,7 @@ func TestThemeExport(t *testing.T) {
 
 			col, row := rig.cellOf(t, "Export…", 0)
 			msg := rig.clickMsg(t, col, row)
-			require.IsType(t, settingsview.ExportedMsg{}, msg)
+			require.IsType(t, ask.ThemeExportedMsg{}, msg)
 			assert.Equal(t, []*theme.Theme{chosen}, keeper.exported, "the theme under the cursor")
 
 			send(rig.m, msg)
@@ -227,7 +226,7 @@ func TestThemeExportLog(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.model.landThemeExported(&settingsview.ExportedMsg{Err: errDiskFull, Name: "gofi Dark", Path: ""})
+	rig.model.landThemeExported(&ask.ThemeExportedMsg{Err: errDiskFull, Name: "gofi Dark", Path: ""})
 
 	assert.Equal(t, 1, strings.Count(rig.log.String(), "could not export the theme"))
 	assert.Contains(t, rig.log.String(), errDiskFull.Error())
@@ -241,7 +240,7 @@ func TestThemeExportLongPath(t *testing.T) {
 	rig := newFlowRig(t, false)
 	path := "~/.config/gofi/themes/exported/catppuccin-macchiato-imported-2.toml"
 
-	rig.model.landThemeExported(&settingsview.ExportedMsg{Err: nil, Name: "Catppuccin Macchiato", Path: path})
+	rig.model.landThemeExported(&ask.ThemeExportedMsg{Err: nil, Name: "Catppuccin Macchiato", Path: path})
 
 	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)

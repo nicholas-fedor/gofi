@@ -102,8 +102,8 @@ func (_c *MockKeeper_CheckSecrets_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // KeepSecretsFile provides a mock function for the type MockKeeper
-func (_mock *MockKeeper) KeepSecretsFile(ctx context.Context, ask secrets.Asker) error {
-	ret := _mock.Called(ctx, ask)
+func (_mock *MockKeeper) KeepSecretsFile(ctx context.Context, asker secrets.Asker) error {
+	ret := _mock.Called(ctx, asker)
 
 	if len(ret) == 0 {
 		panic("no return value specified for KeepSecretsFile")
@@ -111,7 +111,7 @@ func (_mock *MockKeeper) KeepSecretsFile(ctx context.Context, ask secrets.Asker)
 
 	var r0 error
 	if returnFunc, ok := ret.Get(0).(func(context.Context, secrets.Asker) error); ok {
-		r0 = returnFunc(ctx, ask)
+		r0 = returnFunc(ctx, asker)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -125,12 +125,12 @@ type MockKeeper_KeepSecretsFile_Call struct {
 
 // KeepSecretsFile is a helper method to define mock.On call
 //   - ctx context.Context
-//   - ask secrets.Asker
-func (_e *MockKeeper_Expecter) KeepSecretsFile(ctx any, ask any) *MockKeeper_KeepSecretsFile_Call {
-	return &MockKeeper_KeepSecretsFile_Call{Call: _e.mock.On("KeepSecretsFile", ctx, ask)}
+//   - asker secrets.Asker
+func (_e *MockKeeper_Expecter) KeepSecretsFile(ctx any, asker any) *MockKeeper_KeepSecretsFile_Call {
+	return &MockKeeper_KeepSecretsFile_Call{Call: _e.mock.On("KeepSecretsFile", ctx, asker)}
 }
 
-func (_c *MockKeeper_KeepSecretsFile_Call) Run(run func(ctx context.Context, ask secrets.Asker)) *MockKeeper_KeepSecretsFile_Call {
+func (_c *MockKeeper_KeepSecretsFile_Call) Run(run func(ctx context.Context, asker secrets.Asker)) *MockKeeper_KeepSecretsFile_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -153,7 +153,7 @@ func (_c *MockKeeper_KeepSecretsFile_Call) Return(err error) *MockKeeper_KeepSec
 	return _c
 }
 
-func (_c *MockKeeper_KeepSecretsFile_Call) RunAndReturn(run func(ctx context.Context, ask secrets.Asker) error) *MockKeeper_KeepSecretsFile_Call {
+func (_c *MockKeeper_KeepSecretsFile_Call) RunAndReturn(run func(ctx context.Context, asker secrets.Asker) error) *MockKeeper_KeepSecretsFile_Call {
 	_c.Call.Return(run)
 	return _c
 }

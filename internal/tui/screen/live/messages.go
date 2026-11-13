@@ -35,10 +35,3 @@ type CoverArtMsg struct {
 	// Mode is the ui.cover_art value.
 	Mode string
 }
-
-// LocalSearchMsg reports whether a search of every source asks the music folders, as the
-// search.local setting holds it after a change of the settings.
-type LocalSearchMsg struct {
-	// On is the search.local value.
-	On bool
-}

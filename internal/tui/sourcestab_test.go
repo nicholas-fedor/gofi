@@ -33,7 +33,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/lineup"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
@@ -225,7 +224,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		}
 		rig.send(t, rig.model.view.sources.Open()())
 
-		cmd := openFlow(t, rig.model, panel.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
+		cmd := openFlow(t, rig.model, ask.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
 		require.NotNil(t, cmd)
 
 		_, open := rig.model.view.dialog.(*accountdialog.Dialog)
@@ -390,7 +389,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 func assertSignIn(t *testing.T, key string, msg tea.Msg) {
 	t.Helper()
 
-	asked, ok := msg.(panel.SignInSourceMsg)
+	asked, ok := msg.(ask.SignInSourceMsg)
 	require.True(t, ok, "%T asks for no sign-in", msg)
 	assert.Equal(t, key, asked.Source.Key)
 }

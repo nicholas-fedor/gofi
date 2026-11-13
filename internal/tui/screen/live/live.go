@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Inputs is what reaches a TUI from outside it.
@@ -36,7 +37,7 @@ type Inputs struct {
 
 // Follow hands a program what reaches the TUI from outside it while the program runs, each as its
 // message: a [StateMsg] for each playback snapshot, the settings' messages after each change of the
-// settings, a [ListedMsg] for each listing of the source registry, and the message of each change
+// settings, an [ask.ListedMsg] for each listing of the source registry, and the message of each change
 // made outside the TUI. It returns once ctx ends, with every forwarding stopped.
 //
 // Parameters:
@@ -101,7 +102,7 @@ func forwardChanges(ctx context.Context, events <-chan changes.Change, send func
 	}
 }
 
-// forwardListings hands each listing of the source registry to the program as a [ListedMsg],
+// forwardListings hands each listing of the source registry to the program as an [ask.ListedMsg],
 // until ctx ends or the registry closes the channel.
 //
 // Parameters:
@@ -122,7 +123,7 @@ func forwardListings(ctx context.Context, listings <-chan source.Listing, send f
 				return
 			}
 
-			send(ListedMsg{Listing: listing})
+			send(ask.ListedMsg{Listing: listing})
 		}
 	}
 }

@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -66,7 +67,7 @@ func TestForwardSettings(t *testing.T) {
 	changes <- struct{}{}
 
 	assert.Equal(t, SettingsMsg{Pick: theme.Pick{Name: "nord", Mode: theme.ModeAuto}}, <-sent)
-	assert.Equal(t, LocalSearchMsg{On: true}, <-sent, "the default")
+	assert.Equal(t, ask.LocalSearchMsg{On: true}, <-sent, "the default")
 	assert.Equal(t, CoverArtMsg{Mode: "auto"}, <-sent, "the default")
 	assert.Equal(t, QuitsMsg{Quits: false}, <-sent, "the default closes the TUI")
 
@@ -85,7 +86,7 @@ func TestForwardSettings(t *testing.T) {
 	changes <- struct{}{}
 
 	assert.Equal(t, SettingsMsg{Pick: theme.Pick{Name: "nord", Mode: theme.ModeLight}}, <-sent)
-	assert.Equal(t, LocalSearchMsg{On: false}, <-sent)
+	assert.Equal(t, ask.LocalSearchMsg{On: false}, <-sent)
 	assert.Equal(t, CoverArtMsg{Mode: "sixel"}, <-sent)
 	assert.Equal(t, QuitsMsg{Quits: true}, <-sent)
 

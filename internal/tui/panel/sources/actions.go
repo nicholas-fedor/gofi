@@ -123,7 +123,7 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.testing, msg.key)
 	s.FocusedSource()
 
-	return panel.Ask(ChangedMsg{Switched: switched})
+	return ask.Ask(ChangedMsg{Switched: switched})
 }
 
 // landSearch takes in the outcome of putting a source in search or leaving it out. A failed
@@ -145,7 +145,7 @@ func (s *State) landSearch(msg *SearchMsg) tea.Cmd {
 
 	s.deps.Lineup.MarkInSearch(msg.Key, msg.On)
 
-	return panel.Ask(ChangedMsg{Switched: false})
+	return ask.Ask(ChangedMsg{Switched: false})
 }
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
@@ -211,9 +211,9 @@ func (s *State) pressButton(label string) tea.Cmd {
 
 	switch {
 	case label == editButtonCopy && src.Local:
-		return panel.Ask(panel.LibrarySettingsMsg{})
+		return ask.Ask(panel.LibrarySettingsMsg{})
 	case label == editButtonCopy:
-		return panel.Ask(panel.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
+		return ask.Ask(ask.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 	case src.Local:
 		return nil
 	case label == caption.SignInCopy:
@@ -252,7 +252,7 @@ func (s *State) account(src *sourcecard.Source) ask.Source {
 func (s *State) signIn(key string) tea.Cmd {
 	for _, src := range s.Sources() {
 		if src.Key == key {
-			return panel.Ask(panel.SignInSourceMsg{Kind: src.Kind, Source: s.account(&src)})
+			return ask.Ask(ask.SignInSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 		}
 	}
 

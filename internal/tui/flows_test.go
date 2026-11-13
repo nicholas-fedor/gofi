@@ -123,7 +123,7 @@ func TestFlowDialogKeys(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 
 	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	require.NotNil(t, cmd)
@@ -176,7 +176,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 	drain(t, rig.model, rig.model.resize(80, 24))
-	drain(t, rig.model, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+	drain(t, rig.model, openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
 
 	plain := rig.model.frame().Plain()
 	for _, text := range []string{
@@ -359,7 +359,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.adder.AddErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
 
-	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 
 	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -392,7 +392,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.model.opts.SignIn = nil
 
-	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.model.closeDialog()
@@ -432,13 +432,13 @@ func TestOpenJellyfin(t *testing.T) {
 
 	rig, _, _ := signInRig(t)
 
-	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
 	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
 	rig.model.opts.SignIn = nil
 
-	openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+	openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
 	assert.Nil(t, rig.model.view.dialog)
 }
 
@@ -504,13 +504,13 @@ func TestOpenPlex(t *testing.T) {
 
 	rig, _, _ := signInRig(t)
 
-	assert.NotNil(t, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Plex().Name}), "Link Plex asks for a code as it opens")
+	assert.NotNil(t, openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Plex().Name}), "Link Plex asks for a code as it opens")
 	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
 	rig.model.opts.SignIn = nil
 
-	assert.Nil(t, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.Plex().Name}))
+	assert.Nil(t, openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.Plex().Name}))
 	assert.Nil(t, rig.model.view.dialog)
 }
 
@@ -524,7 +524,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	rig, adder := youtubeRig(t)
 	adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
 
-	drain(t, rig.model, openFlow(t, rig.model, panel.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+	drain(t, rig.model, openFlow(t, rig.model, ask.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
 
 	_, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
@@ -744,7 +744,7 @@ func editAsk(t *testing.T, m *Model, key string) tea.Msg {
 
 	kind, account := sourceAccount(t, m, key)
 
-	return panel.EditSourceMsg{Kind: kind, Source: account}
+	return ask.EditSourceMsg{Kind: kind, Source: account}
 }
 
 // signInAsk returns the ask of a source's Sign in button.
@@ -761,7 +761,7 @@ func signInAsk(t *testing.T, m *Model, key string) tea.Msg {
 
 	kind, account := sourceAccount(t, m, key)
 
-	return panel.SignInSourceMsg{Kind: kind, Source: account}
+	return ask.SignInSourceMsg{Kind: kind, Source: account}
 }
 
 // gated returns the ask that delivers then once the secrets store is open.
@@ -770,9 +770,9 @@ func signInAsk(t *testing.T, m *Model, key string) tea.Msg {
 //   - then: the ask.
 //
 // Returns:
-//   - panel.SecretsMsg: the gate's ask.
-func gated(then tea.Msg) panel.SecretsMsg {
-	return panel.SecretsMsg{Then: then, Err: nil}
+//   - ask.SecretsMsg: the gate's ask.
+func gated(then tea.Msg) ask.SecretsMsg {
+	return ask.SecretsMsg{Then: then, Err: nil}
 }
 
 // TestWithSecretsOpensFlows covers each flow that keeps credentials opening once the secrets
@@ -787,9 +787,9 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// name names the case.
 		name string
 	}{
-		{name: "navidrome", then: panel.AddSourceMsg{Kind: accountdialog.Subsonic().Name}},
-		{name: "jellyfin", then: panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}},
-		{name: "plex", then: panel.AddSourceMsg{Kind: accountdialog.Plex().Name}},
+		{name: "navidrome", then: ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name}},
+		{name: "jellyfin", then: ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}},
+		{name: "plex", then: ask.AddSourceMsg{Kind: accountdialog.Plex().Name}},
 		{name: "sign in", then: nil},
 	}
 
@@ -822,7 +822,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
-	jellyfin := panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}
+	jellyfin := ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}
 
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	rig.send(t, gated(jellyfin))
@@ -851,7 +851,7 @@ func TestWithSecretsFails(t *testing.T) {
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
 // Jellyfin server, with the encrypted file chosen.
 func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
-	return keyringdialog.New[tea.Msg](panel.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
+	return keyringdialog.New[tea.Msg](ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
 		keyringdialog.WordsFor("linux"))
 }
 

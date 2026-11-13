@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
@@ -328,12 +329,12 @@ func TestUpdateChanged(t *testing.T) {
 	r, _, _ := ownRig(t)
 
 	for _, kind := range []changes.Kind{changes.KindPlaylists, changes.KindFavorites, changes.KindHistory} {
-		cmd, ok := r.s.Update(panel.ChangedMsg{Kind: kind})
+		cmd, ok := r.s.Update(ask.ChangedMsg{Kind: kind})
 		assert.True(t, ok, "%v", kind)
 		assert.NotNil(t, cmd, "%v lists them again", kind)
 	}
 
-	_, ok := r.s.Update(panel.ChangedMsg{Kind: changes.KindStations})
+	_, ok := r.s.Update(ask.ChangedMsg{Kind: changes.KindStations})
 	assert.False(t, ok)
 }
 

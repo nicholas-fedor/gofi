@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
@@ -20,7 +21,7 @@ func TestCalls(t *testing.T) {
 
 	d, other := &Dialog{gen: 2}, &Dialog{gen: 2}
 
-	for _, msg := range []tea.Msg{tickMsg{owner: d, gen: 2}, readMsg{owner: d, gen: 2}, KeptMsg{Owner: d, Gen: 2}} {
+	for _, msg := range []tea.Msg{tickMsg{owner: d, gen: 2}, readMsg{owner: d, gen: 2}, ask.ThemeKeptMsg{Owner: d, Gen: 2}} {
 		current, mine := dialog.Claim(d, 2, msg)
 		assert.True(t, current, "%T", msg)
 		assert.True(t, mine, "%T", msg)

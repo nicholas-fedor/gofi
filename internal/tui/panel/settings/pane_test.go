@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 )
 
@@ -158,7 +158,7 @@ func TestPaneButtons(t *testing.T) {
 
 	pressed := rig.press(t, "enter")
 	require.Len(t, pressed, 1)
-	assert.IsType(t, panel.AddFolderMsg{}, pressed[0])
+	assert.IsType(t, ask.AddFolderMsg{}, pressed[0])
 
 	rig.press(t, "right", "right")
 	assert.Equal(t, 1, rig.state.button)

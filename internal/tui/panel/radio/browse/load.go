@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
@@ -113,17 +112,17 @@ func (s *Browser) land(msg *pageMsg) tea.Cmd {
 func landAdded(msg *AddedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, stations.ErrExists):
-		return panel.Ask(ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: ask.Info})
+		return ask.Ask(ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: ask.Info})
 	case msg.Err != nil:
 		title, body, ok := ask.Failure(msg.Err, addFailedTitle)
 		if !ok {
 			return nil
 		}
 
-		return panel.Ask(ask.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: ask.Error})
+		return ask.Ask(ask.ToastMsg{Err: msg.Err, Title: title, Body: body, Kind: ask.Error})
 	default:
 		added := ask.ToastMsg{Err: nil, Title: addedTitle, Body: msg.Name, Kind: ask.Info}
 
-		return tea.Batch(panel.Ask(panel.ChangedMsg{Kind: changes.KindStations}), panel.Ask(added))
+		return tea.Batch(ask.Ask(ask.ChangedMsg{Kind: changes.KindStations}), ask.Ask(added))
 	}
 }

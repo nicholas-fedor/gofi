@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // addToLibrary returns gofi's own playlists as the Add to playlist menu lists them: Late Night and
@@ -150,7 +150,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 	cmd := addTo.Pick(2)
 	require.NotNil(t, cmd)
 
-	msg, ok := cmd().(panel.NewPlaylistMsg)
+	msg, ok := cmd().(ask.NewPlaylistMsg)
 	require.True(t, ok)
 	require.NotNil(t, msg.Then)
 	assert.False(t, addTo.Showing())

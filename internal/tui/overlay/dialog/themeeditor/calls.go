@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -20,7 +21,7 @@ import (
 // theme has.
 //
 // Returns:
-//   - tea.Cmd: the save, which delivers a [SavedMsg], or nil.
+//   - tea.Cmd: the save, which delivers an [ask.ThemeSavedMsg], or nil.
 func (d *Dialog) save() tea.Cmd {
 	if d.busy {
 		return nil
@@ -53,7 +54,7 @@ func (d *Dialog) save() tea.Cmd {
 
 		path, err := write(ctx, saved)
 
-		return SavedMsg{Err: err, Owner: d, Saved: saved, Path: path, Gen: gen}
+		return ask.ThemeSavedMsg{Err: err, Owner: d, Saved: saved, Path: path, Gen: gen}
 	})
 }
 

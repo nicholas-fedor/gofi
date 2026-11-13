@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // dismiss records in ui.first_run that the first run was dismissed, so it shows at no later start
@@ -41,19 +41,19 @@ func (d *Dialog) dismiss() tea.Cmd {
 //   - folders: the folders.
 //
 // Returns:
-//   - tea.Cmd: the work, which delivers a live.ScannedMsg.
+//   - tea.Cmd: the work, which delivers an [ask.ScannedMsg].
 func (d *Dialog) keep(folders []string) tea.Cmd {
 	setup := d.deps.Setup
 
 	return d.rt.Run(func(ctx context.Context) tea.Msg {
 		err := setup.KeepFolders(ctx, folders)
 		if err != nil {
-			return live.ScannedMsg{Err: err, Changed: false}
+			return ask.ScannedMsg{Err: err, Changed: false}
 		}
 
 		_, err = setup.Scan(ctx)
 
-		return live.ScannedMsg{Err: err, Changed: err == nil}
+		return ask.ScannedMsg{Err: err, Changed: err == nil}
 	})
 }
 

@@ -8,9 +8,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Key handles a key press:
@@ -97,8 +97,8 @@ func (d *Dialog) edit(key, text string) tea.Cmd {
 func (d *Dialog) press() (tea.Cmd, bool) {
 	control := d.Focused()
 
-	if ask, ok := serverAsk(control); ok {
-		return ask, false
+	if cmd, ok := serverAsk(control); ok {
+		return cmd, false
 	}
 
 	switch control {
@@ -134,13 +134,13 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 func serverAsk(control Control) (tea.Cmd, bool) {
 	switch control {
 	case Jellyfin:
-		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindJellyfin}), true
+		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindJellyfin}), true
 	case Navidrome:
-		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindSubsonic}), true
+		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindSubsonic}), true
 	case Plex:
-		return panel.Ask(panel.AddSourceMsg{Kind: accounts.KindPlex}), true
+		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindPlex}), true
 	case Radio:
-		return panel.Ask(panel.AddStationMsg{}), true
+		return ask.Ask(ask.AddStationMsg{}), true
 	default:
 		return nil, false
 	}

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Delete deletes one of gofi's own playlists, as the dialog that asks first confirms. The library
@@ -52,7 +52,7 @@ func (s *State) Delete(playlist *catalog.Album) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the ask.
 func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
-	return panel.Ask(panel.DeletePlaylistMsg{
+	return ask.Ask(ask.DeletePlaylistMsg{
 		Delete: func() tea.Cmd { return s.Delete(&playlist) }, Title: playlist.Title,
 		Details: format.Join(format.Tracks(playlist.Tracks), LengthText(playlist.Duration)),
 	})
@@ -104,7 +104,7 @@ func (s *State) editKey(key string) (tea.Cmd, bool) {
 
 	switch key {
 	case keymap.Edit:
-		return panel.Ask(panel.RenamePlaylistMsg{Name: playlist.Title}), true
+		return ask.Ask(ask.RenamePlaylistMsg{Name: playlist.Title}), true
 	case keymap.DeletePlaylist, keymap.DeletePlaylistShift:
 		return s.askDelete(playlist), true
 	case keymap.Remove:
@@ -140,9 +140,9 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 
 	switch {
 	case key == keymap.New:
-		return panel.Ask(panel.NewPlaylistMsg{Then: nil}), true
+		return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
 	case key == keymap.Edit && own:
-		return panel.Ask(panel.RenamePlaylistMsg{Name: playlist.Title}), true
+		return ask.Ask(ask.RenamePlaylistMsg{Name: playlist.Title}), true
 	case key == keymap.Remove && own:
 		return s.askDelete(playlist), true
 	case key == keymap.Edit, key == keymap.Remove:

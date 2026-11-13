@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which
@@ -23,8 +23,8 @@ func TestWelcomeServerButtons(t *testing.T) {
 	r := newRig(t)
 
 	for control, want := range map[Control]tea.Msg{
-		Navidrome: panel.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: panel.AddStationMsg{},
-		Jellyfin: panel.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: panel.AddSourceMsg{Kind: accounts.KindPlex},
+		Navidrome: ask.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: ask.AddStationMsg{},
+		Jellyfin: ask.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: ask.AddSourceMsg{Kind: accounts.KindPlex},
 	} {
 		r.focusOn(t, control)
 

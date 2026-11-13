@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -52,9 +53,9 @@ func Spec() panel.DialogSpec {
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func open(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case panel.AddFolderMsg:
+	case ask.AddFolderMsg:
 		return New(Deps{Check: settings.ExpandFolder, Keep: msg.Keep, Run: rt.Run}), nil, true
-	case panel.RemoveFolderMsg:
+	case ask.RemoveFolderMsg:
 		note := keptTracksCopy
 		if msg.Others {
 			note = droppedTracksCopy

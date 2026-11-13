@@ -107,15 +107,15 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return m.view.toasts.Push(msg.Kind, msg.Title, msg.Body), true
-	case panel.LogMsg:
+	case ask.LogMsg:
 		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
 
 		return nil, true
 	case panel.UnfavorMsg:
 		return m.favorites().Remove(msg.Favorite), true
-	case panel.ChangedMsg:
+	case ask.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true
-	case panel.StoreChangedMsg:
+	case ask.StoreChangedMsg:
 		return m.view.partsAll(msg), true
 	default:
 		return nil, false

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
@@ -97,7 +98,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		if s.creating() {
-			return panel.Ask(panel.NewPlaylistMsg{Then: nil}), true
+			return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
 		}
 
 		return s.openDetail(), true
@@ -176,7 +177,7 @@ func (s *State) builtinKey(key string) (tea.Cmd, bool) {
 	case !ok:
 		return nil, key == keymap.Remove
 	case key == keymap.Remove && row.Favorite != nil:
-		return panel.Ask(panel.UnfavorMsg{Favorite: *row.Favorite}), true
+		return ask.Ask(panel.UnfavorMsg{Favorite: *row.Favorite}), true
 	case key != keymap.Enter:
 		return nil, false
 	default:
@@ -200,9 +201,9 @@ func (s *State) openRow(row *Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindStation && row.Play != nil:
 		return s.playStation(row.Play.Ref), true
 	case row.Kind == favorites.KindAlbum:
-		return panel.Ask(panel.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
+		return ask.Ask(panel.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
 	case row.Kind == favorites.KindArtist:
-		return panel.Ask(panel.OpenArtistMsg{Artist: catalog.Artist{
+		return ask.Ask(panel.OpenArtistMsg{Artist: catalog.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
 		}}), true
 	default:

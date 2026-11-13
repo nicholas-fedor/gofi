@@ -34,7 +34,7 @@ const (
 func Spec(importer Importer) panel.DialogSpec {
 	return panel.DialogSpec{
 		Open: func(rt *panel.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			asked, ok := msg.(panel.ImportStationsMsg)
+			asked, ok := msg.(ask.ImportStationsMsg)
 			switch {
 			case !ok:
 				return nil, nil, false
@@ -66,7 +66,7 @@ func imported(msg *ImportedMsg) tea.Cmd {
 	var logged tea.Cmd
 
 	if msg.Err != nil {
-		logged = panel.Ask(panel.LogMsg{Err: msg.Err, Msg: "could not import the stations"})
+		logged = ask.Ask(ask.LogMsg{Err: msg.Err, Msg: "could not import the stations"})
 	}
 
 	if msg.Tally.Added == 0 {
@@ -76,5 +76,5 @@ func imported(msg *ImportedMsg) tea.Cmd {
 	body := format.Plural(msg.Tally.Added, "station") + importedCopy
 	counted := ask.ToastMsg{Err: nil, Title: importedTitle, Body: body, Kind: ask.Info}
 
-	return tea.Batch(logged, panel.Ask(panel.ChangedMsg{Kind: changes.KindStations}), panel.Ask(counted))
+	return tea.Batch(logged, ask.Ask(ask.ChangedMsg{Kind: changes.KindStations}), ask.Ask(counted))
 }

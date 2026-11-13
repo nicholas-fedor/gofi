@@ -140,7 +140,7 @@ func TestFavoritesToggle(t *testing.T) {
 	assert.True(t, marks.Is(key))
 	assert.Equal(t, []tea.Msg{
 		ask.ToastMsg{Err: nil, Title: favoredTitle, Body: "Mezzanine · Massive Attack", Kind: ask.Info},
-		panel.ChangedMsg{Kind: changes.KindFavorites},
+		ask.ChangedMsg{Kind: changes.KindFavorites},
 	}, asks(cmd))
 
 	cmd, _ = f.Land(f.Toggle(&row)())

@@ -15,15 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
 func scanned(t *testing.T, m *Model) {
 	t.Helper()
 
-	_, cmd := m.Update(live.ScannedMsg{Err: nil, Changed: true})
+	_, cmd := m.Update(ask.ScannedMsg{Err: nil, Changed: true})
 	drain(t, m, cmd)
 }
 
@@ -117,24 +116,24 @@ func TestLandLibrary(t *testing.T) {
 
 	m, _ := tabsModel(t, 80, 24, listingBrowser(source.LocalKey, 3, 3))
 
-	m.Update(live.ScanProgressMsg{Percent: 62, Running: true})
+	m.Update(ask.ScanProgressMsg{Percent: 62, Running: true})
 	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 62, Poll: 0, Scanning: true, Watching: false, Missing: false,
 	},
 		m.view.sources.Local())
 
-	m.Update(live.ScanProgressMsg{Percent: 100, Running: false})
-	m.Update(live.WatchMsg{Status: source.WatchStatus{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
+	m.Update(ask.ScanProgressMsg{Percent: 100, Running: false})
+	m.Update(ask.WatchMsg{Status: source.WatchStatus{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
 	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 15, Scanning: false, Watching: false, Missing: true,
 	},
 		m.view.sources.Local())
 
-	m.Update(live.WatchMsg{Status: source.WatchStatus{PollEvery: 0, Watching: true, Missing: false}})
+	m.Update(ask.WatchMsg{Status: source.WatchStatus{PollEvery: 0, Watching: true, Missing: false}})
 	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 0, Scanning: false, Watching: true, Missing: false,
 	},
 		m.view.sources.Local())
 
-	assert.False(t, m.landLibrary(panel.ChangedMsg{Kind: changes.KindStations}))
+	assert.False(t, m.landLibrary(ask.ChangedMsg{Kind: changes.KindStations}))
 }

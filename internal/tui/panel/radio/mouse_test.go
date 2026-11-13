@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 )
 
@@ -48,7 +48,7 @@ func TestRadioClicks(t *testing.T) {
 	cmd, ok = s.Click(ButtonZone{Key: keymap.Import})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, panel.ImportStationsMsg{Known: knownStations()}, cmd(), "a button does what its key does")
+	assert.Equal(t, ask.ImportStationsMsg{Known: knownStations()}, cmd(), "a button does what its key does")
 
 	_, ok = s.DoubleClick(ButtonZone{Key: keymap.Browse})
 	assert.False(t, ok, "a double-click on a button opens nothing more")

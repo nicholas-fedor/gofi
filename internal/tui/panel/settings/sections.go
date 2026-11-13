@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // gainStep is how far one press of a gain stepper moves it, in dB.
@@ -144,7 +144,7 @@ func (s *State) advancedLines() []paneLine {
 		textValue("", theme.Text, sourcecard.BackendName(s.values.Text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)
 	pane.add(caption.FirstRunLabel, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
-		return tea.Batch(s.write(settings.FirstRunKey, settings.TextTrue), panel.Ask(panel.WelcomeMsg{}))
+		return tea.Batch(s.write(settings.FirstRunKey, settings.TextTrue), ask.Ask(ask.WelcomeMsg{}))
 	}))
 	pane.group()
 

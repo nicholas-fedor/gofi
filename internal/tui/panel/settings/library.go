@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Settings, copy and layout of the Library section, from its board.
@@ -124,7 +124,7 @@ func (s *State) libraryLines() []paneLine {
 		pressAct(func(button int) tea.Cmd {
 			switch button {
 			case addFolderButton:
-				return panel.Ask(panel.AddFolderMsg{Keep: s.AddFolder})
+				return ask.Ask(ask.AddFolderMsg{Keep: s.AddFolder})
 			case rescanButton:
 				return action(ActionRescan)
 			default:
@@ -144,7 +144,7 @@ func (s *State) libraryLines() []paneLine {
 		}, cursorButtonValue(box.RemoveCopy), pressAct(func(int) tea.Cmd {
 			others := slices.ContainsFunc(folders, func(each string) bool { return each != folder })
 
-			return panel.Ask(panel.RemoveFolderMsg{
+			return ask.Ask(ask.RemoveFolderMsg{
 				Remove: func() tea.Cmd { return s.RemoveFolder(folder) }, Folder: folder, Others: others,
 			})
 		}))

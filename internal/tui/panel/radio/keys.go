@@ -10,8 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // Key handles a key press of the Radio view. While Browse's search field has the focus, it takes
@@ -75,14 +75,14 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 func (s *State) askKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.New:
-		return panel.Ask(panel.AddStationMsg{}), true
+		return ask.Ask(ask.AddStationMsg{}), true
 	case keymap.Edit:
 		focused, ok := s.station()
 		if !ok {
 			return nil, true
 		}
 
-		return panel.Ask(panel.EditStationMsg{
+		return ask.Ask(ask.EditStationMsg{
 			Name: focused.Name, URL: focused.URL, Genre: focused.Genre, Country: focused.Country,
 		}), true
 	case keymap.Import:
@@ -93,7 +93,7 @@ func (s *State) askKey(key string) (tea.Cmd, bool) {
 			known = append(known, stations.Entry{Name: listed[i].Name, URL: listed[i].URL})
 		}
 
-		return panel.Ask(panel.ImportStationsMsg{Known: known}), true
+		return ask.Ask(ask.ImportStationsMsg{Known: known}), true
 	case keymap.Browse:
 		if s.browse == nil {
 			return nil, true
