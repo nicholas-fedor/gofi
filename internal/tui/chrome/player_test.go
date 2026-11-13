@@ -7,25 +7,46 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
-// TestPlayerZones covers the zones the players mark their parts with, each carrying what its
-// click acts on.
+// TestPlayerZones covers the zones the compact player marks its parts with, each carrying what
+// its click acts on:
+//   - the controls.
+//   - the volume.
+//   - the progress bar.
+//   - the info block.
+//   - the next track and the Next label.
 func TestPlayerZones(t *testing.T) {
 	t.Parallel()
 
-	zones := PlayerZones()
+	st := designtest.State()
+	compact := shown(t, 80, 24, &st, 0)
 
-	assert.Equal(t, TransportZone{Key: "n"}, zones.Control("n"))
-	assert.Equal(t, VolumeZone{}, zones.Volume)
-	assert.Equal(t, SeekZone{}, zones.Seek)
-	assert.Equal(t, NowViewZone{}, zones.NowView)
-	assert.Equal(t, QueueViewZone{}, zones.QueueView)
-	assert.Equal(t, UpNextRowZone{Index: 2}, zones.UpNextRow(2))
-	assert.Equal(t, UpNextPanelZone{ID: 7, Rows: 25}, zones.UpNextEntry(7, 25))
+	// tests lists a part of the compact player with a cell its zone takes.
+	tests := []struct {
+		tag      any
+		col, row int
+	}{
+		{tag: player.TransportZone{Key: "n"}, col: 43, row: 21},
+		{tag: player.TransportZone{Key: keymap.Space}, col: 37, row: 20},
+		{tag: player.VolumeZone{}, col: 52, row: 21},
+		{tag: player.SeekZone{}, col: 30, row: 23},
+		{tag: player.NowViewZone{}, col: 3, row: 20},
+		{tag: player.QueueViewZone{}, col: 70, row: 20},
+		{tag: player.QueueViewZone{}, col: 74, row: 19},
+	}
+
+	for _, tt := range tests {
+		zone, found := compact.Zones().At(tt.col, tt.row)
+		require.True(t, found, "%#v at %d,%d", tt.tag, tt.col, tt.row)
+		assert.Equal(t, tt.tag, zone.Tag, "at %d,%d", tt.col, tt.row)
+	}
 }
 
 // TestCompactPlayer covers the 80x24 player:

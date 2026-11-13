@@ -45,12 +45,11 @@ const (
 //   - pal: the styles to draw with.
 func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	zones := PlayerZones()
 	st := playing.State
 
 	switch {
 	case height < queueMinHeight:
-		player.DrawShort(cv, st, zones, pal)
+		player.DrawShort(cv, st, pal)
 	case width >= blockMinWidth:
 		divider := height - blockPlayerRows
 
@@ -58,7 +57,7 @@ func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 		player.DrawDivider(cv, divider, pal)
 
-		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, zones, pal)
+		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, pal)
 
 		player.DrawLiveDescription(cv, free[layout.BlockRows-1], area.Col+area.Width, divider+layout.BlockRows, st, pal)
 		drawQueueArea(cv, playing, divider, pal)
@@ -93,7 +92,7 @@ func drawLineMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	}
 
 	player.DrawDivider(cv, divider, pal)
-	player.DrawLine(cv, divider+1+1, tr, playing.State, playing.Icons, PlayerZones(), pal)
+	player.DrawLine(cv, divider+1+1, tr, playing.State, playing.Icons, pal)
 	drawQueueArea(cv, playing, divider, pal)
 }
 
@@ -115,5 +114,5 @@ func drawQueueArea(cv *canvas.Canvas, playing *Playing, divider int, pal *style.
 		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
-	player.DrawQueueArea(cv, playing.State, playing.Cursor, divider, PlayerZones(), pal)
+	player.DrawQueueArea(cv, playing.State, playing.Cursor, divider, pal)
 }

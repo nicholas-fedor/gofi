@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // zoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
@@ -85,17 +86,17 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case chrome.TransportZone:
+	case player.TransportZone:
 		return m.key(zone.Key), true
-	case chrome.VolumeZone:
+	case player.VolumeZone:
 		return m.mute(), true
-	case chrome.NowViewZone:
+	case player.NowViewZone:
 		m.toggleNowPlaying()
 
 		return nil, true
-	case chrome.QueueViewZone:
+	case player.QueueViewZone:
 		return m.goTo(tabQueue), true
-	case chrome.UpNextRowZone:
+	case player.UpNextRowZone:
 		m.view.cursor = zone.Index
 
 		return nil, true
@@ -126,11 +127,11 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case chrome.UpNextRowZone:
+	case player.UpNextRowZone:
 		m.view.cursor = zone.Index
 
 		return m.jump(), true
-	case chrome.UpNextPanelZone:
+	case player.UpNextPanelZone:
 		return m.jumpTo(zone.ID), true
 	default:
 		return nil, false
@@ -153,15 +154,15 @@ func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case chrome.VolumeZone:
+	case player.VolumeZone:
 		if key == keymap.Up {
 			return m.volume("+"), true
 		}
 
 		return m.volume("-"), true
-	case chrome.UpNextRowZone:
+	case player.UpNextRowZone:
 		return m.upNextKey(key), true
-	case chrome.UpNextPanelZone:
+	case player.UpNextPanelZone:
 		m.view.upNext.Scroll(&m.state, zone.Rows, key)
 
 		return nil, true

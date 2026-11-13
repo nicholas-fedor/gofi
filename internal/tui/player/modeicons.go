@@ -129,17 +129,16 @@ func drawModeIcons(
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
-//   - zones: the zones the controls take clicks with.
-func markModes(cv *canvas.Canvas, tr Transport, repeat string, zones *Zones) {
+func markModes(cv *canvas.Canvas, tr Transport, repeat string) {
 	if tr.Icons {
-		cv.Mark(tr.shuffleStart(), tr.Row, artwork.ModeIconWidth, 1, zones.Control(keymap.Shuffle))
-		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, zones.Control(keymap.Repeat))
+		cv.Mark(tr.shuffleStart(), tr.Row, artwork.ModeIconWidth, 1, TransportZone{Key: keymap.Shuffle})
+		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, TransportZone{Key: keymap.Repeat})
 
 		return
 	}
 
-	padded(cv, tr, tr.shuffleCol(), 1, zones.Control(keymap.Shuffle))
-	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), zones.Control(keymap.Repeat))
+	padded(cv, tr, tr.shuffleCol(), 1, TransportZone{Key: keymap.Shuffle})
+	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), TransportZone{Key: keymap.Repeat})
 }
 
 // padded marks a control on the controls' row: its glyphs and a cell either side.

@@ -133,7 +133,7 @@ func TestModeIconGlyphs(t *testing.T) {
 			st.Shuffle, st.Repeat = tt.shuffle, tt.repeat
 
 			cv := canvas.New(120, 5, canvas.Style{})
-			drawTransport(cv, tr, &st, nil, testZones(), pal)
+			drawTransport(cv, tr, &st, nil, pal)
 
 			left := tr.shuffleStart()
 			if tt.repeatBox {
@@ -161,7 +161,7 @@ func TestModeZones(t *testing.T) {
 		{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr, style.GlyphRepeatOne, testZones())
+		markTransport(cv, tr, style.GlyphRepeatOne)
 
 		zones := cv.Zones()
 		require.Len(t, zones, 5)
@@ -176,12 +176,12 @@ func TestModeZones(t *testing.T) {
 			for _, col := range []int{left, left + 1} {
 				zone, ok := zones.At(col, modeRow)
 				require.True(t, ok, "%s at %d", key, col)
-				assert.Equal(t, controlTag{key: key}, zone.Tag, "%s at %d", key, col)
+				assert.Equal(t, TransportZone{Key: key}, zone.Tag, "%s at %d", key, col)
 			}
 
 			for _, cell := range [][2]int{{left - 1, modeRow}, {left + artwork.ModeIconWidth, modeRow}, {left, modeRow - 1}} {
 				zone, ok := zones.At(cell[0], cell[1])
-				assert.False(t, ok && zone.Tag == controlTag{key: key}, "%s ends at its icon, not %v", key, cell)
+				assert.False(t, ok && zone.Tag == TransportZone{Key: key}, "%s ends at its icon, not %v", key, cell)
 			}
 		}
 	}

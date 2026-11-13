@@ -9,28 +9,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// Zones are the zones the parts of a player take clicks and the wheel with. The players mark
-// their parts with them, and the caller acts on a click on each.
-type Zones struct {
-	// Control returns the zone of a transport control, by the playback key it stands for: space,
-	// n, p, s or r.
-	Control func(key string) any
-	// Volume is the zone of the volume, which the wheel turns up and down.
-	Volume any
-	// Seek is the zone of the progress bar of a track with a length, which a click or a drag
-	// seeks along.
-	Seek any
-	// NowView is the zone of the info block, which opens the Now playing view.
-	NowView any
-	// QueueView is the zone of the next track and the Next label, which open the Queue view.
-	QueueView any
-	// UpNextRow returns the zone of a row of the mini player's up next list, by its position in
-	// the list.
-	UpNextRow func(index int) any
-	// UpNextEntry returns the zone of an entry of the Up next panel, by its ID in the queue and
-	// how many entries the panel shows.
-	UpNextEntry func(id uint64, rows int) any
+// TransportZone is a control of a player, or the Queue view's repeat button, which does what its
+// playback key does.
+type TransportZone struct {
+	// Key is the playback key the control stands for: space, n, p, s or r.
+	Key string
 }
+
+// VolumeZone is the volume of a player, which the wheel turns up and down and a click mutes.
+type VolumeZone struct{}
 
 // controlPad is how far a control's zone reaches past its glyphs on either side, so a click next
 // to a narrow glyph still hits it.
@@ -44,18 +31,17 @@ const controlPad = 1
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
-//   - zones: the zones to mark with.
-func markTransport(cv *canvas.Canvas, tr Transport, repeat string, zones *Zones) {
-	markModes(cv, tr, repeat, zones)
-	padded(cv, tr, tr.prevCol(), skipWidth, zones.Control("p"))
-	padded(cv, tr, tr.nextCol(), skipWidth, zones.Control("n"))
+func markTransport(cv *canvas.Canvas, tr Transport, repeat string) {
+	markModes(cv, tr, repeat)
+	padded(cv, tr, tr.prevCol(), skipWidth, TransportZone{Key: "p"})
+	padded(cv, tr, tr.nextCol(), skipWidth, TransportZone{Key: "n"})
 
 	if tr.Boxed {
 		width := tr.buttonEnd() - tr.buttonStart()
-		cv.Mark(tr.buttonStart(), tr.Row-1, width, layout.BlockRows, zones.Control(keymap.Space))
+		cv.Mark(tr.buttonStart(), tr.Row-1, width, layout.BlockRows, TransportZone{Key: keymap.Space})
 
 		return
 	}
 
-	cv.Mark(tr.buttonStart(), tr.Row, tr.buttonEnd()-tr.buttonStart(), 1, zones.Control(keymap.Space))
+	cv.Mark(tr.buttonStart(), tr.Row, tr.buttonEnd()-tr.buttonStart(), 1, TransportZone{Key: keymap.Space})
 }

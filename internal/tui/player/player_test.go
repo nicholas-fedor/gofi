@@ -21,51 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// The zones the player tests mark the players' parts with.
-type (
-	// controlTag is a transport control, by the playback key it stands for.
-	controlTag struct {
-		// key is the playback key.
-		key string
-	}
-	// volumeTag is the volume.
-	volumeTag struct{}
-	// seekTag is the progress bar.
-	seekTag struct{}
-	// nowViewTag is the info block.
-	nowViewTag struct{}
-	// queueViewTag is the next track and the Next label.
-	queueViewTag struct{}
-	// upNextRowTag is a row of the mini player's up next list.
-	upNextRowTag struct {
-		// index is the row's position in the list.
-		index int
-	}
-	// upNextEntryTag is an entry of the Up next panel.
-	upNextEntryTag struct {
-		// id is the entry's ID in the queue.
-		id uint64
-		// rows is how many entries the panel shows.
-		rows int
-	}
-)
-
-// testZones returns the zones the player tests mark with, one tag type per part.
-//
-// Returns:
-//   - *Zones: the zones.
-func testZones() *Zones {
-	return &Zones{
-		Control:     func(key string) any { return controlTag{key: key} },
-		Volume:      volumeTag{},
-		Seek:        seekTag{},
-		NowView:     nowViewTag{},
-		QueueView:   queueViewTag{},
-		UpNextRow:   func(index int) any { return upNextRowTag{index: index} },
-		UpNextEntry: func(id uint64, rows int) any { return upNextEntryTag{id: id, rows: rows} },
-	}
-}
-
 // gofiPalette returns the palette of the default built-in theme.
 func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
@@ -225,14 +180,14 @@ func TestDrawBlock(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 3, Row: 0, Width: 74, Height: 4}, area)
 	assert.Equal(t, Transport{Center: 37, Row: 1, Gap: ModeGap, Boxed: true, Icons: true}, tr)
 
-	free := DrawBlock(cv, &area, tr, &st, style.GlyphFavorite, nil, testZones(), pal)
+	free := DrawBlock(cv, &area, tr, &st, style.GlyphFavorite, nil, pal)
 	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
 
 	next, ok := st.Next()
 	require.True(t, ok)
 
 	lines := caption.TrackLines(&next, pal)
-	DrawNextBlock(cv, free, area.Col+area.Width, 0, lines[:], testZones())
+	DrawNextBlock(cv, free, area.Col+area.Width, 0, lines[:])
 
 	assert.Equal(t, []string{
 		"   Dissolved Girl *               ╭─────╮                       Man Next Door   ",
@@ -247,11 +202,11 @@ func TestDrawBlock(t *testing.T) {
 		col int
 		row int
 	}{
-		{tag: controlTag{key: "s"}, col: 26, row: 1},
-		{tag: controlTag{key: "space"}, col: 37, row: 0},
-		{tag: volumeTag{}, col: 52, row: 1},
-		{tag: seekTag{}, col: 30, row: 3},
-		{tag: queueViewTag{}, col: 70, row: 0},
+		{tag: TransportZone{Key: "s"}, col: 26, row: 1},
+		{tag: TransportZone{Key: "space"}, col: 37, row: 0},
+		{tag: VolumeZone{}, col: 52, row: 1},
+		{tag: SeekZone{}, col: 30, row: 3},
+		{tag: QueueViewZone{}, col: 70, row: 0},
 	} {
 		zone, found := zones.At(want.col, want.row)
 		require.True(t, found, "%v", want.tag)
@@ -269,7 +224,7 @@ func TestDrawBlockIdle(t *testing.T) {
 	cv := canvas.New(60, 5, pal.Base)
 	area, tr := InsetBlock(60, 0, 30)
 
-	DrawBlock(cv, &area, tr, &idle, "", nil, testZones(), pal)
+	DrawBlock(cv, &area, tr, &idle, "", nil, pal)
 
 	assert.Equal(t, []string{
 		"  Nothing playing          ╭─────╮                          ",
@@ -351,12 +306,12 @@ func TestMarkInfoBlock(t *testing.T) {
 	cv := canvas.New(80, 3, canvas.Style{})
 	tr := Transport{Center: 37, Row: 1, Gap: ModeGap, Boxed: true, Icons: true}
 
-	MarkInfoBlock(cv, 3, 0, tr, testZones())
+	MarkInfoBlock(cv, 3, 0, tr)
 
 	zones := cv.Zones()
 	require.Len(t, zones, layout.BlockRows)
 
 	for i, end := range infoEnds(tr) {
-		assert.Equal(t, canvas.Zone{Tag: nowViewTag{}, Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])
+		assert.Equal(t, canvas.Zone{Tag: NowViewZone{}, Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])
 	}
 }

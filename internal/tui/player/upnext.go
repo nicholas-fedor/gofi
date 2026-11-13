@@ -17,6 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
+// UpNextRowZone is a row of the mini player's up next list.
+type UpNextRowZone struct {
+	// Index is the entry's position in the up next list.
+	Index int
+}
+
 // Up next list geometry.
 const (
 	// queueIndexEnd is the column just right of the queue row numbers.
@@ -40,9 +46,8 @@ const (
 //   - st: the playback state whose queue is shown.
 //   - cursor: the index of the highlighted entry.
 //   - divider: the divider row, which the rows stop above.
-//   - zones: the zones the rows take clicks with.
 //   - pal: the styles to draw with.
-func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, zones *Zones, pal *style.Palette) {
+func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	end := width - layout.PlayerInset(width)
 	top := 1
@@ -60,7 +65,7 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, z
 
 	area := layout.Rect{Col: 0, Row: top, Width: end, Height: divider - top}
 
-	drawQueueRows(cv, &area, next, cursor, zones, pal)
+	drawQueueRows(cv, &area, next, cursor, pal)
 }
 
 // drawQueueRows draws up next entries from the top of area down, highlighting the cursor row
@@ -71,10 +76,9 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, z
 //   - area: the rows to draw on, whose width ends just right of the lengths.
 //   - entries: the up next entries.
 //   - cursor: the index of the highlighted entry.
-//   - zones: the zones the rows take clicks with.
 //   - pal: the styles to draw with.
 func drawQueueRows(
-	cv *canvas.Canvas, area *layout.Rect, entries []queue.Entry, cursor int, zones *Zones, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, entries []queue.Entry, cursor int, pal *style.Palette,
 ) {
 	// Wide windows add an artist column between the title and the length.
 	width, end := cv.Width(), area.Col+area.Width
@@ -108,7 +112,7 @@ func drawQueueRows(
 
 		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
 		cv.Text(end-canvas.Width(length), row, length, other, -1)
-		cv.Mark(0, row, width, 1, zones.UpNextRow(i))
+		cv.Mark(0, row, width, 1, UpNextRowZone{Index: i})
 	}
 }
 

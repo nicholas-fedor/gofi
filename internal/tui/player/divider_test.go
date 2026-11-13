@@ -64,7 +64,7 @@ func TestDrawNextLabel(t *testing.T) {
 	cv := canvas.New(100, 14, pal.Base)
 
 	DrawDivider(cv, 10, pal)
-	DrawNextLabel(cv, 10, testZones(), pal)
+	DrawNextLabel(cv, 10, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "── Now playing ───────────────────────────────────────────────────────────────────────────── Next ──", rows[10])
@@ -73,7 +73,7 @@ func TestDrawNextLabel(t *testing.T) {
 
 	zone, found := zones.At(94, 10)
 	require.True(t, found)
-	assert.Equal(t, queueViewTag{}, zone.Tag)
+	assert.Equal(t, QueueViewZone{}, zone.Tag)
 
 	_, found = zones.At(98, 10)
 	assert.False(t, found, "the rule past the label")

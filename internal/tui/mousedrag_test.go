@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -30,7 +30,7 @@ func seekBar(t *testing.T, r *mouseRig) canvas.Zone {
 	t.Helper()
 
 	for _, zone := range r.m.pointer.zones {
-		if _, ok := zone.Tag.(chrome.SeekZone); ok {
+		if _, ok := zone.Tag.(player.SeekZone); ok {
 			return zone
 		}
 	}
@@ -138,7 +138,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 		drain(t, r.m, send(r.m, live.StateMsg(st)))
 
 		for _, zone := range r.m.pointer.zones {
-			_, seeks := zone.Tag.(chrome.SeekZone)
+			_, seeks := zone.Tag.(player.SeekZone)
 			assert.False(t, seeks, name)
 		}
 	}

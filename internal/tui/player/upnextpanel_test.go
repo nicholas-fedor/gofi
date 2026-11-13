@@ -38,7 +38,7 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	cv := canvas.New(boardPanelWidth, height, pal.Base)
 
 	DrawUpNextPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: height - 1}, st,
-		&UpNextLook{Scroll: UpNextScroll{anchor: 0, shift: 0}, Cursor: -1}, testZones(), pal)
+		&UpNextLook{Scroll: UpNextScroll{anchor: 0, shift: 0}, Cursor: -1}, pal)
 
 	return cv
 }
@@ -128,7 +128,7 @@ func TestUpNextScroll(t *testing.T) {
 	pal := gofiPalette(t)
 	cv := canvas.New(boardPanelWidth, 12, pal.Base)
 	DrawUpNextPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: 11}, &st,
-		&UpNextLook{Scroll: scroll, Cursor: -1}, testZones(), pal)
+		&UpNextLook{Scroll: scroll, Cursor: -1}, pal)
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
@@ -166,7 +166,7 @@ func TestUpNextPanelZones(t *testing.T) {
 	for i := range st.Queue {
 		zone, ok := zones.At(1, 2+i)
 		require.True(t, ok, "entry %d", i+1)
-		assert.Equal(t, upNextEntryTag{id: st.Queue[i].ID, rows: 19}, zone.Tag)
+		assert.Equal(t, UpNextPanelZone{ID: st.Queue[i].ID, Rows: 19}, zone.Tag)
 		assert.Equal(t, boardPanelWidth-style.BorderCells, zone.Width)
 	}
 

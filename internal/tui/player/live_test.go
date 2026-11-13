@@ -165,7 +165,7 @@ func TestDrawLiveTimes(t *testing.T) {
 			t.Parallel()
 
 			cv := canvas.New(tt.end, 1, pal.Base)
-			drawTransport(cv, tr, &st, nil, testZones(), pal)
+			drawTransport(cv, tr, &st, nil, pal)
 			drawLiveTimes(cv, tr, layout.Margin, tt.end, &st, pal)
 
 			want := controls + tt.after

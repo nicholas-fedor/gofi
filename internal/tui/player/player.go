@@ -63,7 +63,6 @@ func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - mark: the mark that follows the current item's title, such as [style.GlyphFavorite] for a
 //     favorite, or "" for none.
 //   - icons: the pictures of the mode icons, or nil to keep the glyphs.
-//   - zones: the zones the controls, the volume and the progress bar take clicks with.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -71,20 +70,20 @@ func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //     gutter, where a block beside them may start.
 func DrawBlock(
 	cv *canvas.Canvas, area *layout.Rect, tr Transport, st *playback.State, mark string, icons *artwork.ModeIcons,
-	zones *Zones, pal *style.Palette,
+	pal *style.Palette,
 ) [layout.BlockRows]int {
-	drawTransport(cv, tr, st, icons, zones, pal)
+	drawTransport(cv, tr, st, icons, pal)
 
 	volumeEnd := tr.end(st.Repeat)
 	if _, ok := st.NowPlaying(); ok {
 		col := tr.followCol()
 
 		volumeEnd = col + cv.Text(col, tr.Row, volumeText(st.Volume), pal.Muted, -1)
-		cv.Mark(col, tr.Row, volumeEnd-col, 1, zones.Volume)
+		cv.Mark(col, tr.Row, volumeEnd-col, 1, VolumeZone{})
 	}
 
 	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, mark, pal)
-	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, zones, pal)
+	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, pal)
 
 	return [layout.BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
 }
@@ -110,10 +109,9 @@ func infoEnds(tr Transport) [layout.BlockRows]int {
 //   - col: the first column of the block.
 //   - row: the title row.
 //   - tr: the controls beside the block.
-//   - zones: the zones to mark with.
-func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport, zones *Zones) {
+func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport) {
 	for i, end := range infoEnds(tr) {
-		cv.Mark(col, row+i, end-col, 1, zones.NowView)
+		cv.Mark(col, row+i, end-col, 1, NowViewZone{})
 	}
 }
 
@@ -224,14 +222,13 @@ func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, p
 //   - end: the column just right of the block.
 //   - row: the first row.
 //   - lines: the rows to draw, at most [layout.BlockRows] of them.
-//   - zones: the zones the rows take clicks with.
-func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int, lines []style.Segment, zones *Zones) {
+func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int, lines []style.Segment) {
 	for i, line := range lines {
 		text := canvas.Fit(line.Text, end-starts[i])
 		width := canvas.Width(text)
 
 		cv.Text(end-width, row+i, text, line.Style, -1)
-		cv.Mark(end-width, row+i, width, 1, zones.QueueView)
+		cv.Mark(end-width, row+i, width, 1, QueueViewZone{})
 	}
 }
 
@@ -246,9 +243,8 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 //   - row: the row to draw on.
 //   - width: the width of the span in cells.
 //   - st: the playback state to show.
-//   - zones: the zones the bar takes clicks with.
 //   - pal: the styles to draw with.
-func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, zones *Zones, pal *style.Palette) {
+func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	if _, live := stations.Current(st); live {
 		drawLiveRow(cv, col, row, width, st, pal)
 
@@ -273,7 +269,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, zo
 	}
 
 	if st.Duration > 0 {
-		cv.Mark(start, row, length, 1, zones.Seek)
+		cv.Mark(start, row, length, 1, SeekZone{})
 	}
 
 	cv.Text(col, row, left, paint, -1)

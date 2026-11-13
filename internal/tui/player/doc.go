@@ -9,5 +9,5 @@
 //   - the up next list of the mini layout and the Up next panel of wide windows.
 //
 // It draws from the playback state, the palette, the area and the mode icon pictures it is
-// handed. It marks its parts with the zones its caller gives, which act on the clicks.
+// handed. It marks its parts with its own zone tags, and the caller acts on a click on each.
 package player

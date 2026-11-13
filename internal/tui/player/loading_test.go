@@ -27,7 +27,7 @@ func TestLoadingMarkStyle(t *testing.T) {
 	st.Loading = true
 
 	row := canvas.New(40, 1, pal.Base)
-	drawProgress(row, 0, 0, 40, &st, testZones(), pal)
+	drawProgress(row, 0, 0, 40, &st, pal)
 	require.True(t, strings.HasPrefix(row.Plain(), "◐ loading ━"), row.Plain())
 	assert.Equal(t, pal.Accent, row.StyleAt(0, 0), "the mark is in the accent")
 
@@ -39,7 +39,7 @@ func TestLoadingMarkStyle(t *testing.T) {
 	st.Loading = false
 
 	row = canvas.New(40, 1, pal.Base)
-	drawProgress(row, 0, 0, 40, &st, testZones(), pal)
+	drawProgress(row, 0, 0, 40, &st, pal)
 	assert.NotContains(t, row.Plain(), loadingShort, "the elapsed time is back")
 	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
 }

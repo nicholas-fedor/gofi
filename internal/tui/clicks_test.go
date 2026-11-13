@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -266,7 +267,7 @@ func TestMiniZones(t *testing.T) {
 				r.clickText(t, style.GlyphKnob, 0)
 			} else {
 				for _, zone := range r.m.pointer.zones {
-					assert.NotEqual(t, chrome.SeekZone{}, zone.Tag)
+					assert.NotEqual(t, player.SeekZone{}, zone.Tag)
 				}
 			}
 
@@ -305,7 +306,7 @@ func TestIdlePlayer(t *testing.T) {
 	r.clickText(t, style.GlyphPlay, 36-nowPlayingRows)
 
 	for _, zone := range r.m.pointer.zones {
-		assert.NotEqual(t, chrome.VolumeZone{}, zone.Tag)
+		assert.NotEqual(t, player.VolumeZone{}, zone.Tag)
 	}
 }
 

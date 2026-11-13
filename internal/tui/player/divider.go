@@ -9,6 +9,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
+// NowViewZone is the cover art and the track's info block, which open the Now playing view.
+type NowViewZone struct{}
+
+// QueueViewZone is the next track at the right of a player and the Next label above it, which
+// open the Queue view.
+type QueueViewZone struct{}
+
 // Divider labels.
 const (
 	// NowPlayingLabel names the player at the left of the divider.
@@ -39,11 +46,10 @@ func DrawDivider(cv *canvas.Canvas, row int, pal *style.Palette) {
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the row of the divider.
-//   - zones: the zones the label takes clicks with.
 //   - pal: the styles to draw with.
-func DrawNextLabel(cv *canvas.Canvas, row int, zones *Zones, pal *style.Palette) {
+func DrawNextLabel(cv *canvas.Canvas, row int, pal *style.Palette) {
 	col := cv.Width() - layout.Margin - canvas.Width(nextLabel)
 
 	cv.Text(col, row, nextLabel, pal.MutedBold, -1)
-	cv.Mark(col, row, canvas.Width(nextLabel), 1, zones.QueueView)
+	cv.Mark(col, row, canvas.Width(nextLabel), 1, QueueViewZone{})
 }

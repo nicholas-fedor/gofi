@@ -36,6 +36,14 @@ type UpNextLook struct {
 	Cursor int
 }
 
+// UpNextPanelZone is an entry of the Up next panel of wide windows.
+type UpNextPanelZone struct {
+	// ID is the entry's ID in the queue.
+	ID uint64
+	// Rows is how many entries the panel shows, which bounds how far the wheel scrolls it.
+	Rows int
+}
+
 // Up next panel layout, from the 200x50 design board.
 const (
 	// upNextTitle is the name in the panel's top border.
@@ -63,10 +71,9 @@ const (
 //   - area: where the panel goes, including its border.
 //   - st: the playback state whose queue is shown.
 //   - look: how far the wheel has scrolled the panel, and its cursor.
-//   - zones: the zones the entries take clicks and the wheel with.
 //   - pal: the styles to draw with.
 func DrawUpNextPanel(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, look *UpNextLook, zones *Zones, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, look *UpNextLook, pal *style.Palette,
 ) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title: upNextTitle, Count: QueueSummary(st.UpNext()), Footer: "", Toolbar: nil, Menus: nil,
@@ -106,7 +113,7 @@ func DrawUpNextPanel(
 		}
 
 		drawUpNextRow(cv, &inside, row, &st.Queue[index].Item, title, length)
-		cv.Mark(inside.Col, row, inside.Width, 1, zones.UpNextEntry(st.Queue[index].ID, inside.Height))
+		cv.Mark(inside.Col, row, inside.Width, 1, UpNextPanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
 	}
 }
 

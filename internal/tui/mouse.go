@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // pointer is the state of the mouse: the zones of the frame on screen, the last click, and the
@@ -161,7 +161,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 		// Nothing open keeps the click from the zone.
 	}
 
-	if _, ok := zone.Tag.(chrome.SeekZone); ok {
+	if _, ok := zone.Tag.(player.SeekZone); ok {
 		m.startSeek(&zone, at.X)
 
 		return nil

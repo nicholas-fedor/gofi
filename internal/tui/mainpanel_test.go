@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // TestFrame covers what the parts' draws take beside their own state: the playback state, the
@@ -23,5 +23,5 @@ func TestFrame(t *testing.T) {
 
 	assert.Same(t, &st, frame.Playback)
 	assert.Same(t, &vw.marks, frame.Marks)
-	assert.Equal(t, chrome.TransportZone{Key: "n"}, frame.Control("n"))
+	assert.Equal(t, player.TransportZone{Key: "n"}, frame.Control("n"))
 }

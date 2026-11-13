@@ -117,7 +117,7 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 			Height: layout.PanelHeight(height),
 		}
 
-		player.DrawUpNextPanel(cv, &panel, screen.Playing.State, &screen.UpNext, PlayerZones(), pal)
+		player.DrawUpNextPanel(cv, &panel, screen.Playing.State, &screen.UpNext, pal)
 	}
 
 	main := layout.MainPanel(width, height)

@@ -104,17 +104,16 @@ func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	tr := player.Transport{
 		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: player.WideModeGap, Boxed: true, Icons: true,
 	}
-	zones := PlayerZones()
-	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, zones, &surface)
+	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, &surface)
 
-	cv.Mark(artCol, row+1, artWidth, artRows, zones.NowView)
-	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)
+	cv.Mark(artCol, row+1, artWidth, artRows, player.NowViewZone{})
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr)
 
 	if next, ok := st.Next(); ok {
 		lines := caption.TrackLines(&next, &surface)
 
-		player.DrawNextLabel(cv, row, zones, &surface)
-		player.DrawNextBlock(cv, free, end, row+1, lines[:layout.BlockRows-1], zones)
+		player.DrawNextLabel(cv, row, &surface)
+		player.DrawNextBlock(cv, free, end, row+1, lines[:layout.BlockRows-1])
 	} else {
 		player.DrawLiveDescription(cv, free[1], end, row+1+1, st, &surface)
 	}

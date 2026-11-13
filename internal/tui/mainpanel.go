@@ -5,13 +5,13 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts. While the Search view, the
@@ -63,7 +63,7 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 //   - *panel.Frame: the frame, whose player controls do what their keys do.
 func (vw *view) frame(st *playback.State) *panel.Frame {
 	return &panel.Frame{
-		Playback: st, Marks: &vw.marks, Control: func(key string) any { return chrome.TransportZone{Key: key} },
+		Playback: st, Marks: &vw.marks, Control: func(key string) any { return player.TransportZone{Key: key} },
 		Covers: vw.artwork,
 	}
 }

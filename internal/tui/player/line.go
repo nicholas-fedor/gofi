@@ -27,19 +27,17 @@ const (
 //   - tr: where the controls go, below the info row.
 //   - st: the playback state to show.
 //   - icons: the pictures of the mode icons, or nil to keep the glyphs.
-//   - zones: the zones the controls, the volume and the progress bar take clicks with.
 //   - pal: the styles to draw with.
 func DrawLine(
-	cv *canvas.Canvas, row int, tr Transport, st *playback.State, icons *artwork.ModeIcons, zones *Zones,
-	pal *style.Palette,
+	cv *canvas.Canvas, row int, tr Transport, st *playback.State, icons *artwork.ModeIcons, pal *style.Palette,
 ) {
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
 
 	DrawInfoLine(cv, inset, row, width-inset-inset, st, pal)
-	drawTransport(cv, tr, st, icons, zones, pal)
-	drawEndVolume(cv, tr, width-inset, st, zones, pal)
-	drawProgress(cv, inset, height-1, width-inset-inset, st, zones, pal)
+	drawTransport(cv, tr, st, icons, pal)
+	drawEndVolume(cv, tr, width-inset, st, pal)
+	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
 }
 
 // DrawShort draws the player of windows too low for the queue. From six rows, it draws the info
@@ -49,9 +47,8 @@ func DrawLine(
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - st: the playback state to show.
-//   - zones: the zones the controls, the volume and the progress bar take clicks with.
 //   - pal: the styles to draw with.
-func DrawShort(cv *canvas.Canvas, st *playback.State, zones *Zones, pal *style.Palette) {
+func DrawShort(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
 
@@ -61,7 +58,7 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, zones *Zones, pal *style.P
 	DrawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
 	tr := Transport{Center: width / layout.Halves, Row: shortControlsRow, Gap: ModeGap, Boxed: false, Icons: false}
-	drawTransport(cv, tr, st, nil, zones, pal)
+	drawTransport(cv, tr, st, nil, pal)
 
 	if height == layout.MinHeight {
 		drawTimes(cv, tr, inset, width-inset, st, pal)
@@ -69,6 +66,6 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, zones *Zones, pal *style.P
 		return
 	}
 
-	drawEndVolume(cv, tr, width-inset, st, zones, pal)
-	drawProgress(cv, inset, height-1-1, width-inset-inset, st, zones, pal)
+	drawEndVolume(cv, tr, width-inset, st, pal)
+	drawProgress(cv, inset, height-1-1, width-inset-inset, st, pal)
 }

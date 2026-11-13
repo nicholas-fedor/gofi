@@ -28,7 +28,7 @@ func TestMarkTransport(t *testing.T) {
 		{Center: 18, Row: 2, Gap: ModeGap, Boxed: false, Icons: false},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr, style.GlyphRepeatOne, testZones())
+		markTransport(cv, tr, style.GlyphRepeatOne)
 
 		zones := cv.Zones()
 		require.Len(t, zones, 5)
@@ -46,11 +46,11 @@ func TestMarkTransport(t *testing.T) {
 		} {
 			zone, ok := zones.At(col, tr.Row)
 			require.True(t, ok, "column %d", col)
-			assert.Equal(t, controlTag{key: key}, zone.Tag, "column %d", col)
+			assert.Equal(t, TransportZone{Key: key}, zone.Tag, "column %d", col)
 		}
 
 		zone, ok := zones.At(tr.Center, tr.Row-1)
-		assert.Equal(t, tr.Boxed, ok && zone.Tag == controlTag{key: keymap.Space}, "the box's top row")
+		assert.Equal(t, tr.Boxed, ok && zone.Tag == TransportZone{Key: keymap.Space}, "the box's top row")
 	}
 }
 

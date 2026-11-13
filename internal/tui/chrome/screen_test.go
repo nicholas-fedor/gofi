@@ -172,6 +172,42 @@ func TestDrawCompact(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[19], "── Now playing"))
 }
 
+// TestQueueZones covers the zones of the queue rows where a frame places them: a row of the mini
+// player's up next list across the whole 44x14 window, and an entry of the Up next panel at
+// 200x50 with how many entries the panel shows.
+func TestQueueZones(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+
+	// tests lists a window size with a cell of a queue row and the zone that holds it.
+	tests := []struct {
+		name          string
+		width, height int
+		col, row      int
+		want          canvas.Zone
+	}{
+		{
+			name: "a mini up next row", width: 44, height: 14, col: 0, row: 4,
+			want: canvas.Zone{Tag: player.UpNextRowZone{Index: 2}, Col: 0, Row: 4, Width: 44, Height: 1},
+		},
+		{
+			name: "an Up next panel entry", width: 200, height: 50, col: 161, row: 8,
+			want: canvas.Zone{Tag: player.UpNextPanelZone{ID: 7, Rows: 41}, Col: 161, Row: 8, Width: 38, Height: 1},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			zone, found := shown(t, tt.width, tt.height, &st, 0).Zones().At(tt.col, tt.row)
+			require.True(t, found)
+			assert.Equal(t, tt.want, zone)
+		})
+	}
+}
+
 // TestTrackFormat covers the format the Now playing panel names after the source: the codec, the
 // bit depth and the sample rate without the bitrate, none for a station or another live stream,
 // and none without a current track.

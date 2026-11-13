@@ -22,7 +22,7 @@ func TestDrawShort(t *testing.T) {
 	st := designState()
 
 	cv := canvas.New(37, 7, pal.Base)
-	DrawShort(cv, &st, testZones(), pal)
+	DrawShort(cv, &st, pal)
 	assert.Equal(t, []string{
 		"                                     ",
 		"   Dissolved Girl · Massive Attack   ",
@@ -35,10 +35,10 @@ func TestDrawShort(t *testing.T) {
 
 	zone, found := cv.Zones().At(30, 3)
 	require.True(t, found)
-	assert.Equal(t, volumeTag{}, zone.Tag)
+	assert.Equal(t, VolumeZone{}, zone.Tag)
 
 	low := canvas.New(37, 5, pal.Base)
-	DrawShort(low, &st, testZones(), pal)
+	DrawShort(low, &st, pal)
 	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕   ↻   6:05  ", strings.Split(low.Plain(), "\n")[3])
 }
 
@@ -51,7 +51,7 @@ func TestDrawLine(t *testing.T) {
 	st := designState()
 	cv := canvas.New(44, 8, pal.Base)
 
-	DrawLine(cv, 2, Transport{Center: 22, Row: 5, Gap: ModeGap, Boxed: true, Icons: true}, &st, nil, testZones(), pal)
+	DrawLine(cv, 2, Transport{Center: 22, Row: 5, Gap: ModeGap, Boxed: true, Icons: true}, &st, nil, pal)
 
 	assert.Equal(t, []string{
 		"       Dissolved Girl · Massive Attack      ",
@@ -64,5 +64,5 @@ func TestDrawLine(t *testing.T) {
 
 	zone, found := cv.Zones().At(20, 7)
 	require.True(t, found)
-	assert.Equal(t, seekTag{}, zone.Tag)
+	assert.Equal(t, SeekZone{}, zone.Tag)
 }

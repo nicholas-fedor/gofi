@@ -169,10 +169,9 @@ func (tr Transport) slotEnd() int {
 //   - tr: where the controls go.
 //   - st: the playback state, for the status, shuffle and repeat.
 //   - icons: the pictures of the mode icons, or nil to keep the glyphs.
-//   - zones: the zones the controls take clicks with.
 //   - pal: the styles to draw with.
 func drawTransport(
-	cv *canvas.Canvas, tr Transport, st *playback.State, icons *artwork.ModeIcons, zones *Zones, pal *style.Palette,
+	cv *canvas.Canvas, tr Transport, st *playback.State, icons *artwork.ModeIcons, pal *style.Palette,
 ) {
 	skips, button, frame := pal.Text, pal.Accent, pal.Accent
 
@@ -196,7 +195,7 @@ func drawTransport(
 	cv.Text(tr.nextCol(), tr.Row, style.GlyphNext+style.GlyphNextBar, next, skipWidth)
 
 	cv.Text(tr.repeatCol(), tr.Row, repeatGlyph(st.Repeat), modes.repeat, -1)
-	markTransport(cv, tr, repeatGlyph(st.Repeat), zones)
+	markTransport(cv, tr, repeatGlyph(st.Repeat))
 
 	if tr.Icons {
 		drawModeIcons(cv, tr, st.Repeat, icons, modes.shuffle.FG, modes.repeat.FG)
@@ -225,9 +224,8 @@ func drawTransport(
 //   - tr: where the controls go.
 //   - end: the column just right of the volume.
 //   - st: the playback state, for the volume.
-//   - zones: the zones the volume takes the wheel with.
 //   - pal: the styles to draw with.
-func drawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State, zones *Zones, pal *style.Palette) {
+func drawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State, pal *style.Palette) {
 	if _, ok := st.NowPlaying(); !ok {
 		return
 	}
@@ -235,7 +233,7 @@ func drawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State,
 	texts := []string{volumeText(st.Volume), percentText(st.Volume)}
 	width := drawRightOf(cv, tr.slotEnd(), end, tr.Row, texts, pal.Muted)
 
-	cv.Mark(end-width, tr.Row, width, 1, zones.Volume)
+	cv.Mark(end-width, tr.Row, width, 1, VolumeZone{})
 }
 
 // drawTimes draws the elapsed time left of the controls and the total time ending just before

@@ -44,7 +44,7 @@ func TestDrawQueueArea(t *testing.T) {
 	st := designState()
 	cv := canvas.New(100, 14, pal.Base)
 
-	DrawQueueArea(cv, &st, 1, 10, testZones(), pal)
+	DrawQueueArea(cv, &st, 1, 10, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "  UP NEXT                                                                             12 · 65 min   ", rows[1])
@@ -56,5 +56,5 @@ func TestDrawQueueArea(t *testing.T) {
 
 	zone, found := zones.At(50, 3)
 	require.True(t, found)
-	assert.Equal(t, upNextRowTag{index: 1}, zone.Tag)
+	assert.Equal(t, UpNextRowZone{Index: 1}, zone.Tag)
 }
