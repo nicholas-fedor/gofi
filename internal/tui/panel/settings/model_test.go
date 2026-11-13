@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -256,7 +255,7 @@ func TestSettingsSectionList(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	assert.Equal(t, form.AppearanceCopy, rig.state.Crumb())
+	assert.Equal(t, caption.AppearanceCopy, rig.state.Crumb())
 	assert.Equal(t, focusThemes, rig.state.paneFocus())
 
 	_, used := rig.pressAll("esc")

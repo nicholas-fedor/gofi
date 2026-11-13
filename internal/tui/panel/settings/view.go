@@ -5,7 +5,6 @@ package settings
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -127,7 +126,7 @@ func themeRows(height, count int) int {
 // Returns:
 //   - []string: the section names.
 func sectionNames() []string {
-	return []string{"Playback", "Library", form.AppearanceCopy, "Sources", "Scrobbling", "Desktop", "Advanced"}
+	return []string{"Playback", "Library", caption.AppearanceCopy, "Sources", "Scrobbling", "Desktop", "Advanced"}
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor
@@ -176,7 +175,7 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *State, pal *style.Palette) {
 	end := pane.Col + pane.Width
 
-	cv.Text(pane.Col, pane.Row, form.AppearanceCopy, pal.Title, pane.Width)
+	cv.Text(pane.Col, pane.Row, caption.AppearanceCopy, pal.Title, pane.Width)
 
 	keptName := ""
 	if row := state.rowOf(state.kept); row >= 0 {
@@ -230,7 +229,7 @@ func drawAppearanceChoice(cv *canvas.Canvas, line *layout.Rect, state *State, pa
 		title = pal.CursorBold
 	}
 
-	cv.Text(line.Col, line.Row, form.AppearanceCopy, title, line.Width)
+	cv.Text(line.Col, line.Row, caption.AppearanceCopy, title, line.Width)
 
 	modes := theme.Modes()
 	pills := make([]style.Segment, 0, len(modes))
@@ -241,7 +240,7 @@ func drawAppearanceChoice(cv *canvas.Canvas, line *layout.Rect, state *State, pa
 			paint = pal.Style(theme.AccentFg, theme.Accent, true)
 		}
 
-		pills = append(pills, style.Segment{Style: paint, Text: " " + form.AppearanceLabel(mode) + " "})
+		pills = append(pills, style.Segment{Style: paint, Text: " " + caption.AppearanceLabel(mode) + " "})
 	}
 
 	cols := style.DrawRightAligned(cv, line.Col+line.Width, line.Row, style.PillGap, pills)

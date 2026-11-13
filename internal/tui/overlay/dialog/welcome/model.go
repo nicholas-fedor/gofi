@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -215,7 +216,7 @@ func appearances() []appearance {
 	choices := make([]appearance, 0, len(modes))
 
 	for _, mode := range modes {
-		choices = append(choices, appearance{mode: mode, label: form.AppearanceLabel(mode)})
+		choices = append(choices, appearance{mode: mode, label: caption.AppearanceLabel(mode)})
 	}
 
 	return choices

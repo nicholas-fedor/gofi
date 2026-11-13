@@ -7,5 +7,4 @@
 //   - the buttons.
 //   - the status line that reports a call.
 //   - the warning under a plain http address.
-//   - the copy of the Auto, Dark and Light choice the forms and the Settings view share.
 package form

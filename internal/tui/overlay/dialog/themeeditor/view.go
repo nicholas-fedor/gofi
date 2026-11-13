@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -211,7 +212,7 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 			paint, chosen = pal.Style(theme.AccentFg, theme.Accent, true), i
 		}
 
-		pills = append(pills, style.Segment{Style: paint, Text: " " + form.AppearanceLabel(mode.String()) + " "})
+		pills = append(pills, style.Segment{Style: paint, Text: " " + caption.AppearanceLabel(mode.String()) + " "})
 	}
 
 	cols := style.DrawRightAligned(cv, inside.Col+inside.Width, row, style.PillGap, pills)
@@ -225,10 +226,10 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 
 		focused.Underline = true
 
-		cv.Text(cols[chosen]+1, row, form.AppearanceLabel(d.modes[chosen].String()), focused, -1)
+		cv.Text(cols[chosen]+1, row, caption.AppearanceLabel(d.modes[chosen].String()), focused, -1)
 	}
 
-	cv.Text(cols[0]-editorModeGap-canvas.Width(form.AppearanceCopy), row, form.AppearanceCopy, label, -1)
+	cv.Text(cols[0]-editorModeGap-canvas.Width(caption.AppearanceCopy), row, caption.AppearanceCopy, label, -1)
 }
 
 // drawToken draws one token row: its swatch, its name and its color. A token drawn in a pair

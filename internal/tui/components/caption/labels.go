@@ -3,6 +3,8 @@
 
 package caption
 
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+
 // Labels of what gofi plays, from the 120x36 Now playing board. Other views name the same things
 // the same way, such as a playlist's Source column and the Settings view's Playback section.
 const (
@@ -42,3 +44,25 @@ const FavoritesOnly = "Favorites only"
 // the user keeps has already, which an add of it and a favorite of it both show. No board shows
 // it.
 const StationKept = "Already in stations"
+
+// AppearanceCopy labels the Auto, Dark and Light choice of the Settings view, the first run and
+// the theme editor.
+const AppearanceCopy = "Appearance"
+
+// AppearanceLabel returns how an appearance choice names a ui.appearance value.
+//
+// Parameters:
+//   - mode: the ui.appearance value, such as [theme.ModeDark].
+//
+// Returns:
+//   - string: Auto, Dark or Light.
+func AppearanceLabel(mode string) string {
+	switch mode {
+	case theme.ModeDark:
+		return "Dark"
+	case theme.ModeLight:
+		return "Light"
+	default:
+		return "Auto"
+	}
+}
