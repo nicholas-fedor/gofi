@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // panelFocus is the panel of the full layout that has focus. It draws its border in the focus
@@ -164,7 +165,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the controller command the key starts, or nil.
 //   - bool: whether the key was the panel's to handle.
 func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
-	m.view.nextList.Fit(chrome.UpNextRows(m.height))
+	m.view.nextList.Fit(upnext.Rows(m.height))
 
 	cmd, ok := m.view.nextList.Key(key, "")
 	if ok {
@@ -187,7 +188,7 @@ func (m *Model) sidebarRows() []any {
 
 // revealNext scrolls the Up next panel so the entry under its cursor shows.
 func (m *Model) revealNext() {
-	m.view.upNext.Reveal(&m.state, chrome.UpNextRows(m.height), m.view.nextList.Position(&m.state))
+	m.view.upNext.Reveal(&m.state, upnext.Rows(m.height), m.view.nextList.Position(&m.state))
 }
 
 // focusStep returns how far a key moves the focus along the panels.

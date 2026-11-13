@@ -638,6 +638,7 @@ linters:
           files:
             - "**/internal/tui/chrome/*.go"
             - "**/internal/tui/player/*.go"
+            - "**/internal/tui/upnext/*.go"
             - "**/internal/tui/components/marks/*.go"
             - "**/internal/tui/components/paging/*.go"
             - "!$test"

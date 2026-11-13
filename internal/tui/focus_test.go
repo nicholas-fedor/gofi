@@ -13,13 +13,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Cells of the full layout the focus tests read.
@@ -279,8 +279,8 @@ func TestUpNextFocus(t *testing.T) {
 	pressAndLoad(t, small.m, keyRune('G'))
 
 	rows := small.rows()
-	require.Less(t, chrome.UpNextRows(layout.FullMinHeight), len(long.Queue))
-	assert.Contains(t, rows[fullTop+chrome.UpNextRows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
+	require.Less(t, upnext.Rows(layout.FullMinHeight), len(long.Queue))
+	assert.Contains(t, rows[fullTop+upnext.Rows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
 }
 
 // TestKeepFocus covers the focus going back to the main panel when the Search view, a menu or
