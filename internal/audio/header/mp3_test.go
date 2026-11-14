@@ -31,6 +31,39 @@ func frames(head []byte, size, n int) []byte {
 	return out
 }
 
+// reserved returns frames whose header is head, each filled to size bytes. Frame i's audio data
+// begins backs[i] bytes before it. Then extra frames follow that need no earlier bytes.
+//
+// Parameters:
+//   - head: the frame header.
+//   - size: the length of each frame.
+//   - extra: how many frames follow with no earlier bytes needed.
+//   - backs: each frame's main_data_begin.
+//
+// Returns:
+//   - []byte: the frames.
+func reserved(head []byte, size, extra int, backs ...int) []byte {
+	out := frames(head, size, len(backs)+extra)
+
+	side := frameHeaderSize
+	if binary.BigEndian.Uint32(head)>>protectionShift&1 == 0 {
+		side += crcSize
+	}
+
+	mpeg1Frame := binary.BigEndian.Uint32(head)>>versionShift&twoBits == mpeg1
+
+	for i, back := range backs {
+		at := i*size + side
+		if mpeg1Frame {
+			out[at], out[at+1] = byte(back>>1), byte(back&1)<<7
+		} else {
+			out[at] = byte(back)
+		}
+	}
+
+	return out
+}
+
 // TestParseFrame covers reading frame headers. It covers the sample rate and length of MPEG-1,
 // MPEG-2 and MPEG-2.5 frames with and without padding. It also covers the headers no layer III
 // frame has.

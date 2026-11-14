@@ -55,6 +55,13 @@ const (
 	sideMPEG2Stereo = 17
 	// sideMPEG2Mono is the side information size of an MPEG-2 frame of one channel.
 	sideMPEG2Mono = 9
+	// mpeg1BeginShift moves the 9-bit main_data_begin at the start of an MPEG-1 frame's side
+	// information to the bottom of the side information's first 16 bits.
+	mpeg1BeginShift = 7
+	// mpeg2BeginShift does the same for the 8-bit main_data_begin of an MPEG-2 frame.
+	mpeg2BeginShift = 8
+	// beginSize is how many bytes of side information hold main_data_begin.
+	beginSize = 2
 )
 
 // The Xing header an encoder puts in a stream's first frame, or the Info header of the same
@@ -165,6 +172,50 @@ func FindMPEGFrame(window []byte, like *MPEGFrame) (int, MPEGFrame, bool) {
 	return tail, MPEGFrame{SampleRate: 0, Size: 0, Kbps: 0, Samples: 0, InfoAt: 0}, false
 }
 
+// MissingReservoir counts the frames at the start of data whose audio data begins before data,
+// as at the start of a stream joined partway through. Each frame's side information says how
+// many bytes before the frame its audio data begins (main_data_begin), in the audio data of
+// the frames before it. A decoder that starts at data has only the frames from data's start.
+// So a frame decodes whole only once the frames before it in data hold that many bytes, and
+// every frame after it does too.
+//
+// Parameters:
+//   - data: the bytes of an MPEG audio stream from the start of a layer III frame.
+//
+// Returns:
+//   - int: how many frames come before the first frame whose audio data is all in data.
+//   - bool: false when data ends before that frame, or a frame of another stream or no frame
+//     breaks the chain of frames first.
+func MissingReservoir(data []byte) (int, bool) {
+	first, ok := ParseMPEGFrame(data)
+	if !ok {
+		return 0, false
+	}
+
+	held := 0
+
+	for count, at := 0, 0; at < len(data); count++ {
+		frame, ok := ParseMPEGFrame(data[at:])
+		if !ok || !frame.sameStream(&first) {
+			return 0, false
+		}
+
+		begin, ok := frame.mainDataBegin(data[at:])
+		if !ok {
+			return 0, false
+		}
+
+		if begin <= held {
+			return count, true
+		}
+
+		held += frame.Size - frame.InfoAt
+		at += frame.Size
+	}
+
+	return 0, false
+}
+
 // Xing reads the Xing or Info header that the frame holds when it is a stream's first frame.
 //
 // Parameters:
@@ -215,6 +266,33 @@ func (f *MPEGFrame) Xing(data []byte) (Xing, bool) {
 	}
 
 	return info, true
+}
+
+// mainDataBegin reads how many bytes before the frame its audio data begins, which the first
+// 9 bits of an MPEG-1 frame's side information give and the first 8 bits of an MPEG-2 one's.
+//
+// Parameters:
+//   - data: the frame's bytes onward, from its header.
+//
+// Returns:
+//   - int: the byte count.
+//   - bool: false when data ends before the side information does.
+func (f *MPEGFrame) mainDataBegin(data []byte) (int, bool) {
+	side := frameHeaderSize
+	if binary.BigEndian.Uint32(data)>>protectionShift&1 == 0 {
+		side += crcSize
+	}
+
+	if len(data) < side+beginSize {
+		return 0, false
+	}
+
+	bits := binary.BigEndian.Uint16(data[side:])
+	if f.Samples == mpeg1Samples {
+		return int(bits >> mpeg1BeginShift), true
+	}
+
+	return int(bits >> mpeg2BeginShift), true
 }
 
 // sameStream reports whether two frames belong to the same stream: the same sample rate and the

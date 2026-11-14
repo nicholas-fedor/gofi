@@ -53,6 +53,14 @@ const (
 	mp3SyncWindow = 64 << 10
 	// mp3SyncChunk is how much is read at a time while looking.
 	mp3SyncChunk = 4 << 10
+	// mp3JoinWindow is the most of a stream read from its first frame while looking for the first
+	// frame that decodes whole. It holds the 511 bytes a frame's audio data can begin before the
+	// frame, and the frames they lie in, at any bitrate.
+	mp3JoinWindow = 4 << 10
+	// mp3Settle is how many samples after a frame that decoded from the wrong bytes still carry
+	// them: two granules of 576 samples. The next granule takes its overlap, and the synthesis
+	// filter's 512 samples of history carry it into the granule after that.
+	mp3Settle = 2 * 576
 	// id3Magic starts an ID3v2 tag, which go-mp3 skips on its own.
 	id3Magic = "ID3"
 )
@@ -62,7 +70,9 @@ var errMP3Seek = errors.New("mp3: seek position out of range")
 
 // decodeMP3 starts decoding an MP3 file. A source that cannot seek is a stream, which may start
 // partway through a frame. So a stream is read from its first whole layer III frame that the
-// next frame's header confirms.
+// next frame's header confirms. The samples of a joined stream that do not decode as they would
+// from the stream's start are decoded and dropped here, so the stream starts with the first
+// sample that does.
 //
 // Parameters:
 //   - src: the file, which the stream closes.
@@ -74,17 +84,24 @@ var errMP3Seek = errors.New("mp3: seek position out of range")
 func decodeMP3(src io.ReadCloser) (*mp3Stream, beep.Format, error) {
 	var from io.Reader = src
 
+	skip := 0
+
 	if _, seeks := src.(io.Seeker); !seeks {
-		synced, err := syncMP3(src)
+		synced, drop, err := syncMP3(src)
 		if err != nil {
 			return nil, beep.Format{}, fmt.Errorf("mp3: %w", err)
 		}
 
-		from = synced
+		from, skip = synced, drop
 	}
 
 	dec, err := mp3.NewDecoder(from)
 	if err != nil {
+		return nil, beep.Format{}, fmt.Errorf("mp3: %w", err)
+	}
+
+	_, err = io.CopyN(io.Discard, dec, int64(skip)*mp3FrameBytes)
+	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, beep.Format{}, fmt.Errorf("mp3: %w", err)
 	}
 
@@ -213,8 +230,10 @@ func sample16(b []byte) float64 {
 //
 // Returns:
 //   - [io.Reader]: the stream from its first confirmed frame.
+//   - int: how many decoded samples to drop from the stream's start, which do not decode as they
+//     would from the stream's own start.
 //   - error: the read failure while looking.
-func syncMP3(src io.Reader) (io.Reader, error) {
+func syncMP3(src io.Reader) (io.Reader, int, error) {
 	buf := make([]byte, 0, mp3SyncChunk)
 	from := 0
 
@@ -224,21 +243,21 @@ func syncMP3(src io.Reader) (io.Reader, error) {
 		buf = buf[:len(buf)+read]
 
 		if bytes.HasPrefix(buf, []byte(id3Magic)) {
-			return io.MultiReader(bytes.NewReader(buf), src), nil
+			return io.MultiReader(bytes.NewReader(buf), src), 0, nil
 		}
 
-		at, _, found := header.FindMPEGFrame(buf[from:], nil)
+		at, first, found := header.FindMPEGFrame(buf[from:], nil)
 		if found {
-			return io.MultiReader(bytes.NewReader(buf[from+at:]), src), nil
+			return joinMP3(src, buf[from+at:], &first)
 		}
 
 		from += at
 
 		switch {
 		case errors.Is(err, io.EOF):
-			return bytes.NewReader(buf), nil
+			return bytes.NewReader(buf), 0, nil
 		case err != nil:
-			return nil, fmt.Errorf("read stream: %w", err)
+			return nil, 0, fmt.Errorf("read stream: %w", err)
 		default:
 		}
 
@@ -247,5 +266,48 @@ func syncMP3(src io.Reader) (io.Reader, error) {
 		}
 	}
 
-	return io.MultiReader(bytes.NewReader(buf), src), nil
+	return io.MultiReader(bytes.NewReader(buf), src), 0, nil
+}
+
+// joinMP3 counts the samples to drop from the start of a stream that starts at its first
+// confirmed frame. In a stream joined partway through, the first frames' audio data may begin in
+// frames before the join. go-mp3 decodes such frames from the wrong bytes, which sounds like a
+// burst of noise, and the 1,152 samples after them inherit that noise in the decoder's state.
+// So all those samples are dropped. It reads on from src until it finds the first frame that
+// decodes whole, within 4 KiB of the first frame. When there is none by then, or the stream ends
+// first, nothing is dropped.
+//
+// Parameters:
+//   - src: the rest of the stream.
+//   - frames: the stream's bytes read so far, from its first confirmed frame.
+//   - first: that frame.
+//
+// Returns:
+//   - [io.Reader]: the stream from its first confirmed frame.
+//   - int: how many decoded samples to drop.
+//   - error: the read failure while looking.
+func joinMP3(src io.Reader, frames []byte, first *header.MPEGFrame) (io.Reader, int, error) {
+	var err error
+
+	for {
+		missing, found := header.MissingReservoir(frames)
+		stream := io.MultiReader(bytes.NewReader(frames), src)
+
+		switch {
+		case found && missing > 0:
+			return stream, missing*first.Samples + mp3Settle, nil
+		case found, len(frames) >= mp3JoinWindow, errors.Is(err, io.EOF):
+			return stream, 0, nil
+		case err != nil:
+			return nil, 0, fmt.Errorf("read stream: %w", err)
+		default:
+		}
+
+		frames = slices.Grow(frames, mp3SyncChunk)
+
+		var read int
+
+		read, err = src.Read(frames[len(frames):min(cap(frames), mp3JoinWindow)])
+		frames = frames[:len(frames)+read]
+	}
 }

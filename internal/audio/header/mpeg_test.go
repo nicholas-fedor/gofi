@@ -120,6 +120,54 @@ func TestFindMPEGFrame(t *testing.T) {
 	}
 }
 
+// TestMissingReservoir covers counting the frames at the start of a stream joined partway
+// through whose audio data begins in bytes before the join:
+//   - a first frame that needs no earlier bytes.
+//   - a first frame that does, then a frame whose bytes the first frame holds.
+//   - two frames that do, then a frame the two before it hold. Each MPEG-1 stereo frame of
+//     128 kbit/s holds 381 bytes of audio data.
+//   - an MPEG-2 stream, whose side information gives the offset in 8 bits, not 9.
+//   - a frame with a CRC, whose side information starts 2 bytes later.
+//   - frames that end before a frame that has every byte it needs.
+//   - a frame of another stream in the chain.
+func TestMissingReservoir(t *testing.T) {
+	t.Parallel()
+
+	cd := frameHeader(mpeg1, 9, 0)
+	low := frameHeader(mpeg2, 4, 0)
+
+	protected := frameHeader(mpeg1, 9, 0)
+	protected[1] &^= 1
+
+	tests := []struct {
+		name    string
+		data    []byte
+		missing int
+		ok      bool
+	}{
+		{name: "none missing", data: reserved(cd, 417, 2, 0, 0), missing: 0, ok: true},
+		{name: "one missing", data: reserved(cd, 417, 2, 200, 381), missing: 1, ok: true},
+		{name: "two missing", data: reserved(cd, 417, 0, 200, 382, 511), missing: 2, ok: true},
+		{name: "MPEG-2", data: reserved(low, 104, 0, 255, 83), missing: 1, ok: true},
+		{name: "CRC", data: reserved(protected, 417, 2, 300, 10), missing: 1, ok: true},
+		{name: "cut short", data: reserved(cd, 417, 0, 200, 382)[:417+10], ok: false},
+		{
+			name: "another stream", data: append(reserved(cd, 417, 0, 200), reserved(low, 104, 0, 0)...),
+			ok: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			missing, ok := MissingReservoir(tt.data)
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.missing, missing)
+		})
+	}
+}
+
 // TestMPEGFrameXing covers reading the Xing or Info header of a stream's first frame:
 //   - a Xing header with the frame count, the stream size and the table of contents.
 //   - an Info header with no fields.

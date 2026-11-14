@@ -17,6 +17,8 @@ import (
 	"github.com/hajimehoshi/go-mp3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
 // errDown is the failure of a connection that drops while the frames are looked for.
@@ -129,7 +131,7 @@ func TestSyncMP3JoinedMidFrame(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			synced, err := syncMP3(wrap(bytes.NewReader(joined)))
+			synced, _, err := syncMP3(wrap(bytes.NewReader(joined)))
 			require.NoError(t, err)
 
 			rest, err := io.ReadAll(synced)
@@ -151,6 +153,63 @@ func TestSyncMP3JoinedMidFrame(t *testing.T) {
 	assert.True(t, ok)
 	assert.Positive(t, read)
 	require.NoError(t, stream.Err())
+}
+
+// TestMP3JoinedSkipsMissingReservoir covers a stream joined partway through. Its first frames
+// need audio data from frames before the join, which go-mp3 decodes from the wrong bytes, and
+// the two granules after them inherit that in the decoder's state. So the stream starts after
+// them: from its first sample to the end, it gives exactly the samples the whole file gives. It
+// covers an MPEG-1 file, with two granules a frame, and an MPEG-2 file, with one. The fixtures'
+// frames reach up to 500 bytes back, across several frames, and the stream drops no more than
+// that reach and two granules more.
+func TestMP3JoinedSkipsMissingReservoir(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"vbr-art.mp3", "cbr-22k-mono.mp3"} {
+		for _, cut := range []int{300, 701} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
+				file, err := os.Open(filepath.Join("..", "testdata", name))
+				require.NoError(t, err)
+
+				whole, format, err := decodeMP3(file)
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = whole.Close() })
+
+				want := drainAll(whole, 4096)
+
+				joined := mp3Frames(t, name)[cut:]
+
+				stream, _, err := decodeMP3(streamOnly{Reader: bytes.NewReader(joined)})
+				require.NoError(t, err)
+
+				got := drainAll(stream, 4096)
+				require.NoError(t, stream.Err())
+				require.NotEmpty(t, got)
+				assert.Equal(t, want[len(want)-len(got):], got, "the joined stream decodes as the whole file")
+
+				at, first, ok := header.FindMPEGFrame(joined, nil)
+				require.True(t, ok)
+
+				count := 0
+
+				for at < len(joined) {
+					next, ok := header.ParseMPEGFrame(joined[at:])
+					if !ok {
+						break
+					}
+
+					at += next.Size
+					count++
+				}
+
+				dropped := count - len(got)/first.Samples
+				assert.Positive(t, dropped, "the frames that need earlier bytes are dropped")
+				assert.LessOrEqual(t, dropped, 9, "%d Hz frames reach back at most 8 frames", format.SampleRate)
+			})
+		}
+	}
 }
 
 // TestSyncMP3Unchanged covers the streams that come back as they are:
@@ -176,8 +235,9 @@ func TestSyncMP3Unchanged(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			synced, err := syncMP3(bytes.NewReader(data))
+			synced, skip, err := syncMP3(bytes.NewReader(data))
 			require.NoError(t, err)
+			assert.Zero(t, skip, "nothing is dropped from a stream's own start")
 
 			got, err := io.ReadAll(synced)
 			require.NoError(t, err)
@@ -190,7 +250,7 @@ func TestSyncMP3Unchanged(t *testing.T) {
 func TestSyncMP3ReadFailure(t *testing.T) {
 	t.Parallel()
 
-	_, err := syncMP3(iotest.ErrReader(errDown))
+	_, _, err := syncMP3(iotest.ErrReader(errDown))
 	require.ErrorIs(t, err, errDown)
 
 	_, _, err = decodeMP3(streamOnly{Reader: iotest.ErrReader(errDown)})
