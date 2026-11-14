@@ -39,10 +39,12 @@ type Redialer interface {
 
 // Live plays a live stream that outlasts its connections. A goroutine of its own decodes the
 // stream into a bounded buffer of frames. The audio thread only copies frames out of it, so the
-// audio thread never waits on the network or on a decoder. When a connection ends, the goroutine
-// redials while the buffer plays out. Then the stream plays silence until the new connection's
-// audio arrives. When the redialer gives up, the stream ends with its error once the buffer has
-// played out.
+// audio thread never waits on the network or on a decoder. The stream plays silence until the
+// buffer holds 250 ms of audio, at the start and again whenever it runs dry, so a connection
+// that delivers in small pieces never plays as fragments broken by silence. Each time the audio
+// starts, it fades in over 10 ms. When a connection ends, the goroutine redials while the buffer
+// plays out. Then the stream plays silence until the new connection's audio arrives. When the
+// redialer gives up, the stream ends with its error once the buffer has played out.
 type Live struct {
 	// redialer reopens the stream after its connection ends.
 	redialer Redialer
@@ -63,20 +65,38 @@ type Live struct {
 	format beep.Format
 	// closeOnce makes Close safe to call twice.
 	closeOnce sync.Once
-	// mu guards err, stop, ring, head, size and ended.
+	// mu guards err, stop, ring, head, size, faded, playing and ended.
 	mu sync.Mutex
 	// head is the index in ring of the oldest frame.
 	head int
 	// size is how many frames ring holds.
 	size int
+	// fill is how many frames ring must hold before the stream plays them.
+	fill int
+	// fade is how many frames the audio fades in over each time it starts.
+	fade int
+	// faded is how many frames have played since the audio last started.
+	faded int
 	// reconnecting reports whether the connection ended and the stream is being redialed.
 	reconnecting atomic.Bool
+	// playing reports whether the stream plays its buffered frames, rather than silence while
+	// the buffer fills.
+	playing bool
 	// ended reports that the stream gave up, so ring holds its last frames.
 	ended bool
 }
 
-// liveBuffer is how much decoded audio a live stream buffers ahead of the audio thread.
-const liveBuffer = time.Second
+// Buffering of a live stream.
+const (
+	// liveBuffer is how much decoded audio a live stream buffers ahead of the audio thread.
+	liveBuffer = time.Second
+	// liveFill is how much audio the buffer holds before the stream plays it, which outlasts the
+	// gaps between the pieces a station delivers.
+	liveFill = 250 * time.Millisecond
+	// liveFade is how long the audio fades in each time it starts, so it never starts partway
+	// through a waveform at full level.
+	liveFade = 10 * time.Millisecond
+)
 
 // errLivePanic is the error a live stream ends with when its decoder panics.
 var errLivePanic = errors.New("live stream decoder panicked")
@@ -96,13 +116,15 @@ var _ beep.StreamSeekCloser = (*Live)(nil)
 func NewLive(ctx context.Context, feed Feed, redialer Redialer) *Decoded {
 	ctx, cancel := context.WithCancel(ctx)
 	format := feed.Decoded.Format
-	frames := max(audio.FrameCount(liveBuffer, int(format.SampleRate)), chunkFrames)
+	rate := int(format.SampleRate)
+	frames := max(audio.FrameCount(liveBuffer, rate), chunkFrames)
 
 	live := &Live{
 		redialer: redialer, err: nil, stop: feed.Stop, cancel: cancel, space: make(chan struct{}, 1),
 		finished: make(chan struct{}), ring: make([][2]float64, frames),
-		format: format, closeOnce: sync.Once{}, mu: sync.Mutex{}, head: 0, size: 0, reconnecting: atomic.Bool{},
-		ended: false,
+		format: format, closeOnce: sync.Once{}, mu: sync.Mutex{}, head: 0, size: 0,
+		fill: min(audio.FrameCount(liveFill, rate), frames), fade: max(audio.FrameCount(liveFade, rate), 1),
+		faded: 0, reconnecting: atomic.Bool{}, playing: false, ended: false,
 	}
 
 	go live.run(ctx, feed)
@@ -180,8 +202,8 @@ func (l *Live) Seek(int) error {
 	return audio.ErrNotSeekable
 }
 
-// Stream fills samples from the buffer, with silence for what the buffer lacks. So the audio
-// thread never waits. It copies at most 1,024 frames per lock hold.
+// Stream fills samples from the buffer, with silence for what the buffer lacks or while it
+// fills. So the audio thread never waits. It copies at most 1,024 frames per lock hold.
 //
 // Parameters:
 //   - samples: where the frames go.

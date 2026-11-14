@@ -299,7 +299,7 @@ func TestOpenerOpenLive(t *testing.T) {
 		n, ok := dec.Stream.Stream(out)
 		require.True(t, ok)
 		require.Equal(t, 100, n)
-		assert.InDelta(t, sample(0), out[0][0], 1e-9, "the first connection plays")
+		assert.InDelta(t, sample(10), out[10][0], 1e-9, "the first connection plays, past its 10 ms fade-in")
 		assert.InDelta(t, sample(100), out[50][0], 1e-9, "then the redialed one")
 
 		n, ok = dec.Stream.Stream(out)

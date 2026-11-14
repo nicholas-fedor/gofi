@@ -6,6 +6,7 @@ package decode
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -43,6 +44,18 @@ type panicStream struct {
 type blockedStream struct {
 	seqStream
 
+	// stopped is closed when the connection is stopped.
+	stopped chan struct{}
+}
+
+// dripStream decodes the frames the test lets through, each one at full level on both channels,
+// as a connection hands over what the network delivered. It waits for each delivery until its
+// connection is stopped.
+type dripStream struct {
+	seqStream
+
+	// drips receives how many frames the next read decodes.
+	drips chan int
 	// stopped is closed when the connection is stopped.
 	stopped chan struct{}
 }
@@ -94,6 +107,22 @@ func (b *blockedStream) Stream([][2]float64) (int, bool) {
 	<-b.stopped
 
 	return 0, false
+}
+
+// Stream waits for the test to let frames through, then decodes them, or ends once the
+// connection is stopped.
+func (d *dripStream) Stream(samples [][2]float64) (int, bool) {
+	select {
+	case n := <-d.drips:
+		n = min(n, len(samples))
+		for i := range n {
+			samples[i] = [2]float64{1, 1}
+		}
+
+		return n, true
+	case <-d.stopped:
+		return 0, false
+	}
 }
 
 // Close closes the channel once.
@@ -154,16 +183,80 @@ func TestLiveRedials(t *testing.T) {
 		synctest.Wait()
 		assert.False(t, live.Reconnecting(), "the new connection plays")
 
-		n, ok = live.Stream(out[:10])
+		n, ok = live.Stream(out[:20])
 		require.True(t, ok)
-		require.Equal(t, 10, n)
-		assert.Equal(t, [2]float64{0, 2}, out[0])
-		assert.Equal(t, [2]float64{9, 2}, out[9])
+		require.Equal(t, 20, n)
+		assert.InDelta(t, 0.2, out[0][1], 1e-9, "the new connection fades in")
+		assert.Equal(t, [2]float64{10, 2}, out[10])
+		assert.Equal(t, [2]float64{19, 2}, out[19])
 
 		require.NoError(t, live.Close())
 		require.NoError(t, live.Close(), "a second close is harmless")
 		assert.True(t, secondStream.closed)
 		require.NoError(t, live.Err())
+	})
+}
+
+// TestLiveFillsBeforePlaying covers a connection that delivers its audio in small pieces, as a
+// station does while it connects. The stream plays silence until it holds 250 ms of audio, at
+// the start and again after it runs dry, so its audio never comes out in fragments broken by
+// silence. Each time its audio starts, it fades in over 10 ms.
+func TestLiveFillsBeforePlaying(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		stopped := make(chan struct{})
+		stream := &dripStream{drips: make(chan int), stopped: stopped}
+		feed := Feed{Decoded: seqDecoded(stream, testRate), Stop: &stopper{ch: stopped}}
+
+		live, ok := NewLive(t.Context(), feed, newFakeRedialer()).Stream.(*Live)
+		require.True(t, ok)
+
+		// pull reads frames frames, which a live stream always fills, and returns them.
+		pull := func(frames int) [][2]float64 {
+			out := make([][2]float64, frames)
+			n, more := live.Stream(out)
+			require.True(t, more)
+			require.Equal(t, frames, n)
+
+			return out
+		}
+
+		silent := func(out [][2]float64) bool {
+			return !slices.ContainsFunc(out, func(frame [2]float64) bool { return frame != [2]float64{} })
+		}
+
+		stream.drips <- 100
+
+		synctest.Wait()
+		assert.True(t, silent(pull(50)), "100 ms is too little to start")
+
+		stream.drips <- 200
+
+		synctest.Wait()
+
+		out := pull(300)
+		assert.InDelta(t, 0.1, out[0][0], 1e-9, "the audio fades in")
+		assert.InDelta(t, 0.5, out[4][0], 1e-9)
+		assert.Equal(t, [2]float64{1, 1}, out[9], "at full level after 10 ms")
+		assert.Equal(t, [2]float64{1, 1}, out[299], "the 300 ms held play")
+
+		assert.True(t, silent(pull(10)), "the stream ran dry")
+
+		stream.drips <- 100
+
+		synctest.Wait()
+		assert.True(t, silent(pull(10)), "100 ms is too little to start again")
+
+		stream.drips <- 200
+
+		synctest.Wait()
+
+		out = pull(20)
+		assert.InDelta(t, 0.1, out[0][0], 1e-9, "the audio fades in again")
+		assert.Equal(t, [2]float64{1, 1}, out[19])
+
+		require.NoError(t, live.Close())
 	})
 }
 

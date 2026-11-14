@@ -49,7 +49,10 @@ func (l *Live) room(ctx context.Context) int {
 	}
 }
 
-// takeLocked moves the oldest frames of the buffer into dst.
+// takeLocked moves the oldest frames of the buffer into dst, once the stream plays them. The
+// stream starts playing once the buffer holds enough to play on without a gap, or once no more
+// is coming soon, because the connection ended. It stops when the buffer runs dry, so it fills
+// again before the next frames play. The first frames after each start fade in.
 //
 // Parameters:
 //   - dst: where the frames go.
@@ -57,15 +60,37 @@ func (l *Live) room(ctx context.Context) int {
 // Returns:
 //   - int: how many frames were moved.
 func (l *Live) takeLocked(dst [][2]float64) int {
+	if !l.playing && (l.size >= l.fill || l.ended || l.reconnecting.Load()) {
+		l.playing, l.faded = true, 0
+	}
+
+	if !l.playing {
+		return 0
+	}
+
 	taken := min(len(dst), l.size)
 
 	for i := range taken {
-		dst[i] = l.ring[(l.head+i)%len(l.ring)]
+		frame := l.ring[(l.head+i)%len(l.ring)]
+
+		if l.faded < l.fade {
+			l.faded++
+
+			gain := float64(l.faded) / float64(l.fade)
+
+			frame = [2]float64{frame[0] * gain, frame[1] * gain}
+		}
+
+		dst[i] = frame
 	}
 
 	l.head = (l.head + taken) % len(l.ring)
 
 	l.size -= taken
+
+	if taken < len(dst) {
+		l.playing = false
+	}
 
 	return taken
 }
