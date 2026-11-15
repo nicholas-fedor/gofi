@@ -65,19 +65,6 @@ func TestID3Title(t *testing.T) {
 	}
 }
 
-// TestID3Size covers the size of a tag: its header and body, and a footer when the tag has
-// one.
-func TestID3Size(t *testing.T) {
-	t.Parallel()
-
-	tag := id3v24(textFrame("TIT2", "Kerala"))
-
-	assert.Equal(t, len(tag), id3Size(tag))
-	assert.Equal(t, len(tag)+id3HeaderSize, id3Size(id3Tag(4, flagFooter, textFrame("TIT2", "Kerala"))))
-	assert.Zero(t, id3Size([]byte("ID3")))
-	assert.Zero(t, id3Size(silentFrames(1)))
-}
-
 // TestDecodeText covers a frame too short to hold text.
 func TestDecodeText(t *testing.T) {
 	t.Parallel()

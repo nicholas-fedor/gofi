@@ -116,8 +116,8 @@ func TestProbeFixtures(t *testing.T) {
 		"s16-44k.wav":         {Codec: "WAV", BitDepth: 16, SampleRate: 44_100},
 		"s24-44k.wav":         {Codec: "WAV", BitDepth: 24, SampleRate: 44_100},
 		"f32-44k.wav":         {Codec: "WAV", BitDepth: 32, SampleRate: 44_100},
-		"vbr-art.mp3":         {Codec: "MP3", BitDepth: 0, SampleRate: 44_100, Samples: 21 * 1152},
-		"cbr-22k-mono.mp3":    {Codec: "MP3", BitDepth: 0, SampleRate: 22_050, Samples: 22 * 576},
+		"vbr-art.mp3":         {Codec: "MP3", BitDepth: 0, SampleRate: 44_100, Samples: 22_050},
+		"cbr-22k-mono.mp3":    {Codec: "MP3", BitDepth: 0, SampleRate: 22_050, Samples: 11_025},
 		"vorbis-44k.ogg":      {Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
 		"opus-44k.opus":       {Codec: "OPUS", BitDepth: 0, SampleRate: 48_000, InputRate: 48_000},
 		"aac-44k.m4a":         {Codec: "AAC", BitDepth: 0, SampleRate: 44_100},
@@ -231,39 +231,6 @@ func TestProbeEmpty(t *testing.T) {
 		_, err := probeBytes(t, data)
 		require.ErrorIs(t, err, ErrUnrecognized, "%q", data)
 		assert.NotErrorIs(t, err, io.EOF, "%q", data)
-	}
-}
-
-// TestID3Size covers finding the audio after an ID3v2 tag:
-//   - a plain tag.
-//   - a tag with a footer.
-//   - bytes that look like a tag but hold a size that is not synchsafe.
-//   - no tag, and a start too short to hold a tag header.
-func TestID3Size(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each start of a file and the offset of its audio.
-	tests := []struct {
-		// name names the case.
-		name string
-		// head is the start of the file.
-		head string
-		// want is the offset of the audio stream.
-		want int64
-	}{
-		{name: "tag", head: "ID3\x04\x00\x00\x00\x00\x01\x01", want: 10 + 129},
-		{name: "footer", head: "ID3\x04\x00\x10\x00\x00\x00\x05", want: 10 + 5 + 10},
-		{name: "not synchsafe", head: "ID3\x04\x00\x00\x00\x00\x00\x80", want: 0},
-		{name: "no tag", head: "fLaC\x00\x00\x00\x22\x00\x00", want: 0},
-		{name: "short", head: "ID3", want: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, ID3Size([]byte(tt.head)))
-		})
 	}
 }
 

@@ -95,7 +95,7 @@ func TestOpenRefuses(t *testing.T) {
 }
 
 // TestOpenAt covers opening an episode partway through. An MP3 from a host that sends ranges
-// starts at the frame the offset lies in. An M4A cannot start partway through, and nor can an
+// starts 10 frames before the offset, for the decoder to refill its state from. An M4A cannot start partway through, and nor can an
 // MP3 from a host that sends no ranges.
 func TestOpenAt(t *testing.T) {
 	t.Parallel()
@@ -110,7 +110,7 @@ func TestOpenAt(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 
-	assert.InDelta(t, 10*time.Second, stream.Start, float64(100*time.Millisecond))
+	assert.InDelta(t, 10*time.Second-spliceLead, stream.Start, float64(time.Millisecond))
 	assert.Less(t, len(got), len(served.audio), "the stream starts partway through the file")
 	assert.Equal(t, audio.CodecMP3, stream.Codec)
 
@@ -150,7 +150,7 @@ func TestOpenPrivate(t *testing.T) {
 	stream, err = src.OpenAt(t.Context(), podcasts.Ref(ranged.ID), 10*time.Second)
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
-	assert.InDelta(t, 10*time.Second, stream.Start, float64(100*time.Millisecond))
+	assert.InDelta(t, 10*time.Second-spliceLead, stream.Start, float64(time.Millisecond))
 
 	assert.Equal(t, added+1, served.feeds.Load(), "one fresh fetch found the address")
 }

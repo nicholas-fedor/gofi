@@ -8,12 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/nicholas-fedor/mp3-decoder/container"
 )
 
 // Info is how a stream header says a file is encoded. Each field is its zero value when the
 // header does not give it.
 type Info struct {
-	// Codec names the codec in upper case: FLAC, WAV, MP3, VORBIS, OPUS, ALAC or AAC.
+	// Codec names the codec in upper case: FLAC, WAV, MP1, MP2, MP3, VORBIS, OPUS, ALAC or AAC.
 	Codec string
 	// BitDepth is the number of bits per sample, such as 16 or 24. Lossy codecs have none.
 	BitDepth int
@@ -23,8 +25,10 @@ type Info struct {
 	// record. Opus always decodes to 48 kHz, whatever its input was.
 	InputRate int
 	// Samples is how many samples a channel the stream holds, as its header says, or 0 when the
-	// header does not say. The headers that say are a FLAC STREAMINFO block and the Xing, Info or
-	// VBRI header of an MP3.
+	// header does not say.
+	//
+	// The headers that say are a FLAC STREAMINFO block and the Xing, Info or VBRI tag of an MP3.
+	// An MP3 tag that gives the encoder delay and padding counts only the encoded audio.
 	Samples int64
 }
 
@@ -44,7 +48,11 @@ const (
 	codecFLAC = "FLAC"
 	// codecWAV names PCM and other audio in a WAV file.
 	codecWAV = "WAV"
-	// codecMP3 names MPEG-1, MPEG-2 and MPEG-2.5 audio layer III.
+	// codecMP1 names MPEG audio Layer I.
+	codecMP1 = "MP1"
+	// codecMP2 names MPEG audio Layer II.
+	codecMP2 = "MP2"
+	// codecMP3 names MPEG audio Layer III.
 	codecMP3 = "MP3"
 	// codecVorbis names Vorbis.
 	codecVorbis = "VORBIS"
@@ -58,7 +66,7 @@ const (
 
 // Limits on what a probe reads and accepts.
 const (
-	// maxRead is the most bytes one probe reads. The largest single read is the MP3 frame
+	// maxRead is the most bytes one probe reads. The largest single read is the MPEG audio frame
 	// search window.
 	maxRead = 8 << 10
 	// maxBoxes is the most MP4 box headers one probe reads. An audio file's boxes nest five
@@ -73,24 +81,6 @@ const (
 	sniffSize = 12
 )
 
-// ID3v2 tags, which MP3 files and some FLAC files start with.
-const (
-	// id3Magic starts an ID3v2 tag.
-	id3Magic = "ID3"
-	// id3HeaderSize is the size of an ID3v2 tag header, and of its optional footer.
-	id3HeaderSize = 10
-	// id3FlagsAt is the offset of the flags byte in an ID3v2 header.
-	id3FlagsAt = 5
-	// id3SizeAt is the offset of the four-byte synchsafe tag size in an ID3v2 header.
-	id3SizeAt = 6
-	// id3FooterFlag marks an ID3v2 tag that ends with a footer.
-	id3FooterFlag = 0x10
-	// synchsafeBits is how many bits each byte of a synchsafe integer holds.
-	synchsafeBits = 7
-	// synchsafeMask finds the bit that a synchsafe byte must leave clear.
-	synchsafeMask = 0x80
-)
-
 // ErrUnrecognized is returned by [Probe] for a file whose stream header is missing, truncated,
 // invalid, or of a format the probe does not read.
 var ErrUnrecognized = errors.New("unrecognized audio header")
@@ -98,7 +88,7 @@ var ErrUnrecognized = errors.New("unrecognized audio header")
 // Probe reads how src is encoded from its stream header, without decoding any audio. It
 // recognizes the container by its first bytes, after an ID3v2 tag if there is one. So a file
 // whose name has the wrong extension still reads correctly. A file with no other signature is
-// read as MP3. The probe reads at most a few KB, and only checks ctx before it starts.
+// read as MPEG audio. The probe reads at most a few KB, and only checks ctx before it starts.
 //
 // Parameters:
 //   - ctx: checked before any data is read.
@@ -115,12 +105,12 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 
 	in := &source{src: src, left: maxRead, boxes: maxBoxes}
 
-	tag, err := in.readUpTo(0, id3HeaderSize)
+	tag, err := in.readUpTo(0, container.ID3v2HeaderSize)
 	if err != nil {
 		return Info{}, err
 	}
 
-	start := ID3Size(tag)
+	start := int64(container.ID3v2Size(tag))
 
 	magic, err := in.readUpTo(start, sniffSize)
 	if err != nil {
@@ -138,38 +128,6 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 	}
 
 	return info, nil
-}
-
-// ID3Size returns the size of the ID3v2 tag that head starts with, which is where the audio
-// after it starts. Bytes that start like a tag but give a size that is not synchsafe are no tag.
-//
-// Parameters:
-//   - head: the start of a file, of which the first 10 bytes are read.
-//
-// Returns:
-//   - int64: the tag's size, its footer included, or 0 when head starts with no tag.
-func ID3Size(head []byte) int64 {
-	if len(head) < id3HeaderSize || !has(head, 0, id3Magic) {
-		return 0
-	}
-
-	var size int64
-
-	for _, digit := range head[id3SizeAt:id3HeaderSize] {
-		// A set high bit means this is not a synchsafe size, so not a tag.
-		if digit&synchsafeMask != 0 {
-			return 0
-		}
-
-		size = size<<synchsafeBits | int64(digit)
-	}
-
-	size += id3HeaderSize
-	if head[id3FlagsAt]&id3FooterFlag != 0 {
-		size += id3HeaderSize
-	}
-
-	return size
 }
 
 // parse reads the header of the container that magic identifies.
@@ -192,7 +150,7 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 	case has(magic, boxTypeAt, ftypType):
 		return s.mp4(start)
 	default:
-		return s.mp3(start)
+		return s.mpeg(start)
 	}
 }
 

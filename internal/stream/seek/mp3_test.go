@@ -8,14 +8,19 @@ import (
 	"cmp"
 	"encoding/binary"
 	"io"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/mp3-decoder/container"
+	"github.com/nicholas-fedor/mp3-decoder/frame"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -92,8 +97,9 @@ func makeMP3(opts mp3Options) ([]byte, int64) {
 //     one, gives the byte.
 //   - a Xing frame count of 2^32-1, a length of about 3.6 years, still reads the table of
 //     contents at the offset's share of that length.
-//   - the range starts at the next frame there.
-//   - the stream starts one frame before the offset, for the caller to drop.
+//   - the range starts at the next frame there, as many frames before the offset as the decoder
+//     needs to refill its state, 9 for these frames.
+//   - the stream starts one frame earlier still, for the caller to drop.
 //   - the length is left to the metadata.
 //   - the stream decodes.
 func TestMP3(t *testing.T) {
@@ -116,6 +122,14 @@ func TestMP3(t *testing.T) {
 
 	frameTime := time.Duration(1152) * time.Second / 44100
 
+	head, ok := frame.Parse(mp3Frame())
+	require.True(t, ok)
+
+	// preroll is how far before each offset the range starts, so each offset below is the time
+	// whose byte the case asks for, plus it.
+	preroll := time.Duration(head.Preroll()) * frameTime
+	require.Equal(t, 9*frameTime, preroll)
+
 	tests := []struct {
 		// name names the case.
 		name string
@@ -126,20 +140,23 @@ func TestMP3(t *testing.T) {
 		// want is the byte offset from the first frame asked for.
 		want int64
 	}{
-		{name: "constant bitrate", opts: mp3Options{frames: 1000}, offset: 10 * time.Second, want: 10 * mp3BytesPerSecond},
 		{
-			name: "tag past the head", opts: mp3Options{frames: 1000, tag: 100 << 10}, offset: 10 * time.Second,
+			name: "constant bitrate", opts: mp3Options{frames: 1000}, offset: 10*time.Second + preroll,
+			want: 10 * mp3BytesPerSecond,
+		},
+		{
+			name: "tag past the head", opts: mp3Options{frames: 1000, tag: 100 << 10}, offset: 10*time.Second + preroll,
 			want: 10 * mp3BytesPerSecond,
 		},
 		{
 			name: "table of contents", opts: mp3Options{frames: 1000, toc: skewed},
-			offset: 1000 * frameTime / 4, want: 32 * 1001 * mp3FrameSize / 256,
+			offset: 1000*frameTime/4 + preroll, want: 32 * 1001 * mp3FrameSize / 256,
 		},
 		{
 			// 10 hours is 0.032% of the declared length. The table of contents puts that share
 			// 104 bytes into the stream, inside its first frame.
 			name: "huge frame count", opts: mp3Options{frames: 1000, toc: linear, declared: 1<<32 - 1},
-			offset: 10 * time.Hour, want: 104,
+			offset: 10*time.Hour + preroll, want: 104,
 		},
 	}
 
@@ -154,7 +171,7 @@ func TestMP3(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, audio.CodecMP3, stream.Codec)
-			assert.Equal(t, tt.offset-frameTime, stream.Start)
+			assert.Equal(t, tt.offset-preroll-frameTime, stream.Start)
 			assert.Zero(t, stream.Length)
 
 			asked := fake.requests()
@@ -166,6 +183,82 @@ func TestMP3(t *testing.T) {
 	}
 }
 
+// TestMP3Exact covers splicing a LAME file near its end, past where its first frames reach back.
+// The samples the caller drops, from the plan's start to the offset, cover the frames the decoder
+// needs to refill its bit reservoir and filterbanks. So every sample heard after them is the
+// file's decoded from its start, bit for bit.
+func TestMP3Exact(t *testing.T) {
+	t.Parallel()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "audio", "testdata", "vbr-art.mp3"))
+	require.NoError(t, err)
+
+	tag := container.ID3v2Size(data)
+	at, first, ok := frame.Find(data[tag:], nil)
+	require.True(t, ok)
+
+	_, tagged := container.ParseInfo(first, data[tag+at:])
+	require.True(t, tagged, "the first frame is not an Info frame")
+
+	// The whole file's frames after its Info frame decode with no samples left out, as the
+	// spliced stream, which holds no Info frame, decodes.
+	audioAt := tag + at + first.Size()
+	whole, _ := decodeAll(t, &audio.Stream{Body: io.NopCloser(bytes.NewReader(data[audioAt:]))}, audio.CodecMP3)
+
+	samples := first.Samples()
+	frameTime, _ := audio.FrameTime(int64(samples), first.SampleRate)
+	offset := time.Duration(len(whole)/samples-3) * frameTime
+
+	stream, err := Open(t.Context(), &fakeFile{contentType: "audio/mpeg", data: data}, offset)
+	require.NoError(t, err)
+
+	spliced, _ := decodeAll(t, stream, audio.CodecMP3)
+	dropped := audio.FrameCount(offset-stream.Start, first.SampleRate)
+
+	require.Less(t, dropped, len(spliced), "the caller drops the whole splice")
+	assert.GreaterOrEqual(t, dropped, first.Preroll()*samples, "the caller drops fewer frames than the refill")
+
+	// The range starts at a frame, so the spliced samples match the whole file's from that
+	// frame's first sample.
+	start := len(whole) - len(spliced)
+	require.Zero(t, start%samples, "the splice does not start at a frame")
+	assert.True(t, slices.Equal(whole[start+dropped:], spliced[dropped:]), "the samples heard after the drop differ")
+}
+
+// TestMP2Exact covers splicing a Layer II file near its end, from a server that names no audio
+// type, so only its first frame says it is MPEG audio. A Layer II frame reaches back only through
+// the synthesis filterbank, 1 frame, so every sample heard after the samples the caller drops is
+// the file's decoded from its start, bit for bit.
+func TestMP2Exact(t *testing.T) {
+	t.Parallel()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "audio", "testdata", "mp2-44k.mp2"))
+	require.NoError(t, err)
+
+	first, ok := frame.Parse(data)
+	require.True(t, ok)
+	require.Equal(t, frame.Layer2, first.Layer)
+
+	whole, _ := decodeAll(t, &audio.Stream{Body: io.NopCloser(bytes.NewReader(data))}, audio.CodecMP2)
+
+	samples := first.Samples()
+	frameTime, _ := audio.FrameTime(int64(samples), first.SampleRate)
+	offset := time.Duration(len(whole)/samples-3) * frameTime
+
+	stream, err := Open(t.Context(), &fakeFile{contentType: "application/octet-stream", data: data}, offset)
+	require.NoError(t, err)
+
+	spliced, _ := decodeAll(t, stream, stream.Codec)
+	dropped := audio.FrameCount(offset-stream.Start, first.SampleRate)
+
+	require.Less(t, dropped, len(spliced), "the caller drops the whole splice")
+	assert.GreaterOrEqual(t, dropped, first.Preroll()*samples, "the caller drops fewer frames than the refill")
+
+	start := len(whole) - len(spliced)
+	require.Zero(t, start%samples, "the splice does not start at a frame")
+	assert.True(t, slices.Equal(whole[start+dropped:], spliced[dropped:]), "the samples heard after the drop differ")
+}
+
 // TestMP3Align covers starting a range at a frame:
 //   - a range that starts mid-frame skips to the next frame.
 //   - a header the next frame does not confirm is passed over.
@@ -173,7 +266,7 @@ func TestMP3(t *testing.T) {
 func TestMP3Align(t *testing.T) {
 	t.Parallel()
 
-	first, ok := header.ParseMPEGFrame(mp3Frame())
+	first, ok := frame.Parse(mp3Frame())
 	require.True(t, ok)
 
 	frames := bytes.Repeat(mp3Frame(), 10)

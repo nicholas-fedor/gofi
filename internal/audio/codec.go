@@ -18,7 +18,7 @@ type Codec int
 const (
 	// CodecUnknown is a format neither gofi nor ffmpeg is known to decode.
 	CodecUnknown Codec = iota
-	// CodecMP3 is MPEG audio layer III.
+	// CodecMP3 is MPEG audio named as MP3, which is Layer III in nearly every file and stream.
 	CodecMP3
 	// CodecFLAC is FLAC in its own container.
 	CodecFLAC
@@ -57,6 +57,8 @@ const (
 	CodecAPE
 	// CodecWavPack is WavPack.
 	CodecWavPack
+	// CodecMP2 is MPEG audio in a file named .mp2 or .mpa, which is Layer II in nearly every file.
+	CodecMP2
 )
 
 // labels are the codecs' labels for display.
@@ -64,7 +66,7 @@ var labels = map[Codec]string{
 	CodecUnknown: "", CodecMP3: "MP3", CodecFLAC: "FLAC", CodecOgg: "VORBIS", CodecVorbis: "VORBIS",
 	CodecOpus: "OPUS", CodecOggFLAC: "FLAC", CodecWAV: "WAV", CodecAAC: "AAC", CodecALAC: "ALAC",
 	CodecM4A: "M4A", CodecM4B: "M4B", CodecMP4: "MP4", CodecWebM: "WEBM", CodecMKA: "MKA", CodecWMA: "WMA",
-	CodecAIF: "AIF", CodecAIFF: "AIFF", CodecAPE: "APE", CodecWavPack: "WV",
+	CodecAIF: "AIF", CodecAIFF: "AIFF", CodecAPE: "APE", CodecWavPack: "WV", CodecMP2: "MP2",
 }
 
 // fileFormats maps the extensions of the file formats ffmpeg decodes to their codecs.
@@ -122,6 +124,8 @@ func CodecForExtension(ext string) Codec {
 	switch strings.ToLower(ext) {
 	case ".mp3":
 		return CodecMP3
+	case ".mp2", ".mpa":
+		return CodecMP2
 	case ".flac":
 		return CodecFLAC
 	case ".ogg", ".oga":

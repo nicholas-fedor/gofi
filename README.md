@@ -40,7 +40,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 
 ## Features
 
-- **Local files**, indexed from your music folders. MP3, FLAC, Ogg Vorbis (`.ogg` and `.oga`) and WAV play natively. AAC and ALAC (`.m4a`, `.m4b`, `.mp4` and `.aac`), Opus, WebM, Matroska audio (`.mka`), WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
+- **Local files**, indexed from your music folders. MP3, MP2 (`.mp2` and `.mpa`), FLAC, Ogg Vorbis (`.ogg` and `.oga`) and WAV play natively. AAC and ALAC (`.m4a`, `.m4b`, `.mp4` and `.aac`), Opus, WebM, Matroska audio (`.mka`), WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
 - **Navidrome and other Subsonic servers, Jellyfin and Plex**, browsed live, one source at a time, without copying their libraries.
 - **Internet radio**, Icecast, Shoutcast and HLS stations alike, with the station's current title. Find stations on radio-browser.info, or import M3U and PLS playlists, in the TUI's Radio view or from the shell.
 - **Podcasts** from their RSS or Atom feeds, refreshed while gofi runs, with each episode resuming where it stopped, and OPML import and export. A private feed's URL, such as a Patreon or Substack one, lives in the secrets store.

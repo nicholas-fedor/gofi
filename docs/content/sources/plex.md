@@ -45,7 +45,7 @@ Your plex.tv account token and the server's access token, in the [secrets store]
 
 - **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
 - **Artists** and **Tracks** list the server's music libraries.
-- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3 and FLAC with a seek table, and not for other formats.
+- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3, MP2 and FLAC with a seek table, and not for other formats.
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's loudness analysis of the track and the album.
 - **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](/scrobbling/#your-music-servers).

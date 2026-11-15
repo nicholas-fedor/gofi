@@ -10,7 +10,7 @@ gofi indexes the audio files in your music folders into its database, with their
 
 | Plays          | Extensions                                                                                       |
 |----------------|--------------------------------------------------------------------------------------------------|
-| Natively       | `.mp3`, `.flac`, `.ogg` and `.oga` (Ogg Vorbis), `.wav`                                          |
+| Natively       | `.mp3`, `.mp2` and `.mpa` (MPEG audio), `.flac`, `.ogg` and `.oga` (Ogg Vorbis), `.wav`          |
 | Through ffmpeg | `.m4a`, `.m4b`, `.mp4`, `.aac`, `.opus`, `.webm`, `.mka`, `.wma`, `.aif`, `.aiff`, `.ape`, `.wv` |
 
 gofi goes by the file's extension, whatever its case, and skips every other file. Without [ffmpeg](/playback/output/#formats-that-need-ffmpeg), the scan skips the files that need it without counting them as failed.

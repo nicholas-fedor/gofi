@@ -15,7 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/mp3-decoder/container"
+	"github.com/nicholas-fedor/mp3-decoder/frame"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
@@ -249,7 +251,7 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 		return indexed, nil
 	}
 
-	start := header.ID3Size(f.head)
+	start := int64(container.ID3v2Size(f.head))
 
 	magic, err := f.at(ctx, start, len(flacMagic))
 	if err != nil {
@@ -260,8 +262,8 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 		return f.flac(ctx, start+int64(len(flacMagic)), offset)
 	}
 
-	_, frame := header.ParseMPEGFrame(magic)
-	if frame || audio.CodecForMIME(f.contentType) == audio.CodecMP3 {
+	_, isFrame := frame.Parse(magic)
+	if isFrame || audio.CodecForMIME(f.contentType) == audio.CodecMP3 {
 		return f.mp3(ctx, start, offset)
 	}
 

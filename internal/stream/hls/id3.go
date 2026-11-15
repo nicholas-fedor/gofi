@@ -8,20 +8,16 @@ import (
 	"encoding/binary"
 	"strings"
 	"unicode/utf16"
+
+	mpegtags "github.com/nicholas-fedor/mp3-decoder/container"
 )
 
 // The ID3v2 tags at the start of packed audio segments.
 const (
-	// id3Magic starts an ID3v2 tag.
-	id3Magic = "ID3"
-	// id3HeaderSize is the size of the tag header, and of the footer a tag may have.
-	id3HeaderSize = 10
 	// frameHeaderSize is the size of a frame header in ID3v2.3 and ID3v2.4.
 	frameHeaderSize = 10
 	// flagExtended marks a tag with an extended header.
 	flagExtended = 0x40
-	// flagFooter marks an ID3v2.4 tag with a footer.
-	flagFooter = 0x10
 	// version3 is ID3v2.3, whose sizes are plain integers.
 	version3 = 3
 	// version4 is ID3v2.4, whose sizes are syncsafe.
@@ -57,27 +53,6 @@ const (
 	encodingUTF8
 )
 
-// id3Size returns the size of the ID3v2 tag that head starts with.
-//
-// Parameters:
-//   - head: at least the first 10 bytes of a segment.
-//
-// Returns:
-//   - int: the size of the whole tag, header and footer included, or 0 when head does not start
-//     with a tag.
-func id3Size(head []byte) int {
-	if len(head) < id3HeaderSize || string(head[:len(id3Magic)]) != id3Magic {
-		return 0
-	}
-
-	size := id3HeaderSize + syncsafe(head[6:10])
-	if head[5]&flagFooter != 0 {
-		size += id3HeaderSize
-	}
-
-	return size
-}
-
 // id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it names
 // both, or the title alone.
 //
@@ -87,7 +62,7 @@ func id3Size(head []byte) int {
 // Returns:
 //   - string: the title, or "" when the tag gives none or is of another version.
 func id3Title(tag []byte) string {
-	if id3Size(tag) == 0 {
+	if mpegtags.ID3v2Size(tag) == 0 {
 		return ""
 	}
 
@@ -96,7 +71,7 @@ func id3Title(tag []byte) string {
 		return ""
 	}
 
-	frames := tag[id3HeaderSize:min(len(tag), id3HeaderSize+syncsafe(tag[6:10]))]
+	frames := tag[mpegtags.ID3v2HeaderSize:min(len(tag), mpegtags.ID3v2HeaderSize+syncsafe(tag[6:10]))]
 
 	if flags&flagExtended != 0 {
 		frames = skipExtended(frames, version)

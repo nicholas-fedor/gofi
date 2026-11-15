@@ -131,10 +131,10 @@ func FuzzWAV(f *testing.F) {
 // holds a false sync word.
 func FuzzMP3(f *testing.F) {
 	addFixtures(f, 0, "vbr-art.mp3", "cbr-22k-mono.mp3")
-	f.Add(append([]byte{0, 0xff, 0xfb, 0x10, 0x00}, frames(frameHeader(mpeg1, 9, 0), 417, 2)...))
+	f.Add(append([]byte{0, 0xff, 0xfb, 0x10, 0x00}, frames(frameHeader(mpeg1, layer3, 9, 0), 417, 2)...))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		fuzzParser(t, data, func(in *source) (Info, error) { return in.mp3(0) })
+		fuzzParser(t, data, func(in *source) (Info, error) { return in.mpeg(0) })
 	})
 }
 

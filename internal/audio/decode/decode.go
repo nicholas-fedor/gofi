@@ -86,7 +86,8 @@ func (d *Decoded) Duration() time.Duration {
 // src is closed before Decode returns. Seeking needs src to implement [io.Seeker].
 //
 // Params:
-//   - ctx: checked before any data is read.
+//   - ctx: checked before any data is read, and bounds an MP3 stream's search for its first frame
+//     and its seeks for as long as it plays.
 //   - src: the encoded audio.
 //   - codec: the codec of src.
 //
@@ -107,7 +108,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 		return nil, err
 	}
 
-	stream, format, err := decodeWith(checked, codec)
+	stream, format, err := decodeWith(ctx, checked, codec)
 	if err != nil {
 		// Some decoders close src on error and some do not, so close it again here. A second
 		// Close only reports an error that does not matter.
@@ -145,10 +146,10 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 	return dec, nil
 }
 
-// decodeWith runs the beep decoder for codec.
+// decodeWith runs the decoder for codec.
 //
-//nolint:ireturn // Each beep decoder returns its own concrete type behind this interface.
-func decodeWith(src io.ReadCloser, codec audio.Codec) (beep.StreamSeekCloser, beep.Format, error) {
+//nolint:ireturn // Each decoder returns its own concrete type behind this interface.
+func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep.StreamSeekCloser, beep.Format, error) {
 	var (
 		stream beep.StreamSeekCloser
 		format beep.Format
@@ -156,8 +157,8 @@ func decodeWith(src io.ReadCloser, codec audio.Codec) (beep.StreamSeekCloser, be
 	)
 
 	switch codec {
-	case audio.CodecMP3:
-		stream, format, err = decodeMP3(src)
+	case audio.CodecMP3, audio.CodecMP2:
+		stream, format, err = decodeMP3(ctx, src)
 	case audio.CodecFLAC:
 		stream, format, err = flac.Decode(src)
 	case audio.CodecOgg, audio.CodecVorbis:
@@ -205,10 +206,10 @@ func checkHeaders(src io.ReadCloser, codec audio.Codec) (io.ReadCloser, error) {
 //   - codec: the codec.
 //
 // Returns:
-//   - bool: whether the codec is MP3, FLAC, Vorbis in Ogg or WAV.
+//   - bool: whether the codec is MPEG audio, FLAC, Vorbis in Ogg or WAV.
 func Native(codec audio.Codec) bool {
 	switch codec {
-	case audio.CodecMP3, audio.CodecFLAC, audio.CodecOgg, audio.CodecVorbis, audio.CodecWAV:
+	case audio.CodecMP3, audio.CodecMP2, audio.CodecFLAC, audio.CodecOgg, audio.CodecVorbis, audio.CodecWAV:
 		return true
 	default:
 		return false

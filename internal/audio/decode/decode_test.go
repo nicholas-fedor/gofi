@@ -104,15 +104,10 @@ func TestDecodeFixtures(t *testing.T) {
 			warnings:  []Warning{WarnFrontChannelsOnly},
 		},
 		{file: "no-seektable.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
-		{
-			file:   "vbr-art.mp3",
-			codec:  audio.CodecMP3,
-			rate:   44100,
-			frames: 22050,
-			// go-mp3 keeps the encoder delay and padding, so MP3 is not gapless.
-			tolerance: 4 * 1152,
-			precision: 2,
-		},
+		// The LAME tag's encoder delay and padding are left out, so the file is exactly 0.5 s.
+		{file: "vbr-art.mp3", codec: audio.CodecMP3, rate: 44100, frames: 22050, precision: 3},
+		// Layer II has no tag, so the file decodes to its 20 whole frames.
+		{file: "mp2-44k.mp2", codec: audio.CodecMP2, rate: 44100, frames: 20 * 1152, precision: 3},
 		{
 			file:      "vorbis-44k.ogg",
 			codec:     audio.CodecOgg,
@@ -161,6 +156,7 @@ func TestDecodeSeek(t *testing.T) {
 		"s16-44k-stereo.flac",
 		"no-seektable.flac",
 		"vbr-art.mp3",
+		"mp2-44k.mp2",
 		"vorbis-44k.ogg",
 		"s16-44k.wav",
 	}

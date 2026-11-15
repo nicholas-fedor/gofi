@@ -47,6 +47,8 @@ func TestForExtension(t *testing.T) {
 	}{
 		{ext: ".mp3", label: "MP3", codec: CodecMP3},
 		{ext: ".MP3", label: "MP3", codec: CodecMP3},
+		{ext: ".mp2", label: "MP2", codec: CodecMP2},
+		{ext: ".MPA", label: "MP2", codec: CodecMP2},
 		{ext: ".flac", label: "FLAC", codec: CodecFLAC},
 		{ext: ".FLAC", label: "FLAC", codec: CodecFLAC},
 		{ext: ".ogg", label: "VORBIS", codec: CodecOgg},
@@ -108,7 +110,7 @@ func TestLabelRoundTrip(t *testing.T) {
 
 	for _, ext := range []string{
 		".mp3", ".flac", ".ogg", ".oga", ".wav", ".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka", ".wma",
-		".aif", ".aiff", ".ape", ".wv",
+		".aif", ".aiff", ".ape", ".wv", ".mp2", ".mpa",
 	} {
 		assert.Equal(t, CodecForExtension(ext), CodecForLabel(CodecForExtension(ext).String()), ext)
 	}
@@ -134,6 +136,7 @@ func TestExtension(t *testing.T) {
 		assert.Equal(t, want, CodecExtension(CodecForMIME(contentType)), contentType)
 	}
 
+	assert.Equal(t, ".mp2", CodecExtension(CodecMP2))
 	assert.Equal(t, ".ogg", CodecExtension(CodecVorbis))
 	assert.Equal(t, ".ogg", CodecExtension(CodecOggFLAC))
 	assert.Empty(t, CodecExtension(CodecALAC))

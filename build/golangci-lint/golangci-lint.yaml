@@ -118,6 +118,19 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: internal/audio is the audio vocabulary and imports nothing of gofi's own
+        header-reads-headers:
+          list-mode: lax
+          files:
+            - "**/internal/audio/header/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/mp3-decoder/frame$
+            - github.com/nicholas-fedor/mp3-decoder/container$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
+              desc: internal/audio/header reads stream headers through the MPEG audio parsing leaves and never decodes
+            - pkg: github.com/nicholas-fedor/mp3-decoder
+              desc: internal/audio/header reads stream headers through the MPEG audio parsing leaves and never decodes
         platform-leaf:
           list-mode: lax
           files:
@@ -160,12 +173,18 @@ linters:
           files:
             - "**/internal/stream/**/*.go"
             - "!$test"
+          # The MPEG audio parsing leaves read frame headers and tags and decode nothing.
+          allow:
+            - github.com/nicholas-fedor/mp3-decoder/frame$
+            - github.com/nicholas-fedor/mp3-decoder/container$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/source
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/engine$
+              desc: the stream readers hand bytes to a decoder and never decode
+            - pkg: github.com/nicholas-fedor/mp3-decoder
               desc: the stream readers hand bytes to a decoder and never decode
             - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
               desc: the stream readers hand bytes to a decoder and never decode
@@ -955,23 +974,20 @@ linters:
       # even if all enum members are not listed.
       # Default: false
       default-signifies-exhaustive: true
-      # Enum members matching the supplied regex do not have to be listed in
-      # switch statements to satisfy exhaustiveness.
-      # Default: ""
-      # ignore-enum-members: "Example.+"
-      # Enum types matching the supplied regex do not have to be listed in
-      # switch statements to satisfy exhaustiveness.
-      # Default: ""
-      # ignore-enum-types: "Example.+"
+      # Constant names matched by a regexp do not have to be listed in case expressions.
+      # Default: []
+      # ignore-constants:
+      #   - "Example.+"
+      # Switch statements whose type name a regexp matches are not checked.
+      # Default: []
+      # ignore-types:
+      #   - "Example.+"
       # Consider enums only in package scopes, not in inner scopes.
       # Default: false
       package-scope-only: false
-      # Only run exhaustive check on switches with "//exhaustive:enforce" comment.
+      # Check only switches and map literals with an "//exhaustive:enforce" comment.
       # Default: false
-      explicit-exhaustive-switch: false
-      # Only run exhaustive check on map literals with "//exhaustive:enforce" comment.
-      # Default: false
-      explicit-exhaustive-map: false
+      explicit-exhaustive: false
       # Switch statement requires default case even if exhaustive.
       # Default: false
       default-case-required: false
@@ -2333,6 +2349,10 @@ linters:
         # assume the path.
         - pkg: encoding/json/v2
           alias: json
+        # internal/stream/hls has a type named container, so it imports the MPEG audio
+        # tag parser under this name.
+        - pkg: github.com/nicholas-fedor/mp3-decoder/container
+          alias: mpegtags
         # A command's package shares its name with the package of its flags, and often
         # with the domain package it works on. So a flags package that needs an alias
         # takes its command's name and flags.

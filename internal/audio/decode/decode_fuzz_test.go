@@ -49,6 +49,7 @@ var decodeFixtures = map[string]audio.Codec{
 	"vbr-art.mp3":         audio.CodecMP3,
 	"cbr-22k-mono.mp3":    audio.CodecMP3,
 	"not-audio.mp3":       audio.CodecMP3,
+	"mp2-44k.mp2":         audio.CodecMP2,
 	"vorbis-44k.ogg":      audio.CodecOgg,
 }
 

@@ -14,10 +14,12 @@
 //     front is the STREAMINFO block. The caller decodes and drops the frames up to the offset. A
 //     file without a SEEKTABLE cannot be spliced, because finding a frame without one means
 //     reading the file up to it.
-//   - MP3 is close, to within a frame or two. The Xing table of contents of a variable-bitrate
-//     file, or the bitrate of a constant-bitrate one, gives the byte. The range starts at a
-//     frame header that the next frame's header confirms. The bit reservoir of the range's first
-//     frame lies before the range, so the caller decodes and drops that frame.
+//   - MPEG audio of any layer, such as MP3 or MP2, is close, to within a frame or two. The range
+//     starts as many frames before the offset as the decoder needs to refill its bit reservoir
+//     and filterbanks, which the first frame's header gives. The Xing table of contents of a
+//     variable-bitrate file, or the bitrate of a constant-bitrate one, gives the byte. The range
+//     starts at a frame header that the next frame's header confirms. The caller decodes and
+//     drops the frames before the offset.
 //   - WebM and fragmented MP4 start at a Cluster or fragment: the last one at or before the
 //     offset that the file's Cues or sidx name. The header in front is the file's own, up to its
 //     first Cluster or the end of its moov box. A WebM file's Cues past its start are fetched

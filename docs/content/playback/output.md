@@ -8,6 +8,8 @@ weight: 4
 
 gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the very next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
 
+An MP3 file's encoder adds silence at its start and pads out its last frame. When the file's LAME tag says how much, as in files LAME encoded, gofi leaves that silence out, so the tracks of an album in MP3 join as the original audio did.
+
 At a fixed sample rate, tracks with different rates join without a gap too, because each track is resampled to the output rate on its own. With the rate on Auto, tracks at the same rate join without a gap, and a change of rate leaves a short gap while gofi reopens its audio stream. Skipping with `n`, `p` or a jump is not a gapless join: gofi stops the current track and starts the new one.
 
 ## Sample rate
@@ -56,7 +58,7 @@ When gofi cannot open the audio device, the TUI does not start, and gofi prints 
 
 ## Formats that need ffmpeg
 
-gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. These play through [ffmpeg](https://ffmpeg.org), when it is installed:
+gofi decodes MP3, MP2, FLAC, Ogg Vorbis and WAV itself. Its [MPEG audio decoder](https://github.com/nicholas-fedor/mp3-decoder) plays Layers I, II and III of MPEG-1, MPEG-2 and MPEG-2.5, free-format files among them. These play through [ffmpeg](https://ffmpeg.org), when it is installed:
 
 - Files ending in `.m4a`, `.m4b`, `.mp4`, `.aac`, `.opus`, `.webm`, `.mka`, `.wma`, `.aif`, `.aiff`, `.ape` and `.wv`, which covers AAC, ALAC, Opus, WMA, AIFF, Monkey's Audio and WavPack.
 - Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](/sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.

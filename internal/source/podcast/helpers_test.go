@@ -44,6 +44,10 @@ const (
 	frameSize = 417
 	// episodeFrames is how many frames the MP3 episode holds, about 26 seconds.
 	episodeFrames = 1000
+	// spliceLead is how far before the offset a splice of the episode starts. That is 10 frames of
+	// 1152 samples at 44.1 kHz, the 9 the decoder refills its state from and 1 more for the caller
+	// to drop.
+	spliceLead = 10 * 1152 * time.Second / 44100
 )
 
 // hostFeed is the host's feed: an MP3 episode served with ranges, the same file served without

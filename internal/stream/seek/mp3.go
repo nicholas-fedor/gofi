@@ -11,32 +11,32 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/mp3-decoder/container"
+	"github.com/nicholas-fedor/mp3-decoder/frame"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// Splicing an MP3 file: an optional ID3v2 tag, then MPEG audio frames, the first of which may
-// hold a Xing or Info header with a table of contents.
+// Splicing an MPEG audio file of any layer, which holds an optional ID3v2 tag and then MPEG audio
+// frames. The first frame may hold a Xing or Info header with a table of contents.
 const (
 	// firstWindow is how much after the tag is searched for the first frame. Encoders put it
 	// right after the tag, but some leave a little junk before it.
 	firstWindow = 8 << 10
 	// syncWindow is how much of a range is searched for its first frame, many frames' worth.
 	syncWindow = 16 << 10
-	// tocScale is what a table of contents entry counts the file in.
-	tocScale = 256
-	// tocTop is the highest percent read from a table of contents, just short of the end.
-	tocTop = 99.99
-	// bytesPerKbit is how many bytes a second of audio takes per kbit/s of bitrate.
-	bytesPerKbit = 125
+	// bitsPerByte turns a bitrate into bytes per second.
+	bitsPerByte = 8
 )
 
-// mp3 plans an MP3 splice. The Xing table of contents, or the first frame's bitrate when the
-// file has none, gives the byte for the offset. The range starts at the first frame header
-// there that the next header confirms. The plan starts one frame before the offset, and the
-// caller drops that frame, whose bit reservoir lies before the range. The track's length stays
-// what the source's metadata says, since a frame count is only an estimate for many files.
+// mp3 plans an MP3 splice. The range starts early enough for the decoder to refill its bit
+// reservoir and filterbanks before the offset, as many frames before it as the first frame's
+// header says. The Xing table of contents, or the first frame's bitrate when the file has none,
+// gives the byte for that time. The range starts at the first frame header there that the next
+// header confirms. The plan's start is one frame earlier still, so the caller drops at least
+// those frames, whose first frames decode to silence. The track's length stays what the
+// source's metadata says, since a frame count is only an estimate for many files.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.
@@ -52,23 +52,24 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 		return nil, err
 	}
 
-	at, first, ok := header.FindMPEGFrame(window, nil)
+	at, first, ok := frame.Find(window, nil)
 	if !ok {
 		return nil, fmt.Errorf("%w: no MPEG audio frame", errBadHeader)
 	}
 
+	frameTime, _ := audio.FrameTime(int64(first.Samples()), first.SampleRate)
+	from := max(offset-time.Duration(first.Preroll())*frameTime, 0)
+
 	stream := start + int64(at)
-	byteAt := stream + f.mp3Offset(window[at:], first, stream, offset)
+	byteAt := stream + f.mp3Offset(window[at:], first, stream, from)
 
 	if f.size > 0 {
 		byteAt = min(byteAt, f.size-1)
 	}
 
-	frameTime, _ := audio.FrameTime(int64(first.Samples), first.SampleRate)
-
 	return &Plan{
 		align: mp3Align(first), Codec: audio.CodecMP3, prefix: nil, First: byteAt, Last: -1,
-		Start: max(offset-frameTime, 0), Length: 0,
+		Start: max(from-frameTime, 0), Length: 0,
 	}, nil
 }
 
@@ -78,29 +79,30 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Pla
 // holds for any count the header can declare.
 //
 // Parameters:
-//   - frame: the bytes of the first frame onward.
-//   - first: the first frame.
+//   - data: the bytes of the first frame onward.
+//   - first: the first frame's header.
 //   - stream: the offset of the first frame in the file.
 //   - offset: where to start.
 //
 // Returns:
 //   - int64: the byte offset from the first frame.
-func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, offset time.Duration) int64 {
-	info, ok := first.Xing(frame)
+func (f *file) mp3Offset(data []byte, first frame.Header, stream int64, offset time.Duration) int64 {
+	info, ok := container.ParseInfo(first, data)
 	if ok && info.TOC != nil && info.Frames > 0 {
-		total, fits := audio.FrameTime(int64(info.Frames)*int64(first.Samples), first.SampleRate)
+		total, fits := audio.FrameTime(info.Frames*int64(first.Samples()), first.SampleRate)
 
-		size := int64(info.Size)
+		size := info.Bytes
 		if size == 0 && f.size > 0 {
 			size = f.size - stream
 		}
 
-		if fits && size > 0 {
-			return tocOffset(info.TOC, offset, total, size)
+		at, read := info.OffsetAt(float64(offset)/float64(total), size)
+		if fits && read {
+			return at
 		}
 	}
 
-	return int64(offset.Seconds() * float64(first.Kbps*bytesPerKbit))
+	return int64(offset.Seconds() * float64(first.Bitrate) / bitsPerByte)
 }
 
 // window returns up to limit bytes at off, fewer when the file ends first.
@@ -129,12 +131,12 @@ func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error)
 // matches the file's first frame and that the next frame's header confirms.
 //
 // Parameters:
-//   - first: the file's first frame.
+//   - first: the header of the file's first frame.
 //
 // Returns:
 //   - func(io.Reader) (io.Reader, error): the alignment, which fails as an unreadable header when
 //     no frame starts within 16 KiB of the range's start.
-func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
+func mp3Align(first frame.Header) func(io.Reader) (io.Reader, error) {
 	return func(body io.Reader) (io.Reader, error) {
 		window := make([]byte, 0, syncWindow)[:syncWindow]
 
@@ -143,36 +145,11 @@ func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
 			return nil, fmt.Errorf("read frames: %w", httpx.Redact(err))
 		}
 
-		at, _, ok := header.FindMPEGFrame(window[:read], &first)
+		at, _, ok := frame.Find(window[:read], first.SameStream)
 		if !ok {
 			return nil, fmt.Errorf("%w: no MPEG audio frame at the seek point", errBadHeader)
 		}
 
 		return io.MultiReader(bytes.NewReader(window[at:read]), body), nil
 	}
-}
-
-// tocOffset reads a Xing table of contents: where in the stream the offset lies, interpolated
-// between the entries of the percents on either side.
-//
-// Parameters:
-//   - toc: the table.
-//   - offset: where to start.
-//   - total: the track's length.
-//   - size: the stream's size in bytes.
-//
-// Returns:
-//   - int64: the byte offset from the first frame.
-func tocOffset(toc []byte, offset, total time.Duration, size int64) int64 {
-	pct := min(max(float64(offset)/float64(total)*float64(len(toc)), 0), tocTop)
-	whole := int(pct)
-
-	from, to := float64(toc[whole]), float64(tocScale)
-	if whole+1 < len(toc) {
-		to = float64(toc[whole+1])
-	}
-
-	share := from + (to-from)*(pct-float64(whole))
-
-	return int64(share / tocScale * float64(size))
 }

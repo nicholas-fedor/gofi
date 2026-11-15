@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	mpegtags "github.com/nicholas-fedor/mp3-decoder/container"
+
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
@@ -215,7 +217,7 @@ func (s *Stream) prepare(body *segmentBody) (string, error) {
 //   - []byte: the tag, or nil when the segment starts with none or the tag is too large.
 //   - error: the read failure.
 func readID3(reader *bufio.Reader) ([]byte, error) {
-	head, err := reader.Peek(id3HeaderSize)
+	head, err := reader.Peek(mpegtags.ID3v2HeaderSize)
 	if err != nil {
 		if errors.Is(err, io.EOF) {
 			// A segment too short for a tag has none.
@@ -225,7 +227,7 @@ func readID3(reader *bufio.Reader) ([]byte, error) {
 		return nil, fmt.Errorf("read ID3 tag: %w", err)
 	}
 
-	size := id3Size(head)
+	size := mpegtags.ID3v2Size(head)
 
 	switch {
 	case size == 0:

@@ -65,6 +65,9 @@ ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 # MPEG-2 layer III, whose sample rates are half the MPEG-1 ones.
 ff -f lavfi -i "$(tone 22050 mono)" -map_metadata -1 -flags:a +bitexact \
 	-c:a libmp3lame -b:a 32k cbr-22k-mono.mp3
+# MPEG-1 Layer II, which ffmpeg's own encoder writes without a tag.
+ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
+	-c:a mp2 -b:a 192k mp2-44k.mp2
 
 # A FLAC truncated inside its first audio frame, and a file that is not audio at all.
 head -c 200 s16-44k-stereo.flac >truncated.flac

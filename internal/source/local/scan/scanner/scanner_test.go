@@ -163,8 +163,7 @@ func TestScanReadsTags(t *testing.T) {
 
 	teardrop := byTitle(t, db, "Teardrop")
 	assert.Equal(t, 3, teardrop.TrackNo)
-	assert.InDelta(t, fixtureDuration, teardrop.Duration, float64(100*time.Millisecond),
-		"mp3 keeps encoder padding")
+	assert.Equal(t, fixtureDuration, teardrop.Duration, "the LAME tag's delay and padding are left out")
 	assert.Equal(t, audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, teardrop.Format())
 
 	joga := byTitle(t, db, "Jóga")

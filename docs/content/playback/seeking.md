@@ -22,7 +22,7 @@ A position is whole seconds, `m:ss` or `h:mm:ss`, or a duration such as `1m30s` 
 
 ## Local files
 
-MP3, FLAC, Ogg Vorbis and WAV files seek at once, as long as gofi knows the track's length. The formats gofi plays through ffmpeg seek too, when ffmpeg reports the file's duration: gofi restarts ffmpeg at the new position.
+MP3, MP2, FLAC, Ogg Vorbis and WAV files seek at once, as long as gofi knows the track's length. An MP3 or MP2 file seeks to the exact sample, and the audio from there is what playing it from the start gives. The formats gofi plays through ffmpeg seek too, when ffmpeg reports the file's duration. gofi then restarts ffmpeg at the new position.
 
 ## Server songs
 
@@ -30,13 +30,13 @@ A song from a server arrives as a stream, so gofi seeks by opening the song agai
 
 How gofi opens a song partway through depends on the server and on the file:
 
-| Source              | WAV, FLAC with a seek table, MP3 | Other formats                                                                                                   |
-|---------------------|----------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| Navidrome, Subsonic | Byte ranges of the original file | Transcoded to MP3 at 320 kbps from the seek position, when the server supports OpenSubsonic's `transcodeOffset` |
-| Jellyfin            | Byte ranges of the original file | Transcoded to MP3 at 320 kbps from the seek position                                                            |
-| Plex                | Byte ranges of the original file | Not seekable                                                                                                    |
+| Source              | WAV, FLAC with a seek table, MP3, MP2 | Other formats                                                                                                   |
+|---------------------|---------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| Navidrome, Subsonic | Byte ranges of the original file      | Transcoded to MP3 at 320 kbps from the seek position, when the server supports OpenSubsonic's `transcodeOffset` |
+| Jellyfin            | Byte ranges of the original file      | Transcoded to MP3 at 320 kbps from the seek position                                                            |
+| Plex                | Byte ranges of the original file      | Not seekable                                                                                                    |
 
-- **WAV** files seek exactly. **FLAC** files need a SEEKTABLE block. **MP3** files use their Xing table of contents, or their constant bitrate, and land within a frame or two of the target before gofi trims to the exact spot.
+- **WAV** files seek exactly. **FLAC** files need a SEEKTABLE block. **MP3** files use their Xing table of contents, or their constant bitrate, and **MP2** files their bitrate. Both land within a frame or two of the target before gofi trims to the exact spot. An MPEG audio frame draws on the frames before it, so gofi opens the file a few frames before the target, and the audio at the target sounds as it does when the song plays from its start.
 - **Ogg Vorbis** and every format gofi plays through ffmpeg cannot be opened partway by byte ranges, so they take the transcoding route, or cannot seek on Plex.
 - A Subsonic server without `transcodeOffset` cannot start those other formats partway through.
 - A server that does not answer byte range requests cannot seek its songs at all.

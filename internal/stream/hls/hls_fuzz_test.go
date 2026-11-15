@@ -8,9 +8,8 @@ import (
 )
 
 // FuzzID3Title feeds arbitrary bytes to the ID3 reader, as the segments of a station's stream
-// can start with. It checks that the reader measures a tag within the most a syncsafe size can
-// say. It checks that the reader reads a title without panicking, however the frames and their
-// encodings lie.
+// can start with. It checks that the reader reads a title without panicking, however the frames
+// and their encodings lie.
 //
 // The seed corpus holds ID3v2.3 and ID3v2.4 tags with Latin-1, UTF-16 and UTF-8 title frames,
 // an extended header and a footer.
@@ -34,10 +33,6 @@ func FuzzID3Title(f *testing.F) {
 	f.Add(tag(4, 0x40, []byte{0, 0, 0, 6, 1, 0}, frame("TIT2", []byte("\x00x"))))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		if size := id3Size(data); size < 0 || size > 2*id3HeaderSize+(1<<28) {
-			t.Fatalf("measured a tag of %d bytes", size)
-		}
-
 		_ = id3Title(data)
 	})
 }

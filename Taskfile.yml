@@ -169,7 +169,7 @@ tasks:
       - go generate ./...
 
   fixtures:
-    desc: "Regenerate the audio, library, ReplayGain, cover art and YouTube test fixtures (needs ffmpeg, flac, metaflac and python3)"
+    desc: "Regenerate the audio, library, ReplayGain, cover art and YouTube test fixtures (needs ffmpeg, flac, metaflac, lame and python3)"
     cmds:
       - ./internal/audio/testdata/generate.sh
       - ./internal/source/local/scan/testdata/generate.sh
