@@ -20,7 +20,7 @@ require (
 	github.com/jfreymuth/pulse v0.1.3
 	github.com/mewkiz/flac v1.0.14
 	github.com/mmcdole/gofeed v1.5.0
-	github.com/nicholas-fedor/mp3-decoder v0.1.0
+	github.com/nicholas-fedor/mp3-decoder v0.2.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/rs/zerolog v1.35.1
 	github.com/spf13/cobra v1.10.2
