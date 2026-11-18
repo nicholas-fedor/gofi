@@ -104,17 +104,6 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	return m, ctrl, lister
 }
 
-// key sends a key press by name, such as enter or ctrl+r, and runs what it starts.
-//
-// Parameters:
-//   - t: the test.
-//   - key: the key's name.
-func (r *radioRig) key(t *testing.T, key string) {
-	t.Helper()
-
-	drain(t, r.m, send(r.m, namedKey(key)))
-}
-
 // namedKey returns the key press of a key name, as [tea.KeyPressMsg.String] names it.
 //
 // Parameters:

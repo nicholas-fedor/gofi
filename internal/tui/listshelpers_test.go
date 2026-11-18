@@ -185,20 +185,6 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 	drain(t, r.m, send(r.m, ask.ChangedMsg{Kind: changes.KindFavorites}))
 }
 
-// played records a play of an item that started ago before now.
-//
-// Parameters:
-//   - t: the test.
-//   - item: what played.
-//   - ago: how long ago the play started.
-func (r *listsRig) played(t *testing.T, item *queue.Item, ago time.Duration) {
-	t.Helper()
-
-	require.NoError(t, r.plays.Record(t.Context(), &history.Heard{
-		Started: time.Now().Add(-ago), StreamTitle: "", Item: *item, Heard: 30 * time.Second,
-	}))
-}
-
 // playlist creates one of gofi's own playlists holding items.
 //
 // Parameters:

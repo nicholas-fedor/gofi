@@ -97,19 +97,6 @@ func (f *fakeBrowser) Albums(ctx context.Context, q catalog.AlbumQuery) (catalog
 	return catalog.Page[catalog.Album]{Items: listing[first:last], Total: total}, nil
 }
 
-// offsets returns the offsets of the album queries, in order.
-//
-// Returns:
-//   - []int: the offsets.
-func (f *fakeBrowser) offsets() []int {
-	all := make([]int, 0, len(f.queries))
-	for _, q := range f.queries {
-		all = append(all, q.Offset)
-	}
-
-	return all
-}
-
 // listingBrowser returns a browser of length albums of the server with key that reports total.
 //
 // Parameters:
@@ -124,20 +111,6 @@ func listingBrowser(key string, length, total int) *fakeBrowser {
 		err: nil, listing: boardListing(key, length, 0, nil), byArtist: nil, tracks: nil, queries: nil,
 		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: total,
 	}
-}
-
-// refreshingBrowser is a source's browser that keeps answers as a cache does, so ctrl+r has
-// something to empty. It counts the calls to Refresh and serves its calls from the fake.
-type refreshingBrowser struct {
-	*fakeBrowser
-
-	// refreshes counts the calls to Refresh.
-	refreshes int
-}
-
-// Refresh counts the call.
-func (r *refreshingBrowser) Refresh() {
-	r.refreshes++
 }
 
 // fakeThemeKeeper reads every file as imported and records the themes kept, saved and exported.

@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -44,24 +43,6 @@ func boardQueueState(t *testing.T, st *playback.State, height int) *queueview.St
 	}
 
 	return state
-}
-
-// queueFocus returns the item of the entry under the Queue view's cursor, as the view reports
-// it.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model, whose Queue view holds entries.
-//
-// Returns:
-//   - queue.Item: the item.
-func queueFocus(t *testing.T, m *Model) queue.Item {
-	t.Helper()
-
-	row, ok := m.view.queue.Focused()
-	require.True(t, ok)
-
-	return *row.Item
 }
 
 // queueBoardMarks returns the marks of the Queue board: Black Milk, Glory Box and Kelly Watch
