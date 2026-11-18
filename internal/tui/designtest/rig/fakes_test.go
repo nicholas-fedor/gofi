@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
 // errFake is the failure the fakes are set to return.
@@ -24,7 +25,7 @@ func TestThemeKeeper(t *testing.T) {
 
 	ctx := t.Context()
 	th := &theme.Theme{ID: "kept"}
-	imported := &theme.Imported{}
+	imported := &importer.Imported{}
 	keeper := &ThemeKeeper{
 		Imported: imported, SavePath: "saved.toml", ExportPath: "exported.toml", Loaded: []*theme.Theme{th},
 	}

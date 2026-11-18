@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -99,7 +100,7 @@ func (m *Model) refusedToast() tea.Cmd {
 //   - tea.Cmd: the command that keeps the pick and the toast's timer, or nil.
 func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 	switch {
-	case errors.Is(msg.Err, theme.ErrThemeTaken):
+	case errors.Is(msg.Err, keeper.ErrThemeTaken):
 		return nil
 	case msg.Err != nil:
 		m.log.Warn().Err(msg.Err).Msg("could not save the theme")

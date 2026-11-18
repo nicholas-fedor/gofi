@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	themekeeper "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -116,10 +117,10 @@ func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 		Settings: nil, Sources: nil, HoldTimers: true,
 		Options: func(opts *tui.Options) {
 			opts.Log = zerolog.New(logged)
-			opts.ThemeFiles = keeper
+			opts.ThemeFiles, opts.ReadTheme = keeper, keeper.ReadTheme
 			opts.Hooks.Dirs.Config = t.TempDir()
 
-			_, err := theme.SaveDir(opts.Hooks.Dirs.Themes(), settings.UserTheme(t))
+			_, err := themekeeper.SaveDir(opts.Hooks.Dirs.Themes(), settings.UserTheme(t))
 			require.NoError(t, err)
 		},
 	})
@@ -780,7 +781,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 		taken := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil, HoldTimers: false})
 		taken.Size(120, 36)
 		assert.Nil(t, taken.Update(ask.ThemeSavedMsg{
-			Err: theme.ErrThemeTaken, Owner: nil, Saved: nil, Path: "", Gen: 0,
+			Err: themekeeper.ErrThemeTaken, Owner: nil, Saved: nil, Path: "", Gen: 0,
 		}))
 		assert.Empty(t, shownToasts(t, taken, dark), "the editor says the name is taken")
 	})

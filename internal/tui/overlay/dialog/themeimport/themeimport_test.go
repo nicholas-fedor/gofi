@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // Text the frame shows of the Settings view and the Import theme dialog.
@@ -75,7 +76,8 @@ func TestImportThemeOpens(t *testing.T) {
 			Reads: nil, Kept: nil, Exported: nil, Loaded: nil, Loads: 0,
 		}
 		r := rig.New(t, &rig.Config{
-			Settings: nil, Sources: nil, Options: func(opts *tui.Options) { opts.ThemeFiles = keeper },
+			Settings: nil, Sources: nil,
+			Options: func(opts *tui.Options) { opts.ThemeFiles, opts.ReadTheme = keeper, keeper.ReadTheme },
 		})
 		r.Size(120, 36)
 
@@ -141,7 +143,7 @@ func TestThemeKept(t *testing.T) {
 			Settings: nil, Sources: nil, Options: func(opts *tui.Options) { opts.Log = zerolog.New(log) },
 		})
 		failed.Size(120, 36)
-		failed.Send(ask.ThemeKeptMsg{Err: theme.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})
+		failed.Send(ask.ThemeKeptMsg{Err: keeper.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})
 		failed.Press(keymap.Settings)
 		assert.Contains(t, shownText(failed), gofiInUse)
 		assert.NotContains(t, shownText(failed), duskRow)

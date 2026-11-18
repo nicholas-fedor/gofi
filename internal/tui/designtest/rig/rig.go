@@ -404,6 +404,6 @@ func (r *Rig) options() *tui.Options {
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
 		SignIn: nil, YouTube: tui.YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
-		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Playlists: nil, Favorites: nil, History: nil,
+		ReadTheme: nil, Covers: nil, FFmpeg: nil, Settings: sess.Settings, Playlists: nil, Favorites: nil, History: nil,
 	}
 }

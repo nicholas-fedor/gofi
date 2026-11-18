@@ -130,7 +130,7 @@ func Adjust(t *Theme) (*Theme, []Adjustment) {
 		before := adjusted.lowest(rules)
 		target := extremeFor(adjusted, rules[0], from)
 
-		adjusted.colors[tok] = mix(from, target, adjusted.leastMix(rules, tok, from, target))
+		adjusted.colors[tok] = Mix(from, target, adjusted.leastMix(rules, tok, from, target))
 
 		to, _ := adjusted.RGB(tok)
 
@@ -191,7 +191,7 @@ func (t *Theme) leastMix(rules []Rule, tok Token, from, target color.RGBA) float
 	for range searchSteps {
 		middle := (low + high) / halves
 
-		t.colors[tok] = mix(from, target, middle)
+		t.colors[tok] = Mix(from, target, middle)
 		if t.meets(rules) {
 			high = middle
 		} else {
@@ -259,11 +259,11 @@ func (t *Theme) moveFill(rule Rule, changes []Adjustment) []Adjustment {
 	fg, _ := t.RGB(rule.FG)
 	target := color.RGBA{R: 0, G: 0, B: 0, A: opaque}
 
-	if luminance(fg) < luminance(from) {
+	if Luminance(fg) < Luminance(from) {
 		target = color.RGBA{R: channelMax, G: channelMax, B: channelMax, A: opaque}
 	}
 
-	t.colors[rule.BG] = mix(from, target, t.leastMix([]Rule{rule}, rule.BG, from, target))
+	t.colors[rule.BG] = Mix(from, target, t.leastMix([]Rule{rule}, rule.BG, from, target))
 
 	after, _ := t.ratio(rule)
 	to, _ := t.RGB(rule.BG)
@@ -334,7 +334,7 @@ func extremeFor(t *Theme, rule Rule, from color.RGBA) color.RGBA {
 	black := color.RGBA{R: 0, G: 0, B: 0, A: opaque}
 
 	toward, away := black, white
-	if luminance(from) >= luminance(bg) {
+	if Luminance(from) >= Luminance(bg) {
 		toward, away = white, black
 	}
 
@@ -356,7 +356,7 @@ func floorTenth(ratio float64) float64 {
 	return math.Floor(ratio*tenths) / tenths
 }
 
-// mix returns the color a fraction of the way from one color to another, channel by channel.
+// Mix returns the color a fraction of the way from one color to another, channel by channel.
 //
 // Parameters:
 //   - from: the color at 0.
@@ -365,7 +365,7 @@ func floorTenth(ratio float64) float64 {
 //
 // Returns:
 //   - [color.RGBA]: the opaque color between them.
-func mix(from, to color.RGBA, fraction float64) color.RGBA {
+func Mix(from, to color.RGBA, fraction float64) color.RGBA {
 	channel := func(a, b uint8) uint8 {
 		return uint8(math.Round(float64(a) + (float64(b)-float64(a))*fraction))
 	}

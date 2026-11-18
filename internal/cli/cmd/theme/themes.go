@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // themesDir resolves the themes directory.
@@ -41,7 +42,7 @@ func themesDir(rootFlags *root.Flags) (string, error) {
 //   - []*theme.Theme: the themes.
 //   - error: the built-in themes' failure, or the report's.
 func loadThemes(errOut io.Writer, themesDir string) ([]*theme.Theme, error) {
-	themes, err := theme.LoadAll(themesDir)
+	themes, err := keeper.LoadAll(themesDir)
 	if themes == nil {
 		return nil, err //nolint:wrapcheck // theme errors already say what failed.
 	}

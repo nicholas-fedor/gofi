@@ -103,7 +103,10 @@ func gapDialogs(t *testing.T) map[string]box.Drawer {
 	choosing := plexChoices(t, "Den", "Attic")
 	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
 
-	unread := themeimportdialog.New(themeimportdialog.Deps{Keeper: &rig.ThemeKeeper{}, Run: designtest.Run(t)}, nil)
+	unreadKeeper := &rig.ThemeKeeper{}
+	unread := themeimportdialog.New(themeimportdialog.Deps{
+		Keeper: unreadKeeper, Read: unreadKeeper.ReadTheme, Run: designtest.Run(t),
+	}, nil)
 
 	return map[string]box.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
@@ -272,8 +275,9 @@ func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
 func themeImportBoard(t *testing.T) *themeimportdialog.Dialog {
 	t.Helper()
 
+	keeper := settingstest.NewThemeKeeper(settingstest.ThemeImport(t))
 	d := themeimportdialog.New(themeimportdialog.Deps{
-		Keeper: settingstest.NewThemeKeeper(settingstest.ThemeImport(t)), Run: designtest.Run(t),
+		Keeper: keeper, Read: keeper.ReadTheme, Run: designtest.Run(t),
 	}, settingstest.BuiltinThemes(t))
 	d.Paste(settingstest.BoardThemeFile)
 

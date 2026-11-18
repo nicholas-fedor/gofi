@@ -60,13 +60,16 @@ func gapDialogs(t *testing.T) map[string]box.Drawer {
 	choosing := plexChoices(t, "Den", "Attic")
 	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
 
+	files := &fakeThemeKeeper{}
+	unread := themeimportdialog.New(themeimportdialog.Deps{Keeper: files, Read: files.ReadTheme, Run: testRun(t)}, nil)
+
 	return map[string]box.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
 		"subsonic": subsonicBoard(t), "subsonic with a warning": plain, "subsonic on the address": onURL,
 		"station":       stationdialog.New(stationdialog.Deps{Adder: newFakeSetup(), Editor: nil, Remover: nil, Run: testRun(t)}),
 		"quick connect": jellyfinBoard(t), "jellyfin password": password,
 		"keyring": keyringBoard(), "keyring on continue": onContinue,
-		"theme read": themeImportBoard(t), "theme unread": themeimportdialog.New(themeimportdialog.Deps{Keeper: &fakeThemeKeeper{}, Run: testRun(t)}, nil),
+		"theme read": themeImportBoard(t), "theme unread": unread,
 		"plex code": plexBoard(t), "plex servers": choosing, "plex many servers": many,
 	}
 }

@@ -235,6 +235,19 @@ func Parse(id string, data []byte) (*Theme, error) {
 	return New(id, parsed.Name, appearance, colors)
 }
 
+// HasColors reports whether data is gofi TOML with a colors table, which [Parse] reads.
+//
+// Parameters:
+//   - data: the document.
+//
+// Returns:
+//   - bool: whether data decodes as gofi TOML and names at least one color.
+func HasColors(data []byte) bool {
+	var parsed file
+
+	return toml.Unmarshal(data, &parsed) == nil && len(parsed.Colors) > 0
+}
+
 // Color returns the color of tok, ready to draw: a cell style takes it as it is.
 //
 // Parameters:

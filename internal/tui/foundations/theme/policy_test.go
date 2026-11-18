@@ -67,7 +67,7 @@ func TestAdjust(t *testing.T) {
 
 	for _, change := range changes {
 		assert.Less(t, change.Before, change.After)
-		assert.Greater(t, luminance(change.To), luminance(change.From), "%s moves toward white", change.Token)
+		assert.Greater(t, Luminance(change.To), Luminance(change.From), "%s moves toward white", change.Token)
 		assert.GreaterOrEqual(t, change.After, float64(dimMin))
 		assert.Less(t, change.After, dimMin+0.1, "%s moves the least it must", change.Token)
 	}
@@ -86,7 +86,7 @@ func TestAdjustLight(t *testing.T) {
 
 	adjusted, changes := Adjust(light)
 	require.NotEmpty(t, changes)
-	assert.Less(t, luminance(changes[0].To), luminance(changes[0].From))
+	assert.Less(t, Luminance(changes[0].To), Luminance(changes[0].From))
 	assert.Empty(t, Unmet(adjusted))
 
 	gray := changed(t, "gofi-dark", map[Token]string{Background: "#777777", Surface: "#777777", SurfaceAlt: "#777777"})
@@ -107,7 +107,7 @@ func TestAdjustAccentFg(t *testing.T) {
 	adjusted, changes := Adjust(same)
 	require.Len(t, changes, 1)
 	assert.Equal(t, AccentFg, changes[0].Token)
-	assert.Less(t, luminance(changes[0].To), luminance(changes[0].From), "accent-fg moves toward black")
+	assert.Less(t, Luminance(changes[0].To), Luminance(changes[0].From), "accent-fg moves toward black")
 	assert.Empty(t, Unmet(adjusted))
 }
 
@@ -164,7 +164,7 @@ func TestExtremeFor(t *testing.T) {
 func TestAdjustTerminal(t *testing.T) {
 	t.Parallel()
 
-	adjusted, changes := Adjust(terminal())
+	adjusted, changes := Adjust(Terminal())
 	assert.Empty(t, changes)
 	assert.Empty(t, Unmet(adjusted))
 }
@@ -183,9 +183,9 @@ func TestMix(t *testing.T) {
 
 	black, white := color.RGBA{A: opaque}, color.RGBA{R: 255, G: 255, B: 255, A: opaque}
 
-	assert.Equal(t, black, mix(black, white, 0))
-	assert.Equal(t, white, mix(black, white, 1))
-	assert.Equal(t, color.RGBA{R: 128, G: 128, B: 128, A: opaque}, mix(black, white, 0.5))
+	assert.Equal(t, black, Mix(black, white, 0))
+	assert.Equal(t, white, Mix(black, white, 1))
+	assert.Equal(t, color.RGBA{R: 128, G: 128, B: 128, A: opaque}, Mix(black, white, 0.5))
 }
 
 // TestAdjustFill covers the cursor row's text that cannot pass on its fill even as white. The
@@ -202,6 +202,6 @@ func TestAdjustFill(t *testing.T) {
 	assert.Equal(t, SelectionBg, changes[1].Token)
 	assert.InDelta(t, changes[1].After, changes[0].After, 1e-9)
 	assert.GreaterOrEqual(t, changes[1].After, float64(textMin))
-	assert.Less(t, luminance(changes[1].To), luminance(changes[1].From), "the fill darkens under light text")
+	assert.Less(t, Luminance(changes[1].To), Luminance(changes[1].From), "the fill darkens under light text")
 	assert.Empty(t, Unmet(adjusted))
 }

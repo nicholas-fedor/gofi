@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
 	"bufio"
@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // Ghostty theme keys and the surfaces a Ghostty theme lacks.
@@ -48,44 +50,47 @@ var errNotGhostty = errors.New("not a Ghostty theme")
 //   - data: the file.
 //
 // Returns:
-//   - *Theme: the theme.
+//   - *theme.Theme: the theme.
 //   - error: an error wrapping ErrInvalidTheme for a bad color, or for a file without the
 //     background, the foreground or a palette entry the mapping needs.
-func ParseGhostty(id, name string, data []byte) (*Theme, error) {
+func ParseGhostty(id, name string, data []byte) (*theme.Theme, error) {
 	palette, bg, fg, err := readGhostty(data)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrInvalidTheme, id, err)
+		return nil, fmt.Errorf("%w: %s: %w", theme.ErrInvalidTheme, id, err)
 	}
 
-	colors := make(map[Token]string, len(Tokens()))
+	colors := make(map[theme.Token]string, len(theme.Tokens()))
 
-	for tok, value := range terminal().colors {
-		switch c := value.(type) {
+	term := theme.Terminal()
+
+	for _, tok := range theme.Tokens() {
+		switch c := term.Color(tok).(type) {
 		case ansi.BasicColor:
 			entry, ok := palette[int(c)]
 			if !ok {
-				return nil, fmt.Errorf("%w: %s: no palette entry %d", ErrInvalidTheme, id, int(c))
+				return nil, fmt.Errorf("%w: %s: no palette entry %d", theme.ErrInvalidTheme, id, int(c))
 			}
 
-			colors[tok] = Hex(entry)
+			colors[tok] = theme.Hex(entry)
 		default:
 			// The terminal's default colors: the background for the fills, and the foreground
 			// for text.
-			colors[tok] = Hex(fg)
-			if tok == Background || tok == Surface || tok == SurfaceAlt {
-				colors[tok] = Hex(bg)
+			colors[tok] = theme.Hex(fg)
+			if tok == theme.Background || tok == theme.Surface || tok == theme.SurfaceAlt {
+				colors[tok] = theme.Hex(bg)
 			}
 		}
 	}
 
-	colors[Surface], colors[SurfaceAlt] = Hex(mix(bg, fg, surfaceMix)), Hex(mix(bg, fg, surfaceAltMix))
+	colors[theme.Surface] = theme.Hex(theme.Mix(bg, fg, surfaceMix))
+	colors[theme.SurfaceAlt] = theme.Hex(theme.Mix(bg, fg, surfaceAltMix))
 
-	appearance := Light
-	if luminance(bg) < luminance(fg) {
-		appearance = Dark
+	appearance := theme.Light
+	if theme.Luminance(bg) < theme.Luminance(fg) {
+		appearance = theme.Dark
 	}
 
-	return New(id, name, appearance, colors)
+	return theme.New(id, name, appearance, colors) //nolint:wrapcheck // New wraps ErrInvalidTheme and names the theme.
 }
 
 // looksGhostty reports whether data has the background or a palette entry as Ghostty writes
@@ -218,5 +223,5 @@ func parseBareHex(value string) (color.RGBA, error) {
 		value = "#" + value
 	}
 
-	return ParseHex(value)
+	return theme.ParseHex(value) //nolint:wrapcheck // ParseHex's error names the value that is not #RRGGBB.
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	themekeeper "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // TestDialogReads covers the reads of the file:
@@ -51,7 +53,7 @@ func TestDialogReads(t *testing.T) {
 	d.Land(read())
 	assert.Equal(t, []string{"ab", "abc"}, keeper.Reads)
 
-	keeper.ReadErr = theme.ErrUnknownFormat
+	keeper.ReadErr = importer.ErrUnknownFormat
 	read, _ = d.Key(keymap.Enter, "")
 	d.Land(read())
 	assert.Nil(t, d.imported)
@@ -97,7 +99,7 @@ func TestDialogKeeps(t *testing.T) {
 	assert.Same(t, original.imported.Original, keeper.Kept[1])
 
 	failing := board(t)
-	failing.deps.Keeper = &settings.ThemeKeeper{KeepErr: theme.ErrThemeTaken}
+	failing.deps.Keeper = &settings.ThemeKeeper{KeepErr: themekeeper.ErrThemeTaken}
 	failing.focus.At = ImportControl
 
 	cmd, _ = failing.press()

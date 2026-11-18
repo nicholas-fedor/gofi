@@ -1,38 +1,31 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package keeper
 
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Where imported themes are kept, and how large a file gofi reads.
+// How the themes directory and its files are made.
 const (
-	// themeExt is the extension of a kept theme.
-	themeExt = ".toml"
 	// dirMode is the mode of the themes directory.
 	dirMode = 0o700
 	// fileMode is the mode of a kept theme.
 	fileMode = 0o600
-	// maxFileSize is the largest theme file gofi reads. Theme files are a few kilobytes.
-	maxFileSize = 1 << 20
 )
 
-var (
-	// ErrThemeTaken is returned for a kept theme whose ID a built-in theme or a family has, or
-	// whose file is there already.
-	ErrThemeTaken = errors.New("theme ID is taken")
-	// ErrTooLarge is returned for a theme file larger than gofi reads.
-	ErrTooLarge = errors.New("theme file is too large")
-)
+// ErrThemeTaken is returned for a kept theme whose ID a built-in theme or a family has, or whose
+// file is there already.
+var ErrThemeTaken = errors.New("theme ID is taken")
 
 // LoadAll returns the themes to choose from: the built-in ones, then the ones kept in dir as
 // LoadDir reads them. A kept file that does not load is left out. Its failure is returned with
@@ -42,12 +35,12 @@ var (
 //   - dir: the themes directory.
 //
 // Returns:
-//   - []*Theme: the themes, the built-in ones first, or nil when the built-in ones do not load.
+//   - []*theme.Theme: the themes, the built-in ones first, or nil when the built-in ones do not load.
 //   - error: the built-in themes' failure, the kept files' failures joined, or nil.
-func LoadAll(dir string) ([]*Theme, error) {
-	builtin, err := Builtin()
+func LoadAll(dir string) ([]*theme.Theme, error) {
+	builtin, err := theme.Builtin()
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // Builtin's errors say the read failed or wrap ErrInvalidTheme.
 	}
 
 	kept, err := LoadDir(dir, builtin)
@@ -64,9 +57,9 @@ func LoadAll(dir string) ([]*Theme, error) {
 //   - builtin: the built-in themes, whose IDs the kept themes must not take.
 //
 // Returns:
-//   - []*Theme: the themes read, by file name.
+//   - []*theme.Theme: the themes read, by file name.
 //   - error: the failures, joined, or nil.
-func LoadDir(dir string, builtin []*Theme) ([]*Theme, error) {
+func LoadDir(dir string, builtin []*theme.Theme) ([]*theme.Theme, error) {
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -77,12 +70,12 @@ func LoadDir(dir string, builtin []*Theme) ([]*Theme, error) {
 	}
 
 	var (
-		themes []*Theme
+		themes []*theme.Theme
 		errs   []error
 	)
 
 	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != themeExt {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != theme.FileExt {
 			continue
 		}
 
@@ -99,30 +92,6 @@ func LoadDir(dir string, builtin []*Theme) ([]*Theme, error) {
 	return themes, errors.Join(errs...)
 }
 
-// ReadImport reads a theme file for import, as [Import] does.
-//
-// Parameters:
-//   - path: the file.
-//   - taken: the themes there are.
-//
-// Returns:
-//   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: [ErrTooLarge], [ErrUnknownFormat], an error wrapping [ErrInvalidTheme], or the
-//     read failure.
-func ReadImport(path string, taken []*Theme) (*Imported, error) {
-	data, err := readCapped(path)
-	if err != nil {
-		return nil, err
-	}
-
-	imported, err := Import(path, data, taken)
-	if err != nil {
-		return nil, fmt.Errorf("import %s: %w", filepath.Base(path), err)
-	}
-
-	return imported, nil
-}
-
 // SaveDir keeps a theme in dir as gofi TOML in a file named by its ID. Only the user can read
 // the file. The directory is made when it is not there.
 //
@@ -133,13 +102,13 @@ func ReadImport(path string, taken []*Theme) (*Imported, error) {
 // Returns:
 //   - string: the file's path.
 //   - error: [ErrThemeTaken] for a file that is there already, or the write failure.
-func SaveDir(dir string, th *Theme) (string, error) {
+func SaveDir(dir string, th *theme.Theme) (string, error) {
 	err := os.MkdirAll(dir, dirMode)
 	if err != nil {
 		return "", fmt.Errorf("keep theme: %w", err)
 	}
 
-	path := filepath.Join(dir, th.ID+themeExt)
+	path := filepath.Join(dir, th.ID+theme.FileExt)
 
 	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode)
 	if errors.Is(err, fs.ErrExist) {
@@ -167,13 +136,13 @@ func SaveDir(dir string, th *Theme) (string, error) {
 // Returns:
 //   - string: the file's path.
 //   - error: the write failure.
-func ReplaceDir(dir string, th *Theme) (string, error) {
+func ReplaceDir(dir string, th *theme.Theme) (string, error) {
 	err := os.MkdirAll(dir, dirMode)
 	if err != nil {
 		return "", fmt.Errorf("keep theme: %w", err)
 	}
 
-	out, err := os.CreateTemp(dir, "."+th.ID+"-*"+themeExt)
+	out, err := os.CreateTemp(dir, "."+th.ID+"-*"+theme.FileExt)
 	if err != nil {
 		return "", fmt.Errorf("keep theme: %w", err)
 	}
@@ -187,7 +156,7 @@ func ReplaceDir(dir string, th *Theme) (string, error) {
 		return "", err
 	}
 
-	path := filepath.Join(dir, th.ID+themeExt)
+	path := filepath.Join(dir, th.ID+theme.FileExt)
 
 	err = os.Rename(out.Name(), path)
 	if err != nil {
@@ -206,51 +175,23 @@ func ReplaceDir(dir string, th *Theme) (string, error) {
 //   - builtin: the built-in themes.
 //
 // Returns:
-//   - *Theme: the theme.
-//   - error: [ErrThemeTaken], an error wrapping [ErrInvalidTheme], or the read failure.
-func loadKept(path string, builtin []*Theme) (*Theme, error) {
-	id := strings.TrimSuffix(filepath.Base(path), themeExt)
+//   - *theme.Theme: the theme.
+//   - error: [ErrThemeTaken], an error wrapping [theme.ErrInvalidTheme], or the read failure.
+func loadKept(path string, builtin []*theme.Theme) (*theme.Theme, error) {
+	id := strings.TrimSuffix(filepath.Base(path), theme.FileExt)
 
-	taken := slices.ContainsFunc(builtin, func(th *Theme) bool { return th.ID == id }) ||
-		slices.ContainsFunc(Families(), func(family Family) bool { return family.ID == id })
+	taken := slices.ContainsFunc(builtin, func(th *theme.Theme) bool { return th.ID == id }) ||
+		slices.ContainsFunc(theme.Families(), func(family theme.Family) bool { return family.ID == id })
 	if taken {
 		return nil, fmt.Errorf("load theme %s: %w", id, ErrThemeTaken)
 	}
 
-	data, err := readCapped(path)
+	data, err := theme.ReadCapped(path)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // ReadCapped says the theme read failed.
 	}
 
-	return Parse(id, data)
-}
-
-// readCapped reads a file of at most 1 MiB.
-//
-// Parameters:
-//   - path: the file.
-//
-// Returns:
-//   - []byte: the file.
-//   - error: [ErrTooLarge], or the read failure.
-func readCapped(path string) ([]byte, error) {
-	in, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("read theme: %w", err)
-	}
-
-	defer func() { _ = in.Close() }()
-
-	data, err := io.ReadAll(io.LimitReader(in, maxFileSize+1))
-	if err != nil {
-		return nil, fmt.Errorf("read theme: %w", err)
-	}
-
-	if len(data) > maxFileSize {
-		return nil, fmt.Errorf("read theme %s: %w", filepath.Base(path), ErrTooLarge)
-	}
-
-	return data, nil
+	return theme.Parse(id, data) //nolint:wrapcheck // Parse's errors wrap ErrInvalidTheme and say what is wrong.
 }
 
 // wrapKeep wraps a write failure, or returns nil.

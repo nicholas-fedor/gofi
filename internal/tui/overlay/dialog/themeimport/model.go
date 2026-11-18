@@ -13,23 +13,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Keeper reads the theme files the dialog names and keeps the themes it imports. Its calls run
-// outside the update loop.
+// Keeper keeps the themes the dialog imports. Its calls run outside the update loop.
 type Keeper interface {
-	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
-	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 }
 
 // Deps is what the dialog calls outside itself.
 type Deps struct {
-	// Keeper reads the file and keeps the theme.
+	// Keeper keeps the theme.
 	Keeper Keeper
+	// Read reads a theme file for import, with an ID and a name no theme of taken has, as
+	// [importer.ReadTheme] does. Its calls run outside the update loop.
+	Read func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
@@ -46,7 +47,7 @@ type Dialog struct {
 	// deps reads the file and keeps the theme.
 	deps Deps
 	// imported is the file read, or nil before it is.
-	imported *theme.Imported
+	imported *importer.Imported
 	// taken are the themes there are, whose IDs and names the import must not take.
 	taken []*theme.Theme
 	// status is the status line, when no file has been read.

@@ -5,6 +5,7 @@ package theme
 
 import (
 	"image/color"
+	"math"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
@@ -83,4 +84,96 @@ func TestANSIColors(t *testing.T) {
 		assert.False(t, seen[entry.name], "duplicate %s", entry.name)
 		seen[entry.name] = true
 	}
+}
+
+// TestBuiltinThemesMeetContrastPolicy covers every built-in theme with fixed colors meeting
+// each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
+// terminal sets its colors. TestTerminalPairsStayReadable checks it instead.
+func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
+	t.Parallel()
+
+	for _, th := range builtins(t) {
+		if th.ID == TerminalID {
+			continue
+		}
+
+		for _, rule := range Policy() {
+			fg, bg := fixed(t, th, rule.FG), fixed(t, th, rule.BG)
+			ratio := Contrast(fg, bg)
+			assert.GreaterOrEqual(t, ratio, rule.Min,
+				"%s: %s on %s is %.2f:1", th.ID, rule.FG, rule.BG, ratio)
+		}
+
+		assert.Empty(t, Unmet(th), th.ID)
+	}
+}
+
+// TestBuiltinAccentFgOnAccent covers accent-fg on the accent in the built-in themes, as the
+// primary buttons and the chosen pills draw it. Each of the 24 themes with fixed colors meets the
+// pair, Solarized Dark the closest at 4.56:1. Adjust changes no color of any built-in theme.
+func TestBuiltinAccentFgOnAccent(t *testing.T) {
+	t.Parallel()
+
+	rule := Rule{FG: AccentFg, BG: Accent, Min: dimMin}
+	require.Contains(t, Policy(), rule)
+
+	checked, lowest, closest := 0, math.Inf(1), ""
+
+	for _, th := range builtins(t) {
+		if th.ID == TerminalID {
+			continue
+		}
+
+		checked++
+
+		ratio := Contrast(fixed(t, th, rule.FG), fixed(t, th, rule.BG))
+		assert.GreaterOrEqual(t, ratio, rule.Min, "%s: accent-fg on accent is %.2f:1", th.ID, ratio)
+
+		if ratio < lowest {
+			lowest, closest = ratio, th.ID
+		}
+
+		_, changes := Adjust(th)
+		assert.Empty(t, changes, "%s keeps its colors", th.ID)
+	}
+
+	assert.Equal(t, 24, checked, "every built-in theme but the Terminal theme")
+	assert.Equal(t, "solarized-dark", closest)
+	assert.InDelta(t, 4.56, lowest, 0.005)
+}
+
+// TestContrast covers Contrast against known WCAG ratios: black on white, its symmetry,
+// equal colors and the classic AA gray.
+func TestContrast(t *testing.T) {
+	t.Parallel()
+
+	black := color.RGBA{A: 0xFF}
+	white := color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}
+
+	assert.InDelta(t, 21.0, Contrast(black, white), 1e-9)
+	assert.InDelta(t, 21.0, Contrast(white, black), 1e-9, "order does not matter")
+	assert.InDelta(t, 1.0, Contrast(white, white), 1e-9)
+
+	gray, err := ParseHex("#767676")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.54, Contrast(gray, white), 0.01, "the classic AA gray")
+}
+
+// fixed returns the fixed color of tok in th, failing the test when tok takes a color of the
+// terminal.
+//
+// Parameters:
+//   - t: the test.
+//   - th: the theme.
+//   - tok: the token.
+//
+// Returns:
+//   - color.RGBA: the fixed color.
+func fixed(t *testing.T, th *Theme, tok Token) color.RGBA {
+	t.Helper()
+
+	rgb, ok := th.RGB(tok)
+	require.True(t, ok, "%s: %s has a fixed color", th.ID, tok)
+
+	return rgb
 }

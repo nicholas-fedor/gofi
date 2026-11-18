@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
 	"strings"
@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // flatScheme returns a flat base16 scheme with each slot a gray of its own, whose name line and
@@ -42,12 +44,14 @@ func TestParseBase16Flat(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Tomorrow Night", name)
 	assert.Equal(t, systemBase16, system)
-	assert.Equal(t, Dark, th.Appearance)
+	assert.Equal(t, theme.Dark, th.Appearance)
 
-	for tok, want := range map[Token]string{
-		Background: "#1D1F21", Surface: "#282A2E", SurfaceAlt: "#373B41", TextDim: "#969896", TextMuted: "#B4B7B4",
-		Text: "#C5C8C6", SelectionFg: "#E0E0E0", Error: "#CC6666", Warning: "#F0C674", Success: "#B5BD68",
-		Accent: "#81A2BE", AccentAlt: "#B294BB", AccentFg: "#1D1F21",
+	for tok, want := range map[theme.Token]string{
+		theme.Background: "#1D1F21", theme.Surface: "#282A2E", theme.SurfaceAlt: "#373B41",
+		theme.TextDim: "#969896", theme.TextMuted: "#B4B7B4", theme.Text: "#C5C8C6",
+		theme.SelectionFg: "#E0E0E0", theme.Error: "#CC6666", theme.Warning: "#F0C674",
+		theme.Success: "#B5BD68", theme.Accent: "#81A2BE", theme.AccentAlt: "#B294BB",
+		theme.AccentFg: "#1D1F21",
 	} {
 		assert.Equal(t, want, hexOf(t, th, tok), "%s", tok)
 	}
@@ -61,8 +65,8 @@ func TestParseBase24Palette(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Paper Light", name)
 	assert.Equal(t, systemBase24, system)
-	assert.Equal(t, Light, th.Appearance)
-	assert.Equal(t, "#4078F2", hexOf(t, th, Accent))
+	assert.Equal(t, theme.Light, th.Appearance)
+	assert.Equal(t, "#4078F2", hexOf(t, th, theme.Accent))
 }
 
 // TestParseBase16Strict covers the strict decode. Each of these is an error:
@@ -89,18 +93,18 @@ func TestParseBase16Strict(t *testing.T) {
 		"bad color":     []byte(strings.Replace(string(flatScheme("")), "555555", "55555g", 1)),
 	} {
 		_, _, _, err := ParseBase16("bad", data)
-		require.ErrorIs(t, err, ErrInvalidTheme, name)
+		require.ErrorIs(t, err, theme.ErrInvalidTheme, name)
 	}
 
 	lower := []byte(strings.ReplaceAll(string(flatScheme("scheme: Gray\n")), "base0A", "base0a"))
 
 	th, _, _, err := ParseBase16("gray", lower)
 	require.NoError(t, err)
-	assert.Equal(t, Dark, th.Appearance, "a background darker than the text")
+	assert.Equal(t, theme.Dark, th.Appearance, "a background darker than the text")
 
 	th, _, _, err = ParseBase16("white", []byte(strings.Replace(string(lower), "000000", "ffffff", 1)))
 	require.NoError(t, err)
-	assert.Equal(t, Light, th.Appearance, "a background lighter than the text")
+	assert.Equal(t, theme.Light, th.Appearance, "a background lighter than the text")
 
 	assert.True(t, looksBase16(lower))
 	assert.False(t, looksBase16([]byte("background = 000000\n")))
@@ -116,7 +120,7 @@ func TestParseBase16Unquoted(t *testing.T) {
 
 	th, _, _, err := ParseBase16("gray", []byte(unquoted))
 	require.NoError(t, err)
-	assert.Equal(t, "#282828", hexOf(t, th, Background))
-	assert.Equal(t, "#7E5000", hexOf(t, th, Text))
-	assert.Equal(t, "#0D0D0D", hexOf(t, th, Accent))
+	assert.Equal(t, "#282828", hexOf(t, th, theme.Background))
+	assert.Equal(t, "#7E5000", hexOf(t, th, theme.Text))
+	assert.Equal(t, "#0D0D0D", hexOf(t, th, theme.Accent))
 }

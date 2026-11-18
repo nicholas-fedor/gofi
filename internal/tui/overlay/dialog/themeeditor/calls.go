@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -44,12 +45,12 @@ func (d *Dialog) save() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	keeper, gen, saved, replaced := d.deps.Keeper, d.gen, d.draft, d.id != ""
+	files, gen, saved, replaced := d.deps.Keeper, d.gen, d.draft, d.id != ""
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		write := keeper.CreateTheme
+		write := files.CreateTheme
 		if replaced {
-			write = keeper.ReplaceTheme
+			write = files.ReplaceTheme
 		}
 
 		path, err := write(ctx, saved)
@@ -68,7 +69,7 @@ func (d *Dialog) save() tea.Cmd {
 // Returns:
 //   - form.Status: the status line.
 func savedStatus(err error) form.Status {
-	if errors.Is(err, theme.ErrThemeTaken) {
+	if errors.Is(err, keeper.ErrThemeTaken) {
 		return form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}
 	}
 

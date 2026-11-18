@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
-// keeper's reads of the home directory never touch the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so a read
+// of the home directory never touches the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -39,7 +39,7 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 func TestEncodeTerminal(t *testing.T) {
 	t.Parallel()
 
-	doc := string(terminal().Encode())
+	doc := string(Terminal().Encode())
 
 	assert.Contains(t, doc, `appearance = "auto"`)
 	assert.Contains(t, doc, `bg = "default"`+"\n")
@@ -95,6 +95,36 @@ func TestParseTerminalColors(t *testing.T) {
 	assert.Equal(t, "#E6F3F5", Hex(text))
 }
 
+// TestHasColors covers telling gofi TOML with a colors table apart from TOML without one, from
+// TOML whose colors are not text, and from a file that is not TOML.
+func TestHasColors(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each document with whether it holds gofi colors.
+	tests := []struct {
+		// name names the case.
+		name string
+		// data is the document.
+		data []byte
+		// want reports whether the document holds gofi colors.
+		want bool
+	}{
+		{name: "built-in theme", data: builtins(t)[0].Encode(), want: true},
+		{name: "no colors table", data: []byte("name = \"Bare\"\nappearance = \"dark\"\n"), want: false},
+		{name: "empty colors table", data: []byte("name = \"Empty\"\n[colors]\n"), want: false},
+		{name: "colors not text", data: []byte("[colors]\nbg = 1\n"), want: false},
+		{name: "not TOML", data: []byte("background = #1d2021\npalette = 0=#282828\n"), want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, HasColors(tt.data))
+		})
+	}
+}
+
 // TestRGB covers RGB returning the fixed color of a token and reporting none for the terminal's
 // colors, which have no values to check.
 func TestRGB(t *testing.T) {
@@ -116,8 +146,8 @@ func TestRGB(t *testing.T) {
 		ok bool
 	}{
 		{name: "fixed", th: gofi, tok: Accent, want: color.RGBA{R: 0x61, G: 0xE0, B: 0xEE, A: 0xFF}, ok: true},
-		{name: "ansi", th: terminal(), tok: Accent, want: color.RGBA{}, ok: false},
-		{name: "default", th: terminal(), tok: Background, want: color.RGBA{}, ok: false},
+		{name: "ansi", th: Terminal(), tok: Accent, want: color.RGBA{}, ok: false},
+		{name: "default", th: Terminal(), tok: Background, want: color.RGBA{}, ok: false},
 	}
 
 	for _, tt := range tests {
@@ -172,9 +202,9 @@ func TestSwatches(t *testing.T) {
 
 	sample := []color.Color{ansi.Black, ansi.Red, ansi.Green, ansi.Blue, ansi.White}
 
-	assert.Equal(t, sample, terminal().Swatches())
+	assert.Equal(t, sample, Terminal().Swatches())
 
-	parsed, err := Parse(TerminalID, terminal().Encode())
+	parsed, err := Parse(TerminalID, Terminal().Encode())
 	require.NoError(t, err)
 	assert.Equal(t, sample, parsed.Swatches())
 }

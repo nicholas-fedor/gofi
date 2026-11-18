@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/suite"
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
 // tomorrowNight is the Tomorrow Night base16 scheme.
@@ -183,7 +184,7 @@ func TestThemeImportWhileRunning(t *testing.T) {
 	builtin, err := theme.Builtin()
 	require.NoError(t, err)
 
-	imported, err := theme.Import(path, []byte(aeroskobingDusk), builtin)
+	imported, err := importer.Import(path, []byte(aeroskobingDusk), builtin)
 	require.NoError(t, err)
 	require.Equal(t, "aeroskobing-dusk", imported.Adjusted.ID)
 

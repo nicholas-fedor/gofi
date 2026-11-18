@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // sessionOptions returns the options of a TUI over a session: its settings, its store, its
@@ -57,7 +58,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 		Library: scan.NewIndexer(&scan.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
-		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
+		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil, ReadTheme: nil,
 		Covers: nil, FFmpeg: nil, Settings: sess.Settings,
 		Favorites: nil, History: nil,
 	}
@@ -112,7 +113,7 @@ func TestNewThemes(t *testing.T) {
 	kept := importedTheme(t)
 	kept.ID = "run-test-kept"
 
-	_, err := theme.SaveDir(sess.Dirs.Themes(), kept)
+	_, err := keeper.SaveDir(sess.Dirs.Themes(), kept)
 	require.NoError(t, err)
 
 	broken := filepath.Join(sess.Dirs.Themes(), "run-test-broken.toml")
@@ -122,7 +123,7 @@ func TestNewThemes(t *testing.T) {
 		_ = os.Remove(filepath.Join(sess.Dirs.Themes(), "run-test-kept.toml"))
 	})
 
-	opts.ThemeFiles = theme.NewKeeper(sess.Dirs.Themes())
+	opts.ThemeFiles = keeper.NewKeeper(sess.Dirs.Themes())
 
 	m, err := New(t.Context(), nil, opts)
 	require.NoError(t, err)

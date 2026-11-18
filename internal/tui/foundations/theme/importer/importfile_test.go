@@ -1,16 +1,27 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
+
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
+// theme files read from the home directory never touch the user's own.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestImportFormats covers each format told apart by what its file holds. The theme is named by
 // the file, or by its file name when it gives no name. An ID or name a theme has takes a number.
@@ -18,7 +29,7 @@ func TestImportFormats(t *testing.T) {
 	t.Parallel()
 
 	taken := builtins(t)
-	gofiDark, err := Resolve(taken, "gofi-dark", Dark)
+	gofiDark, err := theme.Resolve(taken, "gofi-dark", theme.Dark)
 	require.NoError(t, err)
 
 	// tests lists each file with the format, ID and name it imports as.
@@ -67,7 +78,7 @@ func TestImportFormats(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownFormat)
 
 	_, err = Import("bad.yaml", []byte("base00: \"zz\"\n"), taken)
-	require.ErrorIs(t, err, ErrInvalidTheme)
+	require.ErrorIs(t, err, theme.ErrInvalidTheme)
 }
 
 // TestImportAdjusts covers a theme whose colors fall short coming with an adjusted copy that
@@ -75,14 +86,24 @@ func TestImportFormats(t *testing.T) {
 func TestImportAdjusts(t *testing.T) {
 	t.Parallel()
 
-	dim := changed(t, "gofi-dark", map[Token]string{TextDim: "#4A5A60"})
-	dim.Name = "Dim"
+	dark, err := theme.Resolve(builtins(t), "gofi-dark", theme.Dark)
+	require.NoError(t, err)
+
+	colors := make(map[theme.Token]string, len(theme.Tokens()))
+	for _, tok := range theme.Tokens() {
+		colors[tok] = dark.Value(tok)
+	}
+
+	colors[theme.TextDim] = "#4A5A60"
+
+	dim, err := theme.New("changed", "Dim", dark.Appearance, colors)
+	require.NoError(t, err)
 
 	imported, err := Import("dim.toml", dim.Encode(), builtins(t))
 	require.NoError(t, err)
 	require.Len(t, imported.Adjustments, 1)
-	assert.Equal(t, TextDim, imported.Adjustments[0].Token)
-	assert.NotEmpty(t, Unmet(imported.Original))
+	assert.Equal(t, theme.TextDim, imported.Adjustments[0].Token)
+	assert.NotEmpty(t, theme.Unmet(imported.Original))
 	assert.Empty(t, imported.Unmet)
 }
 
@@ -102,8 +123,8 @@ func TestFreeID(t *testing.T) {
 	id, name = freeID(taken, "mine", "Nord")
 	assert.Equal(t, []string{"mine-2", "Nord 2"}, []string{id, name})
 
-	second := &Theme{colors: nil, ID: "dusk-2", Name: "Dusk 2", Appearance: Dark}
-	id, name = freeID(append(taken, &Theme{colors: nil, ID: "dusk", Name: "Dusk", Appearance: Dark}, second),
+	second := &theme.Theme{ID: "dusk-2", Name: "Dusk 2", Appearance: theme.Dark}
+	id, name = freeID(append(taken, &theme.Theme{ID: "dusk", Name: "Dusk", Appearance: theme.Dark}, second),
 		"dusk", "Dusk")
 	assert.Equal(t, []string{"dusk-3", "Dusk 3"}, []string{id, name})
 }
@@ -156,18 +177,84 @@ func TestImportKeepsASCIIIDs(t *testing.T) {
 		assert.Equal(t, tt.id, imported.Adjusted.ID, tt.file)
 		assert.Equal(t, tt.name, imported.Adjusted.Name, tt.file)
 
-		path, err := SaveDir(dir, imported.Adjusted)
+		path, err := keeper.SaveDir(dir, imported.Adjusted)
 		require.NoError(t, err, tt.file)
-		assert.Equal(t, tt.id+themeExt, filepath.Base(path), tt.file)
+		assert.Equal(t, tt.id+theme.FileExt, filepath.Base(path), tt.file)
 	}
 
-	kept, err := LoadDir(dir, taken)
+	kept, err := keeper.LoadDir(dir, taken)
 	require.NoError(t, err)
 	require.Len(t, kept, len(files))
 
 	for _, tt := range files {
-		found, resolveErr := Resolve(kept, tt.id, Dark)
+		found, resolveErr := theme.Resolve(kept, tt.id, theme.Dark)
 		require.NoError(t, resolveErr, tt.id)
 		assert.Equal(t, tt.name, found.Name, tt.id)
 	}
+}
+
+// TestReadImport covers reading a file for import, a file larger than gofi reads, one that is not
+// there, and one that is not a theme.
+func TestReadImport(t *testing.T) {
+	t.Parallel()
+
+	imported, err := ReadImport(filepath.Join("testdata", "import", "tomorrow-night.yaml"), builtins(t))
+	require.NoError(t, err)
+	assert.Equal(t, "Tomorrow Night", imported.Original.Name)
+
+	// oversized is one byte more than the 1 MiB gofi reads.
+	const oversized = 1<<20 + 1
+
+	dir := t.TempDir()
+	large := filepath.Join(dir, "large")
+	require.NoError(t, os.WriteFile(large, make([]byte, oversized), 0o600))
+
+	_, err = ReadImport(large, nil)
+	require.ErrorIs(t, err, theme.ErrTooLarge)
+
+	_, err = ReadImport(filepath.Join(dir, "missing"), nil)
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	notes := filepath.Join(dir, "notes")
+	require.NoError(t, os.WriteFile(notes, []byte("hello\n"), 0o600))
+
+	_, err = ReadImport(notes, nil)
+	require.ErrorIs(t, err, ErrUnknownFormat)
+}
+
+// TestReadTheme covers reading a theme file named from the home directory, which takes an ID
+// and a name no theme has, and a file that is not there.
+func TestReadTheme(t *testing.T) {
+	t.Parallel()
+
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
+
+	dir := filepath.Join(home, "theme-files-test")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+
+	themes := builtins(t)
+	rose, err := theme.Resolve(themes, "rose-pine-moon", theme.Dark)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "mine.toml"), rose.Encode(), 0o600))
+
+	imported, err := ReadTheme(t.Context(), "~/theme-files-test/mine.toml", themes)
+	require.NoError(t, err)
+	assert.Equal(t, FormatGofi, imported.Format)
+	assert.Equal(t, "rose-pine-moon-2", imported.Original.ID, "the built-in theme has its ID")
+	assert.Equal(t, "Rosé Pine Moon 2", imported.Original.Name)
+
+	_, err = ReadTheme(t.Context(), filepath.Join(dir, "missing.toml"), themes)
+	require.ErrorIs(t, err, os.ErrNotExist)
+}
+
+// builtins loads the built-in themes, failing the test when they do not parse.
+func builtins(t *testing.T) []*theme.Theme {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	return themes
 }

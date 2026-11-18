@@ -27,11 +27,12 @@ func board(t *testing.T) *Dialog {
 	return d
 }
 
-// deps returns the dialog's dependencies over keeper, with its calls run at once.
-func deps(t *testing.T, keeper Keeper) Deps {
+// deps returns the dialog's dependencies over keeper, which reads the files and keeps the
+// themes, with its calls run at once.
+func deps(t *testing.T, keeper *settings.ThemeKeeper) Deps {
 	t.Helper()
 
-	return Deps{Keeper: keeper, Run: designtest.Run(t)}
+	return Deps{Keeper: keeper, Read: keeper.ReadTheme, Run: designtest.Run(t)}
 }
 
 // TestDialogKey covers the dialog's other input:

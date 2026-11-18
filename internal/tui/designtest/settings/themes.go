@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
 // ThemeKeeper reads every theme file as imported, as the Import theme board's files answer. It
@@ -27,7 +28,7 @@ type ThemeKeeper struct {
 	// ExportErr fails ExportTheme when set.
 	ExportErr error
 	// Imported is what every read gives.
-	Imported *theme.Imported
+	Imported *importer.Imported
 	// SavePath is the path every save gives.
 	SavePath string
 	// ExportPath is the path every export gives.
@@ -68,7 +69,7 @@ const (
 //
 // Returns:
 //   - *ThemeKeeper: the keeper.
-func NewThemeKeeper(imported *theme.Imported) *ThemeKeeper {
+func NewThemeKeeper(imported *importer.Imported) *ThemeKeeper {
 	return &ThemeKeeper{
 		ReadErr: nil, KeepErr: nil, SaveErr: nil, ExportErr: nil, Imported: imported, SavePath: "", ExportPath: "",
 		Reads: nil, Kept: nil, Created: nil, Replaced: nil, Exported: nil, mu: sync.Mutex{},
@@ -98,15 +99,15 @@ func BuiltinThemes(t *testing.T) []*theme.Theme {
 //   - t: the test.
 //
 // Returns:
-//   - *theme.Imported: the import.
-func ThemeImport(t *testing.T) *theme.Imported {
+//   - *importer.Imported: the import.
+func ThemeImport(t *testing.T) *importer.Imported {
 	t.Helper()
 
 	rose, err := theme.Resolve(BuiltinThemes(t), "rose-pine-moon", theme.Dark)
 	require.NoError(t, err)
 
-	return &theme.Imported{
-		Original: rose, Adjusted: rose, Format: theme.FormatGhostty, Unmet: nil,
+	return &importer.Imported{
+		Original: rose, Adjusted: rose, Format: importer.FormatGhostty, Unmet: nil,
 		Adjustments: []theme.Adjustment{
 			{Token: theme.TextDim, Before: dimBefore, After: dimAfter, From: color.RGBA{}, To: color.RGBA{}},
 			{Token: theme.Error, Before: errorBefore, After: errorAfter, From: color.RGBA{}, To: color.RGBA{}},
@@ -174,9 +175,9 @@ func (f *ThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
 //   - path: the file's path.
 //
 // Returns:
-//   - *theme.Imported: Imported, or nil.
+//   - *importer.Imported: Imported, or nil.
 //   - error: ReadErr.
-func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*theme.Imported, error) {
+func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 

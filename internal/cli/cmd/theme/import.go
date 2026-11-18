@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // importTheme keeps a theme file in the themes directory as gofi TOML. The file holds a gofi,
@@ -27,7 +29,7 @@ import (
 //   - opts: whether to keep the original colors.
 //
 // Returns:
-//   - error: [theme.ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme], or the read
+//   - error: [importer.ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme], or the read
 //     or write failure.
 func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags.ImportFlags) error {
 	themes, err := loadThemes(errOut, themesDir)
@@ -35,7 +37,7 @@ func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags
 		return err
 	}
 
-	imported, err := theme.ReadImport(path, themes)
+	imported, err := importer.ReadImport(path, themes)
 	if err != nil {
 		return err //nolint:wrapcheck // theme errors already say what failed.
 	}
@@ -45,7 +47,7 @@ func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags
 		kept = imported.Original
 	}
 
-	_, err = theme.SaveDir(themesDir, kept)
+	_, err = keeper.SaveDir(themesDir, kept)
 	if err != nil {
 		return err //nolint:wrapcheck // theme errors already say what failed.
 	}
@@ -64,7 +66,7 @@ func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags
 //
 // Returns:
 //   - error: the write failure.
-func report(out io.Writer, imported *theme.Imported, opts *themeflags.ImportFlags) error {
+func report(out io.Writer, imported *importer.Imported, opts *themeflags.ImportFlags) error {
 	kept := imported.Adjusted
 	lines := []string{fmt.Sprintf("Imported %s as %s (%s).", kept.Name, kept.ID, imported.Format)}
 

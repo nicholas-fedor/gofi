@@ -84,7 +84,8 @@ func (m *Model) viewDialogs() []dialog.Spec {
 
 	return []dialog.Spec{
 		keyringdialog.Spec(gate), confirmdialog.Spec(),
-		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes), themeimportdialog.Spec(m.opts.ThemeFiles, themes),
+		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes),
+		themeimportdialog.Spec(m.opts.ThemeFiles, m.opts.ReadTheme, themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
 		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(importer),
 		welcomedialog.Spec(m.firstRun()),

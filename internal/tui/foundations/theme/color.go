@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"math"
 
 	"github.com/charmbracelet/x/ansi"
 )
@@ -29,6 +30,20 @@ const (
 	channelShift = 8
 	// defaultName is the theme file name of the terminal's default foreground or background.
 	defaultName = "default"
+)
+
+// WCAG relative luminance constants.
+const (
+	linearThreshold = 0.04045
+	linearScale     = 12.92
+	gammaOffset     = 0.055
+	gammaScale      = 1.055
+	gammaExponent   = 2.4
+	redWeight       = 0.2126
+	greenWeight     = 0.7152
+	blueWeight      = 0.0722
+	flare           = 0.05
+	channelMax      = 255
 )
 
 var (
@@ -154,4 +169,26 @@ func formatColor(value color.Color) string {
 
 		return fmt.Sprintf("#%02X%02X%02X", red>>channelShift, green>>channelShift, blue>>channelShift)
 	}
+}
+
+// Contrast returns the WCAG contrast ratio between two colors, from 1 to 21.
+func Contrast(a, b color.RGBA) float64 {
+	la, lb := Luminance(a), Luminance(b)
+
+	return (max(la, lb) + flare) / (min(la, lb) + flare)
+}
+
+// Luminance returns the WCAG relative luminance of c.
+func Luminance(c color.RGBA) float64 {
+	return redWeight*linear(c.R) + greenWeight*linear(c.G) + blueWeight*linear(c.B)
+}
+
+// linear converts an sRGB channel to linear light.
+func linear(channel uint8) float64 {
+	v := float64(channel) / channelMax
+	if v <= linearThreshold {
+		return v / linearScale
+	}
+
+	return math.Pow((v+gammaOffset)/gammaScale, gammaExponent)
 }

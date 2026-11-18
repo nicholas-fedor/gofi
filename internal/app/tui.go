@@ -12,7 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/tui"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // tuiOptions returns what the TUI works with:
@@ -51,7 +52,8 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn:  keep.accounts,
 		YouTube: tui.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
-		Secrets: keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
+		Secrets: keep.secrets, ThemeFiles: keeper.NewKeeper(sess.Dirs.Themes()), ReadTheme: importer.ReadTheme,
+		Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings,
 		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
 		Stop: stop,

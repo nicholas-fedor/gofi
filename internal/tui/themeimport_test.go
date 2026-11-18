@@ -29,8 +29,9 @@ func importedTheme(t *testing.T) *theme.Theme {
 func themeImportBoard(t *testing.T) *themeimportdialog.Dialog {
 	t.Helper()
 
+	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
 	d := themeimportdialog.New(themeimportdialog.Deps{
-		Keeper: settings.NewThemeKeeper(settings.ThemeImport(t)), Run: testRun(t),
+		Keeper: keeper, Read: keeper.ReadTheme, Run: testRun(t),
 	}, settings.BuiltinThemes(t))
 	d.Paste(settings.BoardThemeFile)
 

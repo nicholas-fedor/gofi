@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
 // RefreshingBrowser is a source's browser that keeps answers as a cache does, so ctrl+r has
@@ -36,7 +37,7 @@ type ThemeKeeper struct {
 	// LoadErr is what every load of the themes directory returns.
 	LoadErr error
 	// Imported is what every read gives.
-	Imported *theme.Imported
+	Imported *importer.Imported
 	// ExportPath is the path every export gives.
 	ExportPath string
 	// SavePath is the path every save of the theme editor gives.
@@ -134,9 +135,9 @@ func (f *ThemeKeeper) LoadThemes(context.Context) ([]*theme.Theme, error) {
 //   - path: the path, which is recorded.
 //
 // Returns:
-//   - *theme.Imported: Imported.
+//   - *importer.Imported: Imported.
 //   - error: ReadErr.
-func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*theme.Imported, error) {
+func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
 	f.Reads = append(f.Reads, path)
 
 	if f.ReadErr != nil {

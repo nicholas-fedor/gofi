@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
 	"bytes"
@@ -15,6 +15,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v4"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // base16File is a base16 or base24 scheme in either layout tinted-theming has used. The flat
@@ -86,17 +88,17 @@ var (
 //   - data: the file.
 //
 // Returns:
-//   - *Theme: the theme.
+//   - *theme.Theme: the theme.
 //   - string: the scheme's own name, or "" when it gives none.
 //   - string: base16 or base24.
 //   - error: an error wrapping ErrInvalidTheme for a file that is not a scheme, a missing slot
 //     or a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func ParseBase16(id string, data []byte) (th *Theme, name, system string, err error) {
+func ParseBase16(id string, data []byte) (th *theme.Theme, name, system string, err error) {
 	file, err := decodeBase16(data)
 	if err != nil {
-		return nil, "", "", fmt.Errorf("%w: %s: %w", ErrInvalidTheme, id, err)
+		return nil, "", "", fmt.Errorf("%w: %s: %w", theme.ErrInvalidTheme, id, err)
 	}
 
 	slots := canonicalSlots(file.Palette)
@@ -104,20 +106,20 @@ func ParseBase16(id string, data []byte) (th *Theme, name, system string, err er
 		slots = canonicalSlots(file.Slots)
 	}
 
-	colors := make(map[Token]string, len(Tokens()))
+	colors := make(map[theme.Token]string, len(theme.Tokens()))
 
 	for tok, slot := range base16Tokens() {
 		value, ok := slots[slot]
 		if !ok {
-			return nil, "", "", fmt.Errorf("%w: %s: no %s", ErrInvalidTheme, id, slot)
+			return nil, "", "", fmt.Errorf("%w: %s: no %s", theme.ErrInvalidTheme, id, slot)
 		}
 
 		rgb, hexErr := parseBareHex(strings.TrimSpace(value))
 		if hexErr != nil {
-			return nil, "", "", fmt.Errorf("%w: %s: %s: %w", ErrInvalidTheme, id, slot, hexErr)
+			return nil, "", "", fmt.Errorf("%w: %s: %s: %w", theme.ErrInvalidTheme, id, slot, hexErr)
 		}
 
-		colors[tok] = Hex(rgb)
+		colors[tok] = theme.Hex(rgb)
 	}
 
 	appearance, err := base16Appearance(file.Variant, colors)
@@ -125,9 +127,9 @@ func ParseBase16(id string, data []byte) (th *Theme, name, system string, err er
 		return nil, "", "", err
 	}
 
-	th, err = New(id, id, appearance, colors)
+	th, err = theme.New(id, id, appearance, colors)
 	if err != nil {
-		return nil, "", "", err
+		return nil, "", "", err //nolint:wrapcheck // New wraps ErrInvalidTheme and names the theme.
 	}
 
 	return th, cmp.Or(file.Name, file.Scheme), base16System(&file, slots), nil
@@ -152,30 +154,30 @@ func looksBase16(data []byte) bool {
 //   - colors: the tokens' colors.
 //
 // Returns:
-//   - Appearance: [Dark] or [Light].
+//   - Appearance: [theme.Dark] or [theme.Light].
 //   - error: an error wrapping ErrInvalidTheme for a variant that is not dark or light.
-func base16Appearance(variant string, colors map[Token]string) (Appearance, error) {
+func base16Appearance(variant string, colors map[theme.Token]string) (theme.Appearance, error) {
 	switch variant {
 	case "dark":
-		return Dark, nil
+		return theme.Dark, nil
 	case "light":
-		return Light, nil
+		return theme.Light, nil
 	case "":
-		bg, bgErr := ParseHex(colors[Background])
-		fg, fgErr := ParseHex(colors[Text])
+		bg, bgErr := theme.ParseHex(colors[theme.Background])
+		fg, fgErr := theme.ParseHex(colors[theme.Text])
 
 		err := errors.Join(bgErr, fgErr)
 		if err != nil {
-			return 0, fmt.Errorf("%w: %w", ErrInvalidTheme, err)
+			return 0, fmt.Errorf("%w: %w", theme.ErrInvalidTheme, err)
 		}
 
-		if luminance(bg) < luminance(fg) {
-			return Dark, nil
+		if theme.Luminance(bg) < theme.Luminance(fg) {
+			return theme.Dark, nil
 		}
 
-		return Light, nil
+		return theme.Light, nil
 	default:
-		return 0, fmt.Errorf("%w: variant %q is not dark or light", ErrInvalidTheme, variant)
+		return 0, fmt.Errorf("%w: variant %q is not dark or light", theme.ErrInvalidTheme, variant)
 	}
 }
 
@@ -198,21 +200,21 @@ func base16System(file *base16File, slots map[string]string) string {
 // base16Tokens returns the slot each token takes, as ParseBase16 lists them.
 //
 // Returns:
-//   - map[Token]string: the slots, by token.
-func base16Tokens() map[Token]string {
-	return map[Token]string{
-		Background: "base00", AccentFg: "base00",
-		Surface: "base01", ArtPlaceholder: "base01",
-		SurfaceAlt: "base02", SelectionBg: "base02", ProgressTrack: "base02",
-		Border: "base03", TextDim: "base03",
-		TextMuted:   "base04",
-		Text:        "base05",
-		SelectionFg: "base06",
-		Error:       "base08",
-		Warning:     "base0A",
-		Success:     "base0B",
-		Accent:      "base0D", BorderFocus: "base0D", ProgressFill: "base0D",
-		AccentAlt: "base0E", Playing: "base0E",
+//   - map[theme.Token]string: the slots, by token.
+func base16Tokens() map[theme.Token]string {
+	return map[theme.Token]string{
+		theme.Background: "base00", theme.AccentFg: "base00",
+		theme.Surface: "base01", theme.ArtPlaceholder: "base01",
+		theme.SurfaceAlt: "base02", theme.SelectionBg: "base02", theme.ProgressTrack: "base02",
+		theme.Border: "base03", theme.TextDim: "base03",
+		theme.TextMuted:   "base04",
+		theme.Text:        "base05",
+		theme.SelectionFg: "base06",
+		theme.Error:       "base08",
+		theme.Warning:     "base0A",
+		theme.Success:     "base0B",
+		theme.Accent:      "base0D", theme.BorderFocus: "base0D", theme.ProgressFill: "base0D",
+		theme.AccentAlt: "base0E", theme.Playing: "base0E",
 	}
 }
 

@@ -13,12 +13,12 @@ import (
 	"testing"
 
 	sourcecmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // gofi runs the root command with args.
@@ -77,7 +77,7 @@ func TestThemeCommands(t *testing.T) {
 	_, err = gofi(t, "theme", "import", path, "--keep-original")
 	require.NoError(t, err)
 
-	kept, err := theme.LoadDir(themesDir, nil)
+	kept, err := keeper.LoadDir(themesDir, nil)
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
 

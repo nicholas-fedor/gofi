@@ -61,10 +61,10 @@ func (d *Dialog) read() tea.Cmd {
 
 	d.gen++
 
-	keeper, gen, path, taken := d.deps.Keeper, d.gen, d.file.Text(), d.taken
+	read, gen, path, taken := d.deps.Read, d.gen, d.file.Text(), d.taken
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		imported, err := keeper.ReadTheme(ctx, path, taken)
+		imported, err := read(ctx, path, taken)
 
 		return readMsg{err: err, owner: d, imported: imported, gen: gen}
 	})

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -198,7 +199,7 @@ func swatchColors(th *theme.Theme) []color.Color {
 //
 // Returns:
 //   - form.Status: the status line.
-func readStatus(imported *theme.Imported) form.Status {
+func readStatus(imported *importer.Imported) form.Status {
 	if n := len(imported.Unmet); n > 0 {
 		return status.HardToRead(n)
 	}

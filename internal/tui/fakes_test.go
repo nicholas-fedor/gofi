@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
 // fakeBrowser is a source's browser that serves a listing from memory and records what it is
@@ -126,7 +127,7 @@ type fakeThemeKeeper struct {
 	// loadErr is what every load of the themes directory returns.
 	loadErr error
 	// imported is what every read gives.
-	imported *theme.Imported
+	imported *importer.Imported
 	// exportPath is the path every export gives.
 	exportPath string
 	// savePath is the path every save of the theme editor gives.
@@ -195,7 +196,7 @@ func (f *fakeThemeKeeper) LoadThemes(context.Context) ([]*theme.Theme, error) {
 }
 
 // ReadTheme records the path and returns imported, or readErr.
-func (f *fakeThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*theme.Imported, error) {
+func (f *fakeThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
 	f.reads = append(f.reads, path)
 
 	if f.readErr != nil {

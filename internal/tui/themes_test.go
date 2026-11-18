@@ -34,7 +34,7 @@ func editorRig(t *testing.T, keeper *fakeThemeKeeper) *flowRig {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.ThemeFiles = keeper
+	rig.model.opts.ThemeFiles, rig.model.opts.ReadTheme = keeper, keeper.ReadTheme
 	rig.model.opts.Themes = append(rig.model.opts.Themes, settings.UserTheme(t))
 
 	rig.send(t, keyRune(','))

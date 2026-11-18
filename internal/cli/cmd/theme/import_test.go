@@ -14,6 +14,8 @@ import (
 
 	themeflags "github.com/nicholas-fedor/gofi/internal/cli/flags/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
 // tomorrowNight is the Tomorrow Night base16 scheme, whose comment gray falls short of the dim
@@ -75,7 +77,7 @@ func TestImport(t *testing.T) {
 	assert.Contains(t, out.String(), "gofi config set ui.theme tomorrow-night.")
 	assert.Empty(t, errOut.String())
 
-	kept, err := theme.LoadDir(dir, nil)
+	kept, err := keeper.LoadDir(dir, nil)
 	require.NoError(t, err)
 	require.Len(t, kept, 1)
 	assert.Empty(t, theme.Unmet(kept[0]), "the adjusted colors are kept")
@@ -85,10 +87,10 @@ func TestImport(t *testing.T) {
 	assert.Contains(t, out.String(), "Imported Tomorrow Night 2 as tomorrow-night-2 (base16).\nKept the original")
 	assert.Contains(t, out.String(), "stay below the contrast policy.")
 
-	kept, err = theme.LoadDir(dir, nil)
+	kept, err = keeper.LoadDir(dir, nil)
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
 
 	err = importTheme(&out, &errOut, dir, writeFile(t, "notes.txt", "milk\n"), &themeflags.ImportFlags{KeepOriginal: false})
-	require.ErrorIs(t, err, theme.ErrUnknownFormat)
+	require.ErrorIs(t, err, importer.ErrUnknownFormat)
 }

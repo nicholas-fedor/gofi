@@ -5,7 +5,7 @@ package themeimport
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
@@ -24,7 +24,7 @@ type readMsg struct {
 	// owner is the dialog that asked.
 	owner any
 	// imported is the file read, or nil.
-	imported *theme.Imported
+	imported *importer.Imported
 	// gen is the call's number.
 	gen uint64
 }

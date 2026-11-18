@@ -32,7 +32,7 @@ const (
 	// ModeLight uses the light variant of a theme family.
 	ModeLight = "light"
 	// FallbackFamily is the family a pick paints with when it names no theme there is.
-	FallbackFamily = "gofi" //nolint:goconst // The family shares gofi's name with the theme format by chance.
+	FallbackFamily = "gofi"
 )
 
 // Modes returns the ui.appearance values in the order an appearance choice shows them.

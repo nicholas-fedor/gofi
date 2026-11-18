@@ -22,12 +22,10 @@
 // finds the pick that paints with a theme. [FamilyOf] names a built-in theme's family, and
 // [With] puts a theme in place of the one of its ID.
 //
-// # Imported themes
+// # Theme files
 //
-// [Import] reads a theme in gofi TOML, Ghostty or base16 or base24. It names the theme apart
-// from the themes there are and makes the copy that meets the policy. [ParseGhostty] and
-// [ParseBase16] read the formats on their own. The user's imported themes are kept as gofi TOML
-// in a themes directory, which [SaveDir] and [ReplaceDir] write and [LoadDir] reads. The TUI's
-// theme editor names a new theme by [Slug] apart from the themes [Taken] checks, and never
-// writes over a theme [IsBuiltin] reports.
+// A theme file is gofi TOML, which [Parse] reads and [Theme.Encode] writes, named by the theme's
+// ID with [FileExt]. [ReadCapped] reads one no larger than gofi reads. The TUI's theme editor
+// names a new theme by [Slug] apart from the themes [Taken] checks, and never writes over a theme
+// [IsBuiltin] reports.
 package theme

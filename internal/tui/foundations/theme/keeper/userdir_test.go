@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package keeper
 
 import (
 	"os"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // TestSaveLoadDir covers keeping a theme in a new directory only the user can read and reading
@@ -19,8 +21,7 @@ func TestSaveLoadDir(t *testing.T) {
 	t.Parallel()
 
 	dir := filepath.Join(t.TempDir(), "themes")
-	th := changed(t, "gofi-dark", nil)
-	th.ID, th.Name = "dusk", "Dusk"
+	th := userTheme(t, nil)
 
 	path, err := SaveDir(dir, th)
 	require.NoError(t, err)
@@ -56,7 +57,7 @@ func TestLoadDirSkips(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	th := changed(t, "gofi-dark", nil)
+	th := userTheme(t, nil)
 
 	for name, data := range map[string][]byte{
 		"good.toml": th.Encode(), "gofi-dark.toml": th.Encode(), "nord.toml": th.Encode(),
@@ -69,35 +70,9 @@ func TestLoadDirSkips(t *testing.T) {
 
 	kept, err := LoadDir(dir, builtins(t))
 	require.ErrorIs(t, err, ErrThemeTaken)
-	require.ErrorIs(t, err, ErrInvalidTheme)
+	require.ErrorIs(t, err, theme.ErrInvalidTheme)
 	require.Len(t, kept, 1)
 	assert.Equal(t, "good", kept[0].ID)
-}
-
-// TestReadImport covers reading a file for import, a file larger than gofi reads, one that is not
-// there, and one that is not a theme.
-func TestReadImport(t *testing.T) {
-	t.Parallel()
-
-	imported, err := ReadImport(filepath.Join("testdata", "import", "tomorrow-night.yaml"), builtins(t))
-	require.NoError(t, err)
-	assert.Equal(t, "Tomorrow Night", imported.Original.Name)
-
-	dir := t.TempDir()
-	large := filepath.Join(dir, "large")
-	require.NoError(t, os.WriteFile(large, make([]byte, maxFileSize+1), fileMode))
-
-	_, err = ReadImport(large, nil)
-	require.ErrorIs(t, err, ErrTooLarge)
-
-	_, err = ReadImport(filepath.Join(dir, "missing"), nil)
-	require.ErrorIs(t, err, os.ErrNotExist)
-
-	notes := filepath.Join(dir, "notes")
-	require.NoError(t, os.WriteFile(notes, []byte("hello\n"), fileMode))
-
-	_, err = ReadImport(notes, nil)
-	require.ErrorIs(t, err, ErrUnknownFormat)
 }
 
 // TestReplaceDir covers keeping a theme in a new directory and writing it again over its own
@@ -107,15 +82,13 @@ func TestReplaceDir(t *testing.T) {
 	t.Parallel()
 
 	dir := filepath.Join(t.TempDir(), "themes")
-	th := changed(t, "gofi-dark", nil)
-	th.ID, th.Name = "dusk", "Dusk"
+	th := userTheme(t, nil)
 
 	path, err := ReplaceDir(dir, th)
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(dir, "dusk.toml"), path)
 
-	again := changed(t, "gofi-dark", map[Token]string{Accent: "#7BD88F"})
-	again.ID, again.Name = "dusk", "Dusk"
+	again := userTheme(t, map[theme.Token]string{theme.Accent: "#7BD88F"})
 
 	_, err = ReplaceDir(dir, again)
 	require.NoError(t, err)
@@ -145,7 +118,7 @@ func TestReplaceDir(t *testing.T) {
 func TestLoadAll(t *testing.T) {
 	t.Parallel()
 
-	builtin, err := Builtin()
+	builtin, err := theme.Builtin()
 	require.NoError(t, err)
 
 	dir := t.TempDir()

@@ -23,14 +23,15 @@ func TestSpec(t *testing.T) {
 
 	themes := func() []*theme.Theme { return settings.BuiltinThemes(t) }
 	rt := &dialog.Runtime{Run: designtest.Run(t)}
-	spec := Spec(settings.NewThemeKeeper(nil), themes)
+	keeper := settings.NewThemeKeeper(nil)
+	spec := Spec(keeper, keeper.ReadTheme, themes)
 
 	opened, cmd, ok := spec.Open(rt, ask.ImportThemeMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.IsType(t, &Dialog{}, opened)
 
-	opened, cmd, ok = Spec(nil, themes).Open(rt, ask.ImportThemeMsg{})
+	opened, cmd, ok = Spec(nil, nil, themes).Open(rt, ask.ImportThemeMsg{})
 	assert.True(t, ok)
 	assert.Nil(t, opened, "nothing imports themes")
 	assert.Nil(t, cmd)

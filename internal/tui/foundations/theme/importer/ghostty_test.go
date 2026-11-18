@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
 	"fmt"
@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // fixture reads a file of testdata/import.
@@ -41,13 +43,13 @@ func fixture(t *testing.T, name string) []byte {
 //
 // Returns:
 //   - string: the color.
-func hexOf(t *testing.T, th *Theme, tok Token) string {
+func hexOf(t *testing.T, th *theme.Theme, tok theme.Token) string {
 	t.Helper()
 
 	rgb, ok := th.RGB(tok)
 	require.True(t, ok, "%s is fixed", tok)
 
-	return Hex(rgb)
+	return theme.Hex(rgb)
 }
 
 // TestParseGhostty covers Rosé Pine Moon as Ghostty ships it. The tokens take the palette, the
@@ -59,16 +61,19 @@ func TestParseGhostty(t *testing.T) {
 	th, err := ParseGhostty("rose", "Rose", fixture(t, "rose-pine-moon"))
 	require.NoError(t, err)
 
-	for tok, want := range map[Token]string{
-		Background: "#232136", Text: "#E0DEF4", TextMuted: "#E0DEF4", Accent: "#EA9A97", AccentAlt: "#C4A7E7",
-		AccentFg: "#393552", SelectionBg: "#6E6A86", SelectionFg: "#E0DEF4", Error: "#EB6F92", Success: "#3E8FB0",
-		Warning: "#F6C177", Border: "#6E6A86", TextDim: "#6E6A86",
+	for tok, want := range map[theme.Token]string{
+		theme.Background: "#232136", theme.Text: "#E0DEF4", theme.TextMuted: "#E0DEF4",
+		theme.Accent: "#EA9A97", theme.AccentAlt: "#C4A7E7", theme.AccentFg: "#393552",
+		theme.SelectionBg: "#6E6A86", theme.SelectionFg: "#E0DEF4", theme.Error: "#EB6F92",
+		theme.Success: "#3E8FB0", theme.Warning: "#F6C177", theme.Border: "#6E6A86",
+		theme.TextDim: "#6E6A86",
 	} {
 		assert.Equal(t, want, hexOf(t, th, tok), "%s", tok)
 	}
 
-	assert.Equal(t, Hex(mix(mustHex(t, "#232136"), mustHex(t, "#e0def4"), surfaceMix)), hexOf(t, th, Surface))
-	assert.Equal(t, Dark, th.Appearance)
+	surface := theme.Mix(mustHex(t, "#232136"), mustHex(t, "#e0def4"), surfaceMix)
+	assert.Equal(t, theme.Hex(surface), hexOf(t, th, theme.Surface))
+	assert.Equal(t, theme.Dark, th.Appearance)
 	assert.Equal(t, "Rose", th.Name)
 }
 
@@ -85,7 +90,7 @@ func TestParseGhosttyFails(t *testing.T) {
 		"no palette":    "background = 000000\nforeground = ffffff\n",
 	} {
 		_, err := ParseGhostty("bad", "Bad", []byte(data))
-		require.ErrorIs(t, err, ErrInvalidTheme, name)
+		require.ErrorIs(t, err, theme.ErrInvalidTheme, name)
 	}
 
 	assert.True(t, looksGhostty([]byte("# a theme\nbackground = 000000\n")))
@@ -107,7 +112,7 @@ func TestParseGhosttyLight(t *testing.T) {
 
 	th, err := ParseGhostty("light", "Light", []byte(data))
 	require.NoError(t, err)
-	assert.Equal(t, Light, th.Appearance)
+	assert.Equal(t, theme.Light, th.Appearance)
 }
 
 // mustHex parses "#RRGGBB" for a test.
@@ -121,7 +126,7 @@ func TestParseGhosttyLight(t *testing.T) {
 func mustHex(t *testing.T, value string) color.RGBA {
 	t.Helper()
 
-	c, err := ParseHex(value)
+	c, err := theme.ParseHex(value)
 	require.NoError(t, err)
 
 	return c

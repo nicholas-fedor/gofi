@@ -1,32 +1,33 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package theme
+package importer
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 
-	"github.com/pelletier/go-toml/v2"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // Imported is a theme file read for import: the theme as the file gives it, the copy that meets
 // the contrast policy, and what changed.
 type Imported struct {
 	// Original is the theme as the file gives it.
-	Original *Theme
+	Original *theme.Theme
 	// Adjusted is the copy whose colors meet the contrast policy, as far as they can.
-	Adjusted *Theme
+	Adjusted *theme.Theme
 	// Format is the file's format: gofi, Ghostty, base16 or base24.
 	Format string
-	// Adjustments are the colors Adjust changed.
-	Adjustments []Adjustment
+	// Adjustments are the colors [theme.Adjust] changed.
+	Adjustments []theme.Adjustment
 	// Unmet are the pairs that the adjusted copy still does not meet.
-	Unmet []Rule
+	Unmet []theme.Rule
 }
 
 // The formats Import reads.
@@ -39,8 +40,6 @@ const (
 	FormatBase16 = "base16"
 	// FormatBase24 is a base24 scheme.
 	FormatBase24 = "base24"
-	// fallbackID is the ID of a theme whose name gives none.
-	fallbackID = "theme"
 	// firstSuffix is the number a theme whose ID or name is taken first tries.
 	firstSuffix = 2
 )
@@ -64,8 +63,8 @@ var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 //
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: [ErrUnknownFormat], or an error wrapping [ErrInvalidTheme].
-func Import(fileName string, data []byte, taken []*Theme) (*Imported, error) {
+//   - error: [ErrUnknownFormat], or an error wrapping [theme.ErrInvalidTheme].
+func Import(fileName string, data []byte, taken []*theme.Theme) (*Imported, error) {
 	th, format, err := parseAny(data)
 	if err != nil {
 		return nil, err
@@ -76,13 +75,57 @@ func Import(fileName string, data []byte, taken []*Theme) (*Imported, error) {
 		name = titleCase(strings.TrimSuffix(filepath.Base(fileName), filepath.Ext(fileName)))
 	}
 
-	th.ID, th.Name = freeID(taken, idOf(name), name)
+	th.ID, th.Name = freeID(taken, theme.Slug(name), name)
 
-	adjusted, changes := Adjust(th)
+	adjusted, changes := theme.Adjust(th)
 
 	return &Imported{
-		Original: th, Adjusted: adjusted, Format: format, Adjustments: changes, Unmet: Unmet(adjusted),
+		Original: th, Adjusted: adjusted, Format: format, Adjustments: changes, Unmet: theme.Unmet(adjusted),
 	}, nil
+}
+
+// ReadImport reads a theme file for import, as [Import] does.
+//
+// Parameters:
+//   - path: the file.
+//   - taken: the themes there are.
+//
+// Returns:
+//   - *Imported: the theme, its adjusted copy and what changed.
+//   - error: [theme.ErrTooLarge], [ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme],
+//     or the read failure.
+func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
+	data, err := theme.ReadCapped(path)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // ReadCapped says the theme read failed.
+	}
+
+	imported, err := Import(path, data, taken)
+	if err != nil {
+		return nil, fmt.Errorf("import %s: %w", filepath.Base(path), err)
+	}
+
+	return imported, nil
+}
+
+// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has. A path
+// that starts with ~/ is in the user's home directory.
+//
+// Parameters:
+//   - _: the context, which reading the file does not need.
+//   - path: the file.
+//   - taken: the themes there are.
+//
+// Returns:
+//   - *Imported: the theme, its adjusted copy and what changed.
+//   - error: [ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme], or the read failure.
+func ReadTheme(_ context.Context, path string, taken []*theme.Theme) (*Imported, error) {
+	expanded, err := theme.ExpandHome(path)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // ExpandHome says it could not find the home directory.
+	}
+
+	return ReadImport(expanded, taken)
 }
 
 // parseAny reads data in the first format it holds.
@@ -91,16 +134,14 @@ func Import(fileName string, data []byte, taken []*Theme) (*Imported, error) {
 //   - data: the file.
 //
 // Returns:
-//   - *Theme: the theme, named as the file names it, or "" when it gives no name.
+//   - *theme.Theme: the theme, named as the file names it, or "" when it gives no name.
 //   - string: the format.
-//   - error: [ErrUnknownFormat], or an error wrapping [ErrInvalidTheme].
-func parseAny(data []byte) (*Theme, string, error) {
-	var gofi file
-
-	if toml.Unmarshal(data, &gofi) == nil && len(gofi.Colors) > 0 {
-		th, err := Parse(fallbackID, data)
+//   - error: [ErrUnknownFormat], or an error wrapping [theme.ErrInvalidTheme].
+func parseAny(data []byte) (*theme.Theme, string, error) {
+	if theme.HasColors(data) {
+		th, err := theme.Parse(theme.FallbackID, data)
 		if err != nil {
-			return nil, "", err
+			return nil, "", err //nolint:wrapcheck // Parse's errors wrap ErrInvalidTheme and say what is wrong.
 		}
 
 		return th, FormatGofi, nil
@@ -108,7 +149,7 @@ func parseAny(data []byte) (*Theme, string, error) {
 
 	switch {
 	case looksBase16(data):
-		th, name, system, err := ParseBase16(fallbackID, data)
+		th, name, system, err := ParseBase16(theme.FallbackID, data)
 		if err != nil {
 			return nil, "", err
 		}
@@ -122,7 +163,7 @@ func parseAny(data []byte) (*Theme, string, error) {
 
 		return th, format, nil
 	case looksGhostty(data):
-		th, err := ParseGhostty(fallbackID, "", data)
+		th, err := ParseGhostty(theme.FallbackID, "", data)
 		if err != nil {
 			return nil, "", err
 		}
@@ -146,12 +187,10 @@ func parseAny(data []byte) (*Theme, string, error) {
 //   - string: the name.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func freeID(taken []*Theme, id, name string) (freeID, freeName string) {
-	ids, names := takenSets(taken)
-
+func freeID(taken []*theme.Theme, id, name string) (freeID, freeName string) {
 	freeID, freeName = id, name
 
-	for n := firstSuffix; slices.Contains(ids, freeID) || slices.Contains(names, strings.ToLower(freeName)); n++ {
+	for n := firstSuffix; theme.Taken(taken, freeID, freeName); n++ {
 		freeID, freeName = id+"-"+strconv.Itoa(n), name+" "+strconv.Itoa(n)
 	}
 

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -106,7 +107,7 @@ func TestThemeEditorLand(t *testing.T) {
 	assert.False(t, closed)
 	assert.True(t, editor.busy)
 
-	_, closed, ok = editor.Land(ask.ThemeSavedMsg{Err: theme.ErrThemeTaken, Owner: editor, Saved: nil, Path: "", Gen: 2})
+	_, closed, ok = editor.Land(ask.ThemeSavedMsg{Err: keeper.ErrThemeTaken, Owner: editor, Saved: nil, Path: "", Gen: 2})
 	assert.True(t, ok)
 	assert.False(t, closed)
 	assert.False(t, editor.busy)

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -84,6 +85,6 @@ func TestThemeEditorSave(t *testing.T) {
 func TestSavedStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, savedStatus(theme.ErrThemeTaken))
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, savedStatus(keeper.ErrThemeTaken))
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, savedStatus(errors.New("disk full")))
 }

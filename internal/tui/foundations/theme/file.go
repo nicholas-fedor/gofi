@@ -1,0 +1,76 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package theme
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// How a theme file is named and found, and how large a file gofi reads.
+const (
+	// FileExt is the extension of a theme file in gofi TOML.
+	FileExt = ".toml"
+	// maxFileSize is the largest theme file gofi reads. Theme files are a few kilobytes.
+	maxFileSize = 1 << 20
+	// homePrefix starts a path in the user's home directory, as a shell writes it.
+	homePrefix = "~/"
+)
+
+// ErrTooLarge is returned for a theme file larger than gofi reads.
+var ErrTooLarge = errors.New("theme file is too large")
+
+// ReadCapped reads a theme file of at most 1 MiB.
+//
+// Parameters:
+//   - path: the file.
+//
+// Returns:
+//   - []byte: the file.
+//   - error: [ErrTooLarge], or the read failure.
+func ReadCapped(path string) ([]byte, error) {
+	in, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("read theme: %w", err)
+	}
+
+	defer func() { _ = in.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(in, maxFileSize+1))
+	if err != nil {
+		return nil, fmt.Errorf("read theme: %w", err)
+	}
+
+	if len(data) > maxFileSize {
+		return nil, fmt.Errorf("read theme %s: %w", filepath.Base(path), ErrTooLarge)
+	}
+
+	return data, nil
+}
+
+// ExpandHome puts the user's home directory in place of a path's leading ~/.
+//
+// Parameters:
+//   - path: the path.
+//
+// Returns:
+//   - string: the path, with the home directory in place of ~/.
+//   - error: the failure to find the home directory.
+func ExpandHome(path string) (string, error) {
+	rest, ok := strings.CutPrefix(path, homePrefix)
+	if !ok {
+		return path, nil
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("find the home directory: %w", err)
+	}
+
+	return filepath.Join(home, rest), nil
+}

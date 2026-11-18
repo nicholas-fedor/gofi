@@ -28,6 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
@@ -92,13 +94,10 @@ type SettingsHooks struct {
 	Platform platform.Features
 }
 
-// ThemeKeeper reads the theme files the Import theme dialog names. It keeps the themes it imports
-// and the themes the theme editor saves, and writes the themes the Settings view exports. It reads
-// the themes directory again for a ui.theme the TUI does not know. Its calls run outside the update
-// loop.
+// ThemeKeeper keeps the themes the Import theme dialog imports and the themes the theme editor
+// saves, and writes the themes the Settings view exports. It reads the themes directory again for
+// a ui.theme the TUI does not know. Its calls run outside the update loop.
 type ThemeKeeper interface {
-	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
-	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
@@ -183,9 +182,11 @@ type Options struct {
 	YouTube YouTubeTools
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets keyringdialog.Keeper
-	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
-	// imports.
+	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves.
 	ThemeFiles ThemeKeeper
+	// ReadTheme reads the theme files the Import theme dialog names, as [importer.ReadTheme]
+	// does. Without it, or without ThemeFiles, the dialog does not open.
+	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
@@ -239,7 +240,7 @@ var (
 	_ radio.StationLister    = (*stations.Library)(nil)
 	_ radio.StationFavorites = (*favorites.Library)(nil)
 	_ sourcesview.Accounts   = (*manager.Manager)(nil)
-	_ ThemeKeeper            = theme.Keeper{}
+	_ ThemeKeeper            = keeper.Keeper{}
 	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
 	_ accountdialog.Accounts = (*manager.Manager)(nil)
 	_ ChangeSubscriber       = (*changes.Bus)(nil)
@@ -265,7 +266,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	// The TUI follows every setting, since the Settings view shows the value of each.
 	settingChanges := opts.Settings.Changes(ctx)
 
-	themes, err := theme.LoadAll(opts.Hooks.Dirs.Themes())
+	themes, err := keeper.LoadAll(opts.Hooks.Dirs.Themes())
 	if themes == nil {
 		return nil, fmt.Errorf("load themes: %w", err)
 	}
