@@ -179,19 +179,6 @@ func (r *mouseRig) cellIn(t *testing.T, text string, row, from int) (int, int) {
 	return 0, 0
 }
 
-// clickMsg clicks a cell a second after the last click and returns the message the click's
-// command delivers, without handing it to the model.
-func (r *mouseRig) clickMsg(t *testing.T, col, row int) tea.Msg {
-	t.Helper()
-
-	r.clock.now = r.clock.now.Add(clickApart)
-
-	cmd := send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
-	require.NotNil(t, cmd, "the click at %d,%d starts a command", col, row)
-
-	return cmd()
-}
-
 // cellOfTag returns the top left cell of the zone with a tag, failing the test when the frame
 // has none.
 func (r *mouseRig) cellOfTag(t *testing.T, tag any) (int, int) {

@@ -6,6 +6,7 @@ package sources
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"slices"
 	"strconv"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -306,6 +308,12 @@ func numbered(n int) []sourcecard.Source {
 	}
 
 	return list
+}
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that
+// run the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // TestFollow covers Follow moving the cursor to a source's card, and leaving it for a key the

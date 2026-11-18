@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"bytes"
 	"fmt"
 	"slices"
 	"testing"
@@ -88,24 +87,6 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 	log := zerolog.Nop()
 
 	return sourcesViewOf(t, sourcelist.NewFollower(list), accountstest.NewSourceAdmin(), &log)
-}
-
-// loggedSources returns the Sources view of list with an admin that answers nothing, whose calls
-// run at once under the test's context. It also returns the sources the view shows, the admin and
-// the buffer its failures are logged to.
-func loggedSources(
-	t *testing.T, list []source.Connection,
-) (*sourcesview.State, *sourcelist.Follower, *accountstest.SourceAdmin, *bytes.Buffer) {
-	t.Helper()
-
-	admin := accountstest.NewSourceAdmin()
-
-	var out bytes.Buffer
-
-	log := zerolog.New(&out)
-	set := sourcelist.NewFollower(list)
-
-	return sourcesViewOf(t, set, admin, &log), set, admin, &out
 }
 
 // boardLineup returns the sources the Sources board lists. The local files, Jellyfin and Navidrome
