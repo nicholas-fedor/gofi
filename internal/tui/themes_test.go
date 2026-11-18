@@ -28,6 +28,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
+// errDiskFull is a write failure of the fake theme keeper.
+var errDiskFull = errors.New("no space left on device")
+
 // editorRig returns a model in the full layout with the Settings view open on gofi Dark, which
 // keeps themes with keeper. A theme the user saved, Dusk, follows the built-in themes.
 //

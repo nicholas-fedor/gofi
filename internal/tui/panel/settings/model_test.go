@@ -5,6 +5,7 @@ package settings
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -56,6 +58,12 @@ const (
 
 // errFake is a failure the tests hand the fakes.
 var errFake = errors.New("fake failure")
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // newSettingsRig returns the Settings view of themes with kept as the kept pick, on a dark
 // terminal. The view keeps picks in the rig and runs its calls at once under the test's context.
