@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"image/color"
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -101,6 +103,12 @@ var (
 	_ view.Marks   = noMarks{}
 	_ view.Covers  = noCovers{}
 )
+
+// TestMain points the home and XDG directories at a temporary directory, since the TUI the
+// external tests run opens a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // Active returns the first source, which is the active one.
 func (l *fakeLineup) Active() (source.Connection, bool) {
