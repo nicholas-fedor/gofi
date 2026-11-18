@@ -11,10 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
 
 // TestSavePick covers both settings being written, and a failed write wrapped with its cause.
@@ -57,21 +59,21 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 
 	for _, zone := range []any{
 		settingsview.SectionZone{Section: settingsview.SectionPlayback},
-		settingsview.LineZone{Stop: 0},
-		settingsview.PillZone{Stop: 0, Pill: 0},
-		settingsview.StepZone{Stop: 0, By: 1},
-		settingsview.ButtonZone{Stop: 0, Button: 0},
-		settingsview.ThemeRowZone{Index: 0},
+		pane.LineZone{Stop: 0},
+		pane.PillZone{Stop: 0, Pill: 0},
+		pane.StepZone{Stop: 0, By: 1},
+		pane.ButtonZone{Stop: 0, Button: 0},
+		appearance.ThemeRowZone{Index: 0},
 	} {
 		cmd, ok := pointClick(m, zone)
 		assert.False(t, ok, "%T", zone)
 		assert.Nil(t, cmd, "%T", zone)
 	}
 
-	_, ok := pointDoubleClick(m, settingsview.ThemeRowZone{Index: 0})
+	_, ok := pointDoubleClick(m, appearance.ThemeRowZone{Index: 0})
 	assert.False(t, ok)
 
-	_, ok = pointScroll(m, settingsview.LineZone{Stop: 0}, keymap.Up)
+	_, ok = pointScroll(m, pane.LineZone{Stop: 0}, keymap.Up)
 	assert.False(t, ok)
 }
 

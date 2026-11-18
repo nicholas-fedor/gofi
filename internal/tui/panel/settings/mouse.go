@@ -5,42 +5,15 @@ package settings
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
 
 // SectionZone is a section of the section list.
 type SectionZone struct {
 	// Section is the section.
 	Section Section
-}
-
-// LineZone is a line of a section's pane the cursor stops on.
-type LineZone struct {
-	// Stop is the line's place among the lines the cursor stops on.
-	Stop int
-}
-
-// PillZone is a pill of a choice in a section's pane.
-type PillZone struct {
-	// Stop is the line's place among the lines the cursor stops on.
-	Stop int
-	// Pill is the pill's place in the choice.
-	Pill int
-}
-
-// StepZone is an arrow of a stepper in a section's pane.
-type StepZone struct {
-	// Stop is the line's place among the lines the cursor stops on.
-	Stop int
-	// By is -1 for the arrow that lowers the value, or 1 for the one that raises it.
-	By int
-}
-
-// ButtonZone is a button of a line in a section's pane.
-type ButtonZone struct {
-	// Stop is the line's place among the lines the cursor stops on.
-	Stop int
-	// Button is the button's place on the line.
-	Button int
 }
 
 // Click handles a click on one of the view's zones:
@@ -75,18 +48,22 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case SectionZone:
 		return s.OpenSection(zone.Section), true
-	case LineZone:
+	case pane.LineZone:
 		s.pointLine(zone.Stop)
 
 		return nil, true
-	case PillZone:
+	case pane.PillZone:
 		return s.clickPill(zone), true
-	case StepZone:
+	case pane.StepZone:
 		return s.clickStep(zone), true
-	case ButtonZone:
+	case pane.ButtonZone:
 		return s.clickButton(zone), true
+	case appearance.ThemeRowZone, appearance.ChoiceZone:
+		s.listFocus = false
+
+		return s.appearance.Click(tag)
 	default:
-		return s.clickAppearance(tag)
+		return s.appearance.Click(tag)
 	}
 }
 
@@ -99,14 +76,12 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command that keeps the pick, or nil.
 //   - bool: whether the zone is a theme row.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(ThemeRowZone)
-	if !ok {
-		return nil, false
+	cmd, ok := s.appearance.DoubleClick(tag)
+	if ok {
+		s.listFocus = false
 	}
 
-	s.point(zone.Index)
-
-	return s.keep(), true
+	return cmd, ok
 }
 
 // Scroll handles a step of the wheel over a line of a section's pane or a theme row, as the arrow
@@ -125,7 +100,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	s.edit, s.menu = nil, nil
 
 	switch tag.(type) {
-	case LineZone:
+	case pane.LineZone:
 		if s.section == SectionAppearance {
 			return nil, true
 		}
@@ -135,9 +110,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		cmd, _ := s.paneKey(key, s.lines())
 
 		return cmd, true
-	case ThemeRowZone:
-		s.focus, s.listFocus = focusThemes, false
-		s.themeKey(key)
+	case appearance.ThemeRowZone:
+		s.listFocus = false
+		s.appearance.Scroll(key)
 
 		return nil, true
 	default:
@@ -153,15 +128,15 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the press, or nil.
-func (s *State) clickButton(zone ButtonZone) tea.Cmd {
+func (s *State) clickButton(zone pane.ButtonZone) tea.Cmd {
 	act, ok := s.pointLine(zone.Stop)
-	if !ok || act.press == nil {
+	if !ok || act.Press == nil {
 		return nil
 	}
 
 	s.button = zone.Button
 
-	return act.press(zone.Button)
+	return act.Press(zone.Button)
 }
 
 // clickPill moves the cursor to the choice and chooses the pill.
@@ -171,13 +146,17 @@ func (s *State) clickButton(zone ButtonZone) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the write, or nil when the pill is chosen already.
-func (s *State) clickPill(zone PillZone) tea.Cmd {
+func (s *State) clickPill(zone pane.PillZone) tea.Cmd {
 	act, ok := s.pointLine(zone.Stop)
-	if !ok || act.kind != actChoice || zone.Pill < 0 || zone.Pill >= len(act.choices) || s.chosenOf(act) == zone.Pill {
+	if !ok || act.Kind != pane.ActChoice || zone.Pill < 0 || zone.Pill >= len(act.Choices) {
 		return nil
 	}
 
-	return s.write(act.key, act.choices[zone.Pill])
+	if act.Chosen(s.values) == zone.Pill {
+		return nil
+	}
+
+	return s.Write(act.Key, act.Choices[zone.Pill])
 }
 
 // clickStep moves the cursor to the stepper and steps it, as the arrow keys do.
@@ -187,9 +166,9 @@ func (s *State) clickPill(zone PillZone) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the write, or nil at the end of the stepper's range.
-func (s *State) clickStep(zone StepZone) tea.Cmd {
+func (s *State) clickStep(zone pane.StepZone) tea.Cmd {
 	act, ok := s.pointLine(zone.Stop)
-	if !ok || act.kind != actStepper {
+	if !ok || act.Kind != pane.ActStepper {
 		return nil
 	}
 
@@ -202,11 +181,11 @@ func (s *State) clickStep(zone StepZone) tea.Cmd {
 //   - stop: the line's place among the lines the cursor stops on.
 //
 // Returns:
-//   - *paneAct: what the keys do on the line.
+//   - *pane.Act: what the keys do on the line.
 //   - bool: false when the section has no such line.
-func (s *State) pointLine(stop int) (*paneAct, bool) {
+func (s *State) pointLine(stop int) (*pane.Act, bool) {
 	lines := s.lines()
-	stops := paneStops(lines)
+	stops := pane.Stops(lines)
 
 	if stop < 0 || stop >= len(stops) {
 		return nil, false
@@ -215,5 +194,5 @@ func (s *State) pointLine(stop int) (*paneAct, bool) {
 	s.listFocus = false
 	s.moveTo(stop)
 
-	return lines[stops[stop]].act, true
+	return lines[stops[stop]].Act, true
 }

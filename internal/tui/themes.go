@@ -121,7 +121,7 @@ func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 		return pushed
 	}
 
-	cmd := m.view.settings.Put(msg.Saved)
+	cmd := m.view.settings.Appearance().Put(msg.Saved)
 	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
@@ -179,7 +179,7 @@ func (m *Model) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 		return nil
 	}
 
-	cmd := m.view.settings.Add(msg.Kept)
+	cmd := m.view.settings.Appearance().Add(msg.Kept)
 	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 
 	return cmd
@@ -229,7 +229,7 @@ func (m *Model) knowThemes(read []*theme.Theme) {
 	m.opts.Themes = append(slices.Clone(m.opts.Themes), added...)
 
 	if m.view.settings != nil {
-		m.view.settings.Offer(added)
+		m.view.settings.Appearance().Offer(added)
 		m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 	}
 }

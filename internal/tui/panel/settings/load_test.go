@@ -4,17 +4,20 @@
 package settings
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/adrg/xdg"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 )
 
 // TestUpdate covers the outcomes of the view's calls landing: the settings read, a change
@@ -39,57 +42,177 @@ func TestUpdate(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, "off", state.values.Text(settings.ReplayGainKey))
 
-	linked := []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
+	links := &settingstest.ScrobbleLinks{Statuses: nil, Err: nil}
+	state = settingsBoardState(t, "settings-playback-120x36", func(deps *Deps) { deps.Links = links })
 
-	_, ok = state.Update(LinksMsg{Err: nil, statuses: linked})
+	links.Statuses = []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
+
+	_, ok = state.Update(state.scrobbling.LoadLinks()())
 	assert.True(t, ok)
-	assert.Equal(t, linked, state.links)
+	assert.Equal(t, "fm", state.scrobbling.Link(scrobble.Lastfm).User)
 
-	_, ok = state.Update(LinksMsg{Err: errFake, statuses: nil})
+	links.Err = errFake
+
+	_, ok = state.Update(state.scrobbling.LoadLinks()())
 	assert.True(t, ok)
-	assert.Equal(t, linked, state.links, "a failed read keeps the links shown")
+	assert.Equal(t, "fm", state.scrobbling.Link(scrobble.Lastfm).User, "a failed read keeps the links shown")
 
-	state.desktop.done = false
-	check := doctor.Check{Err: nil, Name: "desktop", Detail: settingstest.BoardDesktop, Warn: ""}
+	checks := newBoardRig(t, func(deps *Deps) {
+		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
+	}).state
 
-	_, ok = state.Update(DesktopMsg{check: check})
-	assert.True(t, ok)
-	assert.True(t, state.desktop.done)
-	assert.Equal(t, check, state.desktop.check)
+	for _, msg := range runCmds(checks.showSection(SectionDesktop)) {
+		_, ok = checks.Update(msg)
+		assert.True(t, ok, "%T", msg)
+	}
 
-	_, ok = state.Update(keptMsg{pick: state.kept})
+	assert.Contains(t, labelOf(checks.lines(), statusLabel).Value.Text, settingstest.BoardDesktop, "the check lands")
+
+	_, ok = state.Update(keptMsg{pick: theme.Pick{}})
 	assert.False(t, ok, "a message the view did not ask for")
 }
 
-// TestExport covers Export… writing the theme under the cursor and naming it and its file. It
-// covers a failure coming back in the message. It also covers the exports that write nothing:
-// with nothing to write themes with, and with an empty theme list.
-func TestExport(t *testing.T) {
+// TestNoted covers the view's own messages.
+//
+// Each failure they carry is logged once, and a message of something else is left to the caller.
+func TestNoted(t *testing.T) {
 	t.Parallel()
 
-	keeper := settingstest.NewThemeKeeper(nil)
-	keeper.ExportPath = "/themes/exported/catppuccin-mocha.toml"
+	var logs strings.Builder
 
-	rig := boardCursorRig(t)
-	rig.state.deps.Exporter = keeper
+	log := zerolog.New(&logs)
 
-	cmd, ok := rig.state.Click(ExportZone{})
+	for _, msg := range []any{
+		ReadMsg{Err: errFake, values: nil},
+		WrittenMsg{Err: errFake, key: "", value: settings.Value{}},
+		scrobbling.LinksMsg{Err: errFake},
+		ReadMsg{Err: nil, values: nil},
+	} {
+		assert.True(t, Noted(msg, &log), "%T", msg)
+	}
+
+	checks := newBoardRig(t, func(deps *Deps) {
+		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
+	}).state
+
+	for _, msg := range runCmds(checks.showSection(SectionDesktop)) {
+		assert.True(t, Noted(msg, &log), "%T", msg)
+	}
+
+	assert.False(t, Noted(keptMsg{pick: theme.Pick{}}, &log), "a message the view did not send")
+	assert.Equal(t, 3, strings.Count(logs.String(), errFake.Error()))
+
+	for _, what := range []string{
+		"could not read the settings", "could not change the setting", "could not read the scrobble links",
+	} {
+		assert.Contains(t, logs.String(), what)
+	}
+}
+
+// TestSettingsLoad covers reading the settings the sections show. Without a lister there is
+// nothing to read. The values land in the view, and a failed read keeps the values shown.
+func TestSettingsLoad(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-playback-120x36")
+	rig.state.lister = nil
+	assert.Nil(t, rig.state.Open(), "no lister reads nothing")
+
+	def, err := settings.Builtin().Lookup(settings.ReplayGainKey)
+	require.NoError(t, err)
+
+	lister := &settingstest.Lister{Err: nil, Values: []settings.Value{{Text: "track", Def: def, Default: false}}}
+	rig.state.lister = lister
+
+	msg, ok := rig.state.Open()().(ReadMsg)
 	require.True(t, ok)
-	require.NotNil(t, cmd)
+	require.NoError(t, msg.Err)
+	rig.state.landValues(&msg)
+	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey))
 
-	mocha := settingstest.Themes(t)[3]
-	assert.Equal(t, ask.ThemeExportedMsg{Err: nil, Name: "Catppuccin Mocha", Path: keeper.ExportPath}, cmd())
-	assert.Equal(t, []*theme.Theme{mocha}, keeper.Exported, "the theme under the cursor")
-
-	keeper.ExportErr = errFake
-	msg, ok := rig.state.Export()().(ask.ThemeExportedMsg)
+	lister.Err = errFake
+	msg, ok = rig.state.Open()().(ReadMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
+	assert.Contains(t, msg.Err.Error(), "read settings")
 
-	rig.state.deps.Exporter = nil
-	assert.Nil(t, rig.state.Export(), "nothing writes themes")
+	rig.state.landValues(&msg)
+	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey), "a failed read keeps the values shown")
+}
 
-	empty := newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
-	empty.state.deps.Exporter = keeper
-	assert.Nil(t, empty.state.Export(), "no theme is under the cursor")
+// TestSettingsWrite covers a change showing at once and reaching the store. The stored value
+// lands in the view, and a failed write reads the settings again. A view without a store changes
+// what it shows alone.
+func TestSettingsWrite(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-library-120x36")
+	music := filepath.Join(xdg.Home, "Music")
+
+	cmd := rig.state.Write(settings.LocalPathsKey, music)
+	assert.Equal(t, []string{music}, rig.state.values.Folders(), "the change shows at once")
+	require.NotNil(t, cmd)
+
+	msg, ok := cmd().(WrittenMsg)
+	require.True(t, ok)
+	require.NoError(t, msg.Err)
+	assert.Equal(t, []string{settings.LocalPathsKey + "=" + music}, rig.store.Writes())
+	assert.Nil(t, rig.state.landWritten(&msg))
+	assert.False(t, rig.state.values[settings.LocalPathsKey].Default)
+
+	rig.state.landWritten(&WrittenMsg{Err: nil, key: settings.LocalPathsKey, value: settings.Value{}})
+	assert.Equal(t, []string{music}, rig.state.values.Folders(), "a store that names no value changes nothing")
+
+	rig.store.Err = errFake
+	rig.state.lister = &settingstest.Lister{Err: nil, Values: nil}
+
+	msg, ok = rig.state.Write(settings.ReplayGainKey, "off")().(WrittenMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, msg.Err, errFake)
+	assert.Contains(t, msg.Err.Error(), "set "+settings.ReplayGainKey)
+	assert.NotNil(t, rig.state.landWritten(&msg), "a failed write reads the settings again")
+
+	rig.state.store = nil
+	assert.Nil(t, rig.state.Write(settings.ReplayGainKey, "track"), "without a store nothing is written")
+	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey))
+
+	assert.Nil(t, rig.state.Write(settings.ReplayGainKey, "loud"))
+	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey), "a value the setting refuses shows nothing new")
+}
+
+// TestSettingsWritesInOrder covers changes of one setting made faster than the store takes them,
+// as a held arrow key makes them. The view shows each at once, and the first goes to the store.
+// The last waits for it in place of the ones between. A read of the settings in the meantime
+// keeps the change shown. Once the last write lands, the view shows what the store holds.
+func TestSettingsWritesInOrder(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-playback-120x36")
+
+	first := rig.state.Write(settings.ReplayGainPreampKey, "0.5")
+	require.NotNil(t, first)
+	assert.Nil(t, rig.state.Write(settings.ReplayGainPreampKey, "1"), "the second change waits")
+	assert.Nil(t, rig.state.Write(settings.ReplayGainPreampKey, "1.5"), "and the third takes its place")
+	assert.InDelta(t, 1.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9, "the view shows the last change")
+
+	def, err := settings.Builtin().Lookup(settings.ReplayGainPreampKey)
+	require.NoError(t, err)
+	rig.state.landValues(&ReadMsg{Err: nil, values: []settings.Value{{Text: "0", Def: def, Default: true}}})
+	assert.InDelta(t, 1.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9, "a read keeps the change in flight")
+
+	written, ok := first().(WrittenMsg)
+	require.True(t, ok)
+
+	last := rig.state.landWritten(&written)
+	require.NotNil(t, last, "the waiting change goes next")
+	assert.InDelta(t, 1.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9, "the first write lands without going back")
+
+	written, ok = last().(WrittenMsg)
+	require.True(t, ok)
+	assert.Nil(t, rig.state.landWritten(&written))
+	assert.Equal(t, []string{settings.ReplayGainPreampKey + "=0.5", settings.ReplayGainPreampKey + "=1.5"}, rig.store.Writes())
+	assert.Equal(t, "1.5", rig.state.values.Text(settings.ReplayGainPreampKey))
+	assert.False(t, rig.state.writes.Busy(settings.ReplayGainPreampKey), "no write is in flight")
+
+	assert.NotNil(t, rig.state.Write(settings.ReplayGainPreampKey, "2"), "with nothing in flight, a change goes at once")
 }

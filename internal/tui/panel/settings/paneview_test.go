@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -124,12 +124,12 @@ func TestSettingsSectionZones(t *testing.T) {
 	}
 
 	for _, tag := range []any{
-		LineZone{Stop: 0},
-		LineZone{Stop: 4},
-		PickerZone{Stop: 0},
-		PillZone{Stop: 1, Pill: 3},
-		StepZone{Stop: 2, By: -1},
-		StepZone{Stop: 4, By: 1},
+		pane.LineZone{Stop: 0},
+		pane.LineZone{Stop: 4},
+		pane.PickerZone{Stop: 0},
+		pane.PillZone{Stop: 1, Pill: 3},
+		pane.StepZone{Stop: 2, By: -1},
+		pane.StepZone{Stop: 4, By: 1},
 		SectionZone{Section: SectionPlayback},
 		SectionZone{Section: SectionAdvanced},
 	} {
@@ -140,74 +140,10 @@ func TestSettingsSectionZones(t *testing.T) {
 	buttons := 0
 
 	for _, zone := range library {
-		if _, ok := zone.Tag.(ButtonZone); ok {
+		if _, ok := zone.Tag.(pane.ButtonZone); ok {
 			buttons++
 		}
 	}
 
 	assert.Equal(t, 3, buttons, "Add folder…, Rescan now, and Remove on the cursor's row alone")
-}
-
-// TestDrawPaneScrolls covers a pane too short for its lines: it scrolls so the cursor's line
-// and the line below it show, and draws nothing past its last row.
-func TestDrawPaneScrolls(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	lines := make([]paneLine, 0, 12)
-
-	for i := range 12 {
-		lines = append(lines, paneLine{
-			act: pressAct(nil), label: "row " + string(rune('a'+i)), cells: nil, value: noValue(), kind: paneRow,
-		})
-	}
-
-	cv := canvas.New(20, 4, pal.Base)
-	drawPane(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, lines, &paneLook{cursor: 9, button: 0}, pal)
-
-	rows := strings.Split(cv.Plain(), "\n")
-	assert.Equal(t, "row h", strings.TrimSpace(rows[0]))
-	assert.Equal(t, "row j", strings.TrimSpace(rows[2]), "the cursor's line")
-	assert.Equal(t, "row k", strings.TrimSpace(rows[3]), "and the line below it")
-
-	cv = canvas.New(20, 4, pal.Base)
-	drawPane(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, lines, &paneLook{cursor: 11, button: 0}, pal)
-	assert.Equal(t, "row l", strings.TrimSpace(strings.Split(cv.Plain(), "\n")[3]), "the last line ends the pane")
-}
-
-// TestDrawPaneButtonsFocus covers the button in focus on the cursor's row of several buttons
-// underlining its label, and a row of one button underlining nothing.
-func TestDrawPaneButtonsFocus(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	plain := pal.Style(theme.Text, theme.SurfaceAlt, false)
-	focused := plain
-	focused.Underline = true
-
-	cv := canvas.New(30, 1, pal.Base)
-	drawPaneButtons(cv, 30, 0, []string{"One", "Two"}, &paneSpot{stop: 0, button: 1, cursor: true}, pal)
-
-	row := cv.Render()
-	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, row, "One"))
-	assert.Equal(t, designtest.StyleCode(t, focused), designtest.StyleAt(t, row, "Two"))
-
-	cv = canvas.New(30, 1, pal.Base)
-	drawPaneButtons(cv, 30, 0, []string{"Only"}, &paneSpot{stop: 0, button: 0, cursor: true}, pal)
-	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, cv.Render(), "Only"))
-}
-
-// TestDrawPaneValueNone covers values that draw nothing: no value, and a cursor-only button
-// away from the cursor.
-func TestDrawPaneValueNone(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	line := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}
-
-	for _, value := range []paneValue{noValue(), cursorButtonValue(box.RemoveCopy), {kind: valueKind(99)}} {
-		cv := canvas.New(20, 1, pal.Base)
-		assert.Equal(t, 20, drawPaneValue(cv, &line, &value, &paneSpot{stop: 0, button: 0, cursor: false}, pal))
-		assert.Empty(t, strings.TrimSpace(cv.Plain()))
-	}
 }

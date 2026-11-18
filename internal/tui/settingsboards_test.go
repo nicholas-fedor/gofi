@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -128,7 +129,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 		}
 	}
 
-	_, ok = state.Click(settingsview.LineZone{Stop: at.stop})
+	_, ok = state.Click(pane.LineZone{Stop: at.stop})
 	require.True(t, ok)
 
 	terminalBoard(t, state, board)
@@ -180,7 +181,7 @@ func terminalBoard(t *testing.T, state *settingsview.State, board string) {
 		return
 	}
 
-	_, ok := state.Click(settingsview.LineZone{Stop: terminalStop})
+	_, ok := state.Click(pane.LineZone{Stop: terminalStop})
 	require.True(t, ok)
 
 	_, ok = state.Key(keymap.Enter, "")
@@ -211,7 +212,7 @@ func rateBoard(t *testing.T, state *settingsview.State, board string) {
 		return
 	}
 
-	_, ok := state.Click(settingsview.PickerZone{Stop: 0})
+	_, ok := state.Click(pane.PickerZone{Stop: 0})
 	require.True(t, ok)
 
 	for range 4 {

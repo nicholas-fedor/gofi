@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -43,9 +44,6 @@ const (
 	// toastExportFailedTitle reports a theme that was not written.
 	toastExportFailedTitle = "Could not export theme"
 )
-
-// The scrobbler's latest report is what the Settings view reads of it.
-var _ settingsview.Reporter = (*scrobble.Reports)(nil)
 
 // openSettings opens the Settings view on the theme settings in use, with its theme list fitted to
 // the main panel. It reads the settings its other sections show. A model without a settings store
@@ -88,7 +86,7 @@ func (m *Model) closeSettings() {
 		return
 	}
 
-	m.view.settings.Revert()
+	m.view.settings.Appearance().Revert()
 
 	m.view.settings = nil
 }
@@ -119,7 +117,7 @@ func (m *Model) keepPick(pick theme.Pick) tea.Cmd {
 //   - bool: whether the message was the Settings view's.
 func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case settingsview.ActionMsg:
+	case pane.ActionMsg:
 		return m.settingsAct(&msg), true
 	case libraryRescannedMsg:
 		if msg.err != nil && !errors.Is(msg.err, context.Canceled) {
@@ -132,9 +130,10 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// settingsLanded takes in what the Settings view read and wrote and the desktop check it ran. It
-// also takes in a change of the scrobble links, which reads them again. Their failures are logged
-// whether the view still shows or not. They land in the view while it shows.
+// settingsLanded takes in what the Settings view read and wrote and the desktop check it ran.
+//
+// It also takes in a change of the scrobble links, which the view reads again. The view's failures
+// are logged whether it still shows or not. Each message lands in the view while it shows.
 //
 // Parameters:
 //   - msg: the message.
@@ -143,23 +142,13 @@ func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the read of the links, the read after a failed change, or nil.
 //   - bool: whether the message was the Settings view's.
 func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
+	switch msg.(type) {
 	case ask.ScrobbleChangedMsg, ask.LinkedMsg:
-		if m.view.settings == nil {
-			return nil, true
-		}
-
-		return m.view.settings.LoadLinks(), true
-	case settingsview.ReadMsg:
-		m.warn(msg.Err, "could not read the settings")
-	case settingsview.WrittenMsg:
-		m.warn(msg.Err, "could not change the setting")
-	case settingsview.LinksMsg:
-		m.warn(msg.Err, "could not read the scrobble links")
-	case settingsview.DesktopMsg, settingsview.TerminalsMsg:
-		// The check and the terminals land in the view while it shows.
+		// The view reads the links again while it shows.
 	default:
-		return nil, false
+		if !settingsview.Noted(msg, &m.log) {
+			return nil, false
+		}
 	}
 
 	if m.view.settings == nil {
@@ -179,13 +168,13 @@ func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command the action starts, or nil.
-func (m *Model) settingsAct(msg *settingsview.ActionMsg) tea.Cmd {
+func (m *Model) settingsAct(msg *pane.ActionMsg) tea.Cmd {
 	switch msg.Act {
-	case settingsview.ActionOpenSources:
+	case pane.ActionOpenSources:
 		m.closeSettings()
 
 		return m.openTab(panelview.TabSources)
-	case settingsview.ActionRescan:
+	case pane.ActionRescan:
 		return m.rescanLibrary()
 	default:
 		// Every action is listed above.
@@ -211,17 +200,6 @@ func (m *Model) rescanLibrary() tea.Cmd {
 
 		return libraryRescannedMsg{err: err}
 	})
-}
-
-// warn logs a failure of the Settings view, if there was one.
-//
-// Parameters:
-//   - err: the failure, or nil.
-//   - what: the log message.
-func (m *Model) warn(err error, what string) {
-	if err != nil {
-		m.log.Warn().Err(err).Msg(what)
-	}
 }
 
 // landThemeExported reports an export in a toast. An info toast shows the file's path, with the

@@ -46,6 +46,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 	radiomocks "github.com/nicholas-fedor/gofi/internal/tui/panel/radio/mocks"
+	settingsmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/settings/mocks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -548,7 +549,7 @@ func TestScrobbleLinkDialogs(t *testing.T) {
 		assert.Equal(t, before, r.Frame(), "nothing to link with")
 
 		r = rig.New(t, &rig.Config{Options: func(opts *tui.Options) {
-			opts.Hooks.Scrobble = mocks.NewMockScrobbleLinker(t)
+			opts.Hooks.Scrobble = settingsmocks.NewMockScrobbleLinker(t)
 		}})
 		r.Size(120, 36)
 

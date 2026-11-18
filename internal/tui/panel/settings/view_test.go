@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
 
 // settingsPanelWidth is the width of the main panel on the settings boards.
@@ -85,7 +86,7 @@ func TestSettingsStyles(t *testing.T) {
 		{"kept theme", "gofi Dark ▾", pal.AccentBold, 3},
 		{"note", "every view", pal.Dim, 4},
 		{"selected section", "Appearance", pal.Style(theme.Text, theme.SurfaceAlt, true), 4},
-		{"mark of the kept theme", glyphInUse, pal.Accent, 7},
+		{"mark of the kept theme", "●", pal.Accent, 7},
 		{"kept theme name", "gofi Dark", pal.Title, 7},
 		{"theme name", "gofi Light", pal.Text, 8},
 		{"theme appearance", "light", pal.Dim, 8},
@@ -112,7 +113,8 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	rig := boardCursorRig(t)
-	rig.state.focus = focusAppearance
+	_, ok := rig.state.Click(appearance.ChoiceZone{Mode: theme.ModeAuto})
+	require.True(t, ok, "a click on the appearance the pick holds focuses the choice")
 
 	cv := drawBoardSettings(t, rig)
 	rows := strings.Split(cv.Render(), "\n")
@@ -235,34 +237,7 @@ func TestSettingsNoThemes(t *testing.T) {
 
 	_, handled := rig.pressAll("j")
 	assert.True(t, handled)
-	assert.Equal(t, focusAppearance, rig.state.focus)
 
 	rig.pressAll("right")
-	assert.Equal(t, theme.Pick{Name: "gofi", Mode: theme.ModeDark}, rig.state.pick)
 	assert.Equal(t, []string{"gofi/dark"}, rig.applied)
-}
-
-// TestSettingsScroll covers the theme list keeping the cursor in view without blank rows below
-// the last theme when the panel grows.
-func TestSettingsScroll(t *testing.T) {
-	t.Parallel()
-
-	builtin, err := theme.Builtin()
-	require.NoError(t, err)
-
-	last := len(builtin) - 1
-	rig := newSettingsRig(t, builtin, theme.Pick{Name: "one", Mode: theme.ModeLight})
-	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: 17})
-	require.Equal(t, last, rig.state.list.Cursor, "One Light is the last theme")
-	require.Equal(t, last-3+1, rig.state.list.Offset)
-
-	pal := designtest.Palette(t)
-	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
-	rig.state.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, nil, pal)
-
-	lines := strings.Split(cv.Plain(), "\n")
-
-	assert.Contains(t, lines[7], builtin[last-themeListRows+1].Name, "the first of the last nine themes")
-	assert.Contains(t, lines[7+themeListRows-1], "One Light")
-	assert.Contains(t, lines[7+themeListRows], "───")
 }

@@ -168,7 +168,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 	}
 
 	if m.view.settings != nil {
-		m.view.settings.Detect(m.detected)
+		m.view.settings.Appearance().Detect(m.detected)
 	}
 
 	m.repaint()

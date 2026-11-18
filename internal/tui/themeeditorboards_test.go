@@ -44,7 +44,7 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 		vw.dialog = editor
 	case "settings-appearance-120x36-theme-saved":
 		state := boardSettings(t)
-		state.Put(editorBoard(t, settings.BoardAccent).Draft())
+		state.Appearance().Put(editorBoard(t, settings.BoardAccent).Draft())
 		vw.settings = state
 		vw.toasts = boardToast(toastSavedTitle+"gofi Dark copy", boardSavedPath)
 

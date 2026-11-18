@@ -4,8 +4,6 @@
 package settings
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -19,23 +17,20 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
-	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -55,8 +50,8 @@ type fakeReports struct {
 
 // The fakes stand in for the lineup and the scrobbler.
 var (
-	_ sourcesview.Lineup = (*listLineup)(nil)
-	_ Reporter           = (*fakeReports)(nil)
+	_ sourcesview.Lineup  = (*listLineup)(nil)
+	_ scrobbling.Reporter = (*fakeReports)(nil)
 )
 
 // Report returns the latest report.
@@ -100,16 +95,18 @@ func (l *listLineup) Sources() []sourcecard.Source { return slices.Clone(l.list)
 // Tallied counts nothing.
 func (*listLineup) Tallied(string, int) {}
 
-// settingsBoardState returns the Settings view a settings section board shows. The view opens on
-// the board's section with its controls in focus and the cursor on the board's row. It holds the
-// board's settings, links and desktop check. It holds what the rest of the TUI keeps as the boards
-// show it, such as the sources of the Sources board.
-func settingsBoardState(t *testing.T, board string) *State {
+// settingsBoardState returns the Settings view a settings section board shows.
+//
+// The view opens on the board's section with its controls in focus and the cursor on the board's
+// row. It holds the board's settings, links and desktop check. It holds what the rest of the TUI
+// keeps as the boards show it, such as the sources of the Sources board. Each change edits what the
+// view reads, writes and drives before it is built.
+func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps)) *State {
 	t.Helper()
 
-	state := newBoardRig(t).state
+	live := func(deps *Deps) { boardLive(t, deps, board) }
+	state := newBoardRig(t, append([]func(deps *Deps){live}, changes...)...).state
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
-	boardLive(t, state)
 
 	sections := map[string]struct {
 		section Section
@@ -128,34 +125,28 @@ func settingsBoardState(t *testing.T, board string) *State {
 	state.stops[at.section] = at.stop
 
 	state.landValues(&ReadMsg{Err: nil, values: settingstest.Values()})
-	state.links = settingstest.BoardLinks()
+	state.Update(state.scrobbling.LoadLinks()())
 
 	if board == "settings-scrobbling-120x36-link-listenbrainz" {
-		state.links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
 		state.stops[SectionScrobbling] = 0
 	}
 
-	state.desktop = desktopCheck{
-		check: doctor.Check{Err: nil, Name: "desktop", Detail: settingstest.BoardDesktop, Warn: ""},
-		asked: true, done: true,
+	for _, msg := range runCmds(state.desktop.Show()) {
+		state.Update(msg)
 	}
-
-	state.deps.Terminals = settingstest.BoardTerminals{}
-	state.terminals.asked = false
-	state.Update(state.loadTerminals()())
 
 	return state
 }
 
-// boardLive gives a view what the settings section boards show that the rest of the TUI keeps.
-// The sources are those of the Sources board, with Jellyfin not checked yet. The music folders
-// are kept current as the Library board says. The scrobbler has reported nothing, and the output
-// is a device that names no backend. gofi's directories are under the home directory, and the log
-// level is info.
+// boardLive gives a view's deps what the settings section boards show that the rest of the TUI
+// keeps.
 //
-// Returns:
-//   - *sourcesview.State: the Sources view the view reads.
-func boardLive(t *testing.T, state *State) *sourcesview.State {
+// The sources are those of the Sources board, with Jellyfin not checked yet. The music folders are
+// kept current as the Library board says. ListenBrainz is linked as nick and Last.fm is not, except
+// on the board that links ListenBrainz. The scrobbler has reported nothing, and the output is a
+// device that names no backend. gofi's directories are under the home directory, and the log level
+// is info.
+func boardLive(t *testing.T, deps *Deps, board string) {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -172,12 +163,16 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})
 
-	state.deps.Sources = view
-	state.deps.Scrobble = &fakeReports{report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
-	state.deps.Output, state.deps.Dirs, state.deps.LogLevel = settingstest.BoardOutput(), settingstest.BoardDirs(),
-		settingstest.BoardLogLevel
+	links := settingstest.BoardLinks()
+	if board == "settings-scrobbling-120x36-link-listenbrainz" {
+		links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
+	}
 
-	return view
+	deps.Sources, deps.Links = view, &settingstest.ScrobbleLinks{Statuses: links, Err: nil}
+	deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
+	deps.Scrobble = &fakeReports{report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
+	deps.Output, deps.Dirs, deps.LogLevel = settingstest.BoardOutput(), settingstest.BoardDirs(),
+		settingstest.BoardLogLevel
 }
 
 // boardSources returns the sources the Sources board lists, as the Settings view's Sources
@@ -217,149 +212,18 @@ func serviceName(service string) string {
 	}
 }
 
-// labels returns the labels of the lines the cursor stops on, top down.
-func labels(lines []paneLine) []string {
-	out := make([]string, 0, len(lines))
-	for _, at := range paneStops(lines) {
-		out = append(out, lines[at].label)
+// statusLabel labels the Desktop section's Status row, as its board shows it.
+const statusLabel = "Status"
+
+// labelOf returns the first line with a label, and panics when there is none.
+func labelOf(lines []pane.Line, label string) pane.Line {
+	for _, line := range lines {
+		if line.Label == label {
+			return line
+		}
 	}
 
-	return out
-}
-
-// TestPlaybackLines covers the Playback section. The sample rate's stepper goes over the rates
-// the setting offers. The output shows as the Now playing view names it, and is left out for a
-// device not known. ReplayGain's mode, steppers and clip limit follow, with the gains' ranges
-// from their settings.
-func TestPlaybackLines(t *testing.T) {
-	t.Parallel()
-
-	state := settingsBoardState(t, "settings-playback-120x36")
-	lines := state.playbackLines()
-
-	assert.Equal(t, []string{sampleRateCopy, caption.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
-	assert.Equal(t, "Auto", lines[2].value.text)
-	assert.Equal(t, valuePicker, lines[2].value.kind)
-	assert.Equal(t, len("Auto")+pickerPad, lines[2].value.width)
-	assert.Equal(t, menuAct(settings.SampleRateKey), lines[2].act)
-	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
-
-	state.setOutput(output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
-	assert.Equal(t, "PipeWire · 192 kHz · float32", state.playbackLines()[5].value.text, "the rate in use now")
-	assert.Equal(t, 2, lines[10].value.chosen, "album")
-	assert.Equal(t, "−6.0 dB", lines[19].value.text)
-	assert.Equal(t, "For tracks without ReplayGain data, from −15 to +15 dB.", lines[20].label)
-
-	state.deps.Output = output.Device{Backend: "", Format: "", SampleRate: 0}
-	assert.Equal(t, valueNone, state.playbackLines()[5].value.kind, "no device names no output")
-}
-
-// TestDesktopLines covers the Desktop section's rows and its Status row. The Status row shows
-// nothing before the check runs and checking while it runs. Once the check ran, the row shows
-// its detail, warning or failure.
-func TestDesktopLines(t *testing.T) {
-	t.Parallel()
-
-	state := settingsBoardState(t, "settings-desktop-120x36")
-	assert.Equal(t, []string{trackChangesCopy, trayCopy, autostartCopy, closeWithQCopy, resumeCopy, terminalCopy},
-		labels(state.desktopLines()))
-
-	// tests lists desktop checks and the value the Desktop row shows.
-	tests := []struct {
-		name  string
-		check desktopCheck
-		want  paneValue
-	}{
-		{"not asked", desktopCheck{check: doctor.Check{}, asked: false, done: false}, noValue()},
-		{
-			"running",
-			desktopCheck{check: doctor.Check{}, asked: true, done: false},
-			textValue(style.GlyphLoading, theme.Accent, sourcecard.CheckingCopy, theme.TextMuted),
-		},
-		{
-			"warning",
-			desktopCheck{check: doctor.Check{Warn: "no service"}, asked: true, done: true},
-			textValue(style.GlyphSignIn, theme.Warning, "no service", theme.TextMuted),
-		},
-		{
-			"failed",
-			desktopCheck{check: doctor.Check{Err: errors.New("broken")}, asked: true, done: true},
-			textValue(style.GlyphFailed, theme.Error, "broken", theme.TextMuted),
-		},
-		{
-			"passed",
-			desktopCheck{check: doctor.Check{Detail: "fine"}, asked: true, done: true},
-			textValue(style.GlyphDone, theme.Success, "fine", theme.TextMuted),
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			state := settingsBoardState(t, "settings-desktop-120x36")
-			state.desktop = tt.check
-
-			assert.Equal(t, tt.want, state.desktopValue())
-		})
-	}
-}
-
-// TestCheckDesktop covers the desktop check running once, and not at all with nothing to check
-// with.
-func TestCheckDesktop(t *testing.T) {
-	t.Parallel()
-
-	state := settingsBoardState(t, "settings-desktop-120x36")
-	state.desktop = desktopCheck{check: doctor.Check{}, asked: false, done: false}
-	assert.Nil(t, state.checkDesktop(), "no probe checks nothing")
-	assert.False(t, state.desktop.asked)
-
-	state.deps.Probe = func(ctx context.Context) (string, error) { return "", errors.New("no bus") }
-
-	checked, ok := state.checkDesktop()().(DesktopMsg)
-	require.True(t, ok)
-	assert.NotEmpty(t, checked.check.Warn)
-	assert.Nil(t, state.checkDesktop(), "the check runs once")
-}
-
-// TestAdvancedLines covers the Advanced section: the mouse, how covers draw, the welcome's
-// button, where credentials are kept, the directories from the home directory and the log level.
-// The welcome's button turns the first run back on and asks for it again.
-func TestAdvancedLines(t *testing.T) {
-	t.Parallel()
-
-	state := settingsBoardState(t, "settings-advanced-120x36")
-	lines := state.advancedLines()
-
-	assert.Equal(t, []string{mouseCopy, coverArtCopy, caption.FirstRunLabel}, labels(lines))
-	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
-	assert.Equal(t, settings.CoverArtKey, lines[5].act.key)
-	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)
-	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[8].value.text)
-	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
-	assert.Equal(t, "info", lines[21].value.text)
-	asked := lines[11].act.press(0)
-	require.NotNil(t, asked)
-
-	assert.Equal(t, ask.WelcomeMsg{}, asked(), "a view without a store writes nothing")
-	assert.Equal(t, "true", state.values[settings.FirstRunKey].Text)
-
-	file := state.values[settings.SecretsBackendKey]
-	file.Text = secrets.BackendFile
-	state.values[settings.SecretsBackendKey] = file
-	assert.Equal(t, sourcecard.BackendName(secrets.BackendFile), state.advancedLines()[8].value.text)
-}
-
-// TestSigned covers the ends of a range: below zero with the minus sign, above it with a plus,
-// and zero bare.
-func TestSigned(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "−15", signed(-15))
-	assert.Equal(t, "+15", signed(15))
-	assert.Equal(t, "0", signed(0))
-	assert.Equal(t, "+2", signed(1.6), "a whole number")
+	panic("no line labeled " + label)
 }
 
 // TestDesktopLinesPerPlatform covers the Desktop section on the other systems. macOS keeps what q
@@ -369,11 +233,12 @@ func TestSigned(t *testing.T) {
 func TestDesktopLinesPerPlatform(t *testing.T) {
 	t.Parallel()
 
-	mac := settingsBoardState(t, "settings-desktop-120x36")
-	mac.deps.Platform = platform.Features{Integrations: false, Attach: true}
+	mac := settingsBoardState(t, "settings-desktop-120x36", func(deps *Deps) {
+		deps.Platform = platform.Features{Integrations: false, Attach: true}
+	})
 	mac.stops[SectionDesktop] = 5
 
-	assert.Equal(t, []string{closeWithQCopy, resumeCopy}, labels(mac.desktopLines()))
+	assert.Equal(t, []string{"Close with q", "Reopen where you left off"}, settingstest.Labels(mac.lines()))
 
 	mac.lines()
 	assert.Equal(t, 1, mac.stop(), "the cursor clamps to the last row")
@@ -381,25 +246,26 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	mac.Key(keymap.Up, "")
 	assert.Equal(t, 0, mac.stop())
 
-	_, ok := mac.Click(PillZone{Stop: 1, Pill: 1})
+	_, ok := mac.Click(pane.PillZone{Stop: 1, Pill: 1})
 	require.True(t, ok)
 	assert.Equal(t, 1, mac.stop())
 
-	windows := settingsBoardState(t, "settings-desktop-120x36")
-	windows.deps.Platform = platform.Features{Integrations: false, Attach: false}
+	windows := settingsBoardState(t, "settings-desktop-120x36", func(deps *Deps) {
+		deps.Platform = platform.Features{Integrations: false, Attach: false}
+	})
 	windows.section = SectionPlayback
 
 	assert.Nil(t, windows.OpenSection(SectionDesktop), "nothing to read on Windows")
 
-	lines := windows.desktopLines()
-	require.Empty(t, paneStops(lines))
-	assert.Equal(t, noDesktopCopy, lines[len(lines)-1].label)
+	lines := windows.lines()
+	require.Empty(t, pane.Stops(lines))
+	assert.Equal(t, "No desktop settings on this system.", lines[len(lines)-1].Label)
 
 	for _, key := range []string{keymap.Down, keymap.Up, keymap.Left, keymap.Right, keymap.Enter, "x"} {
 		assert.NotPanics(t, func() { windows.Key(key, "") }, key)
 	}
 
-	_, ok = windows.Click(LineZone{Stop: 0})
+	_, ok = windows.Click(pane.LineZone{Stop: 0})
 	assert.True(t, ok)
 }
 
@@ -411,23 +277,23 @@ func TestSourcesLines(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-sources-120x36")
-	view := boardLive(t, rig.state)
-	lines := rig.state.sourcesLines()
+	view := rig.view
+	lines := rig.state.lines()
 
-	assert.Equal(t, []string{"Sources", localName, "Jellyfin", boardServerName, "Plex"}, labels(lines))
-	assert.Equal(t, ActionMsg{Act: ActionOpenSources}, lines[0].act.press(0)())
+	assert.Equal(t, []string{"Sources", localName, "Jellyfin", boardServerName, "Plex"}, settingstest.Labels(lines))
+	assert.Equal(t, pane.ActionMsg{Act: pane.ActionOpenSources}, lines[0].Act.Press(0)())
 
 	plex := lines[9]
-	assert.Equal(t, []paneCell{
-		{text: "Plex", at: sourceKindInset, tone: theme.TextDim},
-		{text: "▲ not linked", at: sourceStatusInset, tone: theme.Warning},
-	}, plex.cells)
-	assert.Equal(t, "not in search", plex.value.text)
+	assert.Equal(t, []pane.Cell{
+		{Text: "Plex", At: 15, Tone: theme.TextDim},
+		{Text: "▲ not linked", At: 27, Tone: theme.Warning},
+	}, plex.Cells)
+	assert.Equal(t, "not in search", plex.Value.Text)
 
 	view.Scan(true, 40)
-	assert.Equal(t, "● scanning 40%", rig.state.sourcesLines()[6].cells[1].text)
+	assert.Equal(t, "● scanning 40%", rig.state.lines()[6].Cells[1].Text)
 
-	msgs := runCmds(lines[6].act.press(0))
+	msgs := runCmds(lines[6].Act.Press(0))
 	require.Len(t, msgs, 1)
 	assert.Equal(t, panelview.SourceSearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
 }
@@ -437,8 +303,26 @@ func TestSourcesLines(t *testing.T) {
 func TestSourcesLinesWithoutView(t *testing.T) {
 	t.Parallel()
 
-	state := settingsBoardState(t, "settings-sources-120x36")
-	state.deps.Sources = nil
+	state := settingsBoardState(t, "settings-sources-120x36", func(deps *Deps) { deps.Sources = nil })
 
-	assert.Equal(t, []string{"Sources"}, labels(state.sourcesLines()))
+	assert.Equal(t, []string{"Sources"}, settingstest.Labels(state.lines()))
+}
+
+// TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor: right writes Off
+// through the settings writer at once, and enter writes On again.
+func TestScrobbleReportClicks(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-scrobbling-120x36")
+	rig.press(t, "down", "down", "down")
+	require.Equal(t, 5, rig.state.stop(), "the cursor is on radio-browser.info")
+
+	rig.press(t, "right")
+	assert.False(t, rig.state.values.On(settings.ReportClicksKey))
+
+	rig.press(t, "enter")
+	assert.True(t, rig.state.values.On(settings.ReportClicksKey))
+	assert.Equal(t, []string{
+		settings.ReportClicksKey + "=" + settings.TextFalse, settings.ReportClicksKey + "=" + settings.TextTrue,
+	}, rig.store.Writes())
 }

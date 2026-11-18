@@ -12,9 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -23,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -39,7 +36,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
@@ -76,23 +72,9 @@ type MusicLibrary interface {
 // dialogs.
 type YouTubeTools = accountdialog.Tools
 
-// SettingsHooks are what the Settings view reaches beyond the settings themselves. Each is nil,
-// or the zero value, for a model that has none, whose rows then show or do nothing.
-type SettingsHooks struct {
-	// Scanner scans the music folders for Rescan now.
-	Scanner panelview.Scanner
-	// Scrobble links and unlinks ListenBrainz and Last.fm, and reads how they are linked.
-	Scrobble ScrobbleLinker
-	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
-	Terminals settingsview.TerminalFinder
-	// Desktop checks the desktop's notification service, as gofi doctor does.
-	Desktop doctor.DesktopProbe
-	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
-	Dirs dirs.Dirs
-	// Platform is what the system supports, which decides the Desktop section's rows. Its zero
-	// value supports nothing.
-	Platform platform.Features
-}
+// SettingsHooks are what the Settings view reaches beyond the settings themselves, which the
+// composition root fills.
+type SettingsHooks = settingsview.Hooks
 
 // ThemeKeeper keeps the themes the Import theme dialog imports and the themes the theme editor
 // saves, and writes the themes the Settings view exports. It reads the themes directory again for
@@ -112,20 +94,6 @@ type ThemeKeeper interface {
 	// LoadThemes reads the themes the themes directory keeps, such as one gofi theme import kept
 	// while the TUI runs.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
-}
-
-// ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
-// gofi scrobble commands do. Its calls run outside the update loop. Credentials go only to the
-// secrets store, through the scrobble package's own link function.
-type ScrobbleLinker interface {
-	// ScrobbleStatuses reports each service's link, account and queued plays.
-	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
-	// Begin starts a sign-in to a service with one of its methods.
-	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
-	// Link waits for the rest of a sign-in to a service, stores it and returns the account.
-	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
-	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
-	UnlinkScrobble(ctx context.Context, service string) error
 }
 
 // SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes
@@ -235,15 +203,15 @@ var (
 // The art cache, the session and the indexer are checked where app hands them in, so the TUI
 // imports none of them.
 var (
-	_ browse.Directory       = (*directory.Client)(nil)
-	_ browse.Noter           = (*stations.Picks)(nil)
-	_ radio.StationLister    = (*stations.Library)(nil)
-	_ radio.StationFavorites = (*favorites.Library)(nil)
-	_ sourcesview.Accounts   = (*manager.Manager)(nil)
-	_ ThemeKeeper            = keeper.Keeper{}
-	_ ScrobbleLinker         = (*scrobble.Linker)(nil)
-	_ accountdialog.Accounts = (*manager.Manager)(nil)
-	_ ChangeSubscriber       = (*changes.Bus)(nil)
+	_ browse.Directory            = (*directory.Client)(nil)
+	_ browse.Noter                = (*stations.Picks)(nil)
+	_ radio.StationLister         = (*stations.Library)(nil)
+	_ radio.StationFavorites      = (*favorites.Library)(nil)
+	_ sourcesview.Accounts        = (*manager.Manager)(nil)
+	_ ThemeKeeper                 = keeper.Keeper{}
+	_ settingsview.ScrobbleLinker = (*scrobble.Linker)(nil)
+	_ accountdialog.Accounts      = (*manager.Manager)(nil)
+	_ ChangeSubscriber            = (*changes.Bus)(nil)
 )
 
 // New returns the root model of the TUI. It reads the ui settings, the themes the user imported and

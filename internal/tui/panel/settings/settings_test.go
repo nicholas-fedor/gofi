@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -37,6 +38,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -357,7 +360,7 @@ func TestSettingsOpenSources(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r, _ := settingsRig(t, nil)
 
-		r.Send(settingsview.ActionMsg{Act: settingsview.ActionOpenSources})
+		r.Send(pane.ActionMsg{Act: pane.ActionOpenSources})
 		assert.NotContains(t, frame(r), settingsTitle)
 		assert.Equal(t, []string{"Sources"}, crumbs(r))
 		assert.Contains(t, frame(r), "╭─ Sources ")
@@ -388,19 +391,19 @@ func TestSettingsRescan(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		none, _ := settingsRig(t, nil)
-		assert.Nil(t, none.Update(settingsview.ActionMsg{Act: settingsview.ActionRescan}), "nothing to scan with")
+		assert.Nil(t, none.Update(pane.ActionMsg{Act: pane.ActionRescan}), "nothing to scan with")
 
 		scanner := viewmocks.NewMockScanner(t)
 		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrScanning).Once()
 
 		r, logs := settingsRig(t, func(opts *tui.Options) { opts.Hooks.Scanner = scanner })
 
-		r.Send(settingsview.ActionMsg{Act: settingsview.ActionRescan})
+		r.Send(pane.ActionMsg{Act: pane.ActionRescan})
 		assert.Contains(t, logs.String(), scan.ErrScanning.Error())
 
 		logs.Reset()
 		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, context.Canceled).Once()
-		r.Send(settingsview.ActionMsg{Act: settingsview.ActionRescan})
+		r.Send(pane.ActionMsg{Act: pane.ActionRescan})
 		assert.Empty(t, logs.String(), "a canceled scan is not logged")
 	})
 }
@@ -426,9 +429,9 @@ func TestSettingsMsgsWithoutTheView(t *testing.T) {
 		for _, msg := range []any{
 			settingsview.ReadMsg{Err: nil},
 			settingsview.WrittenMsg{Err: errFake},
-			settingsview.LinksMsg{Err: nil},
+			scrobbling.LinksMsg{Err: nil},
 			ask.ScrobbleChangedMsg{},
-			settingsview.DesktopMsg{},
+			desktop.CheckMsg{},
 		} {
 			assert.Nil(t, r.Update(msg), "%T", msg)
 		}

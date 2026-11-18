@@ -5,21 +5,17 @@ package settings
 
 import (
 	"context"
+	"fmt"
+	"maps"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/doctor"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// unlinkedMsg delivers the outcome of unlinking a scrobbling service.
-type unlinkedMsg struct {
-	// err is the failure, or nil.
-	err error
-}
 
 // ReadMsg delivers the settings the sections show, read as the view opens and after each change
 // of the settings. The caller logs Err whether the view still shows or not.
@@ -41,51 +37,50 @@ type WrittenMsg struct {
 	value settings.Value
 }
 
-// LinksMsg delivers how the scrobbling services are linked. The caller logs Err whether the view
-// still shows or not.
-type LinksMsg struct {
-	// Err is why the links could not be read, or nil.
-	Err error
-	// statuses are ListenBrainz, Last.fm and the music servers.
-	statuses []scrobble.Status
-}
-
-// DesktopMsg delivers the doctor's check of the desktop.
-type DesktopMsg struct {
-	// check is the outcome.
-	check doctor.Check
-}
-
-// Export writes the theme under the cursor as gofi TOML, outside the update loop, unless the view
-// has nothing to write themes with.
+// Noted logs the failure a message of the Settings view carries, whether the view still shows or
+// not.
+//
+// The caller then hands the message to the view while it shows.
+//
+// Parameters:
+//   - msg: the message.
+//   - log: where the failures go.
 //
 // Returns:
-//   - tea.Cmd: the export, which delivers an [ask.ThemeExportedMsg], or nil when the list is empty or the
-//     view has nothing to write themes with.
-func (s *State) Export() tea.Cmd {
-	exporter := s.deps.Exporter
-	if exporter == nil {
-		return nil
+//   - bool: whether the message is one of the view's own.
+func Noted(msg tea.Msg, log *zerolog.Logger) bool {
+	var (
+		err  error
+		what string
+	)
+
+	switch msg := msg.(type) {
+	case ReadMsg:
+		err, what = msg.Err, "could not read the settings"
+	case WrittenMsg:
+		err, what = msg.Err, "could not change the setting"
+	case scrobbling.LinksMsg:
+		err, what = msg.Err, "could not read the scrobble links"
+	case desktop.CheckMsg, desktop.TerminalsMsg:
+		// The check and the terminals carry no failure of their own.
+	default:
+		return false
 	}
 
-	th, ok := s.Current()
-	if !ok {
-		return nil
+	if err != nil {
+		log.Warn().Err(err).Msg(what)
 	}
 
-	return s.rt.Run(func(ctx context.Context) tea.Msg {
-		path, err := exporter.ExportTheme(ctx, th)
-
-		return ask.ThemeExportedMsg{Err: err, Name: th.Name, Path: path}
-	})
+	return true
 }
 
-// Update takes in the outcome of one of the view's calls: the settings it read, the outcome of a
-// change, how the scrobbling services are linked, and the desktop check. It also takes text
-// pasted while a text setting is edited in its field, and each playback snapshot, whose audio
-// output the Output row names once an output reports one. A failed read keeps
-// what the view shows. A failed change reads the settings again, so the view shows what they
-// hold.
+// Update takes in the outcome of one of the view's calls.
+//
+// The calls read the settings, change one, read how the scrobbling services are linked and run
+// the desktop check. A change of the links made elsewhere reads them again. Update also takes text
+// pasted while a text setting is edited in its field. It takes each playback snapshot, whose audio
+// output the Output row names once an output reports one. A failed read keeps what the view shows.
+// A failed change reads the settings again, so the view shows what they hold.
 //
 // Parameters:
 //   - msg: the message.
@@ -98,9 +93,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.PasteMsg:
 		return nil, s.paste(msg.Content)
 	case view.PlaybackMsg:
-		if msg.State.Output.SampleRate > 0 {
-			s.setOutput(msg.State.Output)
-		}
+		s.playback.SetOutput(msg.State.Output)
 
 		return nil, true
 	default:
@@ -124,29 +117,136 @@ func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case WrittenMsg:
 		return s.landWritten(&msg), true
-	case LinksMsg:
-		if msg.Err == nil {
-			s.links = msg.statuses
-		}
-
-		return nil, true
-	case unlinkedMsg:
-		if msg.err != nil {
-			failed := ask.LogMsg{Err: msg.err, Msg: "could not unlink the scrobbling service"}
-
-			return tea.Batch(ask.Ask(failed), s.LoadLinks()), true
-		}
-
-		return s.LoadLinks(), true
-	case DesktopMsg:
-		s.desktop.check, s.desktop.done = msg.check, true
-
-		return nil, true
-	case TerminalsMsg:
-		s.terminals.preferred, s.terminals.found = msg.preferred, msg.found
-
-		return nil, true
 	default:
-		return nil, false
+		if cmd, ok := s.scrobbling.Update(msg); ok {
+			return cmd, true
+		}
+
+		return s.desktop.Update(msg)
 	}
+}
+
+// Values returns the settings the sections show, by key.
+//
+// Returns:
+//   - settings.Values: a copy of the settings.
+func (s *State) Values() settings.Values {
+	return maps.Clone(s.values)
+}
+
+// Open reads the settings the sections show, outside the update loop, as the view opens and again
+// once a change made outside it lands. A view without a lister shows the defaults.
+//
+// Returns:
+//   - tea.Cmd: the read, which delivers a [ReadMsg], or nil.
+func (s *State) Open() tea.Cmd {
+	lister := s.lister
+	if lister == nil {
+		return nil
+	}
+
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		values, err := lister.List(ctx)
+		if err != nil {
+			err = fmt.Errorf("read settings: %w", err)
+		}
+
+		return ReadMsg{Err: err, values: values}
+	})
+}
+
+// Write stores a setting the view changed and shows the new text at once.
+//
+// The writes of one setting go to the store one at a time. A change made while one is in flight
+// waits for it, in place of any change that waited before it. So the store ends on the last change.
+// A view without a store changes the setting it shows alone.
+//
+// Parameters:
+//   - key: the setting.
+//   - args: the new value, as gofi config set takes it.
+//
+// Returns:
+//   - tea.Cmd: the write, which delivers a [WrittenMsg], or nil while one is in flight or
+//     there is no store.
+func (s *State) Write(key string, args ...string) tea.Cmd {
+	value := s.values[key]
+
+	text, err := value.Def.Parse(args)
+	if err == nil {
+		value.Text, value.Default = text, false
+		s.values[key] = value
+	}
+
+	if s.store == nil {
+		return nil
+	}
+
+	if !s.writes.Start(key, args) {
+		return nil
+	}
+
+	return s.send(key, args)
+}
+
+// landValues takes in the settings as they were read. A failed read keeps the values the view
+// shows. So does a setting with a write in flight, which shows the change it writes.
+//
+// Parameters:
+//   - msg: the settings.
+func (s *State) landValues(msg *ReadMsg) {
+	if msg.Err != nil {
+		return
+	}
+
+	for _, value := range msg.values {
+		if !s.writes.Busy(value.Def.Key) {
+			s.values[value.Def.Key] = value
+		}
+	}
+}
+
+// landWritten takes in the outcome of a write. The change that waited for it goes to the store
+// next. With none waiting, the view shows the setting as it was stored, when the store said.
+// After a failed write, it reads what the settings hold instead.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the write of the change that waited, the read after a failed write, or nil.
+func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
+	if next, waited := s.writes.Done(msg.key); waited {
+		return s.send(msg.key, next)
+	}
+
+	if msg.Err != nil {
+		return s.Open()
+	}
+
+	if msg.value.Def.Key == msg.key {
+		s.values[msg.key] = msg.value
+	}
+
+	return nil
+}
+
+// send writes a setting to the store, outside the update loop.
+//
+// Parameters:
+//   - key: the setting.
+//   - args: the new value, as gofi config set takes it.
+//
+// Returns:
+//   - tea.Cmd: the write, which delivers a [WrittenMsg].
+func (s *State) send(key string, args []string) tea.Cmd {
+	store := s.store
+
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		stored, err := store.Set(ctx, key, args)
+		if err != nil {
+			err = fmt.Errorf("set %s: %w", key, err)
+		}
+
+		return WrittenMsg{Err: err, key: key, value: stored}
+	})
 }

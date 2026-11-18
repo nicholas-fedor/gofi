@@ -145,7 +145,7 @@ func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
 func (m *Model) takePick(pick theme.Pick) {
 	switch {
 	case m.view.settings != nil:
-		m.view.settings.Stored(pick)
+		m.view.settings.Appearance().Stored(pick)
 	case m.view.welcome != nil:
 		// The first run reads the pick the settings hold as it skips.
 	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:

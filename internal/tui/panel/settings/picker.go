@@ -4,75 +4,14 @@
 package settings
 
 import (
-	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-)
-
-// PickerItemZone is the zone of an entry of the open picker menu.
-type PickerItemZone struct {
-	// Index is the entry's place in the menu.
-	Index int
-}
-
-// PickerZone is a picker in a section's pane, such as Sample rate's or Terminal's.
-type PickerZone struct {
-	// Stop is the picker's line among the lines the cursor stops on.
-	Stop int
-}
-
-// PickerMenuZone is the open picker menu's box, between and around its entries.
-type PickerMenuZone struct{}
-
-// pickerMenu is the open menu of a picker.
-type pickerMenu struct {
-	// key is the setting the menu chooses.
-	key string
-	// rows are its entries.
-	rows []pickerRow
-	// width is the width inside the menu's border, the picker's fill width for Terminal's.
-	width int
-	// cursor is the entry under the cursor.
-	cursor int
-	// chosen is the entry the setting holds, or -1 for none.
-	chosen int
-	// ruled reports whether a rule sets the last entry apart, as Terminal's Custom command.
-	ruled bool
-}
-
-// pickerRow is an entry of a picker menu: its name and the value choosing it writes.
-type pickerRow struct {
-	// name is the entry's name.
-	name string
-	// value is what the setting holds after it is chosen.
-	value string
-	// custom reports whether choosing it edits a command instead, as Terminal's Custom command.
-	custom bool
-}
-
-// Pickers and their menus, from the Playback and Desktop sections' boards.
-const (
-	// pickerPad is how many cells a picker's fill takes around its value: a space before it, and
-	// a space, the arrow and a space after it.
-	pickerPad = 4
-	// pickerArrowInset is how far the picker's arrow sits from the fill's right end.
-	pickerArrowInset = 2
-	// menuInset is how far a menu entry's name starts from the menu's left border, after its
-	// mark.
-	menuInset = 4
-	// glyphChosen marks the entry the setting holds.
-	glyphChosen = "✓"
 )
 
 // clickMenu handles a click on a picker or its open menu. The picker takes the cursor and opens
@@ -87,15 +26,15 @@ const (
 //   - bool: whether the click was a picker's or its menu's.
 func (s *State) clickMenu(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case PickerItemZone:
+	case pane.PickerItemZone:
 		if s.menu == nil {
 			return nil, false
 		}
 
 		return s.pickEntry(zone.Index), true
-	case PickerMenuZone:
+	case pane.PickerMenuZone:
 		return nil, s.menu != nil
-	case PickerZone:
+	case pane.PickerZone:
 		s.clickPicker(zone)
 
 		return nil, true
@@ -109,14 +48,14 @@ func (s *State) clickMenu(tag any) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - zone: the picker.
-func (s *State) clickPicker(zone PickerZone) {
+func (s *State) clickPicker(zone pane.PickerZone) {
 	open := s.menu != nil
 
 	s.menu = nil
 
 	act, ok := s.pointLine(zone.Stop)
-	if ok && act != nil && act.kind == actMenu && !open {
-		s.openMenu(act.key)
+	if ok && act != nil && act.Kind == pane.ActMenu && !open {
+		s.openMenu(act)
 	}
 }
 
@@ -138,42 +77,41 @@ func (s *State) menuKey(key string) (tea.Cmd, bool) {
 
 		return nil, true
 	case keymap.Enter:
-		return s.pickEntry(s.menu.cursor), true
+		return s.pickEntry(s.menu.Cursor), true
 	default:
-		s.menu.cursor = paging.Moved(s.menu.cursor, len(s.menu.rows), 0, key)
+		s.menu.Cursor = paging.Moved(s.menu.Cursor, len(s.menu.Rows), 0, key)
 
 		return nil, true
 	}
 }
 
-// menuOf returns the open menu when it is the one of a setting's picker.
+// MenuOf returns the open menu when it is the one of a setting's picker.
 //
 // Parameters:
 //   - key: the setting.
 //
 // Returns:
-//   - *pickerMenu: the menu, or nil when no menu or another picker's is open.
-func (s *State) menuOf(key string) *pickerMenu {
-	if s.menu == nil || s.menu.key != key {
+//   - *pane.PickerMenu: the menu, or nil when no menu or another picker's is open.
+func (s *State) MenuOf(key string) *pane.PickerMenu {
+	if s.menu == nil || s.menu.Key != key {
 		return nil
 	}
 
 	return s.menu
 }
 
-// openMenu opens the menu of a setting's picker, with the cursor on the entry the setting holds.
+// openMenu opens the menu of a picker, with the cursor on the entry the setting holds.
 //
 // Parameters:
-//   - key: the setting, which names the picker.
-func (s *State) openMenu(key string) {
-	switch key {
-	case settings.TerminalKey:
-		s.menu = s.terminalMenu()
-	case settings.SampleRateKey:
-		s.menu = s.rateMenu()
-	default:
+//   - act: the picker's act, which builds its menu.
+func (s *State) openMenu(act *pane.Act) {
+	if act.Menu == nil {
 		s.menu = nil
+
+		return
 	}
+
+	s.menu = act.Menu()
 }
 
 // pickEntry takes an entry of the open menu and writes its value. Terminal's Custom command edits
@@ -185,173 +123,139 @@ func (s *State) openMenu(key string) {
 // Returns:
 //   - tea.Cmd: the write, or nil for Custom command.
 func (s *State) pickEntry(index int) tea.Cmd {
-	row, key := s.menu.rows[min(max(index, 0), len(s.menu.rows)-1)], s.menu.key
+	open := s.menu
+	row := open.Rows[min(max(index, 0), len(open.Rows)-1)]
 
 	s.menu = nil
 
-	if row.custom {
-		s.editCommand()
+	if row.Custom {
+		open.Edit()
 
 		return nil
 	}
 
-	return s.write(key, row.value)
+	return s.Write(open.Key, row.Value)
 }
 
-// rateMenu returns the Sample rate menu: Auto and then each rate the setting offers. The cursor
-// is on the one the setting holds.
+// paste puts pasted text at the cursor of the field being edited.
+//
+// Parameters:
+//   - text: the pasted text.
 //
 // Returns:
-//   - *pickerMenu: the menu.
-func (s *State) rateMenu() *pickerMenu {
-	choices := s.values[settings.SampleRateKey].Def.Choices
-	rows := make([]pickerRow, 0, len(choices))
-	held, chosen, longest := s.values.Text(settings.SampleRateKey), 0, 0
+//   - bool: whether a field took the text, which it does only while one is edited.
+func (s *State) paste(text string) bool {
+	if s.edit == nil {
+		return false
+	}
 
-	for i, choice := range choices {
-		name := rateLabel(choice)
+	s.edit.Input.Insert(text)
 
-		rows = append(rows, pickerRow{name: name, value: choice, custom: false})
-		longest = max(longest, len([]rune(name)))
+	return true
+}
 
-		if choice == held {
-			chosen = i
+// typeKey handles a key press while a text setting is edited in its field. Enter writes the text
+// unless it is blank or unchanged. Esc puts the field back as it was. The cursor keys move the
+// cursor, and every other key edits the text. ctrl+c is left to the caller, so it still quits.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the write, or nil.
+//   - bool: whether the field took the key, which it does for every key but ctrl+c while it
+//     is edited.
+func (s *State) typeKey(key, text string) (tea.Cmd, bool) {
+	if s.menu != nil {
+		return s.menuKey(key)
+	}
+
+	if s.edit == nil || key == keymap.Quit {
+		return nil, false
+	}
+
+	switch key {
+	case keymap.Enter:
+		edit := s.edit
+
+		s.edit = nil
+
+		value := strings.TrimSpace(edit.Input.Text())
+		if value == "" || value == s.values.Text(edit.Key) {
+			return nil, true
 		}
-	}
 
-	// The names start after the mark, and a space follows the longest.
-	width := menuInset - 1 + longest + 1
+		return s.Write(edit.Key, value), true
+	case keymap.Esc:
+		s.edit = nil
 
-	return &pickerMenu{
-		rows: rows, key: settings.SampleRateKey, width: width, cursor: chosen, chosen: chosen, ruled: false,
+		return nil, true
+	default:
+		if !s.edit.Input.CursorKey(key) {
+			s.edit.Input.Edit(key, text)
+		}
+
+		return nil, true
 	}
 }
 
-// ratePickerValue returns the Sample rate row's picker, as wide as the rate it shows. The picker
-// carries its menu while open.
+// Typing reports whether a text setting is edited in its field or the Terminal menu is open.
+// Either one then takes the keys.
 //
 // Returns:
-//   - paneValue: the value.
-func (s *State) ratePickerValue() paneValue {
-	value := noValue()
-	text := rateLabel(s.values.Text(settings.SampleRateKey))
+//   - bool: whether a field takes the keys.
+func (s *State) Typing() bool {
+	return s.edit != nil || s.menu != nil
+}
 
-	value.text, value.kind, value.menu = text, valuePicker, s.menuOf(settings.SampleRateKey)
-	value.width = len([]rune(text)) + pickerPad
+// FieldValue returns the field of a text setting, which is the field being edited or the setting's
+// text.
+//
+// Parameters:
+//   - key: the setting.
+//
+// Returns:
+//   - pane.Value: the value.
+func (s *State) FieldValue(key string) pane.Value {
+	value := pane.NoValue()
+
+	value.Text, value.Kind = s.values.Text(key), pane.ValueField
+
+	if s.edit != nil && s.edit.Key == key {
+		value.Input = &s.edit.Input
+	}
 
 	return value
 }
 
-// drawPicker draws a picker ending before a column: its text and arrow on the input fill, in the
-// accent while its menu is open. It takes clicks, which open the menu.
+// Editing reports whether a text setting is edited in its field.
 //
 // Parameters:
-//   - cv: the canvas to draw on.
-//   - end: the column after the picker.
-//   - row: the row.
-//   - value: the picker's value, whose width is its fill's.
-//   - stop: the picker's line among the lines the cursor stops on.
-//   - pal: the styles to draw with.
+//   - key: the setting.
 //
 // Returns:
-//   - int: the picker's first column.
-func drawPicker(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal *style.Palette) int {
-	col := end - value.width
-	text, arrow := pal.Style(theme.Text, theme.SurfaceAlt, false), pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
-
-	if value.menu != nil {
-		text = pal.Style(theme.Accent, theme.SurfaceAlt, false)
-		arrow = text
-	}
-
-	room := value.width - pickerPad
-
-	cv.Fill(col, row, value.width, 1, text)
-	cv.Text(col+1, row, canvas.Fit(value.text, room), text, room)
-	cv.Text(end-pickerArrowInset, row, strings.TrimSpace(style.MenuArrow), arrow, 1)
-	cv.Mark(col, row, value.width, 1, PickerZone{Stop: stop})
-
-	return col
+//   - bool: whether it is.
+func (s *State) Editing(key string) bool {
+	return s.edit != nil && s.edit.Key == key
 }
 
-// drawPickerMenu draws an open picker menu over the pane, with its right border at the picker's
-// end. The menu sits above the picker's row, or below it when the pane has no room above. The
-// entry the setting holds takes a check, and a rule sets a ruled menu's last entry apart. Each
-// entry takes clicks.
+// EditWith edits a text setting in its field, with text in place of the setting's own and the
+// cursor after it.
 //
 // Parameters:
-//   - cv: the canvas to draw on.
-//   - pane: the pane.
-//   - line: the picker's row.
-//   - open: the menu.
-//   - pal: the styles to draw with.
-func drawPickerMenu(cv *canvas.Canvas, pane, line *layout.Rect, open *pickerMenu, pal *style.Palette) {
-	ruled := 0
-	if open.ruled {
-		ruled = 1
-	}
-
-	end := line.Col + line.Width
-	height := min(len(open.rows)+ruled+style.BorderCells, pane.Height)
-	box := layout.Rect{
-		Col: end - open.width - style.BorderCells, Row: line.Row - height, Width: open.width + style.BorderCells,
-		Height: height,
-	}
-
-	if box.Row < pane.Row {
-		box.Row = min(line.Row+1, pane.Row+pane.Height-height)
-	}
-
-	surface := pal.Style(theme.Text, theme.Surface, false)
-	style.DrawRoundBox(cv, &box, pal.Style(theme.BorderFocus, theme.Surface, false), surface)
-	cv.Mark(box.Col, box.Row, box.Width, box.Height, PickerMenuZone{})
-
-	shown := height - ruled - style.BorderCells
-	first := paging.Scrolled(0, open.cursor, shown, len(open.rows))
-	rule := len(open.rows) - 1
-
-	for i := first; i < min(first+shown, len(open.rows)); i++ {
-		row := box.Row + 1 + i - first
-		if open.ruled && i >= rule {
-			row++
-		}
-
-		if open.ruled && i == rule {
-			cv.Text(box.Col+1, row-1, strings.Repeat(style.GlyphRule, box.Width-style.BorderCells),
-				pal.Style(theme.Border, theme.Surface, false), -1)
-		}
-
-		entry := menu.Row{
-			Mark: "", Name: open.rows[i].name, Label: "", MarkStyle: pal.Style(theme.Accent, theme.Surface, false),
-			NameStyle: surface, LabelStyle: surface,
-		}
-
-		if i == open.chosen {
-			entry.Mark = glyphChosen
-		}
-
-		if i == open.cursor {
-			entry.Highlight(pal)
-			cv.Fill(box.Col+1, row, box.Width-style.BorderCells, 1, pal.Cursor)
-		}
-
-		menu.DrawRow(cv, &box, row, &entry, menuInset)
-		cv.Mark(box.Col+1, row, box.Width-style.BorderCells, 1, PickerItemZone{Index: i})
-	}
+//   - key: the setting.
+//   - text: the text the field starts with.
+func (s *State) EditWith(key, text string) {
+	s.startEdit(key)
+	s.edit.Input.Wipe()
+	s.edit.Input.Insert(text)
 }
 
-// rateLabel returns how the Sample rate picker and its menu name a rate.
+// startEdit starts editing a text setting in its field, with the cursor after its text.
 //
 // Parameters:
-//   - choice: the setting's text, auto or a rate in Hz.
-//
-// Returns:
-//   - string: Auto, or the rate, such as 44.1 kHz.
-func rateLabel(choice string) string {
-	hz, err := strconv.Atoi(choice)
-	if err != nil {
-		return autoRateCopy
-	}
-
-	return format.Rate(hz)
+//   - key: the setting.
+func (s *State) startEdit(key string) {
+	s.edit = &pane.FieldEdit{Key: key, Input: form.NewInput(s.values.Text(key))}
 }

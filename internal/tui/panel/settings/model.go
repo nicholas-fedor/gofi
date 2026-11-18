@@ -5,7 +5,6 @@ package settings
 
 import (
 	"context"
-	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -16,12 +15,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/advanced"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -34,40 +40,10 @@ type Lister interface {
 	List(ctx context.Context) ([]settings.Value, error)
 }
 
-// Linker reads how the scrobbling services are linked, as the Scrobbling section shows them, and
-// unlinks them.
-type Linker interface {
-	// ScrobbleStatuses reports each service's link, account and queued plays.
-	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
-	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
-	UnlinkScrobble(ctx context.Context, service string) error
-}
-
-// Sources is the Sources view as the Library and Sources sections read it. It holds the sources it
-// shows and how their cards say they are, and what the local files are doing. It also takes the
-// change of a source's search, which its admin makes.
+// Sources is the Sources view as the Library and Sources sections read it.
 type Sources interface {
-	// Sources returns every source the cards show, in display order.
-	Sources() []sourcecard.Source
-	// Badge returns the mark, the word and the color a source's card shows its status with.
-	Badge(src *sourcecard.Source) sourcecard.Badge
-	// Local returns what the local files are doing.
-	Local() sourcecard.LocalActivity
-	// ToggleSearch puts the source with key in search or leaves it out.
-	ToggleSearch(key string) tea.Cmd
-}
-
-// Reporter holds the scrobbler's latest report, as the TUI keeps it.
-type Reporter interface {
-	// Report returns the latest report, or the zero report before the first one.
-	Report() scrobble.Report
-}
-
-// Exporter writes a theme as gofi TOML, as gofi theme export does. Its calls run outside the
-// update loop.
-type Exporter interface {
-	// ExportTheme writes th and returns the path of the file.
-	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
+	sources.Sources
+	library.Activity
 }
 
 // Deps is what the Settings view reads, writes and drives outside itself. Each interface is nil
@@ -78,16 +54,16 @@ type Deps struct {
 	// Lister reads the settings the sections show, or is nil to show the defaults.
 	Lister Lister
 	// Links reads how the scrobbling services are linked and unlinks them.
-	Links Linker
+	Links scrobbling.Linker
 	// Sources is the Sources view, whose sources, music folders and activity the sections
 	// show.
 	Sources Sources
 	// Scrobble holds the scrobbler's latest report.
-	Scrobble Reporter
+	Scrobble scrobbling.Reporter
 	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
-	Terminals TerminalFinder
+	Terminals desktop.TerminalFinder
 	// Exporter writes the theme under the cursor for Export….
-	Exporter Exporter
+	Exporter appearance.Exporter
 	// Probe checks the desktop's notification service.
 	Probe doctor.DesktopProbe
 	// KeepPick keeps a pick in the settings, or is nil to keep it for the session only.
@@ -113,6 +89,39 @@ type Deps struct {
 	Platform platform.Features
 }
 
+// Hooks are what the Settings view reaches beyond the settings themselves.
+//
+// Each is nil, or the zero value, for a model that has none, whose rows then show or do nothing.
+type Hooks struct {
+	// Scanner scans the music folders for Rescan now.
+	Scanner view.Scanner
+	// Scrobble links and unlinks ListenBrainz and Last.fm, and reads how they are linked.
+	Scrobble ScrobbleLinker
+	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
+	Terminals desktop.TerminalFinder
+	// Desktop checks the desktop's notification service, as gofi doctor does.
+	Desktop doctor.DesktopProbe
+	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
+	Dirs dirs.Dirs
+	// Platform is what the system supports, which decides the Desktop section's rows. Its zero
+	// value supports nothing.
+	Platform platform.Features
+}
+
+// ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
+// gofi scrobble commands do. Its calls run outside the update loop. Credentials go only to the
+// secrets store, through the scrobble package's own link function.
+type ScrobbleLinker interface {
+	// ScrobbleStatuses reports each service's link, account and queued plays.
+	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
+	// Begin starts a sign-in to a service with one of its methods.
+	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
+	// Link waits for the rest of a sign-in to a service, stores it and returns the account.
+	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
+	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
+	UnlinkScrobble(ctx context.Context, service string) error
+}
+
 // State is the state of the Settings view: the section list at the left and the section under
 // its cursor at the right, with the focus on one of them. In the Appearance section the cursor
 // previews the theme under it at once. Enter keeps the pick and esc puts back the kept one. The
@@ -128,63 +137,35 @@ type State struct {
 	// writes orders the writes of each setting the sections change.
 	writes *settings.WriteQueue
 	// edit is the text setting being edited in its field, or nil.
-	edit *fieldEdit
-	// menu is the open Terminal menu, or nil.
-	menu *pickerMenu
-	// kept is the pick the settings hold.
-	kept theme.Pick
-	// pick is the pick the TUI shows now, kept or not.
-	pick theme.Pick
-	// chosen is the ui.appearance value last chosen with the appearance choice, which a pick
-	// made in the theme list starts from.
-	chosen string
-	// desktop is the desktop check, once it ran.
-	desktop desktopCheck
-	// choices are the rows of the theme list.
-	choices []themeChoice
-	// links reports how the scrobbling services are linked, once read.
-	links []scrobble.Status
-	// terminals are the terminals the Terminal picker offers, once read.
-	terminals terminalChoices
-	// resolver finds the theme a pick paints with.
-	resolver theme.Resolver
-	// deps is what the view reads, writes and drives.
-	deps Deps
+	edit *pane.FieldEdit
+	// menu is the open picker menu, or nil.
+	menu *pane.PickerMenu
+	// playback is the Playback section.
+	playback *playback.State
+	// appearance is the Appearance section.
+	appearance *appearance.State
+	// library is the Library section.
+	library *library.State
+	// sources is the Sources section.
+	sources *sources.State
+	// advanced is the Advanced section.
+	advanced *advanced.State
+	// desktop is the Desktop section.
+	desktop *desktop.State
+	// scrobbling is the Scrobbling section.
+	scrobbling *scrobbling.State
+	// store keeps the changes the sections make, or is nil.
+	store settings.Setter
+	// lister reads the settings the sections show, or is nil.
+	lister Lister
 	// stops holds each section's cursor, as its place among the lines the cursor stops on.
 	stops [sectionCount]int
-	// list is the cursor and scroll position of the theme list.
-	list paging.Position
-	// rows is how many theme rows fit in the panel.
-	rows int
 	// button is the button in focus on the cursor's line, among several.
 	button int
-	// focus is the control of the Appearance section the movement keys move in.
-	focus appearanceFocus
 	// section is the section the list's cursor is on, which shows at the right.
 	section Section
 	// listFocus reports whether the section list has focus, rather than the section's controls.
 	listFocus bool
-}
-
-// themeChoice is one row of the theme list.
-type themeChoice struct {
-	// theme is the theme the row picks.
-	theme *theme.Theme
-	// mode is the appearance the row names, such as dark.
-	mode string
-}
-
-// appearanceFocus is the control of the Appearance section that takes the movement keys.
-type appearanceFocus int
-
-// desktopCheck is the doctor's check of the desktop, which the Desktop section shows.
-type desktopCheck struct {
-	// check is the outcome, once it ran.
-	check doctor.Check
-	// asked reports whether the check was started.
-	asked bool
-	// done reports whether the check ended.
-	done bool
 }
 
 // Sections of the Settings view, in the order the list shows them, from 0.
@@ -208,19 +189,16 @@ const (
 	sectionCount
 )
 
-// Controls of the Appearance section.
-const (
-	// focusThemes is the theme list.
-	focusThemes appearanceFocus = iota + 1
-	// focusAppearance is the Auto, Dark and Light choice.
-	focusAppearance
-)
-
 // The settings store must list the settings the sections show, and the Settings view takes keys,
 // messages and the pointer through the view contract.
+//
+// The view is the host of its sections, and the scrobbler's latest report is what the Scrobbling
+// section reads of it.
 var (
-	_ Lister    = (*settings.Settings)(nil)
-	_ view.View = (*State)(nil)
+	_ Lister              = (*settings.Settings)(nil)
+	_ view.View           = (*State)(nil)
+	_ pane.Host           = (*State)(nil)
+	_ scrobbling.Reporter = (*scrobble.Reports)(nil)
 )
 
 // New returns the Settings view on the Appearance section, with the theme list focused and the
@@ -235,25 +213,38 @@ var (
 // Returns:
 //   - *State: the view, showing the kept pick, which reads nothing until Open is called.
 func New(rt *view.Runtime, deps *Deps) *State {
-	choices := make([]themeChoice, 0, len(deps.Themes))
-	for _, each := range deps.Themes {
-		choices = append(choices, themeChoice{theme: each, mode: each.Appearance.String()})
-	}
-
 	state := &State{
-		rt: rt, deps: *deps, values: settings.DefaultValues(), writes: settings.NewWriteQueue(),
-		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
-		links: nil, resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
-		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
-		edit:    nil, menu: nil,
-		terminals: terminalChoices{preferred: "", found: nil, asked: false},
-		stops:     [sectionCount]int{}, list: paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), button: 0,
-		focus: focusThemes, section: SectionAppearance, listFocus: false,
+		rt: rt, store: deps.Store, lister: deps.Lister, values: settings.DefaultValues(),
+		writes:   settings.NewWriteQueue(),
+		playback: nil, appearance: nil, library: nil, sources: nil, advanced: nil, desktop: nil, scrobbling: nil,
+		edit: nil, menu: nil, stops: [sectionCount]int{}, button: 0, section: SectionAppearance, listFocus: false,
 	}
 
-	state.follow()
+	state.playback = playback.New(state, deps.Output)
+	state.appearance = appearance.New(rt, &appearance.Deps{
+		Exporter: deps.Exporter, KeepPick: deps.KeepPick, Apply: deps.Apply, Kept: deps.Kept, Themes: deps.Themes,
+		Detected: deps.Detected,
+	})
+	state.library = library.New(state, deps.Sources)
+	state.sources = sources.New(deps.Sources)
+	state.advanced = advanced.New(state, deps.Dirs, deps.LogLevel)
+	state.scrobbling = scrobbling.New(rt, state, &scrobbling.Deps{
+		Links: deps.Links, Scrobble: deps.Scrobble, ServiceName: deps.ServiceName,
+	})
+	state.desktop = desktop.New(rt, state, &desktop.Deps{
+		Probe: deps.Probe, Terminals: deps.Terminals, Platform: deps.Platform,
+	})
 
 	return state
+}
+
+// Appearance returns the Appearance section, which the caller hands the themes imported, saved
+// and read elsewhere, and the terminal's appearance as it changes.
+//
+// Returns:
+//   - *appearance.State: the section.
+func (s *State) Appearance() *appearance.State {
+	return s.appearance
 }
 
 // Art returns no art tiles, since the Settings view shows no cover.
@@ -265,6 +256,14 @@ func New(rt *view.Runtime, deps *Deps) *State {
 //   - []artwork.Want: always nil.
 func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
+}
+
+// Crumb returns the name of the section the list's cursor is on, for the breadcrumb.
+//
+// Returns:
+//   - string: the name, such as Playback.
+func (s *State) Crumb() string {
+	return sectionNames()[s.section]
 }
 
 // Crumbs returns the view's place: its title, then the section under its list's cursor.
@@ -317,7 +316,7 @@ func (s *State) OpenSection(section Section) tea.Cmd {
 
 	s.listFocus = false
 	if section == SectionAppearance {
-		s.focus = focusThemes
+		s.appearance.FocusThemes()
 	}
 
 	return cmd
@@ -331,78 +330,15 @@ func (s *State) OpenSection(section Section) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil, as fitting reads nothing.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
-	s.rows = themeRows(area.Height, len(s.choices))
-	s.list.Offset = s.listOffset(s.rows)
+	s.appearance.Resize(area)
 
 	return nil
 }
 
-// lines returns the lines of the shown section's pane, and keeps the section's cursor on one
-// of the lines it stops on.
+// showSection shows a section at the right.
 //
-// Returns:
-//   - []paneLine: the lines, or nil for the Appearance section, which draws its own.
-func (s *State) lines() []paneLine {
-	var lines []paneLine
-
-	switch s.section {
-	case SectionPlayback:
-		lines = s.playbackLines()
-	case SectionLibrary:
-		lines = s.libraryLines()
-	case SectionSources:
-		lines = s.sourcesLines()
-	case SectionScrobbling:
-		lines = s.scrobbleLines()
-	case SectionDesktop:
-		lines = s.desktopLines()
-	case SectionAdvanced:
-		lines = s.advancedLines()
-	case SectionAppearance, sectionCount:
-		return nil
-	default:
-		return nil
-	}
-
-	at := s.sectionIndex()
-
-	s.stops[at] = max(min(s.stops[at], len(paneStops(lines))-1), 0)
-
-	return lines
-}
-
-// paneFocus returns the control of the Appearance section that has focus.
-//
-// Returns:
-//   - appearanceFocus: the control, or 0 while the section list has focus.
-func (s *State) paneFocus() appearanceFocus {
-	if s.listFocus {
-		return 0
-	}
-
-	return s.focus
-}
-
-// sectionIndex returns the shown section's place in the list.
-//
-// Returns:
-//   - int: the place.
-func (s *State) sectionIndex() int {
-	return max(min(int(s.section), int(sectionCount)-1), 0)
-}
-
-// setOutput takes what the audio output plays through now. The Output row of the Playback section
-// names it, such as the rate an output that follows the tracks' rates switched to.
-//
-// Parameters:
-//   - device: the output.
-func (s *State) setOutput(device output.Device) {
-	s.deps.Output = device
-}
-
-// showSection shows a section at the right. The Scrobbling section reads how the services are
-// linked each time it shows, and the Desktop section runs the desktop check the first
-// time.
+// The Scrobbling section reads how the services are linked each time it shows, and the Desktop
+// section reads what it shows the first time.
 //
 // Parameters:
 //   - section: the section.
@@ -418,13 +354,9 @@ func (s *State) showSection(section Section) tea.Cmd {
 
 	switch section {
 	case SectionScrobbling:
-		return s.LoadLinks()
+		return s.scrobbling.LoadLinks()
 	case SectionDesktop:
-		if !s.deps.Platform.Integrations {
-			return nil
-		}
-
-		return tea.Batch(s.checkDesktop(), s.loadTerminals())
+		return s.desktop.Show()
 	case SectionPlayback, SectionLibrary, SectionAppearance, SectionSources, SectionAdvanced, sectionCount:
 		return nil
 	default:

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -83,26 +84,24 @@ func TestPaneRateMenu(t *testing.T) {
 	require.Equal(t, 0, rig.state.stop(), "the cursor is on the sample rate")
 
 	rig.press(t, "enter")
-	require.NotNil(t, rig.state.menuOf(settings.SampleRateKey))
-	assert.Equal(t, 0, rig.state.menu.cursor, "the cursor starts on Auto")
+	require.NotNil(t, rig.state.MenuOf(settings.SampleRateKey))
+	assert.Equal(t, 0, rig.state.menu.Cursor, "the cursor starts on Auto")
 	assert.Equal(t, []string{"Auto", "44.1 kHz", "48 kHz", "88.2 kHz", "96 kHz", "176.4 kHz", "192 kHz"},
 		menuNames(rig.state.menu))
-	assert.Equal(t, menuInset+len("176.4 kHz"), rig.state.menu.width, "the menu fits its longest rate")
+	assert.Equal(t, pane.MenuInset+len("176.4 kHz"), rig.state.menu.Width, "the menu fits its longest rate")
 
 	rig.typeKeys(t, "down", "down", "down", "down", "enter")
 	assert.Nil(t, rig.state.menu)
 	assert.Equal(t, "96000", rig.state.values.Text(settings.SampleRateKey))
 
-	picker := rig.state.playbackLines()[2].value
-	assert.Equal(t, "96 kHz", picker.text)
-	assert.Equal(t, len("96 kHz")+pickerPad, picker.width)
+	picker := rig.state.lines()[2].Value
+	assert.Equal(t, "96 kHz", picker.Text)
+	assert.Equal(t, len("96 kHz")+pane.PickerPad, picker.Width)
 
 	rig.press(t, "enter")
 	rig.typeKeys(t, "down", "esc")
 	assert.Nil(t, rig.state.menu)
 	assert.Equal(t, []string{settings.SampleRateKey + "=96000"}, rig.store.Writes(), "esc chooses nothing")
-
-	assert.Equal(t, autoRateCopy, rateLabel("auto"))
 }
 
 // menuNames returns the names of a picker menu's entries.
@@ -112,10 +111,10 @@ func TestPaneRateMenu(t *testing.T) {
 //
 // Returns:
 //   - []string: the names, in order.
-func menuNames(open *pickerMenu) []string {
-	names := make([]string, 0, len(open.rows))
-	for _, row := range open.rows {
-		names = append(names, row.name)
+func menuNames(open *pane.PickerMenu) []string {
+	names := make([]string, 0, len(open.Rows))
+	for _, row := range open.Rows {
+		names = append(names, row.Name)
 	}
 
 	return names
@@ -162,7 +161,7 @@ func TestPaneButtons(t *testing.T) {
 
 	rig.press(t, "right", "right")
 	assert.Equal(t, 1, rig.state.button)
-	assert.Equal(t, []tea.Msg{ActionMsg{Act: ActionRescan}}, rig.press(t, "enter"))
+	assert.Equal(t, []tea.Msg{pane.ActionMsg{Act: pane.ActionRescan}}, rig.press(t, "enter"))
 
 	rig.press(t, "left")
 	assert.Equal(t, 0, rig.state.button)
@@ -177,7 +176,7 @@ func TestPaneFlip(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-sources-120x36")
-	view := boardLive(t, rig.state)
+	view := rig.view
 	require.Equal(t, 4, rig.state.stop(), "the cursor is on Plex")
 
 	for i, key := range []string{"left", "right", "enter"} {
@@ -193,32 +192,12 @@ func TestPaneFlip(t *testing.T) {
 	}
 }
 
-// TestPaneStops covers the lines the cursor stops on, and the act under a cursor that stops on
-// no line.
-func TestPaneStops(t *testing.T) {
-	t.Parallel()
-
-	lines := []paneLine{blankLine(), {act: pressAct(nil), label: "a", cells: nil, value: noValue(), kind: paneRow}}
-
-	assert.Equal(t, []int{1}, paneStops(lines))
-
-	_, ok := cursorAct(lines, paneStops(lines), 1)
-	assert.False(t, ok)
-
-	_, ok = cursorAct(lines, paneStops(lines), -1)
-	assert.False(t, ok)
-
-	act, ok := cursorAct(lines, paneStops(lines), 0)
-	require.True(t, ok)
-	assert.Equal(t, actPress, act.kind)
-}
-
 // TestPaneEmpty covers a section whose lines the cursor stops on none of: the keys do nothing.
 func TestPaneEmpty(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-advanced-120x36")
-	lines := []paneLine{blankLine()}
+	lines := []pane.Line{{Act: nil, Label: "", Cells: nil, Value: pane.NoValue(), Kind: pane.Blank}}
 
 	for _, key := range []string{"left", "right", "enter", "down"} {
 		cmd, used := rig.state.paneKey(key, lines)
