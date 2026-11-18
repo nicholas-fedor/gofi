@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -80,23 +79,6 @@ func boardListing(key string, length, at int, named []boardAlbum) []catalog.Albu
 	}
 
 	return albums
-}
-
-// mockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
-// no expectations, so switching or refreshing that calls a source fails the test.
-func mockSources(t *testing.T, n int) []source.Connection {
-	t.Helper()
-
-	list := make([]source.Connection, 0, n)
-	for i := range n {
-		list = append(list, source.Connection{
-			Browser: sourcemocks.NewMockBrowser(t), Searcher: sourcemocks.NewMockSearcher(t), Err: nil,
-			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic", Label: "Subsonic",
-			Status: source.StatusUnchecked, InSearch: true,
-		})
-	}
-
-	return list
 }
 
 // modelOver builds a model over the browsers, without sending it a window size, so nothing is

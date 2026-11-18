@@ -33,7 +33,7 @@ func (r *refreshingPlaylists) Refresh() {
 	r.refreshed++
 }
 
-// mockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
+// MockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
 // no expectations, so a call made to a source fails the test.
 //
 // Parameters:
@@ -42,7 +42,7 @@ func (r *refreshingPlaylists) Refresh() {
 //
 // Returns:
 //   - []source.Connection: the sources.
-func mockSources(t *testing.T, n int) []source.Connection {
+func MockSources(t *testing.T, n int) []source.Connection {
 	t.Helper()
 
 	list := make([]source.Connection, 0, n)

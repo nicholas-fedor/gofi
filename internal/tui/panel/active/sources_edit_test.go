@@ -44,7 +44,7 @@ func TestLineupDropActive(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 4)))
+			set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 4)))
 			require.True(t, set.Activate(tt.active))
 
 			_, before := set.Generation()
@@ -100,7 +100,7 @@ func TestLineupAddActive(t *testing.T) {
 func TestLineupReplaceActive(t *testing.T) {
 	t.Parallel()
 
-	set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 3)))
+	set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 3)))
 	require.True(t, set.Activate("s1"))
 
 	assert.True(t, set.Replace(&source.Connection{Key: "s1", Name: "source 1", Status: source.StatusUnchecked}))
@@ -135,7 +135,7 @@ func TestLineupReplaceActive(t *testing.T) {
 func TestLineupTakeActive(t *testing.T) {
 	t.Parallel()
 
-	list := mockSources(t, 3)
+	list := MockSources(t, 3)
 	set := NewSources(t.Context(), sourcelist.NewFollower(list))
 	require.True(t, set.Activate("s1"))
 

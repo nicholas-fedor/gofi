@@ -106,7 +106,7 @@ func TestTabSources(t *testing.T) {
 func TestLineupParticipants(t *testing.T) {
 	t.Parallel()
 
-	list := mockSources(t, 2)
+	list := MockSources(t, 2)
 	list[1].InSearch = false
 
 	down := source.Unreachable{Err: errors.New("connect den: unknown source kind")}

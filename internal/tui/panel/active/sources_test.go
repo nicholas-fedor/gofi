@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -22,6 +24,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestLineupStep covers next and previous moving the active source by one place and
 // wrapping around at either end. A set of one source or none has nowhere to move, so it keeps
@@ -61,7 +69,7 @@ func TestLineupStep(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			list := mockSources(t, tt.size)
+			list := MockSources(t, tt.size)
 			set := NewSources(t.Context(), sourcelist.NewFollower(list))
 			set.index = tt.start
 
@@ -121,7 +129,7 @@ func TestLineupGeneration(t *testing.T) {
 			parent, cancel := context.WithCancel(t.Context())
 			defer cancel()
 
-			set := NewSources(parent, sourcelist.NewFollower(mockSources(t, 2)))
+			set := NewSources(parent, sourcelist.NewFollower(MockSources(t, 2)))
 
 			first, gen := set.Generation()
 			require.NoError(t, first.Err())
@@ -188,7 +196,7 @@ func TestLineupRefresh(t *testing.T) {
 	t.Run("uncached", func(t *testing.T) {
 		t.Parallel()
 
-		set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 1)))
+		set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 1)))
 
 		set.Refresh()
 
@@ -244,7 +252,7 @@ func TestLineupReport(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 2)))
+			set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 2)))
 
 			_, gen := set.Generation()
 			if tt.stale {
@@ -268,7 +276,7 @@ func TestLineupReport(t *testing.T) {
 func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
-	list := mockSources(t, 2)
+	list := MockSources(t, 2)
 	set := NewSources(t.Context(), sourcelist.NewFollower(list))
 
 	list[0].Name = "changed"
@@ -306,7 +314,7 @@ func TestLineupChoose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			list := mockSources(t, 4)
+			list := MockSources(t, 4)
 			list[3].PlaylistsOnly = true
 
 			set := NewSources(t.Context(), sourcelist.NewFollower(list))
@@ -338,7 +346,7 @@ func TestLineupChoose(t *testing.T) {
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
-	set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 2)))
+	set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 2)))
 
 	_, ok := set.follower.Total("s0")
 	assert.False(t, ok)
@@ -361,7 +369,7 @@ func TestLineupTotals(t *testing.T) {
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 
-	set := NewSources(t.Context(), sourcelist.NewFollower(mockSources(t, 3)))
+	set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 3)))
 	_, gen := set.Generation()
 	src, ok := set.follower.ByKey("s2")
 	assert.Equal(t, "source 2", src.Name)

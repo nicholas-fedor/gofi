@@ -41,16 +41,6 @@ func trackSource(key, name string, browser source.Browser) source.Connection {
 	})
 }
 
-// listingTracks returns a browser that lists n tracks of the source with key and reports total.
-func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowser {
-	t.Helper()
-
-	return &library.TracksBrowser{
-		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.TrackListing(key, n), Queries: nil,
-		Total: total,
-	}
-}
-
 // newPartTracks returns a Tracks view as the model makes it, in a panel height cells tall. It lists
 // under a lineup of srcs of its own, with the first active. Favorites only lists liked, or nothing
 // when it is nil. A controller mock with no expectations drives it. The view has not been opened,
@@ -102,39 +92,6 @@ func newPartTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs 
 	require.Nil(t, state.Resize(area), "a view that is not open asks nothing")
 
 	return state, follower, ctrl
-}
-
-// landTrackPages runs cmd and every command the pages it delivers start, landing each page in
-// state, until no command is left. It unpacks batches, as the program would.
-//
-// Parameters:
-//   - t: the test.
-//   - state: the view.
-//   - cmd: the first command, or nil.
-func landTrackPages(t *testing.T, state *tracks.State, cmd tea.Cmd) {
-	t.Helper()
-
-	pending := []tea.Cmd{cmd}
-	for len(pending) > 0 {
-		next := pending[0]
-		pending = pending[1:]
-
-		if next == nil {
-			continue
-		}
-
-		msg := next()
-		if batch, ok := msg.(tea.BatchMsg); ok {
-			pending = append(pending, batch...)
-
-			continue
-		}
-
-		follow, ok := state.Update(msg)
-		require.True(t, ok, "%T is the view's", msg)
-
-		pending = append(pending, follow)
-	}
 }
 
 // boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with the
