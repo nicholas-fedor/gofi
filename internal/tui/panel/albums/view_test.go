@@ -107,7 +107,7 @@ func TestDrawMatchesBoard(t *testing.T) {
 			t.Parallel()
 
 			s, _ := boardState(t)
-			s.Resize(panelRect(tt.panel.Width, tt.panel.Height))
+			s.Resize(panel(tt.panel.Width, tt.panel.Height))
 
 			got := listCanvas(t, s, tt.panel.Width, tt.panel.Height).Plain()
 

@@ -200,7 +200,7 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 	})
 
 	// The panel is measured before the source shows, which drops what the measure asked for.
-	s.Resize(panelRect(fullWidth, fullHeight))
+	s.Resize(panel(fullWidth, fullHeight))
 	s.Show()
 
 	return s, lineup
@@ -220,8 +220,8 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 	return s, lineup
 }
 
-// panelRect returns a panel of a width and a height at the origin.
-func panelRect(width, height int) layout.Rect {
+// panel returns a panel of a width and a height at the origin.
+func panel(width, height int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 }
 
@@ -320,6 +320,17 @@ func TestNew(t *testing.T) {
 	assert.Nil(t, s.Load(), "there is no source to list")
 }
 
+// TestTab covers the Albums tab, which finds albums, counts each source's albums in the sidebar and
+// leaves a new generation to the listing it starts.
+func TestTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
+		Number: view.TabAlbums, Finds: true, Browses: false,
+	}, Tab())
+}
+
 // TestShow covers listing the active source from the top:
 //   - its name and its orders.
 //   - an empty listing with the cursor at the top and no album held.
@@ -396,7 +407,7 @@ func TestResize(t *testing.T) {
 	s, _ := boardState(t)
 	s.albums.Point(40)
 
-	s.Resize(panelRect(compactWidth, compactHeight))
+	s.Resize(panel(compactWidth, compactHeight))
 
 	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
 
@@ -404,7 +415,7 @@ func TestResize(t *testing.T) {
 	assert.Equal(t, 4, cols)
 	assert.Equal(t, 1, rows)
 
-	s.Resize(panelRect(compactWidth, style.BorderCells+table.HeaderRows))
+	s.Resize(panel(compactWidth, style.BorderCells+table.HeaderRows))
 	assert.Zero(t, s.albums.Position().Offset, "a list with no room keeps no scroll")
 }
 

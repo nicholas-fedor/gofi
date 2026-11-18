@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -102,6 +103,17 @@ func New(rt *view.Runtime) *State {
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
+}
+
+// Tab returns the Albums tab, which finds albums and has the sidebar count each source's albums.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
+		Number: view.TabAlbums, Finds: true, Browses: false,
+	}
 }
 
 // Filter sets the artist whose albums the view lists, or the zero filter for every album. The

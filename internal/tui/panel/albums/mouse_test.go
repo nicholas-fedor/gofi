@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -53,6 +54,22 @@ func TestClick(t *testing.T) {
 	cmd, ok = s.Click("other")
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
+}
+
+// TestClickDetailRowWhileClosed covers a click on a row of the album detail while the detail is
+// closed.
+//
+// The view leaves it alone and its cursor stays.
+func TestClickDetailRowWhileClosed(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+	require.False(t, s.detail.Showing())
+
+	cmd, ok := s.Click(widget.RowZone{Index: 1})
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, library.AlbumsCursor, s.Cursor())
 }
 
 // TestDoubleClick covers a double-click on a row or a card selecting its album and asking to open

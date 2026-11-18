@@ -50,10 +50,7 @@ func browsingTabs() []tabPart {
 		},
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: albumsview.Title, Icon: style.IconAlbums, Find: catalog.KindAlbums,
-				Count: sourcelist.CountAlbums, Number: panelview.TabAlbums, Finds: true, Browses: false,
-			},
+			tab:  albumsview.Tab(),
 		},
 		{
 			part: nil,

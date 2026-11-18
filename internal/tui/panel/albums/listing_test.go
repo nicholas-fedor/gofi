@@ -112,7 +112,7 @@ func TestMarked(t *testing.T) {
 func TestPlace(t *testing.T) {
 	t.Parallel()
 
-	area := panelRect(fullWidth, 29)
+	area := panel(fullWidth, 29)
 	s := openedDetail(t)
 	album := library.DetailAlbum()
 
