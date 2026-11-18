@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestRadioClicks covers the mouse on the view's zones:
@@ -93,7 +94,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 	require.True(t, ok)
 	assert.Len(t, player.played, 1, "a double-click plays the station")
 
-	cmd, ok = s.Click(browse.FilterZone{Picker: browse.PickCodec})
+	cmd, ok = s.Click(browse.FilterZone{Picker: filters.PickCodec})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 	require.True(t, s.Menu())
@@ -120,7 +121,7 @@ func TestRadioBrowsePointer(t *testing.T) {
 
 	asked := len(dir.Asked())
 
-	cmd, ok = s.Click(browse.FilterZone{Picker: browse.PickCodec})
+	cmd, ok = s.Click(browse.FilterZone{Picker: filters.PickCodec})
 	require.True(t, ok)
 	settleView(t, s, cmd)
 

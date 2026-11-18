@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestBrowseListing covers what the caller reads of Browse:
@@ -25,13 +26,15 @@ func TestBrowseListing(t *testing.T) {
 	_, ok := r.bs.Station()
 	assert.False(t, ok, "no station has loaded")
 
-	r.bs.typing, r.bs.picker.open = true, true
+	r.bs.filters.Open(filters.PickCodec)
+	r.bs.typing = true
 	assert.False(t, r.bs.Showing())
 	assert.False(t, r.bs.Typing(), "a closed Browse takes no keys")
 	assert.False(t, r.bs.Picking())
 
 	settle(t, r.bs, r.bs.Open())
-	r.bs.typing, r.bs.picker.open = true, true
+	r.bs.filters.Open(filters.PickCodec)
+	r.bs.typing = true
 	assert.True(t, r.bs.Showing())
 	assert.True(t, r.bs.Typing())
 	assert.True(t, r.bs.Picking())

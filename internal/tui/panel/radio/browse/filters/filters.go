@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browse
+package filters
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
@@ -9,9 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// filters are what a query of Browse asks for besides its search text. A filter left "" matches
-// every station.
-type filters struct {
+// Filters are what a query of Browse asks for besides its search text.
+//
+// A filter left "" matches every station. Filters is a comparable value, so a choice that changes
+// nothing is told by comparing the filters before and after it.
+type Filters struct {
 	// tag is the tag the stations have, such as eclectic.
 	tag string
 	// country is the stations' two-letter country code, such as GB.
@@ -30,26 +32,26 @@ type sortOrder int
 // Picker is one of the pickers of Browse: a filter or the sort.
 type Picker int
 
-// pickerMenu is the picker whose menu is open, and the cursor in its menu.
-type pickerMenu struct {
-	// kind is the picker.
-	kind Picker
-	// cursor is the position of the highlighted choice.
-	cursor int
-	// open reports whether the menu shows. While it does, it takes every key press.
-	open bool
+// PickerMenu is the picker whose menu is open, and the cursor in its menu.
+type PickerMenu struct {
+	// Kind is the picker.
+	Kind Picker
+	// Cursor is the position of the highlighted choice.
+	Cursor int
+	// Open reports whether the menu shows. While it does, it takes every key press.
+	Open bool
 }
 
-// choice is one entry of a picker's menu.
-type choice struct {
-	// name is what the menu shows, such as the United Kingdom.
-	name string
-	// value is what the filter takes, such as GB, or "" for any.
-	value string
-	// count is how many working stations have the choice, or 0 when the menu shows no count.
-	count int
-	// note reports whether the entry says the list is loading or failed, which is no choice.
-	note bool
+// Choice is one entry of a picker's menu.
+type Choice struct {
+	// Name is what the menu shows, such as the United Kingdom.
+	Name string
+	// Value is what the filter takes, such as GB, or "" for any.
+	Value string
+	// Count is how many working stations have the choice, or 0 when the menu shows no count.
+	Count int
+	// Note reports whether the entry says the list is loading or failed, which is no choice.
+	Note bool
 }
 
 // choiceList is a tag, country or language list a picker offers, as far as it has loaded.
@@ -57,7 +59,7 @@ type choiceList struct {
 	// err is why the list could not be loaded, or nil.
 	err error
 	// choices are the entries, most stations first.
-	choices []choice
+	choices []Choice
 	// loading reports whether the list is on its way.
 	loading bool
 }
@@ -99,7 +101,7 @@ const (
 	// listLoadingCopy is the entry of a menu whose list is on its way.
 	listLoadingCopy = style.GlyphLoading + " loading…"
 	// listFailedCopy is the entry of a menu whose list could not be loaded.
-	listFailedCopy = style.GlyphFailed + " " + offlineCopy
+	listFailedCopy = style.GlyphFailed + " " + OfflineCopy
 	// pickPage is how far page up and page down move a picker's cursor.
 	pickPage = 10
 )
@@ -107,21 +109,21 @@ const (
 // anyChoice returns the entry of a filter's menu that matches every station.
 //
 // Returns:
-//   - choice: the entry.
-func anyChoice() choice {
-	return choice{name: anyCopy, value: "", count: 0, note: false}
+//   - Choice: the entry.
+func anyChoice() Choice {
+	return Choice{Name: anyCopy, Value: "", Count: 0, Note: false}
 }
 
 // shows reports whether a choice is the one a picker shows, so its menu opens on it.
 //
 // Parameters:
-//   - current: what the picker shows, as filters.value gives it.
+//   - current: what the picker shows, as [Filters.Value] gives it.
 //
 // Returns:
 //   - bool: whether the choice is the one in use. A row that says the list is loading or failed
 //     is never in use.
-func (c choice) shows(current string) bool {
-	return !c.note && (c.value == current || (c.value == "" && current == anyCopy))
+func (c Choice) shows(current string) bool {
+	return !c.Note && (c.Value == current || (c.Value == "" && current == anyCopy))
 }
 
 // name returns what the sort picker shows for a sort.
@@ -159,11 +161,11 @@ func (o sortOrder) order() (directory.Order, bool) {
 	}
 }
 
-// label returns the label a picker shows before its value.
+// Label returns the label a picker shows before its value.
 //
 // Returns:
 //   - string: such as tag.
-func (k Picker) label() string {
+func (k Picker) Label() string {
 	switch k {
 	case PickTag:
 		return "tag"
@@ -180,20 +182,20 @@ func (k Picker) label() string {
 	}
 }
 
-// step returns the picker next to k, around from the last to the first.
+// Step returns the picker next to k, around from the last to the first.
 //
 // Parameters:
 //   - by: 1 for the picker after k, or -1 for the one before.
 //
 // Returns:
 //   - Picker: the picker.
-func (k Picker) step(by int) Picker {
+func (k Picker) Step(by int) Picker {
 	count := int(PickSort)
 
 	return Picker((int(k)-1+by+count)%count + 1)
 }
 
-// query returns the directory query of one page of the stations named name, with the filters
+// Query returns the directory query of one page of the stations named name, with the filters
 // and the sort applied.
 //
 // Parameters:
@@ -203,7 +205,7 @@ func (k Picker) step(by int) Picker {
 //
 // Returns:
 //   - directory.Query: the query.
-func (f *filters) query(name string, offset, limit int) directory.Query {
+func (f Filters) Query(name string, offset, limit int) directory.Query {
 	order, reverse := f.sort.order()
 
 	return directory.Query{
@@ -212,15 +214,16 @@ func (f *filters) query(name string, offset, limit int) directory.Query {
 	}
 }
 
-// value returns what a picker shows. A filter shows its value, or any when it is left unset.
-// The sort shows its name.
+// Value returns what a picker shows.
+//
+// A filter shows its value, or any when it is left unset. The sort shows its name.
 //
 // Parameters:
 //   - kind: the picker.
 //
 // Returns:
 //   - string: the value.
-func (f *filters) value(kind Picker) string {
+func (f Filters) Value(kind Picker) string {
 	var value string
 
 	switch kind {

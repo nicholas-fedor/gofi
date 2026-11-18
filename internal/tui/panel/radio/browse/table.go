@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // marks is what marks a station row of Browse: the station that plays, the stations that would
@@ -191,7 +192,7 @@ func rowNote(state *Browser, index int, pal *style.Palette) ([]style.Segment, bo
 //   - []style.Segment: the note.
 func offline(pal *style.Palette) []style.Segment {
 	return []style.Segment{
-		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + " " + offlineCopy},
+		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + " " + filters.OfflineCopy},
 		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator + keymap.Refresh},
 	}
 }

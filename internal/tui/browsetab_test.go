@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestBrowseZonesClosed covers Browse's zones doing nothing once Browse has closed, as a click that
@@ -21,7 +22,7 @@ func TestBrowseZonesClosed(t *testing.T) {
 	r := newRadioRig(t)
 	rs := r.m.view.radio
 
-	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: browse.PickTag}} {
+	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: filters.PickTag}} {
 		cmd, ok := rs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)

@@ -16,12 +16,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -494,6 +496,17 @@ func TestListed(t *testing.T) {
 		Name: "FIP", URL: "https://fip.example/", Genre: "Jazz", Codec: "AAC", Country: "FR",
 		Kbps: 192, Decoder: ffmpeg.SupportFFmpeg, ID: 4, Variable: true, Favorite: false,
 	}, row)
+}
+
+// TestTab covers the Radio tab, which has no find and lists no source. The sidebar counts each
+// source's albums while it shows.
+func TestTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Number: view.TabRadio, Finds: false, Browses: false,
+	}, Tab())
 }
 
 // TestRadioOpen covers the first opening listing the stations and later ones listing nothing,

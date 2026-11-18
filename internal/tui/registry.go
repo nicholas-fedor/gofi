@@ -76,10 +76,7 @@ func ownTabs() []tabPart {
 		},
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: radio.Title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
-				Number: panelview.TabRadio, Finds: false, Browses: false,
-			},
+			tab:  radio.Tab(),
 		},
 		{
 			part: nil,

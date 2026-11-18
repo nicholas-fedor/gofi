@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
@@ -117,23 +118,23 @@ func TestBrowseMenus(t *testing.T) {
 	pal := designtest.Palette(t)
 	r.dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 
-	settle(t, r.bs, r.bs.openPicker(PickTag))
+	settle(t, r.bs, r.bs.openMenu(filters.PickTag))
 
 	cv, rows := drawnBrowse(t, r.bs, radio.Panel().Width)
 	value := strings.Index(rows[2], "any ▾")
 	require.Positive(t, value)
 
 	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
-	assert.Contains(t, rows[4], anyCopy)
+	assert.Contains(t, rows[4], "any")
 	assert.Contains(t, rows[5], "eclectic  1,523")
 	assert.Contains(t, zoneTags(cv), ChoiceZone{Index: 1})
 
-	r.bs.openPicker(PickSort)
+	r.bs.openMenu(filters.PickSort)
 
 	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
-	assert.Contains(t, rows[2], popularCopy)
-	assert.Contains(t, rows[3], clickedCopy)
-	assert.Contains(t, rows[4], nameCopy)
+	assert.Contains(t, rows[2], "Popular")
+	assert.Contains(t, rows[3], "Most clicked")
+	assert.Contains(t, rows[4], form.NameCopy)
 }
 
 // TestBrowseZones covers the zones Browse marks: the search field, the pickers, the back hint and
@@ -150,9 +151,9 @@ func TestBrowseZones(t *testing.T) {
 	for _, want := range []any{
 		SearchZone{},
 		BackZone{},
-		FilterZone{Picker: PickTag},
-		FilterZone{Picker: PickCodec},
-		FilterZone{Picker: PickSort},
+		FilterZone{Picker: filters.PickTag},
+		FilterZone{Picker: filters.PickCodec},
+		FilterZone{Picker: filters.PickSort},
 		FoundZone{Index: 0},
 		FoundZone{Index: rigRows() - 1},
 	} {

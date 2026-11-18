@@ -14,19 +14,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Directory finds stations in radio-browser.info. Its calls run outside the update loop.
 type Directory interface {
+	filters.Lister
+
 	// Search returns the working stations that match query.
 	Search(ctx context.Context, query *directory.Query) ([]directory.Station, error)
-	// Tags returns the tags with the most working stations.
-	Tags(ctx context.Context) ([]directory.Count, error)
-	// Countries returns the countries with working stations.
-	Countries(ctx context.Context) ([]directory.Count, error)
-	// Languages returns the languages working stations speak.
-	Languages(ctx context.Context) ([]directory.Count, error)
 }
 
 // Noter remembers the radio-browser.info ID of a station played straight from Browse. So its
@@ -79,18 +76,14 @@ type Browser struct {
 	adder Adder
 	// cancel ends the requests of the current query, or is nil before the first query.
 	cancel context.CancelFunc
-	// lists holds the tag, country and language lists the pickers offer, by picker.
-	lists map[Picker]*choiceList
+	// filters holds the filters and the sort the query asks for, and the picker whose menu is open.
+	filters *filters.State
 	// results lists the stations of the current query, under the query's number.
 	results *list.List[directory.Station]
 	// asked is the search text the results are for.
 	asked string
-	// filters are the tag, country, language, codec and sort the query asks for.
-	filters filters
 	// query is the search text as typed.
 	query form.Input
-	// picker is the picker whose menu is open, if any.
-	picker pickerMenu
 	// gen numbers the queries, so the answers to an older one are dropped.
 	gen uint64
 	// typed numbers the edits of the search text, so only the pause after the last one starts a
@@ -119,23 +112,24 @@ func New(rt *view.Runtime, deps *Deps) *Browser {
 
 	return &Browser{
 		rt: rt, dir: deps.Directory, noter: deps.Noter, adder: deps.Adder, ctx: nil, cancel: nil,
-		lists:   make(map[Picker]*choiceList),
+		filters: filters.New(deps.Directory, rt.Run),
 		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
 		asked:   "", query: form.NewInput(""),
-		filters: filters{tag: "", country: "", language: "", codec: "", sort: sortPopular},
-		picker:  pickerMenu{kind: PickTag, cursor: 0, open: false}, gen: 0, typed: 0, typing: false, shown: false,
+		gen: 0, typed: 0, typing: false, shown: false,
 	}
 }
 
 // Close goes back to the Radio list, closing the open picker's menu and the search field.
 func (s *Browser) Close() {
-	s.shown, s.picker.open, s.typing = false, false, false
+	s.shown, s.typing = false, false
+
+	s.filters.Close()
 }
 
 // ClosePicker closes the open picker's menu, if any. A nil Browse has none.
 func (s *Browser) ClosePicker() {
 	if s.Picking() {
-		s.picker.open = false
+		s.filters.Close()
 	}
 }
 
@@ -236,7 +230,7 @@ func (s *Browser) restart() tea.Cmd {
 	//nolint:fatcontext // Each query derives from the root context, never from the last query's.
 	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
 
-	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters))
+	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters.Filters()))
 
 	return s.fetch()
 }
@@ -260,13 +254,13 @@ func (s *Browser) start() tea.Cmd {
 // Parameters:
 //   - dir: the directory.
 //   - name: the search text, or "" for every name.
-//   - filters: the filters and the sort of the query.
+//   - asked: the filters and the sort of the query.
 //
 // Returns:
 //   - list.Pager[directory.Station]: the pager.
-func stationPager(dir Directory, name string, filters filters) list.Pager[directory.Station] {
+func stationPager(dir Directory, name string, asked filters.Filters) list.Pager[directory.Station] {
 	return func(ctx context.Context, offset, limit int) (catalog.Page[directory.Station], error) {
-		query := filters.query(name, offset, limit)
+		query := asked.Query(name, offset, limit)
 
 		found, err := dir.Search(ctx, &query)
 		if err != nil {

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browse
+package filters
 
 import (
 	"testing"
@@ -46,12 +46,12 @@ func TestPickKinds(t *testing.T) {
 	}
 
 	for kind, label := range labels {
-		assert.Equal(t, label, kind.label())
+		assert.Equal(t, label, kind.Label())
 	}
 
-	assert.Equal(t, PickCountry, PickTag.step(1))
-	assert.Equal(t, PickSort, PickTag.step(-1))
-	assert.Equal(t, PickTag, PickSort.step(1))
+	assert.Equal(t, PickCountry, PickTag.Step(1))
+	assert.Equal(t, PickSort, PickTag.Step(-1))
+	assert.Equal(t, PickTag, PickSort.Step(1))
 }
 
 // TestBrowseFilterQuery covers the filters making the directory's query of a page, and the
@@ -59,20 +59,20 @@ func TestPickKinds(t *testing.T) {
 func TestBrowseFilterQuery(t *testing.T) {
 	t.Parallel()
 
-	asked := filters{tag: "jazz", country: "FR", language: "french", codec: "AAC", sort: sortClicked}
+	asked := Filters{tag: "jazz", country: "FR", language: "french", codec: "AAC", sort: sortClicked}
 
 	assert.Equal(t, directory.Query{
 		Name: "fip", Tag: "jazz", CountryCode: "FR", Language: "french", Codec: "AAC", Order: directory.OrderClicks,
 		Limit: 50, Offset: 100, Reverse: true,
-	}, asked.query("fip", 100, 50))
+	}, asked.Query("fip", 100, 50))
 
 	for kind, want := range map[Picker]string{
 		PickTag: "jazz", PickCountry: "FR", PickLanguage: "french", PickCodec: "AAC", PickSort: clickedCopy, 0: "",
 	} {
-		assert.Equal(t, want, asked.value(kind))
+		assert.Equal(t, want, asked.Value(kind))
 	}
 
-	assert.Equal(t, anyCopy, (&filters{sort: sortPopular}).value(PickTag))
+	assert.Equal(t, anyCopy, Filters{sort: sortPopular}.Value(PickTag))
 }
 
 // TestBrowseChoiceShows covers the choice a picker's menu opens on:
@@ -83,7 +83,7 @@ func TestBrowseChoiceShows(t *testing.T) {
 	t.Parallel()
 
 	assert.True(t, anyChoice().shows(anyCopy))
-	assert.True(t, choice{name: "France", value: "FR"}.shows("FR"))
-	assert.False(t, choice{name: "France", value: "FR"}.shows(anyCopy))
-	assert.False(t, choice{name: listLoadingCopy, value: "", note: true}.shows(anyCopy))
+	assert.True(t, Choice{Name: "France", Value: "FR"}.shows("FR"))
+	assert.False(t, Choice{Name: "France", Value: "FR"}.shows(anyCopy))
+	assert.False(t, Choice{Name: listLoadingCopy, Value: "", Note: true}.shows(anyCopy))
 }

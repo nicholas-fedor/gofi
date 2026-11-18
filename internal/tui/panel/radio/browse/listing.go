@@ -13,7 +13,7 @@ import (
 // Returns:
 //   - bool: whether the menu shows.
 func (s *Browser) Picking() bool {
-	return s.Showing() && s.picker.open
+	return s.Showing() && s.filters.Menu().Open
 }
 
 // Showing reports whether Browse shows in the Radio list's place. A nil Browse, as a model

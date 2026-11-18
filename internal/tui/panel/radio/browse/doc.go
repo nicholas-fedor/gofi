@@ -12,4 +12,6 @@
 // the station's directory ID, so its start tells the directory. Browse keeps its search, its
 // filters and its stations while it is closed. The station under its cursor is the row the
 // shared keys act on, so the favorite key marks it.
+//
+// What the filter row and its menu choose is the subpackage filters.
 package browse

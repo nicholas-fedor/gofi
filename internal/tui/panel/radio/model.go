@@ -11,8 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -151,6 +153,19 @@ func New(rt *view.Runtime, deps *Deps) *State {
 		browse: browse.New(rt, &browse.Deps{Directory: deps.Directory, Noter: deps.Noter, Adder: deps.Adder}),
 		title:  streamKey{title: "", entry: 0}, stream: audio.Live{}, stations: nil, failed: map[string]bool{},
 		pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false, streaming: false,
+	}
+}
+
+// Tab returns the Radio tab, which has no find and lists no source.
+//
+// The sidebar counts each source's albums while the tab shows.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Number: view.TabRadio, Finds: false, Browses: false,
 	}
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // browseRig is a Browse with a directory, a player, a noter and an editor that record what they
@@ -118,7 +119,7 @@ func TestBrowseOpen(t *testing.T) {
 	_, _ = r.bs.Key(keymap.Search)
 	assert.True(t, r.bs.Typing())
 
-	settle(t, r.bs, r.bs.openPicker(PickTag))
+	settle(t, r.bs, r.bs.openMenu(filters.PickTag))
 	assert.True(t, r.bs.Picking())
 	assert.False(t, r.bs.Typing(), "a picker takes the focus from the field")
 

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
@@ -34,17 +35,6 @@ type pageMsg struct {
 type tickMsg struct {
 	// typed is the number of the edit the pause follows.
 	typed uint64
-}
-
-// listMsg delivers the tag, country or language list a picker offers, or why it could not be
-// loaded.
-type listMsg struct {
-	// err is the failure, or nil.
-	err error
-	// counts are the entries, as the directory lists them.
-	counts []directory.Count
-	// kind is the picker.
-	kind Picker
 }
 
 // Toast copy of Browse's adds. No board shows it.
@@ -74,8 +64,8 @@ func (s *Browser) Update(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return s.restart(), true
-	case listMsg:
-		s.landList(&msg)
+	case filters.ListMsg:
+		s.filters.Land(&msg)
 
 		return nil, true
 	case AddedMsg:

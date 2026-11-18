@@ -6,6 +6,7 @@ package browse
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestStationBrowsePlay covers enter playing the station under the cursor from its resolved
@@ -96,13 +98,13 @@ func TestStationBrowseKeys(t *testing.T) {
 
 	_, ok = r.bs.Key(keymap.Filter)
 	assert.True(t, ok)
-	assert.Equal(t, pickerMenu{kind: PickTag, cursor: 0, open: true}, r.bs.picker)
+	assert.Equal(t, filters.PickerMenu{Kind: filters.PickTag, Cursor: 0, Open: true}, r.bs.filters.Menu())
 
 	_, ok = r.bs.Key(keymap.SortMenu)
 	assert.True(t, ok)
-	assert.Equal(t, PickSort, r.bs.picker.kind)
+	assert.Equal(t, filters.PickSort, r.bs.filters.Menu().Kind)
 
-	r.bs.picker.open = false
+	r.bs.filters.Close()
 
 	_, ok = r.bs.Key(keymap.Down)
 	assert.True(t, ok)
@@ -175,16 +177,81 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 	r := newBrowseRig(t)
 	r.dir.CountryList = []directory.Count{{Name: "The United Kingdom", Code: "GB", Stations: 4000}}
 
-	settle(t, r.bs, r.bs.openPicker(PickCountry))
+	settle(t, r.bs, r.bs.openMenu(filters.PickCountry))
 	settle(t, r.bs, r.bs.PickKey(keymap.Down))
 	settle(t, r.bs, r.bs.PickKey(keymap.Enter))
 
-	settle(t, r.bs, r.bs.openPicker(PickSort))
-	r.bs.picker.cursor = int(sortByName) - 1
+	settle(t, r.bs, r.bs.openMenu(filters.PickSort))
+	// The sort by name is the third entry of the sort picker's menu.
+	r.bs.filters.Point(2)
 	settle(t, r.bs, r.bs.PickKey(keymap.Enter))
 
 	asked := r.dir.Asked()
 	require.NotEmpty(t, asked)
 	assert.Equal(t, directory.Query{CountryCode: "GB", Order: directory.OrderName, Limit: catalog.DefaultPageSize},
 		asked[len(asked)-1])
+}
+
+// TestBrowsePickKey covers the keys of an open picker's menu:
+//   - the list keys move the cursor.
+//   - left and right open the pickers beside it, around the ends.
+//   - enter on the row that says a list is loading takes nothing.
+//   - other keys wait.
+//   - esc closes the menu.
+//   - the quit keys quit.
+//   - enter on a new choice starts a query that asks for it, and enter on the choice in use asks
+//     nothing.
+func TestBrowsePickKey(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+
+	r.bs.openMenu(filters.PickCodec)
+	r.bs.PickKey(keymap.Down)
+	assert.Equal(t, 1, r.bs.filters.Menu().Cursor)
+
+	r.bs.PickKey(keymap.Up)
+	assert.Equal(t, 0, r.bs.filters.Menu().Cursor)
+
+	r.bs.PickKey(keymap.Right)
+	assert.Equal(t, filters.PickSort, r.bs.filters.Menu().Kind)
+
+	r.bs.PickKey(keymap.Right)
+	assert.Equal(t, filters.PickTag, r.bs.filters.Menu().Kind, "right goes around to the first picker")
+
+	r.bs.PickKey(keymap.Left)
+	assert.Equal(t, filters.PickSort, r.bs.filters.Menu().Kind)
+
+	r.bs.openMenu(filters.PickTag)
+	r.bs.PickKey(keymap.Down)
+	assert.Nil(t, r.bs.PickKey(keymap.Enter), "the loading row takes nothing")
+	assert.True(t, r.bs.filters.Menu().Open)
+
+	r.bs.PickKey("x")
+	assert.True(t, r.bs.filters.Menu().Open, "other keys wait")
+
+	r.bs.PickKey(keymap.Esc)
+	assert.False(t, r.bs.filters.Menu().Open)
+
+	cmd := r.bs.PickKey("q")
+	require.NotNil(t, cmd)
+	assert.IsType(t, tea.QuitMsg{}, cmd())
+
+	chosen := newBrowseRig(t)
+	chosen.dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}}
+
+	settle(t, chosen.bs, chosen.bs.openMenu(filters.PickTag))
+	chosen.bs.PickKey(keymap.Down)
+
+	cmd = chosen.bs.PickKey(keymap.Enter)
+	require.NotNil(t, cmd)
+	settle(t, chosen.bs, cmd)
+	assert.False(t, chosen.bs.filters.Menu().Open)
+
+	asked := chosen.dir.Asked()
+	require.NotEmpty(t, asked)
+	assert.Equal(t, "eclectic", asked[len(asked)-1].Tag)
+
+	chosen.bs.openMenu(filters.PickTag)
+	assert.Nil(t, chosen.bs.PickKey(keymap.Enter), "the tag in use asks nothing")
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestStationBrowseUpdate covers the messages Update takes in and leaves:
@@ -36,13 +37,17 @@ func TestStationBrowseUpdate(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "a pause with the search unchanged asks nothing")
 
-	cmd, ok = r.bs.Update(listMsg{
-		err: nil, counts: []directory.Count{{Name: "jazz", Code: "", Stations: 900}}, kind: PickTag,
-	})
+	r.dir.TagList = []directory.Count{{Name: "jazz", Code: "", Stations: 900}}
+
+	list := r.bs.openMenu(filters.PickTag)
+	require.NotNil(t, list)
+
+	cmd, ok = r.bs.Update(list())
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, []choice{anyChoice(), {name: "jazz", value: "jazz", count: 900, note: false}},
-		r.bs.choices(PickTag))
+	assert.Equal(t, []filters.Choice{
+		{Name: "any", Value: "", Count: 0, Note: false}, {Name: "jazz", Value: "jazz", Count: 900, Note: false},
+	}, r.bs.filters.Choices(filters.PickTag))
 }
 
 // TestStationBrowseLand covers a page of an older query being dropped, and a failed page

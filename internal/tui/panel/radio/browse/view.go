@@ -17,12 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // place is where a filter picker shows on Browse's filter row.
 type place struct {
 	// kind is the picker.
-	kind Picker
+	kind filters.Picker
 	// col is the first cell of its label.
 	col int
 	// value is the first cell of its value, which its menu's names line up under.
@@ -54,8 +55,6 @@ const (
 	searchCopy = "Search stations…"
 	// loadingCopy follows style.GlyphLoading while the first stations load.
 	loadingCopy = " loading stations from radio-browser.info…"
-	// offlineCopy follows style.GlyphFailed when the directory does not answer.
-	offlineCopy = "radio-browser.info offline"
 	// noStationsCopy is the one row of a query that found no station. No board shows it.
 	noStationsCopy = "No stations found"
 	// backHint names the key that goes back to the Radio list, as the album detail's back hint
@@ -104,7 +103,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	sortCol := style.MenusCol(area, spec.Menus)
 
-	cv.Mark(sortCol, area.Row, style.MenusWidth(spec.Menus), 1, FilterZone{Picker: PickSort})
+	cv.Mark(sortCol, area.Row, style.MenusWidth(spec.Menus), 1, FilterZone{Picker: filters.PickSort})
 	drawSearch(cv, &inside, state, pal)
 
 	places := drawFilters(cv, &inside, state, pal)
@@ -124,13 +123,13 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 		drawRows(cv, &rows, state, offset, &shown, pal)
 	}
 
-	switch {
-	case !state.picker.open:
-	case state.picker.kind == PickSort:
+	switch open := state.filters.Menu(); {
+	case !open.Open:
+	case open.Kind == filters.PickSort:
 		drawMenu(cv, area, sortCol+canvas.Width(sortLabel), state, pal)
 	default:
 		for _, at := range places {
-			if at.kind == state.picker.kind {
+			if at.kind == open.Kind {
 				hang := layout.Rect{
 					Col: area.Col, Row: inside.Row + filterRow, Width: area.Width,
 					Height: area.Row + area.Height - inside.Row - filterRow,
@@ -170,13 +169,13 @@ func stationCount(state *Browser) string {
 //   - []style.Segment: the picker's label and its value.
 func sortMenus(state *Browser, pal *style.Palette) []style.Segment {
 	value := pal.Style(theme.TextMuted, theme.Background, false)
-	if state.picker.open && state.picker.kind == PickSort {
+	if open := state.filters.Menu(); open.Open && open.Kind == filters.PickSort {
 		value = pal.Style(theme.Accent, theme.Background, false)
 	}
 
 	return []style.Segment{
 		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: sortLabel},
-		{Style: value, Text: state.filters.value(PickSort) + style.MenuArrow},
+		{Style: value, Text: state.filters.Filters().Value(filters.PickSort) + style.MenuArrow},
 	}
 }
 
@@ -245,29 +244,32 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *st
 	col, row, end := inside.Col+1, inside.Row+filterRow, inside.Col+inside.Width-1
 	label := pal.Style(theme.TextDim, theme.Background, false)
 	muted := pal.Style(theme.TextMuted, theme.Background, false)
-	places := make([]place, 0, int(PickCodec))
+	places := make([]place, 0, int(filters.PickCodec))
 
-	for _, kind := range []Picker{PickTag, PickCountry, PickLanguage, PickCodec} {
+	open, asked := state.filters.Menu(), state.filters.Filters()
+	kinds := []filters.Picker{filters.PickTag, filters.PickCountry, filters.PickLanguage, filters.PickCodec}
+
+	for _, kind := range kinds {
 		value := muted
-		if state.picker.open && state.picker.kind == kind {
+		if open.Open && open.Kind == kind {
 			value = pal.Style(theme.Accent, theme.Background, false)
 		}
 
-		lead, shown := "", state.filters.value(kind)+style.MenuArrow
+		lead, shown := "", asked.Value(kind)+style.MenuArrow
 		if len(places) > 0 {
 			lead = style.Separator
 		}
 
-		width := canvas.Width(lead + kind.label() + " " + shown)
+		width := canvas.Width(lead + kind.Label() + " " + shown)
 		if col+width > end {
 			break
 		}
 
 		col += cv.Text(col, row, lead, muted, -1)
 
-		at := place{kind: kind, col: col, value: col + canvas.Width(kind.label()+" "), width: 0}
+		at := place{kind: kind, col: col, value: col + canvas.Width(kind.Label()+" "), width: 0}
 
-		cv.Text(at.col, row, kind.label()+" ", label, -1)
+		cv.Text(at.col, row, kind.Label()+" ", label, -1)
 
 		col = at.value + cv.Text(at.value, row, shown, value, -1)
 		at.width = col - at.col
@@ -292,20 +294,21 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *st
 func drawMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, state *Browser, pal *style.Palette) {
 	plain := pal.Style(theme.Text, theme.Surface, false)
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
-	entries := state.choices(state.picker.kind)
+	open := state.filters.Menu()
+	entries := state.filters.Choices(open.Kind)
 	rows := make([]menu.Row, 0, len(entries))
 
 	for _, entry := range entries {
 		shown := menu.Row{
-			Mark: "", Name: entry.name, Label: "", MarkStyle: plain, NameStyle: plain,
+			Mark: "", Name: entry.Name, Label: "", MarkStyle: plain, NameStyle: plain,
 			LabelStyle: pal.Style(theme.TextMuted, theme.Surface, false),
 		}
 
-		if entry.count > 0 {
-			shown.Label = format.Thousands(entry.count)
+		if entry.Count > 0 {
+			shown.Label = format.Thousands(entry.Count)
 		}
 
-		if entry.note {
+		if entry.Note {
 			shown.NameStyle = dim
 		}
 
@@ -314,7 +317,7 @@ func drawMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, state *Browser, 
 
 	geometry := menu.Layout{
 		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return ChoiceZone{Index: index} }, Rows: rows,
-		Cursor: state.picker.cursor,
+		Cursor: open.Cursor,
 		Inset:  menu.PlainInset, Chrome: menu.PlainChrome, End: 0, LabelCells: 0, Rule: 0,
 	}
 

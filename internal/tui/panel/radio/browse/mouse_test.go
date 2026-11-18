@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // TestBrowseZoneClicks covers the mouse over Browse:
@@ -53,7 +54,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 	assert.True(t, r.bs.Typing())
 
 	r.dir.TagList = nil
-	cmd, ok = r.bs.Click(FilterZone{Picker: PickTag})
+	cmd, ok = r.bs.Click(FilterZone{Picker: filters.PickTag})
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	assert.True(t, r.bs.Picking())
@@ -73,7 +74,7 @@ func TestBrowseZonesWhileClosed(t *testing.T) {
 
 	r := newBrowseRig(t)
 
-	for _, tag := range []any{FoundZone{Index: 0}, SearchZone{}, FilterZone{Picker: PickTag}, BackZone{}} {
+	for _, tag := range []any{FoundZone{Index: 0}, SearchZone{}, FilterZone{Picker: filters.PickTag}, BackZone{}} {
 		cmd, ok := r.bs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)

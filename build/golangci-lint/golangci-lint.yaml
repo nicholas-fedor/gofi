@@ -608,6 +608,7 @@ linters:
             - "**/internal/tui/panel/*/*.go"
             - "**/internal/tui/panel/*/**/*.go"
             - "!**/internal/tui/panel/radio/*.go"
+            - "!**/internal/tui/panel/radio/browse/*.go"
             - "!**/internal/tui/panel/albums/*.go"
             - "!**/internal/tui/panel/artists/*.go"
             - "!**/internal/tui/panel/sources/*.go"
@@ -699,6 +700,22 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
+              desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # A sub-screen may import its own sub-screens, as Browse keeps its filter row in filters.
+        screens-apart-radio-browse:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/radio/browse/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel

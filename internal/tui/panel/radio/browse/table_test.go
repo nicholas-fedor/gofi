@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's
@@ -94,7 +95,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	asking(t, r.bs)
 	fail(r.bs, 0)
 	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Contains(t, rows[0], style.GlyphFailed+" "+offlineCopy+style.Separator+keymap.Refresh)
+	assert.Contains(t, rows[0], style.GlyphFailed+" "+filters.OfflineCopy+style.Separator+keymap.Refresh)
 
 	asking(t, r.bs)
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: stationsUpTo(catalog.DefaultPageSize), Total: 250})
@@ -105,7 +106,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	_ = r.bs.results.Load(t.Context(), r.bs.gen)
 	fail(r.bs, 1)
 	_, rows = drawnRowsFrom(t, r.bs, &none, catalog.DefaultPageSize-1, 3)
-	assert.Contains(t, rows[1], offlineCopy, "a later page that failed")
+	assert.Contains(t, rows[1], filters.OfflineCopy, "a later page that failed")
 }
 
 // TestBrowseRowLooks covers the styles of the station rows:

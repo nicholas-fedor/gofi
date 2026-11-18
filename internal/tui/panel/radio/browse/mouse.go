@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // FoundZone is a station row of Browse. A click selects the station, and a double-click plays it.
@@ -23,7 +24,7 @@ type SearchZone struct{}
 // FilterZone is a filter picker of Browse, or its sort picker, whose menu a click opens.
 type FilterZone struct {
 	// Picker is the picker.
-	Picker Picker
+	Picker filters.Picker
 }
 
 // ChoiceZone is an entry of the open picker's menu of Browse. A click takes it, as enter does
@@ -62,7 +63,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 			return cmd
 		}), true
 	case FilterZone:
-		return s.whileShowing(func() tea.Cmd { return s.openPicker(zone.Picker) }), true
+		return s.whileShowing(func() tea.Cmd { return s.openMenu(zone.Picker) }), true
 	case BackZone:
 		return s.whileShowing(func() tea.Cmd {
 			s.Close()

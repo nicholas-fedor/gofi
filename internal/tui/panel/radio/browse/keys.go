@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
 // debounce is how long typing must pause before the search starts.
@@ -47,9 +48,9 @@ func (s *Browser) Key(key string) (tea.Cmd, bool) {
 
 		return nil, true
 	case keymap.Filter:
-		return s.openPicker(PickTag), true
+		return s.openMenu(filters.PickTag), true
 	case keymap.SortMenu:
-		return s.openPicker(PickSort), true
+		return s.openMenu(filters.PickSort), true
 	default:
 		if !paging.Moves(key) {
 			return nil, false
@@ -74,6 +75,61 @@ func (s *Browser) Paste(text string) tea.Cmd {
 	s.query.Insert(text)
 
 	return s.pause()
+}
+
+// Pick takes the entry of the open picker's menu at a place, such as for a click on the entry.
+//
+// It acts as enter does with the cursor on the entry.
+//
+// Parameters:
+//   - index: the entry's place in the menu.
+//
+// Returns:
+//   - tea.Cmd: the query a new choice starts, or nil.
+func (s *Browser) Pick(index int) tea.Cmd {
+	s.filters.Point(index)
+
+	return s.PickKey(keymap.Enter)
+}
+
+// PickKey handles a key press while a picker's menu is open:
+//   - the movement keys move the cursor.
+//   - left and right open the picker beside it.
+//   - enter takes the choice under the cursor.
+//   - esc closes the menu, as the key that opened it does.
+//
+// The quit keys still quit, and every other key does nothing until the menu closes.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the query a new choice starts, the request for a list, tea.Quit, or nil.
+func (s *Browser) PickKey(key string) tea.Cmd {
+	kind := s.filters.Menu().Kind
+
+	switch key {
+	case keymap.Close, keymap.Quit:
+		return tea.Quit
+	case keymap.Left:
+		return s.openMenu(kind.Step(-1))
+	case keymap.Right:
+		return s.openMenu(kind.Step(1))
+	case keymap.Enter:
+		if !s.filters.Choose() {
+			return nil
+		}
+
+		return s.restart()
+	case keymap.Esc, keymap.Find, keymap.SortMenu:
+		s.filters.Close()
+	default:
+		if paging.Moves(key) {
+			s.filters.Move(key)
+		}
+	}
+
+	return nil
 }
 
 // TypeKey handles a key press while the search field has focus. The field takes every key but
@@ -142,6 +198,19 @@ func (s *Browser) pause() tea.Cmd {
 	typed := s.typed
 
 	return tea.Tick(debounce, func(time.Time) tea.Msg { return tickMsg{typed: typed} })
+}
+
+// openMenu opens a picker's menu, which takes the focus from the search field.
+//
+// Parameters:
+//   - kind: the picker.
+//
+// Returns:
+//   - tea.Cmd: the request for the picker's list, which delivers a [filters.ListMsg], or nil.
+func (s *Browser) openMenu(kind filters.Picker) tea.Cmd {
+	s.typing = false
+
+	return s.filters.Open(kind)
 }
 
 // play replaces the queue with the station under the cursor and plays it, as the Radio view's
