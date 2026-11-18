@@ -220,7 +220,7 @@ func TestSidebarTargets(t *testing.T) {
 
 	targets := side.Targets(36)
 	assert.Len(t, targets, views+len(side.Sources)+2)
-	assert.Equal(t, TabZone{Number: 1}, targets[0])
+	assert.Equal(t, ViewZone{Number: 1}, targets[0])
 	assert.Equal(t, []any{SourceZone{Index: 3}, AddSourceZone{}, SettingsZone{}}, targets[views+3:])
 
 	// A window 20 rows high leaves the sidebar room for two sources alone.

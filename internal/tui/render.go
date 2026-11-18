@@ -10,7 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
 // renderOn draws one frame on a canvas of the frame's size, which it clears first, as the chrome
@@ -62,9 +64,9 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 			drawMainPanel(cv, area, st, vw, pal)
 		},
 		Dialogs: func(cv *canvas.Canvas, pal *style.Palette) { drawDialogs(cv, vw, pal) },
-		Box:     vw.search.Box(), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw), Tabs: stripTabs(vw.tabs),
-		Sidebar: vw.sidebarList(st), Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), UpNext: look, Open: open,
-		Focused: vw.focus == focusMain,
+		Box:     header.Box(vw.search.Box()), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw),
+		Tabs: stripTabs(vw.tabs), Sidebar: vw.sidebarList(st), UpNext: look, Open: open,
+		Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), Focused: vw.focus == focusMain,
 	}
 
 	if vw.help.Open {
@@ -80,12 +82,12 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 //   - specs: the tabs' specs, in strip order.
 //
 // Returns:
-//   - []chrome.Tab: the tabs.
-func stripTabs(specs []tabPart) []chrome.Tab {
-	strip := make([]chrome.Tab, 0, len(specs))
+//   - []tabstrip.Tab: the tabs.
+func stripTabs(specs []tabPart) []tabstrip.Tab {
+	strip := make([]tabstrip.Tab, 0, len(specs))
 
 	for i := range specs {
-		strip = append(strip, chrome.Tab{Title: specs[i].tab.Title, Number: int(specs[i].tab.Number)})
+		strip = append(strip, tabstrip.Tab{Title: specs[i].tab.Title, Number: int(specs[i].tab.Number)})
 	}
 
 	return strip

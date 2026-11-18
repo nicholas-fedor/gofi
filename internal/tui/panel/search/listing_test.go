@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestResultsListed covers the albums and tracks the results hold, group by group, and an
@@ -62,23 +63,26 @@ func TestPlace(t *testing.T) {
 }
 
 // TestBox covers the search box showing the search while the view shows, with the input's focus
-// lighting the caret. Otherwise the box is closed, also for a nil view.
+// lighting the caret and the scope taking clicks as ScopeZone. Otherwise the box is closed, also
+// for a nil view.
 func TestBox(t *testing.T) {
 	t.Parallel()
 
 	var none *State
 
-	closed := Box{query: "", scope: "", kind: "", open: false, typing: false}
+	closed := view.SearchBox{Query: "", Scope: "", Kind: "", ScopeTag: nil, Open: false, Typing: false}
 	assert.Equal(t, closed, none.Box())
 
 	s := boardState(t, 15)
 	assert.Equal(t, closed, s.Box())
 
 	openAt(s, 15)
-	assert.Equal(t, Box{query: "boards", scope: allSourcesName, kind: "", open: true, typing: true}, s.Box())
+	assert.Equal(t, view.SearchBox{
+		Query: "boards", Scope: allSourcesName, Kind: "", ScopeTag: ScopeZone{}, Open: true, Typing: true,
+	}, s.Box())
 
 	resumeAt(s, 15)
-	assert.False(t, s.Box().typing)
+	assert.False(t, s.Box().Typing)
 }
 
 // TestFocused covers the match under the cursor, by kind: the artist the cursor starts on, then

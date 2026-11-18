@@ -11,17 +11,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
 // Screen is what one frame shows: the chrome's parts as values, and what the TUI draws itself as
 // functions the chrome calls in their place.
 type Screen struct {
 	// Box is the header's search box.
-	Box SearchBox
+	Box header.Box
 	// Main draws the main panel in its area: the open view, or the view that shows in its place.
 	Main func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	// Dialogs draws the dialogs over the frame, or is nil while none shows.
@@ -35,7 +37,7 @@ type Screen struct {
 	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
 	Crumbs []string
 	// Tabs are the tabs of the compact layout's tab strip, in strip order.
-	Tabs []Tab
+	Tabs []tabstrip.Tab
 	// Sidebar is what the full layout's sidebar lists.
 	Sidebar Sidebar
 	// UpNext is how the full layout's Up next panel shows: how far it is scrolled, and its cursor.
@@ -108,7 +110,7 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
-	drawHeader(cv, screen.Crumbs, screen.Box, layout.Full, pal)
+	header.Draw(cv, screen.Crumbs, screen.Box, layout.Full, pal)
 	drawSidebar(cv, &screen.Sidebar, pal)
 
 	if layout.ShowsUpNext(width, height) {
@@ -136,8 +138,8 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 //   - screen: what the frame shows.
 //   - pal: the styles to draw with.
 func drawCompact(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
-	drawHeader(cv, screen.Crumbs, screen.Box, layout.Compact, pal)
-	drawTabs(cv, 1, screen.Tabs, screen.Open, pal)
+	header.Draw(cv, screen.Crumbs, screen.Box, layout.Compact, pal)
+	tabstrip.Draw(cv, 1, screen.Tabs, screen.Open, pal)
 
 	main := layout.MainPanel(cv.Width(), cv.Height())
 

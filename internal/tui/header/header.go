@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package header
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/build"
@@ -11,16 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// SearchBox is the header's search box, which draws itself in the place the header gives it.
-type SearchBox interface {
-	// Draw draws the box on the header row, from col up to end.
-	Draw(cv *canvas.Canvas, col, end int, pal *style.Palette)
-	// Least returns the narrowest the box may be.
-	Least() int
-}
-
-// SearchBoxZone is the search box in the header, which opens the Search view.
-type SearchBoxZone struct{}
+// BoxZone is the search box in the header, which opens the Search view.
+type BoxZone struct{}
 
 // HelpZone is the help hint in the header, which opens the help overlay.
 type HelpZone struct{}
@@ -43,7 +35,8 @@ const (
 	helpCopy = "help"
 )
 
-// drawHeader draws the top row: gofi's name and the breadcrumb, the search box and the help hint.
+// Draw draws the top row: gofi's name and the breadcrumb, the search box and the help hint.
+//
 // The box goes 20 cells in from each side of the window in the compact layout, and 44 cells wide
 // in the middle of the full one. It starts further right when the breadcrumb reaches it. The
 // breadcrumb is cut short where it would leave the box narrower than its least width. A click on
@@ -55,18 +48,18 @@ const (
 //   - box: the search box.
 //   - mode: the layout, the compact or the full one.
 //   - pal: the styles to draw with.
-func drawHeader(cv *canvas.Canvas, crumbs []string, box SearchBox, mode layout.Mode, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, crumbs []string, box Box, mode layout.Mode, pal *style.Palette) {
 	width := cv.Width()
 	place := boxPlace(width, mode)
 	boxEnd := place.Col + place.Width
 
 	cv.Fill(0, 0, width, 1, pal.Style(theme.Text, theme.Surface, false))
 
-	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-box.Least()-crumbGap, pal)
+	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-box.least()-crumbGap, pal)
 	boxCol := max(place.Col, crumbsEnd+crumbGap)
 
-	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, SearchBoxZone{})
-	box.Draw(cv, boxCol, boxEnd, pal)
+	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, BoxZone{})
+	box.drawOn(cv, boxCol, boxEnd, pal)
 
 	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)

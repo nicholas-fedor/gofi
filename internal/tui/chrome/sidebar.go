@@ -32,6 +32,12 @@ type Sidebar struct {
 	Empty bool
 }
 
+// ViewZone is a view's row of the sidebar or the SOURCES header, which a click opens the view of.
+type ViewZone struct {
+	// Number is the view's number, the key that opens it.
+	Number int
+}
+
 // SourceZone is a source of the sidebar, which a click lists on the Playlists view or as the
 // active source.
 type SourceZone struct {
@@ -74,7 +80,7 @@ func (s *Sidebar) Targets(height int) []any {
 	targets := make([]any, 0, len(s.Views)+shown+sidebarEnds)
 
 	for i := range s.Views {
-		targets = append(targets, TabZone{Number: s.Views[i].Number})
+		targets = append(targets, ViewZone{Number: s.Views[i].Number})
 	}
 
 	for i := range shown {
@@ -119,7 +125,7 @@ func (s *Sidebar) look(zone, cursor any) rowLook {
 	selected := false
 
 	switch row := zone.(type) {
-	case TabZone:
+	case ViewZone:
 		selected = row.Number == s.Open
 	case SourceZone:
 		selected = row.Index == s.Active
@@ -182,7 +188,7 @@ func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
 			row += sourcesGap
 		}
 
-		zone := TabZone{Number: view.Number}
+		zone := ViewZone{Number: view.Number}
 
 		drawSidebarRow(cv, &inside, row, view.item(&surface), side.look(zone, cursor), pal)
 		cv.Mark(inside.Col, row, inside.Width, 1, zone)

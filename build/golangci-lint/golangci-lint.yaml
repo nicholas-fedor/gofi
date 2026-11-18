@@ -758,6 +758,33 @@ linters:
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: the chrome draws what the TUI hands it as values and marks zones the TUI maps, and draws no screen
+        # A region of the screen draws the values the screen hands it with the components and the
+        # foundations. It imports no other region, no view and no dialog.
+        regions-apart:
+          list-mode: lax
+          files:
+            - "**/internal/tui/header/*.go"
+            - "**/internal/tui/tabstrip/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/components/
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui
+              desc: a region draws what the screen hands it as values with the components and the foundations, and imports no other region
+        # The main panel and its views hand the title bar and the tab strip plain values through the
+        # view contract, and the screen draws them.
+        views-below-regions:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/*.go"
+            - "**/internal/tui/panel/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/header$
+              desc: a view hands the search box plain values through view.SearchBox, and the screen has the header draw them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/tabstrip$
+              desc: the views name their tabs through the view contract, and the screen has the tab strip draw them
         # The asks are the vocabulary the parts of the TUI send each other, below all of them.
         asks-below-the-tui:
           list-mode: lax

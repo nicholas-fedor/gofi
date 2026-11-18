@@ -32,13 +32,16 @@ func (s *State) Albums() iter.Seq[catalog.Album] {
 // Box returns what the header's search box shows. A nil view shows the closed box.
 //
 // Returns:
-//   - Box: the search input while the view shows, or else the closed box.
-func (s *State) Box() Box {
+//   - view.SearchBox: the search input while the view shows, with ScopeZone as its scope's tag,
+//     or else the closed box.
+func (s *State) Box() view.SearchBox {
 	if !s.Showing() {
-		return Box{query: "", scope: "", kind: "", open: false, typing: false}
+		return view.SearchBox{Query: "", Scope: "", Kind: "", ScopeTag: nil, Open: false, Typing: false}
 	}
 
-	return Box{query: s.query, scope: s.scopeName(), kind: s.kindName(), open: true, typing: s.typing}
+	return view.SearchBox{
+		Query: s.query, Scope: s.scopeName(), Kind: s.kindName(), ScopeTag: ScopeZone{}, Open: true, Typing: s.typing,
+	}
 }
 
 // FocusedAlbum returns the album under the cursor, whose source Key and Ref load its tracks.

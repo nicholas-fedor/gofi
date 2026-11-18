@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package tabstrip
 
 import (
 	"strconv"
@@ -19,8 +19,8 @@ type Tab struct {
 	Number int
 }
 
-// TabZone opens a view: a row of the sidebar, the SOURCES header, or a tab of the tab strip.
-type TabZone struct {
+// Zone is a tab of the tab strip, which a click opens the view of.
+type Zone struct {
 	// Number is the view's number, the key that opens it.
 	Number int
 }
@@ -28,9 +28,10 @@ type TabZone struct {
 // tabsCol is the first column of the tab strip.
 const tabsCol = 2
 
-// drawTabs draws the tab strip on a row, each tab as " N Name " with no cells between them, so
-// the seven tabs fit in 80 columns. The open tab shows in the selection colors. A click on a tab
-// opens its view.
+// Draw draws the tab strip on a row.
+//
+// Each tab shows as " N Name " with no cells between them, so the seven tabs fit in 80 columns.
+// The open tab shows in the selection colors. A click on a tab opens its view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -38,7 +39,7 @@ const tabsCol = 2
 //   - tabs: the tabs, in strip order.
 //   - open: the number of the open tab, or 0 while none is highlighted.
 //   - pal: the styles to draw with.
-func drawTabs(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palette) {
 	cv.Fill(0, row, cv.Width(), 1, pal.Style(theme.Text, theme.Surface, false))
 
 	col := tabsCol
@@ -57,6 +58,6 @@ func drawTabs(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palet
 		col += cv.Text(col, row, " "+strconv.Itoa(each.Number)+" ", numberStyle, -1)
 		col += cv.Text(col, row, each.Title+" ", nameStyle, -1)
 
-		cv.Mark(start, row, col-start, 1, TabZone{Number: each.Number})
+		cv.Mark(start, row, col-start, 1, Zone{Number: each.Number})
 	}
 }

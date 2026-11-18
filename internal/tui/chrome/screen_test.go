@@ -20,17 +20,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
 // screenOf returns a screen that shows a playback state with the up next cursor on an entry, and
 // an empty main panel.
 func screenOf(st *playback.State, cursor int) *Screen {
 	return &Screen{
-		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: searchview.Box{},
+		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: header.Box{},
 		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
 		Sidebar: Sidebar{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
 		Playing: Playing{
@@ -156,7 +157,7 @@ func TestDrawCompact(t *testing.T) {
 
 	st := designtest.State()
 	screen := screenOf(&st, 0)
-	screen.Tabs = []Tab{{Title: "Artists", Number: 1}, {Title: "Albums", Number: 2}}
+	screen.Tabs = []tabstrip.Tab{{Title: "Artists", Number: 1}, {Title: "Albums", Number: 2}}
 	screen.Open = 2
 
 	rows := strings.Split(func() string {

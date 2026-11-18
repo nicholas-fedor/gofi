@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package header
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -12,18 +12,20 @@ import (
 
 // Box is what the search box in the header shows.
 type Box struct {
-	// query is the search text, while the Search view shows.
-	query string
-	// scope names the sources the search asks, such as "all sources" or "Navidrome".
-	scope string
-	// kind names the kind of match a find asks for, such as albums, or is "" for a search of
+	// ScopeTag is the tag the open box marks its scope with, whose clicks the Search view takes.
+	ScopeTag any
+	// Query is the search text, while the Search view shows.
+	Query string
+	// Scope names the sources the search asks, such as "all sources" or "Navidrome".
+	Scope string
+	// Kind names the kind of match a find asks for, such as albums, or is "" for a search of
 	// every kind.
-	kind string
-	// open reports whether the Search view shows, which turns the box into its input: the query,
-	// the caret and the scope take the place of the placeholder.
-	open bool
-	// typing reports whether the input has focus, which lights the caret.
-	typing bool
+	Kind string
+	// Open reports whether the Search view shows, which turns the box into its input. The query,
+	// the caret and the scope then take the place of the placeholder.
+	Open bool
+	// Typing reports whether the input has focus, which lights the caret.
+	Typing bool
 }
 
 // Search box layout, from the design boards.
@@ -45,25 +47,27 @@ const (
 	scopeEndGap = 1
 )
 
-// Draw draws the search box on the header row. Closed, it shows the slash and the
-// placeholder, cut short when the box is narrow. Open, it shows an edge in the accent color, the
-// slash, the query and the caret. At its right it shows the scope, a find's kind and a menu
-// arrow. The scope is cut short where the box is too narrow for them, so the kind shows whole.
-// The end of a long query stays next to the caret. The caret takes the accent color while the
-// input has focus. A click on the scope searches the next one.
+// drawOn draws the search box on the header row.
+//
+// Closed, it shows the slash and the placeholder, cut short when the box is narrow. Open, it
+// shows an edge in the accent color, the slash, the query and the caret. At its right it shows
+// the scope, a find's kind and a menu arrow. The scope is cut short where the box is too narrow
+// for them, so the kind shows whole. The end of a long query stays next to the caret. The caret
+// takes the accent color while the input has focus. The scope takes clicks under the box's
+// ScopeTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the first column of the box.
 //   - end: the column just right of the box.
 //   - pal: the styles to draw with.
-func (b Box) Draw(cv *canvas.Canvas, col, end int, pal *style.Palette) {
+func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	cv.Fill(col, 0, end-col, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
 	cv.Text(col+1, 0, "/", pal.Style(theme.Accent, theme.SurfaceAlt, true), 1)
 
 	start := col + textCol
 
-	if !b.open {
+	if !b.Open {
 		hint := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
 		cv.Text(start, 0, placeholderFor(end-col-padding), hint, -1)
 
@@ -74,32 +78,32 @@ func (b Box) Draw(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	cv.Text(col, 0, glyphInputEdge, accent, 1)
 
 	kind := ""
-	if b.kind != "" {
-		kind = style.Separator + b.kind
+	if b.Kind != "" {
+		kind = style.Separator + b.Kind
 	}
 
 	// The scope, the kind and the arrow take up to half the box, so the query keeps the rest.
-	scope := canvas.Fit(b.scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
+	scope := canvas.Fit(b.Scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
-	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, ScopeZone{})
+	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, b.ScopeTag)
 
-	query := canvas.FitTail(b.query, scopeCol-scopeGap-style.CaretCells-start)
+	query := canvas.FitTail(b.Query, scopeCol-scopeGap-style.CaretCells-start)
 	caretCol := start + cv.Text(start, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
 	caret := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
-	if b.typing {
+	if b.Typing {
 		caret = accent
 	}
 
 	cv.Text(caretCol, 0, style.GlyphCaret, caret, style.CaretCells)
 }
 
-// Least returns the narrowest the box may be, which still shows its short placeholder, Search….
+// least returns the narrowest the box may be, which still shows its short placeholder, Search….
 //
 // Returns:
 //   - int: the width, in cells.
-func (Box) Least() int {
+func (Box) least() int {
 	return padding + canvas.Width(shortPlaceholder)
 }
 

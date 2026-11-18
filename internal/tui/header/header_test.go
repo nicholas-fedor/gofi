@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package header
 
 import (
 	"testing"
@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 )
 
 // header draws the header on a row of a width, in a layout, and returns the canvas.
@@ -23,7 +22,7 @@ func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, 1, pal.Base)
 
-	drawHeader(cv, crumbs, searchview.Box{}, mode, pal)
+	Draw(cv, crumbs, Box{}, mode, pal)
 
 	return cv
 }
@@ -86,13 +85,13 @@ func TestDrawHeaderZones(t *testing.T) {
 	t.Parallel()
 
 	compact := header(t, 80, []string{"Albums"}, layout.Compact)
-	box := zoneOf(t, compact, SearchBoxZone{})
-	assert.Equal(t, [2]int{20, 40}, [2]int{box.Col, box.Width})
+	place := zoneOf(t, compact, BoxZone{})
+	assert.Equal(t, [2]int{20, 40}, [2]int{place.Col, place.Width})
 
 	help := zoneOf(t, compact, HelpZone{})
 	assert.Equal(t, [2]int{72, 6}, [2]int{help.Col, help.Width})
 
 	full := header(t, 120, []string{"Albums"}, layout.Full)
-	box = zoneOf(t, full, SearchBoxZone{})
-	assert.Equal(t, [2]int{38, 44}, [2]int{box.Col, box.Width})
+	place = zoneOf(t, full, BoxZone{})
+	assert.Equal(t, [2]int{38, 44}, [2]int{place.Col, place.Width})
 }

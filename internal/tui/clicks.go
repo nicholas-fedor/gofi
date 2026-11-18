@@ -8,9 +8,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
 // zoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
@@ -45,7 +47,9 @@ func (m *Model) zoneClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case chrome.TabZone:
+	case tabstrip.Zone:
+		return m.goTo(panelview.TabNumber(zone.Number)), true
+	case chrome.ViewZone:
 		return m.goTo(panelview.TabNumber(zone.Number)), true
 	case chrome.SourceZone:
 		return m.pickSource(zone.Index), true
@@ -53,11 +57,11 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 		return m.openAddMenu(), true
 	case chrome.SettingsZone:
 		return m.toggleSettings(), true
-	case chrome.SearchBoxZone:
+	case header.BoxZone:
 		m.focusSearch()
 
 		return nil, true
-	case chrome.HelpZone:
+	case header.HelpZone:
 		m.view.help.Open = true
 
 		return nil, true

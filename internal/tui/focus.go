@@ -223,5 +223,5 @@ func openRow(vw *view, targets []any) int {
 		return max(slices.Index(targets, any(chrome.SettingsZone{})), 0)
 	}
 
-	return max(slices.Index(targets, any(chrome.TabZone{Number: int(vw.tab)})), 0)
+	return max(slices.Index(targets, any(chrome.ViewZone{Number: int(vw.tab)})), 0)
 }
