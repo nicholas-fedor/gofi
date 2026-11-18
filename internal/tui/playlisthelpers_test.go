@@ -5,14 +5,9 @@ package tui
 
 import (
 	"context"
-	"path/filepath"
-	"strings"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -22,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -308,68 +302,4 @@ func settlePlaylists(t *testing.T, s *playlistsview.State, cmd tea.Cmd) {
 			pending = append(pending, follow)
 		}
 	}
-}
-
-// refChecker tells whether a playlist entry can still play by its ref. An entry whose ref starts
-// with gone has lost its source. One whose ref starts with missing has lost its file. Every other
-// entry can play.
-type refChecker struct{}
-
-// refChecker tells the TUI tests' entries apart.
-var _ playlists.Checker = refChecker{}
-
-// Check returns each item's availability by its ref.
-func (refChecker) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(items))
-
-	for i := range items {
-		switch {
-		case strings.HasPrefix(items[i].Ref, "gone"):
-			found = append(found, availability.SourceGone)
-		case strings.HasPrefix(items[i].Ref, "missing"):
-			found = append(found, availability.Missing)
-		default:
-			found = append(found, availability.Available)
-		}
-	}
-
-	return found, nil
-}
-
-// ownTestLibrary returns gofi's own playlists in a database of the test's own, which tell the
-// entries apart as refChecker does.
-func ownTestLibrary(t *testing.T) *playlists.Library {
-	t.Helper()
-
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
-
-	lib := playlists.NewLibrary(db)
-	lib.UseChecker(refChecker{})
-
-	return lib
-}
-
-// playlistItems returns the queue items that play a playlist's tracks, each naming the playlist as
-// where it was queued from.
-//
-// Parameters:
-//   - tracks: the playlist's tracks.
-//   - from: the playlist.
-//
-// Returns:
-//   - []queue.Item: one item per track.
-func playlistItems(tracks []catalog.Track, from catalog.Origin) []queue.Item {
-	items := make([]queue.Item, 0, len(tracks))
-
-	for i := range tracks {
-		item := queue.ItemOf(tracks[i])
-
-		item.From = from
-
-		items = append(items, item)
-	}
-
-	return items
 }

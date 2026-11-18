@@ -77,13 +77,9 @@ const (
 	plexKey = library.SearchPlexKey
 )
 
-// Limits of the matches of each kind a search asks each source for, as the Search view asks them.
-const (
-	// allLimit is the most a search of every source asks.
-	allLimit = 10
-	// scopeLimit is the most a search of one source asks.
-	scopeLimit = 50
-)
+// scopeLimit is the most matches of each kind a search of one source asks, as the Search view
+// asks them.
+const scopeLimit = 50
 
 // The fixed lineup serves the Search view.
 var _ searchview.Lineup = memberLineup{ctx: nil, members: nil}
@@ -304,30 +300,6 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
 
 	return m, ctrl, fakes
-}
-
-// focusedTitle returns the name or title of the match under the Search view's cursor: an artist,
-// an album or a track.
-//
-// Parameters:
-//   - s: the Search view.
-//
-// Returns:
-//   - string: the name or title, or "" for no such match.
-func focusedTitle(s *searchview.State) string {
-	if artist, ok := s.FocusedArtist(); ok {
-		return artist.Name
-	}
-
-	if album, ok := s.FocusedAlbum(); ok {
-		return album.Title
-	}
-
-	if track, ok := s.FocusedTrack(); ok {
-		return track.Title
-	}
-
-	return ""
 }
 
 // send hands m one message and returns the command it starts, without running it.

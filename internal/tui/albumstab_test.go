@@ -137,17 +137,6 @@ func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Trac
 	return s
 }
 
-// splitFrame returns the rows of the model's frame as plain text.
-//
-// Parameters:
-//   - m: the model.
-//
-// Returns:
-//   - []string: the rows.
-func splitFrame(m *Model) []string {
-	return strings.Split(plainFrame(m), "\n")
-}
-
 // TestSourceMenuFrame covers the open menu at 80x24 drawing over the album rows under it and
 // leaving the rest of the frame as the closed menu draws it.
 func TestSourceMenuFrame(t *testing.T) {

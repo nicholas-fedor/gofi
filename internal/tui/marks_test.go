@@ -36,13 +36,3 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	assert.Contains(t, m.view.marked(), video)
 }
-
-// toastTitles returns the titles of the toasts that show.
-func toastTitles(m *Model) []string {
-	titles := make([]string, 0, len(m.view.toasts.Shown()))
-	for _, each := range m.view.toasts.Shown() {
-		titles = append(titles, each.Title+" | "+each.Body)
-	}
-
-	return titles
-}

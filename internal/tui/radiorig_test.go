@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -102,40 +100,4 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	require.True(t, m.view.radio.Loaded())
 
 	return m, ctrl, lister
-}
-
-// namedKey returns the key press of a key name, as [tea.KeyPressMsg.String] names it.
-//
-// Parameters:
-//   - key: the name, such as enter, esc, ctrl+r, shift+q or a.
-//
-// Returns:
-//   - tea.KeyPressMsg: the key press.
-func namedKey(key string) tea.KeyPressMsg {
-	switch {
-	case key == keymap.Enter:
-		return keyCode(tea.KeyEnter)
-	case key == keymap.Esc:
-		return keyCode(tea.KeyEscape)
-	case key == keymap.Down:
-		return keyCode(tea.KeyDown)
-	case key == keymap.Up:
-		return keyCode(tea.KeyUp)
-	case key == keymap.Left:
-		return keyCode(tea.KeyLeft)
-	case key == keymap.Right:
-		return keyCode(tea.KeyRight)
-	case key == keymap.NextFocus:
-		return keyCode(tea.KeyTab)
-	case key == keymap.Space:
-		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
-	case key == keymap.Backspace:
-		return keyCode(tea.KeyBackspace)
-	case strings.HasPrefix(key, "ctrl+"):
-		return ctrlKey([]rune(strings.TrimPrefix(key, "ctrl+"))[0])
-	case strings.HasPrefix(key, "shift+"):
-		return tea.KeyPressMsg{Code: []rune(strings.TrimPrefix(key, "shift+"))[0], Mod: tea.ModShift}
-	default:
-		return keyRune([]rune(key)[0])
-	}
 }

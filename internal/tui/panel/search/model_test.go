@@ -5,6 +5,7 @@ package search
 
 import (
 	"context"
+	"os"
 	"slices"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -209,6 +211,12 @@ func statuses(s *State) map[string]groupStatus {
 	}
 
 	return out
+}
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that
+// run the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // TestMembersLive covers the sources a search asks being read from the lineup at each query, in
