@@ -8,8 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, as [chrome.Art] lists them, each from
@@ -66,9 +66,9 @@ func (m *Model) graphicsMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case live.CoverArtMsg:
+	case artwork.ModeMsg:
 		return covers.UseMode(msg.Mode), true
-	case artwork.SixelPaintMsg:
+	case sixel.PaintMsg:
 		return m.sixel.Paint(msg), true
 	default:
 		if cmd, ok := covers.Probe(msg); ok {
@@ -96,7 +96,7 @@ func (m *Model) askCellSize(msg tea.Msg) tea.Cmd {
 }
 
 // planSixels schedules a paint of the sixel images the frame places, as
-// [artwork.SixelPainter.Plan] does. A resize redraws the screen whole.
+// [sixel.Painter.Plan] does. A resize redraws the screen whole.
 //
 // Parameters:
 //   - msg: the message the model handled.

@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -98,7 +99,7 @@ func textAt(t *testing.T, cv *canvas.Canvas, col, row int) string {
 //
 // Returns:
 //   - *Tile: the tile.
-func cellTile(cells [][]Cell) *Tile {
+func cellTile(cells [][]render.Cell) *Tile {
 	size := TileSize{Cols: 0, Rows: len(cells)}
 	if len(cells) > 0 {
 		size.Cols = len(cells[0])
@@ -174,7 +175,7 @@ func TestArtworkKey(t *testing.T) {
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: source.LocalKey, album: coverstest.CoverRef, size: cardSize, profile: TrueColor, bg: panelColor,
+					source: source.LocalKey, album: coverstest.CoverRef, size: cardSize, profile: render.TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -195,10 +196,10 @@ func TestArtworkDepth(t *testing.T) {
 		// profile is the terminal's color profile.
 		profile colorprofile.Profile
 		// want is the depth covers draw in, or 0 for none.
-		want Profile
+		want render.Profile
 	}{
-		{name: "truecolor", profile: colorprofile.TrueColor, want: TrueColor},
-		{name: "256 colors", profile: colorprofile.ANSI256, want: ANSI256},
+		{name: "truecolor", profile: colorprofile.TrueColor, want: render.TrueColor},
+		{name: "256 colors", profile: colorprofile.ANSI256, want: render.ANSI256},
 		{name: "16 colors", profile: colorprofile.ANSI, want: 0},
 		{name: "no colors", profile: colorprofile.ASCII, want: 0},
 		{name: "not a terminal", profile: colorprofile.NoTTY, want: 0},
@@ -250,7 +251,7 @@ func TestArtworkReattach(t *testing.T) {
 	assert.Empty(t, a.waits)
 	assert.False(t, a.gfx.settled, "the probe starts again")
 	assert.Equal(t, graphics.ParseMode("sixel"), a.gfx.mode)
-	assert.Equal(t, Profile(0), a.profile)
+	assert.Equal(t, render.Profile(0), a.profile)
 	assert.Empty(t, a.Farewell(), "no image is left to delete")
 }
 
@@ -310,7 +311,7 @@ func TestTake(t *testing.T) {
 	a := New(t.Context(), coverstest.Known(), "auto", &logger)
 
 	assert.True(t, taken(a.Take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})))
-	assert.Equal(t, TrueColor, a.profile)
+	assert.Equal(t, render.TrueColor, a.profile)
 
 	gen := a.gen
 

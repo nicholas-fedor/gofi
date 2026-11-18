@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -132,7 +133,7 @@ func TestArtworkLoad(t *testing.T) {
 	require.NoError(t, msg.err)
 	assert.Equal(t, key, msg.key)
 	assert.Equal(t, a.gen, msg.gen)
-	assert.Equal(t, cellTile(Render(coverstest.Quadrants(), nowViewSize.Cols, nowViewSize.Rows, TrueColor, panelColor)),
+	assert.Equal(t, cellTile(render.Render(coverstest.Quadrants(), nowViewSize.Cols, nowViewSize.Rows, render.TrueColor, panelColor)),
 		msg.tile)
 	assert.Empty(t, msg.upload)
 	assert.Zero(t, msg.image)

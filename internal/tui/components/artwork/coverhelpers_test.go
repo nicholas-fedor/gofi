@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -207,7 +208,7 @@ func backgroundOf(t *testing.T, sgr string) string {
 //   - col: the tile's first column.
 //   - row: the tile's first row.
 //   - want: the tile's cells.
-func assertTile(t *testing.T, rows []string, col, row int, want [][]artwork.Cell) {
+func assertTile(t *testing.T, rows []string, col, row int, want [][]render.Cell) {
 	t.Helper()
 
 	require.NotEmpty(t, want)
@@ -218,7 +219,7 @@ func assertTile(t *testing.T, rows []string, col, row int, want [][]artwork.Cell
 
 			assert.Equal(t, designtest.SGR(paint), designtest.CellStyle(t, rows[row+y], col+x),
 				"the pixels of cell %d,%d", col+x, row+y)
-			assert.Equal(t, artwork.HalfBlock, designtest.CellText(t, rows[row+y], col+x))
+			assert.Equal(t, render.HalfBlock, designtest.CellText(t, rows[row+y], col+x))
 		}
 	}
 }
@@ -242,7 +243,7 @@ func assertPlaceholder(t *testing.T, rows []string, col, row int, size artwork.T
 		for x := range size.Cols {
 			assert.Equal(t, backgroundOf(t, placeholder), backgroundOf(t, designtest.CellStyle(t, rows[row+y], col+x)),
 				"the placeholder at %d,%d", col+x, row+y)
-			assert.NotEqual(t, artwork.HalfBlock, designtest.CellText(t, rows[row+y], col+x))
+			assert.NotEqual(t, render.HalfBlock, designtest.CellText(t, rows[row+y], col+x))
 		}
 	}
 }

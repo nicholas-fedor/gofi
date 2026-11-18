@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -92,7 +92,7 @@ func (m *Model) detach() tea.Cmd {
 func (m *Model) reattach() {
 	m.view.artwork.Reattach()
 
-	m.sixel = artwork.NewSixelPainter()
+	m.sixel = sixel.New()
 	m.pointer = newPointer(time.Now)
 	m.lastKey = ""
 }

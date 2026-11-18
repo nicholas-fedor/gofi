@@ -5,7 +5,10 @@ package artwork
 
 import (
 	"image"
+	"image/color"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
 // BenchmarkRender draws a 20x10 tile, 20x20 pixels, in each profile. It draws from a 600x600
@@ -17,7 +20,9 @@ func BenchmarkRender(b *testing.B) {
 
 	for y := range side {
 		for x := range side {
-			cover.SetRGBA(x, y, opaque(uint8(x*255/side), uint8(y*255/side), uint8((x+y)*255/(2*side))))
+			cover.SetRGBA(x, y, color.RGBA{
+				R: uint8(x * 255 / side), G: uint8(y * 255 / side), B: uint8((x + y) * 255 / (2 * side)), A: 0xFF,
+			})
 		}
 	}
 
@@ -25,16 +30,16 @@ func BenchmarkRender(b *testing.B) {
 		// name names the profile.
 		name string
 		// profile is the profile.
-		profile Profile
+		profile render.Profile
 	}{
-		{name: "truecolor", profile: TrueColor},
-		{name: "256 colors", profile: ANSI256},
+		{name: "truecolor", profile: render.TrueColor},
+		{name: "256 colors", profile: render.ANSI256},
 	} {
 		b.Run(profile.name, func(b *testing.B) {
 			b.ReportAllocs()
 
 			for b.Loop() {
-				_ = Render(cover, 20, 10, profile.profile, nil)
+				_ = render.Render(cover, 20, 10, profile.profile, nil)
 			}
 		})
 	}
@@ -50,15 +55,17 @@ func BenchmarkPixmap(b *testing.B) {
 
 	for y := range side {
 		for x := range side {
-			cover.SetRGBA(x, y, opaque(uint8(x*255/side), uint8(y*255/side), uint8((x+y)*255/(2*side))))
+			cover.SetRGBA(x, y, color.RGBA{
+				R: uint8(x * 255 / side), G: uint8(y * 255 / side), B: uint8((x + y) * 255 / (2 * side)), A: 0xFF,
+			})
 		}
 	}
 
-	bg := opaque(0x1A, 0x1B, 0x26)
+	bg := color.RGBA{R: 0x1A, G: 0x1B, B: 0x26, A: 0xFF}
 
 	b.ReportAllocs()
 
 	for b.Loop() {
-		_ = Pixmap(cover, 320, 320, bg)
+		_ = render.Pixmap(cover, 320, 320, bg)
 	}
 }

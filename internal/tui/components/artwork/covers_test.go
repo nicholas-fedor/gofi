@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -170,9 +171,9 @@ func halfBlockRuns(row string) [][2]int {
 		line = line[len(cluster):]
 
 		switch {
-		case cluster == artwork.HalfBlock && start < 0:
+		case cluster == render.HalfBlock && start < 0:
 			start = at
-		case cluster != artwork.HalfBlock && start >= 0:
+		case cluster != render.HalfBlock && start >= 0:
 			runs = append(runs, [2]int{start, at - start})
 			start = -1
 		default:
@@ -213,7 +214,7 @@ func tileAlbum(
 		require.True(t, ok)
 
 		for i := range albums {
-			cells := artwork.Render(albumCover(i), tile.size.Cols, tile.size.Rows, artwork.TrueColor, back)
+			cells := render.Render(albumCover(i), tile.size.Cols, tile.size.Rows, render.TrueColor, back)
 			if tileShows(t, rows, tile, cells) {
 				return albums[i].Ref, bg
 			}
@@ -233,7 +234,7 @@ func tileAlbum(
 //
 // Returns:
 //   - bool: whether every cell of the tile shows the picture's cell.
-func tileShows(t *testing.T, rows []string, tile *shownTile, cells [][]artwork.Cell) bool {
+func tileShows(t *testing.T, rows []string, tile *shownTile, cells [][]render.Cell) bool {
 	t.Helper()
 
 	for y, line := range cells {
@@ -440,7 +441,7 @@ func TestLoadArt(t *testing.T) {
 // TestArtTilesDrawn covers each art tile of the 120x36 boards drawing the known cover once it has
 // loaded.
 //
-// [artwork.Render] draws it at the tile's size over the panel's surface. The tiles are these:
+// [render.Render] draws it at the tile's size over the panel's surface. The tiles are these:
 //   - the player's 8x4 cover in the Now playing panel.
 //   - the 32x16 cover of the Now playing view.
 //   - the 16x8 cover of the album detail.
@@ -495,7 +496,7 @@ func TestArtTilesDrawn(t *testing.T) {
 				require.True(t, ok)
 
 				rows := r.Rows()
-				assertTile(t, rows, tt.col, tt.row, artwork.Render(coverstest.Quadrants(), tt.size.Cols, tt.size.Rows, artwork.TrueColor, bg))
+				assertTile(t, rows, tt.col, tt.row, render.Render(coverstest.Quadrants(), tt.size.Cols, tt.size.Rows, render.TrueColor, bg))
 
 				if tt.name == "album grid" {
 					assertPlaceholder(t, rows, tt.col+nextCardCol, tt.row, grid.CardTile(), th)
@@ -609,7 +610,7 @@ func TestArtTilesCompact(t *testing.T) {
 		background, ok := th.RGB(theme.Background)
 		require.True(t, ok)
 
-		cover := artwork.Render(coverstest.Quadrants(), grid.CardTile().Cols, grid.CardTile().Rows, artwork.TrueColor, background)
+		cover := render.Render(coverstest.Quadrants(), grid.CardTile().Cols, grid.CardTile().Rows, render.TrueColor, background)
 		assertTile(t, r.Rows(), panelArtCol, panelArtRow, cover)
 
 		r.Size(80, 24)
@@ -627,7 +628,7 @@ func TestArtTilesCompact(t *testing.T) {
 }
 
 // TestArtTiles256 covers a terminal of 256 colors drawing the cover in the nearest colors of the
-// xterm palette, as [artwork.Render] picks them.
+// xterm palette, as [render.Render] picks them.
 func TestArtTiles256(t *testing.T) {
 	t.Parallel()
 
@@ -641,7 +642,7 @@ func TestArtTiles256(t *testing.T) {
 
 		rows := r.Rows()
 		size := chrome.PlayerTile()
-		want := artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.ANSI256, surface)
+		want := render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.ANSI256, surface)
 
 		assertTile(t, rows, playerArtCol, playerArtRow, want)
 		assert.True(t, strings.HasPrefix(backgroundOf(t, designtest.CellStyle(t, rows[playerArtRow], playerArtCol)), "48;5;"),
@@ -764,7 +765,7 @@ func TestCoverArtSetting(t *testing.T) {
 		r.Size(120, 36)
 		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
 
-		assert.Nil(t, r.Update(live.CoverArtMsg{Mode: "blocks"}), "no environment yet")
+		assert.Nil(t, r.Update(artwork.ModeMsg{Mode: "blocks"}), "no environment yet")
 		assert.Nil(t, r.Update(tea.EnvMsg{"TERM=xterm-ghostty"}))
 
 		// The cover draws in half blocks once the color depth is known.
@@ -775,9 +776,9 @@ func TestCoverArtSetting(t *testing.T) {
 
 		size := chrome.PlayerTile()
 		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
-			artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.TrueColor, surface))
+			render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.TrueColor, surface))
 
-		r.Update(live.CoverArtMsg{Mode: "sixel"})
+		r.Update(artwork.ModeMsg{Mode: "sixel"})
 		r.Send(uv.PrimaryDeviceAttributesEvent{62})
 		assert.Equal(t, "⠀", designtest.CellText(t, r.Rows()[playerArtRow], playerArtCol), "the blank a sixel image is drawn over")
 	})
@@ -802,7 +803,7 @@ func TestCoverArtOption(t *testing.T) {
 
 		size := chrome.PlayerTile()
 		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
-			artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.TrueColor, surface))
+			render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.TrueColor, surface))
 	})
 }
 

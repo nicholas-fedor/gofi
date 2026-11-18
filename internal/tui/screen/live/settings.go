@@ -11,11 +11,12 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], a [CoverArtMsg] and a
+// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], an [artwork.ModeMsg] and a
 // [QuitsMsg] after each change of the settings. It stops once ctx ends, or once changes closes as
 // its own context ends. Changes made while the program is busy collapse into one. Each message
 // carries the settings as they are when it is sent, so the TUI only ever sees the latest. A failed
@@ -60,7 +61,7 @@ func forwardSettings(
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read how covers draw")
 		} else {
-			send(CoverArtMsg{Mode: mode})
+			send(artwork.ModeMsg{Mode: mode})
 		}
 
 		quits, err := settings.QuitsServe(ctx, cfg)

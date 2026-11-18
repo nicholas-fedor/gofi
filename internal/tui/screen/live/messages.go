@@ -28,10 +28,3 @@ type QuitsMsg struct {
 	// Quits reports whether q quits gofi serve rather than closing the TUI.
 	Quits bool
 }
-
-// CoverArtMsg reports the ui.cover_art setting after a change of the settings, such as through
-// the Settings view or gofi config set.
-type CoverArtMsg struct {
-	// Mode is the ui.cover_art value.
-	Mode string
-}

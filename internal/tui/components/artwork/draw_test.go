@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -24,7 +25,7 @@ func TestDrawTile(t *testing.T) {
 	t.Parallel()
 
 	red, blue := color.RGBA{R: 0xFF, A: 0xFF}, color.RGBA{B: 0xFF, A: 0xFF}
-	tile := cellTile([][]Cell{
+	tile := cellTile([][]render.Cell{
 		{{Top: red, Bottom: blue}, {Top: blue, Bottom: red}},
 		{{Top: red, Bottom: red}, {Top: blue, Bottom: blue}},
 	})
@@ -35,7 +36,7 @@ func TestDrawTile(t *testing.T) {
 
 	assert.Equal(t, canvas.Style{FG: red, BG: blue}, cv.StyleAt(1, 1))
 	assert.Equal(t, canvas.Style{FG: red, BG: red}, cv.StyleAt(1, 2))
-	assert.Equal(t, HalfBlock, textAt(t, cv, 1, 1))
+	assert.Equal(t, render.HalfBlock, textAt(t, cv, 1, 1))
 	assert.Equal(t, under, cv.StyleAt(2, 1), "the tile is cut to its area")
 	assert.Equal(t, " ", textAt(t, cv, 2, 1))
 

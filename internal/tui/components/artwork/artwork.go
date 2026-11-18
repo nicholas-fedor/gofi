@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -82,7 +83,14 @@ type Artwork struct {
 	gen uint64
 	// profile is the color depth tiles are drawn in, or 0 until the terminal's is known or when
 	// it has fewer than 256 colors, which draws no covers.
-	profile Profile
+	profile render.Profile
+}
+
+// ModeMsg reports the ui.cover_art setting after a change of the settings, such as through the
+// Settings view or gofi config set.
+type ModeMsg struct {
+	// Mode is the ui.cover_art value.
+	Mode string
 }
 
 // coverAlbum names an album of a source, whose cover the tiles of every size show.
@@ -231,13 +239,13 @@ func (a *Artwork) bump() {
 // Parameters:
 //   - profile: the terminal's color profile.
 func (a *Artwork) depth(profile colorprofile.Profile) {
-	var next Profile
+	var next render.Profile
 
 	switch profile {
 	case colorprofile.TrueColor:
-		next = TrueColor
+		next = render.TrueColor
 	case colorprofile.ANSI256:
-		next = ANSI256
+		next = render.ANSI256
 	default:
 		// The 16 ANSI colors and terminals without color keep the placeholders.
 	}

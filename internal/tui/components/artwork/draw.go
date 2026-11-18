@@ -5,6 +5,7 @@ package artwork
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -43,12 +44,12 @@ func DrawTile(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
 //   - cells: the cover's cells row by row.
-func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]Cell) {
+func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]render.Cell) {
 	for row, line := range cells[:min(area.Height, len(cells))] {
 		for col, cell := range line[:min(area.Width, len(line))] {
 			pixels := canvas.Style{FG: cell.Top, BG: cell.Bottom, Bold: false, Italic: false, Underline: false}
 
-			cv.Text(area.Col+col, area.Row+row, HalfBlock, pixels, 1)
+			cv.Text(area.Col+col, area.Row+row, render.HalfBlock, pixels, 1)
 		}
 	}
 }

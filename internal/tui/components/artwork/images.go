@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
 // imagePool hands out the IDs of the kitty graphics images gofi uploads, and gathers the ones
@@ -141,8 +142,8 @@ func (p *imagePool) step() {
 //
 // Returns:
 //   - graphics.ID: the ID, or 0 when every ID it could hand out is in use.
-func (p *imagePool) take(profile Profile) graphics.ID {
-	if profile == ANSI256 {
+func (p *imagePool) take(profile render.Profile) graphics.ID {
+	if profile == render.ANSI256 {
 		return p.takeNarrow()
 	}
 
@@ -237,7 +238,9 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 
 	switch key.protocol {
 	case graphics.Kitty:
-		upload, err := graphics.Upload(id, Pixmap(img, width, height, key.bg), key.size.Cols, key.size.Rows, term)
+		pixmap := render.Pixmap(img, width, height, key.bg)
+
+		upload, err := graphics.Upload(id, pixmap, key.size.Cols, key.size.Rows, term)
 		if err != nil {
 			return nil, "", fmt.Errorf("draw cover: %w", err)
 		}
@@ -246,7 +249,7 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 
 		return tile, upload, nil
 	case graphics.Sixel:
-		seq, err := graphics.EncodeSixel(Pixmap(img, width, height-height%graphics.SixelBand, key.bg))
+		seq, err := graphics.EncodeSixel(render.Pixmap(img, width, height-height%graphics.SixelBand, key.bg))
 		if err != nil {
 			return nil, "", fmt.Errorf("draw cover: %w", err)
 		}
@@ -255,7 +258,7 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 
 		return tile, "", nil
 	default:
-		tile.cells = Render(img, key.size.Cols, key.size.Rows, key.profile, key.bg)
+		tile.cells = render.Render(img, key.size.Cols, key.size.Rows, key.profile, key.bg)
 
 		return tile, "", nil
 	}
@@ -270,8 +273,8 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 //
 // Returns:
 //   - [color.Color]: the color.
-func inkOf(id graphics.ID, profile Profile) color.Color {
-	if profile == ANSI256 {
+func inkOf(id graphics.ID, profile render.Profile) color.Color {
+	if profile == render.ANSI256 {
 		return ansi.IndexedColor(uint8(id)) //nolint:gosec // 8-bit IDs come from takeNarrow.
 	}
 

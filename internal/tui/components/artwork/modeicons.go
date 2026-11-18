@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -36,7 +37,7 @@ type modeIconsFor struct {
 	// protocol is how the terminal draws pictures.
 	protocol graphics.Protocol
 	// profile is the color depth of the screen.
-	profile Profile
+	profile render.Profile
 }
 
 // ModeIcons holds the pictures of the shuffle and repeat icons, in every color the player draws

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -72,7 +73,7 @@ type Model struct {
 	// palette holds the styles of the current theme.
 	palette style.Palette
 	// sixel draws the sixel images the frame places once it is on the screen.
-	sixel artwork.SixelPainter
+	sixel sixel.Painter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
 	// view is the state of the TUI itself.
@@ -147,7 +148,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		unmuted:  0,
 		width:    0,
 		height:   0,
-		sixel:    artwork.NewSixelPainter(),
+		sixel:    sixel.New(),
 		lastKey:  "",
 		qQuits:   opts.QQuits,
 		started:  false,

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -97,18 +98,18 @@ func TestImagePoolNarrow(t *testing.T) {
 
 	p := newImagePool()
 
-	assert.Equal(t, graphics.ID(narrowFirst), p.take(ANSI256))
-	assert.Equal(t, graphics.ID(narrowFirst+1), p.take(ANSI256))
+	assert.Equal(t, graphics.ID(narrowFirst), p.take(render.ANSI256))
+	assert.Equal(t, graphics.ID(narrowFirst+1), p.take(render.ANSI256))
 
 	p.free(narrowFirst)
-	assert.Equal(t, graphics.ID(narrowFirst), p.take(ANSI256), "a freed ID is taken again")
+	assert.Equal(t, graphics.ID(narrowFirst), p.take(render.ANSI256), "a freed ID is taken again")
 
 	for range narrowLast - narrowFirst - 1 {
-		require.NotZero(t, p.take(ANSI256))
+		require.NotZero(t, p.take(render.ANSI256))
 	}
 
-	assert.Zero(t, p.take(ANSI256), "every 8-bit ID is in use")
-	assert.GreaterOrEqual(t, p.take(TrueColor), graphics.ID(wideFloor))
+	assert.Zero(t, p.take(render.ANSI256), "every 8-bit ID is in use")
+	assert.GreaterOrEqual(t, p.take(render.TrueColor), graphics.ID(wideFloor))
 }
 
 // TestImagePoolFarewell covers quitting: every ID in use is deleted, loading or uploaded.
@@ -139,7 +140,7 @@ func TestPaintCover(t *testing.T) {
 
 	tile, upload, err := paintCover(coverstest.Quadrants(), &blocks, 0, plainTerm)
 	require.NoError(t, err)
-	assert.Equal(t, cellTile(Render(coverstest.Quadrants(), playerSize.Cols, playerSize.Rows, TrueColor, blocks.bg)), tile)
+	assert.Equal(t, cellTile(render.Render(coverstest.Quadrants(), playerSize.Cols, playerSize.Rows, render.TrueColor, blocks.bg)), tile)
 	assert.Empty(t, upload)
 
 	kitty := memoKey(2)
@@ -167,8 +168,8 @@ func TestPaintCover(t *testing.T) {
 func TestInkOf(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, graphics.ID(0x123456), inkOf(0x123456, TrueColor))
-	assert.Equal(t, ansi.IndexedColor(42), inkOf(42, ANSI256))
+	assert.Equal(t, graphics.ID(0x123456), inkOf(0x123456, render.TrueColor))
+	assert.Equal(t, ansi.IndexedColor(42), inkOf(42, render.ANSI256))
 }
 
 // TestKittyCovers covers a cover drawn with kitty graphics:

@@ -548,6 +548,25 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the widgets draw the catalog vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
+        artwork-render-pure:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/artwork/render/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: artwork/render turns images into cells and pixels and imports nothing of gofi's own
+        artwork-sixel-below-artwork:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/artwork/sixel/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: artwork/sixel paints whatever tag is a sixel.Image with the graphics sequences, and knows no cover tile
         # The queue cursor is the one widget that knows the queue, since the Queue view and the
         # Up next panel share its keys. It reads the playback snapshot and calls the controller
         # through ask, and knows no other domain.

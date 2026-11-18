@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package artwork
+package sixel
 
 import (
 	"testing"
@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
@@ -24,10 +25,12 @@ import (
 func TestSixelPaint(t *testing.T) {
 	t.Parallel()
 
-	p := NewSixelPainter()
+	p := New()
 	assert.Nil(t, p.Plan(), "a frame without images plans no paint")
 
-	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: playerSize, image: 0}
+	tile := mocks.NewMockImage(t)
+	tile.EXPECT().Sixel().Return("<s>").Maybe()
+
 	pictures := []canvas.Picture{{Tag: tile, Col: 2, Row: 4, Width: 8, Height: 4}}
 
 	p.Show(pictures)
@@ -57,10 +60,10 @@ func TestSixelPaint(t *testing.T) {
 func TestSixelSignature(t *testing.T) {
 	t.Parallel()
 
-	p := NewSixelPainter()
+	p := New()
 	assert.Empty(t, p.signature())
 
-	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: playerSize, image: 0}
+	tile := mocks.NewMockImage(t)
 	p.shown = []canvas.Picture{{Tag: tile, Col: 2, Row: 4, Width: 8, Height: 4}}
 
 	first := p.signature()

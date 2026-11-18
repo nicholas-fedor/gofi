@@ -7,6 +7,8 @@ import (
 	"image/color"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 )
 
 // Tile is a cover drawn into a tile. It holds the tile's half-block cells row by row, or a kitty
@@ -18,7 +20,7 @@ type Tile struct {
 	// sixel is the sixel image, or "" for cells and kitty graphics.
 	sixel string
 	// cells are the cover's half-block cells row by row, or nil for an image.
-	cells [][]Cell
+	cells [][]render.Cell
 	// size is the tile's size, which an image's placeholders fill.
 	size TileSize
 	// image is the kitty graphics image the placeholders show, or 0 for cells.
@@ -44,7 +46,7 @@ type tileKey struct {
 	// size is the tile's size.
 	size TileSize
 	// profile is the color depth the tile is drawn in.
-	profile Profile
+	profile render.Profile
 	// bg is the color of the panel behind the tile, which transparent pixels show.
 	bg color.RGBA
 	// protocol is how the terminal draws the tile.
@@ -77,6 +79,17 @@ type memoEntry struct {
 
 // memoTiles is how many cover tiles the memo keeps at least: a few screens of album cards.
 const memoTiles = 64
+
+// A tile is the tag of the sixel image it places, which the painter paints.
+var _ sixel.Image = (*Tile)(nil)
+
+// Sixel returns the tile's sixel image, for the painter to draw over its cells.
+//
+// Returns:
+//   - string: the sixel sequence, or "" for cells and kitty graphics.
+func (t *Tile) Sixel() string {
+	return t.sixel
+}
 
 // newTileMemo returns an empty memo that keeps 64 tiles.
 //

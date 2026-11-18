@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
 
 // memoKey returns the key of the player's tile of the numbered album.
@@ -23,7 +24,7 @@ import (
 //   - tileKey: the key.
 func memoKey(n int) tileKey {
 	return tileKey{
-		source: "local", album: "album " + strconv.Itoa(n), size: playerSize, profile: TrueColor,
+		source: "local", album: "album " + strconv.Itoa(n), size: playerSize, profile: render.TrueColor,
 		bg: color.RGBA{R: 0x1A, G: 0x1B, B: 0x26, A: 0xFF}, protocol: graphics.Blocks,
 		cell: graphics.Size{Width: 0, Height: 0},
 	}
@@ -37,7 +38,7 @@ func memoKey(n int) tileKey {
 // Returns:
 //   - *Tile: the tile.
 func oneCell(c color.RGBA) *Tile {
-	return cellTile([][]Cell{{{Top: c, Bottom: c}}})
+	return cellTile([][]render.Cell{{{Top: c, Bottom: c}}})
 }
 
 // TestTileMemo covers keeping tiles:
