@@ -42,3 +42,14 @@ func TestNameStatus(t *testing.T) {
 	assert.Equal(t, badNameCopy, nameStatus(playlists.ErrBadName).Text)
 	assert.Equal(t, form.ToneFailed, nameStatus(errors.New("disk full")).Tone)
 }
+
+// TestSavedCall covers a save's outcome naming the dialog that asked and the save's number.
+func TestSavedCall(t *testing.T) {
+	t.Parallel()
+
+	d := NewCreate(Deps{Save: nil, Done: nil, Run: nil})
+
+	owner, gen := savedMsg{err: nil, owner: d, name: "", gen: 3}.Call()
+	assert.Same(t, d, owner)
+	assert.Equal(t, uint64(3), gen)
+}

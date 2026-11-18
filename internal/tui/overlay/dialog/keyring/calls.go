@@ -6,7 +6,6 @@ package keyring
 import (
 	"context"
 	"errors"
-	"runtime"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -66,48 +65,21 @@ type askMsg struct {
 	choice int
 }
 
+// PickedMsg asks the TUI to carry out the No keyring available dialog's choice for its flow.
+type PickedMsg[F any] struct {
+	// Flow is the flow that waits for the store.
+	Flow F
+	// Choice is the control of the choice picked: [FileControl], [RetryControl] or
+	// [SkipControl].
+	Choice int
+}
+
 // The secrets holder opens the store the flows keep credentials in, and the passphrase prompt
 // takes the terminal the TUI hands over.
 var (
 	_ Keeper          = (*secrets.Holder)(nil)
 	_ tea.ExecCommand = (*passphrasePrompt)(nil)
 )
-
-// Spec returns the spec of the secrets gate, which delivers an [ask.SecretsMsg]'s ask once the
-// store is open:
-//   - a keyring that cannot be reached opens the No keyring available dialog in the flow's place.
-//   - a secrets file that is locked, or not there yet, asks for its passphrase on the terminal.
-//   - any other failure is logged, and the flow opens to say why it cannot keep credentials.
-//   - the dialog's file asks for the passphrase, its retry checks the keyring again, and its skip
-//     opens nothing.
-//   - a file that opened tells the views credentials now go there. A file the user picked that
-//     did not open brings the dialog back to say why.
-//
-// Parameters:
-//   - deps: the store and the TUI's refusal.
-//
-// Returns:
-//   - dialog.Spec: the spec.
-func Spec(deps Deps) dialog.Spec {
-	return dialog.Spec{
-		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-			switch msg := msg.(type) {
-			case ask.SecretsMsg:
-				return nil, deps.gate(rt, &msg), true
-			case askMsg:
-				words := WordsFor(runtime.GOOS)
-				if msg.err != nil {
-					return NewFailed(msg.then, words, msg.err), nil, true
-				}
-
-				return New(msg.then, msg.choice, words), nil, true
-			default:
-				return nil, nil, false
-			}
-		},
-		Land: deps.land,
-	}
-}
 
 // check asks the store whether it opens.
 //
@@ -144,7 +116,7 @@ func (d Deps) checked(rt *dialog.Runtime, msg *checkedMsg) tea.Cmd {
 	case errors.Is(msg.err, secrets.ErrUnavailable):
 		return ask.Ask(askMsg{err: nil, then: msg.then, choice: msg.choice})
 	case errors.Is(msg.err, secrets.ErrLocked), errors.Is(msg.err, secrets.ErrNoFile):
-		return d.prompt(rt, msg.then, false)
+		return d.prompt(rt, keptMsg{err: nil, then: msg.then, picked: false})
 	default:
 		logged := ask.LogMsg{Err: msg.err, Msg: "the secrets store did not open"}
 
@@ -196,7 +168,7 @@ func (d Deps) land(rt *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	case PickedMsg[tea.Msg]:
 		switch msg.Choice {
 		case FileControl:
-			return d.prompt(rt, msg.Flow, true), true
+			return d.prompt(rt, keptMsg{err: nil, then: msg.Flow, picked: true}), true
 		case RetryControl:
 			return d.check(rt, msg.Flow, RetryControl), true
 		default:
@@ -212,20 +184,22 @@ func (d Deps) land(rt *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - rt: bounds the prompt.
-//   - then: the ask that waits for the store.
-//   - picked: whether the user picked the file in the No keyring available dialog.
+//   - outcome: the outcome the prompt delivers, with the ask that waits for the store and whether
+//     the user picked the file. The prompt fills in its failure.
 //
 // Returns:
-//   - tea.Cmd: the prompt, which delivers a keptMsg, or the ask itself for a TUI with no store.
-func (d Deps) prompt(rt *dialog.Runtime, then tea.Msg, picked bool) tea.Cmd {
+//   - tea.Cmd: the prompt, which delivers the outcome, or the ask itself for a TUI with no store.
+func (d Deps) prompt(rt *dialog.Runtime, outcome keptMsg) tea.Cmd {
 	if d.Keeper == nil {
-		return ask.Ask(then)
+		return ask.Ask(outcome.then)
 	}
 
 	asking := newPassphrasePrompt(rt.Ctx, d.Keeper.KeepSecretsFile)
 
 	return tea.Exec(asking, func(err error) tea.Msg {
-		return keptMsg{err: err, then: then, picked: picked}
+		outcome.err = err
+
+		return outcome
 	})
 }
 
