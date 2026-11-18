@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package mini
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/build"
@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
-	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Mini player layout, from the design's layout spec.
@@ -37,23 +36,33 @@ const (
 	blockPlayerRows = 1 + layout.BlockRows + 1 + 1
 )
 
-// drawMini draws the bottom-anchored player with the queue above it when there is room. The
-// block player shows a playing station's description on the right of its last info row, which
-// no next track takes there.
+// Draw draws the bottom-anchored player, and the title bar on the top row when there is room.
+//
+// The block player shows a playing station's description on the right of its last info row,
+// which no next track takes there. The queue shows above the divider when the window has room for
+// it, and the caller draws it there.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - playing: what the player shows.
 //   - pal: the styles to draw with.
-func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
+//
+// Returns:
+//   - int: the divider row the queue stops above.
+//   - bool: true when the window has room for the queue above the divider.
+func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) (int, bool) {
 	width, height := cv.Width(), cv.Height()
 	st := playing.State
+
+	var divider int
 
 	switch {
 	case height < queueMinHeight:
 		player.DrawShort(cv, st, pal)
+
+		return 0, false
 	case width >= blockMinWidth:
-		divider := height - blockPlayerRows
+		divider = height - blockPlayerRows
 
 		area, tr := player.InsetBlock(width, divider+1, width/layout.Halves)
 
@@ -62,20 +71,28 @@ func drawMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, pal)
 
 		player.DrawLiveDescription(cv, free[layout.BlockRows-1], area.Col+area.Width, divider+layout.BlockRows, st, pal)
-		drawQueueArea(cv, playing, divider, pal)
 	default:
-		drawLineMini(cv, playing, pal)
+		divider = drawLineMini(cv, playing, pal)
 	}
+
+	drawTitleBar(cv, pal)
+
+	return divider, true
 }
 
-// drawLineMini draws the one-line player below the queue. From 44 columns, when the window is high
-// enough for them, it draws the bordered box and the shuffle and repeat icons.
+// drawLineMini draws the one-line player below the queue.
+//
+// From 44 columns, when the window is high enough for them, it draws the bordered box and the
+// shuffle and repeat icons.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - playing: what the player shows.
 //   - pal: the styles to draw with.
-func drawLineMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
+//
+// Returns:
+//   - int: the divider row the queue stops above.
+func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) int {
 	width, height := cv.Width(), cv.Height()
 
 	// The controls sit just above the progress row on the last row.
@@ -95,26 +112,26 @@ func drawLineMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 	player.DrawDivider(cv, divider, pal)
 	player.DrawLine(cv, divider+1+1, tr, playing.State, playing.Icons, pal)
-	drawQueueArea(cv, playing, divider, pal)
+
+	return divider
 }
 
-// drawQueueArea draws the title bar, the up next header and the up next rows above the divider,
-// as height allows. The title bar's help hint lines up with the player's right edge.
+// drawTitleBar draws the title bar on the top row from 14 rows, which the lower windows leave out.
+//
+// The title bar's help hint lines up with the player's right edge.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - playing: the playback state whose queue is shown, and the up next cursor.
-//   - divider: the divider row, which the rows stop above.
 //   - pal: the styles to draw with.
-func drawQueueArea(cv *canvas.Canvas, playing *Playing, divider int, pal *style.Palette) {
+func drawTitleBar(cv *canvas.Canvas, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
-	if height >= titleBarMinHeight {
-		end := width - layout.PlayerInset(width)
-
-		cv.Text(layout.Margin, 0, build.Name, pal.AccentBold, -1)
-		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
+	if height < titleBarMinHeight {
+		return
 	}
 
-	upnext.DrawMiniQueue(cv, playing.State, playing.Cursor, divider, pal)
+	end := width - layout.PlayerInset(width)
+
+	cv.Text(layout.Margin, 0, build.Name, pal.AccentBold, -1)
+	cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 }

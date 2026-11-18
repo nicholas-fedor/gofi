@@ -9,8 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/full"
 )
 
 // playing returns what the players show beside the playback state: the favorite mark after the
@@ -23,11 +24,11 @@ import (
 //   - surface: the color of the panel behind the cover.
 //
 // Returns:
-//   - chrome.Playing: what the players show.
-func (vw *view) playing(st *playback.State, surface color.Color) chrome.Playing {
-	shown := chrome.Playing{
-		State: st, Icons: vw.artwork.Icons(), Cover: vw.artwork.Playing(st, chrome.PlayerTile(), surface),
-		Source: chrome.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.marks.Playing(st), Cursor: vw.upNext.Cursor(),
+//   - player.Playing: what the players show.
+func (vw *view) playing(st *playback.State, surface color.Color) player.Playing {
+	shown := player.Playing{
+		State: st, Icons: vw.artwork.Icons(), Cover: vw.artwork.Playing(st, full.PlayerTile(), surface),
+		Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.marks.Playing(st), Cursor: vw.upNext.Cursor(),
 	}
 
 	item, ok := st.NowPlaying()
@@ -51,7 +52,7 @@ func (vw *view) playing(st *playback.State, surface color.Color) chrome.Playing 
 
 	look := sourcecard.Listed(status)
 
-	shown.Source = chrome.SourceName{Name: name, Mark: look.Mark, Tone: look.Tone}
+	shown.Source = player.SourceName{Name: name, Mark: look.Mark, Tone: look.Tone}
 
 	return shown
 }

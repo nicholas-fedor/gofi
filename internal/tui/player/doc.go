@@ -12,4 +12,6 @@
 // It draws from the playback state, the palette, the area and the mode icon pictures it is
 // handed. The button row comes from the transport package. It marks its parts with its own zone
 // tags, and the caller acts on a click on each. A [SeekDrag] follows a drag of the progress bar.
+//
+// The screen hands each player a [Playing] value, which says what the player shows.
 package player

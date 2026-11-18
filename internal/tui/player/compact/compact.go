@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package compact
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -16,16 +16,18 @@ import (
 // controls and the volume after them balance against the Next block.
 const compactShift = 3
 
-// drawCompactPlayer draws the compact layout's player at the bottom of the window: the divider and
-// the player rows, with the next track mirrored on the right. A radio station with no entry after
-// it shows its description on the right of the last info row, above the stream's format on the
-// live row. The info block opens the Now playing view, and the next track opens the Queue view.
+// Draw draws the compact layout's player at the bottom of the window.
+//
+// It draws the divider and the player rows, with the next track mirrored on the right. A radio
+// station with no entry after it shows its description on the right of the last info row, above
+// the stream's format on the live row. The info block opens the Now playing view, and the next
+// track opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - playing: what the player shows.
 //   - pal: the styles to draw with.
-func drawCompactPlayer(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	width, row := cv.Width(), cv.Height()-layout.CompactPlayerRows
 	surface := style.On(pal.Theme, theme.Surface)
 	st := playing.State

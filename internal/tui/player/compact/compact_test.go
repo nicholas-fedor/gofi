@@ -1,9 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package compact
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,10 +12,24 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
+
+// shown draws the compact player of an 80x24 window that shows a playback state, and returns the
+// canvas.
+func shown(t *testing.T, st *playback.State) *canvas.Canvas {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(80, 24, pal.Base)
+
+	Draw(cv, &player.Playing{State: st, Icons: nil, Cover: nil, Source: player.SourceName{}, Mark: "", Cursor: 0}, pal)
+
+	return cv
+}
 
 // TestPlayerZones covers the zones the compact player marks its parts with, each carrying what
 // its click acts on:
@@ -27,7 +42,7 @@ func TestPlayerZones(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	compact := shown(t, 80, 24, &st, 0)
+	compact := shown(t, &st)
 
 	// tests lists a part of the compact player with a cell its zone takes.
 	tests := []struct {
@@ -105,7 +120,7 @@ func TestCompactPlayer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := shownRows(t, 80, 24, tt.st)
+			got := strings.Split(shown(t, tt.st).Plain(), "\n")
 
 			for y, want := range tt.wants {
 				assert.Equal(t, want, got[y], "row %d", y)

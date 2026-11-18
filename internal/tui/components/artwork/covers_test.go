@@ -21,7 +21,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
@@ -35,6 +34,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/full"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -465,7 +465,7 @@ func TestArtTilesDrawn(t *testing.T) {
 		// row is the tile's first row.
 		row int
 	}{
-		{name: "player", keys: nil, bg: theme.Surface, size: chrome.PlayerTile(), col: playerArtCol, row: playerArtRow},
+		{name: "player", keys: nil, bg: theme.Surface, size: full.PlayerTile(), col: playerArtCol, row: playerArtRow},
 		{
 			name: "now playing view", keys: []string{"o"}, bg: theme.Background,
 			size: nowplaying.Tile(), col: nowViewTileCol, row: panelArtRow,
@@ -585,7 +585,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 					r.Run(cmd)
 				}
 
-				assertPlaceholder(t, r.Rows(), playerArtCol, playerArtRow, chrome.PlayerTile(), darkTheme(t, tt.theme))
+				assertPlaceholder(t, r.Rows(), playerArtCol, playerArtRow, full.PlayerTile(), darkTheme(t, tt.theme))
 				assert.Equal(t, tt.wantLoads, covers.Loads)
 			})
 		})
@@ -641,7 +641,7 @@ func TestArtTiles256(t *testing.T) {
 		require.True(t, ok)
 
 		rows := r.Rows()
-		size := chrome.PlayerTile()
+		size := full.PlayerTile()
 		want := render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.ANSI256, surface)
 
 		assertTile(t, rows, playerArtCol, playerArtRow, want)
@@ -774,7 +774,7 @@ func TestCoverArtSetting(t *testing.T) {
 		surface, ok := darkTheme(t, "gofi").RGB(theme.Surface)
 		require.True(t, ok)
 
-		size := chrome.PlayerTile()
+		size := full.PlayerTile()
 		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
 			render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.TrueColor, surface))
 
@@ -801,7 +801,7 @@ func TestCoverArtOption(t *testing.T) {
 		surface, ok := darkTheme(t, "gofi").RGB(theme.Surface)
 		require.True(t, ok)
 
-		size := chrome.PlayerTile()
+		size := full.PlayerTile()
 		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
 			render.Render(coverstest.Quadrants(), size.Cols, size.Rows, render.TrueColor, surface))
 	})
@@ -907,13 +907,13 @@ func TestSixelCovers(t *testing.T) {
 		icon := artwork.TileSize{Cols: artwork.ModeIconWidth, Rows: 1}
 		shown := lastPaint(paint)
 		require.Len(t, shown, 3, "the cover, then the shuffle and repeat icons")
-		assert.Equal(t, sixelAt(playerArtCol, playerArtRow, chrome.PlayerTile()), shown[0])
+		assert.Equal(t, sixelAt(playerArtCol, playerArtRow, full.PlayerTile()), shown[0])
 
 		for i, col := range []int{shuffleIconCol, repeatIconCol} {
 			assert.Equal(t, sixelAt(col, modeIconRow, icon), shown[1+i])
 		}
 
-		at := ansi.SaveCursor + sixelAt(playerArtCol, playerArtRow, chrome.PlayerTile())
+		at := ansi.SaveCursor + sixelAt(playerArtCol, playerArtRow, full.PlayerTile())
 		assert.True(t, strings.HasPrefix(paint, at), "8x4 cells of 10x20, %.40q", paint)
 		assert.True(t, strings.HasSuffix(paint, ansi.RestoreCursor))
 

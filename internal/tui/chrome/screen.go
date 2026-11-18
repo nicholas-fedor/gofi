@@ -15,6 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/compact"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/full"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/mini"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
@@ -32,7 +36,7 @@ type Screen struct {
 	// Toasts are the toasts, which show over the main panel.
 	Toasts *toast.Stack
 	// Playing is what the players show.
-	Playing Playing
+	Playing player.Playing
 	// Help is the help overlay's groups while it shows, or nil.
 	Help []keymap.Group
 	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
@@ -54,7 +58,7 @@ type Screen struct {
 // the too small notice. The full and compact layouts draw the chrome around the main panel, then
 // the toasts over the main panel, the dialogs, and the help overlay over everything while it
 // shows. The help overlay covers every zone, so a click anywhere closes it. The mini layout draws
-// the player alone.
+// the player and the queue above it alone.
 //
 // Parameters:
 //   - cv: the canvas, sized to the window and cleared.
@@ -72,7 +76,9 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	case layout.Compact:
 		drawCompact(cv, screen, pal)
 	case layout.Mini:
-		drawMini(cv, &screen.Playing, pal)
+		if divider, ok := mini.Draw(cv, &screen.Playing, pal); ok {
+			upnext.DrawMiniQueue(cv, screen.Playing.State, screen.Playing.Cursor, divider, pal)
+		}
 	default:
 		// layout.For returns only the modes above.
 	}
@@ -129,7 +135,7 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	mainPal.Blurred = !screen.Focused
 
 	screen.Main(cv, &main, &mainPal)
-	drawNowPlaying(cv, &screen.Playing, pal)
+	full.Draw(cv, &screen.Playing, pal)
 }
 
 // drawCompact draws the compact layout: the header, the tab strip, the main panel and the player.
@@ -145,7 +151,7 @@ func drawCompact(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	main := layout.MainPanel(cv.Width(), cv.Height())
 
 	screen.Main(cv, &main, pal)
-	drawCompactPlayer(cv, &screen.Playing, pal)
+	compact.Draw(cv, &screen.Playing, pal)
 }
 
 // Art returns the art tiles a frame of a size shows, as Draw draws them. In the full layout,
@@ -169,7 +175,7 @@ func Art(width, height int, st *playback.State, panel func(area layout.Rect) []a
 
 	if item, playing := st.NowPlaying(); playing {
 		wanted = append(wanted, artwork.Want{
-			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: PlayerTile(),
+			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile(),
 		})
 	}
 

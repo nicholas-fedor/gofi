@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package full
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -16,34 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
-
-// Playing is what the players show beside the playback state: the marks and pictures the TUI
-// keeps, and how the current item's source is named.
-type Playing struct {
-	// State is the playback state to show.
-	State *playback.State
-	// Icons are the pictures of the mode icons, or nil to keep the glyphs.
-	Icons *artwork.ModeIcons
-	// Cover is the current track's cover, or nil while the placeholder shows.
-	Cover *artwork.Tile
-	// Source names the current item's source, with its status mark.
-	Source SourceName
-	// Mark follows the current item's title, such as the favorite mark, or is "".
-	Mark string
-	// Cursor is the entry under the mini player's up next cursor.
-	Cursor int
-}
-
-// SourceName is how the Now playing panel names the current item's source: its name, and its
-// status mark in the status color.
-type SourceName struct {
-	// Name is the source's name, such as Navidrome.
-	Name string
-	// Mark is the status mark, such as a filled dot for a connected source.
-	Mark string
-	// Tone colors the mark.
-	Tone theme.Token
-}
 
 // Now playing panel geometry, from the full layout boards and the player bar states.
 const (
@@ -74,7 +46,7 @@ func PlayerTile() artwork.TileSize {
 	return artwork.TileSize{Cols: artWidth, Rows: artRows}
 }
 
-// drawNowPlaying draws the Now playing panel of the full layout at the bottom of the window:
+// Draw draws the Now playing panel of the full layout at the bottom of the window:
 //   - the cover art.
 //   - the info block.
 //   - the controls with the volume.
@@ -90,7 +62,7 @@ func PlayerTile() artwork.TileSize {
 //   - cv: the canvas to draw on, sized to the window.
 //   - playing: what the panel shows.
 //   - pal: the styles to draw with.
-func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	width, row := cv.Width(), cv.Height()-layout.NowPlayingRows
 	surface := style.On(pal.Theme, theme.Surface)
 	st := playing.State
@@ -123,6 +95,7 @@ func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 }
 
 // drawArt draws the current track's cover over the cover art placeholder once it has loaded.
+//
 // Without a current track the placeholder shows the note glyph in its middle.
 //
 // Parameters:
@@ -143,9 +116,10 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile
 }
 
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the
-// status color and its name. The track's format follows it where the window and the row have room
-// for the format. Nothing shows without a current track or the room for the mark and a cell of
-// the name.
+// status color and its name.
+//
+// The track's format follows it where the window and the row have room for the format. Nothing
+// shows without a current track or the room for the mark and a cell of the name.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -154,7 +128,7 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile
 //   - row: the row to draw on.
 //   - playing: the playback state and how the current item's source is named.
 //   - pal: the styles on the panel's surface.
-func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *Playing, pal *style.Palette) {
+func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *player.Playing, pal *style.Palette) {
 	_, ok := playing.State.NowPlaying()
 	room := end - start - 1 - sourceMarkGap
 
@@ -174,10 +148,12 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *Playing, pa
 }
 
 // drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth
-// and sample rate, without the bitrate. A live stream has none. It draws in a window wide enough
-// for the Up next panel, as the 200x50 board shows it after the source. Narrower windows leave it
-// out, as the 120x36 board does. It shows only when the source's line still fits whole left of it,
-// so a short row drops the format first.
+// and sample rate, without the bitrate.
+//
+// A live stream has none. It draws in a window wide enough for the Up next panel, as the 200x50
+// board shows it after the source. Narrower windows leave it out, as the 120x36 board does. It
+// shows only when the source's line still fits whole left of it, so a short row drops the format
+// first.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -204,8 +180,9 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 }
 
 // trackFormat returns the format the Now playing panel names after the current track's source:
-// its codec, bit depth and sample rate, without the bitrate, as the 200x50 board shows them. A
-// radio station or another live stream gets none, because the live player names the stream's
+// its codec, bit depth and sample rate, without the bitrate, as the 200x50 board shows them.
+//
+// A radio station or another live stream gets none, because the live player names the stream's
 // format itself.
 //
 // Parameters:

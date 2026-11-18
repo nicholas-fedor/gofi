@@ -23,6 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/full"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
@@ -35,8 +37,9 @@ func screenOf(st *playback.State, cursor int) *Screen {
 		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: header.Box{},
 		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
 		Sidebar: sidebar.Values{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
-		Playing: Playing{
-			State: st, Icons: nil, Cover: nil, Source: SourceName{Name: "", Mark: "", Tone: ""}, Mark: "", Cursor: cursor,
+		Playing: player.Playing{
+			State: st, Icons: nil, Cover: nil, Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: "",
+			Cursor: cursor,
 		},
 		UpNext: upnext.Look{Scroll: upnext.Scroll{}, Cursor: -1}, Open: 0, Focused: true,
 	}
@@ -53,13 +56,6 @@ func shown(t *testing.T, width, height int, st *playback.State, cursor int) *can
 	Draw(cv, screenOf(st, cursor), pal)
 
 	return cv
-}
-
-// shownRows returns the rows of a frame of a size that shows a playback state, as plain text.
-func shownRows(t *testing.T, width, height int, st *playback.State) []string {
-	t.Helper()
-
-	return strings.Split(shown(t, width, height, st, 0).Plain(), "\n")
 }
 
 // TestTooSmall covers sizes below the smallest player drawing the too small notice, and 30x5
@@ -94,7 +90,7 @@ func TestDrawFull(t *testing.T) {
 		Views:   []sidebar.View{{Icon: style.IconAlbums, Title: "Albums", Note: "", Number: 2, Header: false}},
 		Sources: nil, Cursor: -1, Open: 2, Active: -1, Settings: false, Empty: false,
 	}
-	screen.Playing.Source = SourceName{Name: "Navidrome", Mark: style.GlyphStatus, Tone: theme.Success}
+	screen.Playing.Source = player.SourceName{Name: "Navidrome", Mark: style.GlyphStatus, Tone: theme.Success}
 
 	var drewMain layout.Rect
 
@@ -214,21 +210,29 @@ func TestQueueZones(t *testing.T) {
 	}
 }
 
-// TestTrackFormat covers the format the Now playing panel names after the source: the codec, the
-// bit depth and the sample rate without the bitrate, none for a station or another live stream,
-// and none without a current track.
-func TestTrackFormat(t *testing.T) {
+// TestCursorRowUsesSelectionColors covers the up next row under the cursor getting the
+// selection background and the other rows not.
+func TestCursorRowUsesSelectionColors(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	st.Queue[0].Item.Format = audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2400}
-	assert.Equal(t, "FLAC · 24-bit · 96 kHz", trackFormat(&st))
 
-	live := st
-	live.Stream = audio.Live{Name: "FIP", Genre: "", Description: "", Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 48000, Bitrate: 128}, Variable: false}
-	assert.Empty(t, trackFormat(&live))
+	out := shown(t, 37, 12, &st, 1).Render()
+	rows := strings.Split(out, "\n")
 
-	assert.Empty(t, trackFormat(&playback.State{}))
+	assert.Contains(t, rows[3], "48;2;31;74;83", "the second up next row is the cursor row")
+	assert.NotContains(t, rows[2], "48;2;31;74;83")
+}
+
+// TestMiniQueueRow covers the mini layout keeping one queue row above the boxed player of a 44x10
+// window.
+func TestMiniQueueRow(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.State()
+	rows := strings.Split(shown(t, 44, 10, &st, 0).Plain(), "\n")
+
+	assert.Equal(t, "   1 Man Next Door                    5:55  ", rows[1])
 }
 
 // TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at
@@ -245,12 +249,12 @@ func TestArt(t *testing.T) {
 	panel := func(area layout.Rect) []artwork.Want {
 		asked = area
 
-		return []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: PlayerTile()}}
+		return []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: full.PlayerTile()}}
 	}
 
 	wanted := Art(120, 36, &st, panel)
 	require.Len(t, wanted, 2)
-	assert.Equal(t, artwork.Want{Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: PlayerTile()},
+	assert.Equal(t, artwork.Want{Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile()},
 		wanted[0])
 	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
