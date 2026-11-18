@@ -207,8 +207,9 @@ func (m *Model) Init() tea.Cmd {
 //   - it lists the sources as they are in the sidebar and the open source menu, so a status or
 //     count that changes shows at once.
 //   - it gives the focus back to the main panel when it should have it.
-//   - it keeps the zones of the frame the message leaves.
-//   - it warns of each server that now needs signing in to.
+//   - it warns of each server that now needs signing in to, and of a dialog the theme editor's
+//     edits held back.
+//   - it keeps the zones of the frame the message leaves, with those warnings on it.
 //   - it loads the covers the frame shows.
 //   - it asks which of the rows the views hold are favorites.
 //
@@ -234,11 +235,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	m.listSources()
 	m.keepFocus()
+
+	// The warnings push their toasts now, so the frame kept next shows them.
+	warnings := tea.Batch(m.signInToasts(before), m.refusedToast())
+
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, m.signInToasts(before), m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme), m.loadMarks(),
-		m.askCellSize(msg), m.planSixels(msg), m.followWarm(), m.refusedToast(),
+		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme), m.loadMarks(),
+		m.askCellSize(msg), m.planSixels(msg), m.followWarm(),
 	)
 }
 
