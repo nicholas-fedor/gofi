@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package sidebar
 
 import (
 	"fmt"
@@ -20,9 +20,9 @@ import (
 
 // boardSidebar returns the sidebar the 120x36 Albums board shows: the views with 18 entries
 // queued, the Albums view open and Local selected among four sources.
-func boardSidebar() Sidebar {
-	return Sidebar{
-		Views: []SidebarView{
+func boardSidebar() Values {
+	return Values{
+		Views: []View{
 			{Icon: style.IconArtists, Title: "Artists", Note: "", Number: 1, Header: false},
 			{Icon: style.IconAlbums, Title: "Albums", Note: "", Number: 2, Header: false},
 			{Icon: style.IconTracks, Title: "Tracks", Note: "", Number: 3, Header: false},
@@ -31,7 +31,7 @@ func boardSidebar() Sidebar {
 			{Icon: style.IconRadio, Title: "Radio", Note: "", Number: 6, Header: false},
 			{Icon: "", Title: "Sources", Note: "", Number: 7, Header: true},
 		},
-		Sources: []SidebarSource{
+		Sources: []Source{
 			{Name: "Local", Mark: style.GlyphStatus, Label: "1,046", Tone: theme.Success, LabelTone: theme.TextDim},
 			{Name: "Jellyfin", Mark: style.GlyphStatus, Label: "", Tone: theme.TextDim, LabelTone: theme.TextDim},
 			{Name: "Navidrome", Mark: style.GlyphStatus, Label: "2,104", Tone: theme.Success, LabelTone: theme.TextDim},
@@ -43,13 +43,13 @@ func boardSidebar() Sidebar {
 
 // sidebarRows draws a sidebar in a window of a height and returns its rows, as plain text or as
 // rendered.
-func sidebarRows(t *testing.T, height int, side *Sidebar) (plain, rendered []string) {
+func sidebarRows(t *testing.T, height int, side *Values) (plain, rendered []string) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(24, height, pal.Base)
 
-	drawSidebar(cv, side, pal)
+	Draw(cv, side, pal)
 
 	return strings.Split(cv.Plain(), "\n"), strings.Split(cv.Render(), "\n")
 }
@@ -62,13 +62,13 @@ func TestDrawSidebar(t *testing.T) {
 
 	// tests lists a change to the board's sidebar with the rows it should draw, keyed by row.
 	tests := []struct {
-		change func(side *Sidebar)
+		change func(side *Values)
 		wants  map[int]string
 		name   string
 	}{
 		{
 			name:   "the boards",
-			change: func(*Sidebar) {},
+			change: func(*Values) {},
 			wants: map[int]string{
 				1:  "╭─ Library ────────────╮",
 				2:  "│  ♫ Artists         1 │",
@@ -86,22 +86,22 @@ func TestDrawSidebar(t *testing.T) {
 		},
 		{
 			name:   "the SOURCES header",
-			change: func(side *Sidebar) { side.Open = 7 },
+			change: func(side *Values) { side.Open = 7 },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
 		},
 		{
 			name:   "no view or source selected",
-			change: func(side *Sidebar) { side.Open, side.Active = 0, -1 },
+			change: func(side *Values) { side.Open, side.Active = 0, -1 },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 10: "│  ● Local       1,046 │"},
 		},
 		{
 			name:   "Settings",
-			change: func(side *Sidebar) { side.Settings = true },
+			change: func(side *Values) { side.Settings = true },
 			wants:  map[int]string{28: "│▎ ⚙ Settings          │"},
 		},
 		{
 			name:   "the first run lists none yet",
-			change: func(side *Sidebar) { side.Empty = true },
+			change: func(side *Values) { side.Empty = true },
 			wants:  map[int]string{10: "│    none yet          │", 11: "│  + Add source        │"},
 		},
 	}
@@ -132,7 +132,7 @@ func TestSidebarFit(t *testing.T) {
 	side.Sources[1].Name = "another very long server name"
 
 	for i := range 12 {
-		side.Sources = append(side.Sources, SidebarSource{
+		side.Sources = append(side.Sources, Source{
 			Name: "server " + strconv.Itoa(i), Mark: style.GlyphStatus, Label: "", Tone: theme.TextDim,
 			LabelTone: theme.TextDim,
 		})

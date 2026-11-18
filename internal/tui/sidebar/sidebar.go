@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package sidebar
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -11,14 +11,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Sidebar is what the full layout's sidebar lists: the views, the sources and Settings, and which
+// Values is what the full layout's sidebar lists: the views, the sources and Settings, and which
 // of them are selected or under the cursor.
-type Sidebar struct {
+type Values struct {
 	// Views are the views, in the order of their numbers. The SOURCES header stands for one.
-	Views []SidebarView
+	Views []View
 	// Sources are the sources, local files first.
-	Sources []SidebarSource
-	// Cursor is the place of the row under the cursor among the rows [Sidebar.Targets] returns,
+	Sources []Source
+	// Cursor is the place of the row under the cursor among the rows [Values.Targets] returns,
 	// or -1 while the sidebar has no focus.
 	Cursor int
 	// Open is the number of the view that shows, or 0 while none is selected.
@@ -74,7 +74,7 @@ const (
 //
 // Returns:
 //   - []any: the rows' zones.
-func (s *Sidebar) Targets(height int) []any {
+func (s *Values) Targets(height int) []any {
 	room := s.room(layout.PanelHeight(height) - style.BorderCells)
 	shown := min(len(s.Sources), max(room, 0))
 	targets := make([]any, 0, len(s.Views)+shown+sidebarEnds)
@@ -101,7 +101,7 @@ func (s *Sidebar) Targets(height int) []any {
 //
 // Returns:
 //   - any: the zone, or nil while the sidebar has no focus.
-func (s *Sidebar) cursorTag(height int) any {
+func (s *Values) cursorTag(height int) any {
 	if s.Cursor < 0 {
 		return nil
 	}
@@ -121,7 +121,7 @@ func (s *Sidebar) cursorTag(height int) any {
 //
 // Returns:
 //   - rowLook: how the row shows.
-func (s *Sidebar) look(zone, cursor any) rowLook {
+func (s *Values) look(zone, cursor any) rowLook {
 	selected := false
 
 	switch row := zone.(type) {
@@ -153,24 +153,25 @@ func (s *Sidebar) look(zone, cursor any) rowLook {
 //
 // Returns:
 //   - int: the rows.
-func (s *Sidebar) room(inside int) int {
+func (s *Values) room(inside int) int {
 	return inside - len(s.Views) - sourcesGap - 1
 }
 
-// drawSidebar draws the sidebar below the header, as tall as the main panel. It draws the views
-// with their icons and keys, then the sources with their status and their count of what the open
-// view counts, and Settings on the last row. The open view, the selected source and Settings while
-// its view shows are selected. Sources that do not fit above Settings are left out. While the
-// sidebar has focus, its border takes the focus colors. The row under its cursor takes the
-// selection colors without the marker, unless the row is selected. A click on a view's row or the
-// SOURCES header opens the view. A click on a source lists it on the Playlists view or as the
-// active source. A click on Settings opens the Settings view.
+// Draw draws the sidebar below the header, as tall as the main panel.
+//
+// It draws the views with their icons and keys, then the sources with their status and their
+// count of what the open view counts, and Settings on the last row. The open view, the selected
+// source and Settings while its view shows are selected. Sources that do not fit above Settings
+// are left out. While the sidebar has focus, its border takes the focus colors. The row under its
+// cursor takes the selection colors without the marker, unless the row is selected. A click on a
+// view's row or the SOURCES header opens the view. A click on a source lists it on the Playlists
+// view or as the active source. A click on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - side: what the sidebar lists.
 //   - pal: the styles to draw with.
-func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 	area := layout.Rect{
 		Col: 0, Row: layout.FullTop, Width: layout.SidebarWidth, Height: layout.PanelHeight(cv.Height()),
 	}
@@ -190,7 +191,7 @@ func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
 
 		zone := ViewZone{Number: view.Number}
 
-		drawSidebarRow(cv, &inside, row, view.item(&surface), side.look(zone, cursor), pal)
+		drawRow(cv, &inside, row, view.item(&surface), side.look(zone, cursor), pal)
 		cv.Mark(inside.Col, row, inside.Width, 1, zone)
 
 		row++
@@ -200,12 +201,12 @@ func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
 	rows := layout.Rect{Col: inside.Col, Row: row, Width: inside.Width, Height: settings - row}
 	drawSources(cv, &inside, &rows, side, cursor, pal)
 
-	gear := sidebarItem{
+	gear := item{
 		icon: glyphSettings, name: caption.SettingsLabel, note: "", label: "", iconStyle: surface.Muted,
 		nameStyle: surface.Text, noteStyle: surface.Dim, labelStyle: surface.Dim,
 	}
 
-	drawSidebarRow(cv, &inside, settings, &gear, side.look(SettingsZone{}, cursor), pal)
+	drawRow(cv, &inside, settings, &gear, side.look(SettingsZone{}, cursor), pal)
 	cv.Mark(inside.Col, settings, inside.Width, 1, SettingsZone{})
 }
 
@@ -223,7 +224,7 @@ func drawSidebar(cv *canvas.Canvas, side *Sidebar, pal *style.Palette) {
 //   - side: what the sidebar lists.
 //   - cursor: the zone of the row under the sidebar's cursor, or nil.
 //   - pal: the styles to draw with.
-func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Sidebar, cursor any, pal *style.Palette) {
+func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Values, cursor any, pal *style.Palette) {
 	surface := style.On(pal.Theme, theme.Surface)
 	row, end := rows.Row, rows.Row+rows.Height
 	sources := side.Sources
@@ -246,7 +247,7 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Sidebar, cu
 
 		zone := SourceZone{Index: i}
 
-		drawSidebarRow(cv, inside, row, sources[i].item(&surface), side.look(zone, cursor), pal)
+		drawRow(cv, inside, row, sources[i].item(&surface), side.look(zone, cursor), pal)
 		cv.Mark(inside.Col, row, inside.Width, 1, zone)
 
 		row++
@@ -254,12 +255,12 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Sidebar, cu
 
 	if row < end {
 		dim := pal.Style(theme.TextDim, theme.Surface, false)
-		add := sidebarItem{
+		add := item{
 			icon: style.GlyphAdd, name: caption.AddSourceLabel, note: "", label: "", iconStyle: dim,
 			nameStyle: dim, noteStyle: dim, labelStyle: dim,
 		}
 
-		drawSidebarRow(cv, inside, row, &add, side.look(AddSourceZone{}, cursor), pal)
+		drawRow(cv, inside, row, &add, side.look(AddSourceZone{}, cursor), pal)
 		cv.Mark(inside.Col, row, inside.Width, 1, AddSourceZone{})
 	}
 }

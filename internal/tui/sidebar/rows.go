@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package sidebar
 
 import (
 	"strconv"
@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// SidebarView is a view as the sidebar lists it.
-type SidebarView struct {
+// View is a view as the sidebar lists it.
+type View struct {
 	// Icon is the glyph before the title, such as ◉ for Albums.
 	Icon string
 	// Title names the view.
@@ -28,8 +28,8 @@ type SidebarView struct {
 	Header bool
 }
 
-// SidebarSource is a source as the sidebar lists it.
-type SidebarSource struct {
+// Source is a source as the sidebar lists it.
+type Source struct {
 	// Name names the source.
 	Name string
 	// Mark is the status mark, such as a filled dot for a connected source.
@@ -46,8 +46,8 @@ type SidebarSource struct {
 // rowLook is how a row of the sidebar shows.
 type rowLook int
 
-// sidebarItem is one row of the sidebar as it is drawn: its texts and their styles.
-type sidebarItem struct {
+// item is one row of the sidebar as it is drawn: its texts and their styles.
+type item struct {
 	// icon is the glyph before the name, such as a view's icon or a source's status mark.
 	icon string
 	// name is the name of the view or the source.
@@ -89,24 +89,26 @@ const (
 )
 
 // item returns how the view's row shows: its icon, its title and note, and its number at the
-// right. The Sources view shows as the SOURCES header with its number.
+// right.
+//
+// The Sources view shows as the SOURCES header with its number.
 //
 // Parameters:
 //   - pal: the styles on the sidebar's surface.
 //
 // Returns:
-//   - *sidebarItem: the row.
-func (v *SidebarView) item(pal *style.Palette) *sidebarItem {
+//   - *item: the row.
+func (v *View) item(pal *style.Palette) *item {
 	label := strconv.Itoa(v.Number)
 
 	if v.Header {
-		return &sidebarItem{
+		return &item{
 			icon: "", name: sourcesHeader, note: "", label: label, iconStyle: pal.Dim, nameStyle: pal.DimBold,
 			noteStyle: pal.Dim, labelStyle: pal.Dim,
 		}
 	}
 
-	return &sidebarItem{
+	return &item{
 		icon: v.Icon, name: v.Title, note: v.Note, label: label, iconStyle: pal.Muted,
 		nameStyle: pal.Text, noteStyle: pal.Dim, labelStyle: pal.Dim,
 	}
@@ -118,17 +120,19 @@ func (v *SidebarView) item(pal *style.Palette) *sidebarItem {
 //   - pal: the styles on the sidebar's surface.
 //
 // Returns:
-//   - *sidebarItem: the row.
-func (s *SidebarSource) item(pal *style.Palette) *sidebarItem {
-	return &sidebarItem{
+//   - *item: the row.
+func (s *Source) item(pal *style.Palette) *item {
+	return &item{
 		icon: s.Mark, name: s.Name, note: "", label: s.Label,
 		iconStyle: pal.Style(s.Tone, theme.Surface, false), nameStyle: pal.Text,
 		noteStyle: pal.Dim, labelStyle: pal.Style(s.LabelTone, theme.Surface, false),
 	}
 }
 
-// drawSidebarRow draws one row of the sidebar as it looks: the icon, the name and its note, and
-// the label at the right. A selected row and the row under the cursor take the selection colors
+// drawRow draws one row of the sidebar as it looks: the icon, the name and its note, and
+// the label at the right.
+//
+// A selected row and the row under the cursor take the selection colors
 // across the inside of the sidebar, with every text in them and the name in bold, and a selected
 // row the accent marker at its left edge. A row without an icon, such as the SOURCES header,
 // starts its name where the icons do. A name too long for the row is cut short, and its note is
@@ -141,8 +145,8 @@ func (s *SidebarSource) item(pal *style.Palette) *sidebarItem {
 //   - item: the row's texts and styles.
 //   - look: how the row shows.
 //   - pal: the styles to draw with.
-func drawSidebarRow(
-	cv *canvas.Canvas, inside *layout.Rect, row int, item *sidebarItem, look rowLook, pal *style.Palette,
+func drawRow(
+	cv *canvas.Canvas, inside *layout.Rect, row int, item *item, look rowLook, pal *style.Palette,
 ) {
 	shown := *item
 

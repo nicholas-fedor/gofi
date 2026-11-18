@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
@@ -49,13 +50,13 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case tabstrip.Zone:
 		return m.goTo(panelview.TabNumber(zone.Number)), true
-	case chrome.ViewZone:
+	case sidebar.ViewZone:
 		return m.goTo(panelview.TabNumber(zone.Number)), true
-	case chrome.SourceZone:
+	case sidebar.SourceZone:
 		return m.pickSource(zone.Index), true
-	case chrome.AddSourceZone:
+	case sidebar.AddSourceZone:
 		return m.openAddMenu(), true
-	case chrome.SettingsZone:
+	case sidebar.SettingsZone:
 		return m.toggleSettings(), true
 	case header.BoxZone:
 		m.focusSearch()

@@ -7,9 +7,9 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 )
 
 // sidebarList returns what the sidebar lists: the Library views with their icons, the length of the
@@ -25,10 +25,10 @@ import (
 //   - st: the playback state, whose queue length the Queue view shows.
 //
 // Returns:
-//   - chrome.Sidebar: the sidebar.
-func (vw *view) sidebarList(st *playback.State) chrome.Sidebar {
-	side := chrome.Sidebar{
-		Views: make([]chrome.SidebarView, 0, len(vw.tabs)), Sources: make([]chrome.SidebarSource, 0, len(vw.lineup)),
+//   - sidebar.Values: the sidebar.
+func (vw *view) sidebarList(st *playback.State) sidebar.Values {
+	side := sidebar.Values{
+		Views: make([]sidebar.View, 0, len(vw.tabs)), Sources: make([]sidebar.Source, 0, len(vw.lineup)),
 		Cursor: -1, Open: int(vw.tab), Active: vw.active, Settings: vw.settings != nil,
 		Empty: vw.welcome != nil && len(vw.lineup) <= 1,
 	}
@@ -38,7 +38,7 @@ func (vw *view) sidebarList(st *playback.State) chrome.Sidebar {
 	}
 
 	if vw.focus == focusSidebar {
-		side.Cursor = max(vw.sidebar, 0)
+		side.Cursor = max(vw.sidebar.At(), 0)
 	}
 
 	for _, each := range panelview.AllTabs() {
@@ -49,7 +49,7 @@ func (vw *view) sidebarList(st *playback.State) chrome.Sidebar {
 			note = strconv.Itoa(len(st.Queue))
 		}
 
-		side.Views = append(side.Views, chrome.SidebarView{
+		side.Views = append(side.Views, sidebar.View{
 			Icon: spec.tab.Icon, Title: spec.tab.Title, Note: note, Number: int(each),
 			Header: each == panelview.TabSources,
 		})
@@ -59,7 +59,7 @@ func (vw *view) sidebarList(st *playback.State) chrome.Sidebar {
 		look := sourcecard.Listed(vw.lineup[i].Status)
 		label, tone := sourcecard.Label(&look, vw.lineup[i].Count, vw.lineup[i].Counted)
 
-		side.Sources = append(side.Sources, chrome.SidebarSource{
+		side.Sources = append(side.Sources, sidebar.Source{
 			Name: vw.lineup[i].Name, Mark: look.Mark, Label: label, Tone: look.Tone, LabelTone: tone,
 		})
 	}

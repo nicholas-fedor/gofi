@@ -732,6 +732,7 @@ linters:
           files:
             - "**/internal/tui/chrome/*.go"
             - "**/internal/tui/player/*.go"
+            - "**/internal/tui/sidebar/*.go"
             - "**/internal/tui/upnext/*.go"
             - "**/internal/tui/components/marks/*.go"
             - "**/internal/tui/components/paging/*.go"
@@ -764,6 +765,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/tui/header/*.go"
+            - "**/internal/tui/sidebar/*.go"
             - "**/internal/tui/tabstrip/*.go"
             - "!$test"
           allow:
@@ -772,8 +774,8 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui
               desc: a region draws what the screen hands it as values with the components and the foundations, and imports no other region
-        # The main panel and its views hand the title bar and the tab strip plain values through the
-        # view contract, and the screen draws them.
+        # The main panel and its views hand the title bar, the tab strip and the sidebar plain values
+        # through the view contract, and the screen draws them.
         views-below-regions:
           list-mode: lax
           files:
@@ -785,6 +787,8 @@ linters:
               desc: a view hands the search box plain values through view.SearchBox, and the screen has the header draw them
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/tabstrip$
               desc: the views name their tabs through the view contract, and the screen has the tab strip draw them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/sidebar$
+              desc: the views name their tabs and list their sources through the view contract, and the screen has the sidebar draw them
         # The asks are the vocabulary the parts of the TUI send each other, below all of them.
         asks-below-the-tui:
           list-mode: lax

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
@@ -39,7 +40,7 @@ type Screen struct {
 	// Tabs are the tabs of the compact layout's tab strip, in strip order.
 	Tabs []tabstrip.Tab
 	// Sidebar is what the full layout's sidebar lists.
-	Sidebar Sidebar
+	Sidebar sidebar.Values
 	// UpNext is how the full layout's Up next panel shows: how far it is scrolled, and its cursor.
 	UpNext player.UpNextLook
 	// Open is the number of the tab the strip highlights, or 0 while none is.
@@ -111,7 +112,7 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
 	header.Draw(cv, screen.Crumbs, screen.Box, layout.Full, pal)
-	drawSidebar(cv, &screen.Sidebar, pal)
+	sidebar.Draw(cv, &screen.Sidebar, pal)
 
 	if layout.ShowsUpNext(width, height) {
 		panel := layout.Rect{

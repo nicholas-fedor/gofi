@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 )
 
 // view is the TUI state that is not playback state.
@@ -105,9 +106,8 @@ type view struct {
 	cursor int
 	// focus is the panel of the full layout that has focus.
 	focus panelFocus
-	// sidebar is the position of the sidebar's cursor among the rows it stops on, while the
-	// sidebar has focus.
-	sidebar int
+	// sidebar is the sidebar's cursor, which shows while the sidebar has focus.
+	sidebar sidebar.Cursor
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help help.State
 	// refused reports whether a flow dialog was refused since the last update, which a toast
@@ -158,7 +158,7 @@ func newView(kinds accounts.Declarer) view {
 		upNext:     player.UpNextScroll{},
 		nextList:   nil,
 		focus:      focusMain,
-		sidebar:    0,
+		sidebar:    sidebar.Cursor{},
 		refused:    false,
 	}
 }

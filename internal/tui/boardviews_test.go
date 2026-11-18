@@ -50,9 +50,11 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.search = findBoardState(t, searchRows(36))
 	case "albums-120x36-sidebar-focus":
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
-		// Radio, the fifth row.
+		// Queue, the fifth row.
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.focus, vw.sidebar = focusSidebar, 4
+		vw.focus = focusSidebar
+		side := vw.sidebarList(&playback.State{})
+		vw.sidebar.Open(side.Targets(36), int(panelview.TabQueue))
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()
 		vw.nowPlaying = nowplaying.New(&panelview.Runtime{

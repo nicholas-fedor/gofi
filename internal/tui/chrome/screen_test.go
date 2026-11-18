@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
@@ -33,7 +34,7 @@ func screenOf(st *playback.State, cursor int) *Screen {
 	return &Screen{
 		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: header.Box{},
 		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
-		Sidebar: Sidebar{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
+		Sidebar: sidebar.Values{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
 		Playing: Playing{
 			State: st, Icons: nil, Cover: nil, Source: SourceName{Name: "", Mark: "", Tone: ""}, Mark: "", Cursor: cursor,
 		},
@@ -89,7 +90,10 @@ func TestDrawFull(t *testing.T) {
 	}
 
 	screen := screenOf(&st, 0)
-	screen.Sidebar = boardSidebar()
+	screen.Sidebar = sidebar.Values{
+		Views:   []sidebar.View{{Icon: style.IconAlbums, Title: "Albums", Note: "", Number: 2, Header: false}},
+		Sources: nil, Cursor: -1, Open: 2, Active: -1, Settings: false, Empty: false,
+	}
 	screen.Playing.Source = SourceName{Name: "Navidrome", Mark: style.GlyphStatus, Tone: theme.Success}
 
 	var drewMain layout.Rect
@@ -107,6 +111,7 @@ func TestDrawFull(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[0], "gofi › Albums")
 	assert.Equal(t, "╭─ Library ────────────╮", string([]rune(rows[1])[:24]))
+	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[2])[:24]))
 	assert.Equal(t, layout.MainPanel(120, 36), drewMain)
 	assert.True(t, strings.HasPrefix(rows[30], "╭─ Now playing ─"))
 	assert.Contains(t, rows[33], style.GlyphStatus+" Navidrome")

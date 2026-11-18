@@ -8,8 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
@@ -100,7 +98,11 @@ func (m *Model) moveFocus(step int) {
 
 	switch m.view.focus {
 	case focusSidebar:
-		m.view.sidebar = openRow(&m.view, m.sidebarRows())
+		if m.view.settings != nil {
+			m.view.sidebar.OpenSettings(m.sidebarRows())
+		} else {
+			m.view.sidebar.Open(m.sidebarRows(), int(m.view.tab))
+		}
 	case focusUpNext:
 		m.view.nextList.Open()
 		m.revealNext()
@@ -138,20 +140,14 @@ func (m *Model) keepFocus() {
 //   - tea.Cmd: the command the row starts, or nil.
 //   - bool: whether the key was the sidebar's to handle.
 func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
-	targets := m.sidebarRows()
-
-	switch {
-	case key == keymap.Enter:
-		cmd, _ := m.zoneClick(targets[min(m.view.sidebar, len(targets)-1)])
-
-		return cmd, true
-	case paging.Moves(key):
-		m.view.sidebar = paging.Moved(m.view.sidebar, len(targets), len(targets), key)
-
-		return nil, true
-	default:
-		return nil, false
+	hit, took := m.view.sidebar.Key(key, m.sidebarRows())
+	if hit == nil {
+		return nil, took
 	}
+
+	cmd, _ := m.zoneClick(hit)
+
+	return cmd, true
 }
 
 // upNextPanelKey handles a key press while the Up next panel has focus. Its keys are the Queue
@@ -207,21 +203,4 @@ func focusStep(key string) (int, bool) {
 	default:
 		return 0, false
 	}
-}
-
-// openRow returns where the sidebar's cursor starts: on the row of the view that shows, Settings
-// while the Settings view does, or else the open view.
-//
-// Parameters:
-//   - vw: the TUI state.
-//   - targets: the rows the cursor stops on.
-//
-// Returns:
-//   - int: the row's position in targets.
-func openRow(vw *view, targets []any) int {
-	if vw.settings != nil {
-		return max(slices.Index(targets, any(chrome.SettingsZone{})), 0)
-	}
-
-	return max(slices.Index(targets, any(chrome.ViewZone{Number: int(vw.tab)})), 0)
 }
