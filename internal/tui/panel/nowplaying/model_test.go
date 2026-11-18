@@ -5,6 +5,7 @@ package nowplaying
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -36,6 +38,12 @@ var _ Reporter = fixedReports{report: scrobble.Report{Stream: "", Services: nil,
 // Report returns the report.
 func (f fixedReports) Report() scrobble.Report {
 	return f.report
+}
+
+// TestMain runs the tests away from the real home directory, since the tests that run the whole
+// TUI open a session under it.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // partOf returns the Now playing view over st, whose double-clicks go to player at once under the
