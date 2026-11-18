@@ -4,14 +4,22 @@
 package themeimport
 
 import (
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that
+// run the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestNew covers the dialog as it opens: its field empty and in focus, no file read and no
 // status line. A message that is no outcome of its own is left alone, and its release drops
