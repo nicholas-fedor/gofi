@@ -7,9 +7,35 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
+
+// The controls besides the fields, by the names [Dialog.Control] takes, and the name field of an
+// edit.
+const (
+	// NameControl is an edit's Name field.
+	NameControl = "name"
+	// PasteControl is the field the browser's address is pasted in, which the wait for the
+	// browser shows.
+	PasteControl = "paste"
+	// TestControl is the Test button, which a method shows at the left unless its switch takes its
+	// place.
+	TestControl = "test"
+	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
+	CopyControl = "copy"
+	// RelinkControl is the button at the left of the edit of a kind that relinks.
+	RelinkControl = "relink"
+	// SwitchControl is the button at the left that switches to the next method.
+	SwitchControl = "switch"
+	// CancelControl is the Cancel button.
+	CancelControl = "cancel"
+	// ActionControl is the button that adds, signs in or saves.
+	ActionControl = "action"
+)
+
+// actionButtons is the most buttons the dialog shows below its fields: Test and the switch at the
+// left, Cancel and the action.
+const actionButtons = 4
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
 // dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, [NameControl] or
@@ -23,7 +49,7 @@ import (
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
 func (d *Dialog) Control(name string) int {
-	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.paste.shown) {
+	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.paste.Shown()) {
 		return 0
 	}
 
@@ -68,7 +94,7 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 // Returns:
 //   - []string: the names, as [Dialog.Control] takes them.
 func (d *Dialog) buttons() []string {
-	if d.paste.shown {
+	if d.paste.Shown() {
 		return []string{CopyControl, CancelControl}
 	}
 
@@ -88,20 +114,20 @@ func (d *Dialog) buttons() []string {
 //   - Copy link beside a code that shows alone or the wait for the browser.
 //   - Link again in the edit that renames a kind that relinks.
 //   - none in the edit that renames a kind that does not relink.
-//   - the shown method's own, as [Method] lays them out.
+//   - the shown method's own, as [kind.Method] lays them out.
 //
 // Returns:
 //   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
 func (d *Dialog) leftNames() []string {
 	switch {
-	case d.paste.shown, d.alone():
+	case d.paste.Shown(), d.alone():
 		return []string{CopyControl}
 	case d.renames() && d.kind.Decl.Relink:
 		return []string{RelinkControl}
 	case d.renames():
 		return nil
 	default:
-		return d.shown().leftNames()
+		return leftNames(d.shown())
 	}
 }
 
@@ -128,7 +154,7 @@ func (d *Dialog) controls() int {
 // Returns:
 //   - int: the count.
 func (d *Dialog) fields() int {
-	if d.paste.shown {
+	if d.paste.Shown() {
 		return 1
 	}
 
@@ -139,30 +165,13 @@ func (d *Dialog) fields() int {
 // renames and while the wait for the browser shows.
 //
 // Returns:
-//   - []Field: the fields.
-func (d *Dialog) formFields() []Field {
-	if d.renames() || d.paste.shown {
+//   - []kind.Field: the fields.
+func (d *Dialog) formFields() []kind.Field {
+	if d.renames() || d.paste.Shown() {
 		return nil
 	}
 
 	return d.shown().Fields
-}
-
-// fill puts a source's address and user into the fields that take them.
-//
-// Parameters:
-//   - src: the source.
-func (d *Dialog) fill(src *ask.Source) {
-	for i, name := range d.names {
-		switch name {
-		case signin.FieldURL:
-			d.inputs[i] = form.NewInput(src.URL)
-		case signin.FieldUser:
-			d.inputs[i] = form.NewInput(src.User)
-		default:
-			// The other fields start empty.
-		}
-	}
 }
 
 // openOn shows the kind's method named method, and records it as the one the source signs in
@@ -171,7 +180,7 @@ func (d *Dialog) fill(src *ask.Source) {
 // Parameters:
 //   - method: the method the source signs in with, or "" when it is not known.
 func (d *Dialog) openOn(method string) {
-	at := slices.IndexFunc(d.kind.Methods, func(m Method) bool { return m.Name == method })
+	at := slices.IndexFunc(d.kind.Methods, func(m kind.Method) bool { return m.Name == method })
 	if at < 0 {
 		return
 	}
@@ -212,28 +221,11 @@ func (d *Dialog) rule(name string) signin.Field {
 	return signin.Field{Name: name, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false}
 }
 
-// input returns the input of a field.
-//
-// Parameters:
-//   - name: the field's sign-in name.
-//
-// Returns:
-//   - *form.Input: the input, or nil for a field the kind has not.
-func (d *Dialog) input(name string) *form.Input {
-	for i, held := range d.names {
-		if held == name {
-			return &d.inputs[i]
-		}
-	}
-
-	return nil
-}
-
 // shown returns the method the dialog shows.
 //
 // Returns:
-//   - *Method: the method.
-func (d *Dialog) shown() *Method {
+//   - *kind.Method: the method.
+func (d *Dialog) shown() *kind.Method {
 	return &d.kind.Methods[d.method]
 }
 
@@ -248,4 +240,30 @@ func (d *Dialog) offset() int {
 	}
 
 	return 0
+}
+
+// leftNames returns the names of the buttons at the left of a method's form, in focus order.
+//
+// They are one of these:
+//   - none for a method whose sign-in waits for the browser, which a test would sign in to.
+//   - Test, then the switch to the next method, for a method whose switch shows beside Test.
+//   - the switch to the next method.
+//   - Test.
+//
+// Parameters:
+//   - method: the method.
+//
+// Returns:
+//   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
+func leftNames(method *kind.Method) []string {
+	switch {
+	case method.Paste != nil:
+		return nil
+	case method.Switch != "" && method.BesideTest:
+		return []string{TestControl, SwitchControl}
+	case method.Switch != "":
+		return []string{SwitchControl}
+	default:
+		return []string{TestControl}
+	}
 }

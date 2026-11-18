@@ -1,0 +1,334 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
+)
+
+// word words a failure as a dialog's kind would, in a line no other part of the form writes, so
+// a test sees the form handed the failure to its dialog.
+func word(err error) form.Status {
+	return form.Status{Text: "worded: " + err.Error(), Tone: form.ToneFailed}
+}
+
+// ytDeps returns the form's dependencies over a manager whose YouTube calls reach adder, with the
+// adder's yt-dlp and browsers. login is how the edited source reaches its account.
+func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Deps {
+	t.Helper()
+
+	return Deps{
+		Accounts: adder, Logins: func(string) (youtubelogin.Login, bool) { return login, login.Google },
+		Run: designtest.Run(t), Tools: Tools{Probe: adder.Probe, Browsers: adder.Browsers},
+	}
+}
+
+// newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno. It starts its sign-ins
+// against a fresh fake Google and adds the boards' YouTube source.
+func newFakeYouTube(t *testing.T) *accounts.YouTube {
+	t.Helper()
+
+	return accounts.NewAccounts(t).YouTube
+}
+
+// boardYouTube returns the boards' YouTube source, by key and name.
+func boardYouTube() *ask.Source {
+	return &ask.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: "", Method: ""}
+}
+
+// ytAdd returns the form an add opens over adder, with a status line of its own. The rows mode
+// names are checked. The focus is in the Client ID field once the Google account row is checked.
+func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubelogin.Mode) *Form {
+	t.Helper()
+
+	f := New(&Host{
+		Status: new(form.Status), Src: nil, Word: word, Deps: ytDeps(t, adder, youtubelogin.Login{}),
+	})
+	t.Cleanup(f.Release)
+
+	f.cookies = mode == youtubelogin.ModeCookies || mode == youtubelogin.ModeBoth
+	f.google = mode == youtubelogin.ModeGoogle || mode == youtubelogin.ModeBoth
+
+	if f.google {
+		f.focus = clientIDControl
+	}
+
+	return f
+}
+
+// ytEdit returns the form the edit of the boards' YouTube source opens over adder.
+//
+// The source reaches its account as login says, and keeps a Google sign-in when login has one. What
+// the form starts as it opens has landed.
+func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) *Form {
+	t.Helper()
+
+	f := New(&Host{Status: new(form.Status), Src: boardYouTube(), Word: word, Deps: ytDeps(t, adder, login)})
+	t.Cleanup(f.Release)
+
+	landOpen(t, f)
+
+	return f
+}
+
+// boardCookiesLogin returns the sign-in of the Edit YouTube board's source: Brave's cookies
+// alone.
+func boardCookiesLogin() youtubelogin.Login {
+	return youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
+}
+
+// landOpen runs what a form starts as it opens and hands it the outcomes, which it must take.
+func landOpen(t *testing.T, f *Form) {
+	t.Helper()
+
+	cmd := f.Open()
+	require.NotNil(t, cmd)
+
+	msgs := []tea.Msg{cmd()}
+	if batch, ok := msgs[0].(tea.BatchMsg); ok {
+		msgs = msgs[:0]
+
+		for _, each := range batch {
+			if each != nil {
+				msgs = append(msgs, each())
+			}
+		}
+	}
+
+	for _, msg := range msgs {
+		require.True(t, f.Land(msg))
+	}
+}
+
+// youtubeFormBoard returns the Add YouTube form its board shows. yt-dlp is checked, and the
+// Google account row is checked with the client ID and secret typed in. The Browser cookies row is
+// unchecked, and the focus is on the secret.
+func youtubeFormBoard(t *testing.T) *Form {
+	t.Helper()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+	landOpen(t, f)
+
+	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewMaskedInput()
+	f.clientSecret.Insert(accounts.BoardClientSecret)
+	f.focus = secretControl
+
+	return f
+}
+
+// browserMenuBoard returns the Add YouTube form of the browser menu board: the Browser cookies
+// row checked with the browsers found, and the browser picker's menu open.
+func browserMenuBoard(t *testing.T) *Form {
+	t.Helper()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
+	landOpen(t, f)
+
+	f.focus = browserControl
+	youtubeKeys(t, f, keymap.Enter)
+	require.True(t, f.menu.open)
+
+	return f
+}
+
+// TestNewYouTubeForm covers the form as an add opens it. Neither row is checked, and the focus is
+// on the Browser cookies row. Firefox is in the picker and the check of yt-dlp runs. The client
+// secret is masked.
+func TestNewYouTubeForm(t *testing.T) {
+	t.Parallel()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	assert.Equal(t, youtubelogin.ModeNone, f.mode())
+	assert.Equal(t, cookiesControl, f.focus)
+	assert.Equal(t, cookiesControl, f.Focus())
+	assert.Equal(t, "firefox", f.browserName(), "Firefox until the browsers on the computer are known")
+	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, f.probe)
+	assert.True(t, f.clientSecret.Masked())
+}
+
+// TestNewYouTubeEdit covers the form as an edit opens it.
+//
+// The name is first in the focus order and in focus. The source's rows are checked. Its browser and
+// profile are picked even when the computer does not have them. It also covers the rows the name
+// adds.
+func TestNewYouTubeEdit(t *testing.T) {
+	t.Parallel()
+
+	login := youtubelogin.Login{Cookies: &browsers.Cookies{Browser: "vivaldi", Profile: "Work"}, Google: false}
+	f := ytEdit(t, newFakeYouTube(t), login)
+
+	assert.Equal(t, nameControl, f.focus)
+	assert.Equal(t, nameControl, f.controls()[0])
+	assert.Same(t, &f.name, f.field())
+	assert.Equal(t, youtubelogin.ModeCookies, f.mode())
+	assert.Equal(t, "vivaldi", f.browserName(), "the browser stays once the browsers are found")
+	assert.Equal(t, "Work", f.profileName())
+	assert.Equal(t, nameRows, f.top())
+
+	youtubeKeys(t, f, keymap.Enter)
+	assert.Equal(t, cookiesControl, f.focus, "enter moves on from the name")
+
+	brave := ytEdit(t, newFakeYouTube(t), boardCookiesLogin())
+	assert.Equal(t, "brave", brave.browserName())
+	assert.Equal(t, lastUsedCopy, brave.profileTitle())
+
+	unread := New(&Host{Status: new(form.Status), Src: boardYouTube(), Word: word, Deps: Deps{}})
+	assert.Equal(t, youtubelogin.ModeNone, unread.mode(), "an edit with no logins to read reaches no account")
+}
+
+// TestYouTubeControls covers the controls that take focus on the form: each row, the fields of a
+// checked row alone, then Cancel and Add source, and the field each focus edits.
+func TestYouTubeControls(t *testing.T) {
+	t.Parallel()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+
+	tests := []struct {
+		want            []int
+		cookies, google bool
+	}{
+		{want: []int{cookiesControl, googleControl, cancelControl, addControl}},
+		{
+			cookies: true,
+			want:    []int{cookiesControl, browserControl, profileControl, googleControl, cancelControl, addControl},
+		},
+		{
+			google: true,
+			want:   []int{cookiesControl, googleControl, clientIDControl, secretControl, cancelControl, addControl},
+		},
+		{
+			cookies: true, google: true,
+			want: []int{
+				cookiesControl, browserControl, profileControl, googleControl,
+				clientIDControl, secretControl, cancelControl, addControl,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		f.cookies, f.google = tt.cookies, tt.google
+		assert.Equal(t, tt.want, f.controls(), "cookies %t, google %t", tt.cookies, tt.google)
+	}
+
+	for control, want := range map[int]*form.Input{
+		clientIDControl: &f.clientID, secretControl: &f.clientSecret,
+		browserControl: nil, profileControl: nil, addControl: nil,
+	} {
+		f.focus = control
+		assert.Same(t, want, f.field(), "control %d", control)
+	}
+}
+
+// TestYouTubeToggle covers checking and unchecking the rows. Each row and its fields belong to
+// it, and the buttons belong to no row. A toggle clears a refusal in the status line. A check of a
+// checked row keeps the refusal.
+func TestYouTubeToggle(t *testing.T) {
+	t.Parallel()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+	refused := form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
+
+	*f.status = refused
+	f.check(secretControl)
+	assert.Equal(t, refused, *f.status, "the row was checked already")
+
+	assert.True(t, f.toggle(profileControl))
+	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, *f.status)
+
+	assert.True(t, f.toggle(googleControl))
+	assert.True(t, f.toggle(browserControl))
+	assert.Equal(t, youtubelogin.ModeNone, f.mode())
+
+	assert.False(t, f.toggle(addControl))
+	assert.False(t, f.checked(cancelControl))
+
+	f.check(clientIDControl)
+	assert.Equal(t, youtubelogin.ModeGoogle, f.mode())
+}
+
+// TestYouTubeRelease covers the form wiping the client ID and secret as the dialog closes, with
+// the client ID it read from the store.
+func TestYouTubeRelease(t *testing.T) {
+	t.Parallel()
+
+	f := youtubeFormBoard(t)
+	f.keptID = secrets.New(accounts.BoardClientID)
+
+	f.Release()
+
+	assert.True(t, f.clientID.Empty())
+	assert.True(t, f.clientSecret.Empty())
+	assert.True(t, f.keptID.Empty())
+}
+
+// TestYouTubeHeld covers what the form keeps as it hands over to the secrets store.
+//
+// It keeps the cookies row, its browser and profile and the client ID, but never the client secret.
+// It also covers what an add opened again fills back in, with the focus and the status line on the
+// client secret.
+func TestYouTubeHeld(t *testing.T) {
+	t.Parallel()
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeBoth)
+	f.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
+	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
+
+	held := f.Held()
+	assert.Equal(t, &youTubeHeld{
+		clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "vivaldi", Profile: "Work"},
+		cookies: true, google: true,
+	}, held)
+
+	again := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	again.Restore(held)
+
+	assert.Equal(t, youtubelogin.ModeBoth, again.mode())
+	assert.True(t, again.picked, "the browsers found later keep the choice")
+	assert.Equal(t, "vivaldi", again.browserName())
+	assert.Equal(t, "Work", again.profileName())
+	assert.Equal(t, accounts.BoardClientID, again.clientID.Text())
+	assert.True(t, again.clientSecret.Empty())
+	assert.Equal(t, secretControl, again.focus)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed},
+		*again.status)
+}
+
+// TestYouTubeRestoreUnchecked covers a form held with the Browser cookies row unchecked.
+//
+// It opens again with the row unchecked and its browser kept, and the Google account row checked.
+// It also covers a hold of another kind, which changes nothing.
+func TestYouTubeRestoreUnchecked(t *testing.T) {
+	t.Parallel()
+
+	held := &youTubeHeld{
+		clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""},
+		cookies: false, google: true,
+	}
+
+	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+
+	f.Restore("not YouTube's")
+	assert.Equal(t, youtubelogin.ModeNone, f.mode())
+
+	f.Restore(held)
+	assert.Equal(t, youtubelogin.ModeGoogle, f.mode())
+	assert.Equal(t, "brave", f.browserName())
+	assert.Empty(t, f.profileName())
+}

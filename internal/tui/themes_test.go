@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 )
@@ -140,7 +140,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
 		Adder: radio.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
-	refused, ok := rig.model.dialogAsk(gated(ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name}))
+	refused, ok := rig.model.dialogAsk(gated(ask.AddSourceMsg{Kind: kind.Subsonic().Name}))
 	assert.True(t, ok)
 	assert.Nil(t, refused, "the secrets store is not asked for a flow that cannot open")
 	assert.Same(t, editor, rig.model.view.dialog)

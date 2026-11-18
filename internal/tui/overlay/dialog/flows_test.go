@@ -43,6 +43,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -405,7 +407,7 @@ func TestFlowDialogKeys(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil)
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
 
 		assert.Equal(t, tea.QuitMsg{}, fr.Pressed("ctrl+c"))
 
@@ -490,7 +492,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil)
 		fr.adder.AddErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
 		require.Contains(t, fr.Frame(), subsonicTitle)
 
 		fr.Send(tea.PasteMsg{Content: "https://music.home.lan"})
@@ -521,7 +523,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withoutSignIn)
 		before := fr.Frame()
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
 		assert.Equal(t, before, fr.Frame())
 	})
 }
@@ -534,13 +536,13 @@ func TestOpenJellyfin(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr, _, _ := signInRig(t)
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Jellyfin().Name})
 		assert.Contains(t, fr.Frame(), "╭─ Add Jellyfin")
 
 		without, _, _ := signInRig(t, withoutSignIn)
 		before := without.Frame()
 
-		openFlow(without.Rig, ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name})
+		openFlow(without.Rig, ask.AddSourceMsg{Kind: kind.Jellyfin().Name})
 		assert.Equal(t, before, without.Frame())
 	})
 }
@@ -553,14 +555,14 @@ func TestOpenPlex(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr, _, _ := signInRig(t)
 
-		assert.NotNil(t, openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Plex().Name}),
+		assert.NotNil(t, openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Plex().Name}),
 			"Link Plex asks for a code as it opens")
 		assert.Contains(t, fr.Frame(), "╭─ Link Plex")
 
 		without, _, _ := signInRig(t, withoutSignIn)
 		before := without.Frame()
 
-		assert.Nil(t, openFlow(without.Rig, ask.AddSourceMsg{Kind: accountdialog.Plex().Name}))
+		assert.Nil(t, openFlow(without.Rig, ask.AddSourceMsg{Kind: kind.Plex().Name}))
 		assert.Equal(t, before, without.Frame())
 	})
 }
@@ -579,9 +581,9 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// title is the title of the dialog the flow opens.
 		title string
 	}{
-		{name: "navidrome", then: ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name}, title: subsonicTitle},
-		{name: "jellyfin", then: ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, title: "Add Jellyfin"},
-		{name: "plex", then: ask.AddSourceMsg{Kind: accountdialog.Plex().Name}, title: "Link Plex"},
+		{name: "navidrome", then: ask.AddSourceMsg{Kind: kind.Subsonic().Name}, title: subsonicTitle},
+		{name: "jellyfin", then: ask.AddSourceMsg{Kind: kind.Jellyfin().Name}, title: "Add Jellyfin"},
+		{name: "plex", then: ask.AddSourceMsg{Kind: kind.Plex().Name}, title: "Link Plex"},
 		{name: "sign in", then: signInAsk(accounts.KindSubsonic, "zed:9", "Zed"), title: "Sign in to Zed"},
 	}
 
@@ -615,7 +617,7 @@ func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		jellyfin := ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}
+		jellyfin := ask.AddSourceMsg{Kind: kind.Jellyfin().Name}
 		keeper := &fakeKeeper{err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)}
 
 		fr := newFlowRig(t, nil, false, nil, withKeeper(keeper))
@@ -796,7 +798,7 @@ func youtubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.Time
 
 	return accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Logins: nil, Listed: nil,
-		Tools: accountdialog.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: designtest.Run(t), Now: now,
+		Tools: youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: designtest.Run(t), Now: now,
 	}
 }
 
@@ -862,7 +864,7 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 	adder.Hold = true
 
 	at := library.BoardNow()
-	d := accountdialog.New(youtubeDeps(t, adder, func() time.Time { return at }), accountdialog.YouTube())
+	d := accountdialog.New(youtubeDeps(t, adder, func() time.Time { return at }), kind.YouTube())
 	typeGoogleClient(d)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -892,7 +894,7 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(youtubeDeps(t, newFakeYouTube(t), library.BoardNow), accountdialog.YouTube())
+	d := accountdialog.New(youtubeDeps(t, newFakeYouTube(t), library.BoardNow), kind.YouTube())
 	landOpen(t, d)
 
 	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
@@ -964,7 +966,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withYouTube(newFakeYouTube(t)))
 		fr.Size(80, 24)
-		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.YouTube().Name}))
 
 		plain := fr.Frame()
 		for _, text := range []string{
@@ -1035,7 +1037,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 		adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
 
 		fr := newFlowRig(t, nil, false, nil, withYouTube(adder), withKeeper(&fakeKeeper{err: nil}))
-		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.YouTube().Name}))
+		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.YouTube().Name}))
 		require.Contains(t, fr.Frame(), "╭─ Add YouTube")
 
 		// Both rows checked, then the client typed into the Google account's fields.
@@ -1435,7 +1437,7 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 
 	d := accountdialog.New(accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: library.BoardNow,
-	}, accountdialog.Plex())
+	}, kind.Plex())
 
 	wait, _, ok := d.Land(d.Open()())
 	require.True(t, ok)

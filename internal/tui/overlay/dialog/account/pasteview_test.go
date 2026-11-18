@@ -7,12 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -20,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -52,9 +52,9 @@ func TestDrawHeader(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 15, rect.Height)
-	assert.Equal(t, soundCloudWidth, rect.Width)
+	assert.Equal(t, kind.SoundCloud().Width, rect.Width)
 	assert.Contains(t, rows[rect.Row], "╭─ Add SoundCloud ─")
-	assert.Contains(t, rows[rect.Row+2], appCopy)
+	assert.Contains(t, rows[rect.Row+2], "Your own app from soundcloud.com/you/apps.")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(rect.Col+box.Inset, rect.Row+2))
 	assert.Contains(t, rows[rect.Row+3], "Redirect URI "+auth.RedirectURI)
 	assert.Contains(t, rows[rect.Row+6], soundcloudtest.ClientID)
@@ -66,13 +66,13 @@ func TestDrawHeader(t *testing.T) {
 		assert.NotContains(t, row, soundcloudtest.ClientSecret)
 	}
 
-	d.status = form.Status{Text: wrongAppCopy, Tone: form.ToneFailed}
+	d.status = form.Status{Text: "Wrong client ID or client secret", Tone: form.ToneFailed}
 
 	cv, rect = drawnBox(t, d)
 	rows = strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 17, rect.Height)
-	assert.Contains(t, rows[rect.Row+11], style.GlyphFailed+" "+wrongAppCopy)
+	assert.Contains(t, rows[rect.Row+11], style.GlyphFailed+" "+"Wrong client ID or client secret")
 	assert.Contains(t, rows[rect.Row+14], "Add source")
 	assert.Equal(t, []int{1, 4, 15}, d.Gaps())
 }
@@ -98,7 +98,7 @@ func TestDrawPaste(t *testing.T) {
 
 	assert.Equal(t, link, cv.StyleAt(rect.Col+box.Inset+len("Open "), rect.Row+2))
 	assert.Contains(t, rows[rect.Row+4], style.GlyphLoading+" "+signindialog.WaitingCopy)
-	assert.Contains(t, rows[rect.Row+6], soundCloudPasteCopy)
+	assert.Contains(t, rows[rect.Row+6], "Or paste the address your browser opened")
 	assert.Contains(t, rows[rect.Row+7], style.GlyphCaret)
 	assert.Contains(t, rows[rect.Row+10], "Copy link")
 	assert.Contains(t, rows[rect.Row+10], "Cancel  │")

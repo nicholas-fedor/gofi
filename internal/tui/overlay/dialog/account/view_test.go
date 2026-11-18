@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -29,11 +30,11 @@ func board(t *testing.T) *Dialog {
 	t.Helper()
 
 	adder := accounts.NewSubsonic()
-	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
+	d := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
 
-	d.inputs[urlField] = form.NewInput("https://music.home.lan")
-	d.inputs[userField] = form.NewInput("nick")
-	d.inputs[passwordField].Insert(designtest.BoardPassword)
+	*d.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
+	*d.inputs.Input(userField) = form.NewInput("nick")
+	d.inputs.Input(passwordField).Insert(designtest.BoardPassword)
 	d.focus.At = d.Control(signin.FieldPassword)
 	d.status = loginStatus(nil, &adder.Found)
 
@@ -76,13 +77,13 @@ func TestDrawAPIKey(t *testing.T) {
 	t.Parallel()
 
 	adder := accounts.NewSubsonic()
-	add := New(deps(t, subsonicOver(t, adder)), Subsonic())
-	add.inputs[urlField] = form.NewInput("https://music.home.lan")
+	add := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
+	*add.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
 	add.pressLeft(SwitchControl)
-	add.input(signin.FieldAPIKey).Insert(strings.Repeat("k", 20))
+	add.inputs.Input(signin.FieldAPIKey).Insert(strings.Repeat("k", 20))
 	add.status = loginStatus(nil, &adder.Found)
 
-	edit := NewEdit(deps(t, nil), Subsonic(), keyServer())
+	edit := NewEdit(deps(t, nil), kind.Subsonic(), keyServer())
 
 	for _, tt := range []struct {
 		d     *Dialog
@@ -144,7 +145,7 @@ func TestPlainWarning(t *testing.T) {
 		"http://music.home.lan":         "",
 	} {
 		d := board(t)
-		d.inputs[urlField] = form.NewInput(address)
+		*d.inputs.Input(urlField) = form.NewInput(address)
 
 		text, paint := designtest.WarningRow(t, d, box.FormWidth, d.fields())
 		assert.Equal(t, want, text, address)
@@ -169,8 +170,8 @@ func TestEditDraw(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	d := editDialog(t, nil)
-	d.inputs[urlField] = form.NewInput("http://music.example.com")
-	d.inputs[passwordField].Insert("abc")
+	*d.inputs.Input(urlField) = form.NewInput("http://music.example.com")
+	d.inputs.Input(passwordField).Insert("abc")
 
 	cv := canvas.New(80, 30, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
@@ -206,7 +207,7 @@ func TestEditDrawUnchanged(t *testing.T) {
 func TestRenameDraw(t *testing.T) {
 	t.Parallel()
 
-	d := NewEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), SoundCloud(), boardSoundCloud())
+	d := NewEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud(), boardSoundCloud())
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)

@@ -6,14 +6,14 @@ package tui
 import (
 	"testing"
 
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
 // soundcloudDialog returns the Add SoundCloud dialog over adder, released as the test ends.
@@ -31,7 +31,7 @@ func soundcloudDialog(t *testing.T, adder *accounts.SoundCloud) *accountdialog.D
 	accts.SoundCloud = adder
 
 	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
-		accountdialog.SoundCloud())
+		kind.SoundCloud())
 	t.Cleanup(d.Release)
 
 	return d

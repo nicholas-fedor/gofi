@@ -11,43 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
-
-// Click focuses the control at a place in the focus order, and presses it when it is a button,
-// as enter does.
-//
-// Parameters:
-//   - at: the control's place in the focus order.
-//
-// Returns:
-//   - tea.Cmd: the test or the dialog's action, or nil.
-//   - bool: whether the dialog closed.
-func (d *Dialog) Click(at int) (tea.Cmd, bool) {
-	if d.ownShows() {
-		return d.ownPress(d.own.Click(at))
-	}
-
-	if d.choices != nil {
-		if at < 0 || at >= d.focus.Count {
-			return nil, false
-		}
-
-		d.focus.At = at
-
-		return d.choosePress()
-	}
-
-	if at < 0 || at >= d.controls() {
-		return nil, false
-	}
-
-	d.focus.At = at
-	if d.field() != nil {
-		return nil, false
-	}
-
-	return d.press()
-}
 
 // Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
 // presses the button in focus or moves on from a field. The last field's enter starts the
@@ -67,8 +35,8 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 		return d.ownPress(d.own.Key(key, text))
 	}
 
-	if d.choices != nil {
-		return d.chooseKey(key)
+	if d.options.Showing() {
+		return d.answer(d.options.Key(key, &d.focus))
 	}
 
 	switch {
@@ -111,13 +79,32 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return nil
 }
 
+// answer adds the option chosen or closes the dialog, as a key or a click on the options asks.
+//
+// Parameters:
+//   - asked: what the key or the click asks.
+//
+// Returns:
+//   - tea.Cmd: the add, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) answer(asked choose.Answer) (tea.Cmd, bool) {
+	switch asked {
+	case choose.Picks:
+		return d.choose(d.options.Chosen()), false
+	case choose.Closes:
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
 // edited takes in a change of the field in focus: a changed address of a kind that waits on a
 // code stops the wait for it, and any change clears the status line. In the wait for the
 // browser, a change clears only a failure, back to the wait's own line.
 func (d *Dialog) edited() {
-	if d.paste.shown {
+	if d.paste.Shown() {
 		if d.status.Tone == form.ToneFailed {
-			d.status = d.pasteResting()
+			d.status = d.paste.Resting(d.pending.Flow())
 		}
 
 		return
@@ -127,7 +114,7 @@ func (d *Dialog) edited() {
 	fields := d.formFields()
 
 	if d.waits() && at >= 0 && at < len(fields) && fields[at].Address {
-		d.stopWait()
+		d.pending.Stop()
 
 		d.gen++
 	}
@@ -143,17 +130,57 @@ func (d *Dialog) field() *form.Input {
 	at := d.focus.At
 
 	switch {
-	case d.paste.shown && at == 0:
-		return &d.paste.address
-	case d.paste.shown:
+	case d.paste.Shown() && at == 0:
+		return d.paste.Address()
+	case d.paste.Shown():
 		return nil
 	case d.offset() == 1 && at == 0:
 		return &d.name
 	case at >= d.offset() && at < d.fields():
-		return d.input(d.formFields()[at-d.offset()].Name)
+		return d.inputs.Input(d.formFields()[at-d.offset()].Name)
 	default:
 		return nil
 	}
+}
+
+// ownPress makes the call a key or a click on the kind's own form asks for, unless one is in
+// flight.
+//
+// Parameters:
+//   - press: what the key or the click asks for.
+//
+// Returns:
+//   - tea.Cmd: the call, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) ownPress(press youtube.Press) (tea.Cmd, bool) {
+	closed := press.Closed
+	if !press.Submit || d.busy {
+		return nil, closed
+	}
+
+	req := d.own.Submit()
+	if req == nil {
+		return nil, closed
+	}
+
+	if req.Code {
+		// The save after the code's approval gives the source the name the form holds.
+		d.name = form.NewInput(req.Name)
+
+		return d.startWith(req.Method, req.In), closed
+	}
+
+	d.busy, d.gen = true, d.gen+1
+
+	if d.mode == modeEdit {
+		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
+
+		return d.runEdit(req.Name, req.Method, req.In), closed
+	}
+
+	d.status = form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}
+
+	return d.runAdd(req.Method, req.In), closed
 }
 
 // press presses the control in focus. Enter in a field moves to the next control, but the last
@@ -173,8 +200,8 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 	switch {
 	case at < fields-1:
 		d.focus.Next()
-	case at == fields-1 && d.paste.shown:
-		return d.pasteAddress(), false
+	case at == fields-1 && d.paste.Shown():
+		return d.paste.Trade(d.pending.Flow(), &d.status, d.deps.Run, d), false
 	case at == fields-1 && d.shown().Code != nil && !d.renames():
 		return d.start(), false
 	case at == fields-1:
@@ -267,12 +294,12 @@ func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 //   - tea.Cmd: the copy, or nil before the sign-in started.
 func (d *Dialog) copyLink() tea.Cmd {
 	switch {
-	case !d.paste.shown:
+	case !d.paste.Shown():
 		return tea.SetClipboard(d.shown().Code.Link)
-	case d.flow == nil:
+	case d.pending.Flow() == nil:
 		return nil
 	default:
-		return tea.SetClipboard(d.paste.prompt.URL)
+		return tea.SetClipboard(d.paste.Prompt().URL)
 	}
 }
 
@@ -280,7 +307,7 @@ func (d *Dialog) copyLink() tea.Cmd {
 // method does not ask for are wiped. The focus goes to the first field the new method adds, or to
 // its first field.
 func (d *Dialog) switchMethod() {
-	d.stopWait()
+	d.pending.Stop()
 
 	before := d.shown().Fields
 
@@ -293,18 +320,14 @@ func (d *Dialog) switchMethod() {
 	focus := 0
 
 	for i, field := range after {
-		if !slices.ContainsFunc(before, func(was Field) bool { return was.Name == field.Name }) {
+		if !slices.ContainsFunc(before, func(was kind.Field) bool { return was.Name == field.Name }) {
 			focus = i
 
 			break
 		}
 	}
 
-	for i, field := range d.kind.fields() {
-		if field.Secret && !slices.ContainsFunc(after, func(now Field) bool { return now.Name == field.Name }) {
-			d.inputs[i].Wipe()
-		}
-	}
+	d.inputs.WipeHidden(after)
 
 	d.focus = form.Focus{At: d.offset() + focus, Count: d.controls()}
 }
@@ -314,5 +337,5 @@ func (d *Dialog) switchMethod() {
 // Returns:
 //   - bool: whether one does.
 func (d *Dialog) waits() bool {
-	return slices.ContainsFunc(d.kind.Methods, func(method Method) bool { return method.Code != nil })
+	return slices.ContainsFunc(d.kind.Methods, func(method kind.Method) bool { return method.Code != nil })
 }

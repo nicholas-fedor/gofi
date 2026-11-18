@@ -6,17 +6,14 @@ package account
 import (
 	"cmp"
 	"context"
-	"errors"
-	"fmt"
-	"strings"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -52,16 +49,16 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 		return nil
 	}
 
-	d.stopWait()
+	d.pending.Stop()
 
 	d.busy, d.gen = true, d.gen+1
 	d.startStatus()
 
 	paste := d.shown().Paste != nil
-	accts, gen, key, kind := d.deps.Accounts, d.gen, d.key, d.kind.Name
+	accts, gen, key, kindName := d.deps.Accounts, d.gen, d.key, d.kind.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		flow, name, err := begin(ctx, accts, key, kind, method, in)
+		flow, name, err := begin(ctx, accts, key, kindName, method, in)
 		if err != nil {
 			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, name: "", owner: d, gen: gen}
 		}
@@ -87,56 +84,13 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 // none while the sign-in starts.
 func (d *Dialog) startStatus() {
 	switch {
-	case d.paste.shown:
-		d.status = d.pasteResting()
+	case d.paste.Shown():
+		d.status = d.paste.Resting(d.pending.Flow())
 	case d.shown().Paste == nil:
 		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 	default:
 		// The form keeps its status line.
 	}
-}
-
-// save saves an edit's name and addresses, keeping the stored credentials. The wait for a code
-// stops first. It saves nothing while a call is in flight, or when an address or the name is
-// empty. Nor does it save when the user changed without a new sign-in.
-//
-// Returns:
-//   - tea.Cmd: the edit, which delivers an [ask.SourceEditedMsg], or nil.
-func (d *Dialog) save() tea.Cmd {
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
-
-	for _, field := range d.shown().Fields {
-		if !field.Address {
-			continue
-		}
-
-		input := d.input(field.Name)
-		if input.Empty() {
-			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
-
-			return nil
-		}
-
-		in.Text[field.Name] = input.Text()
-	}
-
-	if user := d.input(signin.FieldUser); user != nil && user.Text() != d.stored {
-		d.status = form.Status{Text: status.NewUserSignsInCopy, Tone: form.ToneFailed}
-
-		return nil
-	}
-
-	name, named := d.editName()
-	if d.busy || !named || d.mode != modeEdit {
-		return nil
-	}
-
-	d.stopWait()
-
-	d.busy, d.gen = true, d.gen+1
-	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
-
-	return d.runEdit(name, d.shown().Name, in)
 }
 
 // started takes in a started sign-in. Its code shows and waits for approval, or the wait for the
@@ -175,134 +129,7 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 		return wait
 	}
 
-	d.expires = d.deps.Now().Add(msg.prompt.Expires)
-
-	return tea.Batch(wait, d.nextTick())
-}
-
-// stopWait stops the wait for a code's approval and drops the code. The wait closes the sign-in
-// as it ends.
-func (d *Dialog) stopWait() {
-	d.cancelWait()
-
-	d.flow, d.code, d.expires = nil, "", time.Time{}
-}
-
-// cancelWait stops the wait for a code's approval, and keeps the sign-in and its code.
-func (d *Dialog) cancelWait() {
-	if d.cancel != nil {
-		d.cancel()
-
-		d.cancel = nil
-	}
-}
-
-// wait shows a sign-in's code and waits for its approval, under a context of its own. The wait
-// lasts as long as the code stays valid, or five minutes when the service names no expiry, and a
-// wait that runs out fails as an expired code. The dialog cancels the context when it closes, or
-// when the method or an address changes.
-//
-// Parameters:
-//   - flow: the sign-in, past its code.
-//   - prompt: the prompt that shows the code to approve.
-//
-// Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
-//     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
-func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
-	ctx, cancel := context.WithTimeout(d.deps.Parent, signin.ApprovalWait(prompt))
-
-	d.flow, d.code, d.cancel = flow, prompt.Code, cancel
-	d.status = form.Status{Text: d.shown().Code.Waiting, Tone: form.ToneBusy}
-
-	if d.shown().Code.Choose != "" {
-		return d.waitChoice(ctx, flow)
-	}
-
-	return d.finish(ctx, flow)
-}
-
-// finish finishes a sign-in once it is approved, as the dialog's mode asks. It adds the source or
-// signs in to it again. In an edit it saves the edit with the new sign-in.
-//
-// Parameters:
-//   - ctx: bounds the wait for approval and the call after it.
-//   - flow: the sign-in, past its first step.
-//
-// Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
-//     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
-func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
-	accts, gen, key, kind, edit, added := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit, d.added
-	name := strings.TrimSpace(d.name.Text())
-
-	return func() tea.Msg {
-		switch {
-		case edit:
-			conn, err := accts.EditSignIn(ctx, key, name, flow)
-
-			return ask.SourceEditedMsg{Err: expired(ctx, err), Owner: d, Conn: conn, Gen: gen}
-		case key != "":
-			conn, err := accts.SignInAgain(ctx, key, flow)
-
-			return ask.ServerAddedMsg{
-				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: true,
-			}
-		default:
-			conn, found, err := accts.Add(ctx, kind, added, flow)
-
-			return ask.ServerAddedMsg{
-				Err: expired(ctx, err), Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
-			}
-		}
-	}
-}
-
-// expired reads the failure of a wait for approval whose time ran out as the expired code it is.
-//
-// Parameters:
-//   - ctx: the wait's context.
-//   - err: the failure, or nil.
-//
-// Returns:
-//   - error: err, matching [signin.ErrCodeExpired] when the wait ran out, or nil.
-func expired(ctx context.Context, err error) error {
-	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return fmt.Errorf("%w: %w", signin.ErrCodeExpired, err)
-	}
-
-	return err
-}
-
-// dropStart closes the sign-in of a start the dialog stopped waiting for, so the code it gave
-// waits on nothing and no listener for the browser outlives it.
-//
-// Parameters:
-//   - msg: the outcome the dialog dropped.
-func dropStart(msg tea.Msg) {
-	if started, ok := msg.(startedMsg); ok && started.flow != nil {
-		_ = started.flow.Close()
-	}
-}
-
-// editName returns the name an edit saves, or puts in the status line that it is empty.
-//
-// Returns:
-//   - string: the name, without its surrounding space, or "" outside an edit.
-//   - bool: whether the dialog may go on: outside an edit, or with a name.
-func (d *Dialog) editName() (string, bool) {
-	if d.mode != modeEdit {
-		return "", true
-	}
-
-	name := strings.TrimSpace(d.name.Text())
-	if name == "" {
-		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
-
-		return "", false
-	}
-
-	return name, true
+	return tea.Batch(wait, code.NextTick(d, d.gen))
 }
 
 // startInputs returns what a start gives the sign-in, or puts in the status line the first field
@@ -316,7 +143,14 @@ func (d *Dialog) editName() (string, bool) {
 func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 	switch {
 	case d.shown().Paste == nil:
-		return d.given()
+		in, missing := d.inputs.Given(d.shown().Fields)
+		if in == nil {
+			d.status = form.Status{Text: status.MissingCopy + missing, Tone: form.ToneFailed}
+
+			return nil, false
+		}
+
+		return in, true
 	case d.key != "":
 		return &signin.Inputs{Text: nil, Secrets: nil, SignInAgain: false}, true
 	default:
@@ -324,50 +158,68 @@ func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 	}
 }
 
-// given returns what the shown method's fields hold, or puts in the status line the first one
-// left empty. A method that waits on a code takes no secret.
+// dropStart closes the sign-in of a start the dialog stopped waiting for, so the code it gave
+// waits on nothing and no listener for the browser outlives it.
 //
-// Returns:
-//   - *signin.Inputs: the fields, by their sign-in names.
-//   - bool: whether every field holds something.
-func (d *Dialog) given() (*signin.Inputs, bool) {
-	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
-
-	for _, field := range d.shown().Fields {
-		input := d.input(field.Name)
-		if input.Empty() {
-			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
-
-			return nil, false
-		}
-
-		in.Text[field.Name] = input.Text()
+// Parameters:
+//   - msg: the outcome the dialog dropped.
+func dropStart(msg tea.Msg) {
+	if started, ok := msg.(startedMsg); ok && started.flow != nil {
+		_ = started.flow.Close()
 	}
-
-	return in, true
 }
 
-// secretGiven reports whether a secret field of the shown method holds something.
+// add checks that a source of kind may be added, signs in to it and adds it under the name the
+// check gives.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - accts: signs in and adds the source.
+//   - kindName: the kind.
+//   - method: the sign-in method.
+//   - in: the fields.
 //
 // Returns:
-//   - bool: whether a secret is given.
-func (d *Dialog) secretGiven() bool {
-	for _, field := range d.shown().Fields {
-		if field.Secret && !d.input(field.Name).Empty() {
-			return true
-		}
+//   - source.Connection: the source's connection.
+//   - signin.Result: what the sign-in found.
+//   - error: the check's, the start's or the add's failure.
+func add(
+	ctx context.Context, accts Accounts, kindName, method string, in *signin.Inputs,
+) (source.Connection, signin.Result, error) {
+	name, err := accts.CheckNew(ctx, kindName, "")
+	if err != nil {
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
-	return false
+	flow, err := accts.Begin(ctx, kindName, method, in)
+	if err != nil {
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+	}
+
+	return accts.Add(ctx, kindName, name, flow) //nolint:wrapcheck // The status line says what failed.
 }
 
-// wipe empties the secret fields.
-func (d *Dialog) wipe() {
-	for i, field := range d.kind.fields() {
-		if field.Secret {
-			d.inputs[i].Wipe()
-		}
+// signInAgain signs in to the source with key again.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - accts: signs in and stores the new credentials.
+//   - key: the source's key.
+//   - method: the sign-in method.
+//   - in: the fields.
+//
+// Returns:
+//   - source.Connection: the source's new connection.
+//   - error: the start's or the sign-in's failure.
+func signInAgain(
+	ctx context.Context, accts Accounts, key, method string, in *signin.Inputs,
+) (source.Connection, error) {
+	flow, err := accts.BeginAgain(ctx, key, method, in)
+	if err != nil {
+		return source.Connection{}, err //nolint:wrapcheck // The status line says what failed.
 	}
+
+	return accts.SignInAgain(ctx, key, flow) //nolint:wrapcheck // The status line says what failed.
 }
 
 // begin starts a sign-in with method: to the source with key again, or to a new source of kind
@@ -377,7 +229,7 @@ func (d *Dialog) wipe() {
 //   - ctx: bounds the start.
 //   - accts: starts the sign-in.
 //   - key: the source's key, or "".
-//   - kind: the kind.
+//   - kindName: the kind.
 //   - method: the sign-in method.
 //   - in: what the dialog gives.
 //
@@ -389,7 +241,7 @@ func (d *Dialog) wipe() {
 //
 //nolint:ireturn // The accounts manager hands out the flow of a sign-in.
 func begin(
-	ctx context.Context, accts Accounts, key, kind, method string, in *signin.Inputs,
+	ctx context.Context, accts Accounts, key, kindName, method string, in *signin.Inputs,
 ) (signin.Flow, string, error) {
 	if key != "" {
 		flow, err := accts.BeginAgain(ctx, key, method, in)
@@ -400,12 +252,12 @@ func begin(
 		return flow, "", nil
 	}
 
-	name, err := accts.CheckNew(ctx, kind, "")
+	name, err := accts.CheckNew(ctx, kindName, "")
 	if err != nil {
 		return nil, "", err //nolint:wrapcheck // The status line says what failed.
 	}
 
-	flow, err := accts.Begin(ctx, kind, method, in)
+	flow, err := accts.Begin(ctx, kindName, method, in)
 	if err != nil {
 		return nil, "", err //nolint:wrapcheck // The status line says what failed.
 	}

@@ -19,6 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -36,7 +38,12 @@ func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 
 	add, _ := land(t, d, cmds[0])
 	require.Nil(t, add)
-	require.Equal(t, names, d.choices)
+	require.Equal(t, len(names), d.options.Count())
+
+	frame := drawn(t, d).Plain()
+	for _, name := range names {
+		require.Contains(t, frame, " "+name)
+	}
 
 	return d
 }
@@ -51,7 +58,7 @@ func TestChooseOne(t *testing.T) {
 
 	add, _ := land(t, d, cmds[0])
 	require.NotNil(t, add)
-	assert.Nil(t, d.flow, "the add closes the sign-in")
+	assert.Nil(t, d.pending.Flow(), "the add closes the sign-in")
 	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
 
 	_, closed := land(t, d, add)
@@ -68,10 +75,10 @@ func TestChooseSeveral(t *testing.T) {
 	d := choosing(t, linker, "Den", "Attic")
 
 	d.Key(keymap.Down, "")
-	assert.Equal(t, 1, d.choice)
+	assert.Equal(t, 1, d.options.Chosen())
 
 	d.Key(keymap.Down, "")
-	assert.Equal(t, 1, d.choice, "Cancel chooses nothing")
+	assert.Equal(t, 1, d.options.Chosen(), "Cancel chooses nothing")
 
 	_, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed)
@@ -105,11 +112,11 @@ func TestChooseFailures(t *testing.T) {
 
 	land(t, d, cmds[0])
 	assert.Equal(t, form.Status{Text: "Fake failure", Tone: form.ToneFailed}, d.Status())
-	assert.Nil(t, d.flow)
+	assert.Nil(t, d.pending.Flow())
 
 	refused := choosing(t, accounts.NewPlex(t), "Den", "Attic")
 	assert.Nil(t, refused.choose(2))
-	assert.Nil(t, refused.choices)
+	assert.False(t, refused.options.Showing())
 	assert.Equal(t, form.ToneFailed, refused.Status().Tone)
 
 	held := accounts.NewPlex(t)
@@ -121,7 +128,7 @@ func TestChooseFailures(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, form.ToneBusy, stopped.Status().Tone, "the dialog's own stop says nothing")
 
-	_, _, ok = stopped.Land(approvedMsg{err: nil, owner: nil, choose: signin.Choose{Pick: nil, Options: nil}, gen: 0})
+	_, _, ok = stopped.Land(choose.ApprovedMsg{Err: nil, Owner: nil, Choose: signin.Choose{Pick: nil, Options: nil}, Gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not this one's")
 }
 
@@ -149,17 +156,17 @@ func TestDrawChoices(t *testing.T) {
 	t.Parallel()
 
 	d := choosing(t, accounts.NewPlex(t), "Den", "Attic")
-	d.choice, d.focus.At = 1, 1
+	designtest.Keys(t, d, keymap.Down)
 
 	cv := drawn(t, d)
 	frame := cv.Plain()
 
-	for _, want := range []string{"╭─ Link Plex ─", chooseServerCopy, "○ Den", "● Attic", "Cancel    Add source"} {
+	for _, want := range []string{"╭─ Link Plex ─", "Choose a server:", "○ Den", "● Attic", "Cancel    Add source"} {
 		assert.Contains(t, frame, want)
 	}
 
 	assert.NotContains(t, frame, "K 7 Q 4")
-	assert.Equal(t, d.aloneGaps(), d.Gaps())
+	assert.Equal(t, code.Gaps(d.options.StatusRow(d.shown().Code), choose.ChoicesRow+d.options.Count()), d.Gaps())
 
 	var col, row int
 

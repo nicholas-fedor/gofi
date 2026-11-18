@@ -5,7 +5,6 @@ package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -13,8 +12,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/fields"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -56,13 +59,28 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	rect := box.DrawBox(cv, area, d.title, width, form.Height(d.rows()), pal)
 
+	look := d.look()
+
 	if d.shown().Code != nil && !d.renames() {
-		d.drawCode(cv, &rect, pal)
+		code.Draw(cv, &rect, &look, d.pending.Code(), pal)
 	} else {
-		d.drawForm(cv, &rect, pal)
+		d.inputs.Draw(cv, &rect, &look, pal)
 	}
 
-	d.drawNotes(cv, &rect, pal)
+	d.inputs.DrawNotes(cv, &rect, &look, d.keeping(), pal)
+}
+
+// DrawOver draws what the kind's own form draws over the dialog's box, such as its open menu.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - shown: the dialog's box as it shows, borders included.
+//   - pal: the styles to draw with.
+func (d *Dialog) DrawOver(cv *canvas.Canvas, area, shown *layout.Rect, pal *style.Palette) {
+	if d.ownShows() {
+		d.own.DrawOver(cv, area, shown, pal)
+	}
 }
 
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
@@ -74,12 +92,16 @@ func (d *Dialog) Gaps() []int {
 	switch {
 	case d.ownShows():
 		return d.own.Gaps()
+	case d.alone() && d.options.Showing():
+		return code.Gaps(d.options.StatusRow(d.shown().Code), choose.ChoicesRow+d.options.Count())
 	case d.alone():
-		return d.aloneGaps()
-	case d.paste.shown:
-		return pasteGaps()
+		shown := d.shown().Code
+
+		return code.Gaps(shown.StatusRow, shown.LabelRow+1+signindialog.CodeRows)
+	case d.paste.Shown():
+		return paste.Gaps()
 	case d.headerShows():
-		return d.headerGaps()
+		return fields.HeaderGaps(len(d.formFields()), &d.status)
 	default:
 		return form.Gaps(d.rows())
 	}
@@ -100,14 +122,22 @@ func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 	switch {
 	case d.ownShows():
 		d.own.Draw(cv, area, d.title, pal)
-	case d.choices != nil:
-		d.drawChoices(cv, area, pal)
+	case d.options.Showing():
+		look := d.look()
+
+		d.options.Draw(cv, area, &look, pal)
 	case d.alone():
-		d.drawAlone(cv, area, pal)
-	case d.paste.shown:
-		d.drawPaste(cv, area, pal)
+		look := d.look()
+
+		d.pending.DrawAlone(cv, area, &look, pal)
+	case d.paste.Shown():
+		look := d.look()
+
+		d.paste.Draw(cv, area, &look, pal)
 	case d.headerShows():
-		d.drawHeader(cv, area, pal)
+		look := d.look()
+
+		d.inputs.DrawHeader(cv, area, d.kind.Header, &look, pal)
 	default:
 		return false
 	}
@@ -120,95 +150,14 @@ func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 // Parameters:
 //   - name: the button, as [Dialog.Control] names it.
 //   - label: what the button reads.
-//   - kind: how the button draws.
+//   - drawn: how the button draws.
 //
 // Returns:
 //   - form.Button: the button.
-func (d *Dialog) button(name, label string, kind form.ButtonKind) form.Button {
+func (d *Dialog) button(name, label string, drawn form.ButtonKind) form.Button {
 	at := d.Control(name)
 
-	return form.Button{Tag: dialog.ControlZone{Index: at}, Label: label, Kind: kind, Focused: d.focus.At == at}
-}
-
-// drawForm draws a method whose fields sign in at once: the form of its fields, after an edit's
-// Name, with Test, the switch or both at the left, and Cancel and the action at the right.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - rect: the dialog's box.
-//   - pal: the styles to draw with.
-func (d *Dialog) drawForm(cv *canvas.Canvas, rect *layout.Rect, pal *style.Palette) {
-	at, offset := d.focus.At, d.offset()
-
-	shown := make([]form.Field, 0, d.rows())
-	if d.mode == modeEdit {
-		shown = append(shown, form.Field{
-			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
-		})
-	}
-
-	for i, field := range d.formFields() {
-		control := offset + i
-
-		shown = append(shown, form.Field{
-			Tag: dialog.ControlZone{Index: control}, Input: d.input(field.Name), Label: field.Label,
-			Focused: at == control,
-		})
-	}
-
-	// A method with fewer fields than the kind's box has room for leaves the rest blank.
-	for len(shown) < d.rows() {
-		shown = append(shown, form.Field{Tag: nil, Input: nil, Label: "", Focused: false})
-	}
-
-	form.Draw(cv, rect, shown, &d.status, d.leftButtons(), d.rightButtons(), pal)
-}
-
-// drawCode draws a method that waits on a code. It draws an edit's Name and the method's fields.
-// It draws the code's label and box once the service gave a code. The status line goes on the row
-// the board puts it. The switch shows at the left, and Cancel and an edit's Save at the right.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - rect: the dialog's box.
-//   - pal: the styles to draw with.
-func (d *Dialog) drawCode(cv *canvas.Canvas, rect *layout.Rect, pal *style.Palette) {
-	col, width := rect.Col+box.Inset, rect.Width-box.Insets
-	label := pal.Style(theme.TextMuted, theme.Surface, false)
-	at, offset, code := d.focus.At, d.offset(), d.shown().Code
-	shift := offset * form.Stride
-
-	if d.mode == modeEdit {
-		cv.Text(col, rect.Row+form.Top, form.NameCopy, label, width)
-		cv.Mark(col, rect.Row+form.Top, width, 1, dialog.ControlZone{Index: 0})
-		form.DrawField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
-			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
-		}, pal)
-	}
-
-	for i, field := range d.shown().Fields {
-		row, control := rect.Row+form.Top+shift+i*form.Stride, offset+i
-
-		cv.Text(col, row, field.Label, label, width)
-		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
-			Tag: dialog.ControlZone{Index: control}, Input: d.input(field.Name), Label: field.Label,
-			Focused: at == control,
-		}, pal)
-	}
-
-	if d.code != "" {
-		cv.Text(col, rect.Row+code.LabelRow+shift, code.Label, label, width)
-		signindialog.DrawCode(cv, rect, rect.Row+code.LabelRow+1+shift, d.code, pal)
-	}
-
-	shown := d.shownStatus()
-
-	form.DrawStatus(cv, col, rect.Row+code.StatusRow+shift, width, &shown, pal)
-
-	buttons := layout.Rect{
-		Col: col, Row: rect.Row + code.StatusRow + shift + form.StatusToButtons, Width: width, Height: 1,
-	}
-	form.DrawButtonRow(cv, &buttons, d.leftButtons(), d.rightButtons(), pal)
+	return form.Button{Tag: dialog.ControlZone{Index: at}, Label: label, Kind: drawn, Focused: d.focus.At == at}
 }
 
 // leftButtons returns the buttons at the left, as their names read, or none.
@@ -261,30 +210,56 @@ func (d *Dialog) rows() int {
 	return d.offset() + max(d.kind.Rows, len(d.formFields()))
 }
 
-// drawNotes draws what reads under the fields away from the focus: unchanged under an edit's
-// empty kept fields that keep the stored secret, then the warning under a plain http address
-// outside a private network.
+// headerShows reports whether the dialog draws its form under the kind's header, which only an
+// add or a sign-in of a kind with one does.
 //
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - rect: the dialog's box.
-//   - pal: the styles to draw with.
-func (d *Dialog) drawNotes(cv *canvas.Canvas, rect *layout.Rect, pal *style.Palette) {
-	at, offset, fields := d.focus.At, d.offset(), d.formFields()
+// Returns:
+//   - bool: whether it does.
+func (d *Dialog) headerShows() bool {
+	return d.kind.Header != nil && d.mode != modeEdit
+}
 
-	for i, field := range fields {
-		control := offset + i
-		if d.rule(field.Name).Kept && d.keepsStored() && at != control && d.input(field.Name).Empty() {
-			form.DrawUnchanged(cv, rect, control, pal)
+// look returns how the dialog shows, as its steps draw it.
+//
+// Returns:
+//   - kind.Look: the look.
+func (d *Dialog) look() kind.Look {
+	look := kind.Look{
+		Method: d.shown(), Name: nil, Input: d.inputs.Input, Status: d.status, Title: d.title,
+		Fields: d.formFields(), Left: d.leftButtons(), Right: d.rightButtons(), Offset: d.offset(), Rows: d.rows(),
+		Width: d.kind.Width, Focus: d.focus.At,
+	}
+	if d.mode == modeEdit {
+		look.Name = &d.name
+	}
+
+	if shown := d.shown().Code; shown != nil {
+		look.Status = d.pending.Status(d.status, shown.Waiting)
+	}
+
+	return look
+}
+
+// keeping returns the sign-in names of the shown fields that keep the stored secret while they are
+// empty: the kept fields of an edit on the method the source signs in with, or of an edit that
+// does not know that method.
+//
+// Returns:
+//   - []string: the names, or nil.
+func (d *Dialog) keeping() []string {
+	if !d.keepsStored() {
+		return nil
+	}
+
+	var names []string
+
+	for _, field := range d.formFields() {
+		if d.rule(field.Name).Kept {
+			names = append(names, field.Name)
 		}
 	}
 
-	for i, field := range fields {
-		control := offset + i
-		if field.Address && at != control && httpx.PlainPublic(d.input(field.Name).Text()) {
-			form.DrawPlainWarning(cv, rect, control, pal)
-		}
-	}
+	return names
 }
 
 // loginStatus returns the status line of a test: the service's summary and its album count after

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser:
@@ -52,7 +53,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		require.True(t, ok)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
-			accountdialog.Subsonic(), &ask.Source{
+			kind.Subsonic(), &ask.Source{
 				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
 				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
 			})
@@ -60,7 +61,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		boardSources(t).show(vw)
 
 		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
-			accountdialog.Subsonic(), &ask.Source{
+			kind.Subsonic(), &ask.Source{
 				Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
 				Method: signin.MethodAPIKey,
 			})
@@ -93,7 +94,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), accountdialog.YouTube())
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), kind.YouTube())
 	landOpen(t, d)
 
 	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
@@ -122,7 +123,7 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *accountdialog.Dialog {
 	deps := testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow)
 	deps.Logins = board.view.YouTubeLogin
 
-	d := accountdialog.NewEdit(deps, accountdialog.YouTube(), &ask.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
+	d := accountdialog.NewEdit(deps, kind.YouTube(), &ask.Source{Key: src.Key, Name: src.Name, URL: "", User: "", Method: ""})
 	landOpen(t, d)
 
 	// From the Name field, past the Browser cookies row and its pickers, to the Google account

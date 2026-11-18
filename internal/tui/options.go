@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
@@ -70,7 +71,7 @@ type MusicLibrary interface {
 
 // YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
 // dialogs.
-type YouTubeTools = accountdialog.Tools
+type YouTubeTools = youtube.Tools
 
 // SettingsHooks are what the Settings view reaches beyond the settings themselves, which the
 // composition root fills.

@@ -6,12 +6,11 @@ package account
 import (
 	"testing"
 
-	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -19,19 +18,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 )
 
 // boardServerName is what the Sources board calls its Navidrome server.
 const boardServerName = "Navidrome"
 
-// The places of Subsonic's fields among the dialog's inputs, in every mode.
+// The sign-in names of Subsonic's fields, by which the dialog's inputs hold them in every mode.
 const (
 	// urlField is the Server URL.
-	urlField = iota
+	urlField = signin.FieldURL
 	// userField is the Username.
-	userField
+	userField = signin.FieldUser
 	// passwordField is the Password.
-	passwordField
+	passwordField = signin.FieldPassword
 )
 
 // declaring is the accounts a dialog test gives, which declare each kind as its driver does. Every
@@ -58,7 +59,7 @@ func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
 	return Deps{
-		Parent: t.Context(), Accounts: declaring{Accounts: accts}, Logins: nil, Tools: Tools{Probe: nil, Browsers: nil},
+		Parent: t.Context(), Accounts: declaring{Accounts: accts}, Logins: nil, Tools: youtube.Tools{Probe: nil, Browsers: nil},
 		Run: designtest.Run(t), Now: library.BoardNow,
 	}
 }
@@ -124,7 +125,7 @@ func boardSoundCloud() *ask.Source {
 func soundcloudForm(t *testing.T, fake *accounts.SoundCloud) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, soundcloudOver(t, fake)), SoundCloud())
+	d := New(deps(t, soundcloudOver(t, fake)), kind.SoundCloud())
 	t.Cleanup(d.Release)
 
 	d.Paste(soundcloudtest.ClientID)
@@ -149,7 +150,7 @@ func soundcloudStarted(t *testing.T, fake *accounts.SoundCloud) (*Dialog, tea.Cm
 	require.True(t, ok)
 	require.False(t, closed)
 	require.NotNil(t, wait)
-	require.True(t, d.paste.shown)
+	require.True(t, d.paste.Shown())
 
 	return d, wait
 }
@@ -175,7 +176,7 @@ func typeInto(d *Dialog, text string) {
 func filledDialog(t *testing.T, adder Accounts) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, adder), Subsonic())
+	d := New(deps(t, adder), kind.Subsonic())
 
 	typeInto(d, "https://music.home.lan")
 	d.Key(keymap.Enter, "")
@@ -193,5 +194,5 @@ func filledDialog(t *testing.T, adder Accounts) *Dialog {
 func editDialog(t *testing.T, editor Accounts) *Dialog {
 	t.Helper()
 
-	return NewEdit(deps(t, editor), Subsonic(), boardServer())
+	return NewEdit(deps(t, editor), kind.Subsonic(), boardServer())
 }

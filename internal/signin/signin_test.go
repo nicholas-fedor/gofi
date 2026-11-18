@@ -135,3 +135,25 @@ func TestApprovalWait(t *testing.T) {
 	assert.Equal(t, DefaultWait, ApprovalWait(&Prompt{Expires: 0}))
 	assert.Equal(t, 5*time.Minute, DefaultWait)
 }
+
+// TestExpired covers a wait for approval that ran out, whose failure reads as an expired code, and
+// one that ended any other way, whose failure stays as it is.
+func TestExpired(t *testing.T) {
+	t.Parallel()
+
+	ranOut, cancel := context.WithTimeout(t.Context(), 0)
+	defer cancel()
+
+	<-ranOut.Done()
+
+	failure := errors.New("poll the link")
+	require.ErrorIs(t, Expired(ranOut, failure), ErrCodeExpired)
+	require.ErrorIs(t, Expired(ranOut, failure), failure)
+	require.NoError(t, Expired(ranOut, nil))
+
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+
+	assert.Same(t, failure, Expired(stopped, failure))
+	assert.Same(t, failure, Expired(t.Context(), failure))
+}

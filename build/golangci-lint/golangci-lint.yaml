@@ -651,6 +651,12 @@ linters:
           files:
             - "**/internal/tui/overlay/dialog/*/*.go"
             - "**/internal/tui/overlay/dialog/*/**/*.go"
+            - "!**/internal/tui/overlay/dialog/account/*.go"
+            - "!**/internal/tui/overlay/dialog/account/kind/*.go"
+            - "!**/internal/tui/overlay/dialog/account/fields/*.go"
+            - "!**/internal/tui/overlay/dialog/account/code/*.go"
+            - "!**/internal/tui/overlay/dialog/account/choose/*.go"
+            - "!**/internal/tui/overlay/dialog/account/paste/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -662,6 +668,69 @@ linters:
               desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # The account dialog runs its steps, so it imports them, and no other dialog.
+        dialogs-apart-account:
+          list-mode: lax
+          files:
+            - "**/internal/tui/overlay/dialog/account/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/fields$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # What each kind of source declares for the account dialog includes the form it brings, so
+        # the kind imports that step, and no other.
+        dialogs-apart-account-kind:
+          list-mode: lax
+          files:
+            - "**/internal/tui/overlay/dialog/account/kind/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # A step of the account dialog reads what the kind declares, and imports no other step.
+        dialogs-apart-account-steps:
+          list-mode: lax
+          files:
+            - "**/internal/tui/overlay/dialog/account/fields/*.go"
+            - "**/internal/tui/overlay/dialog/account/code/*.go"
+            - "**/internal/tui/overlay/dialog/account/choose/*.go"
+            - "**/internal/tui/overlay/dialog/account/paste/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: a step of the account dialog shares what the kind declares through account/kind, never by importing another step or dialog, and only the account root runs the steps
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Albums view shows its album detail in its

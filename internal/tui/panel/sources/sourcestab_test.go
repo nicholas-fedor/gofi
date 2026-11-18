@@ -40,7 +40,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -283,7 +283,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 			r.Press(panelview.TabSources.Key())
 			require.NotContains(t, r.Frame(), "Edit "+youtubeName)
 
-			r.Send(ask.EditSourceMsg{Kind: accountdialog.YouTube().Name, Source: src})
+			r.Send(ask.EditSourceMsg{Kind: kind.YouTube().Name, Source: src})
 			require.Contains(t, r.Frame(), "Edit "+youtubeName, "the Edit dialog opens")
 
 			assert.Equal(t, kept, strings.Contains(adder.Called(), "client "+key), key)
@@ -335,7 +335,7 @@ func TestSourcesZones(t *testing.T) {
 		r.Click(r.Cell(" " + caption.TestCopy + " "))
 		assert.Equal(t, 2, tested.Tests, "the card's button tests the server")
 
-		kinds := accountdialog.Declared(accts)
+		kinds := kind.Declared(accts)
 		for _, kind := range kinds {
 			require.NotContains(t, r.Frame(), "│ "+kind.Label)
 		}

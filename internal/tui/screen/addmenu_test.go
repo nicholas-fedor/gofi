@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -31,9 +31,9 @@ import (
 const addMenuWidth = 24
 
 // The add source menu's kinds, in its order, with the dialog each opens.
-var addKinds = []accountdialog.Kind{
-	accountdialog.Jellyfin(), accountdialog.Subsonic(), accountdialog.Plex(), accountdialog.SoundCloud(),
-	accountdialog.YouTube(),
+var addKinds = []kind.Kind{
+	kind.Jellyfin(), kind.Subsonic(), kind.Plex(), kind.SoundCloud(),
+	kind.YouTube(),
 }
 
 // addingRig returns a mouse rig at a window size with the sign-ins of every kind of source, on the
@@ -185,14 +185,14 @@ func TestAddMenuKeys(t *testing.T) {
 
 	// kinds lists each entry with the dialog it opens.
 	kinds := []struct {
-		want accountdialog.Kind
+		want kind.Kind
 		name string
 	}{
-		{name: "Jellyfin", want: accountdialog.Jellyfin()},
-		{name: "Navidrome / Subsonic", want: accountdialog.Subsonic()},
-		{name: "Plex", want: accountdialog.Plex()},
-		{name: "SoundCloud", want: accountdialog.SoundCloud()},
-		{name: "YouTube", want: accountdialog.YouTube()},
+		{name: "Jellyfin", want: kind.Jellyfin()},
+		{name: "Navidrome / Subsonic", want: kind.Subsonic()},
+		{name: "Plex", want: kind.Plex()},
+		{name: "SoundCloud", want: kind.SoundCloud()},
+		{name: "YouTube", want: kind.YouTube()},
 	}
 
 	for i, kind := range kinds {

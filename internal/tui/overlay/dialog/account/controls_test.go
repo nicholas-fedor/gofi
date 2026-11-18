@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 )
 
@@ -27,25 +28,29 @@ func keyServer() *ask.Source {
 	}
 }
 
-// TestSubsonicSwitch covers Subsonic's two methods: Test and the switch side by side, the switch
-// to the API key with the focus on the key and the address kept, and the switch back.
+// TestSubsonicSwitch covers Subsonic's two methods: Test and the switch side by side on each, the
+// switch to the API key with the focus on the key and the address kept, and the switch back.
 func TestSubsonicSwitch(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil), Subsonic())
+	subsonic := kind.Subsonic()
+	assert.Equal(t, []string{TestControl, SwitchControl}, leftNames(&subsonic.Methods[0]))
+	assert.Equal(t, []string{TestControl, SwitchControl}, leftNames(&subsonic.Methods[1]))
+
+	d := New(deps(t, nil), subsonic)
 	typeInto(d, "https://music.home.lan")
 
 	assert.Equal(t, []string{TestControl, SwitchControl}, d.leftNames())
-	assert.Equal(t, useAPIKeyCopy, d.shown().Switch)
+	assert.Equal(t, subsonic.Methods[0].Switch, d.shown().Switch)
 
 	_, closed := d.pressLeft(SwitchControl)
 	require.False(t, closed)
 
 	assert.Equal(t, signin.MethodAPIKey, d.shown().Name)
 	assert.Equal(t, d.Control(signin.FieldAPIKey), d.Focus(), "the focus moves to the key")
-	assert.Equal(t, "https://music.home.lan", d.input(signin.FieldURL).Text(), "the address stays")
+	assert.Equal(t, "https://music.home.lan", d.inputs.Input(signin.FieldURL).Text(), "the address stays")
 	assert.Equal(t, -1, d.Control(signin.FieldUser), "the key has no user")
-	assert.Equal(t, usePasswordCopy, d.shown().Switch)
+	assert.Equal(t, subsonic.Methods[1].Switch, d.shown().Switch)
 
 	d.pressLeft(SwitchControl)
 	assert.Equal(t, signin.MethodPassword, d.shown().Name)
@@ -57,12 +62,12 @@ func TestSubsonicSwitch(t *testing.T) {
 func TestOpenOnMethod(t *testing.T) {
 	t.Parallel()
 
-	edit := NewEdit(deps(t, nil), Subsonic(), keyServer())
+	edit := NewEdit(deps(t, nil), kind.Subsonic(), keyServer())
 	assert.Equal(t, signin.MethodAPIKey, edit.shown().Name)
 	assert.Equal(t, 0, edit.Focus(), "an edit starts on the name")
 	assert.Equal(t, edit.controls(), edit.focus.Count)
 
-	again := NewSignIn(deps(t, nil), Subsonic(), keyServer())
+	again := NewSignIn(deps(t, nil), kind.Subsonic(), keyServer())
 	assert.Equal(t, signin.MethodAPIKey, again.shown().Name)
 	assert.Equal(t, again.Control(signin.FieldAPIKey), again.Focus(), "a sign-in starts on the key")
 	assert.Equal(t, again.controls(), again.focus.Count)
@@ -71,7 +76,7 @@ func TestOpenOnMethod(t *testing.T) {
 		src := keyServer()
 		src.Method = method
 
-		d := NewEdit(deps(t, nil), Subsonic(), src)
+		d := NewEdit(deps(t, nil), kind.Subsonic(), src)
 		assert.Equal(t, signin.MethodPassword, d.shown().Name, method)
 		assert.True(t, d.keepsStored(), "a method not known keeps the stored secrets, %q", method)
 	}
@@ -88,11 +93,11 @@ func TestEditKeepsOwnSecret(t *testing.T) {
 		mock.MatchedBy(func(in *signin.Inputs) bool { return len(in.Secrets) == 1 })).
 		Return(source.Connection{}, nil).Once()
 
-	d := NewEdit(deps(t, editor), Subsonic(), keyServer())
+	d := NewEdit(deps(t, editor), kind.Subsonic(), keyServer())
 	assert.True(t, d.keepsStored())
 	assert.True(t, designtest.Landed(t, d, d.submit()), "the edit saves with the key kept")
 
-	switched := NewEdit(deps(t, editor), Subsonic(), keyServer())
+	switched := NewEdit(deps(t, editor), kind.Subsonic(), keyServer())
 	switched.pressLeft(SwitchControl)
 	typeInto(switched, "nick")
 

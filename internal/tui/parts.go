@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
@@ -136,7 +137,7 @@ func (m *Model) radioDeps() *radio.Deps {
 // Returns:
 //   - []sourcesview.AddKind: each kind with its label.
 func addKinds(accts accountdialog.Accounts) []sourcesview.AddKind {
-	declared := accountdialog.Declared(accts)
+	declared := kind.Declared(accts)
 	kinds := make([]sourcesview.AddKind, 0, len(declared))
 
 	for i := range declared {

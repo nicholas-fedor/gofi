@@ -7,14 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 )
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno and adds the boards'
@@ -46,7 +47,7 @@ func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 func youtubeFormBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), accountdialog.YouTube())
+	d := accountdialog.New(testYouTubeDeps(t, newFakeYouTube(t), library.BoardNow), kind.YouTube())
 	landOpen(t, d)
 	typeGoogleClient(d)
 
@@ -72,7 +73,7 @@ func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
 	adder.Hold = true
 
 	at := library.BoardNow()
-	d := accountdialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), accountdialog.YouTube())
+	d := accountdialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), kind.YouTube())
 	typeGoogleClient(d)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -122,6 +123,6 @@ func testYouTubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.
 
 	return accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Logins: nil,
-		Tools: accountdialog.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: testRun(t), Now: now,
+		Tools: youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: testRun(t), Now: now,
 	}
 }

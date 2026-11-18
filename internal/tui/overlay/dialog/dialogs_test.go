@@ -31,6 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
@@ -168,7 +169,7 @@ func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
 	d := accountdialog.New(accountdialog.Deps{Accounts: accountstest.NewAccounts(t), Run: designtest.Run(t)},
-		accountdialog.Subsonic())
+		kind.Subsonic())
 
 	d.Paste(address)
 	d.Click(d.Control(signin.FieldUser))
@@ -203,7 +204,7 @@ func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
 	accts.Jellyfin.Hold = true
 
 	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t)},
-		accountdialog.Jellyfin())
+		kind.Jellyfin())
 	d.Paste(accountstest.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -238,7 +239,7 @@ func plexBoard(t *testing.T) *accountdialog.Dialog {
 	at := library.BoardNow()
 	d := accountdialog.New(accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: func() time.Time { return at },
-	}, accountdialog.Plex())
+	}, kind.Plex())
 
 	_, _, ok := d.Land(d.Open()())
 	require.True(t, ok)
@@ -258,7 +259,7 @@ func plexBoard(t *testing.T) *accountdialog.Dialog {
 // Returns:
 //   - *keyringdialog.Dialog[tea.Msg]: the dialog.
 func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
-	return keyringdialog.New[tea.Msg](ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
+	return keyringdialog.New[tea.Msg](ask.AddSourceMsg{Kind: kind.Jellyfin().Name}, keyringdialog.FileControl,
 		keyringdialog.WordsFor("linux"))
 }
 

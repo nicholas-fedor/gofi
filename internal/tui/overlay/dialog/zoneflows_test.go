@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -55,7 +55,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withSettings(t, map[string]string{settings.MouseKey: "true"}))
 		fr.Press(panelview.TabSources.Key())
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
 		require.Contains(t, fr.Frame(), subsonicTitle)
 		require.Contains(t, fieldRow(t, fr.Rig, "Server URL"), cursor, "the dialog opens on the address")
 

@@ -8,14 +8,36 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
+
+// SecretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
+// answer or is locked.
+//
+// Once the store opens, it asks for the dialog to open again with what its own form held, as
+// [Reopen] opens it.
+type SecretsMsg struct {
+	// Err is why the store did not open.
+	Err error
+	// held is what the dialog's own form held, or nil.
+	held any
+	// src is the source the dialog signed in to again or edited, as it opened on it, or nil for an
+	// add.
+	src *ask.Source
+	// Key is the key of the source the dialog signed in to again or edited, or "" for an add.
+	Key string
+	// kind declares the dialog.
+	kind kind.Kind
+	// mode is what the dialog did.
+	mode mode
+}
 
 // opensMsg asks for an account dialog once the secrets store is open.
 type opensMsg struct {
 	// src is the source an edit or a sign-in opens on, or nil for an add.
 	src *ask.Source
 	// kind declares the dialog.
-	kind Kind
+	kind kind.Kind
 	// mode is what the dialog does.
 	mode mode
 }
@@ -57,6 +79,36 @@ func Spec(base Deps) dialog.Spec {
 			return ask.Ask(ask.SecretsMsg{Then: reopensMsg{ask: handOff}, Err: handOff.Err}), true
 		},
 	}
+}
+
+// Reopen returns the dialog a [SecretsMsg] asks for once the secrets store opens: the dialog that
+// asked, as it opens for its mode, with what its own form held.
+//
+// Parameters:
+//   - deps: the accounts the dialog calls, and how their calls run.
+//   - msg: the ask.
+//   - src: the source with the ask's key, by key and name, with its address and user, or nil for
+//     an add.
+//
+// Returns:
+//   - *Dialog: the dialog.
+func Reopen(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
+	var dlg *Dialog
+
+	switch msg.mode {
+	case modeEdit:
+		dlg = NewEdit(deps, msg.kind, src)
+	case modeSignIn:
+		dlg = NewSignIn(deps, msg.kind, src)
+	default:
+		dlg = New(deps, msg.kind)
+	}
+
+	if dlg.own != nil && msg.held != nil {
+		dlg.own.Restore(msg.held)
+	}
+
+	return dlg
 }
 
 // opened answers a view's ask for an account dialog, as [Spec] describes.
@@ -103,17 +155,17 @@ func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func (d *Deps) asked(name string, src *ask.Source, mode mode) (dialog.Dialog, tea.Cmd, bool) {
-	kind, ok := Named(name)
+	named, ok := kind.Named(name)
 	if !ok {
 		return nil, nil, true
 	}
 
-	kind = withDeclaration(d.Accounts, kind)
+	declared := kind.Declare(d.Accounts, named)
 
-	opens := opensMsg{src: src, kind: kind, mode: mode}
+	opens := opensMsg{src: src, kind: declared, mode: mode}
 
-	gated := mode == modeSignIn || (mode == modeAdd && kind.Decl.AddOpensStore()) ||
-		(mode == modeEdit && kind.Decl.EditOpensStore())
+	gated := mode == modeSignIn || (mode == modeAdd && declared.Decl.AddOpensStore()) ||
+		(mode == modeEdit && declared.Decl.EditOpensStore())
 	if gated {
 		return nil, ask.Ask(ask.SecretsMsg{Then: opens, Err: nil}), true
 	}

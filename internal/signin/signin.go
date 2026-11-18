@@ -6,6 +6,7 @@ package signin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -198,6 +199,22 @@ func ApprovalWait(prompt *Prompt) time.Duration {
 	}
 
 	return DefaultWait
+}
+
+// Expired reads the failure of a wait for approval whose time ran out as the expired code it is.
+//
+// Parameters:
+//   - ctx: the wait's context, bounded by [ApprovalWait].
+//   - err: the wait's failure, or nil.
+//
+// Returns:
+//   - error: err, matching [ErrCodeExpired] when the wait ran out, or nil.
+func Expired(ctx context.Context, err error) error {
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("%w: %w", ErrCodeExpired, err)
+	}
+
+	return err
 }
 
 // HasSecret reports whether the user gave a secret, such as a password.

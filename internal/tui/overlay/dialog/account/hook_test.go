@@ -9,10 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,12 +17,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -50,7 +53,7 @@ func handedOver(t *testing.T, d *Dialog) SecretsMsg {
 func TestServes(t *testing.T) {
 	t.Parallel()
 
-	youTube, subsonic := YouTube(), Subsonic()
+	youTube, subsonic := kind.YouTube(), kind.Subsonic()
 	none := deps(t, nil)
 	none.Accounts = nil
 	accts := deps(t, accounts.NewAccounts(t))
@@ -59,7 +62,7 @@ func TestServes(t *testing.T) {
 	assert.True(t, accts.Serves(&subsonic))
 	assert.False(t, accts.Serves(&youTube), "no tools to check yt-dlp with")
 
-	accts.Tools = Tools{
+	accts.Tools = youtube.Tools{
 		Probe:    func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
 		Browsers: func(context.Context) ([]browsers.Found, error) { return nil, nil },
 	}
@@ -92,7 +95,7 @@ func TestHandOver(t *testing.T) {
 
 	again := Reopen(deps(t, subsonicOver(t, fake)), &msg, nil)
 	assert.Equal(t, modeAdd, again.mode)
-	assert.True(t, again.input(signin.FieldPassword).Empty(), "no secret comes back")
+	assert.True(t, again.inputs.Input(signin.FieldPassword).Empty(), "no secret comes back")
 }
 
 // TestDrawOverWithoutForm covers a dialog with no form of its own, or whose code shows alone,
@@ -105,18 +108,26 @@ func TestDrawOverWithoutForm(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	before := cv.Plain()
 
-	d := New(deps(t, accounts.NewAccounts(t)), Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), kind.Subsonic())
 	d.DrawOver(cv, &area, &area, pal)
 	assert.Equal(t, before, cv.Plain())
 
-	code := youtubeCodeBoard(t)
-	f, ok := code.own.(*youTubeForm)
-	require.True(t, ok)
+	adder := newFakeYouTube(t)
+	adder.Hold = true
 
-	f.cookies, f.menu = true, pickerMenu{control: browserControl, cursor: 0, open: true}
+	code := ytAdd(t, adder, youtubelogin.ModeBoth)
+	ytClient(t, code)
+	ytClick(t, code, profileLabel)
+
+	menu := canvas.New(area.Width, area.Height, pal.Base)
+	code.DrawOver(menu, &area, &area, pal)
+	require.NotEqual(t, before, menu.Plain(), "the profile picker's menu is open")
+
+	_, _ = land(t, code, ytSubmit(code))
+	require.True(t, code.alone())
+
 	code.DrawOver(cv, &area, &area, pal)
 	assert.Equal(t, before, cv.Plain(), "an open menu hides while the code shows")
-	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
 }
 
 // TestYouTubeEditAlone covers an edit's Google code, which shows alone in the edit's dialog. The
@@ -128,9 +139,8 @@ func TestYouTubeEditAlone(t *testing.T) {
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	d, f := ytEdit(t, adder, boardCookiesLogin())
-	f.check(googleControl)
-	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
+	d := ytEdit(t, ytDeps(t, adder, boardCookiesLogin()))
+	ytClient(t, d)
 
 	_, _ = land(t, d, ytSubmit(d))
 	require.True(t, d.alone())
@@ -179,8 +189,8 @@ func TestYouTubeGoogleFails(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr, adder.Err = tt.start, tt.wait
 
-			d, f := ytAdd(t, adder, youtubelogin.ModeGoogle)
-			f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
+			d := ytAdd(t, adder, youtubelogin.ModeGoogle)
+			ytClient(t, d)
 
 			wait, _ := land(t, d, ytSubmit(d))
 			if tt.wait != nil {
@@ -193,8 +203,12 @@ func TestYouTubeGoogleFails(t *testing.T) {
 
 			assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.status)
 			assert.True(t, d.ownShows())
-			assert.Equal(t, addControl, f.focus)
-			assert.Equal(t, accounts.BoardClientSecret, f.clientSecret.Text(), "the fields stay for another try")
+			assert.Equal(t, ytControl(t, d, addLabel), d.Focus())
+
+			adder.StartErr, adder.Err = nil, nil
+
+			assert.NotNil(t, ytSubmit(d), "the fields stay for another try")
+			assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 		})
 	}
 }
@@ -212,33 +226,27 @@ func TestYouTubeCountdown(t *testing.T) {
 	clocked := ytDeps(t, adder, youtubelogin.Login{})
 	clocked.Now = func() time.Time { return now }
 
-	d := New(clocked, YouTube())
-	t.Cleanup(d.Release)
-
-	f, ok := d.own.(*youTubeForm)
-	require.True(t, ok)
-
-	f.google = true
-	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
+	d := ytChecked(t, New(clocked, kind.YouTube()), youtubelogin.ModeGoogle)
+	ytClient(t, d)
 
 	_, _ = land(t, d, ytSubmit(d))
 	require.True(t, d.alone())
 
-	tick := tickMsg{owner: d, gen: d.gen}
+	tick := code.TickMsg{Owner: d, Gen: d.gen}
 
 	next, _, ok := d.Land(tick)
 	require.True(t, ok)
 	assert.NotNil(t, next, "the countdown moves on")
 
-	now = d.expires
+	now = now.Add(d.pending.Left())
 
 	next, _, ok = d.Land(tick)
 	require.True(t, ok)
 	assert.Nil(t, next)
 	assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.status)
 	assert.True(t, d.ownShows())
-	assert.Equal(t, addControl, f.focus)
-	assert.Nil(t, d.cancel, "the wait stopped")
+	assert.Equal(t, ytControl(t, d, addLabel), d.Focus())
+	assert.False(t, d.pending.Waiting(), "the wait stopped")
 
 	next, _, ok = d.Land(tick)
 	require.True(t, ok)
@@ -260,50 +268,51 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr = fmt.Errorf("open secrets: %w", cause)
 
-			d, f := ytAdd(t, adder, youtubelogin.ModeGoogle)
-			f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
+			d := ytAdd(t, adder, youtubelogin.ModeGoogle)
+			ytClient(t, d)
+
+			want := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+			ytType(t, want, signindialog.ClientIDCopy, accounts.BoardClientID)
 
 			msg := handedOver(t, d)
 			require.ErrorIs(t, msg.Err, cause)
 			assert.Empty(t, msg.Key)
 			assert.Equal(t, modeAdd, msg.mode)
 			assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
-			assert.Equal(t, &youTubeHeld{
-				clientID: secrets.New(accounts.BoardClientID), choice: browsers.Cookies{Browser: "firefox", Profile: ""},
-				cookies: false, google: true,
-			}, msg.held, "the ask carries the form but its secret")
+			assert.Equal(t, want.own.Held(), msg.held, "the ask carries the form but its secret")
 
-			on, onForm := ytEdit(t, adder, boardCookiesLogin())
-			onForm.check(googleControl)
-			onForm.clientID = form.NewInput(accounts.BoardClientID)
-			onForm.clientSecret = form.NewInput(accounts.BoardClientSecret)
+			dep := ytDeps(t, adder, boardCookiesLogin())
+
+			on := ytEdit(t, dep)
+			ytClient(t, on)
 
 			msg = handedOver(t, on)
 			assert.Equal(t, accounts.YouTubeKey, msg.Key)
 			assert.Equal(t, modeEdit, msg.mode)
 
-			held, ok := msg.held.(*youTubeHeld)
-			require.True(t, ok)
-			assert.True(t, held.google, "the edit opens again on the Google account")
+			again := Reopen(dep, &msg, boardYouTube())
+			t.Cleanup(again.Release)
+			assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, again), "the edit opens again on the Google account")
 
 			adder.Err = adder.StartErr
-			off, offForm := ytEdit(t, adder, youtubelogin.Login{Cookies: nil, Channel: "nick", Google: true})
-			offForm.toggle(googleControl)
+			off := ytEdit(t, ytDeps(t, adder, youtubelogin.Login{Cookies: nil, Channel: "nick", Google: true}))
+			ytClick(t, off, googleLabel)
 
 			msg = handedOver(t, off)
-			held, ok = msg.held.(*youTubeHeld)
-			require.True(t, ok)
-			assert.False(t, held.google, "the edit opens again as the source is")
+			again = Reopen(dep, &msg, boardYouTube())
+			t.Cleanup(again.Release)
+			assert.Equal(t, youtubelogin.ModeCookies, ytMode(t, again), "the edit opens again as the source is")
 		})
 	}
 }
 
 // TestYouTubeCodeKeys covers the keys and clicks while the code shows alone. Enter on Copy link
-// copies Google's device page with its scheme. Other keys change nothing. Cancel closes the dialog
-// by key and by click.
+// copies Google's device page with its scheme. Other keys change nothing. A click where the form
+// shows Add source does nothing. Cancel closes the dialog by key and by click.
 func TestYouTubeCodeKeys(t *testing.T) {
 	t.Parallel()
 
+	add := ytControl(t, ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle), addLabel)
 	d := youtubeCodeBoard(t)
 
 	cmd, closed := d.Key(keymap.Enter, "")
@@ -318,7 +327,7 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	assert.False(t, closed)
 	assert.NotNil(t, copied)
 
-	cmd, closed = d.Click(addControl)
+	cmd, closed = d.Click(add)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
@@ -335,12 +344,14 @@ func TestYouTubeCodeKeys(t *testing.T) {
 func TestYouTubeStaleOutcomes(t *testing.T) {
 	t.Parallel()
 
-	d, f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
-	other, _ := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	d := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	other := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 
-	_, _, ok := d.Land(probedMsg{owner: other.own, tools: accounts.BoardToolchain()})
+	probed := openOutcomes(t, other)[0]
+
+	_, _, ok := d.Land(probed)
 	assert.False(t, ok)
-	assert.Equal(t, checkingYtdlpCopy, f.probe.Text)
+	assert.Contains(t, drawn(t, d).Plain(), "Checking yt-dlp…", "the dialog's own check still runs")
 
 	add := ytSubmit(d)
 	require.NotNil(t, add)

@@ -21,7 +21,9 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -48,7 +50,7 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, "https://music.home.lan", adder.Forms[0].URL)
 	assert.Equal(t, "nick", adder.Forms[0].User)
 	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
-	assert.Equal(t, designtest.BoardPassword, d.inputs[passwordField].Text(), "a test keeps the password for the add")
+	assert.Equal(t, designtest.BoardPassword, d.inputs.Input(passwordField).Text(), "a test keeps the password for the add")
 
 	d.focus.At = d.Control(signin.FieldUser)
 	d.Key(keymap.Backspace, "")
@@ -67,7 +69,7 @@ func TestDialogAdd(t *testing.T) {
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.True(t, d.inputs[passwordField].Empty(), "the add takes the password out of its field")
+	assert.True(t, d.inputs.Input(passwordField).Empty(), "the add takes the password out of its field")
 	assert.True(t, d.busy)
 
 	again, _ := d.Key(keymap.Enter, "")
@@ -88,7 +90,7 @@ func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := accountstest.NewSubsonic()
-	d := NewSignIn(deps(t, subsonicOver(t, adder)), Subsonic(), boardServer())
+	d := NewSignIn(deps(t, subsonicOver(t, adder)), kind.Subsonic(), boardServer())
 	d.Paste(designtest.BoardPassword)
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -108,7 +110,7 @@ func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
 	adder := accountstest.NewSubsonic()
-	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
+	d := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
 
 	d.focus.At = d.Control(ActionControl)
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -162,12 +164,12 @@ func TestEditSave(t *testing.T) {
 	assert.False(t, closed)
 	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name, d.inputs[urlField] = form.NewInput(" Home "), form.NewInput("")
+	d.name, *d.inputs.Input(urlField) = form.NewInput(" Home "), form.NewInput("")
 	assert.Nil(t, d.submit())
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
-	d.inputs[urlField] = form.NewInput("https://music.home.lan")
-	d.inputs[passwordField].Insert(designtest.BoardPassword)
+	*d.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
+	d.inputs.Input(passwordField).Insert(designtest.BoardPassword)
 
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", signin.MethodPassword,
 		mock.MatchedBy(func(in *signin.Inputs) bool {
@@ -176,7 +178,7 @@ func TestEditSave(t *testing.T) {
 		})).Return(source.Connection{}, accounts.ErrExists).Once()
 
 	save := d.submit()
-	assert.True(t, d.inputs[passwordField].Empty(), "the password leaves its field")
+	assert.True(t, d.inputs.Input(passwordField).Empty(), "the password leaves its field")
 	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
 	assert.Nil(t, d.submit(), "one save at a time")
 	assert.False(t, designtest.Landed(t, d, save))
@@ -245,7 +247,7 @@ func TestStartFailures(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, add))
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 
-	again := NewSignIn(deps(t, accts), Subsonic(), boardServer())
+	again := NewSignIn(deps(t, accts), kind.Subsonic(), boardServer())
 	again.Paste(designtest.BoardPassword)
 
 	cmd, _ := again.Key(keymap.Enter, "")
@@ -260,7 +262,7 @@ func TestRename(t *testing.T) {
 	t.Parallel()
 
 	editor := mocks.NewMockAccounts(t)
-	d := NewEdit(deps(t, editor), Plex(), boardPlex())
+	d := NewEdit(deps(t, editor), kind.Plex(), boardPlex())
 
 	cmd, closed := d.Click(d.Control(ActionControl))
 	assert.Nil(t, cmd)
@@ -289,4 +291,26 @@ func TestRename(t *testing.T) {
 	d.focus.At = d.Control(NameControl)
 	cmd, _ = d.press()
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved name closes the dialog")
+}
+
+// TestTestedCall covers a test's outcome naming the dialog that asked and the call's number.
+func TestTestedCall(t *testing.T) {
+	t.Parallel()
+
+	d := New(Deps{Accounts: nil, Run: nil}, kind.Subsonic())
+
+	owner, gen := testedMsg{owner: d, gen: 3}.Call()
+	assert.Same(t, d, owner)
+	assert.Equal(t, uint64(3), gen)
+}
+
+// TestPastedCall covers a paste's outcome naming the dialog that asked and the paste's number.
+func TestPastedCall(t *testing.T) {
+	t.Parallel()
+
+	d := New(Deps{Accounts: nil, Run: nil}, kind.SoundCloud())
+
+	owner, gen := paste.PastedMsg{Err: nil, Owner: d, Gen: 4}.Call()
+	assert.Same(t, d, owner)
+	assert.Equal(t, uint64(4), gen)
 }

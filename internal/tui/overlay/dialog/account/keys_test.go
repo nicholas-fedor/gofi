@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -26,7 +27,7 @@ import (
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, accounts.NewAccounts(t)), Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), kind.Subsonic())
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
@@ -38,7 +39,7 @@ func TestDialogKeys(t *testing.T) {
 
 	d.Key("x", "x")
 	d.Paste("pasted")
-	assert.True(t, d.inputs[urlField].Empty())
+	assert.True(t, d.inputs.Input(urlField).Empty())
 
 	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
@@ -58,10 +59,10 @@ func TestEditKeys(t *testing.T) {
 	assert.Equal(t, form.ToneNone, d.status.Tone)
 
 	designtest.Keys(t, d, keymap.Enter, keymap.Enter, keymap.Enter)
-	assert.Same(t, &d.inputs[passwordField], d.field())
+	assert.Same(t, d.inputs.Input(passwordField), d.field())
 
 	d.Paste("secret")
-	assert.Equal(t, "secret", d.inputs[passwordField].Text())
+	assert.Equal(t, "secret", d.inputs.Input(passwordField).Text())
 
 	designtest.Keys(t, d, keymap.NextFocus)
 	assert.Nil(t, d.field(), "Test takes no text")
@@ -71,7 +72,7 @@ func TestEditKeys(t *testing.T) {
 	assert.True(t, closed)
 
 	d.Release()
-	assert.True(t, d.inputs[passwordField].Empty())
+	assert.True(t, d.inputs.Input(passwordField).Empty())
 }
 
 // TestDialogClick covers clicks on Add Navidrome / Subsonic. A click on a field focuses it, and a
@@ -109,11 +110,11 @@ func TestEditClick(t *testing.T) {
 	cmd, closed := d.Click(d.Control(signin.FieldUser))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Same(t, &d.inputs[userField], d.field())
+	assert.Same(t, d.inputs.Input(userField), d.field())
 
 	_, closed = d.Click(d.controls())
 	assert.False(t, closed)
-	assert.Same(t, &d.inputs[userField], d.field())
+	assert.Same(t, d.inputs.Input(userField), d.field())
 
 	_, closed = d.Click(d.Control(CancelControl))
 	assert.True(t, closed)
@@ -125,13 +126,13 @@ func TestEditClick(t *testing.T) {
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
-	d := NewEdit(deps(t, accounts.NewAccounts(t)), Plex(), boardPlex())
+	d := NewEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex())
 	assert.Equal(t, "Edit Plex", d.title)
 	assert.Equal(t, d.Control(NameControl), d.focus.At)
 	assert.Equal(t, 1, d.Control(RelinkControl), "Link again follows the name")
 
 	frame := drawn(t, d).Plain()
-	for _, want := range []string{"╭─ Edit Plex ─", form.NameCopy, linkAgainCopy, "Cancel    Save"} {
+	for _, want := range []string{"╭─ Edit Plex ─", form.NameCopy, "Link again", "Cancel    Save"} {
 		assert.Contains(t, frame, want)
 	}
 
@@ -153,18 +154,18 @@ func TestRelink(t *testing.T) {
 func TestPasteFormKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), SoundCloud())
+	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud())
 	t.Cleanup(d.Release)
 
 	id, secret := d.Control(signin.FieldClientID), d.Control(signin.FieldClientSecret)
 	cancel, add := d.Control(CancelControl), d.Control(ActionControl)
 
-	assert.Equal(t, soundCloudTitle, d.title)
+	assert.Equal(t, "Add SoundCloud", d.title)
 	assert.Equal(t, id, d.focus.At)
 	assert.Equal(t, -1, d.Control(TestControl), "a method that waits for the browser has no Test")
 
 	d.Key("a", "a")
-	assert.Equal(t, "a", d.input(signin.FieldClientID).Text())
+	assert.Equal(t, "a", d.inputs.Input(signin.FieldClientID).Text())
 
 	_, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
@@ -178,7 +179,7 @@ func TestPasteFormKeys(t *testing.T) {
 
 	d.Key("s", "s")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status, "an edit clears the failure")
-	assert.Equal(t, "s", d.input(signin.FieldClientSecret).Text())
+	assert.Equal(t, "s", d.inputs.Input(signin.FieldClientSecret).Text())
 
 	for _, step := range []struct {
 		key  string
@@ -200,7 +201,7 @@ func TestPasteFormKeys(t *testing.T) {
 	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed, "esc closes the dialog")
 
-	d.input(signin.FieldClientID).Wipe()
+	d.inputs.Input(signin.FieldClientID).Wipe()
 	d.focus.At = add
 
 	cmd, _ = d.Key(keymap.Enter, "")
@@ -219,7 +220,7 @@ func TestPasteWaitKeys(t *testing.T) {
 
 	d.Key("h", "h")
 	d.Paste("ttp")
-	assert.Equal(t, "http", d.paste.address.Text())
+	assert.Equal(t, "http", d.paste.Address().Text())
 
 	d.Key(keymap.NextFocus, "")
 	assert.Equal(t, d.Control(CopyControl), d.focus.At)
@@ -227,7 +228,7 @@ func TestPasteWaitKeys(t *testing.T) {
 	copied, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
 	assert.False(t, closed)
-	assert.Equal(t, tea.SetClipboard(d.paste.prompt.URL)(), copied(), "Copy link copies the sign-in page's link")
+	assert.Equal(t, tea.SetClipboard(d.paste.Prompt().URL)(), copied(), "Copy link copies the sign-in page's link")
 
 	d.Key(keymap.NextFocus, "")
 	assert.Equal(t, d.Control(CancelControl), d.focus.At)
@@ -240,8 +241,8 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.True(t, ok)
 
 	other, _ := soundcloudStarted(t, newSoundCloud(t))
-	stale := startedMsg{err: nil, flow: other.flow, prompt: other.paste.prompt, owner: d, gen: d.gen - 1}
-	redirect := other.paste.prompt.Redirect
+	stale := startedMsg{err: nil, flow: other.pending.Flow(), prompt: other.paste.Prompt(), owner: d, gen: d.gen - 1}
+	redirect := other.paste.Prompt().Redirect
 
 	d.Land(stale)
 	assert.False(t, accounts.Listening(t, redirect), "a start the dialog no longer waits for stops listening")
@@ -256,7 +257,7 @@ func TestRenameKeys(t *testing.T) {
 	t.Parallel()
 
 	adder := newSoundCloud(t)
-	d := NewEdit(deps(t, soundcloudOver(t, adder)), SoundCloud(), boardSoundCloud())
+	d := NewEdit(deps(t, soundcloudOver(t, adder)), kind.SoundCloud(), boardSoundCloud())
 
 	assert.Equal(t, []string{CancelControl, ActionControl}, d.buttons())
 	assert.Equal(t, 1, d.fields())

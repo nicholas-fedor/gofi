@@ -9,13 +9,68 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
+
+// testedMsg delivers the outcome of testing a login.
+type testedMsg struct {
+	// err is the failure, or nil.
+	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner any
+	// found is what the login found.
+	found signin.Result
+	// gen is the call's number.
+	gen uint64
+}
+
+// startedMsg delivers the outcome of starting a sign-in that waits on a code or for the browser.
+type startedMsg struct {
+	// err is the failure, or nil.
+	err error
+	// flow is the sign-in, waiting for approval, or nil.
+	flow signin.Flow
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner any
+	// name is the name the new source takes, or "" for one named after its sign-in, or a source
+	// signed in to again.
+	name string
+	// prompt is the sign-in's first step: the code the user approves and how long it stays
+	// valid, or the page the browser opens and the paste that approves it too.
+	prompt signin.Prompt
+	// gen is the call's number.
+	gen uint64
+}
+
+// The outcomes name the dialog that asked.
+var (
+	_ dialog.Outcome = (*testedMsg)(nil)
+	_ dialog.Outcome = (*startedMsg)(nil)
+)
+
+// Call returns the dialog that asked for a test of a login, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m testedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog that asked for a start of a sign-in that waits on a code, and the
+// call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m startedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
 
 // submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight
 // or a field it needs is empty. An edit of a kind whose credentials belong to its user, given no
@@ -26,7 +81,7 @@ import (
 //   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg] or an [ask.SourceEditedMsg],
 //     or nil.
 func (d *Dialog) submit() tea.Cmd {
-	if d.mode == modeEdit && d.kind.Decl.UserSignsIn && !d.secretGiven() {
+	if d.mode == modeEdit && d.kind.Decl.UserSignsIn && !d.inputs.SecretGiven(d.shown().Fields) {
 		return d.save()
 	}
 
@@ -103,6 +158,50 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	}), false
 }
 
+// save saves an edit's name and addresses, keeping the stored credentials.
+//
+// The wait for a code stops first. It saves nothing while a call is in flight, or when an address
+// or the name is empty. Nor does it save when the user changed without a new sign-in.
+//
+// Returns:
+//   - tea.Cmd: the edit, which delivers an [ask.SourceEditedMsg], or nil.
+func (d *Dialog) save() tea.Cmd {
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil, SignInAgain: false}
+
+	for _, field := range d.shown().Fields {
+		if !field.Address {
+			continue
+		}
+
+		input := d.inputs.Input(field.Name)
+		if input.Empty() {
+			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
+
+			return nil
+		}
+
+		in.Text[field.Name] = input.Text()
+	}
+
+	if user := d.inputs.Input(signin.FieldUser); user != nil && user.Text() != d.stored {
+		d.status = form.Status{Text: status.NewUserSignsInCopy, Tone: form.ToneFailed}
+
+		return nil
+	}
+
+	name, named := d.editName()
+	if d.busy || !named || d.mode != modeEdit {
+		return nil
+	}
+
+	d.pending.Stop()
+
+	d.busy, d.gen = true, d.gen+1
+	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
+
+	return d.runEdit(name, d.shown().Name, in)
+}
+
 // test starts testing the login the dialog would make, unless a field it needs is empty or a
 // call is in flight. In an edit, empty secrets test the stored ones.
 //
@@ -118,7 +217,7 @@ func (d *Dialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, kind, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name,
+	accts, gen, key, kindName, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name,
 		d.mode == modeEdit
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
@@ -130,7 +229,7 @@ func (d *Dialog) test() tea.Cmd {
 		if edit {
 			found, err = accts.TestEdit(ctx, key, method, in)
 		} else {
-			found, err = accts.Test(ctx, kind, method, in)
+			found, err = accts.Test(ctx, kindName, method, in)
 		}
 
 		return testedMsg{err: err, owner: d, found: found, gen: gen}
@@ -167,10 +266,10 @@ func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg].
 func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
-	accts, gen, kind := d.deps.Accounts, d.gen, d.kind.Name
+	accts, gen, kindName := d.deps.Accounts, d.gen, d.kind.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, found, err := add(ctx, accts, kind, method, in)
+		conn, found, err := add(ctx, accts, kindName, method, in)
 
 		return ask.ServerAddedMsg{
 			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
@@ -195,80 +294,61 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 		return nil, false
 	}
 
-	fields := d.shown().Fields
-	in := &signin.Inputs{
-		Text:        make(map[string]string, len(fields)),
-		Secrets:     make(map[string]secrets.Secret, len(fields)),
-		SignInAgain: false,
-	}
+	in, missing := d.inputs.Filled(d.shown().Fields, func(field *kind.Field) bool {
+		rule := d.rule(field.Name)
 
-	for _, field := range fields {
-		input, rule := d.input(field.Name), d.rule(field.Name)
-		if input.Empty() && (!edit || rule.EditRequired || (rule.Kept && !d.keepsStored())) {
-			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
+		return !edit || rule.EditRequired || (rule.Kept && !d.keepsStored())
+	})
+	if in == nil {
+		d.status = form.Status{Text: status.MissingCopy + missing, Tone: form.ToneFailed}
 
-			return nil, false
-		}
-
-		if field.Secret {
-			in.Secrets[field.Name] = secrets.New(input.Text())
-		} else {
-			in.Text[field.Name] = input.Text()
-		}
+		return nil, false
 	}
 
 	return in, true
 }
 
-// add checks that a source of kind may be added, signs in to it and adds it under the name the
-// check gives.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - accts: signs in and adds the source.
-//   - kind: the kind.
-//   - method: the sign-in method.
-//   - in: the fields.
+// editName returns the name an edit saves, or puts in the status line that it is empty.
 //
 // Returns:
-//   - source.Connection: the source's connection.
-//   - signin.Result: what the sign-in found.
-//   - error: the check's, the start's or the add's failure.
-func add(
-	ctx context.Context, accts Accounts, kind, method string, in *signin.Inputs,
-) (source.Connection, signin.Result, error) {
-	name, err := accts.CheckNew(ctx, kind, "")
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+//   - string: the name, without its surrounding space, or "" outside an edit.
+//   - bool: whether the dialog may go on: outside an edit, or with a name.
+func (d *Dialog) editName() (string, bool) {
+	if d.mode != modeEdit {
+		return "", true
 	}
 
-	flow, err := accts.Begin(ctx, kind, method, in)
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+	name := strings.TrimSpace(d.name.Text())
+	if name == "" {
+		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
+
+		return "", false
 	}
 
-	return accts.Add(ctx, kind, name, flow) //nolint:wrapcheck // The status line says what failed.
+	return name, true
 }
 
-// signInAgain signs in to the source with key again.
+// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
+// was an edit's, and the failure it carries.
 //
 // Parameters:
-//   - ctx: bounds the calls.
-//   - accts: signs in and stores the new credentials.
-//   - key: the source's key.
-//   - method: the sign-in method.
-//   - in: the fields.
+//   - msg: the message.
 //
 // Returns:
-//   - source.Connection: the source's new connection.
-//   - error: the start's or the sign-in's failure.
-func signInAgain(
-	ctx context.Context, accts Accounts, key, method string, in *signin.Inputs,
-) (source.Connection, error) {
-	flow, err := accts.BeginAgain(ctx, key, method, in)
-	if err != nil {
-		return source.Connection{}, err //nolint:wrapcheck // The status line says what failed.
+//   - edit: whether the call was an edit's, a save or a rename.
+//   - known: whether the message ends such a call.
+//   - err: the call's failure, or nil.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func endOf(msg tea.Msg) (edit, known bool, err error) {
+	switch msg := msg.(type) {
+	case ask.ServerAddedMsg:
+		return false, true, msg.Err
+	case ask.SourceEditedMsg:
+		return true, true, msg.Err
+	case ask.SourceRenamedMsg:
+		return true, true, msg.Err
+	default:
+		return false, false, nil
 	}
-
-	return accts.SignInAgain(ctx, key, flow) //nolint:wrapcheck // The status line says what failed.
 }

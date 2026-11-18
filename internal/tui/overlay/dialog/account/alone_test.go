@@ -23,6 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -45,9 +47,9 @@ func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *ti
 	given := deps(t, plexOver(t, linker))
 	given.Now = func() time.Time { return at }
 
-	d := New(given, Plex())
+	d := New(given, kind.Plex())
 	if src != nil {
-		d = NewSignIn(given, Plex(), src)
+		d = NewSignIn(given, kind.Plex(), src)
 	}
 
 	t.Cleanup(d.Release)
@@ -81,12 +83,12 @@ func TestOpen(t *testing.T) {
 	linker := accounts.NewPlex(t)
 	d, _, _ := linking(t, linker, nil)
 
-	assert.Equal(t, plextest.LinkCode, d.code)
+	assert.Equal(t, plextest.LinkCode, d.pending.Code())
 	assert.Equal(t, []string{"start"}, linker.Calls)
 
-	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), Jellyfin()).Open(), "Quick Connect needs the address")
-	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), Subsonic()).Open())
-	assert.Nil(t, NewEdit(deps(t, accounts.NewAccounts(t)), Plex(), boardPlex()).Open())
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Jellyfin()).Open(), "Quick Connect needs the address")
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Subsonic()).Open())
+	assert.Nil(t, NewEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex()).Open())
 }
 
 // TestCountdown covers the status line counting down how long the code stays valid. It covers
@@ -99,20 +101,20 @@ func TestCountdown(t *testing.T) {
 	held.Hold = true
 	d, at, _ := linking(t, held, nil)
 
-	assert.Equal(t, "Waiting for approval · expires in 15:00", d.shownStatus().Text)
+	assert.Equal(t, "Waiting for approval · expires in 15:00", d.pending.Status(d.status, d.shown().Code.Waiting).Text)
 
 	*at = at.Add(plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft)
 
-	next, _, ok := d.Land(tickMsg{owner: d, gen: d.gen})
+	next, _, ok := d.Land(code.TickMsg{Owner: d, Gen: d.gen})
 	require.True(t, ok)
 	assert.NotNil(t, next)
-	assert.Equal(t, "Waiting for approval · expires in 14:32", d.shownStatus().Text)
+	assert.Equal(t, "Waiting for approval · expires in 14:32", d.pending.Status(d.status, d.shown().Code.Waiting).Text)
 
-	*at = d.expires
+	*at = at.Add(d.pending.Left())
 
-	next, _, _ = d.Land(tickMsg{owner: d, gen: d.gen})
+	next, _, _ = d.Land(code.TickMsg{Owner: d, Gen: d.gen})
 	assert.Nil(t, next)
-	assert.Empty(t, d.code)
+	assert.Empty(t, d.pending.Code())
 	assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.Status())
 
 	assert.Nil(t, d.tick(), "the wait ended")
@@ -140,28 +142,27 @@ func TestCopyLink(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestDrawAlone covers the code shown alone. Before the service gave a code, the line names the
-// page and the dialog is connecting. It covers the waiting line of a code that does not say when
-// it expires. It also covers a failure, which drops the code and says why.
+// TestDrawAlone covers the code shown alone.
+//
+// Before the service gave a code, the line names the page and the dialog is connecting. It also
+// covers a failure, which drops the code and says why.
 func TestDrawAlone(t *testing.T) {
 	t.Parallel()
 
-	starting := New(deps(t, accounts.NewAccounts(t)), Plex())
+	starting := New(deps(t, accounts.NewAccounts(t)), kind.Plex())
 	starting.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 	frame := drawn(t, starting).Plain()
 	assert.Contains(t, frame, "╭─ Link Plex ─")
 	assert.Contains(t, frame, "Open plex.tv/link and enter:")
 	assert.Contains(t, frame, "◐ "+status.ConnectingCopy)
-	assert.Equal(t, starting.aloneGaps(), starting.Gaps())
+	plex := kind.Plex().Methods[0].Code
+	assert.Equal(t, code.Gaps(plex.StatusRow, plex.LabelRow+1+signindialog.CodeRows), starting.Gaps())
 
 	held := accounts.NewPlex(t)
 	held.Hold = true
 	d, _, _ := linking(t, held, nil)
 	assert.Contains(t, drawn(t, d).Plain(), "K 7 Q 4")
-
-	d.expires = time.Time{}
-	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.shownStatus())
 
 	d.fail(errFake)
 

@@ -20,6 +20,7 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -91,7 +92,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 		require.NotContains(t, flow.Frame(), soundcloudName, "no source is named SoundCloud yet")
 
 		flow.Press("n", "j", "j", "j", "enter")
-		require.Contains(t, flow.Frame(), account.SoundCloud().Title)
+		require.Contains(t, flow.Frame(), kind.SoundCloud().Title)
 
 		flow.Send(tea.PasteMsg{Content: soundcloudtest.ClientID})
 		flow.Press("tab")
@@ -108,7 +109,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 		flow.Send(only(t, wait))
 
 		shown := flow.Frame()
-		assert.NotContains(t, shown, account.SoundCloud().Title, "the add closed the dialog")
+		assert.NotContains(t, shown, kind.SoundCloud().Title, "the add closed the dialog")
 		assert.NotContains(t, shown, "and allow gofi.", "the add closed the dialog")
 		assert.Contains(t, shown, "● SoundCloud", "the sidebar lists the new source")
 		assert.Contains(t, shown, "─ SoundCloud ─ SoundCloud ─", "the Sources view shows the new source's card")
@@ -127,8 +128,8 @@ func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		flow := ask.AddSourceMsg{Kind: account.SoundCloud().Name}
-		title := account.SoundCloud().Title
+		flow := ask.AddSourceMsg{Kind: kind.SoundCloud().Name}
+		title := kind.SoundCloud().Title
 
 		open := gateRig(t, soundcloudAccounts(t), nil)
 
@@ -243,7 +244,7 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 		closedDialog := account.NewSignIn(account.Deps{
 			Parent: t.Context(), Accounts: flow.accts, Run: designtest.Run(t),
-		}, account.SoundCloud(), &ask.Source{Key: soundcloudKey, Name: soundcloudName, URL: "", User: "", Method: ""})
+		}, kind.SoundCloud(), &ask.Source{Key: soundcloudKey, Name: soundcloudName, URL: "", User: "", Method: ""})
 		start := closedDialog.Open()
 		require.NotNil(t, start)
 

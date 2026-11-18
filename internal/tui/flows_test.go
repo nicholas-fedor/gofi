@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -19,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -28,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 )
 
@@ -113,7 +113,7 @@ func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
 	d := accountdialog.New(accountdialog.Deps{Accounts: accountstest.NewAccounts(t), Run: testRun(t)},
-		accountdialog.Subsonic())
+		kind.Subsonic())
 
 	d.Paste(address)
 	d.Click(d.Control(signin.FieldUser))
@@ -150,7 +150,7 @@ func subsonicKeyBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
 	d := accountdialog.New(accountdialog.Deps{Accounts: accountstest.NewAccounts(t), Run: testRun(t)},
-		accountdialog.Subsonic())
+		kind.Subsonic())
 
 	d.Paste("https://music.home.lan")
 	d.Click(d.Control(accountdialog.SwitchControl))
@@ -187,7 +187,7 @@ func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
 	accts.Jellyfin.Hold = true
 
 	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
-		accountdialog.Jellyfin())
+		kind.Jellyfin())
 	d.Paste(accountstest.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -215,7 +215,7 @@ func plexBoard(t *testing.T) *accountdialog.Dialog {
 	at := library.BoardNow()
 	d := accountdialog.New(accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: func() time.Time { return at },
-	}, accountdialog.Plex())
+	}, kind.Plex())
 
 	_, _, ok := d.Land(d.Open()())
 	require.True(t, ok)
@@ -242,7 +242,7 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 
 	d := accountdialog.New(accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: library.BoardNow,
-	}, accountdialog.Plex())
+	}, kind.Plex())
 
 	wait, _, ok := d.Land(d.Open()())
 	require.True(t, ok)
@@ -273,7 +273,7 @@ func gated(then tea.Msg) ask.SecretsMsg {
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
 // Jellyfin server, with the encrypted file chosen.
 func keyringBoard() *keyringdialog.Dialog[tea.Msg] {
-	return keyringdialog.New[tea.Msg](ask.AddSourceMsg{Kind: accountdialog.Jellyfin().Name}, keyringdialog.FileControl,
+	return keyringdialog.New[tea.Msg](ask.AddSourceMsg{Kind: kind.Jellyfin().Name}, keyringdialog.FileControl,
 		keyringdialog.WordsFor("linux"))
 }
 
