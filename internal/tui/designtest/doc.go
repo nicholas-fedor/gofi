@@ -7,6 +7,7 @@
 //     draws alone, and the palette of the theme the boards use.
 //   - The playback states the boards show, with the Queue board's queue and the Now playing
 //     board's output and scrobble report.
+//   - A mock argument matcher for a volume the TUI sets, which allows a floating-point rounding.
 //   - The boards' dialogs: where they show, the clock their countdowns count with, and how a
 //     dialog's calls, keys and outcomes run in a test.
 //   - The favorites the marks of a board's current item ask.
