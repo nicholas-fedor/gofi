@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -93,7 +93,7 @@ func TestPlace(t *testing.T) {
 
 	opened, ok := r.s.Opened()
 	require.True(t, ok)
-	assert.Equal(t, []artwork.Want{detail.Art(&opened)}, r.s.Art(area))
+	assert.Equal(t, []artwork.Want{widget.Art(&opened)}, r.s.Art(area))
 	assert.Equal(t, []string{Title, opened.Title}, r.s.Crumbs())
 }
 
@@ -119,13 +119,13 @@ func TestFocused(t *testing.T) {
 	assert.Nil(t, row.Favorite)
 	assert.Nil(t, row.Play)
 
-	r.s.detail.list.Pos.Cursor = playlists.LikedVideos
+	pointDetail(t, r, playlists.LikedVideos)
 
 	_, ok = r.s.Focused()
 	assert.False(t, ok, "the cursor is past the loaded rows")
 
 	favs := builtinRig(t, 0)
-	favs.s.detail.list.Pos.Cursor = 3
+	pointDetail(t, favs, 3)
 
 	row, ok = favs.s.Focused()
 	require.True(t, ok)
@@ -134,14 +134,14 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, "SomaFM · Groove Salad", row.Favorite.Title)
 
 	recent := builtinRig(t, 1)
-	recent.s.detail.list.Pos.Cursor = 2
+	pointDetail(t, recent, 2)
 
 	row, ok = recent.s.Focused()
 	require.True(t, ok)
 	require.NotNil(t, row.Play)
 	assert.Equal(t, favorites.KindStation, row.Kind)
 
-	recent.s.detail.list.Pos.Cursor = 1
+	pointDetail(t, recent, 1)
 
 	row, ok = recent.s.Focused()
 	require.True(t, ok)
@@ -223,8 +223,9 @@ func TestKeepRow(t *testing.T) {
 	opened, _ := r.s.Opened()
 	assert.Equal(t, "Liked Music", opened.Title)
 
-	r.s.detail.album.Ref = "PLgone"
-	r.s.detail.album.Title = "Gone"
+	gone := r.s.detail.Album()
+	gone.Ref, gone.Title = "PLgone", "Gone"
+	r.s.detail.SetAlbum(&gone)
 	r.s.keepRow()
 
 	opened, _ = r.s.Opened()

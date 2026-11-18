@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -20,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -103,10 +102,15 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 //   - board: the board's name.
 func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
-		vw.addTo = playlistsview.NewAddTo(nil, nil)
-		vw.addTo.Show(&playlistsview.ListedMsg{
-			Err: nil, Request: itemRequest(new(queue.ItemOf(detailTrack(vw)))),
-			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
+		track := detailTrack(vw)
+
+		vw.addTo = addto.New(addto.Deps{
+			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
+		})
+		vw.addTo.Show(&addto.ListedMsg{
+			Err:     nil,
+			Request: addto.AddRequest{Load: nil, Title: track.Title, Artist: track.Artist, Album: false},
+			Names:   []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
 		})
 
 		return

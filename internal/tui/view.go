@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
@@ -90,7 +91,7 @@ type view struct {
 	// while it is open, and the audio output it names.
 	nowPlaying *nowplaying.State
 	// addTo is the Add to playlist menu, which hangs under the row under the cursor.
-	addTo playlistsview.AddTo
+	addTo *addto.Menu
 	// marks is which of the rows the views show are favorites, and whether the current item is.
 	marks marks.Marks
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
@@ -147,13 +148,15 @@ func newView(kinds accounts.Declarer) view {
 		warm:       nil,
 		lineup:     nil,
 		kinds:      kinds,
-		addTo:      playlistsview.NewAddTo(nil, nil),
-		tab:        panelview.TabAlbums,
-		tabs:       tabSpecs(),
-		active:     0,
-		upNext:     nil,
-		focus:      focusMain,
-		sidebar:    sidebar.Cursor{},
-		refused:    false,
+		addTo: addto.New(addto.Deps{
+			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
+		}),
+		tab:     panelview.TabAlbums,
+		tabs:    tabSpecs(),
+		active:  0,
+		upNext:  nil,
+		focus:   focusMain,
+		sidebar: sidebar.Cursor{},
+		refused: false,
 	}
 }

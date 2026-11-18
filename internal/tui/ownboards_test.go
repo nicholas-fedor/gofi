@@ -17,6 +17,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -148,7 +149,7 @@ func lateNightDialogs(vw *view, board string) {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
 	case "playlist-detail-120x36-delete":
-		line := format.Join(caption.PlaylistCount(source.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
+		line := format.Join(caption.PlaylistCount(source.PlaylistsKey, late.Tracks), detail.LengthText(late.Duration))
 		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New("Delete "+late.Title, "Delete",
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:

@@ -12,7 +12,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
+
+// ownPlaylists is gofi's own playlists as both the Playlists view and the Add to playlist menu
+// read and change them.
+type ownPlaylists interface {
+	detail.Library
+	addto.Library
+}
 
 // tracksMsg reports how loading an album's tracks for play or add went, and how the controller
 // call that followed went.
@@ -92,10 +101,10 @@ func (m *Model) loadPlaylistItems(
 //   - opts: the model's options.
 //
 // Returns:
-//   - playlistsview.Library: the playlists, or nil while gofi keeps none.
+//   - ownPlaylists: the playlists, or nil while gofi keeps none.
 //
-//nolint:ireturn // A missing library must reach the view as a nil interface.
-func ownLibrary(opts *modelOptions) playlistsview.Library {
+//nolint:ireturn,iface // A missing library must reach the view and the menu as a nil interface.
+func ownLibrary(opts *modelOptions) ownPlaylists {
 	if opts.Playlists == nil {
 		return nil
 	}

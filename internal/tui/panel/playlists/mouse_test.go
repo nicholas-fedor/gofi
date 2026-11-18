@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -101,21 +101,21 @@ func TestDetailZones(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	cmd, ok := r.s.Click(detail.RowZone{Index: 2})
+	cmd, ok := r.s.Click(widget.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 2, r.s.detail.list.Pos.Cursor)
+	assert.Equal(t, items[2].Title, focusedTitle(r))
 
-	cmd, ok = r.s.Scroll(detail.RowZone{Index: 2}, keymap.Down)
+	cmd, ok = r.s.Scroll(widget.RowZone{Index: 2}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 3, r.s.detail.list.Pos.Cursor)
+	assert.Equal(t, items[3].Title, focusedTitle(r))
 
-	cmd, ok = r.s.DoubleClick(detail.RowZone{Index: 1})
+	cmd, ok = r.s.DoubleClick(widget.RowZone{Index: 1})
 	require.True(t, ok)
 	assert.Empty(t, settle(t, r.s, cmd))
 
-	buttons := []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}}
+	buttons := []any{widget.PlayZone{Shuffle: false}, widget.PlayZone{Shuffle: true}, widget.AddZone{}}
 
 	for _, zone := range buttons {
 		cmd, ok = r.s.Click(zone)
@@ -124,16 +124,16 @@ func TestDetailZones(t *testing.T) {
 	}
 
 	assert.False(t, second(r.s.Click(RowZone{Index: 0})), "the list's rows are hidden")
-	assert.False(t, second(r.s.DoubleClick(detail.AddZone{})), "a button plays nothing on a double-click")
-	assert.False(t, second(r.s.Scroll(detail.AddZone{}, keymap.Down)))
+	assert.False(t, second(r.s.DoubleClick(widget.AddZone{})), "a button plays nothing on a double-click")
+	assert.False(t, second(r.s.Scroll(widget.AddZone{}, keymap.Down)))
 
 	r.s.reloadDetail()
 
-	cmd, ok = r.s.Click(detail.PlayZone{Shuffle: false})
+	cmd, ok = r.s.Click(widget.PlayZone{Shuffle: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "nothing plays before the videos load")
 
-	cmd, ok = r.s.Click(detail.BackZone{})
+	cmd, ok = r.s.Click(widget.BackZone{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, r.s.Detailed(), "the back hint closes the detail")

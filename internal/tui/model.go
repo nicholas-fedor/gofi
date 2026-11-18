@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -155,7 +155,11 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.keys = transport.NewKeys(ctrl, model.call)
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 
-	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
+	model.view.addTo = addto.New(addto.Deps{
+		Library: ownLibrary(opts), Run: model.run, Sources: follower.ByKey, Toasts: &model.view.toasts,
+		Log: &model.log, Changed: model.libraryChanged,
+		Covered: func() bool { return model.view.menuPart() != nil || model.view.dialog != nil },
+	})
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 	model.view.warm = warm.New(ctx, follower)
 

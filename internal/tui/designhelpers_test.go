@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -79,6 +80,9 @@ func designView(t *testing.T, file string) view {
 		tab:    panelview.TabAlbums,
 		active: 0,
 		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
+		addTo: addto.New(addto.Deps{
+			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
+		}),
 	}
 
 	vw.register(panelview.TabQueue, vw.queue)

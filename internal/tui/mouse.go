@@ -300,7 +300,7 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 		return cmd
 	}
 
-	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialogHolds {
+	if (m.view.menuOpen() && !m.view.addTo.Holds(zone.Tag)) || dialogHolds {
 		return nil
 	}
 
@@ -329,27 +329,11 @@ func (m *Model) menuClick(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if m.view.menuOpen() && !inMenu(tag) {
+	if m.view.menuOpen() && !m.view.addTo.Holds(tag) {
 		m.view.closeMenus()
 
 		return nil, true
 	}
 
 	return nil, false
-}
-
-// inMenu reports whether a zone belongs to the Add to playlist menu.
-//
-// Parameters:
-//   - tag: the tag of the zone, or nil.
-//
-// Returns:
-//   - bool: true for the menu's box and its entries.
-func inMenu(tag any) bool {
-	switch tag.(type) {
-	case menuItemZone, menuBoxZone:
-		return true
-	default:
-		return false
-	}
 }

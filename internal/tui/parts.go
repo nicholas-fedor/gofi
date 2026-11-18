@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
@@ -55,7 +56,7 @@ func (vw *view) register(t panelview.TabNumber, part panelview.View) {
 //   - lists: gofi's own lists, which the Playlists view lists first, or nil while gofi keeps none.
 func (m *Model) registerParts(lists *library.Lists) {
 	// A nil library must reach the view as no lister at all.
-	var builtins playlistsview.Builtins
+	var builtins detail.Builtins
 
 	if lists != nil {
 		builtins = lists

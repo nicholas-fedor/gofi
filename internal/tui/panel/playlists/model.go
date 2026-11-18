@@ -9,15 +9,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -43,38 +44,13 @@ type Source struct {
 	Counted bool
 }
 
-// StationFinder finds a station the user added, by its ID as a favorite or a play names it.
-type StationFinder interface {
-	// Find returns the station with an ID.
-	Find(ctx context.Context, ref string) (stations.Station, error)
-}
-
-// Library is gofi's own playlists, as the Playlists view, its detail and the Add to playlist menu
-// read and change them.
-type Library interface {
-	// List returns every playlist, by name without case.
-	List(ctx context.Context) ([]playlists.Playlist, error)
-	// Entries returns one page of a playlist's entries, each with whether it can still play.
-	Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[playlists.Entry], error)
-	// Items returns the queue items that play the entries of a playlist that can still play.
-	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
-	// Add appends items to a playlist.
-	Add(ctx context.Context, name string, items []queue.Item) (playlists.Added, error)
-	// Remove removes the entries at positions from a playlist.
-	Remove(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
-	// Move moves the entry at from to to in a playlist.
-	Move(ctx context.Context, name string, from, to int) (playlists.Playlist, error)
-	// Delete deletes a playlist, by its ID and the count of entries its question showed.
-	Delete(ctx context.Context, id int64, count int) (playlists.Playlist, error)
-}
-
 // Deps is what the Playlists view lists from and drives outside itself.
 type Deps struct {
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
-	Library Library
+	Library detail.Library
 	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
 	// gofi's own playlists list first. It is nil while gofi keeps no playlists.
-	Builtins Builtins
+	Builtins detail.Builtins
 	// Sources returns the sources the view lists, in its source menu's order.
 	Sources func() []Source
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
@@ -89,7 +65,7 @@ type Deps struct {
 	SourceName func(key string) string
 	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
 	// while gofi keeps no stations here.
-	Stations StationFinder
+	Stations detail.StationFinder
 }
 
 // State is the state of the Playlists view. It holds the source it lists, which it chooses apart
@@ -113,7 +89,7 @@ type State struct {
 	playlists *list.List[catalog.Album]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
-	detail *openPlaylist
+	detail *detail.Detail
 	// key is the key of the source the view lists, or "" until the view first opens.
 	key string
 	// source is the display name of the source the view lists, such as "Navidrome".
@@ -167,6 +143,49 @@ func New(rt *view.Runtime, deps Deps) *State {
 	state.pickers = menu.NewPickers(sources{state: state}, nil)
 
 	return state
+}
+
+// Tab returns the Playlists tab, which finds playlists and has the sidebar count each source's
+// playlists.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
+		Number: view.TabPlaylists, Finds: true, Browses: false,
+	}
+}
+
+// Warms returns what the warms follow while the Playlists view shows: the row under the cursor of
+// the playlist detail, and the playlist the detail shows with its first track.
+//
+// The listing shows no row the warms follow, so while no detail shows every target is the zero
+// target.
+//
+// Returns:
+//   - warm.Shown: the detail's row, its playlist, its first track and whether its tracks loaded.
+func (s *State) Warms() warm.Shown {
+	shown := warm.Shown{Row: warm.Target{}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
+
+	if row, ok := s.Focused(); ok {
+		shown.Row = warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
+	}
+
+	playlist, ok := s.Opened()
+	if !ok {
+		return shown
+	}
+
+	shown.Opened, shown.Loaded = warm.Target{Source: playlist.Source, Ref: playlist.Ref}, s.Loaded()
+
+	for track := range s.Tracks() {
+		shown.First = warm.Target{Source: track.Source, Ref: track.Ref}
+
+		break
+	}
+
+	return shown
 }
 
 // Choices returns the sources that keep playlists, in the source menu's order, each as its entry

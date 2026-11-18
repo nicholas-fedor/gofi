@@ -6,7 +6,6 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -49,7 +48,13 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 
 	if s.detail != nil {
-		return s.detailClick(tag)
+		if s.detail.Backs(tag) {
+			s.Close()
+
+			return nil, true
+		}
+
+		return s.detail.Click(tag)
 	}
 
 	switch zone := tag.(type) {
@@ -84,14 +89,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	if s.detail != nil {
-		zone, ok := tag.(detail.RowZone)
-		if !ok {
-			return nil, false
-		}
-
-		s.detail.list.Point(zone.Index)
-
-		return s.detail.play(), true
+		return s.detail.DoubleClick(tag)
 	}
 
 	switch zone := tag.(type) {
@@ -122,13 +120,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	if s.detail != nil {
-		if _, ok := tag.(detail.RowZone); !ok {
-			return nil, false
-		}
-
-		s.detail.list.Move(key)
-
-		return nil, true
+		return nil, s.detail.Scroll(tag, key)
 	}
 
 	switch tag.(type) {
@@ -138,39 +130,6 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		cmd, _ := s.gridKey(key)
 
 		return cmd, true
-	default:
-		return nil, false
-	}
-}
-
-// detailClick acts on a click of one of the detail's zones.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether the zone is the detail's.
-func (s *State) detailClick(tag any) (tea.Cmd, bool) {
-	open := s.detail
-
-	switch zone := tag.(type) {
-	case detail.RowZone:
-		open.list.Point(zone.Index)
-
-		return nil, true
-	case detail.PlayZone:
-		if len(open.list.Tracks) == 0 {
-			return nil, true
-		}
-
-		return detail.Play(zone, s.rt.Call, s.rt.Player, open.queue()), true
-	case detail.AddZone:
-		return open.addAlbum(), true
-	case detail.BackZone:
-		s.Close()
-
-		return nil, true
 	default:
 		return nil, false
 	}

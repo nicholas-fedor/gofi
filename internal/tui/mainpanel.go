@@ -27,7 +27,7 @@ import (
 //   - pal: the styles to draw with.
 func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	if vw.addTo.Showing() {
-		defer drawAddTo(cv, area, vw, pal)
+		defer vw.addTo.Draw(cv, area, pal)
 	}
 
 	if tabHidden(vw) {

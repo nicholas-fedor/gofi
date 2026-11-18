@@ -11,30 +11,14 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
-// keys act on: a favorite of Favorites, a play of Recently played, or a track.
-type Row struct {
-	// Favorite is the row of Favorites, or nil.
-	Favorite *favorites.Favorite
-	// Play is the row of Recently played, or nil.
-	Play *history.Play
-	// Track is the row's track.
-	Track catalog.Track
-	// Kind is what the row is.
-	Kind favorites.Kind
-}
 
 // Art returns the art tiles the view shows in area: the cover of the playlist detail while it
 // shows, or else the covers of the grid's cards while the grid shows.
@@ -45,8 +29,8 @@ type Row struct {
 // Returns:
 //   - []artwork.Want: the tiles, or nil while the list shows.
 func (s *State) Art(area layout.Rect) []artwork.Want {
-	if opened, ok := s.Opened(); ok && s.Detailed() {
-		return []artwork.Want{detail.Art(&opened)}
+	if s.detail != nil {
+		return s.detail.Art()
 	}
 
 	if !s.GridOn() {
@@ -96,7 +80,11 @@ func (s *State) Detailed() bool {
 //   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row of the detail.
 func (s *State) Focused() (view.Row, bool) {
-	focused, ok := s.detailRow()
+	if s.detail == nil {
+		return view.Row{}, false
+	}
+
+	focused, ok := s.detail.Row()
 	if !ok {
 		return view.Row{}, false
 	}
@@ -121,7 +109,7 @@ func (s *State) GridOn() bool {
 // Returns:
 //   - bool: whether they have, false while no detail shows.
 func (s *State) Loaded() bool {
-	return s.detail != nil && s.detail.list.Loaded
+	return s.detail != nil && s.detail.Loaded()
 }
 
 // Marked appends the keys of the tracks of the playlist detail that have loaded.
@@ -153,7 +141,7 @@ func (s *State) Opened() (catalog.Album, bool) {
 		return catalog.Album{}, false
 	}
 
-	return s.detail.album, true
+	return s.detail.Album(), true
 }
 
 // Shown returns the playlists of the cards the grid shows in a panel, as the grid lays them out.
@@ -203,7 +191,7 @@ func (s *State) Tracks() iter.Seq[catalog.Track] {
 		return slices.Values([]catalog.Track(nil))
 	}
 
-	return slices.Values(s.detail.list.Tracks)
+	return slices.Values(s.detail.Tracks())
 }
 
 // Typing reports whether a field of the view has the focus, which the Playlists view never has, since
@@ -215,46 +203,6 @@ func (s *State) Typing() bool {
 	return false
 }
 
-// detailRow returns the row under the cursor of the playlist detail.
-//
-// Returns:
-//   - Row: the row.
-//   - bool: whether the cursor is on a loaded row of the detail.
-func (s *State) detailRow() (Row, bool) {
-	none := Row{Favorite: nil, Play: nil, Track: catalog.Track{}, Kind: favorites.AnyKind}
-
-	if s.detail == nil {
-		return none, false
-	}
-
-	open := s.detail
-	at := open.list.Pos.Cursor
-
-	if at >= len(open.list.Tracks) {
-		return none, false
-	}
-
-	row := Row{Favorite: nil, Play: nil, Track: open.list.Tracks[at], Kind: favorites.KindTrack}
-
-	switch open.builtin() {
-	case library.FavoritesRef:
-		if at < len(open.favorites) {
-			row.Favorite, row.Kind = &open.favorites[at], open.favorites[at].Kind
-		}
-	case library.RecentRef:
-		if at < len(open.plays.Plays) {
-			row.Play = &open.plays.Plays[at]
-			if row.Play.Source == source.RadioKey {
-				row.Kind = favorites.KindStation
-			}
-		}
-	default:
-		// The row is a track of the playlist.
-	}
-
-	return row, true
-}
-
 // keepRow gives the open playlist detail the playlist's row as a new listing gives it, such as a
 // gofi playlist renamed by a command. So the detail's title and the breadcrumb follow.
 func (s *State) keepRow() {
@@ -263,13 +211,15 @@ func (s *State) keepRow() {
 		return
 	}
 
-	at, ok := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == open.album.Ref })
+	ref := open.Album().Ref
+
+	at, ok := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == ref })
 	if !ok {
 		return
 	}
 
 	if row, ok := s.playlists.Row(at); ok {
-		open.album = row
+		open.SetAlbum(&row)
 	}
 }
 

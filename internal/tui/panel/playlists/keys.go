@@ -10,38 +10,54 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
-// gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
-// that move between its cards. The playlist detail, while it shows, takes the keys instead.
+// Act hands the items that play a playlist to the controller, such as playing them or adding
+// them to the queue.
+type Act func(ctx context.Context, items []queue.Item) error
+
+// Delete deletes one of gofi's own playlists, as the dialog that asks first confirms.
+//
+// The library refuses a playlist whose count changed after the dialog showed it.
 //
 // Parameters:
-//   - key: the key press.
+//   - playlist: the playlist's row, as the dialog showed it.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
-//   - bool: whether the grid took the key.
-func (s *State) gridKey(key string) (tea.Cmd, bool) {
-	if s.detail != nil {
-		return nil, false
+//   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
+func (s *State) Delete(playlist *catalog.Album) tea.Cmd {
+	lib := s.deps.Library
+	if lib == nil {
+		return nil
 	}
 
-	if !s.grid.Key(key, s.playlists) {
-		return nil, false
-	}
+	ref, count := playlist.Ref, playlist.Tracks
 
-	return s.Load(), true
+	return s.edit(func(ctx context.Context) error {
+		id, err := library.ParseRef(ref)
+		if err == nil {
+			_, err = lib.Delete(ctx, id, count)
+		}
+
+		if err != nil {
+			return fmt.Errorf("delete playlist: %w", err)
+		}
+
+		return nil
+	})
 }
 
-// Key acts on a key press. While the source menu shows, it takes every key but the quit keys.
-// Otherwise:
+// Key acts on a key press.
+//
+// While the source menu shows, it takes every key but the quit keys. Otherwise:
 //   - [ and ] list the source before or after the one listed, and ctrl+s opens the source menu
 //     while the listing shows.
 //   - ctrl+r refreshes the view's own source, in place of the active one.
@@ -73,15 +89,121 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 		}
 	}
 
-	if cmd, ok := s.viewKey(key); ok {
-		return cmd, true
-	}
-
 	if s.detail != nil {
 		return s.openKey(key)
 	}
 
+	if cmd, ok := s.viewKey(key); ok {
+		return cmd, true
+	}
+
 	return s.listingKey(key)
+}
+
+// LoadFrom loads the tracks of a playlist from its source and hands them to act.
+//
+// It runs outside the update loop, under the lineup's generation. The outcome comes back as the
+// caller's own through the Load dependency, which names the playlist when its tracks do not load.
+//
+// Parameters:
+//   - src: the playlist's source.
+//   - ref: the Ref of the playlist.
+//   - act: what to do with the playlist's tracks.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when the source lists no playlists.
+func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
+	lister := src.Lists
+	if lister == nil {
+		return nil
+	}
+
+	_, gen := s.rt.Lineup.Generation()
+	key, own, warm := src.Key, s.own(src), src.Warm
+
+	return s.deps.Load(key, gen, func(ctx context.Context) ([]queue.Item, error) {
+		return library.PlaylistItems(ctx, lister, warm, own, catalog.Origin{Source: key, Ref: ref})
+	}, act)
+}
+
+// askDelete asks before one of gofi's own playlists is deleted.
+//
+// The question names the playlist's track count, 0 tracks for an empty one, and its length.
+//
+// Parameters:
+//   - playlist: the playlist's row.
+//
+// Returns:
+//   - tea.Cmd: the ask.
+func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
+	return ask.Ask(ask.DeletePlaylistMsg{
+		Delete: func() tea.Cmd { return s.Delete(&playlist) }, Title: playlist.Title,
+		Details: format.Join(format.Tracks(playlist.Tracks), detail.LengthText(playlist.Duration)),
+	})
+}
+
+// builtins returns gofi's built-in lists when src is gofi's own playlists, which list them.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - detail.Builtins: the built-in lists, or nil for another source or while gofi keeps none.
+//
+//nolint:ireturn // Another source must reach the caller as a nil interface.
+func (s *State) builtins(src *Source) detail.Builtins {
+	if src.Key != source.PlaylistsKey {
+		return nil
+	}
+
+	return s.deps.Builtins
+}
+
+// edit runs a change to gofi's own playlists outside the update loop.
+//
+// Parameters:
+//   - change: the change.
+//
+// Returns:
+//   - tea.Cmd: the change, which the view lands.
+func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		return detail.EditedMsg{Err: change(ctx)}
+	})
+}
+
+// editsList reports whether the view lists gofi's own lists with no detail open, while gofi keeps
+// them.
+//
+// Then its keys edit them.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *State) editsList() bool {
+	return s.key == source.PlaylistsKey && s.detail == nil && s.deps.Library != nil
+}
+
+// gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
+// that move between its cards.
+//
+// The playlist detail, while it shows, takes the keys instead.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
+//   - bool: whether the grid took the key.
+func (s *State) gridKey(key string) (tea.Cmd, bool) {
+	if s.detail != nil {
+		return nil, false
+	}
+
+	if !s.grid.Key(key, s.playlists) {
+		return nil, false
+	}
+
+	return s.Load(), true
 }
 
 // listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks
@@ -106,7 +228,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 		ctrl := s.rt.Player
 
 		return s.withPlaylist(func(ctx context.Context, items []queue.Item) error {
-			return addAll(ctx, ctrl, items)
+			return detail.AddAll(ctx, ctrl, items)
 		}), true
 	default:
 		if !paging.Moves(key) {
@@ -116,6 +238,40 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 		s.playlists.Move(key)
 
 		return s.Load(), true
+	}
+}
+
+// listKey handles the keys that edit gofi's own playlists on the view's list.
+//
+// n asks for the New playlist dialog. e asks for the Rename playlist dialog of the playlist under
+// the cursor, and x for the dialog that asks before it is deleted. Favorites and Recently played
+// are neither renamed nor deleted.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the ask, or nil.
+//   - bool: whether the key was one of them.
+func (s *State) listKey(key string) (tea.Cmd, bool) {
+	if !s.editsList() {
+		return nil, false
+	}
+
+	playlist, own := s.ownRow()
+
+	switch {
+	case key == keymap.New:
+		return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
+	case key == keymap.Edit && own:
+		return ask.Ask(ask.RenamePlaylistMsg{Name: playlist.Title}), true
+	case key == keymap.Remove && own:
+		return s.askDelete(playlist), true
+	case key == keymap.Edit, key == keymap.Remove:
+		// Favorites, Recently played and the row that creates a playlist keep their names.
+		return nil, true
+	default:
+		return nil, false
 	}
 }
 
@@ -134,12 +290,40 @@ func (s *State) openKey(key string) (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	return s.detail.key(key)
+	return s.detail.Key(key)
 }
 
-// viewKey hands a key press to the view before the global keys. First come the keys that edit
-// gofi's own lists, on the list or in a detail. Then come the keys of Favorites and Recently
-// played, and then the grid's.
+// own returns gofi's own playlists when a source is them.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - detail.Library: the playlists, or nil for another source or while gofi keeps none.
+//
+//nolint:ireturn // gofi's own playlists are read through the contract the view consumes.
+func (s *State) own(src *Source) detail.Library {
+	if src.Key != source.PlaylistsKey {
+		return nil
+	}
+
+	return s.deps.Library
+}
+
+// ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
+//
+// Returns:
+//   - catalog.Album: the playlist's row.
+//   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
+//     Recently played or the row that creates a playlist.
+func (s *State) ownRow() (catalog.Album, bool) {
+	playlist, ok := s.playlists.Focused()
+
+	return playlist, ok && !library.BuiltIn(playlist.Ref)
+}
+
+// viewKey hands a key press of the listing to the view before the global keys: first the keys
+// that edit gofi's own lists, then the grid's.
 //
 // Parameters:
 //   - key: the key press.
@@ -152,118 +336,28 @@ func (s *State) viewKey(key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if cmd, ok := s.detailKey(key); ok {
-		return cmd, true
-	}
-
 	return s.gridKey(key)
 }
 
-// builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
-// Enter on a station plays it. On Favorites, enter on an album or an artist asks to open it on its
-// source, and x asks to unmark the favorite under the cursor at once. Enter on a track plays the
-// list's tracks from it, as the detail's own keys do.
+// withPlaylist loads the tracks of the playlist under the cursor and hands them to act, outside
+// the update loop.
 //
 // Parameters:
-//   - key: the key press.
+//   - act: what to do with the playlist's tracks.
 //
 // Returns:
-//   - tea.Cmd: the ask, or nil.
-//   - bool: whether the key was one of them.
-func (s *State) builtinKey(key string) (tea.Cmd, bool) {
-	row, ok := s.detailRow()
-
-	switch {
-	case !ok:
-		return nil, key == keymap.Remove
-	case key == keymap.Remove && row.Favorite != nil:
-		return ask.Ask(view.UnfavorMsg{Favorite: *row.Favorite}), true
-	case key != keymap.Enter:
-		return nil, false
-	default:
-		return s.openRow(&row)
-	}
-}
-
-// openRow acts on enter on a row of Favorites or Recently played: a station plays, and an album or
-// an artist asks to open on its source. A track is left to the detail's own keys.
-//
-// Parameters:
-//   - row: the row.
-//
-// Returns:
-//   - tea.Cmd: the play or the ask, or nil.
-//   - bool: whether the row is one enter acts on.
-func (s *State) openRow(row *Row) (tea.Cmd, bool) {
-	switch {
-	case row.Kind == favorites.KindStation && row.Favorite != nil:
-		return s.playStation(row.Favorite.Ref), true
-	case row.Kind == favorites.KindStation && row.Play != nil:
-		return s.playStation(row.Play.Ref), true
-	case row.Kind == favorites.KindAlbum:
-		return ask.Ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
-	case row.Kind == favorites.KindArtist:
-		return ask.Ask(view.OpenArtistMsg{Artist: catalog.Artist{
-			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
-		}}), true
-	default:
-		return nil, false
-	}
-}
-
-// playStation plays the station a row of Favorites or Recently played names, found by its ID
-// among the stations the user added. A failure reaches the TUI as the runtime's calls report it.
-//
-// Parameters:
-//   - ref: the station's ID.
-//
-// Returns:
-//   - tea.Cmd: the play, or nil while gofi keeps no stations here.
-func (s *State) playStation(ref string) tea.Cmd {
-	kept, player := s.deps.Stations, s.rt.Player
-	if kept == nil {
+//   - tea.Cmd: the command, or nil when the view lists no source or the cursor is on no loaded
+//     playlist.
+func (s *State) withPlaylist(act Act) tea.Cmd {
+	src, ok := s.sourceOf(s.key)
+	if !ok {
 		return nil
 	}
 
-	return s.rt.Call(func(ctx context.Context) error {
-		station, err := kept.Find(ctx, ref)
-		if err != nil {
-			return fmt.Errorf("find station: %w", err)
-		}
-
-		item := stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
-
-		err = player.Play(ctx, []queue.Item{item}, 0)
-		if err != nil {
-			return fmt.Errorf("play station: %w", err)
-		}
-
+	playlist, ok := s.playlists.Focused()
+	if !ok {
 		return nil
-	})
-}
-
-// detailKey handles the keys of a detail of gofi's own lists. On one of the user's playlists, it
-// takes the keys that edit the playlist. On Favorites and Recently played, enter on a station asks
-// to play it. On Favorites, enter on an album or an artist asks to open it, and x unmarks the
-// favorite under the cursor.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the key was one of them.
-func (s *State) detailKey(key string) (tea.Cmd, bool) {
-	open := s.detail
-
-	switch {
-	case open == nil:
-		return nil, false
-	case open.builtin() != "":
-		return s.builtinKey(key)
-	case !open.own() || s.deps.Library == nil:
-		return nil, false
-	default:
-		return s.editKey(key)
 	}
+
+	return s.LoadFrom(&src, playlist.Ref, act)
 }

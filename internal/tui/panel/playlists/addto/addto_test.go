@@ -35,7 +35,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -435,7 +435,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 		r.Press(keymap.AddTo)
 		require.True(t, menuShows(r))
 
-		assert.True(t, onCursor(t, r, playlistsview.NewPlaylistCopy), "the cursor is on the row that creates a playlist")
+		assert.True(t, onCursor(t, r, addto.NewPlaylistCopy), "the cursor is on the row that creates a playlist")
 
 		r.Press(keymap.Esc)
 		assert.False(t, menuShows(r))
@@ -551,7 +551,7 @@ func TestAddToFails(t *testing.T) {
 		lists := newListsRig(t, failing)
 		r := lists.r
 
-		r.Send(playlistsview.ListedMsg{Err: errors.New("boom"), Names: nil})
+		r.Send(addto.ListedMsg{Err: errors.New("boom"), Names: nil})
 		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.LogBody))
 
 		playlist(t, lists, "Late Night")
@@ -589,17 +589,17 @@ func TestAddToFails(t *testing.T) {
 		assert.Nil(t, bare.Update(bare.Key(keymap.AddTo)), "a TUI whose gofi keeps no playlists lists none")
 		assert.False(t, menuShows(bare))
 
-		request := playlistsview.AddRequest{
+		request := addto.AddRequest{
 			Load:  func(context.Context) ([]queue.Item, error) { return nil, errors.New("gone") },
 			Title: "Mezzanine", Artist: "", Album: true,
 		}
-		bare.Send(playlistsview.ListedMsg{Err: nil, Request: request, Names: []string{"Late Night"}})
+		bare.Send(addto.ListedMsg{Err: nil, Request: request, Names: []string{"Late Night"}})
 		require.True(t, menuShows(bare))
 		assert.Nil(t, bare.Update(bare.Key(keymap.Enter)), "a TUI whose gofi keeps no playlists adds nothing")
 
 		r.Press(keymap.NowPlaying, panelview.TabSources.Key(), keymap.New)
 		require.Contains(t, r.Frame(), "│ Navidrome / Subsonic │", "the add source menu shows")
-		r.Send(playlistsview.ListedMsg{Err: nil, Request: request, Names: []string{"A"}})
+		r.Send(addto.ListedMsg{Err: nil, Request: request, Names: []string{"A"}})
 		assert.False(t, menuShows(r), "the menu opens over no other menu")
 	})
 }

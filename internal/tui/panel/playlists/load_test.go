@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -232,7 +233,7 @@ func TestResize(t *testing.T) {
 
 	r.openAt(t, 0)
 	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})
-	assert.Equal(t, 15, r.s.detail.list.Rows)
+	assert.Contains(t, drawnDetail(t, r), "1–15 of 412", "the detail fits the panel")
 }
 
 // TestChanged covers gofi's own playlists changing while the view lists them. A new playlist
@@ -243,7 +244,9 @@ func TestChanged(t *testing.T) {
 
 	r, lister, lib := ownRig(t)
 	r.openAt(t, playlists.OwnCursor)
-	r.s.detail.list.Pos.Cursor = 1
+	pointDetail(t, r, 1)
+
+	title := focusedTitle(r)
 
 	lister.Listing[playlists.OwnCursor].Title = "Late Late Night"
 	lister.Listing = append(lister.Listing, lister.Listing[3])
@@ -254,7 +257,7 @@ func TestChanged(t *testing.T) {
 	opened, ok := r.s.Opened()
 	require.True(t, ok, "the open stays open")
 	assert.Equal(t, "Late Late Night", opened.Title)
-	assert.Equal(t, 1, r.s.detail.list.Pos.Cursor, "the open keeps its cursor")
+	assert.Equal(t, title, focusedTitle(r), "the open keeps its cursor")
 	assert.True(t, r.s.Loaded())
 
 	length, _ := r.s.playlists.Length()
@@ -313,11 +316,11 @@ func TestUpdate(t *testing.T) {
 	r.s.playlists.Point(90)
 	assert.NotNil(t, r.s.Load(), "the listing asks for the pages still missing")
 
-	cmd, ok := r.s.Update(emptyTracks(accounts.YouTubeKey, playlists.LikedRef, gen))
+	cmd, ok := r.s.Update(detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playlists.LikedRef, Gen: gen})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
-	_, ok = r.s.Update(editedMsg{err: nil})
+	_, ok = r.s.Update(detail.EditedMsg{Err: nil})
 	assert.True(t, ok, "the view lands its edits")
 }
 

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -30,6 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
@@ -397,6 +399,43 @@ func TestNew(t *testing.T) {
 	assert.False(t, r.s.Detailed())
 	assert.Nil(t, r.s.Load(), "there is no source to list")
 	assert.Nil(t, r.s.Open(), "there is no source to open on")
+}
+
+// TestTab covers the Playlists tab, which finds playlists and counts each source's playlists in the
+// sidebar.
+func TestTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
+		Number: view.TabPlaylists, Finds: true, Browses: false,
+	}, Tab())
+}
+
+// TestWarms covers what the warms follow in the Playlists view:
+//   - nothing while the listing shows.
+//   - the row under the detail's cursor, the playlist the detail shows, its first track and that
+//     its tracks loaded, once they have.
+func TestWarms(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+
+	assert.Equal(t, warm.Shown{}, r.s.Warms(), "the listing warms nothing")
+
+	r.openAt(t, 1)
+	pointDetail(t, r, 2)
+
+	opened, _ := r.s.Opened()
+	tracks := playliststest.LikedTracks()
+
+	assert.Equal(t, warm.Shown{
+		Row:    warm.Target{Source: tracks[2].Source, Ref: tracks[2].Ref},
+		Opened: warm.Target{Source: opened.Source, Ref: opened.Ref},
+		First:  warm.Target{Source: tracks[0].Source, Ref: tracks[0].Ref},
+		Loaded: true,
+	}, r.s.Warms())
 }
 
 // TestShow covers the view's own generation. show lists another source from its first playlist.

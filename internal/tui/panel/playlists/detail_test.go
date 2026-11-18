@@ -4,32 +4,24 @@
 package playlists
 
 import (
-	"context"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-)
-
-// Refs of the SoundCloud tracks of the tests that do not play in full.
-const (
-	// previewRef is a track SoundCloud serves as a preview alone.
-	previewRef = "soundcloud:tracks:preview"
-	// blockedRef is a track SoundCloud blocks.
-	blockedRef = "soundcloud:tracks:blocked"
 )
 
 // likedRig returns the view open on Liked Music's detail, as the playlist board shows it: its
@@ -55,260 +47,203 @@ func builtinRig(t *testing.T, row int) *rig {
 	return r
 }
 
-// soundCloudAvailability reports the preview and the blocked track, as the SoundCloud source's
-// listings say of them.
-func soundCloudAvailability(_, ref string) catalog.Availability {
-	switch ref {
-	case previewRef:
-		return catalog.PreviewOnly
-	case blockedRef:
-		return catalog.Unavailable
-	default:
-		return catalog.Available
-	}
-}
-
-// soundCloudDetail returns the detail of a SoundCloud account's Likes, whose first track is a
-// preview and whose second is blocked.
-func soundCloudDetail(t *testing.T) *openPlaylist {
+// pointDetail puts the cursor of the open detail on a row, as a click on the row does.
+func pointDetail(t *testing.T, r *rig, row int) {
 	t.Helper()
 
-	likes := catalog.Album{Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
-	s := newDetail(&likes, &view.Runtime{Gone: soundCloudAvailability, Call: testCall(t)})
-	s.list.Tracks = []catalog.Track{
-		{
-			Source: accounts.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
-			Duration: designtest.MinSec(0, 30),
-		},
-		{
-			Source: accounts.SoundCloudKey, Ref: blockedRef, Title: "Locked Away", Artist: "label",
-			Duration: designtest.MinSec(4, 0),
-		},
-		{Source: accounts.SoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
-	}
-	s.list.Loaded = true
-
-	return s
+	cmd, ok := r.s.Click(widget.RowZone{Index: row})
+	require.True(t, ok)
+	require.Nil(t, cmd)
 }
 
-// TestDetailLoads covers the loader asking for the playlist's own Ref under the context it is
-// given. land keeps only the answer for the open playlist in the latest generation, with the
-// entries, favorites and plays it carries.
-func TestDetailLoads(t *testing.T) {
+// focusedTitle returns the title of the track under the open detail's cursor, or "" when the
+// cursor is on no loaded row.
+func focusedTitle(r *rig) string {
+	row, ok := r.s.Focused()
+	if !ok {
+		return ""
+	}
+
+	return row.Track.Title
+}
+
+// drawnDetail draws the view in a canvas the size of the full layout's main panel and returns its
+// text.
+func drawnDetail(t *testing.T, r *rig) string {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(fullWidth, fullHeight, pal.Base)
+	frame := view.Frame{
+		Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{},
+	}
+
+	r.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
+
+	return cv.Plain()
+}
+
+// TestOpenDetail covers enter on a playlist, which opens its detail fitted to the panel.
+//
+// It asks the playlist's source for the playlist's own tracks, not an album's, under the view's
+// generation. The tracks land and set the source's status under the lineup's generation.
+func TestOpenDetail(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &view.Runtime{})
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
 
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
+	assert.Nil(t, r.s.openDetail(), "the cursor is on no loaded playlist")
 
-	var asked string
+	r.open(t)
+	r.openAt(t, 0)
 
-	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]catalog.Track, error) {
-		asked = ref
+	_, gen := r.s.generation()
+	drawn := drawnDetail(t, r)
 
-		return playliststest.LikedTracks(), ctx.Err()
+	assert.Equal(t, []string{playliststest.LikedRef}, lister.Asked)
+	assert.Contains(t, drawn, "1–15 of 412", "the detail fits the panel")
+	assert.NotContains(t, drawn, "Source", "a YouTube playlist's videos all play from YouTube")
+	assert.Len(t, r.s.detail.Tracks(), playliststest.LikedVideos)
+	assert.Equal(t, report{err: nil, key: accounts.YouTubeKey, gen: lineupGen}, r.lineup.reports[1])
+
+	r.s.Update(detail.TracksMsg{
+		Key: accounts.YouTubeKey, Ref: playliststest.LikedRef, Tracks: playliststest.LikedTracks()[:1], Gen: gen,
 	})
-
-	msg, ok := cmd().(tracksMsg)
-	require.True(t, ok)
-
-	assert.Equal(t, playliststest.LikedRef, asked)
-	require.ErrorIs(t, msg.err, context.Canceled, "the request runs under the generation's context")
-	assert.Equal(t, accounts.YouTubeKey, msg.key)
-	assert.Equal(t, uint64(2), msg.gen)
-
-	// tests lists answers that land or are dropped.
-	tests := []struct {
-		name string
-		msg  tracksMsg
-		want bool
-	}{
-		{"older generation", tracksMsg{key: accounts.YouTubeKey, ref: playliststest.LikedRef, gen: 1}, false},
-		{"other playlist", tracksMsg{key: accounts.YouTubeKey, ref: "PLx", gen: 2}, false},
-		{"other source", tracksMsg{key: "subsonic:3", ref: playliststest.LikedRef, gen: 2}, false},
-		{"open playlist", tracksMsg{
-			key: accounts.YouTubeKey, ref: playliststest.LikedRef, tracks: playliststest.LikedTracks(), gen: 2,
-			entries: []playlists.Entry{{}}, favorites: []favorites.Favorite{{}},
-		}, true},
-	}
-
-	for _, tt := range tests {
-		assert.Equal(t, tt.want, s.land(&tt.msg), tt.name)
-	}
-
-	assert.True(t, s.list.Loaded)
-	assert.Len(t, s.list.Tracks, playliststest.LikedVideos)
-	assert.Len(t, s.entries, 1)
-	assert.Len(t, s.favorites, 1)
-
-	s.start(3)
-
-	assert.False(t, s.list.Loaded)
-	assert.Nil(t, s.entries, "a new request drops the entries")
-	assert.Nil(t, s.favorites)
-	assert.Equal(t, uint64(3), s.list.Gen)
+	assert.Len(t, r.s.detail.Tracks(), 1, "the detail asked under the view's generation")
 }
 
-// TestDetailKeys covers the playlist detail's keys. Enter plays the playlist from the cursor's
-// video. a adds the video and A the playlist, each as items queued from it. Esc asks to go back,
-// and the list keys move the cursor. Other keys are the caller's.
-func TestDetailKeys(t *testing.T) {
+// TestStaleDetailTracks covers tracks that no longer belong to the open detail.
+//
+// An answer from an older generation, for another playlist or of another source is dropped without
+// a status. With no detail open, every answer is dropped.
+func TestStaleDetailTracks(t *testing.T) {
 	t.Parallel()
 
 	r := likedRig(t)
-	open := r.s.detail
-	items := queue.OfList(open.list.Tracks, catalog.Origin{Source: accounts.YouTubeKey, Ref: playliststest.LikedRef})
+	_, gen := r.s.generation()
+	reports := len(r.lineup.reports)
 
-	mock.InOrder(
-		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, items[1:2]).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
-	)
-
-	cmd, ok := open.key(keymap.Down)
-	require.True(t, ok)
-	assert.Nil(t, cmd)
-	assert.Equal(t, paging.Position{Cursor: 1, Offset: 0}, open.list.Pos)
-
-	for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {
-		cmd, ok = open.key(key)
-		require.True(t, ok, key)
-		require.NotNil(t, cmd, key)
-		assert.Nil(t, cmd(), key)
+	for _, msg := range []detail.TracksMsg{
+		{Key: accounts.YouTubeKey, Ref: playliststest.LikedRef, Gen: gen - 1},
+		{Key: accounts.YouTubeKey, Ref: "PLboard07", Gen: gen},
+		{Key: designtest.ServerKey, Ref: playliststest.LikedRef, Gen: gen},
+	} {
+		cmd, ok := r.s.Update(msg)
+		assert.True(t, ok)
+		assert.Nil(t, cmd)
 	}
 
-	cmd, ok = r.s.Key(keymap.Esc, "")
-	require.True(t, ok)
-	assert.Nil(t, cmd)
-	assert.False(t, r.s.Detailed(), "esc closes the detail")
+	assert.Len(t, r.s.detail.Tracks(), playliststest.LikedVideos, "the stale answers are dropped")
+	assert.Len(t, r.lineup.reports, reports)
 
-	_, ok = open.key(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}.String())
-	assert.False(t, ok, "the playback keys are the caller's")
+	r.s.Close()
+	r.s.landDetail(&detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playliststest.LikedRef, Gen: gen})
+	assert.Len(t, r.lineup.reports, reports)
 }
 
-// TestDetailPlayFails covers a play the controller refuses, whose failure the call reports.
-func TestDetailPlayFails(t *testing.T) {
+// TestDetailFails covers tracks that do not load, whose failure sets the source's status and
+// leaves the detail open with no tracks and the failed row.
+func TestDetailFails(t *testing.T) {
 	t.Parallel()
 
-	r := likedRig(t)
-	r.ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errRefused).Once()
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
 
-	msg, ok := r.s.detail.play()().(calledMsg)
-	require.True(t, ok)
-	require.ErrorIs(t, msg.err, errRefused)
+	lister.Err = errRefused
+	r.s.playlists.Point(0)
+	settle(t, r.s, r.s.openDetail())
+
+	require.True(t, r.s.Detailed())
+	assert.False(t, r.s.Loaded())
+	assert.Empty(t, r.s.detail.Tracks())
+	assert.Contains(t, drawnDetail(t, r), style.GlyphFailed+table.FailedCopy, "the detail shows the failed row")
+	require.ErrorIs(t, r.lineup.reports[len(r.lineup.reports)-1].err, errRefused)
 }
 
-// TestDetailWaitsForTracks covers playing and adding doing nothing before the tracks load.
-func TestDetailWaitsForTracks(t *testing.T) {
+// TestReloadDetail covers loading the open detail's tracks again: nothing while no detail shows
+// or once the view's source is gone, and the rows dropped until the answer lands.
+func TestReloadDetail(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&playliststest.YouTubePlaylistRows()[0])
-	s := newDetail(&liked, &view.Runtime{})
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
 
-	assert.Nil(t, s.play())
-	assert.Nil(t, s.addTrack())
-	assert.Nil(t, s.addAlbum())
-	items, _ := s.openList().Queue(0)
-	assert.Empty(t, items)
+	assert.Nil(t, r.s.reloadDetail(), "no open shows")
+
+	r.openAt(t, 0)
+
+	cmd := r.s.reloadDetail()
+	require.NotNil(t, cmd)
+	assert.False(t, r.s.Loaded(), "the open shows its loading row")
+
+	settle(t, r.s, cmd)
+	assert.True(t, r.s.Loaded())
+
+	r.listed = nil
+	assert.Nil(t, r.s.reloadDetail())
+	assert.Nil(t, r.s.refreshDetail())
 }
 
-// TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail. Enter plays the
-// entries that can still play from the one under the cursor, or from the first after it that
-// can. An entry that cannot play is not added, and a adds one that can.
-func TestOwnPlaylistPlay(t *testing.T) {
+// TestRefreshDetail covers asking again for the rows of a detail of gofi's own lists, which
+// keeps the rows it shows until the answer lands, and nothing for another source's playlist.
+func TestRefreshDetail(t *testing.T) {
+	t.Parallel()
+
+	assert.Nil(t, likedRig(t).s.refreshDetail(), "a YouTube playlist keeps its videos")
+
+	r := newRig(t, nil)
+	assert.Nil(t, r.s.refreshDetail(), "no open shows")
+
+	for _, row := range []int{0, playliststest.OwnCursor} {
+		r = builtinRig(t, row)
+		pointDetail(t, r, 3)
+
+		title := focusedTitle(r)
+
+		cmd := r.s.refreshDetail()
+		require.NotNil(t, cmd)
+		assert.True(t, r.s.Loaded(), "the rows stay until the answer lands")
+
+		settle(t, r.s, cmd)
+		assert.Equal(t, title, focusedTitle(r), "the detail keeps its cursor")
+		assert.Equal(t, r.s.detail.Tracks()[3].Title, focusedTitle(r))
+	}
+}
+
+// TestDeletedPlaylist covers the detail of one of gofi's own playlists that a command deleted,
+// which closes without a status.
+func TestDeletedPlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := builtinRig(t, playliststest.OwnCursor)
-	entries := playliststest.LateNightEntries()
-	playable, _ := (&openPlaylist{entries: entries}).openList().Queue(0)
-	require.Len(t, playable, playliststest.LateNightTracks-2, "both Glory Box entries come from the removed server")
+	reports := len(r.lineup.reports)
+	_, gen := r.s.generation()
 
-	mock.InOrder(
-		r.ctrl.EXPECT().Play(mock.Anything, playable, 0).Return(nil).Once(),
-		r.ctrl.EXPECT().Play(mock.Anything, playable, 4).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, []queue.Item{entries[5].Item}).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, playable).Return(nil).Once(),
-	)
+	r.s.landDetail(&detail.TracksMsg{
+		Err: playlists.ErrNoPlaylist, Key: source.PlaylistsKey, Ref: library.Ref(playliststest.LateNightID), Gen: gen,
+	})
 
-	open := r.s.detail
-	assert.Nil(t, open.play()())
-
-	open.list.Pos.Cursor = 4
-	assert.Nil(t, open.play()(), "the first entry after Glory Box plays")
-	assert.Nil(t, open.addTrack(), "an entry whose source is gone is not added")
-
-	open.list.Pos.Cursor = 5
-	assert.Nil(t, open.addTrack()())
-	assert.Nil(t, open.addAlbum()())
-
-	open.entries = []playlists.Entry{}
-
-	items, start := open.openList().Queue(0)
-	assert.Empty(t, items)
-	assert.Equal(t, 0, start, "an empty playlist plays nothing")
+	assert.False(t, r.s.Detailed())
+	assert.Len(t, r.lineup.reports, reports)
 }
 
-// TestFavoritesPlay covers playing Favorites from its detail. Enter on a track plays its tracks
-// that can still play from it. a on a station adds nothing, and a on a track adds it. A adds
-// every track that can play. Each names Favorites as where it was queued from.
-func TestFavoritesPlay(t *testing.T) {
+// TestRows covers where a source keeps the rows of its playlist details: gofi's built-in lists
+// and its own playlists for gofi's own lists, and only the source's playlists for another.
+func TestRows(t *testing.T) {
 	t.Parallel()
 
-	r := builtinRig(t, 0)
-	open := r.s.detail
-	queued, _ := open.openList().Queue(0)
-	first, ok := open.openList().Item(0)
-	require.True(t, ok)
+	lister, lib := ownLister(), ownLibrary()
+	r := newRig(t, lib, ownSource(lister))
+	own := ownSource(lister)
 
-	mock.InOrder(
-		r.ctrl.EXPECT().Play(mock.Anything, queued, 0).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, []queue.Item{first}).Return(nil).Once(),
-		r.ctrl.EXPECT().Add(mock.Anything, queued).Return(nil).Once(),
-	)
+	assert.Equal(t, &detail.Rows{Builtins: lister, Own: lib, Lists: lister}, r.s.rows(&own))
 
-	assert.Nil(t, open.play()())
-	assert.Nil(t, open.addTrack()())
-	assert.Nil(t, open.addAlbum()())
+	youtube := youtubeSource(youtubeLister())
+	rows := r.s.rows(&youtube)
 
-	open.list.Pos.Cursor = 3
-	assert.Nil(t, open.addTrack(), "a station goes in no queue as a track")
-	assert.Equal(t, queued, open.queue())
-}
-
-// TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full: enter and
-// a on them play and queue nothing, and playing the playlist leaves them out.
-func TestSoundCloudDetail(t *testing.T) {
-	t.Parallel()
-
-	open := soundCloudDetail(t)
-
-	assert.True(t, open.heldBack())
-	assert.Nil(t, open.play(), "enter on a preview plays nothing")
-	assert.Nil(t, open.addTrack(), "a on a preview queues nothing")
-
-	items := open.queue()
-	require.Len(t, items, 1, "playing the playlist leaves the held-back tracks out")
-	assert.Equal(t, "soundcloud:tracks:1", items[0].Ref)
-
-	open.list.Tracks = open.list.Tracks[:2]
-	assert.Nil(t, open.addAlbum(), "no track can play")
-
-	open.list.Pos.Cursor = 1
-	assert.True(t, open.heldBack())
-	assert.Nil(t, open.play(), "no track from the cursor on can play")
-}
-
-// TestEmptyTracks covers the answer that holds no tracks yet, for its playlist and generation.
-func TestEmptyTracks(t *testing.T) {
-	t.Parallel()
-
-	msg := emptyTracks(accounts.YouTubeKey, playliststest.LikedRef, 7)
-
-	assert.Equal(t, accounts.YouTubeKey, msg.key)
-	assert.Equal(t, playliststest.LikedRef, msg.ref)
-	assert.Equal(t, uint64(7), msg.gen)
-	require.NoError(t, msg.err)
-	assert.Nil(t, msg.tracks)
+	assert.Nil(t, rows.Builtins)
+	assert.Nil(t, rows.Own)
+	assert.Equal(t, youtube.Lists, rows.Lists)
 }

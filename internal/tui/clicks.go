@@ -112,14 +112,8 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 		m.view.toasts.Dismiss(zone.Index)
 
 		return nil, true
-	case menuItemZone:
-		if !m.view.addTo.Showing() {
-			return nil, true
-		}
-
-		return m.view.addTo.Pick(zone.index), true
 	default:
-		return nil, false
+		return m.view.addTo.Click(tag)
 	}
 }
 
@@ -174,12 +168,14 @@ func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 		m.view.upNext.Wheel(zone.Rows, key, &m.state)
 
 		return nil, true
-	case menuItemZone, menuBoxZone:
+	default:
+		if !m.view.addTo.Holds(tag) {
+			return nil, false
+		}
+
 		cmd, _ := m.menuKey(key)
 
 		return cmd, true
-	default:
-		return nil, false
 	}
 }
 

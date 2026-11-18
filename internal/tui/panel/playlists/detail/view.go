@@ -1,17 +1,18 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playlists
+package detail
 
 import (
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -21,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Playlist detail, from the 120x36 playlist detail board.
@@ -49,60 +52,63 @@ const (
 	playsNoun = "play"
 	// noPlaysCopy is the one row of a history with no plays. No board shows it.
 	noPlaysCopy = "No plays yet"
+	// minutesPerHour is the minutes in an hour, which a playlist's length counts in.
+	minutesPerHour = 60
 )
 
 // heldBack reports whether the cursor of a playlist's detail is on a track its source lists but
-// does not play in full, such as a SoundCloud preview. Enter leaves such a track alone. A YouTube
-// video found unavailable is not one: enter plays from the next video that can play.
+// does not play in full, such as a SoundCloud preview.
+//
+// Enter leaves such a track alone. A YouTube video found unavailable is not one: enter plays from
+// the next video that can play.
 //
 // Returns:
 //   - bool: whether enter plays nothing.
-func (s *openPlaylist) heldBack() bool {
-	return !accounts.PlaysVideos(s.album.Source) && s.list.Pos.Cursor < len(s.list.Tracks) &&
-		library.IsGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor])
+func (d *Detail) heldBack() bool {
+	return !accounts.PlaysVideos(d.album.Source) && d.list.Pos.Cursor < len(d.list.Tracks) &&
+		library.IsGone(d.gone, &d.list.Tracks[d.list.Pos.Cursor])
 }
 
-// drawDetail draws the playlist detail panel as the album detail draws an album: the playlist's
-// thumbnail, its owner and its videos or tracks in the album's places, and the range of the
-// tracks that show in the bottom border. The rows of gofi's own lists name their sources, and
-// Favorites and Recently played show each row's kind and say when they hold nothing.
+// Draw draws the playlist detail panel as the album detail draws an album.
+//
+// The playlist's thumbnail, its owner and its videos or tracks go in the album's places, and the
+// range of the tracks that show goes in the bottom border. The rows of gofi's own lists name their
+// sources, and Favorites and Recently played show each row's kind and say when they hold nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
-//   - open: the detail's state.
-//   - st: the playback state, whose current item marks the track that plays from the playlist.
-//   - look: which tracks are favorites, and the playlist's thumbnail.
+//   - frame: the playback state, whose current item marks the track that plays from the playlist,
+//     which tracks are favorites, and the covers.
 //   - pal: the styles to draw with.
-func drawDetail(
-	cv *canvas.Canvas, area *layout.Rect, open *openPlaylist, st *playback.State, look *look, pal *style.Palette,
-) {
-	numbers := open.numbers()
-	playing, _ := st.CurrentItem()
+func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
+	cover := frame.Covers.Cover(d.album.Source, d.album.Ref, detail.Tile(), pal.Theme.Color(theme.Background))
+	numbers := d.numbers()
+	playing, _ := frame.Playback.CurrentItem()
 	empty := ""
 
-	if open.builtin() != "" {
-		empty = builtinEmptyCopy(open)
+	if d.builtin() != "" {
+		empty = builtinEmptyCopy(d)
 	}
 
 	page := detail.Page{
-		Cover:   look.detailCover,
-		List:    &open.list,
-		Columns: func(part *layout.Rect) table.Table { return trackTable(part, numbers, open) },
+		Cover:   cover,
+		List:    &d.list,
+		Columns: func(part *layout.Rect) table.Table { return trackTable(part, numbers, d) },
 		Row: func(at int) table.Row {
-			row := detailRow(open, at, numbers[at], &playing)
+			row := detailRow(d, at, numbers[at], &playing)
 
-			row.Favorite = open.marked(at, look.favorites)
+			row.Favorite = d.marked(at, frame.Marks)
 
 			return row
 		},
-		Title:    open.album.Title,
-		Footer:   footer(open, detail.TrackRows(area.Height)),
-		Artist:   open.album.Artist,
-		Meta:     meta(open),
-		Encoding: caption.Encoding(detail.SharedFormat(open.list.Tracks)),
-		Hint:     detailHint(open),
-		Loading:  loadingText(open),
+		Title:    d.album.Title,
+		Footer:   footer(d, detail.TrackRows(area.Height)),
+		Artist:   d.album.Artist,
+		Meta:     meta(d),
+		Encoding: caption.Encoding(detail.SharedFormat(d.list.Tracks)),
+		Hint:     detailHint(d),
+		Loading:  loadingText(d),
 		Empty:    empty,
 		Favorite: false,
 	}
@@ -118,7 +124,7 @@ func drawDetail(
 //
 // Returns:
 //   - string: the known parts, joined by [detail.MetaSeparator].
-func meta(open *openPlaylist) string {
+func meta(open *Detail) string {
 	if open.builtin() != "" {
 		return builtinMeta(open)
 	}
@@ -131,14 +137,15 @@ func meta(open *openPlaylist) string {
 	)
 }
 
-// trackTable lays out the columns of a playlist's detail. The number, the title and the length
-// are as the album detail lays them out. The track's artist goes between the title and the
-// length, 34 cells wide, or half the room between them in a narrower panel. The artist's column
-// reads Channel for a YouTube playlist, whose videos name their channels, and Artist for any
-// other. One of gofi's own playlists, Favorites and Recently played add a Source column between
-// the artist and the length. It names each row's source and takes its room from the artist.
-// Favorites and Recently played head the # column with nothing, since it shows each row's icon.
-// Recently played says when each play started in place of the length.
+// trackTable lays out the columns of a playlist's detail.
+//
+// The number, the title and the length are as the album detail lays them out. The track's artist
+// goes between the title and the length, 34 cells wide, or half the room between them in a narrower
+// panel. The artist's column reads Channel for a YouTube playlist, whose videos name their
+// channels, and Artist for any other. One of gofi's own playlists, Favorites and Recently played
+// add a Source column between the artist and the length. It names each row's source and takes its
+// room from the artist. Favorites and Recently played head the # column with nothing, since it
+// shows each row's icon. Recently played says when each play started in place of the length.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -148,7 +155,7 @@ func meta(open *openPlaylist) string {
 // Returns:
 //   - table.Table: the columns, in the order of a row's cells, and the marker column, with no
 //     rows.
-func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.Table {
+func trackTable(area *layout.Rect, numbers []string, open *Detail) table.Table {
 	tbl := detail.TrackTable(area, numbers)
 	number, title, length := tbl.Columns[0], tbl.Columns[1], tbl.Columns[2]
 
@@ -192,14 +199,16 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 	return tbl
 }
 
-// detailRow returns the table row of a track of a playlist's detail, which shows its artist, or
-// its channel, before its length. A gofi playlist's entry shows the name of its source before its
-// length. One that cannot play is dimmed, and its source names why. Another playlist's track
-// that does not play in full is dimmed, with why in place of its channel or artist: unavailable
-// for one its source found cannot play or blocks, and preview only for a SoundCloud track served
-// as a preview alone. A playlist's track shows the playing marker only while the current item was
-// queued from the playlist. Favorites and Recently played show their own rows: the icon, the title,
-// the artist, the source, and the length or when the track played.
+// detailRow returns the table row of a track of a playlist's detail, which shows its artist, or its
+// channel, before its length.
+//
+// A gofi playlist's entry shows the name of its source before its length. One that cannot play is
+// dimmed, and its source names why. Another playlist's track that does not play in full is dimmed,
+// with why in place of its channel or artist: unavailable for one its source found cannot play or
+// blocks, and preview only for a SoundCloud track served as a preview alone. A playlist's track
+// shows the playing marker only while the current item was queued from the playlist. Favorites and
+// Recently played show their own rows: the icon, the title, the artist, the source, and the length
+// or when the track played.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -209,7 +218,7 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 //
 // Returns:
 //   - table.Row: the row, marked when the item plays the track.
-func detailRow(open *openPlaylist, at int, number string, playing *queue.Item) table.Row {
+func detailRow(open *Detail, at int, number string, playing *queue.Item) table.Row {
 	if open.builtin() != "" {
 		return builtinRow(open, at, number, playing)
 	}
@@ -246,7 +255,7 @@ func detailRow(open *openPlaylist, at int, number string, playing *queue.Item) t
 //
 // Returns:
 //   - string: the name, or "" while the names are not known.
-func detailOrigin(open *openPlaylist, at int) string {
+func detailOrigin(open *Detail, at int) string {
 	if at >= len(open.origins) {
 		return ""
 	}
@@ -263,7 +272,7 @@ func detailOrigin(open *openPlaylist, at int) string {
 //
 // Returns:
 //   - string: the range, or "" while no track has loaded.
-func footer(open *openPlaylist, visible int) string {
+func footer(open *Detail, visible int) string {
 	count := len(open.list.Tracks)
 	offset := paging.Scrolled(open.list.Pos.Offset, open.list.Pos.Cursor, visible, count)
 
@@ -277,7 +286,7 @@ func footer(open *openPlaylist, visible int) string {
 //
 // Returns:
 //   - string: " loading videos" for a YouTube playlist, or [table.LoadingTracks].
-func loadingText(open *openPlaylist) string {
+func loadingText(open *Detail) string {
 	if accounts.PlaysVideos(open.album.Source) {
 		return loadingVideosCopy
 	}
@@ -323,4 +332,33 @@ func playIcon(key string) string {
 	}
 
 	return style.IconTracks
+}
+
+// LengthText formats a playlist's length in hours and minutes, as the playlist detail and the
+// delete dialog show it.
+//
+// It reads such as 27 h 48 min, or 48 min under an hour and 3 h on the hour. A length under a
+// minute counts as a minute.
+//
+// Parameters:
+//   - length: the length, or 0 or less when unknown.
+//
+// Returns:
+//   - string: the length, or "" when it is unknown.
+func LengthText(length time.Duration) string {
+	if length <= 0 {
+		return ""
+	}
+
+	total := max(int(length.Round(time.Minute)/time.Minute), 1)
+	hours, minutes := total/minutesPerHour, total%minutesPerHour
+
+	switch {
+	case hours == 0:
+		return strconv.Itoa(minutes) + " min"
+	case minutes == 0:
+		return strconv.Itoa(hours) + " h"
+	default:
+		return strconv.Itoa(hours) + " h " + strconv.Itoa(minutes) + " min"
+	}
 }

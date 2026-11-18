@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -168,11 +169,11 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 // Returns:
 //   - *playlistsview.State: the view.
 func boardPlaylistsView(
-	t *testing.T, width, height int, src playlistsview.Source, lib playlistsview.Library, cursor int,
+	t *testing.T, width, height int, src playlistsview.Source, lib detail.Library, cursor int,
 ) *playlistsview.State {
 	t.Helper()
 
-	var builtins playlistsview.Builtins
+	var builtins detail.Builtins
 	if lister, ok := src.Lists.(*playliststest.PlaylistLister); ok && src.Key == source.PlaylistsKey {
 		builtins = lister
 	}

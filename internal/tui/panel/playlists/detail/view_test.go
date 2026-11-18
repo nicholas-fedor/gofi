@@ -1,11 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playlists
+package detail
 
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,23 +33,25 @@ import (
 )
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel, with no
-// playback, and returns its rows.
-func detailRows(t *testing.T, s *openPlaylist, drawn *look) []string {
+// playback, no covers and the favorites marks holds, and returns its rows.
+func detailRows(t *testing.T, s *Detail, marks view.Marks) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
+	frame := view.Frame{Playback: &playback.State{}, Marks: marks, Control: nil, Covers: noCovers{}}
 
-	drawDetail(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, s, &playback.State{}, drawn, pal)
+	s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
 
-// TestTrackTable covers the video columns of a playlist's detail. Beside the sidebar, as the
-// 120x36 board shows them, the channel takes its full width before the length. In the compact
-// layout it takes half the room between the title and the length, so the title and the channel
-// never overlap. A server's playlist names its artists, and one of gofi's own lists adds the
-// source before the length.
+// TestTrackTable covers the video columns of a playlist's detail.
+//
+// Beside the sidebar, as the 120x36 board shows them, the channel takes its full width before the
+// length. In the compact layout it takes half the room between the title and the length, so the
+// title and the channel never overlap. A server's playlist names its artists, and one of gofi's own
+// lists adds the source before the length.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 
@@ -76,7 +79,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &openPlaylist{album: catalog.Album{Source: accounts.YouTubeKey}}
+			s := &Detail{album: catalog.Album{Source: accounts.YouTubeKey}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -91,20 +94,20 @@ func TestTrackTable(t *testing.T) {
 		})
 	}
 
-	server := trackTable(&tests[0].area, []string{"1"}, &openPlaylist{})
+	server := trackTable(&tests[0].area, []string{"1"}, &Detail{})
 	assert.Equal(t, artistTitle, server.Columns[2].Title, "a server's playlist names its artists")
 
-	cols := trackTable(&tests[0].area, []string{"1"}, &openPlaylist{entries: []playlists.Entry{{}}}).Columns
+	cols := trackTable(&tests[0].area, []string{"1"}, &Detail{entries: []playlists.Entry{{}}}).Columns
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
 	assert.Equal(t, []string{"#", "Title", "Artist", caption.SourceLabel, table.LengthTitle},
 		[]string{cols[0].Title, cols[1].Title, cols[2].Title, cols[3].Title, cols[4].Title})
 	assert.Equal(t, cols[4].Col-layout.Margin, cols[3].Col+cols[3].Width, "the source ends two cells before the length")
 	assert.Less(t, cols[2].Col+cols[2].Width, cols[3].Col, "the artist ends before the source")
 
-	recent := trackTable(&tests[0].area, []string{"♪"}, builtinRig(t, 1).s.detail).Columns
+	recent := trackTable(&tests[0].area, []string{"♪"}, builtinRig(t, 1).d).Columns
 	assert.Empty(t, recent[0].Title, "the # column shows each row's icon")
 	assert.Equal(t, playedTitle, recent[4].Title)
-	assert.Empty(t, trackTable(&tests[0].area, []string{"♪"}, builtinRig(t, 0).s.detail).Columns[0].Title)
+	assert.Empty(t, trackTable(&tests[0].area, []string{"♪"}, builtinRig(t, 0).d).Columns[0].Title)
 }
 
 // TestDetailText covers a playlist's detail:
@@ -117,7 +120,7 @@ func TestTrackTable(t *testing.T) {
 func TestDetailText(t *testing.T) {
 	t.Parallel()
 
-	s := likedRig(t).s.detail
+	s := likedRig(t).d
 	from := catalog.Origin{Source: accounts.YouTubeKey, Ref: playliststest.LikedRef}
 	playing := queue.OfList(s.list.Tracks, from)[playliststest.PlayingVideo]
 
@@ -129,7 +132,7 @@ func TestDetailText(t *testing.T) {
 	assert.Equal(t, "412 videos  ·  27 h 48 min", meta(s))
 	assert.Equal(t, "1–15 of 412", footer(s, visible))
 	assert.Equal(t, loadingVideosCopy, loadingText(s))
-	assert.Equal(t, table.LoadingTracks, loadingText(&openPlaylist{}))
+	assert.Equal(t, table.LoadingTracks, loadingText(&Detail{}))
 
 	s.list.Pos.Cursor = 411
 	assert.Equal(t, "398–412 of 412", footer(s, visible), "the range follows the cursor")
@@ -143,11 +146,11 @@ func TestDetailText(t *testing.T) {
 	assert.False(t, detailRow(s, playliststest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{})
+	waiting := New(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{}, &Deps{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))
-	assert.Contains(t, strings.Join(detailRows(t, waiting, boardLook(designtest.Palette(t), "")), "\n"),
+	assert.Contains(t, strings.Join(detailRows(t, waiting, favoriteRefs{}), "\n"),
 		style.GlyphLoading+loadingVideosCopy+style.GlyphPending)
 }
 
@@ -157,8 +160,8 @@ func TestDetailText(t *testing.T) {
 func TestDrawDetail(t *testing.T) {
 	t.Parallel()
 
-	s := likedRig(t).s.detail
-	rows := detailRows(t, s, boardLook(designtest.Palette(t), ""))
+	s := likedRig(t).d
+	rows := detailRows(t, s, favoriteRefs{})
 
 	assert.Contains(t, rows[0], s.album.Title)
 	assert.Contains(t, rows[2], s.album.Title+" ")
@@ -168,9 +171,8 @@ func TestDrawDetail(t *testing.T) {
 	assert.Contains(t, rows[11], channelTitle)
 	assert.Contains(t, rows[28], "1–15 of 412")
 
-	look := boardLook(designtest.Palette(t), "")
-	look.favorites = favoriteRefs{s.list.Tracks[0].Ref: true}
-	assert.Contains(t, detailRows(t, s, look)[13], style.GlyphFavorite, "a favorite video is marked")
+	marked := favoriteRefs{s.list.Tracks[0].Ref: true}
+	assert.Contains(t, detailRows(t, s, marked)[13], style.GlyphFavorite, "a favorite video is marked")
 }
 
 // TestDrawBuiltinDetails covers the details of gofi's own lists drawn: Favorites with its meta
@@ -179,30 +181,31 @@ func TestDrawDetail(t *testing.T) {
 func TestDrawBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
-	look := boardLook(designtest.Palette(t), "")
+	none := favoriteRefs{}
 
-	favs := builtinRig(t, 0).s.detail
-	frame := strings.Join(detailRows(t, favs, look), "\n")
+	favs := builtinRig(t, 0).d
+	frame := strings.Join(detailRows(t, favs, none), "\n")
 	assert.Contains(t, frame, "128 tracks  ·  12 albums  ·  5 artists  ·  3 stations")
 	assert.Contains(t, frame, favoritesHint)
 	assert.Contains(t, frame, caption.SourceLabel)
 
-	recent := builtinRig(t, 1).s.detail
-	assert.Contains(t, strings.Join(detailRows(t, recent, look), "\n"), playedTitle)
+	recent := builtinRig(t, 1).d
+	assert.Contains(t, strings.Join(detailRows(t, recent, none), "\n"), playedTitle)
 
 	favs.favorites, favs.list.Tracks, favs.origins = nil, nil, nil
-	assert.Contains(t, strings.Join(detailRows(t, favs, look), "\n"), noFavoritesCopy)
+	assert.Contains(t, strings.Join(detailRows(t, favs, none), "\n"), noFavoritesCopy)
 }
 
-// TestDetailRows covers the rows that name why they do not play. An entry of one of gofi's own
-// playlists whose source is gone is dim and names why in its Source column. A SoundCloud track
-// that does not play in full is dim, with why in place of its artist: preview only or
-// unavailable.
+// TestDetailRows covers the rows that name why they do not play.
+//
+// An entry of one of gofi's own playlists whose source is gone is dim and names why in its Source
+// column. A SoundCloud track that does not play in full is dim, with why in place of its artist:
+// preview only or unavailable.
 func TestDetailRows(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	late := builtinRig(t, playliststest.OwnCursor).s.detail
+	late := builtinRig(t, playliststest.OwnCursor).d
 
 	gone := detailRow(late, 4, "5", &queue.Item{})
 	assert.Equal(t, []string{"5", "Glory Box", "Portishead", "source removed", "5:06"}, gone.Cells)
@@ -238,6 +241,7 @@ func TestAvailabilityOf(t *testing.T) {
 }
 
 // TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable.
+//
 // They start at the track under the cursor or the first after it that can play, or past the end
 // when none can.
 func TestTrackQueueFrom(t *testing.T) {
@@ -292,8 +296,9 @@ func TestHeldBack(t *testing.T) {
 	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
 }
 
-// TestPlayOrigins covers the source each play names, as a favorite names its source. A play whose
-// availability is not known is taken as one that can play.
+// TestPlayOrigins covers the source each play names, as a favorite names its source.
+//
+// A play whose availability is not known is taken as one that can play.
 func TestPlayOrigins(t *testing.T) {
 	t.Parallel()
 
@@ -313,4 +318,17 @@ func TestPlayIcon(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(source.RadioKey), playIcon(source.LocalKey)})
+}
+
+// TestLengthText covers a playlist's length in hours and minutes: over an hour, under an hour, on
+// the hour, under a minute and unknown.
+func TestLengthText(t *testing.T) {
+	t.Parallel()
+
+	for length, want := range map[time.Duration]string{
+		playliststest.HMS(27, 48, 10): "27 h 48 min", designtest.MinSec(48, 20): "48 min",
+		playliststest.HMS(3, 0, 10): "3 h", 20 * time.Second: "1 min", 0: "",
+	} {
+		assert.Equal(t, want, LengthText(length), length.String())
+	}
 }

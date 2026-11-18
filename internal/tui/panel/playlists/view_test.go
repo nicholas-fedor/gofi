@@ -12,29 +12,31 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// boardLook returns what the Playlists boards draw the panel with: no favorites, no covers, and
-// the pickers of a source in recently added order, with their labels, as the 120x36 boards show
-// them.
+// boardLook returns what the Playlists boards draw the listing with: no covers, and the pickers of
+// a source in recently added order, with their labels, as the 120x36 boards show them.
 func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
 	return &look{
-		favorites:   favoriteRefs{},
-		cover:       func(*catalog.Album) *artwork.Tile { return nil },
-		detailCover: nil,
+		cover: func(*catalog.Album) *artwork.Tile { return nil },
 		menus: []style.Segment{
 			{Style: label, Text: "source "},
 			{Style: picker, Text: source + style.MenuArrow},
@@ -45,16 +47,18 @@ func boardLook(pal *style.Palette, source string) *look {
 	}
 }
 
-// drawPanel draws the view in a canvas the size of the full layout's main panel, with the panel
-// at its top left. It draws in the playback state of the YouTube boards.
+// drawPanel draws the view in a canvas the size of the full layout's main panel, with the panel at
+// its top left.
+//
+// It draws in the playback state of the YouTube boards, with no favorites and no covers.
 func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel, bool) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	st := playlists.YouTubePlayback()
+	frame := view.Frame{Playback: new(playlists.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 
-	spec, listed := s.panel(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &st, drawn, pal)
+	spec, listed := s.panel(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, drawn, pal)
 
 	return cv, spec, listed
 }
@@ -141,7 +145,7 @@ func TestDrawZones(t *testing.T) {
 	open, spec, listed := drawPanel(t, r.s, look)
 	assert.False(t, listed, "the open shows in place of the listing")
 	assert.Empty(t, spec.Title)
-	assert.Contains(t, open.Plain(), detail.BackHint)
+	assert.Contains(t, open.Plain(), widget.BackHint)
 }
 
 // TestEnds covers the rows of the listing that hold no playlist: the loading row, which names the
@@ -188,4 +192,131 @@ func TestHead(t *testing.T) {
 
 	assert.Equal(t, &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: true},
 		head(look, true))
+}
+
+// TestColumns covers the playlists table at the compact layout's width, beside the sidebar as the
+// 120x36 board shows it, and at 200 columns.
+//
+// At 200 columns the playlists keep their four columns rather than the genre and added columns of
+// the albums. The playlist and the owner never overlap the video count, and the length ends one
+// cell before the border.
+func TestColumns(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the inside of the panel at each width, with the first column of each column by
+	// title and the widths of the playlist and the owner.
+	tests := []struct {
+		cols                  map[string]int
+		name                  string
+		area                  layout.Rect
+		nameWidth, ownerWidth int
+	}{
+		{
+			name: "80 columns", area: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15},
+			cols:      map[string]int{"Playlist": 3, "Owner": 38, "Videos": 61, "Length": 69},
+			nameWidth: 33, ownerWidth: 21,
+		},
+		{
+			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
+			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 101, "Length": 109},
+			nameWidth: table.AlbumMaxWidth, ownerWidth: table.ArtistMaxWidth,
+		},
+		{
+			name: "200 columns beside the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41},
+			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 141, "Length": 149},
+			nameWidth: table.AlbumMaxWidth, ownerWidth: table.ArtistMaxWidth,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			columns := columnsOf(&tt.area, accounts.YouTubeKey)
+
+			cols, widths := map[string]int{}, map[string]int{}
+			for _, col := range columns {
+				cols[col.Title], widths[col.Title] = col.Col, col.Width
+			}
+
+			require.Len(t, columns, 4)
+			assert.Equal(t, tt.cols, cols)
+			assert.Equal(t, tt.nameWidth, widths["Playlist"])
+			assert.Equal(t, tt.ownerWidth, widths["Owner"])
+			assert.Less(t, cols["Owner"]+widths["Owner"], cols["Videos"], "the owner ends before the count")
+
+			length := columns[3]
+			assert.Equal(t, tt.area.Col+tt.area.Width-1, length.Col+length.Width,
+				"the length ends one cell before the border")
+		})
+	}
+}
+
+// TestPlaylistRows covers a playlist's row in the table, with its video count in thousands and its
+// length in hours.
+//
+// The row shows nothing where the count or the length is unknown. The test also covers the
+// playlist's card in the grid, which counts its videos with their noun, and the playing marker of
+// both.
+func TestPlaylistRows(t *testing.T) {
+	t.Parallel()
+
+	liked := AlbumOf(&playlists.YouTubePlaylistRows()[1])
+	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: library.OriginOf(&liked)}
+
+	row := playlistRow(&liked, &playing)
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
+	assert.True(t, row.Playing)
+
+	unknown := catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
+	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
+	assert.False(t, playlistRow(&unknown, &playing).Playing)
+
+	card := cardRow(&liked, &queue.Item{})
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.Cells)
+	assert.False(t, card.Playing)
+	assert.True(t, cardRow(&liked, &playing).Playing)
+
+	server := catalog.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
+	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}).Cells[2], "a server's playlist counts tracks")
+}
+
+// TestCountsAndLengths covers the counts no board shows: an unknown count, and the count column's
+// title for each kind of source.
+func TestCountsAndLengths(t *testing.T) {
+	t.Parallel()
+
+	assert.Empty(t, videosText(0))
+	assert.Equal(t, "1,287", videosText(1287))
+	assert.Equal(t, videosTitle, countTitle(accounts.YouTubeKey))
+	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey))
+	assert.Equal(t, tracksTitle, countTitle(accounts.SoundCloudKey), "SoundCloud counts tracks")
+}
+
+// TestSoundCloudRepostsRow covers the Reposts row of a SoundCloud account, whose track count and
+// length SoundCloud does not give: its Tracks and Length cells stay blank, while Likes shows the
+// count SoundCloud gives.
+func TestSoundCloudRepostsRow(t *testing.T) {
+	t.Parallel()
+
+	reposts := AlbumOf(&catalog.Playlist{
+		Source: accounts.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
+	})
+	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
+
+	likes := AlbumOf(&catalog.Playlist{
+		Source: accounts.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
+	})
+	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
+}
+
+// TestNewPlaylistRow covers the row that ends the list of gofi's own playlists, in text-dim.
+func TestNewPlaylistRow(t *testing.T) {
+	t.Parallel()
+
+	row := newPlaylistRow()
+
+	assert.Equal(t, []string{addto.NewPlaylistCopy}, row.Cells)
+	assert.True(t, row.Pending)
+	assert.False(t, row.Playing)
 }

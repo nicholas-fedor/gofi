@@ -19,14 +19,10 @@ import (
 func (m *Model) followWarm() tea.Cmd {
 	shown := warm.Shown{Row: m.cursorItem(), Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
 
-	if playlist, ok := m.view.lists.Opened(); ok && m.view.tab == panelview.TabPlaylists {
-		shown.Opened, shown.Loaded = warm.Target{Source: playlist.Source, Ref: playlist.Ref}, m.view.lists.Loaded()
+	if m.view.tab == panelview.TabPlaylists {
+		lists := m.view.lists.Warms()
 
-		for track := range m.view.lists.Tracks() {
-			shown.First = warm.Target{Source: track.Source, Ref: track.Ref}
-
-			break
-		}
+		shown.Opened, shown.First, shown.Loaded = lists.Opened, lists.First, lists.Loaded
 	}
 
 	return warmCmd(m.view.warm.Follow(&shown, m.view.now()))
@@ -64,12 +60,7 @@ func (m *Model) cursorItem() warm.Target {
 	case vw.search.Showing():
 		return vw.search.Warms().Row
 	case vw.tab == panelview.TabPlaylists:
-		row, ok := vw.lists.Focused()
-		if !ok {
-			return warm.Target{}
-		}
-
-		return warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
+		return vw.lists.Warms().Row
 	case vw.tab == panelview.TabQueue:
 		return vw.queue.Warms().Row
 	default:

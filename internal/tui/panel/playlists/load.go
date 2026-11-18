@@ -10,15 +10,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -26,34 +24,6 @@ import (
 // be loaded.
 type pageMsg struct {
 	list.PageMsg[catalog.Album]
-}
-
-// tracksMsg delivers the tracks of the playlist the detail asked for, or why they could not be
-// loaded.
-type tracksMsg struct {
-	// err is why the tracks could not be loaded, or nil.
-	err error
-	// key is the key of the playlist's source, for the source's status.
-	key string
-	// ref is the Ref of the playlist.
-	ref string
-	// tracks are the playlist's tracks.
-	tracks []catalog.Track
-	// entries are the entries of one of gofi's own playlists, one per track, or nil.
-	entries []playlists.Entry
-	// favorites are the favorites of the Favorites detail, one per track, or nil.
-	favorites []favorites.Favorite
-	// plays are the plays of the Recently played detail, one per track, or none.
-	plays library.Plays
-	// gen is the generation the tracks were asked for in.
-	gen uint64
-}
-
-// editedMsg reports how a change the view made to gofi's own playlists went, which the view
-// reports and follows by listing them again.
-type editedMsg struct {
-	// err is why the playlists did not change, or nil.
-	err error
 }
 
 // editFailedTitle is the title of the toast of a change to gofi's own playlists that failed.
@@ -192,7 +162,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.playlists.Resize(rows)
 
 	if s.detail != nil {
-		s.detail.list.Resize(height)
+		s.detail.Resize(height)
 	}
 
 	return s.Load()
@@ -236,11 +206,11 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case pageMsg:
 		return s.landPage(&msg), true
-	case tracksMsg:
+	case detail.TracksMsg:
 		s.landDetail(&msg)
 
 		return nil, true
-	case editedMsg:
+	case detail.EditedMsg:
 		return s.landEdited(&msg), true
 	case ask.ChangedMsg:
 		return s.relist(msg.Kind)
@@ -271,12 +241,12 @@ func (s *State) creating() bool {
 //
 // Returns:
 //   - tea.Cmd: the commands that list the playlists again, with the toast's ask after a failure.
-func (s *State) landEdited(msg *editedMsg) tea.Cmd {
-	if msg.err == nil {
+func (s *State) landEdited(msg *detail.EditedMsg) tea.Cmd {
+	if msg.Err == nil {
 		return s.Changed()
 	}
 
-	failed := ask.ToastMsg{Err: msg.err, Title: editFailedTitle, Body: ask.LogBody, Kind: ask.Error}
+	failed := ask.ToastMsg{Err: msg.Err, Title: editFailedTitle, Body: ask.LogBody, Kind: ask.Error}
 
 	return tea.Batch(func() tea.Msg { return failed }, s.Changed())
 }

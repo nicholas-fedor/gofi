@@ -4,9 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -55,10 +53,7 @@ func browsingTabs() []tabPart {
 		},
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: playlistsview.Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists,
-				Count: sourcelist.CountPlaylists, Number: panelview.TabPlaylists, Finds: true, Browses: false,
-			},
+			tab:  playlistsview.Tab(),
 		},
 	}
 }

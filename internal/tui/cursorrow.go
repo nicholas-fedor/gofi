@@ -4,6 +4,8 @@
 package tui
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -21,4 +23,18 @@ func (m *Model) actionRow() (panelview.Row, bool) {
 	}
 
 	return part.Focused()
+}
+
+// openAddTo opens the Add to playlist menu for the row under the cursor, as the menu opens on it.
+//
+// Returns:
+//   - tea.Cmd: the listing of the playlists, the toast's timer, or nil while the cursor is on no
+//     row.
+func (m *Model) openAddTo() tea.Cmd {
+	row, ok := m.actionRow()
+	if !ok {
+		return nil
+	}
+
+	return m.view.addTo.Open(&row)
 }
