@@ -84,6 +84,27 @@ func TestKey(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
+// TestShuffleKeyReadsThePress covers the s key asking for the shuffle the state held when it was
+// pressed.
+//
+// A snapshot that lands between the press and the command running changes nothing it asks.
+func TestShuffleKeyReadsThePress(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{Shuffle: true}
+	ctrl := mocks.NewMockControls(t)
+	keys := NewKeys(ctrl, runCall(t))
+
+	cmd, ok := keys.Key(keymap.Shuffle, &st)
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+
+	st.Shuffle = false
+
+	ctrl.EXPECT().SetShuffle(t.Context(), false).Return(nil).Once()
+	cmd()
+}
+
 // TestMute covers m silencing the output and the next m restoring the volume from before.
 //
 // A volume key in between ends the mute, so m silences again. Nothing is kept while the volume is

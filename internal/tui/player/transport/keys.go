@@ -86,9 +86,11 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 	case keymap.Prev:
 		return k.call(k.ctrl.Prev), true
 	case keymap.Shuffle:
-		return k.call(func(ctx context.Context) error {
-			return k.ctrl.SetShuffle(ctx, !st.Shuffle)
-		}), true
+		// The shuffle is read now, on the update loop, since the command runs on another
+		// goroutine while snapshots keep replacing the state.
+		on := !st.Shuffle
+
+		return k.call(func(ctx context.Context) error { return k.ctrl.SetShuffle(ctx, on) }), true
 	case keymap.Repeat:
 		next := playback.NextRepeat(st.Repeat)
 
