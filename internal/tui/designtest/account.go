@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package designtest
 
 import (
 	"testing"
@@ -13,17 +13,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// assertSignIn checks that msg asks for the sign-in to the source with key again, with the
-// source's account.
+// AssertSignIn checks that msg asks for the sign-in to the source with key again.
+//
+// It fails the test at once when msg asks for no sign-in.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test.
 //   - key: the source's key.
 //   - msg: the message.
-func assertSignIn(t *testing.T, key string, msg tea.Msg) {
-	t.Helper()
+func AssertSignIn(tb testing.TB, key string, msg tea.Msg) {
+	tb.Helper()
 
 	asked, ok := msg.(ask.SignInSourceMsg)
-	require.True(t, ok, "%T asks for no sign-in", msg)
-	assert.Equal(t, key, asked.Source.Key)
+	require.True(tb, ok, "%T asks for no sign-in", msg)
+	assert.Equal(tb, key, asked.Source.Key)
 }

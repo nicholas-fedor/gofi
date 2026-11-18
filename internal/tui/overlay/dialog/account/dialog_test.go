@@ -5,12 +5,14 @@ package account
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -21,6 +23,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 )
+
+// TestMain points the home and XDG directories at a temporary directory.
+//
+// The package's flow tests run a TUI that opens a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestNew covers Add Navidrome / Subsonic as it opens. It is titled for an add, with its fields
 // empty and Add source as its action. The focus is on the Server URL.
