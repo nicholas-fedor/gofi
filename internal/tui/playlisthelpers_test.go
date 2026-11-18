@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -56,9 +55,6 @@ type fakePlaylists struct {
 
 // fakePlaylists lists playlists as YouTube does.
 var _ source.PlaylistBrowser = (*fakePlaylists)(nil)
-
-// errPlaylists fails the fake's playlist calls.
-var errPlaylists = errors.New("fake: playlists unavailable")
 
 // Playlists records the query and returns its page of the playlists.
 func (f *fakePlaylists) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
@@ -353,22 +349,6 @@ func ownTestLibrary(t *testing.T) *playlists.Library {
 	lib.UseChecker(refChecker{})
 
 	return lib
-}
-
-// ownEntries returns the entries of the gofi playlist of the tests: a local track, one whose
-// server is gone, one whose file is missing, and another local track.
-func ownEntries() []queue.Item {
-	// entry builds an entry's item.
-	entry := func(key, ref, title string) queue.Item {
-		return queue.Item{Source: key, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
-	}
-
-	return []queue.Item{
-		entry(source.LocalKey, "/music/angel.flac", "Angel"),
-		entry("subsonic:9", "gone-1", "Risingson"),
-		entry(source.LocalKey, "missing-1", "Teardrop"),
-		entry(source.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
-	}
 }
 
 // playlistItems returns the queue items that play a playlist's tracks, each naming the playlist as
