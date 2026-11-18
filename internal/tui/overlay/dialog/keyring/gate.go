@@ -119,9 +119,12 @@ func Spec(deps Deps) panel.DialogSpec {
 //   - choice: the choice the No keyring available dialog opens with, when it opens.
 //
 // Returns:
-//   - tea.Cmd: the check, which delivers a checkedMsg.
+//   - tea.Cmd: the check, which delivers a checkedMsg, or the ask itself for a TUI with no store.
 func (d Deps) check(rt *view.Runtime, then tea.Msg, choice int) tea.Cmd {
 	keeper := d.Keeper
+	if keeper == nil {
+		return ask.Ask(then)
+	}
 
 	return rt.Run(func(ctx context.Context) tea.Msg {
 		return checkedMsg{err: keeper.CheckSecrets(ctx), then: then, choice: choice}

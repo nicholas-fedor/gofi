@@ -203,3 +203,20 @@ func TestGateLand(t *testing.T) {
 	_, ok = land(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)
 }
+
+// TestGateLandWithoutStore covers the dialog's choices in a TUI with no store.
+//
+// Its retry and its file each deliver the ask that waited, as the gate does when it opens.
+func TestGateLandWithoutStore(t *testing.T) {
+	t.Parallel()
+
+	rt := testRuntime(t)
+	land := Spec(Deps{Keeper: nil, Refused: nil}).Land
+	waiting := waitingMsg{}
+
+	for _, choice := range []int{RetryControl, FileControl} {
+		cmd, ok := land(rt, PickedMsg[tea.Msg]{Flow: waiting, Choice: choice})
+		require.True(t, ok)
+		assert.Equal(t, []tea.Msg{waiting}, delivered(cmd), "choice %d", choice)
+	}
+}
