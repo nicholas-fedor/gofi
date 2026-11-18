@@ -4,14 +4,22 @@
 package help
 
 import (
+	"os"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that
+// run the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // boardGroups returns the global table with the keys the model binds, as the help overlay
 // board lists them.
