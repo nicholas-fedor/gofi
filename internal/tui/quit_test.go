@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestQuitFilter covers what an attached TUI's quit stops. Q, shift+q and ctrl+c stop gofi serve. q
@@ -67,51 +66,4 @@ func TestQuitFilter(t *testing.T) {
 			assert.Equal(t, tt.want, stopped.Load())
 		})
 	}
-}
-
-// TestCloseQuitsHeld covers what q does once the TUI runs. ui.q is read as the TUI starts and
-// followed after each change of it, so the quit reads no database. A store that cannot be read by
-// then still quits as ui.q said. A change to close takes it back.
-func TestCloseQuitsHeld(t *testing.T) {
-	t.Parallel()
-
-	sess, opts := sessionOptions(t, zerolog.Nop())
-
-	_, err := sess.Settings.Set(t.Context(), settings.QActionKey, []string{"quit"})
-	require.NoError(t, err)
-
-	var stopped atomic.Bool
-
-	opts.Stop = func() { stopped.Store(true) }
-
-	m, err := New(t.Context(), nil, opts)
-	require.NoError(t, err)
-	require.NoError(t, sess.Close())
-
-	m.lastKey = keymap.Close
-	quitFilter(m, tea.QuitMsg{})
-	assert.True(t, stopped.Load(), "ui.q was read as the TUI started")
-
-	stopped.Store(false)
-	m.liveMsg(live.QuitsMsg{Quits: false})
-	quitFilter(m, tea.QuitMsg{})
-	assert.False(t, stopped.Load(), "ui.q changed to close")
-}
-
-// TestDetach covers a detachMsg, which quits the TUI as no quit key does.
-func TestDetach(t *testing.T) {
-	t.Parallel()
-
-	_, opts := sessionOptions(t, zerolog.Nop())
-
-	m, err := New(t.Context(), nil, opts)
-	require.NoError(t, err)
-
-	m.Update(tea.KeyPressMsg{Code: 'Q', Text: "Q"})
-	require.Equal(t, keymap.QuitGofi, m.lastKey)
-
-	_, cmd := m.Update(detachMsg{})
-	require.NotNil(t, cmd)
-	assert.Equal(t, tea.Msg(tea.QuitMsg{}), cmd())
-	assert.Empty(t, m.lastKey)
 }

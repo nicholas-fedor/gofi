@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -16,8 +17,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestRunError covers the program's exit errors: a clean quit and a kill are the normal end,
 // and a kill after a panic or any other error fails the run.

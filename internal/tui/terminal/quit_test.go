@@ -1,0 +1,119 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build unix
+
+package terminal_test
+
+import (
+	"slices"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+)
+
+// detachGrace is how long a program has to quit on a detach before it is killed.
+const detachGrace = 2 * time.Second
+
+// stopRecorder returns options that hand the TUI a stop of gofi serve, as an attached TUI has,
+// and the flag the stop sets.
+//
+// Returns:
+//   - func(*tui.Options): the change to the options.
+//   - *atomic.Bool: set once gofi serve is stopped.
+func stopRecorder() (func(*tui.Options), *atomic.Bool) {
+	stopped := new(atomic.Bool)
+
+	return func(opts *tui.Options) { opts.Stop = func() { stopped.Store(true) } }, stopped
+}
+
+// quits reports whether a command delivers a quit, alone or in a batch.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - bool: whether it quits.
+func quits(cmd tea.Cmd) bool {
+	if cmd == nil {
+		return false
+	}
+
+	switch msg := cmd().(type) {
+	case tea.QuitMsg:
+		return true
+	case tea.BatchMsg:
+		return slices.ContainsFunc(msg, quits)
+	default:
+		return false
+	}
+}
+
+// TestCloseQuitsHeld covers what q does once the TUI runs.
+//
+// ui.q is read as the TUI starts and followed after each change of it, so the quit reads no
+// database. A store that cannot be read by then still quits as ui.q said. A change to close takes
+// it back.
+func TestCloseQuitsHeld(t *testing.T) {
+	t.Parallel()
+
+	stop, stopped := stopRecorder()
+	r := rig.New(t, &rig.Config{
+		Settings: map[string]string{settings.QActionKey: "quit"}, Options: stop, Sources: nil,
+	})
+
+	require.NoError(t, r.Session.Close())
+
+	attached := r.Attach()
+	attached.Type(keymap.Close)
+	require.NoError(t, attached.Wait())
+	assert.True(t, stopped.Load(), "ui.q was read as the TUI started")
+
+	stopped.Store(false)
+	r.Send(live.QuitsMsg{Quits: false})
+
+	attached = r.Attach()
+	attached.Type(keymap.Close)
+	require.NoError(t, attached.Wait())
+	assert.False(t, stopped.Load(), "ui.q changed to close")
+}
+
+// TestDetach covers a detach, which quits the TUI as no quit key does.
+//
+// The program quits on it before the kill that follows 2 seconds later. A Q typed on a program of
+// its own stops gofi serve, but the Q pressed before the detach stops nothing.
+func TestDetach(t *testing.T) {
+	t.Parallel()
+
+	stop, stopped := stopRecorder()
+
+	control := rig.New(t, &rig.Config{Settings: nil, Options: stop, Sources: nil})
+	typed := control.Attach()
+	typed.Type(keymap.QuitGofi)
+	require.NoError(t, typed.Wait())
+	require.True(t, stopped.Load(), "a typed Q stops gofi serve")
+
+	stopped.Store(false)
+
+	r := rig.New(t, &rig.Config{Settings: nil, Options: stop, Sources: nil})
+
+	require.True(t, quits(r.Update(r.Key(keymap.QuitGofi))), "Q quits")
+
+	start := time.Now()
+	attached := r.Attach()
+	attached.Detach()
+	require.NoError(t, attached.Wait())
+
+	assert.Less(t, time.Since(start), detachGrace, "the detach quits the program before the kill")
+	assert.False(t, stopped.Load(), "the detach forgets the Q pressed before it")
+}
