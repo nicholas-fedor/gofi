@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card"
 )
 
 // Copy of the YouTube card.
@@ -40,8 +41,8 @@ const (
 //   - src: the source.
 //
 // Returns:
-//   - card: the card.
-func (s *State) youtubeCard(src *sourcecard.Source) card {
+//   - card.Card: the card.
+func (s *State) youtubeCard(src *sourcecard.Source) card.Card {
 	login, known := s.details.logins[src.Key]
 	kept := s.details.googles[src.Key]
 	parts := []string{src.Host}
@@ -55,18 +56,18 @@ func (s *State) youtubeCard(src *sourcecard.Source) card {
 		parts = append(parts, format.Plural(total, playlistWord))
 	}
 
-	shown := card{
-		status: s.statusOf(src), name: src.Name, kind: src.KindName(),
-		details: format.Join(append(parts, src.SearchWord())...), stored: noCredentialsCopy,
-		buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy}, focused: false,
+	shown := card.Card{
+		Status: s.statusOf(src), Name: src.Name, Kind: src.KindName(),
+		Details: format.Join(append(parts, src.SearchWord())...), Stored: noCredentialsCopy,
+		Buttons: []string{caption.TestCopy, editButtonCopy, box.RemoveCopy}, Focused: false,
 	}
 
 	if login.Google {
-		shown.buttons = []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}
+		shown.Buttons = []string{caption.TestCopy, caption.SignInCopy, editButtonCopy, box.RemoveCopy}
 	}
 
 	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {
-		shown.stored = sourcecard.BackendName(s.details.backend)
+		shown.Stored = sourcecard.BackendName(s.details.backend)
 	}
 
 	return shown
@@ -115,49 +116,4 @@ func (s *State) signsIn(src *sourcecard.Source) bool {
 	}
 
 	return src.Status == source.StatusSignIn
-}
-
-// readLogins reads how each YouTube account signs in, by key, for the cards. An account whose
-// sign-in gofi cannot read is left out, so its card names no way.
-//
-// Parameters:
-//   - all: the accounts.
-//
-// Returns:
-//   - map[string]youtubelogin.Login: the sign-ins, by key.
-func readLogins(all []accounts.Account) map[string]youtubelogin.Login {
-	logins := map[string]youtubelogin.Login{}
-
-	for i := range all {
-		if all[i].Kind != accounts.KindYouTube {
-			continue
-		}
-
-		login, err := youtubelogin.Of(&all[i])
-		if err == nil {
-			logins[all[i].Key()] = login
-		}
-	}
-
-	return logins
-}
-
-// keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
-// not. It reads them by key, for the cards and the Edit dialog.
-//
-// Parameters:
-//   - all: the accounts.
-//
-// Returns:
-//   - map[string]bool: the keys of the accounts that keep one.
-func keptGoogles(all []accounts.Account) map[string]bool {
-	kept := map[string]bool{}
-
-	for i := range all {
-		if all[i].Kind == accounts.KindYouTube && youtubelogin.KeepsGoogle(&all[i]) {
-			kept[all[i].Key()] = true
-		}
-	}
-
-	return kept
 }

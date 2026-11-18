@@ -83,11 +83,7 @@ func ownTabs() []tabPart {
 		},
 		{
 			part: nil,
-			// The sidebar heads its sources with the Sources view, so it shows no icon.
-			tab: panelview.Tab{
-				Title: sourcesview.Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums,
-				Number: panelview.TabSources, Finds: false, Browses: false,
-			},
+			tab:  sourcesview.Tab(),
 		},
 	}
 }

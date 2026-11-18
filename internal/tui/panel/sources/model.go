@@ -13,7 +13,9 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -146,6 +148,20 @@ func New(rt *view.Runtime, deps Deps) *State {
 			Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false,
 		},
 		adding: addMenu{cursor: 0, open: false}, cursor: 0,
+	}
+}
+
+// Tab returns the Sources tab, which finds no one kind and has the sidebar count each source's
+// albums.
+//
+// The sidebar heads its sources with the Sources view, so the tab shows no icon.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
+		Finds: false, Browses: false,
 	}
 }
 

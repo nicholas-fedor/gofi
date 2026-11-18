@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -266,6 +267,26 @@ func (s *State) replace(src *source.Connection) tea.Cmd {
 	return tea.Batch(s.Open(), relist, s.Test(src.Key))
 }
 
+// keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
+// not. It reads them by key, for the cards and the Edit dialog.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]bool: the keys of the accounts that keep one.
+func keptGoogles(all []accounts.Account) map[string]bool {
+	kept := map[string]bool{}
+
+	for i := range all {
+		if all[i].Kind == accounts.KindYouTube && youtubelogin.KeepsGoogle(&all[i]) {
+			kept[all[i].Key()] = true
+		}
+	}
+
+	return kept
+}
+
 // readDetails reads what the cards show beyond the source list. It reads the music folders and
 // where credentials are kept. It reads the address, user and sign-in method of every server and
 // how every YouTube source signs in, by key.
@@ -302,4 +323,29 @@ func readDetails(ctx context.Context, deps *Deps) (details, error) {
 	return details{
 		servers: servers, logins: readLogins(all), googles: keptGoogles(all), backend: backend, folders: folders,
 	}, nil
+}
+
+// readLogins reads how each YouTube account signs in, by key, for the cards. An account whose
+// sign-in gofi cannot read is left out, so its card names no way.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]youtubelogin.Login: the sign-ins, by key.
+func readLogins(all []accounts.Account) map[string]youtubelogin.Login {
+	logins := map[string]youtubelogin.Login{}
+
+	for i := range all {
+		if all[i].Kind != accounts.KindYouTube {
+			continue
+		}
+
+		login, err := youtubelogin.Of(&all[i])
+		if err == nil {
+			logins[all[i].Key()] = login
+		}
+	}
+
+	return logins
 }

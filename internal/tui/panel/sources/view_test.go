@@ -9,15 +9,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -226,30 +221,6 @@ func TestDrawSourcesPages(t *testing.T) {
 			assert.Contains(t, strings.Split(text, "\n")[16], " "+tt.footer+" ─╯")
 		})
 	}
-}
-
-// TestDrawCardCutsLongText covers a narrow card: a long name is cut so the kind and status
-// keep their place, and the details are cut before the border.
-func TestDrawCardCutsLongText(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	cv := canvas.New(40, 4, pal.Base)
-	box := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 4}
-
-	drawCard(cv, &box, &card{
-		status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
-		name:   "a-very-long-server-name", kind: "Subsonic",
-		details: "https://music.example.com · someone · 2,104 albums · in search",
-		stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{caption.TestCopy}, focused: false,
-	}, pal)
-
-	require.Equal(t, strings.Join([]string{
-		"╭─ a-very-l… ─ Subsonic ─ ● connected ─╮",
-		"│ https://music.example.com · someone… │",
-		"│ Credentials OS keyring         Test  │",
-		"╰──────────────────────────────────────╯",
-	}, "\n"), cv.Plain())
 }
 
 // TestDrawSourcesKeys covers the key line on the panel's first row. The view keys are in

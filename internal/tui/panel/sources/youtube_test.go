@@ -118,10 +118,10 @@ func TestYouTubeCards(t *testing.T) {
 			}
 
 			shown := s.cards()[0]
-			assert.Equal(t, "YouTube", shown.kind)
-			assert.Equal(t, tt.details, shown.details)
-			assert.Equal(t, tt.stored, shown.stored)
-			assert.Equal(t, tt.buttons, shown.buttons)
+			assert.Equal(t, "YouTube", shown.Kind)
+			assert.Equal(t, tt.details, shown.Details)
+			assert.Equal(t, tt.stored, shown.Stored)
+			assert.Equal(t, tt.buttons, shown.Buttons)
 			src, ok := s.byKey(accountstest.YouTubeKey)
 			require.True(t, ok)
 			assert.Equal(t, tt.login.Google, s.signsIn(&src), "enter signs in only while Google is on")
