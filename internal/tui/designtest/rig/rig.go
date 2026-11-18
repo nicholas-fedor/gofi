@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 )
@@ -124,9 +125,9 @@ func New(tb testing.TB, cfg *Config) *Rig {
 	built.model, err = tui.New(ctx, built.Ctrl, opts)
 	require.NoError(tb, err)
 
-	// The first listing is the one the TUI was built with.
+	// The TUI takes the first listing as the running program hands it over.
 	built.listings = registry.Subscribe(ctx)
-	<-built.listings
+	built.Send(ask.ListedMsg{Listing: <-built.listings})
 
 	return built
 }
