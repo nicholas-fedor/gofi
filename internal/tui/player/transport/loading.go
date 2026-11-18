@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -17,9 +17,11 @@ const (
 	loadingShort = style.GlyphLoading
 )
 
-// elapsedTexts returns the texts that show how far the current entry has played, longest first,
-// with their style. While the entry opens, they are the loading mark in the accent. Otherwise
-// they are the times, muted.
+// ElapsedTexts returns the texts that show how far the current entry has played, longest first,
+// with their style.
+//
+// While the entry opens, they are the loading mark in the accent. Otherwise they are the times,
+// muted.
 //
 // Parameters:
 //   - st: the playback state.
@@ -29,7 +31,7 @@ const (
 // Returns:
 //   - []string: the texts to try in turn.
 //   - canvas.Style: the style to draw them in.
-func elapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
+func ElapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
 	if st.Loading {
 		return []string{loadingText, loadingShort}, pal.Accent
 	}

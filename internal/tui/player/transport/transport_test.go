@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"testing"
@@ -39,14 +39,14 @@ func TestTransportColumns(t *testing.T) {
 			t.Parallel()
 
 			got := []int{
-				tt.tr.shuffleCol(), tt.tr.prevCol(), tt.tr.buttonStart(),
-				tt.tr.buttonEnd(), tt.tr.nextCol(), tt.tr.repeatCol(),
+				tt.tr.ShuffleCol(), tt.tr.prevCol(), tt.tr.ButtonStart(),
+				tt.tr.ButtonEnd(), tt.tr.nextCol(), tt.tr.repeatCol(),
 			}
 			assert.Equal(t, []int{tt.shuffle, tt.prev, tt.start, tt.stop, tt.next, tt.again}, got)
-			assert.Equal(t, tt.again+1, tt.tr.end(queue.RepeatAll))
-			assert.Equal(t, tt.again+2, tt.tr.end(queue.RepeatOne), "repeat one is two cells wide")
+			assert.Equal(t, tt.again+1, tt.tr.End(queue.RepeatAll))
+			assert.Equal(t, tt.again+2, tt.tr.End(queue.RepeatOne), "repeat one is two cells wide")
 			assert.Equal(t, tt.again+2, tt.tr.slotEnd(), "the slot fits repeat one in every mode")
-			assert.Equal(t, tt.again+1+ModeGap, tt.tr.followCol(), "what follows sits a gap after the plain glyph")
+			assert.Equal(t, tt.again+1+ModeGap, tt.tr.FollowCol(), "what follows sits a gap after the plain glyph")
 		})
 	}
 }
@@ -76,7 +76,7 @@ func TestRepeatGlyph(t *testing.T) {
 func TestVolumeText(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "♪ 72%", volumeText(0.72))
-	assert.Equal(t, "♪ 100%", volumeText(1))
+	assert.Equal(t, "♪ 72%", VolumeText(0.72))
+	assert.Equal(t, "♪ 100%", VolumeText(1))
 	assert.Equal(t, "0%", percentText(0.004))
 }

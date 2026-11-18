@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // stationStream returns what a station says about its stream: SomaFM Groove Salad's MP3
@@ -136,50 +137,6 @@ func TestDrawLiveRow(t *testing.T) {
 	}
 }
 
-// TestDrawLiveTimes covers the lowest player's times for a station. The listening time shows
-// where it fits left of the controls. The badge, or the short badge, shows where it fits right
-// of them.
-func TestDrawLiveTimes(t *testing.T) {
-	t.Parallel()
-
-	pal := gofiPalette(t)
-	st := stationState()
-	st.Position = 4*time.Minute + 12*time.Second
-
-	// The controls span columns 21 to 39, with repeat last.
-	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Boxed: false, Icons: false}
-	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕   ↻"
-
-	// tests lists where the badge must end, with what the row holds after the controls.
-	tests := []struct {
-		after string
-		end   int
-	}{
-		{after: "  ● LIVE ", end: 49},
-		{after: "  LIVE ", end: 47},
-		{after: "", end: 46},
-	}
-
-	for _, tt := range tests {
-		t.Run(strconv.Itoa(tt.end), func(t *testing.T) {
-			t.Parallel()
-
-			cv := canvas.New(tt.end, 1, pal.Base)
-			drawTransport(cv, tr, &st, nil, pal)
-			drawLiveTimes(cv, tr, layout.Margin, tt.end, &st, pal)
-
-			want := controls + tt.after
-
-			assert.Equal(t, want+strings.Repeat(" ", tt.end-canvas.Width(want)), cv.Plain())
-		})
-	}
-
-	long := stationState()
-	cv := canvas.New(40, 1, pal.Base)
-	drawLiveTimes(cv, Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false, Icons: false}, layout.Margin, 40, &long, pal)
-	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
-}
-
 // TestLiveReconnecting covers a station whose stream redials. The reconnecting mark takes the
 // listening time's place, in the accent. Only the mark shows where the text does not fit.
 func TestLiveReconnecting(t *testing.T) {
@@ -203,8 +160,8 @@ func TestLiveReconnecting(t *testing.T) {
 	assert.Equal(t, pal.Accent, cv.StyleAt(9, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.Base)
-	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Boxed: false, Icons: false}
-	drawLiveTimes(low, tr, layout.Margin, 49, &st, pal)
+	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false, Icons: false}
+	transport.DrawTimes(low, tr, layout.Margin, 49, &st, pal)
 	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // TestDrawShort covers the player of windows too low for the queue. From six rows it shows the
@@ -35,7 +36,7 @@ func TestDrawShort(t *testing.T) {
 
 	zone, found := cv.Zones().At(30, 3)
 	require.True(t, found)
-	assert.Equal(t, VolumeZone{}, zone.Tag)
+	assert.Equal(t, transport.VolumeZone{}, zone.Tag)
 
 	low := canvas.New(37, 5, pal.Base)
 	DrawShort(low, &st, pal)
@@ -51,7 +52,8 @@ func TestDrawLine(t *testing.T) {
 	st := designState()
 	cv := canvas.New(44, 8, pal.Base)
 
-	DrawLine(cv, 2, Transport{Center: 22, Row: 5, Gap: ModeGap, Boxed: true, Icons: true}, &st, nil, pal)
+	tr := transport.Transport{Center: 22, Row: 5, Gap: transport.ModeGap, Boxed: true, Icons: true}
+	DrawLine(cv, 2, tr, &st, nil, pal)
 
 	assert.Equal(t, []string{
 		"       Dissolved Girl · Massive Attack      ",

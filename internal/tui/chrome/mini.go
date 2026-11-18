@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
@@ -79,8 +80,8 @@ func drawLineMini(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
-	tr := player.Transport{
-		Center: width / layout.Halves, Row: height - 1 - 1, Gap: player.ModeGap, Boxed: boxed, Icons: boxed,
+	tr := transport.Transport{
+		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap, Boxed: boxed, Icons: boxed,
 	}
 	divider := height - lineRows
 

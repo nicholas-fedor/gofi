@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
@@ -26,7 +27,7 @@ func helpGroups(vw *view) []keymap.Group {
 		viewKeys = append(viewKeys, each.Key())
 	}
 
-	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: seekStep})
+	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: transport.SeekStep})
 
 	return append(groups, viewHelp(vw)...)
 }

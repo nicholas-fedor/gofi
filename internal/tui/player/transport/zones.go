@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TransportZone is a control of a player, or the Queue view's repeat button, which does what its
+// ControlZone is a control of a player, or the Queue view's repeat button, which does what its
 // playback key does.
-type TransportZone struct {
+type ControlZone struct {
 	// Key is the playback key the control stands for: space, n, p, s or r.
 	Key string
 }
@@ -33,15 +33,15 @@ const controlPad = 1
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
 func markTransport(cv *canvas.Canvas, tr Transport, repeat string) {
 	markModes(cv, tr, repeat)
-	padded(cv, tr, tr.prevCol(), skipWidth, TransportZone{Key: "p"})
-	padded(cv, tr, tr.nextCol(), skipWidth, TransportZone{Key: "n"})
+	padded(cv, tr, tr.prevCol(), skipWidth, ControlZone{Key: "p"})
+	padded(cv, tr, tr.nextCol(), skipWidth, ControlZone{Key: "n"})
 
 	if tr.Boxed {
-		width := tr.buttonEnd() - tr.buttonStart()
-		cv.Mark(tr.buttonStart(), tr.Row-1, width, layout.BlockRows, TransportZone{Key: keymap.Space})
+		width := tr.ButtonEnd() - tr.ButtonStart()
+		cv.Mark(tr.ButtonStart(), tr.Row-1, width, layout.BlockRows, ControlZone{Key: keymap.Space})
 
 		return
 	}
 
-	cv.Mark(tr.buttonStart(), tr.Row, tr.buttonEnd()-tr.buttonStart(), 1, TransportZone{Key: keymap.Space})
+	cv.Mark(tr.ButtonStart(), tr.Row, tr.ButtonEnd()-tr.ButtonStart(), 1, ControlZone{Key: keymap.Space})
 }

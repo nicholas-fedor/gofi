@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // TestMain points the home and XDG directories at a temporary directory, since the tests that
@@ -110,7 +111,7 @@ func TestDrawBlock(t *testing.T) {
 	area, tr := InsetBlock(80, 0, 37)
 
 	assert.Equal(t, layout.Rect{Col: 3, Row: 0, Width: 74, Height: 4}, area)
-	assert.Equal(t, Transport{Center: 37, Row: 1, Gap: ModeGap, Boxed: true, Icons: true}, tr)
+	assert.Equal(t, transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}, tr)
 
 	free := DrawBlock(cv, &area, tr, &st, style.GlyphFavorite, nil, pal)
 	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
@@ -134,9 +135,9 @@ func TestDrawBlock(t *testing.T) {
 		col int
 		row int
 	}{
-		{tag: TransportZone{Key: "s"}, col: 26, row: 1},
-		{tag: TransportZone{Key: "space"}, col: 37, row: 0},
-		{tag: VolumeZone{}, col: 52, row: 1},
+		{tag: transport.ControlZone{Key: "s"}, col: 26, row: 1},
+		{tag: transport.ControlZone{Key: "space"}, col: 37, row: 0},
+		{tag: transport.VolumeZone{}, col: 52, row: 1},
 		{tag: SeekZone{}, col: 30, row: 3},
 		{tag: QueueViewZone{}, col: 70, row: 0},
 	} {
@@ -230,13 +231,87 @@ func TestDrawInfoLine(t *testing.T) {
 	assert.Equal(t, pal.Title, cv.StyleAt(0, 0))
 }
 
+// TestInfoEnds covers where the info rows of a block player end beside icons, at each size the
+// boards draw them.
+//
+// The rows end two cells before the play/pause button, and the artist row ends two cells before
+// shuffle.
+func TestInfoEnds(t *testing.T) {
+	t.Parallel()
+
+	// tests lists a transport.Transport with the columns its info rows end at.
+	tests := []struct {
+		name         string
+		tr           transport.Transport
+		info, artist int
+	}{
+		{
+			name: "120x36", tr: transport.Transport{Center: 59, Row: 2, Gap: transport.WideModeGap, Boxed: true, Icons: true},
+			info: 54, artist: 46,
+		},
+		{
+			name: "200x50", tr: transport.Transport{Center: 99, Row: 2, Gap: transport.WideModeGap, Boxed: true, Icons: true},
+			info: 94, artist: 86,
+		},
+		{
+			name: "80x24", tr: transport.Transport{Center: 37, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			info: 32, artist: 24,
+		},
+		{
+			name: "mini 120x10", tr: transport.Transport{Center: 60, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			info: 55, artist: 47,
+		},
+		{
+			name: "mini 44x30", tr: transport.Transport{Center: 22, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			info: 17, artist: 9,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, [layout.BlockRows]int{tt.info, tt.artist, tt.info}, infoEnds(tt.tr))
+		})
+	}
+}
+
+// TestLoadingMarkStyle covers the loading mark drawing in the accent where the elapsed time draws
+// muted. That is in the progress row and beside the controls of the lowest player. The elapsed
+// time comes back once the track has opened.
+func TestLoadingMarkStyle(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	st := designState()
+	st.Loading = true
+
+	row := canvas.New(40, 1, pal.Base)
+	drawProgress(row, 0, 0, 40, &st, pal)
+	require.True(t, strings.HasPrefix(row.Plain(), "◐ loading ━"), row.Plain())
+	assert.Equal(t, pal.Accent, row.StyleAt(0, 0), "the mark is in the accent")
+
+	low := canvas.New(49, 1, pal.Base)
+	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false, Icons: false}
+	transport.DrawTimes(low, tr, layout.Margin, 49, &st, pal)
+	require.True(t, strings.HasPrefix(low.Plain(), "  ◐ loading"), low.Plain())
+	assert.Equal(t, pal.Accent, low.StyleAt(layout.Margin, 0))
+
+	st.Loading = false
+
+	row = canvas.New(40, 1, pal.Base)
+	drawProgress(row, 0, 0, 40, &st, pal)
+	assert.NotContains(t, row.Plain(), style.GlyphLoading, "the elapsed time is back")
+	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
+}
+
 // TestMarkInfoBlock covers the info block's rows opening the Now playing view, each as far as it
 // may run beside the controls.
 func TestMarkInfoBlock(t *testing.T) {
 	t.Parallel()
 
 	cv := canvas.New(80, 3, canvas.Style{})
-	tr := Transport{Center: 37, Row: 1, Gap: ModeGap, Boxed: true, Icons: true}
+	tr := transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}
 
 	MarkInfoBlock(cv, 3, 0, tr)
 

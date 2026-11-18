@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // TestPlayerZones covers the zones the compact player marks its parts with, each carrying what
@@ -33,9 +34,9 @@ func TestPlayerZones(t *testing.T) {
 		tag      any
 		col, row int
 	}{
-		{tag: player.TransportZone{Key: "n"}, col: 43, row: 21},
-		{tag: player.TransportZone{Key: keymap.Space}, col: 37, row: 20},
-		{tag: player.VolumeZone{}, col: 52, row: 21},
+		{tag: transport.ControlZone{Key: "n"}, col: 43, row: 21},
+		{tag: transport.ControlZone{Key: keymap.Space}, col: 37, row: 20},
+		{tag: transport.VolumeZone{}, col: 52, row: 21},
 		{tag: player.SeekZone{}, col: 30, row: 23},
 		{tag: player.NowViewZone{}, col: 3, row: 20},
 		{tag: player.QueueViewZone{}, col: 70, row: 20},

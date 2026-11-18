@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"strings"
@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
@@ -27,8 +27,6 @@ const modeRow = 2
 //   - two cells from their skip controls.
 //   - two cells wide, with their glyphs in their first cells.
 //   - the volume a gap after the repeat icon.
-//   - the info rows ending two cells before the play/pause button, or before shuffle on the
-//     artist row.
 func TestModeIconColumns(t *testing.T) {
 	t.Parallel()
 
@@ -37,27 +35,26 @@ func TestModeIconColumns(t *testing.T) {
 		name                         string
 		tr                           Transport
 		shuffle, repeat, end, follow int
-		info, artist                 int
 	}{
 		{
 			name: "120x36", tr: Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true},
-			shuffle: 48, repeat: 69, end: 71, follow: 77, info: 54, artist: 46,
+			shuffle: 48, repeat: 69, end: 71, follow: 77,
 		},
 		{
 			name: "200x50", tr: Transport{Center: 99, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true},
-			shuffle: 88, repeat: 109, end: 111, follow: 117, info: 94, artist: 86,
+			shuffle: 88, repeat: 109, end: 111, follow: 117,
 		},
 		{
 			name: "80x24", tr: Transport{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
-			shuffle: 26, repeat: 47, end: 49, follow: 52, info: 32, artist: 24,
+			shuffle: 26, repeat: 47, end: 49, follow: 52,
 		},
 		{
 			name: "mini 120x10", tr: Transport{Center: 60, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
-			shuffle: 49, repeat: 70, end: 72, follow: 75, info: 55, artist: 47,
+			shuffle: 49, repeat: 70, end: 72, follow: 75,
 		},
 		{
 			name: "mini 44x30", tr: Transport{Center: 22, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
-			shuffle: 11, repeat: 32, end: 34, follow: 37, info: 17, artist: 9,
+			shuffle: 11, repeat: 32, end: 34, follow: 37,
 		},
 	}
 
@@ -65,18 +62,17 @@ func TestModeIconColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := []int{tt.tr.shuffleStart(), tt.tr.shuffleCol(), tt.tr.repeatStart(), tt.tr.repeatCol(), tt.tr.iconsEnd()}
+			got := []int{tt.tr.shuffleStart(), tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.repeatCol(), tt.tr.iconsEnd()}
 			assert.Equal(t, []int{tt.shuffle, tt.shuffle, tt.repeat, tt.repeat, tt.end}, got)
 			assert.Equal(t, tt.tr.prevCol()-skipGap, tt.shuffle+artwork.ModeIconWidth, "two cells part the icon from previous")
 			assert.Equal(t, tt.tr.nextCol()+skipWidth+skipGap, tt.repeat, "two cells part next from the icon")
-			assert.Equal(t, tt.follow, tt.tr.followCol())
+			assert.Equal(t, tt.follow, tt.tr.FollowCol())
 
 			for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
-				assert.Equal(t, tt.end, tt.tr.end(mode), "every repeat mode shares one icon width")
+				assert.Equal(t, tt.end, tt.tr.End(mode), "every repeat mode shares one icon width")
 			}
 
 			assert.Equal(t, tt.end, tt.tr.slotEnd())
-			assert.Equal(t, [layout.BlockRows]int{tt.info, tt.artist, tt.info}, infoEnds(tt.tr))
 		})
 	}
 }
@@ -90,10 +86,10 @@ func TestModeIconColumns(t *testing.T) {
 func TestModeIconGlyphs(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	tr := Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true}
 
-	playing := designState()
+	playing := designtest.State()
 	idle := playback.State{Volume: 1}
 
 	// tests lists a state with the two cells its mode's icon shows and their style.
@@ -133,7 +129,7 @@ func TestModeIconGlyphs(t *testing.T) {
 			st.Shuffle, st.Repeat = tt.shuffle, tt.repeat
 
 			cv := canvas.New(120, 5, canvas.Style{})
-			drawTransport(cv, tr, &st, nil, pal)
+			Draw(cv, tr, &st, nil, pal)
 
 			left := tr.shuffleStart()
 			if tt.repeatBox {
@@ -176,12 +172,12 @@ func TestModeZones(t *testing.T) {
 			for _, col := range []int{left, left + 1} {
 				zone, ok := zones.At(col, modeRow)
 				require.True(t, ok, "%s at %d", key, col)
-				assert.Equal(t, TransportZone{Key: key}, zone.Tag, "%s at %d", key, col)
+				assert.Equal(t, ControlZone{Key: key}, zone.Tag, "%s at %d", key, col)
 			}
 
 			for _, cell := range [][2]int{{left - 1, modeRow}, {left + artwork.ModeIconWidth, modeRow}, {left, modeRow - 1}} {
 				zone, ok := zones.At(cell[0], cell[1])
-				assert.False(t, ok && zone.Tag == TransportZone{Key: key}, "%s ends at its icon, not %v", key, cell)
+				assert.False(t, ok && zone.Tag == ControlZone{Key: key}, "%s ends at its icon, not %v", key, cell)
 			}
 		}
 	}

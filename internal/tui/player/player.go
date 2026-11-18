@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // DrawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
@@ -69,23 +70,25 @@ func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - [layout.BlockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
 func DrawBlock(
-	cv *canvas.Canvas, area *layout.Rect, tr Transport, st *playback.State, mark string, icons *artwork.ModeIcons,
-	pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, tr transport.Transport, st *playback.State, mark string,
+	icons *artwork.ModeIcons, pal *style.Palette,
 ) [layout.BlockRows]int {
-	drawTransport(cv, tr, st, icons, pal)
+	transport.Draw(cv, tr, st, icons, pal)
 
-	volumeEnd := tr.end(st.Repeat)
+	volumeEnd := tr.End(st.Repeat)
 	if _, ok := st.NowPlaying(); ok {
-		col := tr.followCol()
+		col := tr.FollowCol()
 
-		volumeEnd = col + cv.Text(col, tr.Row, volumeText(st.Volume), pal.Muted, -1)
-		cv.Mark(col, tr.Row, volumeEnd-col, 1, VolumeZone{})
+		volumeEnd = col + cv.Text(col, tr.Row, transport.VolumeText(st.Volume), pal.Muted, -1)
+		cv.Mark(col, tr.Row, volumeEnd-col, 1, transport.VolumeZone{})
 	}
 
 	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, mark, pal)
 	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, pal)
 
-	return [layout.BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+	gap := transport.Gutter
+
+	return [layout.BlockRows]int{tr.ButtonEnd() + gap, volumeEnd + gap, tr.ButtonEnd() + gap}
 }
 
 // infoEnds returns where the rows of a block player's info block end. They keep a gutter of 2
@@ -97,8 +100,10 @@ func DrawBlock(
 //
 // Returns:
 //   - [layout.BlockRows]int: the column just right of the space for each row.
-func infoEnds(tr Transport) [layout.BlockRows]int {
-	return [layout.BlockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
+func infoEnds(tr transport.Transport) [layout.BlockRows]int {
+	gap := transport.Gutter
+
+	return [layout.BlockRows]int{tr.ButtonStart() - gap, tr.ShuffleCol() - gap, tr.ButtonStart() - gap}
 }
 
 // MarkInfoBlock marks the rows of a player's info block, each as far as it may run. A click on
@@ -109,7 +114,7 @@ func infoEnds(tr Transport) [layout.BlockRows]int {
 //   - col: the first column of the block.
 //   - row: the title row.
 //   - tr: the controls beside the block.
-func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport) {
+func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr transport.Transport) {
 	for i, end := range infoEnds(tr) {
 		cv.Mark(col, row+i, end-col, 1, NowViewZone{})
 	}
@@ -126,12 +131,14 @@ func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr Transport) {
 //
 // Returns:
 //   - layout.Rect: the info area, from the inset to the inset at the right.
-//   - Transport: the controls, on the block's middle row.
-func InsetBlock(width, row, center int) (layout.Rect, Transport) {
+//   - transport.Transport: the controls, on the block's middle row.
+func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 	inset := layout.PlayerInset(width)
 
+	icons := width >= transport.ModeIconMinWidth
+
 	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: layout.BlockRows + 1},
-		Transport{Center: center, Row: row + 1, Gap: ModeGap, Boxed: true, Icons: width >= modeIconMinWidth}
+		transport.Transport{Center: center, Row: row + 1, Gap: transport.ModeGap, Boxed: true, Icons: icons}
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
@@ -253,7 +260,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 
 	// The bar sits between the times, with a blank cell on each side. It keeps at least one cell.
 	right := format.Clock(st.Duration)
-	texts, paint := elapsedTexts(st, pal, format.Clock(st.Position))
+	texts, paint := transport.ElapsedTexts(st, pal, format.Clock(st.Position))
 	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)
 	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1
 

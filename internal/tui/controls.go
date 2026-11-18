@@ -4,25 +4,13 @@
 package tui
 
 import (
-	"context"
-	"time"
-
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// Controls is the part of the playback controller the TUI drives: the playback keys, and the
-// queue edits of the Queue view.
+// Controls is the part of the playback controller the TUI drives: the player's transport keys,
+// and the plays and queue edits of the views.
 type Controls interface {
 	panelview.Player
-
-	Play(ctx context.Context, items []queue.Item, start int) error
-	Add(ctx context.Context, items []queue.Item) error
-	Toggle(ctx context.Context) error
-	Next(ctx context.Context) error
-	Prev(ctx context.Context) error
-	Seek(ctx context.Context, pos time.Duration) error
-	SetVolume(ctx context.Context, volume float64) error
-	SetRepeat(ctx context.Context, mode queue.Repeat) error
-	SetShuffle(ctx context.Context, on bool) error
+	transport.Controls
 }

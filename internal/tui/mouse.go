@@ -27,7 +27,7 @@ type pointer struct {
 	// message.
 	zones canvas.Zones
 	// drag is the drag of the progress bar while one is under way.
-	drag seekDrag
+	drag player.SeekDrag
 }
 
 // doubleClick is the longest time between the two clicks of a double-click on one zone.
@@ -41,7 +41,7 @@ const doubleClick = 400 * time.Millisecond
 // Returns:
 //   - pointer: the state, with no zones and no click.
 func newPointer(clock func() time.Time) pointer {
-	return pointer{clock: clock, at: time.Time{}, last: nil, zones: nil, drag: seekDrag{}}
+	return pointer{clock: clock, at: time.Time{}, last: nil, zones: nil, drag: player.SeekDrag{}}
 }
 
 // frame draws the current frame. While the progress bar is dragged, the bar and the elapsed
@@ -51,8 +51,8 @@ func newPointer(clock func() time.Time) pointer {
 //   - *canvas.Canvas: the frame, with its zones.
 func (m *Model) frame() *canvas.Canvas {
 	st := m.state
-	if m.pointer.drag.on {
-		st.Position = m.pointer.drag.pos
+	if m.pointer.drag.On() {
+		st.Position = m.pointer.drag.Pos()
 	}
 
 	// One canvas serves every frame: the frame it held before has been rendered by now.
@@ -118,11 +118,11 @@ func (m *Model) mouseMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.MouseClickMsg:
 		return m.mouseDown(tea.Mouse(msg)), true
 	case tea.MouseMotionMsg:
-		m.dragSeek(tea.Mouse(msg))
+		m.pointer.drag.Move(msg.X, m.state.Duration)
 
 		return nil, true
 	case tea.MouseReleaseMsg:
-		return m.endSeek(tea.Mouse(msg)), true
+		return m.pointer.drag.End(msg.X, m.state.Duration, m.keys), true
 	case tea.MouseWheelMsg:
 		return m.mouseWheel(tea.Mouse(msg)), true
 	default:
@@ -142,7 +142,7 @@ func (m *Model) mouseMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
 func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
-	m.pointer.drag = seekDrag{}
+	m.pointer.drag = player.SeekDrag{}
 
 	if at.Button != tea.MouseLeft {
 		return nil
@@ -162,7 +162,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 	}
 
 	if _, ok := zone.Tag.(player.SeekZone); ok {
-		m.startSeek(&zone, at.X)
+		m.pointer.drag.Start(&zone, at.X, m.state.Duration)
 
 		return nil
 	}

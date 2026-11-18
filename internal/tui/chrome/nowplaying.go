@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // Playing is what the players show beside the playback state: the marks and pictures the TUI
@@ -101,8 +102,8 @@ func drawNowPlaying(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 	end := width - nowPlayingEndInset
 	area := layout.Rect{Col: nowPlayingInfoCol, Row: row + 1, Width: end - nowPlayingInfoCol, Height: artRows}
-	tr := player.Transport{
-		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: player.WideModeGap, Boxed: true, Icons: true,
+	tr := transport.Transport{
+		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: transport.WideModeGap, Boxed: true, Icons: true,
 	}
 	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, &surface)
 

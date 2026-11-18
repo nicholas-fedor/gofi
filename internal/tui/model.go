@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
@@ -44,6 +45,8 @@ type Model struct {
 	ctx context.Context //nolint:containedctx // A flow's wait stops on its own when its dialog closes.
 	// ctrl receives the playback commands.
 	ctrl Controls
+	// keys are the player's transport keys, which keep the volume a mute restores.
+	keys *transport.Keys
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds which source is active, and the generation of its requests.
@@ -83,8 +86,6 @@ type Model struct {
 	state playback.State
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
-	// unmuted is the volume to restore when mute ends, or zero when not muted.
-	unmuted float64
 	// width is the window width in cells.
 	width int
 	// height is the window height in cells.
@@ -99,12 +100,6 @@ type Model struct {
 const (
 	// appName is shown in the title bar and the window title.
 	appName = build.Name
-	// seekStep is the seek distance of an arrow key.
-	seekStep = 5 * time.Second
-	// seekJump is the seek distance of a shift+arrow key.
-	seekJump = 30 * time.Second
-	// volumeStep is how much one volume key press changes the volume.
-	volumeStep = 0.05
 )
 
 // newModel returns the root model. Controller calls run with ctx, outside the update loop, and
@@ -129,6 +124,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model := &Model{
 		ctx:      ctx,
 		ctrl:     ctrl,
+		keys:     nil,
 		run:      ask.Under(ctx),
 		lineup:   active.NewSources(ctx, follower),
 		follower: follower,
@@ -146,7 +142,6 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		canvas:   nil,
 		opening:  nil,
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
-		unmuted:  0,
 		width:    0,
 		height:   0,
 		sixel:    sixel.New(),
@@ -157,6 +152,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.registerParts(lists)
 
+	model.keys = transport.NewKeys(ctrl, model.call)
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)

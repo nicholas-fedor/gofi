@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"testing"
@@ -40,17 +40,17 @@ func TestMarkTransport(t *testing.T) {
 		}
 
 		for col, key := range map[int]string{
-			tr.shuffleCol() - 1: "s", tr.shuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
+			tr.ShuffleCol() - 1: "s", tr.ShuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
 			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatCol(): "r", tr.repeatCol() + 2: "r",
 			tr.Center: keymap.Space,
 		} {
 			zone, ok := zones.At(col, tr.Row)
 			require.True(t, ok, "column %d", col)
-			assert.Equal(t, TransportZone{Key: key}, zone.Tag, "column %d", col)
+			assert.Equal(t, ControlZone{Key: key}, zone.Tag, "column %d", col)
 		}
 
 		zone, ok := zones.At(tr.Center, tr.Row-1)
-		assert.Equal(t, tr.Boxed, ok && zone.Tag == TransportZone{Key: keymap.Space}, "the box's top row")
+		assert.Equal(t, tr.Boxed, ok && zone.Tag == ControlZone{Key: keymap.Space}, "the box's top row")
 	}
 }
 

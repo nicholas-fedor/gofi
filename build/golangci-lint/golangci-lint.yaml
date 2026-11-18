@@ -785,6 +785,7 @@ linters:
           files:
             - "**/internal/tui/chrome/*.go"
             - "**/internal/tui/player/*.go"
+            - "**/internal/tui/player/transport/*.go"
             - "**/internal/tui/sidebar/*.go"
             - "**/internal/tui/upnext/*.go"
             - "**/internal/tui/components/marks/*.go"
@@ -821,6 +822,7 @@ linters:
             - "**/internal/tui/sidebar/*.go"
             - "**/internal/tui/tabstrip/*.go"
             - "**/internal/tui/upnext/*.go"
+            - "**/internal/tui/player/transport/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/components/
@@ -828,6 +830,19 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui
               desc: a region draws what the screen hands it as values with the components and the foundations, and imports no other region
+        # The players share the button row and import no other region.
+        players-share-the-transport:
+          list-mode: lax
+          files:
+            - "**/internal/tui/player/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/components/
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/
+            - github.com/nicholas-fedor/gofi/internal/tui/player/transport$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui
+              desc: a player draws what the screen hands it with the button row, the components and the foundations, and imports no other region
         # The main panel and its views hand the title bar, the tab strip and the sidebar plain values
         # through the view contract, and the screen draws them and the Up next panel.
         views-below-regions:

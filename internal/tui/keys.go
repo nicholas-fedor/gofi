@@ -5,11 +5,9 @@ package tui
 
 import (
 	"context"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -33,33 +31,12 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 	})
 }
 
-// adjust handles the keys that seek and change the volume, and passes the rest to the open list.
+// key handles a key press and returns the command it starts, if any.
 //
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (m *Model) adjust(key string) tea.Cmd {
-	switch key {
-	case keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward:
-		return m.seek(key)
-	case keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown:
-		return m.volume(key)
-	case keymap.Mute:
-		return m.mute()
-	default:
-		if layout.Browses(layout.For(m.width, m.height)) {
-			return m.browse(key)
-		}
-
-		return m.view.upNext.MiniKey(key, &m.state)
-	}
-}
-
-// key handles a key press and returns the command it starts, if any. The open source or sort menu
-// takes every key press. Otherwise ctrl+r refreshes the active source from any tab, or the
-// Playlists view's source while that view shows, as the keymap's global keys do.
+// The open source or sort menu takes every key press. Otherwise ctrl+r refreshes the active source
+// from any tab, or the Playlists view's source while that view shows, as the keymap's global keys
+// do. The player's transport keys come next. The open list takes the rest, or the Mini player's
+// queue where no list shows.
 //
 // Parameters:
 //   - key: the key press.
@@ -76,73 +53,15 @@ func (m *Model) key(key string) tea.Cmd {
 		return tea.Quit
 	case keymap.Refresh:
 		return m.refreshSource()
-	case keymap.Space:
-		return m.call(m.ctrl.Toggle)
-	case keymap.Next:
-		return m.call(m.ctrl.Next)
-	case keymap.Prev:
-		return m.call(m.ctrl.Prev)
-	case keymap.Shuffle:
-		return m.call(func(ctx context.Context) error {
-			return m.ctrl.SetShuffle(ctx, !m.state.Shuffle)
-		})
-	case keymap.Repeat:
-		next := playback.NextRepeat(m.state.Repeat)
-
-		return m.call(func(ctx context.Context) error { return m.ctrl.SetRepeat(ctx, next) })
 	default:
-		return m.adjust(key)
-	}
-}
-
-// mute silences output, or restores the volume from before the mute.
-//
-// Returns:
-//   - tea.Cmd: the volume command.
-func (m *Model) mute() tea.Cmd {
-	target := 0.0
-
-	if m.unmuted > 0 {
-		target, m.unmuted = m.unmuted, 0
-	} else if m.state.Volume > 0 {
-		m.unmuted = m.state.Volume
+		if cmd, ok := m.keys.Key(key, &m.state); ok {
+			return cmd
+		}
 	}
 
-	return m.call(func(ctx context.Context) error { return m.ctrl.SetVolume(ctx, target) })
-}
-
-// seek moves the position for an arrow key.
-//
-// Parameters:
-//   - key: the arrow key press.
-//
-// Returns:
-//   - tea.Cmd: the seek command.
-func (m *Model) seek(key string) tea.Cmd {
-	step := map[string]time.Duration{
-		keymap.Left: -seekStep, keymap.Right: seekStep, keymap.JumpBack: -seekJump, keymap.JumpForward: seekJump,
-	}[key]
-	target := playback.SeekTarget(m.state.Position, step)
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.Seek(ctx, target) })
-}
-
-// volume changes the volume for a volume key, and ends mute.
-//
-// Parameters:
-//   - key: the volume key press.
-//
-// Returns:
-//   - tea.Cmd: the volume command.
-func (m *Model) volume(key string) tea.Cmd {
-	step := volumeStep
-	if key == keymap.VolumeDown {
-		step = -volumeStep
+	if layout.Browses(layout.For(m.width, m.height)) {
+		return m.browse(key)
 	}
 
-	target := playback.VolumeTarget(m.state.Volume, step)
-
-	m.unmuted = 0
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.SetVolume(ctx, target) })
+	return m.view.upNext.MiniKey(key, &m.state)
 }

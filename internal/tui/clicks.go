@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
@@ -93,10 +94,10 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case player.TransportZone:
+	case transport.ControlZone:
 		return m.key(zone.Key), true
-	case player.VolumeZone:
-		return m.mute(), true
+	case transport.VolumeZone:
+		return m.keys.Mute(&m.state), true
 	case player.NowViewZone:
 		m.toggleNowPlaying()
 
@@ -161,12 +162,12 @@ func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case player.VolumeZone:
+	case transport.VolumeZone:
 		if key == keymap.Up {
-			return m.volume("+"), true
+			return m.keys.Volume("+", &m.state), true
 		}
 
-		return m.volume("-"), true
+		return m.keys.Volume("-", &m.state), true
 	case upnext.RowZone:
 		return m.view.upNext.MiniKey(key, &m.state), true
 	case upnext.PanelZone:

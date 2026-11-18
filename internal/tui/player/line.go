@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
 // One-line player layout, from the design's layout spec.
@@ -29,14 +30,15 @@ const (
 //   - icons: the pictures of the mode icons, or nil to keep the glyphs.
 //   - pal: the styles to draw with.
 func DrawLine(
-	cv *canvas.Canvas, row int, tr Transport, st *playback.State, icons *artwork.ModeIcons, pal *style.Palette,
+	cv *canvas.Canvas, row int, tr transport.Transport, st *playback.State, icons *artwork.ModeIcons,
+	pal *style.Palette,
 ) {
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
 
 	DrawInfoLine(cv, inset, row, width-inset-inset, st, pal)
-	drawTransport(cv, tr, st, icons, pal)
-	drawEndVolume(cv, tr, width-inset, st, pal)
+	transport.Draw(cv, tr, st, icons, pal)
+	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
 	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
 }
 
@@ -57,15 +59,17 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
 
 	DrawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
-	tr := Transport{Center: width / layout.Halves, Row: shortControlsRow, Gap: ModeGap, Boxed: false, Icons: false}
-	drawTransport(cv, tr, st, nil, pal)
+	tr := transport.Transport{
+		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Boxed: false, Icons: false,
+	}
+	transport.Draw(cv, tr, st, nil, pal)
 
 	if height == layout.MinHeight {
-		drawTimes(cv, tr, inset, width-inset, st, pal)
+		transport.DrawTimes(cv, tr, inset, width-inset, st, pal)
 
 		return
 	}
 
-	drawEndVolume(cv, tr, width-inset, st, pal)
+	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
 	drawProgress(cv, inset, height-1-1, width-inset-inset, st, pal)
 }

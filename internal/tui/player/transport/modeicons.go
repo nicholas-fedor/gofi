@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package transport
 
 import (
 	"image/color"
@@ -24,9 +24,9 @@ type modeStyle struct {
 	repeat canvas.Style
 }
 
-// modeIconMinWidth is the narrowest block player whose shuffle and repeat are icons, from the
+// ModeIconMinWidth is the narrowest block player whose shuffle and repeat are icons, from the
 // design's player boards. The block mini players below it keep the plain glyphs.
-const modeIconMinWidth = 80
+const ModeIconMinWidth = 80
 
 // shuffleStart returns the first column of the shuffle control.
 //
@@ -131,14 +131,14 @@ func drawModeIcons(
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
 func markModes(cv *canvas.Canvas, tr Transport, repeat string) {
 	if tr.Icons {
-		cv.Mark(tr.shuffleStart(), tr.Row, artwork.ModeIconWidth, 1, TransportZone{Key: keymap.Shuffle})
-		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, TransportZone{Key: keymap.Repeat})
+		cv.Mark(tr.shuffleStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
+		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Repeat})
 
 		return
 	}
 
-	padded(cv, tr, tr.shuffleCol(), 1, TransportZone{Key: keymap.Shuffle})
-	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), TransportZone{Key: keymap.Repeat})
+	padded(cv, tr, tr.ShuffleCol(), 1, ControlZone{Key: keymap.Shuffle})
+	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), ControlZone{Key: keymap.Repeat})
 }
 
 // padded marks a control on the controls' row: its glyphs and a cell either side.
