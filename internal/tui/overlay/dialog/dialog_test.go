@@ -4,12 +4,14 @@
 package dialog
 
 import (
+	"os"
 	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -71,6 +73,12 @@ type panelDialog struct {
 
 // OverPanel marks the dialog.
 func (panelDialog) OverPanel() {}
+
+// TestMain points the home and XDG directories at a temporary directory, since the tests that run
+// the whole TUI open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestShows covers the layouts each dialog shows in:
 //   - a dialog shows in the compact and full layouts.

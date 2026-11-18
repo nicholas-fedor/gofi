@@ -9,18 +9,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
@@ -28,21 +22,6 @@ import (
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// offscreenRows is how tall the canvas is that TestDialogGapsAreBlank draws a dialog on, taller
-// than any dialog.
-const offscreenRows = 200
-
-// TestDialogArea covers where the dialogs show: over every row above the six rows of the full
-// layout's Now playing panel, and inside the compact layout's main panel, below the header and
-// the tab strip and within the panel's border.
-func TestDialogArea(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, dialog.Area(120, 36))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, dialog.Area(80, 24))
-	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialog.Area(200, 27), "a compact layout's panel")
-}
 
 // welcomeStartCopy is the Welcome dialog's Start button, which its last rows show.
 const welcomeStartCopy = "Start ▸"
@@ -89,35 +68,6 @@ func gapDialogs(t *testing.T) map[string]box.Drawer {
 		"keyring": keyringBoard(), "keyring on continue": onContinue,
 		"theme read": themeImportBoard(t), "theme unread": themeimportdialog.New(themeimportdialog.Deps{Keeper: &fakeThemeKeeper{}, Run: testRun(t)}, nil),
 		"plex code": plexBoard(t), "plex servers": choosing, "plex many servers": many,
-	}
-}
-
-// TestDialogGapsAreBlank covers every row a dialog names among its gaps holding nothing inside
-// its border, in each of its states, so leaving the row out of a short area loses nothing.
-func TestDialogGapsAreBlank(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-
-	for name, shown := range gapDialogs(t) {
-		off := canvas.New(120, offscreenRows, pal.Base)
-		shown.Draw(off, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: offscreenRows}, pal)
-
-		rect, ok := box.Box(off)
-		require.True(t, ok, name)
-
-		lister, listed := shown.(interface{ Gaps() []int })
-		require.True(t, listed, name)
-
-		rows := strings.Split(off.Plain(), "\n")
-
-		for _, gap := range lister.Gaps() {
-			require.Positive(t, gap, name)
-			require.Less(t, gap, rect.Height-1, name)
-
-			inside := string([]rune(rows[rect.Row+gap])[rect.Col+1 : rect.Col+rect.Width-1])
-			assert.Equal(t, strings.Repeat(" ", rect.Width-style.BorderCells), inside, "%s row %d", name, gap)
-		}
 	}
 }
 
@@ -176,32 +126,4 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		assert.Contains(t, inside, want, name)
 		assert.Equal(t, strings.Count(inside, "╭"), strings.Count(inside, "╰"), "%s: the box is whole", name)
 	}
-}
-
-// TestFittedDialogTakesClicks covers the clicks on a dialog fitted to the compact panel. Its
-// controls take clicks where they show inside the panel once rows are left out. Skip closes the
-// first run.
-func TestFittedDialogTakesClicks(t *testing.T) {
-	t.Parallel()
-
-	rig := mouseFlowRig(t, true)
-	rig.send(t, tea.WindowSizeMsg{Width: 80, Height: 24})
-	rig.model.keepZones()
-
-	w := welcomeOf(t, rig.model)
-	require.NotNil(t, w)
-
-	inside := dialog.Area(80, 24)
-
-	for _, control := range []welcomedialog.Control{welcomedialog.Dark, welcomedialog.Skip, welcomedialog.Start} {
-		_, row := rig.cellOfZone(t, w.ZoneOf(control))
-		assert.True(t, row >= inside.Row && row < inside.Row+inside.Height, "%v at row %d", control, row)
-	}
-
-	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
-	assert.Equal(t, theme.ModeDark, rig.model.opts.Appearance)
-
-	rig.model.keepZones()
-	rig.clickZone(t, w.ZoneOf(welcomedialog.Skip))
-	assert.Nil(t, rig.model.view.welcome, "Skip closed the first run")
 }

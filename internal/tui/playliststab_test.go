@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -85,21 +84,4 @@ func clickPlaylists(t *testing.T, s *playlistsview.State, tag any) tea.Cmd {
 	require.True(t, ok, "the Playlists view takes %#v", tag)
 
 	return cmd
-}
-
-// focusedTrack returns the track under the cursor of the Playlists view's detail.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//
-// Returns:
-//   - catalog.Track: the track.
-func focusedTrack(t *testing.T, m *Model) catalog.Track {
-	t.Helper()
-
-	row, ok := m.view.lists.Focused()
-	require.True(t, ok)
-
-	return row.Track
 }

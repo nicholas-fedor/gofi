@@ -1,0 +1,164 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package dialog_test
+
+import (
+	"testing"
+	"testing/synctest"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// stationURL is the address of the station the Add station tests add.
+const stationURL = "https://icecast.radiofrance.fr/fip-hifi.aac"
+
+// clickLabel clicks the label of a field of the dialog on top, at its first letter.
+//
+// Parameters:
+//   - r: the rig.
+//   - label: the label.
+func clickLabel(r *rig.Rig, label string) {
+	col, row := r.Cell("  " + label + " ")
+	r.Click(col+2, row)
+}
+
+// clickFill clicks the fill of a field of the dialog on top, the row under its label.
+//
+// Parameters:
+//   - r: the rig.
+//   - label: the field's label.
+func clickFill(r *rig.Rig, label string) {
+	col, row := r.Cell("  " + label + " ")
+	r.Click(col+2, row+1)
+}
+
+// TestFlowDialogClicks covers the mouse over the Add Navidrome / Subsonic dialog.
+//
+// A click on a field's label or fill focuses the field. A click on Test tests the login. The clicks
+// and the wheel outside the dialog are dropped. A click on Cancel closes the dialog.
+func TestFlowDialogClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fr := newFlowRig(t, nil, false, nil, withSettings(t, map[string]string{settings.MouseKey: "true"}))
+		fr.Press(panelview.TabSources.Key())
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accountdialog.Subsonic().Name})
+		require.Contains(t, fr.Frame(), subsonicTitle)
+		require.Contains(t, fieldRow(t, fr.Rig, "Server URL"), cursor, "the dialog opens on the address")
+
+		clickFill(fr.Rig, "Password")
+		assert.Contains(t, fieldRow(t, fr.Rig, "Password"), cursor, "a click on the fill focuses the field")
+		assert.NotContains(t, fieldRow(t, fr.Rig, "Server URL"), cursor)
+
+		clickLabel(fr.Rig, "Username")
+		assert.Contains(t, fieldRow(t, fr.Rig, "Username"), cursor, "a click on the label focuses the field")
+		assert.NotContains(t, fieldRow(t, fr.Rig, "Password"), cursor)
+
+		fr.Send(tea.PasteMsg{Content: "nick"})
+		clickFill(fr.Rig, "Password")
+		fr.Send(tea.PasteMsg{Content: designtest.BoardPassword})
+		clickLabel(fr.Rig, "Server URL")
+		fr.Send(tea.PasteMsg{Content: "https://music.home.lan"})
+
+		fr.Click(fr.Cell("Test    Use API key"))
+		assert.Contains(t, fr.Frame(), "Connected · Navidrome 0.58 · 2,104 albums")
+
+		active := sidebarSources(fr.Rig)
+		fr.Click(fr.Cell("● Zed"))
+		assert.Equal(t, active, sidebarSources(fr.Rig), "a click outside the dialog is dropped")
+		assert.Contains(t, fr.Frame(), subsonicTitle)
+
+		before := fr.Frame()
+		fr.Send(tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})
+		assert.Equal(t, before, fr.Frame(), "the wheel is dropped")
+
+		fr.Click(fr.Cell("Cancel    Add source"))
+		assert.NotContains(t, fr.Frame(), subsonicTitle)
+	})
+}
+
+// TestStationDialogClicks covers a click on the Add station dialog's field focusing it and one
+// on Add station adding the station.
+func TestStationDialogClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fr := newFlowRig(t, nil, false, nil, withSettings(t, map[string]string{settings.MouseKey: "true"}))
+		fr.Send(ask.AddStationMsg{})
+		require.Contains(t, fr.Frame(), "╭─ Add station")
+		require.NotContains(t, fieldRow(t, fr.Rig, "Stream URL"), cursor, "the dialog opens on the name")
+
+		clickLabel(fr.Rig, "Stream URL")
+		assert.Contains(t, fieldRow(t, fr.Rig, "Stream URL"), cursor)
+
+		fr.Send(tea.PasteMsg{Content: stationURL})
+		clickLabel(fr.Rig, "Name")
+		fr.Send(tea.PasteMsg{Content: "FIP"})
+		col, row := fr.Cell("Cancel    Add station")
+		fr.Click(col+len("Cancel    "), row)
+
+		assert.NotContains(t, fr.Frame(), "╭─ Add station")
+		assert.Equal(t, []string{"FIP=" + stationURL}, fr.stations.Added)
+	})
+}
+
+// TestWelcomeClicks covers the mouse over the first run.
+//
+// A click on a folder focuses it, and one on an appearance picks it. A click on Navidrome opens its
+// dialog, whose clicks then go to it alone while the first run's are dropped. A click on Skip
+// closes the first run. A click on the sidebar is dropped while the first run shows.
+func TestWelcomeClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fr := newFlowRig(t, nil, true, nil, withSettings(t, map[string]string{
+			settings.MouseKey: "true", settings.AppearanceKey: theme.ModeLight,
+		}))
+		require.Equal(t, theme.ModeLight, pickedAppearance(t, fr.Rig), "the kept appearance is picked")
+
+		col, row := fr.Cell(appearanceRow)
+		fr.Click(col+darkCol, row)
+		assert.Equal(t, theme.ModeDark, pickedAppearance(t, fr.Rig))
+		require.NotContains(t, fr.Frame(), "~/Music"+cursor, "the appearance takes the focus")
+
+		fr.Click(fr.Cell("~/Music"))
+		assert.Contains(t, fr.Frame(), "~/Music"+cursor, "a click on the folder focuses it")
+
+		require.NotContains(t, fr.Frame(), "Catppuccin")
+		fr.Click(fr.Cell("gofi Dark ▾"))
+		assert.Contains(t, fr.Frame(), "Catppuccin", "a click on the picker picks the next theme")
+
+		header := welcomeHeader(fr.Rig)
+		fr.Click(fr.Cell("⚙ Settings"))
+		assert.Equal(t, header, welcomeHeader(fr.Rig), "a click on the sidebar is dropped")
+		assert.Contains(t, fr.Frame(), welcomeTitle)
+
+		startCol, startRow := fr.Cell(welcomeStartCopy)
+
+		fr.Click(fr.Cell("+ Navidrome"))
+		require.Contains(t, fr.Frame(), "╭─ "+subsonicTitle)
+
+		fr.Click(startCol, startRow)
+		assert.Contains(t, fr.Frame(), "╭─ "+subsonicTitle, "Start under the dialog takes no click")
+
+		fr.Press(keymap.Esc)
+		assert.Contains(t, fr.Frame(), welcomeTitle, "the first run stays under the dialog")
+		fr.setup.AssertNotCalled(t, "KeepFolders", mock.Anything, mock.Anything)
+
+		fr.Click(fr.Cell("Skip"))
+		assert.NotContains(t, fr.Frame(), welcomeTitle)
+	})
+}

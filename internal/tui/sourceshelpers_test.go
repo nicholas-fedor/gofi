@@ -5,7 +5,6 @@ package tui
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 
 	"github.com/rs/zerolog"
@@ -15,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
@@ -206,24 +204,4 @@ func youtubeGoogleOffBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
 	return boardSources(t, youtubeBoardSource(accountstest.YouTubeGoogleOffAccount()))
-}
-
-// cardBadge returns the status the card of the source with key shows.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the Sources view.
-//   - key: the key of the source.
-//
-// Returns:
-//   - sourcesview.Badge: the card's status.
-func cardBadge(t *testing.T, s *sourcesview.State, key string) sourcecard.Badge {
-	t.Helper()
-
-	list := s.Sources()
-
-	at := slices.IndexFunc(list, func(src sourcecard.Source) bool { return src.Key == key })
-	require.GreaterOrEqual(t, at, 0, "the Sources view lists %s", key)
-
-	return s.Badge(&list[at])
 }

@@ -42,8 +42,6 @@ const (
 	artCol = 2
 	// artWidth is the width of the Now playing panel's cover art.
 	artWidth = 8
-	// noSourcesCopy stands in the sidebar for the sources while the first run shows none.
-	noSourcesCopy = "none yet"
 )
 
 // TestRenderMatchesDesign covers render reproducing each plain-text design board under

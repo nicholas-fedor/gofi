@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -24,12 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // listsRig is a model over a database of its own that keeps gofi's own playlists, the favorites
@@ -183,48 +180,4 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 	require.NoError(t, err)
 
 	drain(t, r.m, send(r.m, ask.ChangedMsg{Kind: changes.KindFavorites}))
-}
-
-// playlist creates one of gofi's own playlists holding items.
-//
-// Parameters:
-//   - t: the test.
-//   - name: the playlist's name.
-//   - items: its entries.
-func (r *listsRig) playlist(t *testing.T, name string, items ...queue.Item) {
-	t.Helper()
-
-	_, err := r.own.Create(t.Context(), name)
-	require.NoError(t, err)
-
-	if len(items) > 0 {
-		_, err = r.own.Add(t.Context(), name, items)
-		require.NoError(t, err)
-	}
-}
-
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
-// openOwnLists opens the Playlists view on gofi's own lists and lands them.
-//
-// Parameters:
-//   - t: the test.
-func (r *listsRig) openOwnLists(t *testing.T) {
-	t.Helper()
-
-	pressAndLoad(t, r.m, tabPress(panelview.TabPlaylists))
-	require.Equal(t, panelview.TabPlaylists, r.m.view.tab)
-	require.Equal(t, source.PlaylistsKey, r.m.view.lists.SourceKey())
 }

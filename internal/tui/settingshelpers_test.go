@@ -87,17 +87,3 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 
 	return m, cfg
 }
-
-// update sends a message to the model and runs what it starts. It sends each message back in turn
-// until no more come. The tests that use it start no timer, which would wait.
-func update(m *Model, msg tea.Msg) {
-	pending := []tea.Msg{msg}
-
-	for len(pending) > 0 {
-		next := pending[0]
-		pending = pending[1:]
-
-		_, cmd := m.Update(next)
-		pending = append(pending, runCmds(cmd)...)
-	}
-}

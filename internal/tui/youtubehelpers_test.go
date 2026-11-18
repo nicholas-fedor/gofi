@@ -16,7 +16,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -68,15 +67,6 @@ func youtubeRig(t *testing.T) (*flowRig, *accountstest.YouTube) {
 	useYouTube(&rig.model.opts, rig.accts, adder)
 
 	return rig, adder
-}
-
-// landCookiesLogin has the Sources view of a rig read the details of the YouTube source of the
-// Edit YouTube board, which reads Brave's cookies and keeps no Google account.
-func landCookiesLogin(t *testing.T, rig *flowRig) {
-	t.Helper()
-
-	rig.admin.Listed = []accounts.Account{accountstest.YouTubeCookiesAccount()}
-	rig.send(t, rig.model.view.sources.Open()())
 }
 
 // youtubeFormBoard returns the Add YouTube dialog its board shows, through the keys and pastes a
