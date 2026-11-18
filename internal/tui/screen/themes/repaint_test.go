@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package themes_test
 
 import (
 	"regexp"
@@ -9,16 +9,16 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 
-	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	gofisettings "github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -32,51 +32,47 @@ var sgrPattern = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
 func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 	t.Parallel()
 
-	m := terminalModel(t)
-	frame := m.View().Content
+	synctest.Test(t, func(t *testing.T) {
+		r := terminalModel(t)
+		frame := r.View().Content
 
-	assertBasicSGR(t, frame)
+		assertBasicSGR(t, frame)
 
-	codes := sgrCodes(frame)
-	for _, want := range []int{30, 36, 39, 46, 49, 90, 97, 100} {
-		assert.Contains(t, codes, want, "the frame uses code %d", want)
-	}
+		codes := sgrCodes(frame)
+		for _, want := range []int{30, 36, 39, 46, 49, 90, 97, 100} {
+			assert.Contains(t, codes, want, "the frame uses code %d", want)
+		}
 
-	press(t, m, keyRune('?'))
-	require.True(t, m.view.help.Open)
+		r.Press(keymap.Help)
 
-	dimmed := m.View().Content
-	assert.Contains(t, ansi.Strip(dimmed), "Keyboard shortcuts")
-	assertBasicSGR(t, dimmed)
+		dimmed := r.View().Content
+		require.Contains(t, r.Frame(), "Keyboard shortcuts")
+		assertBasicSGR(t, dimmed)
+	})
 }
 
-// terminalModel builds a 120x36 model painted with the Terminal theme, showing the design state.
+// terminalModel builds the TUI at 120x36 painted with the Terminal theme in the light appearance,
+// showing the design state.
+//
+// It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - *Model: the model.
-func terminalModel(t *testing.T) *Model {
+//   - *rig.Rig: the rig.
+func terminalModel(t *testing.T) *rig.Rig {
 	t.Helper()
 
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Listed:     nil,
-		Themes:     themes,
-		Theme:      theme.TerminalID,
-		Appearance: "light",
-		Log:        zerolog.Nop(),
+	r := rig.New(t, &rig.Config{
+		Settings: map[string]string{gofisettings.ThemeKey: theme.TerminalID, gofisettings.AppearanceKey: "light"},
+		Options:  nil, Sources: nil, HoldTimers: false,
 	})
 
-	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	r.Size(120, 36)
+	r.Send(live.StateMsg(designtest.State()))
 
-	st := designtest.State()
-	m.Update(live.StateMsg(st))
-
-	return m
+	return r
 }
 
 // assertBasicSGR fails the test for any SGR parameter outside the reset, the attributes the
