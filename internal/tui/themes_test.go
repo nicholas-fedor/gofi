@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
@@ -159,7 +160,7 @@ func TestThemeEditorClosedZone(t *testing.T) {
 	rig.send(t, keyRune('n'))
 	openedEditor(t, rig)
 
-	cancel := themeeditordialog.Zone{Control: themeeditordialog.CancelControl, Item: 0}
+	cancel := dialog.EditorZone{Control: themeeditordialog.CancelControl, Item: 0}
 	rig.model.themeEditorClick(cancel)
 	require.Nil(t, rig.model.view.dialog, "Cancel closes an editor with no changes")
 

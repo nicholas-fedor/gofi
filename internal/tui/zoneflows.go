@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 )
 
 // flowHolds reports whether a flow dialog or the Welcome dialog shows, in a layout that draws
@@ -38,7 +37,7 @@ func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
 	case box.Zone:
 		return true
-	case dialog.ControlZone, themeeditordialog.Zone:
+	case dialog.ControlZone, dialog.EditorZone:
 		return vw.dialog != nil
 	case dialog.BeneathZone:
 		return vw.dialog == nil

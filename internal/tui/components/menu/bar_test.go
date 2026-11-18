@@ -45,16 +45,16 @@ func TestBarKey(t *testing.T) {
 		cursor int
 		took   bool
 	}{
-		{name: "down", open: Sources, keys: []string{keymap.Down, keymap.ListDown}, menu: Sources, at: -1, cursor: 2, took: true},
-		{name: "kept within", open: Sorts, keys: []string{keymap.Down, keymap.Down, keymap.Down, keymap.Down}, menu: Sorts, at: -1, cursor: 2, took: true},
-		{name: "up at the top", open: Sources, keys: []string{keymap.Up, keymap.ListUp}, menu: Sources, at: -1, cursor: 0, took: true},
-		{name: "enter", open: Sorts, keys: []string{keymap.Down, keymap.Enter}, menu: None, at: 1, cursor: 1, took: true},
-		{name: "esc", open: Sources, keys: []string{keymap.Esc}, menu: None, at: -1, cursor: 0, took: true},
-		{name: "own key", open: Sources, keys: []string{keymap.SourceMenu}, menu: None, at: -1, cursor: 0, took: true},
-		{name: "sort's own key", open: Sorts, keys: []string{keymap.SortMenu}, menu: None, at: -1, cursor: 0, took: true},
-		{name: "other key", open: Sources, keys: []string{keymap.SortMenu}, menu: Sources, at: -1, cursor: 0, took: true},
-		{name: "quit", open: Sources, keys: []string{keymap.Close}, menu: Sources, at: -1, cursor: 0, took: false},
-		{name: "space", open: Sorts, keys: []string{keymap.Space}, menu: Sorts, at: -1, cursor: 0, took: true},
+		{name: "down", open: SourcePicker, keys: []string{keymap.Down, keymap.ListDown}, menu: SourcePicker, at: -1, cursor: 2, took: true},
+		{name: "kept within", open: SortPicker, keys: []string{keymap.Down, keymap.Down, keymap.Down, keymap.Down}, menu: SortPicker, at: -1, cursor: 2, took: true},
+		{name: "up at the top", open: SourcePicker, keys: []string{keymap.Up, keymap.ListUp}, menu: SourcePicker, at: -1, cursor: 0, took: true},
+		{name: "enter", open: SortPicker, keys: []string{keymap.Down, keymap.Enter}, menu: None, at: 1, cursor: 1, took: true},
+		{name: "esc", open: SourcePicker, keys: []string{keymap.Esc}, menu: None, at: -1, cursor: 0, took: true},
+		{name: "own key", open: SourcePicker, keys: []string{keymap.SourceMenu}, menu: None, at: -1, cursor: 0, took: true},
+		{name: "sort's own key", open: SortPicker, keys: []string{keymap.SortMenu}, menu: None, at: -1, cursor: 0, took: true},
+		{name: "other key", open: SourcePicker, keys: []string{keymap.SortMenu}, menu: SourcePicker, at: -1, cursor: 0, took: true},
+		{name: "quit", open: SourcePicker, keys: []string{keymap.Close}, menu: SourcePicker, at: -1, cursor: 0, took: false},
+		{name: "space", open: SortPicker, keys: []string{keymap.Space}, menu: SortPicker, at: -1, cursor: 0, took: true},
 	}
 
 	for _, tt := range tests {
@@ -82,7 +82,7 @@ func TestBarKey(t *testing.T) {
 
 	var bar Bar
 
-	bar.Open(Sources, 4)
+	bar.Open(SourcePicker, 4)
 	at, took := bar.Key(keymap.Enter, 3)
 	assert.Equal(t, -1, at, "a cursor past the entries chooses none")
 	assert.True(t, took)
@@ -98,15 +98,15 @@ func TestBarOpen(t *testing.T) {
 
 	assert.Equal(t, None, bar.Showing())
 
-	bar.Open(Sorts, -1)
-	assert.Equal(t, Sorts, bar.Showing())
+	bar.Open(SortPicker, -1)
+	assert.Equal(t, SortPicker, bar.Showing())
 	assert.Equal(t, 0, bar.Cursor())
 
 	bar.Point(2)
 	assert.Equal(t, 2, bar.Cursor())
 
-	bar.Open(Sources, 1)
-	assert.Equal(t, Sources, bar.Showing(), "one menu shows at a time")
+	bar.Open(SourcePicker, 1)
+	assert.Equal(t, SourcePicker, bar.Showing(), "one menu shows at a time")
 
 	bar.Close()
 	assert.Equal(t, None, bar.Showing())
@@ -134,10 +134,10 @@ func TestBarSegments(t *testing.T) {
 	segs := bar.Segments("Local", "Year", wide, pal)
 	assert.Equal(t, []canvas.Style{label, muted, muted, label, muted}, styles(segs))
 
-	bar.Open(Sorts, 0)
+	bar.Open(SortPicker, 0)
 	assert.Equal(t, accent, bar.Segments("Local", "Year", wide, pal)[4].Style)
 
-	bar.Open(Sources, 0)
+	bar.Open(SourcePicker, 0)
 	assert.Equal(t, accent, bar.Segments("Local", "Year", wide, pal)[1].Style)
 }
 
@@ -179,8 +179,8 @@ func TestBarZones(t *testing.T) {
 		return zone.Tag
 	}
 
-	assert.Equal(t, PickerZone{Menu: Sources}, at("Local"))
-	assert.Equal(t, PickerZone{Menu: Sorts}, at("Year"))
+	assert.Equal(t, PickerZone{Menu: SourcePicker}, at("Local"))
+	assert.Equal(t, PickerZone{Menu: SortPicker}, at("Year"))
 	assert.Nil(t, at("·"))
 
 	source, order := Spans(&area, menus)
@@ -220,7 +220,7 @@ func TestBarDraw(t *testing.T) {
 
 	assert.Empty(t, draw(SortRows([]string{"Year"}, pal), 0).Zones(), "no menu shows")
 
-	bar.Open(Sorts, 1)
+	bar.Open(SortPicker, 1)
 
 	sorts := draw(SortRows([]string{"Artist", "Favorites only"}, pal), 1)
 	assert.Contains(t, sorts.Plain(), "│ Favorites only │")
@@ -231,10 +231,10 @@ func TestBarDraw(t *testing.T) {
 		tags[zone.Tag] = true
 	}
 
-	assert.True(t, tags[ItemZone{Menu: Sorts, Index: 1}])
+	assert.True(t, tags[ItemZone{Menu: SortPicker, Index: 1}])
 	assert.True(t, tags[BoxZone{}])
 
-	bar.Open(Sources, 0)
+	bar.Open(SourcePicker, 0)
 
 	marked := pal.Style(theme.Success, theme.Surface, false)
 	sources := draw([]Row{{Mark: "●", Name: "Local", Label: "8", MarkStyle: marked, NameStyle: marked, LabelStyle: marked}}, 0)

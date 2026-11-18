@@ -516,7 +516,6 @@ linters:
           list-mode: lax
           files:
             - "**/internal/tui/components/box/*.go"
-            - "**/internal/tui/overlay/dialog/*.go"
             - "**/internal/tui/components/detail/*.go"
             - "**/internal/tui/components/form/*.go"
             - "**/internal/tui/components/grid/*.go"
@@ -567,6 +566,25 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: artwork/sixel paints whatever tag is a sixel.Image with the graphics sequences, and knows no cover tile
+        # The dialog contract is the toolkit every dialog shares, with the asks a dialog's work runs
+        # through, so it imports no dialog, no screen and no domain.
+        dialog-contract:
+          list-mode: lax
+          files:
+            - "**/internal/tui/overlay/dialog/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/components/box$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/ask$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/layout$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the dialog contract is the toolkit every dialog imports, so it imports only the box, the asks and the foundations
         # The queue cursor is the one widget that knows the queue, since the Queue view and the
         # Up next panel share its keys. It reads the playback snapshot and calls the controller
         # through ask, and knows no other domain.
@@ -596,7 +614,7 @@ linters:
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
               desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
@@ -613,10 +631,9 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
-              desc: a dialog shares what a screen draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
@@ -632,7 +649,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/albums/detail$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
@@ -648,7 +665,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
               desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
@@ -762,6 +779,14 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
               desc: the live feed hands the views what changed outside the TUI as ask messages, never through the view contract
+        marks-below-the-views:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/marks/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: the marks change a favorite from what it is made of, a favorites.Subject, and never import the views that show the rows
         tui-transport:
           list-mode: lax
           files:

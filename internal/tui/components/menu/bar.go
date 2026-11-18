@@ -48,10 +48,10 @@ type Bar struct {
 const (
 	// None is no picker: the bar shows no menu.
 	None Which = iota
-	// Sources is the source picker, whose menu lists the sources.
-	Sources
-	// Sorts is the sort picker, whose menu lists the orders.
-	Sorts
+	// SourcePicker is the source picker, whose menu lists the sources.
+	SourcePicker
+	// SortPicker is the sort picker, whose menu lists the orders.
+	SortPicker
 )
 
 // Layout of a menu with status marks and counts, such as the source menu, from the source menu
@@ -115,9 +115,9 @@ func (b *Bar) Draw(
 	}
 
 	switch open {
-	case Sources:
+	case SourcePicker:
 		Draw(cv, panel, SourceCol(panel, menus), &geometry, pal)
-	case Sorts:
+	case SortPicker:
 		geometry.Inset, geometry.Chrome, geometry.LabelCells, geometry.Rule = PlainInset, PlainChrome, 0, rule
 
 		Draw(cv, panel, SortCol(panel, menus), &geometry, pal)
@@ -153,7 +153,7 @@ func (b *Bar) Key(key string, entries int) (int, bool) {
 	case keymap.Esc:
 		b.open = None
 	case keymap.SourceMenu, keymap.SortMenu:
-		if (key == keymap.SourceMenu) == (b.open == Sources) {
+		if (key == keymap.SourceMenu) == (b.open == SourcePicker) {
 			b.open = None
 		}
 	default:
@@ -198,7 +198,7 @@ func (b *Bar) Segments(source, order string, width int, pal *style.Palette) []st
 	label := pal.Style(theme.TextDim, theme.Background, false)
 	wide := layout.Wide(width)
 
-	menus := []style.Segment{b.picker(Sources, source, pal)}
+	menus := []style.Segment{b.picker(SourcePicker, source, pal)}
 	if wide {
 		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: sourcePrefix})
 	}
@@ -212,7 +212,7 @@ func (b *Bar) Segments(source, order string, width int, pal *style.Palette) []st
 		menus = append(menus, style.Segment{Style: label, Text: sortPrefix})
 	}
 
-	return append(menus, b.picker(Sorts, order, pal))
+	return append(menus, b.picker(SortPicker, order, pal))
 }
 
 // Showing returns the picker whose menu shows.
@@ -251,8 +251,8 @@ func (b *Bar) picker(menu Which, text string, pal *style.Palette) style.Segment 
 func MarkPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, order := Spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: Sources})
-	cv.Mark(order.Col, order.Row, order.Width, order.Height, PickerZone{Menu: Sorts})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: SourcePicker})
+	cv.Mark(order.Col, order.Row, order.Width, order.Height, PickerZone{Menu: SortPicker})
 }
 
 // MarkSourcePicker marks the source picker alone in a panel's top border, with its PickerZone.
@@ -264,7 +264,7 @@ func MarkPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 func MarkSourcePicker(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, _ := Spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: Sources})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: SourcePicker})
 }
 
 // SortCol returns the column of the sort picker's text in a panel's top border, where the sort

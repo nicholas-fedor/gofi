@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -29,7 +29,7 @@ type sorts struct {
 }
 
 // The Albums view's orders serve its pickers.
-var _ panel.Sorts = sorts{state: nil}
+var _ menu.Sorts = sorts{state: nil}
 
 // Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
 // but the quit keys. While the album detail shows, it takes its keys. Otherwise:

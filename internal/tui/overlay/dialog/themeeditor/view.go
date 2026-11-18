@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // tokenLook is how one token row of the theme editor is drawn.
@@ -151,11 +152,11 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	form.DrawButtonRow(cv, &buttons, nil,
 		[]form.Button{
 			{
-				Tag: Zone{Control: CancelControl, Item: 0}, Label: box.CancelCopy,
+				Tag: dialog.EditorZone{Control: CancelControl, Item: 0}, Label: box.CancelCopy,
 				Kind: form.ButtonPlain, Focused: d.focus.At == CancelControl,
 			},
 			{
-				Tag: Zone{Control: SaveControl, Item: 0}, Label: box.SaveCopy,
+				Tag: dialog.EditorZone{Control: SaveControl, Item: 0}, Label: box.SaveCopy,
 				Kind: form.ButtonPrimary, Focused: d.focus.At == SaveControl,
 			},
 		}, pal)
@@ -199,7 +200,7 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cv.Text(inside.Col, row, form.NameCopy, label, -1)
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
 		&form.Field{
-			Tag: Zone{Control: NameControl, Item: 0}, Input: &d.name, Label: form.NameCopy,
+			Tag: dialog.EditorZone{Control: NameControl, Item: 0}, Input: &d.name, Label: form.NameCopy,
 			Focused: d.focus.At == NameControl,
 		}, pal)
 
@@ -218,7 +219,7 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cols := style.DrawRightAligned(cv, inside.Col+inside.Width, row, style.PillGap, pills)
 
 	for i := range pills {
-		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, Zone{Control: ModeControl, Item: i})
+		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, dialog.EditorZone{Control: ModeControl, Item: i})
 	}
 
 	if d.focus.At == ModeControl {
@@ -264,7 +265,7 @@ func (d *Dialog) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *
 		cv.Text(col+editorFailInset, row, style.GlyphFailed, look.fail, 1)
 	}
 
-	cv.Mark(col, row, editorRowCells, 1, Zone{Control: ListControl, Item: at})
+	cv.Mark(col, row, editorRowCells, 1, dialog.EditorZone{Control: ListControl, Item: at})
 }
 
 // tokenLook returns how a token row is drawn.
@@ -313,7 +314,7 @@ func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 	cv.Text(inside.Col, row, string(d.token()), label, editorHexField-1)
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorHexField, Row: row, Width: editorHexCells, Height: 1},
 		&form.Field{
-			Tag: Zone{Control: HexControl, Item: 0}, Input: &d.hex, Label: string(d.token()),
+			Tag: dialog.EditorZone{Control: HexControl, Item: 0}, Input: &d.hex, Label: string(d.token()),
 			Focused: d.focus.At == HexControl,
 		}, pal)
 
@@ -365,7 +366,7 @@ func drawChannel(cv *canvas.Canvas, col, row int, spot *channelSpot, pal *style.
 		col += cv.Text(col, row, seg.Text, seg.Style, -1)
 	}
 
-	cv.Mark(start, row, col-start, 1, Zone{Control: spot.control, Item: 0})
-	cv.Mark(start, row, style.BorderCells, 1, Zone{Control: spot.control, Item: -1})
-	cv.Mark(col-style.BorderCells, row, style.BorderCells, 1, Zone{Control: spot.control, Item: 1})
+	cv.Mark(start, row, col-start, 1, dialog.EditorZone{Control: spot.control, Item: 0})
+	cv.Mark(start, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: -1})
+	cv.Mark(col-style.BorderCells, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: 1})
 }

@@ -24,7 +24,6 @@ import (
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 )
 
 // beneath is a dialog that shows in place of the open tab and the Settings view, beneath the other
@@ -44,13 +43,13 @@ const (
 )
 
 // viewDialogs returns the specs of the dialogs whose packages own them, each opened over the
-// views' runtime: the secrets gate and the confirmation, then the dialogs of the themes, the
+// dialogs' runtime: the secrets gate and the confirmation, then the dialogs of the themes, the
 // sources, the scrobbling services, the music folders, the playlists and the stations, and the
 // first run's Welcome dialog.
 //
 // Returns:
-//   - []panel.DialogSpec: the specs.
-func (m *Model) viewDialogs() []panel.DialogSpec {
+//   - []dialog.Spec: the specs.
+func (m *Model) viewDialogs() []dialog.Spec {
 	// A nil library must reach the spec as no library at all.
 	var names playlistname.Library
 
@@ -83,7 +82,7 @@ func (m *Model) viewDialogs() []panel.DialogSpec {
 
 	themes := func() []*theme.Theme { return m.opts.Themes }
 
-	return []panel.DialogSpec{
+	return []dialog.Spec{
 		keyringdialog.Spec(gate), confirmdialog.Spec(),
 		themeeditordialog.Spec(m.opts.ThemeFiles, m.repaint, themes), themeimportdialog.Spec(m.opts.ThemeFiles, themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(linker), listenbrainzdialog.Spec(linker),
@@ -111,6 +110,15 @@ func (m *Model) firstRun() *welcomedialog.Deps {
 	return deps
 }
 
+// dialogRuntime returns the runtime the dialogs run their work under: the TUI's context, its way
+// of running work outside the update loop and its clock.
+//
+// Returns:
+//   - *dialog.Runtime: the runtime.
+func (m *Model) dialogRuntime() *dialog.Runtime {
+	return &dialog.Runtime{Ctx: m.ctx, Run: m.run, Now: m.view.now}
+}
+
 // dialogLand takes in an outcome of the dialogs whose packages own them, whether the dialog still
 // shows or not.
 //
@@ -126,7 +134,7 @@ func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
 			continue
 		}
 
-		if cmd, ok := spec.Land(m.viewRuntime(), msg); ok {
+		if cmd, ok := spec.Land(m.dialogRuntime(), msg); ok {
 			return cmd, true
 		}
 	}
@@ -146,7 +154,7 @@ func (m *Model) dialogLand(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message asked for a dialog.
 func (m *Model) dialogAsk(msg tea.Msg) (tea.Cmd, bool) {
 	for _, spec := range m.viewDialogs() {
-		opened, cmd, ok := spec.Open(m.viewRuntime(), msg)
+		opened, cmd, ok := spec.Open(m.dialogRuntime(), msg)
 		if !ok {
 			continue
 		}

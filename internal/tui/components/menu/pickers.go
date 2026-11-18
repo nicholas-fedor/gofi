@@ -1,28 +1,25 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package panel
+package menu
 
 import (
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // Sources is the source side of a tab's pickers: the sources its source menu offers, the one the
 // tab lists, and what a pick or a step does.
 type Sources interface {
-	// Choices returns the sources the source menu offers, in order.
-	Choices() []sourcelist.Choice
+	// Choices returns the sources the source menu offers, in order, each as its entry draws.
+	Choices() []SourceEntry
 	// Listed returns the key of the source the tab lists, or "" for none.
 	Listed() string
 	// Choose returns the command that lists the source with key.
@@ -54,11 +51,8 @@ type Pickers struct {
 	// sorts is the sort side, or nil for a tab with the source picker alone.
 	sorts Sorts
 	// bar holds the menu that shows and its cursor.
-	bar menu.Bar
+	bar Bar
 }
-
-// The active sources serve the pickers.
-var _ Sources = view.ActiveSources{Lineup: nil}
 
 // NewPickers returns a tab's pickers with no menu showing.
 //
@@ -69,7 +63,7 @@ var _ Sources = view.ActiveSources{Lineup: nil}
 // Returns:
 //   - Pickers: the pickers.
 func NewPickers(sources Sources, sorts Sorts) Pickers {
-	return Pickers{sources: sources, sorts: sorts, bar: menu.Bar{}}
+	return Pickers{sources: sources, sorts: sorts, bar: Bar{}}
 }
 
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
@@ -87,8 +81,8 @@ func (p *Pickers) Click(tag any) (tea.Cmd, bool) {
 		return p.menuClick(tag), true
 	}
 
-	zone, ok := tag.(menu.PickerZone)
-	if !ok || (zone.Menu == menu.Sorts && p.sorts == nil) {
+	zone, ok := tag.(PickerZone)
+	if !ok || (zone.Menu == SortPicker && p.sorts == nil) {
 		return nil, false
 	}
 
@@ -112,9 +106,9 @@ func (p *Pickers) Close() {
 //   - pal: the styles to draw with.
 func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment, pal *style.Palette) {
 	if p.sortNames() == nil {
-		menu.MarkSourcePicker(cv, area, menus)
+		MarkSourcePicker(cv, area, menus)
 	} else {
-		menu.MarkPickers(cv, area, menus)
+		MarkPickers(cv, area, menus)
 	}
 
 	rule := 0
@@ -147,7 +141,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 	case keymap.NextSource:
 		return p.sources.Step(1), true
 	case keymap.SourceMenu:
-		p.open(menu.Sources)
+		p.open(SourcePicker)
 
 		return nil, true
 	case keymap.SortMenu:
@@ -155,7 +149,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		p.open(menu.Sorts)
+		p.open(SortPicker)
 
 		return nil, true
 	default:
@@ -168,7 +162,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the source or the sort menu shows.
 func (p *Pickers) Menu() bool {
-	return p.bar.Showing() != menu.None
+	return p.bar.Showing() != None
 }
 
 // Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's
@@ -216,8 +210,8 @@ func (p *Pickers) Segments(source, order string, width int, pal *style.Palette) 
 //
 // Returns:
 //   - tea.Cmd: the command the choice starts, or nil.
-func (p *Pickers) choose(open menu.Which, at int) tea.Cmd {
-	if open == menu.Sorts {
+func (p *Pickers) choose(open Which, at int) tea.Cmd {
+	if open == SortPicker {
 		return p.sorts.Sort(at)
 	}
 
@@ -234,7 +228,7 @@ func (p *Pickers) choose(open menu.Which, at int) tea.Cmd {
 // Returns:
 //   - int: the entries.
 func (p *Pickers) entries() int {
-	if p.bar.Showing() == menu.Sorts {
+	if p.bar.Showing() == SortPicker {
 		return len(p.sortNames())
 	}
 
@@ -250,7 +244,7 @@ func (p *Pickers) entries() int {
 //   - tea.Cmd: what the entry chosen starts, or nil.
 func (p *Pickers) menuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
-	case menu.ItemZone:
+	case ItemZone:
 		open, entries := p.bar.Showing(), p.entries()
 
 		p.bar.Point(zone.Index)
@@ -261,7 +255,7 @@ func (p *Pickers) menuClick(tag any) tea.Cmd {
 		}
 
 		return p.choose(open, at)
-	case menu.BoxZone:
+	case BoxZone:
 		return nil
 	default:
 		p.bar.Close()
@@ -282,12 +276,12 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 	open := p.bar.Showing()
 
 	switch {
-	case key == keymap.SortMenu && open == menu.Sources && p.sorts != nil:
-		p.open(menu.Sorts)
+	case key == keymap.SortMenu && open == SourcePicker && p.sorts != nil:
+		p.open(SortPicker)
 
 		return nil, true
-	case key == keymap.SourceMenu && open == menu.Sorts:
-		p.open(menu.Sources)
+	case key == keymap.SourceMenu && open == SortPicker:
+		p.open(SourcePicker)
 
 		return nil, true
 	default:
@@ -307,19 +301,19 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - which: the picker.
-func (p *Pickers) open(which menu.Which) {
-	if which == menu.Sorts {
+func (p *Pickers) open(which Which) {
+	if which == SortPicker {
 		if p.sortNames() != nil {
-			p.bar.Open(menu.Sorts, p.sorts.InUse())
+			p.bar.Open(SortPicker, p.sorts.InUse())
 		}
 
 		return
 	}
 
 	listed := p.sources.Listed()
-	at := slices.IndexFunc(p.sources.Choices(), func(choice sourcelist.Choice) bool { return choice.Key == listed })
+	at := slices.IndexFunc(p.sources.Choices(), func(choice SourceEntry) bool { return choice.Key == listed })
 
-	p.bar.Open(menu.Sources, at)
+	p.bar.Open(SourcePicker, at)
 }
 
 // rows returns the open menu's entries as the menu draws them: each source with its status and
@@ -329,22 +323,20 @@ func (p *Pickers) open(which menu.Which) {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []menu.Row: the rows, or nil while no menu shows.
-func (p *Pickers) rows(pal *style.Palette) []menu.Row {
+//   - []Row: the rows, or nil while no menu shows.
+func (p *Pickers) rows(pal *style.Palette) []Row {
 	switch p.bar.Showing() {
-	case menu.Sources:
+	case SourcePicker:
 		choices := p.sources.Choices()
-		rows := make([]menu.Row, 0, len(choices))
+		rows := make([]Row, 0, len(choices))
 
 		for i := range choices {
-			choice := &choices[i]
-
-			rows = append(rows, sourcecard.MenuRow(choice.Name, choice.Status, choice.Count, choice.Counted, pal))
+			rows = append(rows, sourceRow(&choices[i], pal))
 		}
 
 		return rows
-	case menu.Sorts:
-		return menu.SortRows(p.sortNames(), pal)
+	case SortPicker:
+		return SortRows(p.sortNames(), pal)
 	default:
 		return nil
 	}
@@ -363,6 +355,26 @@ func (p *Pickers) sortNames() []string {
 	return p.sorts.Names()
 }
 
+// sourceRow returns how a source shows in a source menu away from the cursor, on the menu's
+// surface: its status mark, its name and its label, each in its color.
+//
+// Parameters:
+//   - entry: the source's entry.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - Row: the row's texts and styles.
+func sourceRow(entry *SourceEntry, pal *style.Palette) Row {
+	return Row{
+		Mark:       entry.Mark,
+		Name:       entry.Name,
+		Label:      entry.Label,
+		MarkStyle:  pal.Style(entry.MarkTone, theme.Surface, false),
+		NameStyle:  pal.Style(theme.Text, theme.Surface, false),
+		LabelStyle: pal.Style(entry.LabelTone, theme.Surface, false),
+	}
+}
+
 // inMenu reports whether a zone belongs to the open menu: its entries and its box.
 //
 // Parameters:
@@ -372,7 +384,7 @@ func (p *Pickers) sortNames() []string {
 //   - bool: true for the menu's box and its entries.
 func inMenu(tag any) bool {
 	switch tag.(type) {
-	case menu.ItemZone, menu.BoxZone:
+	case ItemZone, BoxZone:
 		return true
 	default:
 		return false

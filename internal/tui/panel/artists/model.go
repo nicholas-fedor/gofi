@@ -11,11 +11,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -68,7 +68,7 @@ type State struct {
 	// album is the album whose tracks the Tracks column lists.
 	album pick
 	// pickers is the source picker in the panel's top border, with its menu.
-	pickers panel.Pickers
+	pickers menu.Pickers
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
@@ -111,7 +111,7 @@ func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
-		pickers: panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
+		pickers: menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
 		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
 		tracksDone: false,
 	}

@@ -15,8 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Library is gofi's own playlists, as the playlist dialogs name them.
@@ -39,10 +37,10 @@ const deleteCopy = "Delete"
 //   - lib: gofi's own playlists, or nil while gofi keeps none.
 //
 // Returns:
-//   - panel.DialogSpec: the spec.
-func Spec(lib Library) panel.DialogSpec {
-	return panel.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - dialog.Spec: the spec.
+func Spec(lib Library) dialog.Spec {
+	return dialog.Spec{
+		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
 			case ask.NewPlaylistMsg, ask.RenamePlaylistMsg, ask.DeletePlaylistMsg:
 				if lib == nil {
@@ -69,7 +67,7 @@ func Spec(lib Library) panel.DialogSpec {
 //   - dialog.Dialog: the dialog.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func open(lib Library, rt *view.Runtime, msg tea.Msg) dialog.Dialog {
+func open(lib Library, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 	changed := func(string) tea.Cmd { return ask.Ask(ask.ChangedMsg{Kind: changes.KindPlaylists}) }
 
 	switch msg := msg.(type) {

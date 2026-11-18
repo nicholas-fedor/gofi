@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -40,7 +40,7 @@ type State struct {
 	source string
 	// pickers is the source and sort pickers in the panel's top border, with the menu one of
 	// them shows.
-	pickers panel.Pickers
+	pickers menu.Pickers
 	// favorites reports whether the view lists the source's favorite tracks alone.
 	favorites bool
 }
@@ -61,12 +61,12 @@ func New(rt *view.Runtime) *State {
 		rt:        rt,
 		down:      nil,
 		list:      list.New(func(page list.PageMsg[catalog.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
-		pickers:   panel.Pickers{},
+		pickers:   menu.Pickers{},
 		source:    "",
 		favorites: false,
 	}
 
-	state.pickers = panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
 }

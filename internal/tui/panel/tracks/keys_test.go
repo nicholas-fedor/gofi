@@ -265,7 +265,7 @@ func TestTrackPickers(t *testing.T) {
 	plain, tags := drawn(t, state)
 	assert.Contains(t, plain, "● "+serverName)
 	assert.Contains(t, strings.Split(plain, "\n")[0], "source "+localName+" ▾")
-	assert.True(t, tags[menu.ItemZone{Menu: menu.Sources, Index: 1}])
+	assert.True(t, tags[menu.ItemZone{Menu: menu.SourcePicker, Index: 1}])
 
 	_, took = press(state, keymap.Add)
 	assert.True(t, took, "the menu takes the view's keys")
@@ -295,15 +295,15 @@ func TestTrackSorts(t *testing.T) {
 	assert.False(t, state.Menu(), "gofi keeps no favorites")
 
 	_, tags := drawn(t, state)
-	assert.False(t, tags[menu.PickerZone{Menu: menu.Sorts}])
+	assert.False(t, tags[menu.PickerZone{Menu: menu.SortPicker}])
 
 	liked := listingTracks(t, source.LocalKey, 1, 1)
 	state.rt.Favorites = liked
 
 	_, tags = drawn(t, state)
-	assert.True(t, tags[menu.PickerZone{Menu: menu.Sorts}])
+	assert.True(t, tags[menu.PickerZone{Menu: menu.SortPicker}])
 
-	_, took = state.Click(menu.PickerZone{Menu: menu.Sorts})
+	_, took = state.Click(menu.PickerZone{Menu: menu.SortPicker})
 	require.True(t, took)
 	require.True(t, state.Menu())
 
@@ -335,7 +335,7 @@ func TestTrackMenuCloses(t *testing.T) {
 
 	state := twoSources(t)
 
-	_, _ = state.Click(menu.PickerZone{Menu: menu.Sources})
+	_, _ = state.Click(menu.PickerZone{Menu: menu.SourcePicker})
 	require.True(t, state.Menu())
 
 	_, took := state.Scroll(RowZone{Index: 1}, keymap.Down)

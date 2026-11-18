@@ -9,7 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -78,18 +79,16 @@ func TestListed(t *testing.T) {
 	}
 }
 
-// TestMenuRow covers a source's row in a source menu: its mark, name and label, each in its color
-// on the menu's surface.
-func TestMenuRow(t *testing.T) {
+// TestMenuEntry covers a source as a source menu lists it: its key and name, and its mark and
+// label, each with its color.
+func TestMenuEntry(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
-	row := MenuRow("attic", source.StatusSignIn, 9, true, pal)
+	entry := MenuEntry(&sourcelist.Choice{
+		Key: "subsonic:3", Name: "attic", Host: "", Count: 9, Status: source.StatusSignIn, Counted: true,
+	})
 
-	assert.Equal(t, "▲", row.Mark)
-	assert.Equal(t, "attic", row.Name)
-	assert.Equal(t, "sign in", row.Label)
-	assert.Equal(t, pal.Style(theme.Warning, theme.Surface, false), row.MarkStyle)
-	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), row.NameStyle)
-	assert.Equal(t, pal.Style(theme.Warning, theme.Surface, false), row.LabelStyle)
+	assert.Equal(t, menu.SourceEntry{
+		Key: "subsonic:3", Name: "attic", Mark: "▲", MarkTone: theme.Warning, Label: "sign in", LabelTone: theme.Warning,
+	}, entry)
 }

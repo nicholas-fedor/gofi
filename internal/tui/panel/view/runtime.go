@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
@@ -143,6 +145,9 @@ type ActiveSources struct {
 // The playback controller is the views' player.
 var _ Player = (*playback.Controller)(nil)
 
+// The active sources serve the pickers.
+var _ menu.Sources = ActiveSources{Lineup: nil}
+
 // AlbumKeys appends the favorites' keys of albums to keys, as [View.Marked] gathers them.
 //
 // Parameters:
@@ -175,12 +180,19 @@ func TrackKeys(keys []favorites.Key, tracks iter.Seq[catalog.Track]) []favorites
 	return keys
 }
 
-// Choices returns the lineup's sources, as a source menu offers them.
+// Choices returns the lineup's sources, each as its entry in a source menu draws.
 //
 // Returns:
-//   - []sourcelist.Choice: the sources.
-func (a ActiveSources) Choices() []sourcelist.Choice {
-	return a.Lineup.Choices()
+//   - []menu.SourceEntry: the sources.
+func (a ActiveSources) Choices() []menu.SourceEntry {
+	choices := a.Lineup.Choices()
+	entries := make([]menu.SourceEntry, 0, len(choices))
+
+	for i := range choices {
+		entries = append(entries, sourcecard.MenuEntry(&choices[i]))
+	}
+
+	return entries
 }
 
 // Choose returns the command that asks the TUI to make a source the active one.

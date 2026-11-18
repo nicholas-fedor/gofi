@@ -30,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
@@ -473,19 +474,27 @@ func twoSourcesRig(t *testing.T) *rig {
 	return r
 }
 
-// TestSources covers the source side of the view's pickers: the sources that keep playlists with
-// their status and count, the one listed, and a pick or a step listing another in the view alone.
+// TestSources covers the source side of the view's pickers. It offers the sources that keep
+// playlists, each with its status mark and its count or status word as the source menu draws them.
+// It names the one listed, and a pick or a step lists another in the view alone.
 func TestSources(t *testing.T) {
 	t.Parallel()
 
 	r := twoSourcesRig(t)
+	r.listed[0].Count, r.listed[0].Counted = 1046, true
 	r.listed[1].Status, r.listed[1].Count, r.listed[1].Counted = source.StatusOffline, 14, true
 	side := sources{state: r.s}
 
-	assert.Equal(t, []sourcelist.Choice{
-		{Key: designtest.ServerKey, Name: "Navidrome", Host: "", Count: 0, Status: 0, Counted: false},
-		{Key: accounts.YouTubeKey, Name: "YouTube", Host: "", Count: 14, Status: source.StatusOffline, Counted: true},
-	}, side.Choices())
+	assert.Equal(t, []menu.SourceEntry{
+		{
+			Key: designtest.ServerKey, Name: "Navidrome", Mark: "●", MarkTone: theme.TextDim, Label: "1,046",
+			LabelTone: theme.TextDim,
+		},
+		{
+			Key: accounts.YouTubeKey, Name: "YouTube", Mark: "×", MarkTone: theme.Error, Label: "offline",
+			LabelTone: theme.Error,
+		},
+	}, side.Choices(), "an offline source shows the status word in place of its count")
 	assert.Equal(t, designtest.ServerKey, side.Listed())
 
 	settle(t, r.s, side.Step(1))
@@ -513,7 +522,7 @@ func TestSourceMenu(t *testing.T) {
 	frame := view.Frame{Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
 	r.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
 	assert.Contains(t, cv.Plain(), "YouTube", "the menu lists the sources")
-	assert.True(t, zoneTags(cv)[menu.ItemZone{Menu: menu.Sources, Index: 1}])
+	assert.True(t, zoneTags(cv)[menu.ItemZone{Menu: menu.SourcePicker, Index: 1}])
 
 	_, _ = r.s.Key(keymap.Down, "")
 	cmd, _ := r.s.Key(keymap.Enter, "")

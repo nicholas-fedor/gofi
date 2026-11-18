@@ -76,5 +76,7 @@ func (m *Model) toggleFavorite() tea.Cmd {
 		return nil
 	}
 
-	return m.favorites().Toggle(&row)
+	sub := row.Subject()
+
+	return m.favorites().Toggle(&sub, row.Found)
 }

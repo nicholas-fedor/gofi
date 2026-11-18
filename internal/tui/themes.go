@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
@@ -135,7 +136,7 @@ func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the zone is a control of the theme editor.
 func (m *Model) themeEditorClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(themeeditordialog.Zone)
+	zone, ok := tag.(dialog.EditorZone)
 	if !ok {
 		return nil, false
 	}

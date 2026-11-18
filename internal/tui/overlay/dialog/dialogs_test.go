@@ -35,7 +35,6 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // What the dialog tests draw and find on the frame.
@@ -136,7 +135,7 @@ func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	w := welcomedialog.New(&panelview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &welcomedialog.Deps{
+	w := welcomedialog.New(&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &welcomedialog.Deps{
 		Setup: newSetup(t), Settings: nil, Apply: func(string, string) {},
 		Resolve: (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve, KeepTheme: nil,
 		Kept:   func() theme.Pick { return theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto} },

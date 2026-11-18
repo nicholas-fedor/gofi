@@ -5,6 +5,7 @@
 //   - the box over the top of a panel with its entries and their marks and labels.
 //   - the cursor's entry in the selection colors and an optional rule.
 //   - the menu of a picker field that hangs below or above it.
+//   - the source and sort pickers in the top border of a tab that lists a source.
 //
 // What a menu lists is its caller's.
 package menu

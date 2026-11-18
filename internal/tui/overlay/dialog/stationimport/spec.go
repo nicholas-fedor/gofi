@@ -10,8 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Toast copy of an import. No board shows it.
@@ -31,10 +29,10 @@ const (
 //   - importer: reads the playlists and adds their stations, or nil while gofi keeps none here.
 //
 // Returns:
-//   - panel.DialogSpec: the spec.
-func Spec(importer Importer) panel.DialogSpec {
-	return panel.DialogSpec{
-		Open: func(rt *view.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+//   - dialog.Spec: the spec.
+func Spec(importer Importer) dialog.Spec {
+	return dialog.Spec{
+		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.ImportStationsMsg)
 			switch {
 			case !ok:
@@ -45,7 +43,7 @@ func Spec(importer Importer) panel.DialogSpec {
 				return New(Deps{Importer: importer, Run: rt.Run}, asked.Known), nil, true
 			}
 		},
-		Land: func(_ *view.Runtime, msg tea.Msg) (tea.Cmd, bool) {
+		Land: func(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			done, ok := msg.(ImportedMsg)
 			if !ok {
 				return nil, false

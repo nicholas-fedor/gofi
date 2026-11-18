@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -118,7 +119,7 @@ type State struct {
 	// source is the display name of the source the view lists, such as "Navidrome".
 	source string
 	// pickers is the source and sort pickers in the listing's top border, with the source menu.
-	pickers panel.Pickers
+	pickers menu.Pickers
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
 	// gen counts the generations, starting at 1.
@@ -142,7 +143,7 @@ type sources struct {
 var _ view.View = (*State)(nil)
 
 // The Playlists view's sources serve its pickers.
-var _ panel.Sources = sources{state: nil}
+var _ menu.Sources = sources{state: nil}
 
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
@@ -160,31 +161,32 @@ func New(rt *view.Runtime, deps Deps) *State {
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
 		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		source:    "", grid: grid.New(), pickers: panel.Pickers{}, height: 0, creates: false,
+		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false,
 	}
 
-	state.pickers = panel.NewPickers(sources{state: state}, nil)
+	state.pickers = menu.NewPickers(sources{state: state}, nil)
 
 	return state
 }
 
-// Choices returns the sources that keep playlists, in the source menu's order.
+// Choices returns the sources that keep playlists, in the source menu's order, each as its entry
+// draws.
 //
 // Returns:
-//   - []sourcelist.Choice: the sources.
-func (o sources) Choices() []sourcelist.Choice {
+//   - []menu.SourceEntry: the sources.
+func (o sources) Choices() []menu.SourceEntry {
 	listed := o.state.deps.Sources()
-	choices := make([]sourcelist.Choice, 0, len(listed))
+	entries := make([]menu.SourceEntry, 0, len(listed))
 
 	for i := range listed {
 		src := &listed[i]
 
-		choices = append(choices, sourcelist.Choice{
+		entries = append(entries, sourcecard.MenuEntry(&sourcelist.Choice{
 			Key: src.Key, Name: src.Name, Host: "", Count: src.Count, Status: src.Status, Counted: src.Counted,
-		})
+		}))
 	}
 
-	return choices
+	return entries
 }
 
 // Choose lists the source with key.

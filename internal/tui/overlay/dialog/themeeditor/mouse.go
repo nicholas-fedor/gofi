@@ -5,16 +5,6 @@ package themeeditor
 
 import tea "charm.land/bubbletea/v2"
 
-// Zone is a control of the theme editor, such as a field, the appearance choice or a token of
-// the list. A stepper's arrow and a button are zones too. A click on it goes to [Dialog.Press].
-type Zone struct {
-	// Control is the control's place in the editor's focus order.
-	Control int
-	// Item is the token's place in design order for the list, or the appearance's place in the
-	// choice. It is -1 or 1 for a stepper's arrows, and 0 for any other control.
-	Item int
-}
-
 // Click presses a button of Discard changes. Discard changes is the one dialog of the editor's
 // own that marks its buttons as a flow dialog's.
 //
@@ -47,7 +37,7 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - control: the control's place in the focus order.
-//   - item: the token, the appearance or the arrow, as [Zone] names it.
+//   - item: the token, the appearance or the arrow, as [dialog.EditorZone] names it.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.

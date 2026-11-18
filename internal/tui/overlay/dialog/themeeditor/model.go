@@ -98,8 +98,8 @@ type Dialog struct {
 // editorName names the editor in the toast that says how large the window must be.
 const editorName = "Theme editor"
 
-// Controls of the theme editor, in focus order, which [Dialog.Press] and the editor's [Zone]
-// tags count in.
+// Controls of the theme editor, in focus order, which [Dialog.Press] and the editor's
+// [dialog.EditorZone] tags count in.
 const (
 	// NameControl is the Name field.
 	NameControl = iota

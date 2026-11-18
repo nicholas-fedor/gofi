@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // TestSpec covers the theme editor's ask: the editor of a copy, the editor of a theme the user
@@ -24,7 +24,7 @@ func TestSpec(t *testing.T) {
 
 	own := settings.UserTheme(t)
 	themes := func() []*theme.Theme { return append(settings.BuiltinThemes(t), own) }
-	rt := &view.Runtime{Run: designtest.Run(t)}
+	rt := &dialog.Runtime{Run: designtest.Run(t)}
 	spec := Spec(settings.NewThemeKeeper(nil), func() {}, themes)
 
 	opened, cmd, ok := spec.Open(rt, ask.EditThemeMsg{Theme: own, InPlace: false})

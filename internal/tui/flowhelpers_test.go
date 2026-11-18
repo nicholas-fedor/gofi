@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 
 	"github.com/stretchr/testify/require"
 
@@ -157,7 +156,7 @@ func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	w := welcomedialog.New(&panelview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &welcomedialog.Deps{
+	w := welcomedialog.New(&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, &welcomedialog.Deps{
 		Setup: newFakeSetup(), Settings: nil, Apply: func(string, string) {},
 		Resolve: (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve, KeepTheme: nil,
 		Kept:   func() theme.Pick { return theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto} },

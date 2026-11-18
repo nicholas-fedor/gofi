@@ -51,7 +51,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	list := tags(draw())
 	assert.True(t, list[playlistsview.RowZone{Index: 0}])
 	assert.True(t, list[playlistsview.ToggleZone{Grid: true}])
-	assert.True(t, list[menu.PickerZone{Menu: menu.Sources}])
+	assert.True(t, list[menu.PickerZone{Menu: menu.SourcePicker}])
 
 	settlePlaylists(t, vw.lists, clickPlaylists(t, vw.lists, playlistsview.ToggleZone{Grid: true}))
 
@@ -64,7 +64,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 
 	page := draw()
 	assert.Contains(t, page.Plain(), detail.BackHint)
-	assert.False(t, tags(page)[menu.PickerZone{Menu: menu.Sources}], "the detail shows no pickers")
+	assert.False(t, tags(page)[menu.PickerZone{Menu: menu.SourcePicker}], "the detail shows no pickers")
 }
 
 // clickPlaylists hands a click to a Playlists view, failing the test when the view does not take

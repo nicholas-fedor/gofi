@@ -11,10 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/albums/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -51,7 +51,7 @@ type State struct {
 	// the local files again. It is "" when the cursor stays where it is.
 	held string
 	// pickers is the source and sort pickers in the panel's top border, with their menus.
-	pickers panel.Pickers
+	pickers menu.Pickers
 	// order is the order of the listing and the orders the active source offers.
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
@@ -96,10 +96,10 @@ func New(rt *view.Runtime) *State {
 		held:    "",
 		order:   newOrder(),
 		grid:    grid.New(),
-		pickers: panel.Pickers{},
+		pickers: menu.Pickers{},
 	}
 
-	state.pickers = panel.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
 }

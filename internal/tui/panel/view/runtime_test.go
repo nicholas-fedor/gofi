@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // fakeCatalog is a lineup of sources with the first active.
@@ -76,16 +78,18 @@ func TestKeys(t *testing.T) {
 	}, keys)
 }
 
-// TestActiveSources covers the source side of a tab that lists the active source: its choices are
-// the lineup's, the listed source is the active one, and a pick or a step asks the TUI for another
-// active source.
+// TestActiveSources covers the source side of a tab that lists the active source. Its choices are
+// the lineup's, as the source menu draws them. The listed source is the active one, and a pick or
+// a step asks the TUI for another active source.
 func TestActiveSources(t *testing.T) {
 	t.Parallel()
 
 	side := ActiveSources{Lineup: fakeCatalog{list: []source.Connection{{Key: source.LocalKey, Name: "Local"}}}}
 
 	assert.Equal(t, source.LocalKey, side.Listed())
-	assert.Len(t, side.Choices(), 1)
+	assert.Equal(t, []menu.SourceEntry{{
+		Key: source.LocalKey, Name: "Local", Mark: "●", MarkTone: theme.TextDim, Label: "", LabelTone: theme.TextDim,
+	}}, side.Choices(), "a source not checked yet shows the dim dot")
 	assert.Equal(t, ActivateSourceMsg{Key: "server:1", Step: 0}, side.Choose("server:1")())
 	assert.Equal(t, ActivateSourceMsg{Key: "", Step: -1}, side.Step(-1)())
 	assert.Empty(t, ActiveSources{Lineup: fakeCatalog{list: nil}}.Listed(), "no source")

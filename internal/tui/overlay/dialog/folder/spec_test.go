@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestSpec covers the music folders' asks:
@@ -24,7 +24,7 @@ import (
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+	rt := &dialog.Runtime{Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
 

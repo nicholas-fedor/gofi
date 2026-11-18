@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // fakeLibrary keeps no playlists, and creates and renames each one it is asked to.
@@ -56,7 +56,7 @@ func (*fakeLibrary) Rename(_ context.Context, _, newName string) (playlists.Play
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{}
+	rt := &dialog.Runtime{}
 	spec := Spec(&fakeLibrary{})
 
 	opened, _, ok := spec.Open(rt, ask.NewPlaylistMsg{Then: nil})

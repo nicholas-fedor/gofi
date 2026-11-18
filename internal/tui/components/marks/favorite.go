@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Library is the part of the favorites the favorite key changes.
@@ -128,7 +127,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
-// Remove unmarks a favorite at once, as a view's [view.UnfavorMsg] asks.
+// Remove unmarks a favorite at once, as a view's ask to unmark one does.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -151,35 +150,38 @@ func (f *Favorites) Remove(fav favorites.Favorite) tea.Cmd {
 	})
 }
 
-// Toggle marks a row as a favorite, or unmarks it when it is one. The row can be a track, an
-// album, an artist or a station, a station Browse found, a row of Favorites or Recently played, a
-// queue entry, or what plays. The favorites say what the row is now, so the change never acts on
-// a mark that is out of date.
+// Toggle marks a row as a favorite, or unmarks it when it is one.
+//
+// The row can be a track, an album, an artist or a station, a station Browse found, a row of
+// Favorites or Recently played, a queue entry, or what plays. The favorites say what the row is
+// now, so the change never acts on a mark that is out of date.
 //
 // Parameters:
-//   - row: the row.
+//   - sub: what the row's favorite is made of.
+//   - found: the row's station, for a station the radio directory lists, or nil.
 //
 // Returns:
 //   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites.
-func (f *Favorites) Toggle(row *view.Row) tea.Cmd {
+func (f *Favorites) Toggle(sub *favorites.Subject, found *directory.Station) tea.Cmd {
 	lib, kept := f.lib, f.kept
 	if lib == nil {
 		return nil
 	}
 
-	if row.Found != nil {
-		return f.toggleFound(row.Found)
+	if found != nil {
+		return f.toggleFound(found)
 	}
 
 	stream := ""
-	if row.Item != nil && stations.IsStation(row.Item) {
-		stream = row.Item.Ref
+	if sub.Item != nil && stations.IsStation(sub.Item) {
+		stream = sub.Item.Ref
 	}
 
-	sub := row.Subject()
+	// The change runs outside the update loop, so it holds its own copy of the subject.
+	held := *sub
 
 	return f.run(func(ctx context.Context) tea.Msg {
-		fav, err := favorites.Resolve(ctx, lib, kept, &sub)
+		fav, err := favorites.Resolve(ctx, lib, kept, &held)
 		if err != nil {
 			return toggledMsg{err: err, fav: fav, stream: stream, added: false}
 		}

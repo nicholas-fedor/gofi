@@ -115,7 +115,7 @@ func TestArtistsSourceMenu(t *testing.T) {
 	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard(), library.ArtistsBoard())
 	settleArtists(t, s, openActive(s))
 
-	_, took := s.Click(menu.PickerZone{Menu: menu.Sources})
+	_, took := s.Click(menu.PickerZone{Menu: menu.SourcePicker})
 	require.True(t, took)
 	require.True(t, s.Menu())
 	assert.Contains(t, artistsCanvas(t, s, &playback.State{}).Plain(), "● server 1")

@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // TestSpec covers the import's ask, which opens nothing while gofi keeps no stations here, and its
@@ -24,7 +24,7 @@ import (
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
-	rt := &view.Runtime{}
+	rt := &dialog.Runtime{}
 	spec := Spec(radio.NewStations())
 
 	opened, _, ok := spec.Open(rt, ask.ImportStationsMsg{Known: nil})

@@ -29,6 +29,24 @@ type Row struct {
 	LabelStyle canvas.Style
 }
 
+// SourceEntry is a source as a source menu lists it: the key a pick chooses, and what its row
+// draws.
+type SourceEntry struct {
+	// Key is the source's key, such as "local" or "subsonic:3".
+	Key string
+	// Name is the source's display name.
+	Name string
+	// Mark is the status mark before the name.
+	Mark string
+	// MarkTone is the color of the mark.
+	MarkTone theme.Token
+	// Label is the count after the name, the status word of a source that needs attention in
+	// its place, or "".
+	Label string
+	// LabelTone is the color of the label.
+	LabelTone theme.Token
+}
+
 // Layout is a menu as Draw draws it: its rows, the cursor, and where the names go.
 type Layout struct {
 	// BoxTag is the zone a click on the menu's box hits, between and around its entries.

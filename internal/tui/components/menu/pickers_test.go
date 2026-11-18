@@ -1,10 +1,9 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package panel
+package menu
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -12,20 +11,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// fakeCatalog is a lineup of sources with the first active.
-type fakeCatalog struct {
-	// list holds the sources.
-	list []source.Connection
+// fakeSources is a source side whose menu offers entries, with the first listed.
+type fakeSources struct {
+	// entries are the menu's entries.
+	entries []SourceEntry
 }
 
 // fakeSorts is a sort side whose menu offers names, recording the entry each choice lists in.
@@ -38,6 +34,18 @@ type fakeSorts struct {
 	inUse int
 }
 
+// chosenMsg is what a fake source side's pick reports.
+type chosenMsg struct {
+	// key is the source chosen.
+	key string
+}
+
+// steppedMsg is what a fake source side's step reports.
+type steppedMsg struct {
+	// by is the places stepped.
+	by int
+}
+
 // sortedMsg is what a fake sort's command reports.
 type sortedMsg struct {
 	// at is the entry chosen.
@@ -46,44 +54,33 @@ type sortedMsg struct {
 
 // The fakes serve the pickers.
 var (
-	_ view.Catalog = fakeCatalog{list: nil}
-	_ Sorts        = fakeSorts{sorted: nil, names: nil, inUse: 0}
+	_ Sources = fakeSources{entries: nil}
+	_ Sorts   = fakeSorts{sorted: nil, names: nil, inUse: 0}
 )
 
-// Active returns the first source.
-func (c fakeCatalog) Active() (source.Connection, bool) {
-	if len(c.list) == 0 {
-		return source.Connection{}, false
+// Choices returns the entries.
+func (f fakeSources) Choices() []SourceEntry {
+	return f.entries
+}
+
+// Choose reports the source chosen.
+func (fakeSources) Choose(key string) tea.Cmd {
+	return func() tea.Msg { return chosenMsg{key: key} }
+}
+
+// Listed returns the key of the first entry, or "" for none.
+func (f fakeSources) Listed() string {
+	if len(f.entries) == 0 {
+		return ""
 	}
 
-	return c.list[0], true
+	return f.entries[0].Key
 }
 
-// Choices returns every source.
-func (c fakeCatalog) Choices() []sourcelist.Choice {
-	choices := make([]sourcelist.Choice, 0, len(c.list))
-	for i := range c.list {
-		choices = append(choices, sourcelist.Choice{
-			Key: c.list[i].Key, Name: c.list[i].Name, Host: "", Count: 0, Status: c.list[i].Status, Counted: false,
-		})
-	}
-
-	return choices
+// Step reports the places stepped.
+func (fakeSources) Step(by int) tea.Cmd {
+	return func() tea.Msg { return steppedMsg{by: by} }
 }
-
-// Bump does nothing, since the pickers start no generation.
-func (fakeCatalog) Bump() {}
-
-// Generation returns the first generation.
-func (fakeCatalog) Generation() (context.Context, uint64) {
-	return context.TODO(), 1
-}
-
-// Report drops the outcome.
-func (fakeCatalog) Report(uint64, string, error) {}
-
-// Tallied drops the count.
-func (fakeCatalog) Tallied(string, int) {}
 
 // InUse returns the entry in use.
 func (s fakeSorts) InUse() int {
@@ -107,16 +104,19 @@ func (s fakeSorts) Sort(at int) tea.Cmd {
 	return func() tea.Msg { return sortedMsg{at: at} }
 }
 
-// testPickers returns pickers over the local files and a server, with the local files active, and
-// a sort menu of two orders whose second is in use. It returns the entries chosen in the sort menu.
+// testPickers returns pickers over the local files and an offline server, with the local files
+// listed.
+//
+// Their sort menu has two orders, and the second is in use. It also returns the entries chosen in
+// the sort menu.
 func testPickers() (*Pickers, *[]int) {
 	var sorted []int
 
-	lineup := fakeCatalog{list: []source.Connection{
-		{Key: source.LocalKey, Name: "Local", Status: source.StatusConnected},
-		{Key: "server:1", Name: "server", Status: source.StatusOffline},
+	sources := fakeSources{entries: []SourceEntry{
+		{Key: "local", Name: "Local", Mark: "●", MarkTone: theme.Success, Label: "", LabelTone: theme.TextDim},
+		{Key: "server:1", Name: "server", Mark: "×", MarkTone: theme.Error, Label: "offline", LabelTone: theme.Error},
 	}}
-	pickers := NewPickers(view.ActiveSources{Lineup: lineup}, fakeSorts{sorted: &sorted, names: []string{"Name", "Year"}, inUse: 1})
+	pickers := NewPickers(sources, fakeSorts{sorted: &sorted, names: []string{"Name", "Year"}, inUse: 1})
 
 	return &pickers, &sorted
 }
@@ -132,11 +132,11 @@ func TestPickersKeys(t *testing.T) {
 
 	cmd, took := pickers.Key(keymap.NextSource)
 	require.True(t, took)
-	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: 1}, cmd())
+	assert.Equal(t, steppedMsg{by: 1}, cmd())
 
 	cmd, took = pickers.Key(keymap.PrevSource)
 	require.True(t, took)
-	assert.Equal(t, view.ActivateSourceMsg{Key: "", Step: -1}, cmd())
+	assert.Equal(t, steppedMsg{by: -1}, cmd())
 
 	_, took = pickers.Key(keymap.Enter)
 	assert.False(t, took, "enter is the tab's while no menu shows")
@@ -147,7 +147,7 @@ func TestPickersKeys(t *testing.T) {
 	assert.Equal(t, 1, pickers.bar.Cursor(), "the order in use")
 
 	_, _ = pickers.Key(keymap.SourceMenu)
-	assert.Equal(t, menu.Sources, pickers.bar.Showing())
+	assert.Equal(t, SourcePicker, pickers.bar.Showing())
 	assert.Equal(t, 0, pickers.bar.Cursor(), "the source listed")
 
 	_, took = pickers.Key(keymap.Close)
@@ -160,7 +160,7 @@ func TestPickersKeys(t *testing.T) {
 
 	cmd, took = pickers.Key(keymap.Enter)
 	require.True(t, took)
-	assert.Equal(t, view.ActivateSourceMsg{Key: "server:1", Step: 0}, cmd())
+	assert.Equal(t, chosenMsg{key: "server:1"}, cmd())
 	assert.False(t, pickers.Menu())
 
 	_, _ = pickers.Key(keymap.SourceMenu)
@@ -181,18 +181,18 @@ func TestPickersKeys(t *testing.T) {
 func TestPickersAlone(t *testing.T) {
 	t.Parallel()
 
-	pickers := NewPickers(view.ActiveSources{Lineup: fakeCatalog{list: []source.Connection{{Key: source.LocalKey}}}}, nil)
+	pickers := NewPickers(fakeSources{entries: []SourceEntry{{Key: "local"}}}, nil)
 
 	_, took := pickers.Key(keymap.SortMenu)
 	assert.False(t, took)
 
-	_, took = pickers.Click(menu.PickerZone{Menu: menu.Sorts})
+	_, took = pickers.Click(PickerZone{Menu: SortPicker})
 	assert.False(t, took)
 
 	_, _ = pickers.Key(keymap.SourceMenu)
 	_, _ = pickers.Key(keymap.SortMenu)
-	assert.Equal(t, menu.Sources, pickers.bar.Showing())
-	assert.Nil(t, pickers.choose(menu.Sources, 3))
+	assert.Equal(t, SourcePicker, pickers.bar.Showing())
+	assert.Nil(t, pickers.choose(SourcePicker, 3))
 	assert.Len(t, pickers.rows(designtest.Palette(t)), 1)
 }
 
@@ -203,7 +203,7 @@ func TestPickersSortsEmpty(t *testing.T) {
 
 	var sorted []int
 
-	pickers := NewPickers(view.ActiveSources{Lineup: fakeCatalog{list: nil}}, fakeSorts{sorted: &sorted, names: nil, inUse: 0})
+	pickers := NewPickers(fakeSources{entries: nil}, fakeSorts{sorted: &sorted, names: nil, inUse: 0})
 
 	_, took := pickers.Key(keymap.SortMenu)
 	assert.True(t, took)
@@ -217,7 +217,7 @@ func TestPickersSortsEmpty(t *testing.T) {
 	pickers.Draw(cv, &area, menus, pal)
 
 	for _, zone := range cv.Zones() {
-		assert.NotEqual(t, menu.PickerZone{Menu: menu.Sorts}, zone.Tag)
+		assert.NotEqual(t, PickerZone{Menu: SortPicker}, zone.Tag)
 	}
 }
 
@@ -229,17 +229,17 @@ func TestPickersMouse(t *testing.T) {
 
 	pickers, sorted := testPickers()
 
-	_, took := pickers.Scroll(menu.BoxZone{}, keymap.Down)
+	_, took := pickers.Scroll(BoxZone{}, keymap.Down)
 	assert.False(t, took)
 
 	_, took = pickers.Click("row")
 	assert.False(t, took, "a zone of the tab's")
 
-	_, took = pickers.Click(menu.PickerZone{Menu: menu.Sorts})
+	_, took = pickers.Click(PickerZone{Menu: SortPicker})
 	require.True(t, took)
-	assert.Equal(t, menu.Sorts, pickers.bar.Showing())
+	assert.Equal(t, SortPicker, pickers.bar.Showing())
 
-	_, took = pickers.Scroll(menu.ItemZone{Menu: menu.Sorts, Index: 0}, keymap.Up)
+	_, took = pickers.Scroll(ItemZone{Menu: SortPicker, Index: 0}, keymap.Up)
 	assert.True(t, took)
 	assert.Equal(t, 0, pickers.bar.Cursor())
 
@@ -247,29 +247,30 @@ func TestPickersMouse(t *testing.T) {
 	assert.True(t, took)
 	assert.Equal(t, 0, pickers.bar.Cursor())
 
-	cmd, took := pickers.Click(menu.BoxZone{})
+	cmd, took := pickers.Click(BoxZone{})
 	assert.True(t, took)
 	assert.Nil(t, cmd)
 
-	cmd, _ = pickers.Click(menu.ItemZone{Menu: menu.Sorts, Index: 1})
+	cmd, _ = pickers.Click(ItemZone{Menu: SortPicker, Index: 1})
 	assert.Equal(t, sortedMsg{at: 1}, cmd())
 	assert.Equal(t, []int{1}, *sorted)
 
-	_, _ = pickers.Click(menu.PickerZone{Menu: menu.Sources})
-	assert.Nil(t, pickers.menuClick(menu.ItemZone{Menu: menu.Sources, Index: 5}), "no entry there")
+	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
+	assert.Nil(t, pickers.menuClick(ItemZone{Menu: SourcePicker, Index: 5}), "no entry there")
 
-	_, _ = pickers.Click(menu.PickerZone{Menu: menu.Sources})
+	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
 	_, took = pickers.Click("row")
 	assert.True(t, took)
 	assert.False(t, pickers.Menu())
 
-	_, _ = pickers.Click(menu.PickerZone{Menu: menu.Sources})
+	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
 	pickers.Close()
 	assert.False(t, pickers.Menu())
 }
 
 // TestPickersDraw covers the open menu over a panel: the source menu lists each source with its
-// status, and the sort menu its orders below a rule. Both pickers take clicks.
+// status mark and label in their colors, and the sort menu its orders below a rule. Both pickers
+// take clicks.
 func TestPickersDraw(t *testing.T) {
 	t.Parallel()
 
@@ -293,13 +294,17 @@ func TestPickersDraw(t *testing.T) {
 	}
 
 	_, tags := draw()
-	assert.True(t, tags[menu.PickerZone{Menu: menu.Sources}])
-	assert.True(t, tags[menu.PickerZone{Menu: menu.Sorts}])
+	assert.True(t, tags[PickerZone{Menu: SourcePicker}])
+	assert.True(t, tags[PickerZone{Menu: SortPicker}])
 
 	_, _ = pickers.Key(keymap.SourceMenu)
 
 	plain, _ := draw()
 	assert.Contains(t, plain, "× server")
+	assert.Equal(t, Row{
+		Mark: "×", Name: "server", Label: "offline", MarkStyle: pal.Style(theme.Error, theme.Surface, false),
+		NameStyle: pal.Style(theme.Text, theme.Surface, false), LabelStyle: pal.Style(theme.Error, theme.Surface, false),
+	}, pickers.rows(pal)[1])
 
 	_, _ = pickers.Key(keymap.SortMenu)
 

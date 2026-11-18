@@ -6,6 +6,7 @@ package sourcecard
 import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -59,28 +60,19 @@ func Label(badge *Badge, count int, counted bool) (string, theme.Token) {
 	}
 }
 
-// MenuRow returns how a source shows in a source menu away from the cursor, on the menu's
-// surface: its status mark, its name and its label.
+// MenuEntry returns a source as a source menu lists it: its key, its name, its status mark and
+// the count or status word after the name, each with its color.
 //
 // Parameters:
-//   - name: the source's display name.
-//   - status: what the last call said about the source.
-//   - count: how many albums the source holds.
-//   - counted: whether count is known.
-//   - pal: the styles to draw with.
+//   - choice: the source.
 //
 // Returns:
-//   - menu.Row: the row's texts and styles.
-func MenuRow(name string, status source.Status, count int, counted bool, pal *style.Palette) menu.Row {
-	badge := Listed(status)
-	label, tone := Label(&badge, count, counted)
+//   - menu.SourceEntry: the source's entry.
+func MenuEntry(choice *sourcelist.Choice) menu.SourceEntry {
+	badge := Listed(choice.Status)
+	label, tone := Label(&badge, choice.Count, choice.Counted)
 
-	return menu.Row{
-		Mark:       badge.Mark,
-		Name:       name,
-		Label:      label,
-		MarkStyle:  pal.Style(badge.Tone, theme.Surface, false),
-		NameStyle:  pal.Style(theme.Text, theme.Surface, false),
-		LabelStyle: pal.Style(tone, theme.Surface, false),
+	return menu.SourceEntry{
+		Key: choice.Key, Name: choice.Name, Mark: badge.Mark, MarkTone: badge.Tone, Label: label, LabelTone: tone,
 	}
 }
