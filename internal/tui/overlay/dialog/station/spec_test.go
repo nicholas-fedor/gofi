@@ -5,6 +5,7 @@ package station
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,7 +39,8 @@ func TestSpecOpen(t *testing.T) {
 
 	edited, isDialog := opened.(*Dialog)
 	require.True(t, isDialog)
-	assert.Equal(t, "FIP", edited.Name())
+	_, rows := drawnStation(t, edited)
+	assert.Contains(t, strings.Join(rows, "\n"), "FIP", "the dialog edits the station asked for")
 
 	opened, _, ok = spec.Open(rt, RemoveAskMsg{Station: Station{Name: "FIP"}})
 	require.True(t, ok)

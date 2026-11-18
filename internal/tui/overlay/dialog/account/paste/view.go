@@ -28,6 +28,11 @@ const (
 	// cancelOverhang is how far the wait's Cancel reaches into the right inset, as its board
 	// draws it.
 	cancelOverhang = 1
+	// pageButtonsRow is the row of Copy link and Cancel in the wait for the user on a page, which
+	// has no field.
+	pageButtonsRow = 6
+	// pageHeight is the height of the wait for the user on a page, borders included.
+	pageHeight = pageButtonsRow + form.ButtonsToBottom + 1
 )
 
 // Draw draws the wait for the browser: the line that names the page where the user approves the
@@ -49,7 +54,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal 
 	cv.Text(col, row, canvas.Fit(paste.Label, width), pal.Style(theme.TextMuted, theme.Surface, false), width)
 	cv.Mark(col, row, width, 1, tag)
 	form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
-		Tag: tag, Input: &s.address, Label: paste.Label, Focused: look.Focus == 0,
+		Tag: tag, Input: &s.address, Label: paste.Label, Focused: look.Focus == 0, Width: 0, Beside: false,
 	}, pal)
 
 	form.DrawButtonRow(cv, &layout.Rect{
@@ -64,4 +69,31 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal 
 //   - []int: the rows, counted from the top border.
 func Gaps() []int {
 	return []int{pasteButtonsRow - 1, 1, pasteStatusRow + 1, pasteButtonsRow + 1}
+}
+
+// DrawPage draws the wait for the user to allow gofi on a page: the line that names the page, the
+// status line, and the buttons.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - look: how the dialog shows, with the method whose sign-in waits on the page.
+//   - pal: the styles to draw with.
+func DrawPage(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal *style.Palette) {
+	rect := box.DrawBox(cv, area, look.Title, look.Width, pageHeight, pal)
+	col, width, page := rect.Col+box.Inset, rect.Width-box.Insets, look.Method.Page
+
+	signindialog.DrawLinkIntro(cv, &rect, signindialog.OpenCopy, page.Page, page.After, pal)
+	form.DrawStatus(cv, col, rect.Row+pasteStatusRow, width, &look.Status, pal)
+	form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: rect.Row + pageButtonsRow, Width: width, Height: 1},
+		look.Left, look.Right, pal)
+}
+
+// PageGaps returns the blank rows of the wait for the user on a page in the order a short area
+// leaves them out.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func PageGaps() []int {
+	return []int{pageButtonsRow - 1, 1, form.Top + 1, pageButtonsRow + 1}
 }

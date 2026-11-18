@@ -116,7 +116,7 @@ func (f *Form) Draw(cv *canvas.Canvas, area *layout.Rect, title string, pal *sty
 		cv.Mark(col, row, width, 1, dialog.ControlZone{Index: nameControl})
 		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
 			Tag: dialog.ControlZone{Index: nameControl}, Input: &f.name, Label: form.NameCopy,
-			Focused: f.focus == nameControl,
+			Focused: f.focus == nameControl, Width: 0, Beside: false,
 		}, pal)
 	}
 

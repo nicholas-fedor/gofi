@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 )
 
 // Spec returns the spec of the Link Last.fm dialog, which opens for a view's ask to link Last.fm
@@ -19,7 +20,7 @@ import (
 //
 // Returns:
 //   - dialog.Spec: the spec.
-func Spec(linker Linker) dialog.Spec {
+func Spec(linker link.Linker) dialog.Spec {
 	return dialog.Spec{
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.LinkScrobbleMsg)

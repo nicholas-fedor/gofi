@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 )
@@ -71,8 +72,12 @@ type Deps struct {
 	// keeps a Google sign-in. The YouTube form an edit shows reads them. Logins is nil to read
 	// none.
 	Logins func(key string) (youtubelogin.Login, bool)
-	// Tools checks yt-dlp and finds the browsers for the YouTube form.
-	Tools youtube.Tools
+	// Tools checks yt-dlp and finds the browsers for the YouTube form, or is nil for a dialog that
+	// shows no YouTube form.
+	Tools *youtube.Tools
+	// Target is what the dialog's calls reach for a kind that is no source, or nil for a source,
+	// whose calls reach Accounts.
+	Target *kind.Target
 	// Listed reports whether gofi still lists the source with key, which a dialog that handed
 	// over to the secrets store needs to open again. Listed is nil to list every source.
 	Listed func(key string) bool
@@ -81,6 +86,14 @@ type Deps struct {
 	// Now reads the clock a code's countdown counts with. Only a code the service says expires
 	// reads it.
 	Now func() time.Time
+}
+
+// Ended is the end of a call the dialog's [kind.Target] made, which names the dialog that made it.
+type Ended interface {
+	dialog.Outcome
+	// End returns the account the call linked, or "" for a call that links none, and the call's
+	// failure, or nil.
+	End() (string, error)
 }
 
 // formHook is a kind's own form, which the dialog that adds or edits a source of the kind shows in
@@ -144,7 +157,9 @@ var _ formHook = (*youtube.Form)(nil)
 // Returns:
 //   - bool: whether the dialogs open.
 func (d *Deps) Serves(k *kind.Kind) bool {
-	return d.Accounts != nil && (k.NewForm == nil || (d.Tools.Probe != nil && d.Tools.Browsers != nil))
+	tooled := d.Tools != nil && d.Tools.Probe != nil && d.Tools.Browsers != nil
+
+	return d.Accounts != nil && (k.NewForm == nil || tooled)
 }
 
 // ownLanded hands the kind's own form the outcome of a call it started itself, such as its
@@ -178,9 +193,14 @@ func (d *Dialog) useForm(src *ask.Source) {
 		return
 	}
 
+	tools := youtube.Tools{Probe: nil, Browsers: nil}
+	if d.deps.Tools != nil {
+		tools = *d.deps.Tools
+	}
+
 	d.own = d.kind.NewForm(&youtube.Host{
-		Status: &d.status, Src: src, Word: d.kind.Word,
-		Deps: youtube.Deps{Accounts: d.deps.Accounts, Logins: d.deps.Logins, Run: d.deps.Run, Tools: d.deps.Tools},
+		Status: &d.status, Src: src, Word: d.kind.Failures.Word,
+		Deps: youtube.Deps{Accounts: d.deps.Accounts, Logins: d.deps.Logins, Run: d.deps.Run, Tools: tools},
 	})
 }
 

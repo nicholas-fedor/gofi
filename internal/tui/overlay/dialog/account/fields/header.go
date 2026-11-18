@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
 // Layout of a form under a header, from its board, in rows counted from the top border.
@@ -54,7 +55,7 @@ func (s *Set) DrawHeader(
 	for i, field := range look.Fields {
 		shown := form.Field{
 			Tag: dialog.ControlZone{Index: i}, Input: s.Input(field.Name), Label: field.Label,
-			Focused: look.Focus == i,
+			Focused: look.Focus == i, Width: 0, Beside: false,
 		}
 
 		cv.Text(col, row, canvas.Fit(field.Label, width), label, width)
@@ -67,6 +68,34 @@ func (s *Set) DrawHeader(
 	form.DrawStatus(cv, col, rect.Row+headerStatusRow(len(look.Fields)), width, &look.Status, pal)
 	form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: rect.Row + buttons, Width: width, Height: 1},
 		look.Left, look.Right, pal)
+}
+
+// DrawIntro draws the form of a kind with an intro line: the line that names the page, then the
+// fields, the status line and the buttons at the right, as the link dialogs' boards draw them.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - intro: the kind's intro line.
+//   - look: how the dialog shows.
+//   - pal: the styles to draw with.
+func (s *Set) DrawIntro(
+	cv *canvas.Canvas, area *layout.Rect, intro *kind.Intro, look *kind.Look, pal *style.Palette,
+) {
+	rect := box.DrawBox(cv, area, look.Title, look.Width, signindialog.LinkFormHeight(len(look.Fields)), pal)
+	shown := make([]form.Field, 0, len(look.Fields))
+
+	for i, field := range look.Fields {
+		control := look.Offset + i
+
+		shown = append(shown, form.Field{
+			Tag: dialog.ControlZone{Index: control}, Input: s.Input(field.Name), Label: field.Label,
+			Focused: look.Focus == control, Width: 0, Beside: false,
+		})
+	}
+
+	signindialog.DrawLinkIntro(cv, &rect, intro.Lead, intro.Page, intro.After, pal)
+	signindialog.DrawLinkForm(cv, &rect, shown, &look.Status, look.Right, pal)
 }
 
 // headerStatusRow returns the row of the status line of a form under a header, below its fields.

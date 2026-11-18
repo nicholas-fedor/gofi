@@ -5,7 +5,6 @@ package kind
 
 import (
 	"cmp"
-	"errors"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -13,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
 // Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's
@@ -22,12 +20,15 @@ import (
 type Kind struct {
 	// Header is the lines the add dialog's form shows above its fields, or nil for none.
 	Header *Header
+	// Intro is the line the add dialog's form shows above its fields in place of a header, or nil
+	// for none.
+	Intro *Intro
 	// NewForm builds the kind's own form, which its add and edit show in place of the fields of
 	// its methods, or is nil for a kind whose dialogs show its fields.
 	NewForm func(host *youtube.Host) *youtube.Form
 	// Decl is what the kind declares of itself to the frontends: its sign-in methods with their
 	// pages, redirects and edit rules, and the rules its add and edit follow. A dialog takes it
-	// from the accounts as it opens.
+	// from the accounts as it opens. It is nil for a kind that is no source, which only adds.
 	Decl *accounts.Declaration
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
@@ -37,6 +38,13 @@ type Kind struct {
 	Label string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
+	// Action labels the button that adds, or is "" for Add source.
+	Action string
+	// Busy is the status line while the action's call runs, or "" for Connecting….
+	Busy string
+	// LinkedAs comes before the account a call linked, which the dialog then shows with Done in
+	// place of closing, or is "" for a dialog that closes once its call succeeds.
+	LinkedAs string
 	// Relink labels the button at the left of an edit that renames, which hands the source over
 	// to the dialog that signs in to it again, when the kind declares one.
 	Relink string
@@ -45,7 +53,7 @@ type Kind struct {
 	Methods []Method
 	// Failures are the failures the kind's dialogs word in their own copy, in the order they are
 	// matched. Any other failure reads as [status.Failed] words it.
-	Failures []Failure
+	Failures Failures
 	// Width is the width of the dialog that adds or signs in to a source, borders included, or 0
 	// for an edit's. An edit always has an edit's width.
 	Width int
@@ -55,6 +63,9 @@ type Kind struct {
 	// to and the source's name even while its code shows alone, as YouTube's board does. Link
 	// Plex keeps the kind's title.
 	TitlesSignIn bool
+	// EnterActs reports whether enter in any field after the first presses the action, as the
+	// station boards do, rather than moving on until the last field.
+	EnterActs bool
 }
 
 // Method is one sign-in method of a kind's dialog.
@@ -65,6 +76,10 @@ type Method struct {
 	// Paste is how the method's wait for the browser shows, or nil for a method whose sign-in
 	// does not wait for it. A method with a paste has no Test.
 	Paste *Paste
+	// Page is how the method's wait for the user to allow gofi on a page shows, or nil for a
+	// method whose sign-in does not wait so. The method's secrets leave their fields as its
+	// sign-in starts, and its wait stays after a failure until the dialog closes.
+	Page *Page
 	// Name is the sign-in method, as the kind's methods name it.
 	Name string
 	// Switch labels the button at the left that switches to the next method, or is "" for the
@@ -111,8 +126,14 @@ type Field struct {
 	Label string
 	// What is what the status line names when the field is left empty, such as server URL.
 	What string
+	// Value is what the field holds as the dialog opens, such as an edited station's genre, or
+	// "". A secret field always opens empty.
+	Value string
+	// Width is the field's width, or 0 for the rest of its row.
+	Width int
 	// Secret reports whether the field is masked and reaches the sign-in only as a secret. A
-	// secret field is wiped once a call takes it or the dialog closes.
+	// secret field is wiped once a call takes it or the dialog closes. A kind that is no source
+	// leaves it to the rules of its target's methods, which [Rule] gives it.
 	Secret bool
 	// Visible reports whether a secret field shows as it is typed, such as an app's client ID,
 	// while it still reaches the sign-in only as a secret.
@@ -120,6 +141,9 @@ type Field struct {
 	// Address reports whether a plain http address outside a private network gets a dim warning
 	// under the field once it loses focus.
 	Address bool
+	// Beside reports whether the field shares the row of the field before it, two cells to its
+	// right, as a station's Country shares its Genre's.
+	Beside bool
 }
 
 // Look is how an account dialog of a kind shows as one of its steps draws it: its title and the
@@ -230,6 +254,41 @@ func Named(name string) (Kind, bool) {
 	return Kind{}, false
 }
 
+// Rule returns kind with each field secret as the rules of its methods say. The rules are those of
+// the methods a target that is no source signs in with or adds through. A field the rules do not
+// name stays as kind declares it.
+//
+// Parameters:
+//   - kind: the kind.
+//   - methods: the rules of the methods, by the names the kind's methods take.
+//
+// Returns:
+//   - Kind: the kind, ruled.
+func Rule(kind Kind, methods []signin.Method) Kind {
+	kind.Methods = slices.Clone(kind.Methods)
+
+	for i := range kind.Methods {
+		method := &kind.Methods[i]
+
+		ruled, err := signin.MethodNamed(methods, method.Name)
+		if err != nil {
+			continue
+		}
+
+		method.Fields = slices.Clone(method.Fields)
+
+		for j := range method.Fields {
+			for _, rule := range ruled.Fields {
+				if rule.Name == method.Fields[j].Name {
+					method.Fields[j].Secret = rule.Secret
+				}
+			}
+		}
+	}
+
+	return kind
+}
+
 // Fields returns the fields of every method of the kind, each once, in the order they first
 // appear, which is the order of the dialog's inputs.
 //
@@ -250,38 +309,6 @@ func (k *Kind) Fields() []Field {
 	}
 
 	return all
-}
-
-// Keeps reports whether a pasted address that fails with err keeps the wait, as one from another
-// sign-in does.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - bool: whether it does.
-func (k *Kind) Keeps(err error) bool {
-	return slices.ContainsFunc(k.Failures, func(known Failure) bool {
-		return known.Keeps && errors.Is(err, known.Is)
-	})
-}
-
-// Word returns the status line of a failed sign-in, in the kind's own words for the failures
-// it tells apart, or as [status.Failed] words it.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - form.Status: the status line.
-func (k *Kind) Word(err error) form.Status {
-	for _, known := range k.Failures {
-		if errors.Is(err, known.Is) {
-			return form.Status{Text: known.Text, Tone: form.ToneFailed}
-		}
-	}
-
-	return status.Failed(err)
 }
 
 // adopt gives the kind what it declares of itself: the declaration, its label where the dialog
@@ -325,6 +352,7 @@ func fieldURL() Field {
 	return Field{
 		Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false, Visible: false,
 		Address: true,
+		Value:   "", Width: 0, Beside: false,
 	}
 }
 
@@ -336,6 +364,7 @@ func fieldUser() Field {
 	return Field{
 		Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false, Visible: false,
 		Address: false,
+		Value:   "", Width: 0, Beside: false,
 	}
 }
 
@@ -347,6 +376,7 @@ func fieldPassword() Field {
 	return Field{
 		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true, Visible: false,
 		Address: false,
+		Value:   "", Width: 0, Beside: false,
 	}
 }
 

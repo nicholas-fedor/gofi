@@ -4,12 +4,10 @@
 package account
 
 import (
-	"context"
-	"errors"
+	"cmp"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -80,6 +78,8 @@ type Dialog struct {
 	mode mode
 	// busy reports whether an add, a sign-in, a start or a save is in flight.
 	busy bool
+	// linked reports whether the dialog names the account a link linked, with Done.
+	linked bool
 }
 
 // mode is what a dialog does.
@@ -193,7 +193,8 @@ func NewSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 }
 
 // newDialog returns the dialog that adds a source of kind, with its fields empty, the focus on
-// the first, and no form of the kind's own.
+// the first, and no form of the kind's own. A kind that is no source takes its fields' rules from
+// its target's methods.
 //
 // Parameters:
 //   - deps: the accounts the dialog calls, and how their calls run.
@@ -203,13 +204,16 @@ func NewSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 //   - *Dialog: the dialog.
 func newDialog(deps Deps, sourceKind kind.Kind) *Dialog {
 	declared := kind.Declare(deps.Accounts, sourceKind)
+	if deps.Target != nil {
+		declared = kind.Rule(declared, deps.Target.Methods)
+	}
 
 	dlg := &Dialog{
 		deps: deps, own: nil, src: nil, kind: declared, pending: code.New(deps.Parent, deps.Now),
-		key: "", title: declared.Title, action: caption.AddSourceLabel, stored: "", was: "", added: "",
-		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""),
+		key: "", title: declared.Title, action: cmp.Or(declared.Action, caption.AddSourceLabel), stored: "", was: "",
+		added: "", status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""),
 		inputs: fields.New(declared.Fields()), options: choose.State{}, focus: form.Focus{At: 0, Count: 0},
-		gen: 0, method: 0, signsIn: -1, mode: modeAdd, busy: false, paste: paste.New(),
+		gen: 0, method: 0, signsIn: -1, mode: modeAdd, busy: false, linked: false, paste: paste.New(),
 	}
 
 	dlg.focus.Count = dlg.controls()
@@ -229,15 +233,15 @@ func (d *Dialog) Focus() int {
 	return d.focus.At
 }
 
-// Land takes in the outcome of the dialog's test, add, sign-in or save. An outcome the dialog
-// stopped waiting for is dropped.
+// Land takes in the outcome of the dialog's test, add, sign-in or save, or of its target's call.
+// An outcome the dialog stopped waiting for is dropped.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the sign-in's next call, such as the wait for approval, the countdown's tick or
-//     the add of the option chosen, or nil.
+//     the add of the option chosen, the ask a target's call that succeeded makes, or nil.
 //   - bool: whether the dialog closed, because its add, sign-in or save succeeded.
 //   - bool: whether the message was the dialog's.
 //
@@ -267,10 +271,8 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.tick(), false, true
 	case paste.PastedMsg:
 		return d.pasted(&msg), false, true
-	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
-		return d.landed(msg)
 	default:
-		return nil, false, false
+		return d.ends(msg)
 	}
 }
 
@@ -332,41 +334,4 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 	}
 
 	return d.gen
-}
-
-// landed takes in the end of an add or a sign-in outside an edit, or of a save or a rename in an
-// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed
-// secrets store hands over to the flow that opens it. Any other failure says why and stops the
-// sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.
-//
-// Parameters:
-//   - msg: the end, an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
-//     [ask.SourceRenamedMsg].
-//
-// Returns:
-//   - cmd: the ask for the secrets store, or nil.
-//   - closed: whether the dialog closes, because the call succeeded.
-//   - ok: whether the end was of the dialog's mode's call.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) landed(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	edit, known, err := endOf(msg)
-	if !known || edit != (d.mode == modeEdit) {
-		return nil, false, false
-	}
-
-	d.busy = false
-
-	switch {
-	case err == nil:
-		return nil, true, true
-	case errors.Is(err, context.Canceled):
-		return nil, false, true
-	case accounts.StoreClosed(err):
-		return d.handOver(err), false, true
-	default:
-		d.failed(d.kind.Word(err))
-
-		return nil, false, true
-	}
 }

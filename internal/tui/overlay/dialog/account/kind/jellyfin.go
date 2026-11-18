@@ -42,20 +42,22 @@ const (
 //   - Kind: the declaration.
 func Jellyfin() Kind {
 	return Kind{
-		Name: accounts.KindJellyfin, Label: "",
-		Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
-		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindJellyfin), NewForm: nil,
+		Name: accounts.KindJellyfin, Label: "", Intro: nil,
+		Title: jellyfinTitle, Action: "", Busy: "", LinkedAs: "", Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
+		Header: nil, Failures: nil, TitlesSignIn: false, EnterActs: false, Decl: undeclared(accounts.KindJellyfin),
+		NewForm: nil,
 		Methods: []Method{
 			{
 				Name: signin.MethodQuickConnect, Switch: usePasswordCopy, BesideTest: false,
-				Fields: []Field{fieldURL()}, Paste: nil,
+				Fields: []Field{fieldURL()}, Paste: nil, Page: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
 					StatusRow: quickStatusRow, Link: "", Choose: "", Intro: "", Padding: 0,
 				},
 			},
 			{
-				Name: signin.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil, Paste: nil,
+				Name: signin.MethodPassword, Switch: quickConnectCopy, BesideTest: false, Code: nil,
+				Paste: nil, Page: nil,
 				Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 			},
 		},

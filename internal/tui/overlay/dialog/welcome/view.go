@@ -93,12 +93,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	row := rect.Row + foldersRow
 	drawStep(cv, rect.Col+box.Inset, row, 1, caption.FoldersLabel, pal)
 
-	for i := range d.folders {
-		place := layout.Rect{Col: col, Row: row + 1 + i*folderStride, Width: folderWidth, Height: 1}
-		form.DrawField(cv, &place, &form.Field{
-			Tag: dialog.BeneathZone{Index: i}, Input: &d.folders[i], Label: "", Focused: d.focus.At == i,
-		}, pal)
-	}
+	d.drawFolders(cv, col, row+1, pal)
 
 	row += 1 + folderStride*len(d.folders)
 
@@ -175,6 +170,23 @@ func (d *Dialog) Gaps() []int {
 //   - dialog.BeneathZone: the zone, at the control's place in the focus order.
 func (d *Dialog) ZoneOf(control Control) dialog.BeneathZone {
 	return dialog.BeneathZone{Index: slices.Index(d.controls(), control)}
+}
+
+// drawFolders draws the folder fields, one under another, each taking the clicks on its fill.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first column.
+//   - row: the row of the first folder.
+//   - pal: the styles to draw with.
+func (d *Dialog) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palette) {
+	for i := range d.folders {
+		place := layout.Rect{Col: col, Row: row + i*folderStride, Width: folderWidth, Height: 1}
+		form.DrawField(cv, &place, &form.Field{
+			Tag: dialog.BeneathZone{Index: i}, Input: &d.folders[i], Label: "", Width: 0, Focused: d.focus.At == i,
+			Beside: false,
+		}, pal)
+	}
 }
 
 // drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark

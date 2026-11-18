@@ -49,3 +49,34 @@ func TestDraw(t *testing.T) {
 
 	assert.Equal(t, []int{9, 1, 5, 11}, Gaps())
 }
+
+// TestDrawPage covers the wait for the user on a page: 9 rows with the line that names the page,
+// the status line and the buttons, and no field.
+func TestDrawPage(t *testing.T) {
+	t.Parallel()
+
+	method := kind.Method{
+		Name: "page", Switch: "", BesideTest: false, Code: nil, Paste: nil, Fields: nil,
+		Page: &kind.Page{Page: "example.com/allow", After: " and allow gofi.", Failures: nil},
+	}
+	look := kind.Look{
+		Method: &method, Name: nil, Input: nil,
+		Status: form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, Title: "Link service",
+		Fields: nil, Left: nil, Right: nil, Offset: 0, Rows: 0, Width: signindialog.LinkWidth, Focus: 0,
+	}
+
+	pal := designtest.Palette(t)
+	area := designtest.DialogArea()
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	DrawPage(cv, &area, &look, pal)
+
+	rect, ok := box.Box(cv)
+	assert.True(t, ok)
+	assert.Equal(t, 9, rect.Height)
+
+	for _, want := range []string{"Link service", "Open example.com/allow and allow gofi.", signindialog.WaitingCopy} {
+		assert.Contains(t, cv.Plain(), want)
+	}
+
+	assert.Equal(t, []int{5, 1, 3, 7}, PageGaps())
+}

@@ -39,6 +39,19 @@ func TestNew(t *testing.T) {
 	assert.Nil(t, set.Input(signin.FieldURL))
 }
 
+// TestNewValues covers fields that open with what they declare, which a secret never does.
+func TestNewValues(t *testing.T) {
+	t.Parallel()
+
+	set := New([]kind.Field{
+		{Name: "genre", Label: "Genre", What: "", Secret: false, Visible: false, Address: false, Value: "Jazz"},
+		{Name: "token", Label: "Token", What: "", Secret: true, Visible: true, Address: false, Value: "kept"},
+	})
+
+	assert.Equal(t, "Jazz", set.Input("genre").Text())
+	assert.True(t, set.Input("token").Empty(), "a secret opens empty")
+}
+
 // TestFill covers a source's address and user going into their fields, and the secrets staying
 // empty.
 func TestFill(t *testing.T) {

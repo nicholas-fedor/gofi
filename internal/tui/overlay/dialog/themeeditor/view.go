@@ -201,7 +201,7 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
 		&form.Field{
 			Tag: dialog.EditorZone{Control: NameControl, Item: 0}, Input: &d.name, Label: form.NameCopy,
-			Focused: d.focus.At == NameControl,
+			Focused: d.focus.At == NameControl, Width: 0, Beside: false,
 		}, pal)
 
 	pills := make([]style.Segment, 0, len(d.modes))
@@ -315,7 +315,7 @@ func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorHexField, Row: row, Width: editorHexCells, Height: 1},
 		&form.Field{
 			Tag: dialog.EditorZone{Control: HexControl, Item: 0}, Input: &d.hex, Label: string(d.token()),
-			Focused: d.focus.At == HexControl,
+			Focused: d.focus.At == HexControl, Width: 0, Beside: false,
 		}, pal)
 
 	rgb, fixed := d.rgb()

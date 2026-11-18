@@ -31,6 +31,12 @@ const (
 	CancelControl = "cancel"
 	// ActionControl is the button that adds, signs in or saves.
 	ActionControl = "action"
+	// DoneControl is the Done button, which closes the dialog once it names the account a link
+	// linked.
+	DoneControl = "done"
+	// RemoveControl is the Remove button, which a dialog over a target that removes shows at the
+	// left.
+	RemoveControl = "remove"
 )
 
 // actionButtons is the most buttons the dialog shows below its fields: Test and the switch at the
@@ -39,9 +45,9 @@ const actionButtons = 4
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
 // dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, [NameControl] or
-// [PasteControl]. The buttons at the left go by [TestControl], [SwitchControl], [CopyControl] or
-// [RelinkControl], whichever the dialog shows. The others go by [CancelControl] and
-// [ActionControl].
+// [PasteControl]. The buttons at the left go by [TestControl], [SwitchControl], [CopyControl],
+// [RelinkControl] or [RemoveControl], whichever the dialog shows. The others go by
+// [CancelControl], [ActionControl] and [DoneControl].
 //
 // Parameters:
 //   - name: the field or the button.
@@ -49,7 +55,7 @@ const actionButtons = 4
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
 func (d *Dialog) Control(name string) int {
-	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.paste.Shown()) {
+	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.pastes()) {
 		return 0
 	}
 
@@ -89,13 +95,19 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 // these holds:
 //   - the shown method waits on a code outside an edit.
 //   - its code shows alone.
-//   - the wait for the browser shows.
+//   - the wait for the browser or for the user on a page shows.
+//
+// Once the dialog names the account a link linked, Done alone shows.
 //
 // Returns:
 //   - []string: the names, as [Dialog.Control] takes them.
 func (d *Dialog) buttons() []string {
-	if d.paste.Shown() {
+	switch {
+	case d.linked:
+		return []string{DoneControl}
+	case d.paste.Shown():
 		return []string{CopyControl, CancelControl}
+	default:
 	}
 
 	names := make([]string, 0, actionButtons)
@@ -111,9 +123,11 @@ func (d *Dialog) buttons() []string {
 }
 
 // leftNames returns the names of the buttons at the left, in focus order. They are one of these:
-//   - Copy link beside a code that shows alone or the wait for the browser.
+//   - Copy link beside a code that shows alone, the wait for the browser or the wait for the user
+//     on a page.
 //   - Link again in the edit that renames a kind that relinks.
 //   - none in the edit that renames a kind that does not relink.
+//   - Remove over a target that removes, and none over any other target, which tests no sign-in.
 //   - the shown method's own, as [kind.Method] lays them out.
 //
 // Returns:
@@ -124,7 +138,9 @@ func (d *Dialog) leftNames() []string {
 		return []string{CopyControl}
 	case d.renames() && d.kind.Decl.Relink:
 		return []string{RelinkControl}
-	case d.renames():
+	case d.deps.Target != nil && d.deps.Target.Remove != nil:
+		return []string{RemoveControl}
+	case d.renames(), d.deps.Target != nil:
 		return nil
 	default:
 		return leftNames(d.shown())
@@ -149,16 +165,29 @@ func (d *Dialog) controls() int {
 }
 
 // fields returns how many fields the dialog shows: the form's, after the name in an edit, or the
-// address field of the wait for the browser.
+// address field of the wait for the browser. The wait for the user on a page and the account a
+// link linked show none.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) fields() int {
-	if d.paste.Shown() {
+	switch {
+	case d.pastes():
 		return 1
+	case d.linked, d.paste.Shown():
+		return 0
+	default:
+		return d.offset() + len(d.formFields())
 	}
+}
 
-	return d.offset() + len(d.formFields())
+// pastes reports whether the wait for the browser shows with its field the address it ended on is
+// pasted in, which the wait for the user on a page has not.
+//
+// Returns:
+//   - bool: whether it does.
+func (d *Dialog) pastes() bool {
+	return d.paste.Shown() && d.shown().Paste != nil
 }
 
 // formFields returns the shown method's fields as the form shows them, or none in the edit that
@@ -199,7 +228,8 @@ func (d *Dialog) keepsStored() bool {
 }
 
 // rule returns what the kind declares of a field of the shown method, such as whether an edit
-// needs it.
+// needs it. A source's kind declares it through the accounts, and a kind that is no source
+// through its target's methods.
 //
 // Parameters:
 //   - name: the field's sign-in name.
@@ -207,14 +237,22 @@ func (d *Dialog) keepsStored() bool {
 // Returns:
 //   - signin.Field: the field's declaration, or the zero Field for one the kind declares none of.
 func (d *Dialog) rule(name string) signin.Field {
-	method, err := signin.MethodNamed(d.kind.Decl.Methods, d.shown().Name)
-	if err != nil {
-		return signin.Field{Name: name, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false}
+	var methods []signin.Method
+
+	switch {
+	case d.kind.Decl != nil:
+		methods = d.kind.Decl.Methods
+	case d.deps.Target != nil:
+		methods = d.deps.Target.Methods
+	default:
 	}
 
-	for _, field := range method.Fields {
-		if field.Name == name {
-			return field
+	method, err := signin.MethodNamed(methods, d.shown().Name)
+	if err == nil {
+		for _, field := range method.Fields {
+			if field.Name == name {
+				return field
+			}
 		}
 	}
 
@@ -245,7 +283,8 @@ func (d *Dialog) offset() int {
 // leftNames returns the names of the buttons at the left of a method's form, in focus order.
 //
 // They are one of these:
-//   - none for a method whose sign-in waits for the browser, which a test would sign in to.
+//   - none for a method whose sign-in waits for the browser or for the user on a page, which a
+//     test would sign in to.
 //   - Test, then the switch to the next method, for a method whose switch shows beside Test.
 //   - the switch to the next method.
 //   - Test.
@@ -257,7 +296,7 @@ func (d *Dialog) offset() int {
 //   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
 func leftNames(method *kind.Method) []string {
 	switch {
-	case method.Paste != nil:
+	case method.Paste != nil, method.Page != nil:
 		return nil
 	case method.Switch != "" && method.BesideTest:
 		return []string{TestControl, SwitchControl}

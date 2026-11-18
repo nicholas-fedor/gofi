@@ -68,7 +68,8 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, look *kind.Look, code string, pa
 		cv.Text(col, rect.Row+form.Top, form.NameCopy, label, width)
 		cv.Mark(col, rect.Row+form.Top, width, 1, dialog.ControlZone{Index: 0})
 		form.DrawField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
-			Tag: dialog.ControlZone{Index: 0}, Input: look.Name, Label: form.NameCopy, Focused: look.Focus == 0,
+			Tag: dialog.ControlZone{Index: 0}, Input: look.Name, Label: form.NameCopy, Width: 0,
+			Focused: look.Focus == 0, Beside: false,
 		}, pal)
 	}
 
@@ -78,7 +79,7 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, look *kind.Look, code string, pa
 		cv.Text(col, row, field.Label, label, width)
 		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
 			Tag: dialog.ControlZone{Index: control}, Input: look.Input(field.Name), Label: field.Label,
-			Focused: look.Focus == control,
+			Focused: look.Focus == control, Width: 0, Beside: false,
 		}, pal)
 	}
 

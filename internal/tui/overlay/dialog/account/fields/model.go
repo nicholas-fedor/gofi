@@ -25,7 +25,8 @@ type Set struct {
 	inputs []form.Input
 }
 
-// New returns the fields, empty, with a secret masked unless it shows as it is typed.
+// New returns the fields, each holding what it declares it opens with, with a secret masked unless
+// it shows as it is typed. A secret opens empty.
 //
 // Parameters:
 //   - fields: every field of the kind's methods, each once, as [kind.Kind.Fields] gives them.
@@ -36,10 +37,13 @@ func New(fields []kind.Field) Set {
 	inputs := make([]form.Input, 0, len(fields))
 
 	for _, field := range fields {
-		if field.Secret && !field.Visible {
+		switch {
+		case field.Secret && !field.Visible:
 			inputs = append(inputs, form.NewMaskedInput())
-		} else {
+		case field.Secret:
 			inputs = append(inputs, form.NewInput(""))
+		default:
+			inputs = append(inputs, form.NewInput(field.Value))
 		}
 	}
 

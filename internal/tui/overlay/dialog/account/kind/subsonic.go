@@ -32,16 +32,19 @@ const subsonicRows = 3
 //   - Kind: the declaration.
 func Subsonic() Kind {
 	return Kind{
-		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Relink: "",
-		Width: 0, Rows: subsonicRows, Header: nil, Failures: nil, TitlesSignIn: false,
+		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Action: "",
+		Busy: "", LinkedAs: "", Relink: "", Width: 0, Rows: subsonicRows, Intro: nil, Header: nil, Failures: nil,
+		TitlesSignIn: false, EnterActs: false,
 		Decl: undeclared(accounts.KindSubsonic), NewForm: nil,
 		Methods: []Method{
 			{
-				Name: signin.MethodPassword, Switch: useAPIKeyCopy, BesideTest: true, Code: nil, Paste: nil,
+				Name: signin.MethodPassword, Switch: useAPIKeyCopy, BesideTest: true, Code: nil,
+				Paste: nil, Page: nil,
 				Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
 			},
 			{
-				Name: signin.MethodAPIKey, Switch: usePasswordCopy, BesideTest: true, Code: nil, Paste: nil,
+				Name: signin.MethodAPIKey, Switch: usePasswordCopy, BesideTest: true, Code: nil,
+				Paste: nil, Page: nil,
 				Fields: []Field{fieldURL(), fieldAPIKey()},
 			},
 		},
@@ -56,5 +59,6 @@ func fieldAPIKey() Field {
 	return Field{
 		Name: signin.FieldAPIKey, Label: apiKeyCopy, What: "API key", Secret: true, Visible: false,
 		Address: false,
+		Value:   "", Width: 0, Beside: false,
 	}
 }

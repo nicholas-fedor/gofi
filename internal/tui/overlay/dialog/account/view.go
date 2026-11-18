@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/fields"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -30,6 +31,8 @@ const (
 	albumsCopy = " albums"
 	// albumCopy follows a count of one album.
 	albumCopy = " album"
+	// doneCopy is the button that closes the dialog once it names the account a link linked.
+	doneCopy = "Done"
 )
 
 // Draw draws the dialog in the middle of area. It draws an edit's Name and the shown method's
@@ -86,30 +89,46 @@ func (d *Dialog) DrawOver(cv *canvas.Canvas, area, shown *layout.Rect, pal *styl
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [form.Gaps] gives them, or as the kind's own form, a code that shows
-//     alone, the wait for the browser or a form under a header leaves them.
+//   - []int: the rows, as [form.Gaps] gives them, or as the account a link linked, the kind's own
+//     form, a code that shows alone, a wait or a form under a header or an intro line leaves them.
 func (d *Dialog) Gaps() []int {
 	switch {
+	case d.linked:
+		return link.LinkedGaps()
 	case d.ownShows():
 		return d.own.Gaps()
-	case d.alone() && d.options.Showing():
-		return code.Gaps(d.options.StatusRow(d.shown().Code), choose.ChoicesRow+d.options.Count())
 	case d.alone():
-		shown := d.shown().Code
-
-		return code.Gaps(shown.StatusRow, shown.LabelRow+1+signindialog.CodeRows)
-	case d.paste.Shown():
+		return d.aloneGaps()
+	case d.pastes():
 		return paste.Gaps()
+	case d.paste.Shown():
+		return paste.PageGaps()
 	case d.headerShows():
 		return fields.HeaderGaps(len(d.formFields()), &d.status)
+	case d.introShows():
+		return signindialog.LinkFormGaps(len(d.formFields()))
 	default:
 		return form.Gaps(d.rows())
 	}
 }
 
-// drawInPlace draws what shows in place of the fields, when anything does: the kind's own form,
-// the options the approval offers, a code that shows alone, the wait for the browser, or a form
-// under a header.
+// aloneGaps returns the blank rows of a code that shows alone, or of the options its approval
+// offers in its place, in the order a short area leaves them out.
+//
+// Returns:
+//   - []int: the rows, as [code.Gaps] gives them.
+func (d *Dialog) aloneGaps() []int {
+	shown := d.shown().Code
+	if d.options.Showing() {
+		return code.Gaps(d.options.StatusRow(shown), choose.ChoicesRow+d.options.Count())
+	}
+
+	return code.Gaps(shown.StatusRow, shown.LabelRow+1+signindialog.CodeRows)
+}
+
+// drawInPlace draws what shows in place of the fields, when anything does: the account a link
+// linked, the kind's own form, the options the approval offers, a code that shows alone, the wait
+// for the browser or for the user on a page, or a form under a header or an intro line.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -120,6 +139,10 @@ func (d *Dialog) Gaps() []int {
 //   - bool: whether something showed in place of the fields.
 func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) bool {
 	switch {
+	case d.linked:
+		look := d.look()
+
+		link.DrawLinked(cv, area, &look, pal)
 	case d.ownShows():
 		d.own.Draw(cv, area, d.title, pal)
 	case d.options.Showing():
@@ -130,14 +153,22 @@ func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 		look := d.look()
 
 		d.pending.DrawAlone(cv, area, &look, pal)
-	case d.paste.Shown():
+	case d.pastes():
 		look := d.look()
 
 		d.paste.Draw(cv, area, &look, pal)
+	case d.paste.Shown():
+		look := d.look()
+
+		paste.DrawPage(cv, area, &look, pal)
 	case d.headerShows():
 		look := d.look()
 
 		d.inputs.DrawHeader(cv, area, d.kind.Header, &look, pal)
+	case d.introShows():
+		look := d.look()
+
+		d.inputs.DrawIntro(cv, area, d.kind.Intro, &look, pal)
 	default:
 		return false
 	}
@@ -178,6 +209,8 @@ func (d *Dialog) leftButtons() []form.Button {
 			label = signindialog.CopyLinkCopy
 		case SwitchControl:
 			label = d.shown().Switch
+		case RemoveControl:
+			label = box.RemoveCopy
 		default:
 			label = caption.TestCopy
 		}
@@ -188,11 +221,16 @@ func (d *Dialog) leftButtons() []form.Button {
 	return left
 }
 
-// rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it.
+// rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it,
+// or Done once the dialog names the account a link linked.
 //
 // Returns:
 //   - []form.Button: the buttons.
 func (d *Dialog) rightButtons() []form.Button {
+	if d.linked {
+		return []form.Button{d.button(DoneControl, doneCopy, form.ButtonPrimary)}
+	}
+
 	right := []form.Button{d.button(CancelControl, box.CancelCopy, form.ButtonPlain)}
 	if _, shown := d.buttonAt(ActionControl); shown {
 		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
@@ -201,13 +239,13 @@ func (d *Dialog) rightButtons() []form.Button {
 	return right
 }
 
-// rows returns how many fields the dialog's box is sized for: the kind's, or the shown method's
-// when it says none, after an edit's Name.
+// rows returns how many rows of fields the dialog's box is sized for: the kind's, or the shown
+// method's when it says none, after an edit's Name.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) rows() int {
-	return d.offset() + max(d.kind.Rows, len(d.formFields()))
+	return d.offset() + max(d.kind.Rows, fields.Rows(d.formFields()))
 }
 
 // headerShows reports whether the dialog draws its form under the kind's header, which only an
@@ -217,6 +255,15 @@ func (d *Dialog) rows() int {
 //   - bool: whether it does.
 func (d *Dialog) headerShows() bool {
 	return d.kind.Header != nil && d.mode != modeEdit
+}
+
+// introShows reports whether the dialog draws its form under the kind's intro line, which only an
+// add or a sign-in of a kind with one does.
+//
+// Returns:
+//   - bool: whether it does.
+func (d *Dialog) introShows() bool {
+	return d.kind.Intro != nil && d.mode != modeEdit
 }
 
 // look returns how the dialog shows, as its steps draw it.

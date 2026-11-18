@@ -9,59 +9,159 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// submit starts adding or saving the station, unless a call is in flight or a field it needs is
-// empty.
+// AddedMsg delivers the outcome of adding a station. A station that was added shows in the Radio
+// view whether its dialog still shows or not.
+type AddedMsg struct {
+	// Err is the failure, or nil.
+	Err error
+	// Owner is the dialog that asked, which alone takes the outcome.
+	Owner any
+	// Gen is the add's number in its dialog.
+	Gen uint64
+}
+
+// SavedMsg delivers the outcome of saving a station the Edit station dialog changed. A station
+// that was saved shows in the Radio view whether its dialog still shows or not.
+type SavedMsg struct {
+	// Err is the failure, or nil.
+	Err error
+	// Owner is the dialog that asked, which alone takes the outcome.
+	Owner any
+	// Gen is the save's number in its dialog.
+	Gen uint64
+}
+
+// RemoveAskMsg asks for the dialog that confirms the removal of a station, which the Edit
+// station dialog's Remove button opens in its place.
+type RemoveAskMsg struct {
+	// Station is the station to remove.
+	Station Station
+}
+
+// RemovedMsg delivers the outcome of removing a station. The Radio view lists the stations again
+// whether it succeeded or not.
+type RemovedMsg struct {
+	// Err is the failure, or nil.
+	Err error
+	// Name is the station's name.
+	Name string
+}
+
+// The outcomes of an add and of a save end the call of the dialog that asked.
+var (
+	_ account.Ended = AddedMsg{}
+	_ account.Ended = SavedMsg{}
+)
+
+// added returns what the Add station dialog's calls reach. The adder adds the station the fields
+// hold, with its genre and its country as the details known of it.
+//
+// Parameters:
+//   - adder: adds the station.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers an [AddedMsg] or a [SavedMsg], or nil.
-func (d *Dialog) submit() tea.Cmd {
-	for _, each := range []struct {
-		field *form.Input
-		what  string
-	}{{&d.name, "station name"}, {&d.url, "stream URL"}} {
-		if each.field.Empty() {
-			d.status = form.Status{Text: status.MissingCopy + each.what, Tone: form.ToneFailed}
+//   - *kind.Target: the target, whose add delivers an [AddedMsg].
+func added(adder Adder) *kind.Target {
+	return &kind.Target{
+		Done: nil,
+		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
+			details := stations.Details{
+				Genre: in.Text[fieldGenre], Country: in.Text[fieldCountry], Codec: "", Homepage: "", UUID: "", Kbps: 0,
+				Variable: false,
+			}
 
-			return nil
-		}
+			_, err := adder.AddStation(ctx, in.Text[fieldName], in.Text[fieldURL], details)
+
+			return AddedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
+		},
+		Begin: nil, Finish: nil, Remove: nil, Methods: rules(),
 	}
+}
 
-	if d.busy {
-		return nil
+// edited returns what the Edit station dialog's calls reach. The editor changes the station under
+// its old name to what the fields hold. Its Remove asks for the remove dialog of the station as the
+// dialog opened on it.
+//
+// Parameters:
+//   - editor: saves the station.
+//   - station: the station, as the dialog opens on it.
+//
+// Returns:
+//   - *kind.Target: the target, whose save delivers a [SavedMsg].
+func edited(editor Editor, station *Station) *kind.Target {
+	was := *station
+
+	return &kind.Target{
+		Done: nil,
+		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
+			change := stations.Change{
+				Name: in.Text[fieldName], URL: in.Text[fieldURL], Genre: in.Text[fieldGenre],
+				Country: in.Text[fieldCountry],
+			}
+
+			_, err := editor.UpdateStation(ctx, was.Name, change)
+
+			return SavedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
+		},
+		Begin: nil, Finish: nil, Methods: rules(),
+		Remove: func() tea.Msg { return RemoveAskMsg{Station: was} },
 	}
+}
 
-	d.busy, d.gen = true, d.gen+1
+// rules returns the rules of a station's one way to be added or saved. A station needs its name
+// and its stream URL, and goes without its genre and its country. None of its fields is secret.
+//
+// Returns:
+//   - []signin.Method: the rules.
+func rules() []signin.Method {
+	return []signin.Method{{
+		Name: kindName, Label: "", Page: "", Redirect: "",
+		Fields: []signin.Field{
+			{Name: fieldName, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false},
+			{Name: fieldURL, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false},
+			{Name: fieldGenre, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
+			{Name: fieldCountry, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
+		},
+	}}
+}
 
-	name, rawURL, gen := d.name.Text(), d.url.Text(), d.gen
-	genre, country := d.genre.Text(), d.country.Text()
+// Call returns the dialog that asked for an add of a station, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m AddedMsg) Call() (any, uint64) {
+	return m.Owner, m.Gen
+}
 
-	if d.edit {
-		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
+// Call returns the dialog that asked for a save of a station, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m SavedMsg) Call() (any, uint64) {
+	return m.Owner, m.Gen
+}
 
-		editor, was := d.deps.Editor, d.station.Name
-		change := stations.Change{Name: name, URL: rawURL, Genre: genre, Country: country}
+// End returns the add's failure, since an add links no account.
+//
+// Returns:
+//   - string: always "".
+//   - error: the failure, or nil.
+func (m AddedMsg) End() (string, error) {
+	return "", m.Err
+}
 
-		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			_, err := editor.UpdateStation(ctx, was, change)
-
-			return SavedMsg{Err: err, Owner: d, Gen: gen}
-		})
-	}
-
-	d.status = form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}
-
-	adder := d.deps.Adder
-	details := stations.Details{
-		Genre: genre, Country: country, Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
-	}
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		_, err := adder.AddStation(ctx, name, rawURL, details)
-
-		return AddedMsg{Err: err, Owner: d, Gen: gen}
-	})
+// End returns the save's failure, since a save links no account.
+//
+// Returns:
+//   - string: always "".
+//   - error: the failure, or nil.
+func (m SavedMsg) End() (string, error) {
+	return "", m.Err
 }

@@ -71,8 +71,8 @@ func (m *Model) viewDialogs() []dialog.Spec {
 	linker := m.opts.Hooks.Scrobble
 
 	accounts := accountdialog.Deps{
-		Parent: nil, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin, Tools: m.opts.YouTube,
-		Listed: func(key string) bool {
+		Parent: nil, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin, Tools: &m.opts.YouTube,
+		Target: nil, Listed: func(key string) bool {
 			_, ok := m.follower.ByKey(key)
 
 			return ok

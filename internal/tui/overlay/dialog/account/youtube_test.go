@@ -62,7 +62,7 @@ func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Dep
 	accts.YouTube = adder
 
 	dep := deps(t, accts)
-	dep.Tools = youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}
+	dep.Tools = &youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}
 	dep.Logins = func(string) (youtubelogin.Login, bool) { return login, login.Google }
 	dep.Now = designtest.Now
 
@@ -72,7 +72,7 @@ func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Dep
 // withProfiles returns dep with yt-dlp found as the boards find it, which records no call, and
 // browser found alone on the computer with profiles.
 func withProfiles(dep Deps, browser string, profiles ...string) Deps {
-	dep.Tools = youtube.Tools{
+	dep.Tools = &youtube.Tools{
 		Probe: func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
 		Browsers: func(context.Context) ([]browsers.Found, error) {
 			return []browsers.Found{{Browser: browser, Profiles: profiles, Found: true}}, nil

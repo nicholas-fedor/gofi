@@ -46,12 +46,12 @@ func TestYouTubeFailures(t *testing.T) {
 	kind := YouTube()
 
 	for _, tt := range tests {
-		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, kind.Word(tt.err), "%v", tt.err)
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, kind.Failures.Word(tt.err), "%v", tt.err)
 	}
 
 	var line form.Status
 
-	own := kind.NewForm(&youtube.Host{Status: &line, Src: nil, Word: kind.Word, Deps: youtube.Deps{}})
+	own := kind.NewForm(&youtube.Host{Status: &line, Src: nil, Word: kind.Failures.Word, Deps: youtube.Deps{}})
 	pal := designtest.Palette(t)
 	area := designtest.DialogArea()
 

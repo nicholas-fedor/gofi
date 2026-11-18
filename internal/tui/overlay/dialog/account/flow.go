@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -93,6 +94,7 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 // finish finishes a sign-in once it is approved, as the dialog's mode asks.
 //
 // It adds the source or signs in to it again. In an edit it saves the edit with the new sign-in.
+// A dialog over a target has the target finish the sign-in.
 //
 // Parameters:
 //   - ctx: bounds the wait for approval and the call after it.
@@ -100,10 +102,17 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the wait, then the add or the sign-in again, which delivers an
-//     [ask.ServerAddedMsg], or the edit, which delivers an [ask.SourceEditedMsg].
+//     [ask.ServerAddedMsg], the edit, which delivers an [ask.SourceEditedMsg], or the target's
+//     finish, which delivers an [Ended].
 func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
 	accts, gen, key, kindName, edit, added := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit, d.added
 	name := strings.TrimSpace(d.name.Text())
+
+	if target := d.deps.Target; target != nil {
+		call := kind.Call{Owner: d, Method: d.shown().Name, Gen: gen}
+
+		return func() tea.Msg { return target.Finish(ctx, call, flow) }
+	}
 
 	return func() tea.Msg {
 		switch {
@@ -274,12 +283,12 @@ func (d *Dialog) pasted(msg *paste.PastedMsg) tea.Cmd {
 		return d.waitPaste()
 	case errors.Is(msg.Err, context.Canceled):
 		return nil
-	case d.kind.Keeps(msg.Err):
-		d.status = d.kind.Word(msg.Err)
+	case d.kind.Failures.Keeps(msg.Err):
+		d.status = d.kind.Failures.Word(msg.Err)
 
 		return nil
 	default:
-		d.failed(d.kind.Word(msg.Err))
+		d.failed(d.kind.Failures.Word(msg.Err))
 
 		return nil
 	}
@@ -310,14 +319,14 @@ func (d *Dialog) fail(err error) {
 //
 // A new source that waits for the browser goes back to its form, with its fields kept and the focus
 // on its action. A sign-in again that waits for the browser keeps its wait and its sign-in, so a
-// paste may still approve it. Any other dialog stops the wait for a code and drops it. A kind's own
-// form shows again with the focus on its action.
+// paste may still approve it, and so does a wait for the user on a page. Any other dialog stops the
+// wait for a code and drops it. A kind's own form shows again with the focus on its action.
 //
 // Parameters:
 //   - line: why the sign-in stopped.
 func (d *Dialog) failed(line form.Status) {
 	switch {
-	case d.paste.Shown() && d.mode == modeAdd:
+	case d.pastes() && d.mode == modeAdd:
 		d.closeFlow()
 		d.pending.Stop()
 
@@ -339,10 +348,11 @@ func (d *Dialog) failed(line form.Status) {
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it to
 // close it as the call ends.
 //
-// It also closes a sign-in that waits for the browser, so its listener stops at once.
+// It also closes a sign-in that waits for the browser, so its listener stops at once, or for the
+// user on a page.
 func (d *Dialog) closeFlow() {
 	shown := d.shown().Code
-	if flow := d.pending.Flow(); flow != nil && (d.shown().Paste != nil || (shown != nil && shown.Choose != "")) {
+	if flow := d.pending.Flow(); flow != nil && (d.waitsOn() || (shown != nil && shown.Choose != "")) {
 		_ = flow.Close()
 	}
 }
@@ -369,4 +379,13 @@ func (d *Dialog) handOver(err error) tea.Cmd {
 	}
 
 	return func() tea.Msg { return msg }
+}
+
+// waitsOn reports whether the shown method's sign-in waits for the browser or for the user on a
+// page.
+//
+// Returns:
+//   - bool: whether it does.
+func (d *Dialog) waitsOn() bool {
+	return d.shown().Paste != nil || d.shown().Page != nil
 }

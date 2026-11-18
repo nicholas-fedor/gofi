@@ -25,7 +25,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	form.Draw(cv, &rect, []form.Field{{
 		Tag: dialog.ControlZone{Index: FieldControl}, Input: &d.folder, Label: labelCopy,
-		Focused: at == FieldControl,
+		Focused: at == FieldControl, Width: 0, Beside: false,
 	}}, &d.status, nil, []form.Button{
 		{
 			Tag: dialog.ControlZone{Index: CancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,

@@ -62,7 +62,7 @@ func TestServes(t *testing.T) {
 	assert.True(t, accts.Serves(&subsonic))
 	assert.False(t, accts.Serves(&youTube), "no tools to check yt-dlp with")
 
-	accts.Tools = youtube.Tools{
+	accts.Tools = &youtube.Tools{
 		Probe:    func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
 		Browsers: func(context.Context) ([]browsers.Found, error) { return nil, nil },
 	}

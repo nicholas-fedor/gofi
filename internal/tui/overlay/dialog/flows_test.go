@@ -798,7 +798,7 @@ func youtubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.Time
 
 	return accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Logins: nil, Listed: nil,
-		Tools: youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: designtest.Run(t), Now: now,
+		Tools: &youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: designtest.Run(t), Now: now,
 	}
 }
 

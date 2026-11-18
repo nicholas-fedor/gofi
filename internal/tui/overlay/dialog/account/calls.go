@@ -4,6 +4,7 @@
 package account
 
 import (
+	"cmp"
 	"context"
 	"strings"
 
@@ -73,20 +74,25 @@ func (m startedMsg) Call() (any, uint64) {
 }
 
 // submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight
-// or a field it needs is empty. An edit of a kind whose credentials belong to its user, given no
-// secret, saves the address alone. The secrets leave their fields for the call, and the fields
-// are wiped.
+// or a field it needs is empty. A call in flight leaves the status line as it reads, since the
+// call took the secrets from their fields. An edit of a kind whose credentials belong to its user,
+// given no secret, saves the address alone. The secrets leave their fields for the call, and the
+// fields are wiped.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg] or an [ask.SourceEditedMsg],
-//     or nil.
+//   - tea.Cmd: the call, which delivers an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
+//     [Ended], or nil.
 func (d *Dialog) submit() tea.Cmd {
+	if d.busy {
+		return nil
+	}
+
 	if d.mode == modeEdit && d.kind.Decl.UserSignsIn && !d.inputs.SecretGiven(d.shown().Fields) {
 		return d.save()
 	}
 
 	in, ok := d.filled()
-	if !ok || d.busy {
+	if !ok {
 		return nil
 	}
 
@@ -116,7 +122,7 @@ func (d *Dialog) submit() tea.Cmd {
 			}
 		})
 	default:
-		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
+		d.status = form.Status{Text: cmp.Or(d.kind.Busy, status.ConnectingCopy), Tone: form.ToneBusy}
 
 		return d.runAdd(method, in)
 	}
@@ -257,16 +263,23 @@ func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
 }
 
 // runAdd runs the sign-in to a new source of the dialog's kind under the call's number, and its
-// add.
+// add. A dialog over a target makes the target's call instead.
 //
 // Parameters:
 //   - method: the sign-in method.
 //   - in: what the sign-in takes.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg].
+//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg], or the target's call, which
+//     delivers an [Ended].
 func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
-	accts, gen, kindName := d.deps.Accounts, d.gen, d.kind.Name
+	accts, gen, kindName, target := d.deps.Accounts, d.gen, d.kind.Name, d.deps.Target
+
+	if target != nil {
+		call := kind.Call{Owner: d, Method: method, Gen: gen}
+
+		return d.deps.Run(func(ctx context.Context) tea.Msg { return target.Submit(ctx, call, in) })
+	}
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		conn, found, err := add(ctx, accts, kindName, method, in)
@@ -279,8 +292,8 @@ func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
 
 // filled returns what the shown method's fields hold as the sign-in takes them. Or it puts in the
 // status line the first field left empty that the dialog needs. An add or a sign-in needs every
-// field. An edit needs the name, the fields the kind declares an edit requires, and the kept
-// fields of a method the source does not sign in with.
+// field the kind does not declare optional. An edit needs the name, the fields the kind declares an
+// edit requires, and the kept fields of a method the source does not sign in with.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.
@@ -297,7 +310,7 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 	in, missing := d.inputs.Filled(d.shown().Fields, func(field *kind.Field) bool {
 		rule := d.rule(field.Name)
 
-		return !edit || rule.EditRequired || (rule.Kept && !d.keepsStored())
+		return !rule.Optional && (!edit || rule.EditRequired || (rule.Kept && !d.keepsStored()))
 	})
 	if in == nil {
 		d.status = form.Status{Text: status.MissingCopy + missing, Tone: form.ToneFailed}
@@ -326,29 +339,4 @@ func (d *Dialog) editName() (string, bool) {
 	}
 
 	return name, true
-}
-
-// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
-// was an edit's, and the failure it carries.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - edit: whether the call was an edit's, a save or a rename.
-//   - known: whether the message ends such a call.
-//   - err: the call's failure, or nil.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func endOf(msg tea.Msg) (edit, known bool, err error) {
-	switch msg := msg.(type) {
-	case ask.ServerAddedMsg:
-		return false, true, msg.Err
-	case ask.SourceEditedMsg:
-		return true, true, msg.Err
-	case ask.SourceRenamedMsg:
-		return true, true, msg.Err
-	default:
-		return false, false, nil
-	}
 }

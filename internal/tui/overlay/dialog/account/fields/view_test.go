@@ -4,6 +4,7 @@
 package fields
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -80,4 +81,32 @@ func TestDrawHeader(t *testing.T) {
 	for _, want := range []string{"Add SoundCloud", "Your own app.", "Redirect URI http://127.0.0.1:8765/callback"} {
 		assert.Contains(t, cv.Plain(), want)
 	}
+}
+
+// TestDrawBeside covers fields that share a row. The first is as wide as it declares, and the next
+// starts two cells to its right and takes the rest of the row. Together they take one row of the
+// form.
+func TestDrawBeside(t *testing.T) {
+	t.Parallel()
+
+	shown := []kind.Field{
+		{Name: "genre", Label: "Genre", What: "", Secret: false, Visible: false, Address: false, Value: "Jazz", Width: 10},
+		{Name: "country", Label: "Country", What: "", Secret: false, Visible: false, Address: false, Value: "FR", Beside: true},
+	}
+	set := New(shown)
+	look := kind.Look{
+		Method: nil, Name: nil, Input: set.Input, Status: form.Status{Text: "", Tone: form.ToneNone},
+		Title: "", Fields: shown, Left: nil, Right: nil, Offset: 0, Rows: Rows(shown), Width: 0, Focus: -1,
+	}
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(box.FormWidth, form.Height(look.Rows), pal.Base)
+	rect := layout.Rect{Col: 0, Row: 0, Width: box.FormWidth, Height: form.Height(look.Rows)}
+
+	set.Draw(cv, &rect, &look, pal)
+
+	assert.Equal(t, 1, Rows(shown))
+	assert.Contains(t, cv.Plain(), "Genre"+strings.Repeat(" ", 7)+"Country")
+	assert.Contains(t, cv.Plain(), "Jazz")
+	assert.Contains(t, cv.Plain(), "FR")
 }

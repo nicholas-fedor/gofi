@@ -53,12 +53,13 @@ const soundCloudWidth = 64
 func SoundCloud() Kind {
 	return Kind{
 		Name: accounts.KindSoundCloud, Label: "",
-		Title: soundCloudTitle, Relink: "", Width: soundCloudWidth, Rows: 0,
-		TitlesSignIn: false, Decl: undeclared(accounts.KindSoundCloud), NewForm: nil,
-		Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: ""},
+		Title: soundCloudTitle, Action: "", Busy: "", LinkedAs: "", Relink: "", Width: soundCloudWidth, Rows: 0,
+		TitlesSignIn: false, EnterActs: false, Decl: undeclared(accounts.KindSoundCloud), NewForm: nil,
+		Intro: nil, Header: &Header{Note: appCopy, Label: redirectLabelCopy, Value: ""},
 		Methods: []Method{{
 			Name: signin.MethodApp, Switch: "", BesideTest: false, Code: nil,
 			Paste:  &Paste{Page: authorizeCopy, After: allowCopy, Label: soundCloudPasteCopy},
+			Page:   nil,
 			Fields: []Field{fieldClientID(), fieldClientSecret()},
 		}},
 		Failures: []Failure{
@@ -80,6 +81,7 @@ func fieldClientID() Field {
 	return Field{
 		Name: signin.FieldClientID, Label: signindialog.ClientIDCopy, What: signindialog.ClientIDWhat,
 		Secret: true, Visible: true, Address: false,
+		Value: "", Width: 0, Beside: false,
 	}
 }
 
@@ -91,5 +93,6 @@ func fieldClientSecret() Field {
 	return Field{
 		Name: signin.FieldClientSecret, Label: signindialog.ClientSecretCopy,
 		What: signindialog.ClientSecretWhat, Secret: true, Visible: false, Address: false,
+		Value: "", Width: 0, Beside: false,
 	}
 }

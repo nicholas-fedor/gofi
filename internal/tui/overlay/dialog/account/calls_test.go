@@ -58,8 +58,9 @@ func TestDialogTest(t *testing.T) {
 }
 
 // TestDialogAdd covers the Password field's enter adding the server. The password leaves its
-// field for the call and the field is wiped. A second add waits for the first. The add that
-// succeeds closes the dialog.
+// field for the call and the field is wiped. A second add waits for the first and leaves the
+// status line reading Connecting…, though the password left its field. The add that succeeds
+// closes the dialog.
 func TestDialogAdd(t *testing.T) {
 	t.Parallel()
 
@@ -74,6 +75,8 @@ func TestDialogAdd(t *testing.T) {
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status(),
+		"the wiped password reads as no empty field while the add runs")
 
 	msg := cmd()
 	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())

@@ -12,33 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 )
 
-// TestDialogClick covers the clicks on the Add station dialog:
-//   - a click on a field focuses it.
-//   - a click on Cancel closes the dialog.
-//   - a click before or past the controls does nothing.
-func TestDialogClick(t *testing.T) {
-	t.Parallel()
-
-	d := New(deps(t, radio.NewStations()))
-
-	cmd, closed := d.Click(URLControl)
-	assert.Nil(t, cmd)
-	assert.False(t, closed)
-	assert.Equal(t, URLControl, d.Focus())
-
-	cmd, closed = d.Click(Fields + 2)
-	assert.Nil(t, cmd)
-	assert.False(t, closed, "a click past the controls does nothing")
-
-	cmd, closed = d.Click(-1)
-	assert.Nil(t, cmd)
-	assert.False(t, closed, "a click before the controls does nothing")
-
-	cmd, closed = d.Click(Fields)
-	assert.Nil(t, cmd)
-	assert.True(t, closed, "Cancel closes the dialog")
-}
-
 // TestRemoveDialogClick covers a click on Remove, which removes the station, and one on Cancel.
 // Both close the dialog. A place past the buttons does nothing.
 func TestRemoveDialogClick(t *testing.T) {

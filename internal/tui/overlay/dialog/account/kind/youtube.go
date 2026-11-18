@@ -43,11 +43,11 @@ const (
 func YouTube() Kind {
 	return Kind{
 		Name: accounts.KindYouTube, Label: "",
-		Title: youTubeTitle, Relink: "", Width: signindialog.CodeWidth, Rows: 0,
-		TitlesSignIn: true, Header: nil, Decl: undeclared(accounts.KindYouTube),
+		Title: youTubeTitle, Action: "", Busy: "", LinkedAs: "", Relink: "", Width: signindialog.CodeWidth, Rows: 0,
+		TitlesSignIn: true, EnterActs: false, Intro: nil, Header: nil, Decl: undeclared(accounts.KindYouTube),
 		NewForm: youtube.New,
 		Methods: []Method{{
-			Name: signin.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
+			Name: signin.MethodGoogle, Switch: "", BesideTest: false, Fields: nil, Paste: nil, Page: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: "", Choose: "",

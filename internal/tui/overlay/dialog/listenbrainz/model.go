@@ -5,69 +5,29 @@ package listenbrainz
 
 import (
 	"context"
-	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
-	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
-
-// Linker checks the ListenBrainz user tokens the dialog is given and stores them. Its calls run
-// outside the update loop, and a token goes only to the secrets store.
-type Linker interface {
-	// Begin starts a sign-in to service with method and what the user gave.
-	Begin(ctx context.Context, service, method string, in *signin.Inputs) (signin.Flow, error)
-	// Link finishes a sign-in to service, stores it and returns the account's name.
-	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
-}
 
 // Deps is what the dialog calls outside itself.
 type Deps struct {
 	// Linker checks the token and stores it.
-	Linker Linker
+	Linker link.Linker
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Link ListenBrainz dialog. It holds the user token, masked, and the outcome of the
-// last link. It also holds the control in focus. The token stays in its field only until the
-// link takes it.
-//
-// A Dialog holds no lock, so only the update loop may use it. Its link runs outside the loop and
-// hands its outcome back as a message for Land.
-type Dialog struct {
-	// deps checks the token and stores it.
-	deps Deps
-	// status is the status line.
-	status form.Status
-	// token is the user token, masked.
-	token form.Input
-	// focus is the control in focus.
-	focus form.Focus
-	// gen numbers the links, so the outcome of one the dialog no longer waits for is dropped.
-	gen uint64
-	// linking reports whether a link is in flight.
-	linking bool
-}
-
-// Controls of the Link ListenBrainz dialog in focus order. [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in this order.
-const (
-	// TokenControl is the User token field.
-	TokenControl = iota
-	// CancelControl is the Cancel button.
-	CancelControl
-	// LinkControl is the Link button.
-	LinkControl
-	// Controls is how many controls take focus.
-	Controls
-)
+// Dialog is the Link ListenBrainz dialog, which the account dialog runs. It holds the user token,
+// masked, and the outcome of the last link. It also holds the control in focus. The token stays
+// in its field only until the link takes it.
+type Dialog = account.Dialog
 
 // Copy of the Link ListenBrainz dialog, from its board.
 const (
@@ -87,13 +47,9 @@ const (
 	badTokenCopy = "ListenBrainz refused the token"
 )
 
-// The Link ListenBrainz dialog is an open dialog that names its blank rows.
-var (
-	_ dialog.Dialog = (*Dialog)(nil)
-	_ box.GapLister = (*Dialog)(nil)
-)
-
-// New returns the dialog with an empty token in focus.
+// New returns the dialog with an empty token in focus. Its Link links ListenBrainz with the token,
+// which the linker checks and stores. A linked service closes the dialog, and the Settings view
+// reads the links again. A refused token says so in the dialog's own words.
 //
 // Parameters:
 //   - deps: the linker that checks the token and stores it, and how its calls run.
@@ -101,67 +57,31 @@ var (
 // Returns:
 //   - *Dialog: the dialog.
 func New(deps Deps) *Dialog {
-	return &Dialog{
-		deps: deps, status: form.Status{Text: "", Tone: form.ToneNone}, token: form.NewMaskedInput(),
-		focus: form.Focus{At: TokenControl, Count: Controls}, gen: 0, linking: false,
-	}
+	return account.New(account.Deps{
+		Parent: nil, Accounts: nil, Logins: nil, Tools: nil,
+		Target: link.Target(deps.Linker, listenbrainz.NewService(listenbrainz.DefaultURL)), Listed: nil,
+		Run: deps.Run, Now: nil,
+	}, declared())
 }
 
-// Focus returns the control in focus.
+// declared returns the declaration of the Link ListenBrainz dialog: the line that names the page
+// that shows the token, the user token, masked, and Link.
 //
 // Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
-}
-
-// Land takes in the outcome of the link. A linked service closes the dialog, and the Settings
-// view reads the links again. A failed link says why. A refused token says so in the dialog's
-// own words.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command that delivers an [ask.LinkedMsg], or nil.
-//   - bool: whether the dialog closed.
-//   - bool: whether the message was the dialog's.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := dialog.Claim(d, d.gen, msg)
-	if !current {
-		return nil, false, mine
+//   - kind.Kind: the declaration.
+func declared() kind.Kind {
+	return kind.Kind{
+		Name: scrobble.ListenBrainz, Label: "", Title: title, Action: linkCopy, Busy: "", LinkedAs: "", Relink: "",
+		Width: signin.LinkWidth, Rows: 0, TitlesSignIn: false, EnterActs: false, Header: nil, Decl: nil, NewForm: nil,
+		Intro: &kind.Intro{Lead: leadCopy, Page: pageCopy, After: ""},
+		Methods: []kind.Method{{
+			Name: scrobble.MethodToken, Switch: "", BesideTest: false, Code: nil, Paste: nil, Page: nil,
+			Fields: []kind.Field{{
+				Name: scrobble.FieldToken, Label: userTokenCopy, What: userTokenWhatCopy, Secret: false,
+				Visible: false, Address: false,
+				Value: "", Width: 0, Beside: false,
+			}},
+		}},
+		Failures: []kind.Failure{{Is: listenbrainz.ErrBadToken, Text: badTokenCopy, Keeps: false}},
 	}
-
-	linked, isLink := msg.(linkedMsg)
-	if !isLink {
-		return nil, false, false
-	}
-
-	d.linking = false
-
-	if linked.err != nil {
-		d.status = status.Failed(linked.err)
-		if errors.Is(linked.err, listenbrainz.ErrBadToken) {
-			d.status.Text = badTokenCopy
-		}
-
-		return nil, false, true
-	}
-
-	return func() tea.Msg { return ask.LinkedMsg{} }, true, true
-}
-
-// Release wipes the token, as the dialog closes.
-func (d *Dialog) Release() {
-	d.token.Wipe()
-}
-
-// Status returns the status line.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
 }

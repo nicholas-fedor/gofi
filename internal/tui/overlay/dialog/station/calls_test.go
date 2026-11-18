@@ -10,38 +10,80 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
 // TestSubmit covers the calls the dialogs start:
-//   - an add with the genre and country trimmed.
+//   - an add with the name, the genre and the country trimmed, as the fields give them.
 //   - a save under the station's old name.
-//   - a call in flight, which is not started twice.
+//   - the Edit station dialog's Remove, which asks for the remove dialog of the station as the
+//     dialog opened on it.
 func TestSubmit(t *testing.T) {
 	t.Parallel()
 
 	editor := radio.NewStations()
-	add := New(deps(t, editor))
-	add.name, add.url = form.NewInput(" FIP "), form.NewInput("https://fip.example/live")
-	add.genre, add.country = form.NewInput(" Jazz "), form.NewInput(" fr ")
+	owner := new(int)
+	call := kind.Call{Owner: owner, Method: kindName, Gen: 1}
 
-	cmd := add.submit()
+	assert.Nil(t, added(editor).Remove, "an add removes nothing")
+
+	d := New(deps(t, editor))
+	for _, typed := range []string{" FIP ", "https://fip.example/live", " Jazz ", " fr "} {
+		d.Paste(typed)
+		d.Key(keymap.NextFocus, "")
+	}
+
+	cmd, _ := d.Click(d.Control(account.ActionControl))
 	require.NotNil(t, cmd)
-	assert.Nil(t, add.submit(), "an add in flight is not started twice")
-	assert.Equal(t, AddedMsg{Err: nil, Owner: add, Gen: 1}, cmd())
+	assert.Equal(t, AddedMsg{Err: nil, Owner: d, Gen: 1}, cmd())
 	assert.Equal(t, []string{"FIP=https://fip.example/live"}, editor.Added)
-	assert.Equal(t, stations.Details{Genre: "Jazz", Country: "fr", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false}, editor.Details[0])
+	assert.Equal(t, stations.Details{
+		Genre: "Jazz", Country: "fr", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+	}, editor.Details[0])
 
 	station := ntsRadio()
-	edit := NewEdit(deps(t, editor), &station)
+	edit := edited(editor, &station)
 
-	cmd = edit.submit()
-	require.NotNil(t, cmd)
-	assert.Equal(t, SavedMsg{Err: nil, Owner: edit, Gen: 1}, cmd())
+	msg := edit.Submit(t.Context(), call, &signin.Inputs{Text: map[string]string{
+		fieldName: "NTS Radio 1", fieldURL: station.URL, fieldGenre: "Eclectic", fieldCountry: "UK",
+	}, Secrets: nil, SignInAgain: false})
+	assert.Equal(t, SavedMsg{Err: nil, Owner: owner, Gen: 1}, msg)
 	assert.Equal(t, radio.StationUpdate{Was: "NTS Radio 1", Change: stations.Change{
 		Name: "NTS Radio 1", URL: station.URL, Genre: "Eclectic", Country: "UK",
 	}}, editor.Updates[0])
-	assert.Equal(t, editStationCopy, edit.Title())
-	assert.Equal(t, addStationCopy, add.Title())
+
+	station.Name = "renamed after the dialog opened"
+
+	require.NotNil(t, edit.Remove)
+	assert.Equal(t, RemoveAskMsg{Station: ntsRadio()}, edit.Remove())
+}
+
+// TestCalls covers the add and the save of a station naming the dialog that asked and the
+// call's number, so the dialog takes in its current call alone. Each ends the call with its
+// failure and links no account.
+func TestCalls(t *testing.T) {
+	t.Parallel()
+
+	d := &Dialog{}
+
+	current, mine := dialog.Claim(d, 2, AddedMsg{Err: nil, Owner: d, Gen: 2})
+	assert.True(t, current)
+	assert.True(t, mine)
+
+	current, mine = dialog.Claim(d, 2, SavedMsg{Err: nil, Owner: d, Gen: 1})
+	assert.False(t, current, "an earlier save is dropped")
+	assert.True(t, mine)
+
+	account, err := AddedMsg{Err: errSpec, Owner: d, Gen: 1}.End()
+	assert.Empty(t, account)
+	require.ErrorIs(t, err, errSpec)
+
+	account, err = SavedMsg{Err: nil, Owner: d, Gen: 1}.End()
+	assert.Empty(t, account)
+	assert.NoError(t, err)
 }

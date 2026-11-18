@@ -198,7 +198,9 @@ func drawField(cv *canvas.Canvas, end, row int, value *Value, pal *style.Palette
 		input = &shown
 	}
 
-	form.DrawField(cv, &place, &form.Field{Tag: nil, Input: input, Label: "", Focused: focused}, pal)
+	form.DrawField(cv, &place, &form.Field{
+		Tag: nil, Input: input, Label: "", Width: 0, Focused: focused, Beside: false,
+	}, pal)
 
 	return col
 }

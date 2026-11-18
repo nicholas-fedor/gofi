@@ -50,7 +50,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	form.DrawLabeledField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top, Width: width, Height: 1}, &form.Field{
 		Tag: dialog.ControlZone{Index: FileControl}, Input: &d.path, Label: form.FileCopy,
-		Focused: d.focus.At == FileControl,
+		Focused: d.focus.At == FileControl, Width: 0, Beside: false,
 	}, pal)
 
 	d.drawEntries(cv, &layout.Rect{Col: col, Row: rect.Row + listTop, Width: width, Height: listRows}, pal)

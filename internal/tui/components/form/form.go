@@ -19,8 +19,13 @@ type Field struct {
 	Input *Input
 	// Label is the text above the field.
 	Label string
+	// Width is the field's width, or 0 for the rest of its row.
+	Width int
 	// Focused reports whether the field has focus.
 	Focused bool
+	// Beside reports whether the field shares the row of the field before it, two cells to its
+	// right, as a station's Country shares its Genre's.
+	Beside bool
 }
 
 // Flow dialog glyphs and layout, from the flow boards.
@@ -36,6 +41,8 @@ const (
 	StatusToButtons = 3
 	// ButtonsToBottom is how far a form's bottom border sits below its buttons.
 	ButtonsToBottom = 2
+	// besideGap is the space between two fields that share a row.
+	besideGap = 2
 )
 
 // Labels the dialogs' forms share.
@@ -47,12 +54,12 @@ const (
 	FileCopy = "File"
 )
 
-// Gaps returns the blank rows of a form dialog with fields fields, as Height lays it out. They
-// come in the order a short area leaves them out: the two between the status line and the
+// Gaps returns the blank rows of a form dialog with fields rows of fields, as Height lays it out.
+// They come in the order a short area leaves them out: the two between the status line and the
 // buttons, the one below the top border, and the one below the buttons.
 //
 // Parameters:
-//   - fields: the number of fields.
+//   - fields: the number of rows of fields, as Rows counts them.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -63,12 +70,12 @@ func Gaps(fields int) []int {
 	return []int{buttons - 1, 1, status + 1, buttons + 1}
 }
 
-// Height returns the height of a form dialog with fields fields: the top border and a
+// Height returns the height of a form dialog with fields rows of fields: the top border and a
 // blank row, the fields, the status line and two blank rows, the buttons, a blank row and the
 // bottom border.
 //
 // Parameters:
-//   - fields: the number of fields.
+//   - fields: the number of rows of fields, as Rows counts them.
 //
 // Returns:
 //   - int: the height, borders included.
@@ -76,10 +83,10 @@ func Height(fields int) int {
 	return Top + fields*Stride + StatusToButtons + ButtonsToBottom + 1
 }
 
-// Draw draws the inside of a form dialog: each field below its label, then the status line. The
-// buttons sit on the row below, the left ones from the left inset and the right ones ending at
-// the right inset. A field without an input leaves its room blank, so a box sized for more fields
-// than it shows keeps its status line and buttons in place.
+// Draw draws the inside of a form dialog: each field below its label, at the place Places gives
+// it, then the status line. The buttons sit on the row below, the left ones from the left inset
+// and the right ones ending at the right inset. A field without an input leaves its room blank, so
+// a box sized for more fields than it shows keeps its status line and buttons in place.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -94,28 +101,74 @@ func Draw(
 	pal *style.Palette,
 ) {
 	col, width := rect.Col+box.Inset, rect.Width-box.Insets
-	label := pal.Style(theme.TextMuted, theme.Surface, false)
-	row := rect.Row + Top
+	places := Places(rect, fields)
 
 	for i := range fields {
-		if fields[i].Input == nil {
-			row += Stride
-
-			continue
+		if fields[i].Input != nil {
+			DrawLabeledField(cv, &places[i], &fields[i], pal)
 		}
-
-		cv.Text(col, row, canvas.Fit(fields[i].Label, width), label, width)
-		DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &fields[i], pal)
-
-		if fields[i].Tag != nil {
-			cv.Mark(col, row, width, 1, fields[i].Tag)
-		}
-
-		row += Stride
 	}
+
+	row := rect.Row + Top + Rows(fields)*Stride
 
 	DrawStatus(cv, col, row, width, status, pal)
 	DrawButtonRow(cv, &layout.Rect{Col: col, Row: row + StatusToButtons, Width: width, Height: 1}, left, right, pal)
+}
+
+// Places returns where a form dialog's fields go, as Draw draws them. Each field takes a row of
+// its own, as wide as it says or the rest of the row, unless it shares the row of the field before
+// it.
+//
+// Parameters:
+//   - rect: the dialog's box, including its border.
+//   - fields: the fields, top down.
+//
+// Returns:
+//   - []layout.Rect: each field's label row, with the first column and the width the label and
+//     the field share.
+func Places(rect *layout.Rect, fields []Field) []layout.Rect {
+	col, width := rect.Col+box.Inset, rect.Width-box.Insets
+	places := make([]layout.Rect, 0, len(fields))
+	row, next := rect.Row+Top-Stride, col
+
+	for i := range fields {
+		at := col
+		if fields[i].Beside {
+			at = next + besideGap
+		} else {
+			row += Stride
+		}
+
+		place := layout.Rect{Col: at, Row: row, Width: max(col+width-at, 0), Height: 1}
+		if fields[i].Width > 0 {
+			place.Width = fields[i].Width
+		}
+
+		next = place.Col + place.Width
+		places = append(places, place)
+	}
+
+	return places
+}
+
+// Rows returns how many rows a form dialog's fields take, each a row of its own unless it shares
+// the row of the field before it.
+//
+// Parameters:
+//   - fields: the fields.
+//
+// Returns:
+//   - int: the rows.
+func Rows(fields []Field) int {
+	rows := 0
+
+	for i := range fields {
+		if !fields[i].Beside {
+			rows++
+		}
+	}
+
+	return rows
 }
 
 // DrawField draws a form's field, with the caret and its line while it has focus. A field

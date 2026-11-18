@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 )
 
 // boardServerName is what the Sources board calls its Navidrome server.
@@ -59,7 +58,7 @@ func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
 	return Deps{
-		Parent: t.Context(), Accounts: declaring{Accounts: accts}, Logins: nil, Tools: youtube.Tools{Probe: nil, Browsers: nil},
+		Parent: t.Context(), Accounts: declaring{Accounts: accts}, Logins: nil, Tools: nil,
 		Run: designtest.Run(t), Now: library.BoardNow,
 	}
 }

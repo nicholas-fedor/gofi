@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
@@ -86,4 +87,24 @@ func TestDeclare(t *testing.T) {
 	assert.Empty(t, jellyfin.Methods[0].Code.Link, "Quick Connect's code shows under its field")
 
 	assert.Equal(t, Plex(), Declare(nil, Plex()))
+}
+
+// TestRule covers a kind taking which fields are secret from the rules of its methods. A field the
+// rules name takes their word, one they leave out stays as declared, and the kind it came from is
+// left as it was.
+func TestRule(t *testing.T) {
+	t.Parallel()
+
+	declared := SoundCloud()
+	ruled := Rule(declared, []signin.Method{{
+		Name: signin.MethodApp, Label: "", Page: "", Redirect: "",
+		Fields: []signin.Field{{
+			Name: signin.FieldClientSecret, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false,
+		}},
+	}})
+
+	assert.True(t, ruled.Methods[0].Fields[0].Secret, "the client ID the rules leave out stays secret")
+	assert.False(t, ruled.Methods[0].Fields[1].Secret, "the client secret takes the rules' word")
+	assert.True(t, declared.Methods[0].Fields[1].Secret, "the declaration stays as it was")
+	assert.Equal(t, declared, Rule(declared, nil), "no rules leave the kind as it is")
 }

@@ -68,7 +68,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	cv.Text(col, rect.Row+form.Top, form.FileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
 	form.DrawField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
 		Tag: dialog.ControlZone{Index: FileControl}, Input: &d.file, Label: form.FileCopy,
-		Focused: at == FileControl,
+		Focused: at == FileControl, Width: 0, Beside: false,
 	}, pal)
 
 	line := d.status

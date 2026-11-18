@@ -4,7 +4,6 @@
 package form
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -16,9 +15,9 @@ const (
 	// PlainWarningCopy warns that a server address sends credentials unencrypted. No board
 	// shows it.
 	PlainWarningCopy = style.GlyphFailed + " Not encrypted" + style.Separator + "use https"
-	// plainWarningRow is the warning's row in a dialog whose first field is the Server URL: the
-	// row under the field's fill, which holds the field's line while it has focus.
-	plainWarningRow = Top + 2
+	// plainWarningRow is how far the warning's row sits below its field's label. It is the row
+	// under the field's fill, which holds the field's line while it has focus.
+	plainWarningRow = 2
 	// UnchangedCopy fills an empty password that keeps the stored credentials.
 	UnchangedCopy = "unchanged"
 )
@@ -29,14 +28,12 @@ const (
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - rect: the dialog's box.
-//   - index: the address field's place among the form's fields, from the top.
+//   - place: the address field's place, as [Places] gives it.
 //   - pal: the styles to draw with.
-func DrawPlainWarning(cv *canvas.Canvas, rect *layout.Rect, index int, pal *style.Palette) {
-	col, width := rect.Col+box.Inset, rect.Width-box.Insets
+func DrawPlainWarning(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
 
-	cv.Text(col, rect.Row+plainWarningRow+index*Stride, canvas.Fit(PlainWarningCopy, width), dim, width)
+	cv.Text(place.Col, place.Row+plainWarningRow, canvas.Fit(PlainWarningCopy, place.Width), dim, place.Width)
 }
 
 // DrawUnchanged writes unchanged in text-dim in an empty password field away from the focus,
@@ -44,12 +41,11 @@ func DrawPlainWarning(cv *canvas.Canvas, rect *layout.Rect, index int, pal *styl
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - rect: the dialog's box.
-//   - index: the field's place among the form's fields, from the top.
+//   - place: the field's place, as [Places] gives it.
 //   - pal: the styles to draw with.
-func DrawUnchanged(cv *canvas.Canvas, rect *layout.Rect, index int, pal *style.Palette) {
-	col, width := rect.Col+box.Inset+TextInset, rect.Width-box.Insets-TextInset
+func DrawUnchanged(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
+	col, width := place.Col+TextInset, place.Width-TextInset
 
-	cv.Text(col, rect.Row+Top+index*Stride+1, canvas.Fit(UnchangedCopy, width),
-		pal.Style(theme.TextDim, theme.SurfaceAlt, false), width)
+	cv.Text(col, place.Row+1, canvas.Fit(UnchangedCopy, width), pal.Style(theme.TextDim, theme.SurfaceAlt, false),
+		width)
 }

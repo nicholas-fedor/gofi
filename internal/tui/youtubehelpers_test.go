@@ -123,6 +123,6 @@ func testYouTubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.
 
 	return accountdialog.Deps{
 		Parent: t.Context(), Accounts: accts, Logins: nil,
-		Tools: youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: testRun(t), Now: now,
+		Tools: &youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: testRun(t), Now: now,
 	}
 }

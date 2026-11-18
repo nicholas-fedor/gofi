@@ -657,6 +657,10 @@ linters:
             - "!**/internal/tui/overlay/dialog/account/code/*.go"
             - "!**/internal/tui/overlay/dialog/account/choose/*.go"
             - "!**/internal/tui/overlay/dialog/account/paste/*.go"
+            - "!**/internal/tui/overlay/dialog/account/link/*.go"
+            - "!**/internal/tui/overlay/dialog/listenbrainz/*.go"
+            - "!**/internal/tui/overlay/dialog/lastfm/*.go"
+            - "!**/internal/tui/overlay/dialog/station/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -685,6 +689,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
@@ -720,6 +725,7 @@ linters:
             - "**/internal/tui/overlay/dialog/account/code/*.go"
             - "**/internal/tui/overlay/dialog/account/choose/*.go"
             - "**/internal/tui/overlay/dialog/account/paste/*.go"
+            - "**/internal/tui/overlay/dialog/account/link/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
@@ -731,6 +737,29 @@ linters:
               desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: a step of the account dialog shares what the kind declares through account/kind, never by importing another step or dialog, and only the account root runs the steps
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # A dialog the account dialog runs hands it a declaration and a target, so it imports the
+        # account dialog, its declarations and its targets, and no other dialog.
+        dialogs-on-account:
+          list-mode: lax
+          files:
+            - "**/internal/tui/overlay/dialog/listenbrainz/*.go"
+            - "**/internal/tui/overlay/dialog/lastfm/*.go"
+            - "**/internal/tui/overlay/dialog/station/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a dialog runs its work through dialog.Runtime and shares what a screen draws through a widget or components/caption, never through the views, which only the TUI root composes
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: a dialog the account dialog runs reaches it through account, account/kind and its target, never by importing another dialog or a step the account dialog runs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Albums view shows its album detail in its

@@ -29,11 +29,13 @@ const (
 //   - Kind: the declaration.
 func Plex() Kind {
 	return Kind{
-		Name: accounts.KindPlex, Label: "",
-		Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
-		Header: nil, Failures: nil, TitlesSignIn: false, Decl: undeclared(accounts.KindPlex), NewForm: nil,
+		Name: accounts.KindPlex, Label: "", Intro: nil,
+		Title: plexTitle, Action: "", Busy: "", LinkedAs: "", Relink: linkAgainCopy, Width: signindialog.CodeWidth,
+		Rows:   0,
+		Header: nil, Failures: nil, TitlesSignIn: false, EnterActs: false, Decl: undeclared(accounts.KindPlex),
+		NewForm: nil,
 		Methods: []Method{{
-			Name: signin.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil,
+			Name: signin.MethodCode, Switch: "", BesideTest: false, Fields: nil, Paste: nil, Page: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: "", Choose: chooseServerCopy,
