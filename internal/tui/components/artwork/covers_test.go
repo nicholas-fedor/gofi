@@ -1,0 +1,954 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package artwork_test
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"testing/synctest"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+)
+
+// shownTile is a cover tile a frame shows, as a test reads it back from the frame.
+type shownTile struct {
+	// album is the ref of the album whose cover the tile shows.
+	album string
+	// bg is the token of the panel the tile is drawn over.
+	bg theme.Token
+	// size is the tile's size.
+	size artwork.TileSize
+	// col is the tile's first column.
+	col int
+	// row is the tile's first row.
+	row int
+}
+
+// Where the art tiles of the 120x36 boards start.
+const (
+	// playerArtCol is the first column of the player's cover.
+	playerArtCol = 2
+	// playerArtRow is the first row of the player's cover at 120x36.
+	playerArtRow = 31
+	// panelArtCol is the first column of the first album card's cover and the album detail's.
+	panelArtCol = 26
+	// nowViewTileCol is the first column of the Now playing view's cover.
+	nowViewTileCol = 27
+	// panelArtRow is the first row of the covers in the main panel.
+	panelArtRow = 3
+	// nextCardCol is how far the second album card's cover starts right of the first's.
+	nextCardCol = 19
+	// detailArtInset is how far the album detail's cover starts inside its panel's border.
+	detailArtInset = 1
+	// compactTop is how many rows the header and the tab strip take above the compact main panel.
+	compactTop = 2
+)
+
+// The columns and row of the 120x36 player's shuffle and repeat icons, from the boards.
+const (
+	// shuffleIconCol is the shuffle icon's first column.
+	shuffleIconCol = 48
+	// repeatIconCol is the repeat icon's first column.
+	repeatIconCol = 69
+	// modeIconRow is the row of the controls.
+	modeIconRow = 32
+)
+
+// The cell the kitty graphics and sixel terminals of the tests answer the probe with, in pixels.
+const (
+	// cellWidth is the cell's width.
+	cellWidth = 10
+	// cellHeight is the cell's height.
+	cellHeight = 20
+)
+
+// sixelImage matches where a sixel paint moves the cursor and the raster size of the image it
+// draws there.
+var sixelImage = regexp.MustCompile(`\x1b\[\d+;\d+H\x1bP0;1q"1;1;\d+;\d+`)
+
+// tilesOf reads the cover tiles a frame shows, the player's first and then the main panel's in
+// reading order.
+//
+// Each tile is a rectangle of upper half blocks. Its album and panel are the album of the listing
+// and the panel whose cover the tile shows, as a loader of every cover of the listing draws them.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - albums: the listing the covers were drawn from.
+//
+// Returns:
+//   - []shownTile: the tiles.
+func tilesOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []shownTile {
+	t.Helper()
+
+	rows := r.Rows()
+
+	var tiles []shownTile
+
+	for row := range rows {
+		for _, run := range halfBlockRuns(rows[row]) {
+			grown := false
+
+			for i := range tiles {
+				tile := &tiles[i]
+				if tile.col == run[0] && tile.size.Cols == run[1] && tile.row+tile.size.Rows == row {
+					tile.size.Rows++
+					grown = true
+				}
+			}
+
+			if !grown {
+				tiles = append(tiles, shownTile{album: "", bg: "", size: artwork.TileSize{Cols: run[1], Rows: 1}, col: run[0], row: row})
+			}
+		}
+	}
+
+	th := darkTheme(t, "gofi")
+
+	for i := range tiles {
+		tiles[i].album, tiles[i].bg = tileAlbum(t, rows, &tiles[i], th, albums)
+	}
+
+	slices.SortStableFunc(tiles, func(a, b shownTile) int {
+		if (a.bg == theme.Surface) != (b.bg == theme.Surface) {
+			if a.bg == theme.Surface {
+				return -1
+			}
+
+			return 1
+		}
+
+		return 0
+	})
+
+	return tiles
+}
+
+// halfBlockRuns returns the runs of upper half blocks on a row, each as its first column and its
+// width in cells.
+//
+// Parameters:
+//   - row: the row, with or without its styles.
+//
+// Returns:
+//   - [][2]int: the runs, left to right.
+func halfBlockRuns(row string) [][2]int {
+	var runs [][2]int
+
+	line, at, start := ansi.Strip(row), 0, -1
+
+	for line != "" {
+		cluster, width := ansi.FirstGraphemeCluster(line, ansi.GraphemeWidth)
+		line = line[len(cluster):]
+
+		switch {
+		case cluster == artwork.HalfBlock && start < 0:
+			start = at
+		case cluster != artwork.HalfBlock && start >= 0:
+			runs = append(runs, [2]int{start, at - start})
+			start = -1
+		default:
+		}
+
+		at += max(width, 1)
+	}
+
+	if start >= 0 {
+		runs = append(runs, [2]int{start, at - start})
+	}
+
+	return runs
+}
+
+// tileAlbum names the album and the panel of a tile.
+//
+// They are the album of the listing whose cover, drawn at the tile's size over the panel, shows
+// cell for cell as the tile does.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows with their styles.
+//   - tile: the tile.
+//   - th: the theme the frame was painted in.
+//   - albums: the listing the covers were drawn from.
+//
+// Returns:
+//   - string: the album's ref, or "" when no album's cover matches.
+//   - theme.Token: the panel's token.
+func tileAlbum(
+	t *testing.T, rows []string, tile *shownTile, th *theme.Theme, albums []catalog.Album,
+) (string, theme.Token) {
+	t.Helper()
+
+	for _, bg := range []theme.Token{theme.Surface, theme.Background} {
+		back, ok := th.RGB(bg)
+		require.True(t, ok)
+
+		for i := range albums {
+			cells := artwork.Render(albumCover(i), tile.size.Cols, tile.size.Rows, artwork.TrueColor, back)
+			if tileShows(t, rows, tile, cells) {
+				return albums[i].Ref, bg
+			}
+		}
+	}
+
+	return "", ""
+}
+
+// tileShows reports whether a tile of a frame shows the cells of a picture.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows with their styles.
+//   - tile: the tile.
+//   - cells: the picture's cells.
+//
+// Returns:
+//   - bool: whether every cell of the tile shows the picture's cell.
+func tileShows(t *testing.T, rows []string, tile *shownTile, cells [][]artwork.Cell) bool {
+	t.Helper()
+
+	for y, line := range cells {
+		for x, cell := range line {
+			paint := designtest.SGR(canvas.Style{FG: cell.Top, BG: cell.Bottom, Bold: false, Italic: false, Underline: false})
+			if designtest.CellStyle(t, rows[tile.row+y], tile.col+x) != paint {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// wantedOf describes the tiles a frame shows, as [tilesOf] reads them, by their albums and sizes.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - albums: the listing the covers were drawn from.
+//
+// Returns:
+//   - []string: each tile as its album ref, a space and its width in cells divided by 8.
+func wantedOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []string {
+	t.Helper()
+
+	tiles := tilesOf(t, r, albums)
+	out := make([]string, 0, len(tiles))
+
+	for _, tile := range tiles {
+		assert.Equal(t, tile.size.Cols, 2*tile.size.Rows, "a tile is twice as wide as it is tall")
+
+		out = append(out, tile.album+" "+string(rune('0'+tile.size.Cols/8)))
+	}
+
+	return out
+}
+
+// TestWantedArt covers the art tiles each frame shows.
+//
+// In the full layout, those are the player's cover and the cover in the main panel. The main panel
+// shows the cover of the Now playing view, of the album detail, or of every loaded album card in
+// the grid. The album list, the Search view and the Settings view show none. Nothing current shows
+// no player cover. The compact and mini layouts show no cover at all, whatever view is open. Each
+// tile loads its cover once, in the order the frame shows them.
+func TestWantedArt(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each window size, keys and playback, and the tiles the frame shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// keys are the names of the keys pressed.
+		keys []string
+		// want describes the tiles, each as its album ref, a space and its width in cells over 8.
+		want []string
+		// width is the window width.
+		width int
+		// height is the window height.
+		height int
+		// idle reports whether nothing plays.
+		idle bool
+	}{
+		{name: "full layout", width: 120, height: 36, want: []string{coverstest.CoverRef + " 1"}},
+		{name: "nothing playing", width: 120, height: 36, idle: true, want: []string{}},
+		{name: "compact layout", width: 80, height: 24, want: []string{}},
+		{name: "mini layout", width: 60, height: 12, want: []string{}},
+		{
+			name: "now playing view", width: 120, height: 36, keys: []string{"o"},
+			want: []string{coverstest.CoverRef + " 1", coverstest.CoverRef + " 4"},
+		},
+		{name: "compact now playing view", width: 80, height: 24, keys: []string{"o"}, want: []string{}},
+		{name: "compact album detail", width: 80, height: 24, keys: []string{"enter"}, want: []string{}},
+		{
+			name: "album detail", width: 120, height: 36, keys: []string{"enter"},
+			want: []string{coverstest.CoverRef + " 1", coverstest.CoverRef + " 2"},
+		},
+		{
+			name: "album grid", width: 120, height: 36, keys: []string{"v"},
+			want: []string{coverstest.CoverRef + " 1", coverstest.CoverRef + " 2", coverstest.BareRef + " 2", "Filler\x1fx 2"},
+		},
+		{name: "search", width: 120, height: 36, keys: []string{"/"}, want: []string{coverstest.CoverRef + " 1"}},
+		{name: "settings", width: 120, height: 36, keys: []string{","}, want: []string{coverstest.CoverRef + " 1"}},
+		{
+			name: "queue", width: 120, height: 36, keys: []string{panelview.TabQueue.Key()},
+			want: []string{coverstest.CoverRef + " 1"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				albums := coverstest.Albums(1)
+				covers := everyCover(albums)
+				r := artModel(t, tt.width, tt.height, covers, "gofi", coverstest.Source(t, albums))
+				truecolor(t, r)
+
+				if !tt.idle {
+					r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+				}
+
+				r.Press(tt.keys...)
+
+				assert.Equal(t, tt.want, wantedOf(t, r, albums))
+
+				var loads []string
+				for _, want := range tt.want {
+					loads = append(loads, source.LocalKey+"/"+want[:len(want)-2])
+				}
+
+				assert.Equal(t, loads, covers.Loads, "each tile loads its cover once")
+			})
+		})
+	}
+}
+
+// TestWantedArtGridScroll covers the grid's covers following its scroll position.
+//
+// They are the covers of the cards of the rows in view, whose albums have loaded.
+func TestWantedArtGridScroll(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		albums := coverstest.Albums(30)
+		r := artModel(t, 120, 36, everyCover(albums), "gofi", coverstest.Source(t, albums))
+		truecolor(t, r)
+		r.Press("v")
+
+		tiles := tilesOf(t, r, albums)
+		cols, rows := map[int]bool{}, map[int]bool{}
+
+		for _, tile := range tiles {
+			cols[tile.col], rows[tile.row] = true, true
+		}
+
+		require.Positive(t, len(cols)*len(rows))
+		assert.Len(t, tiles, len(cols)*len(rows), "a full grid shows a cover per card")
+		assert.Contains(t, r.Frame(), fmt.Sprintf("1–%d of %d", len(cols)*len(rows), len(albums)),
+			"the grid holds a card per cover")
+		assert.Equal(t, coverstest.CoverRef, tiles[0].album)
+
+		for range rows {
+			r.Press("down")
+		}
+
+		tiles = tilesOf(t, r, albums)
+		require.NotEmpty(t, tiles)
+		assert.NotEqual(t, coverstest.CoverRef, tiles[0].album, "the first row scrolled away")
+		assert.NotEmpty(t, tiles[0].album, "the first card shows its album's cover")
+		assert.Equal(t, theme.Background, tiles[0].bg)
+	})
+}
+
+// TestLoadArt covers loading the covers a frame shows.
+//
+// The cases are these:
+//   - each from its album's source, once while it loads and not again once drawn.
+//   - an album without a cover, not again either.
+//   - a source the TUI does not list, or one without covers, never.
+//   - a TUI without a loader, which asks for nothing.
+func TestLoadArt(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		covers := coverstest.Known()
+		src := coverstest.Source(t, coverstest.Albums(0))
+		r := artModel(t, 120, 36, covers, "gofi", src)
+		truecolor(t, r)
+
+		cmd := r.Update(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		require.NotNil(t, cmd)
+
+		again := r.Update(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		assert.Nil(t, again, "a cover in flight is not asked for again")
+
+		r.Run(cmd)
+		assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
+		assert.Same(t, src.Art, covers.Srcs[0], "the cover comes from the album's own source")
+
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.BareRef)))
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.BareRef)))
+		assert.Equal(t, []string{"local/" + coverstest.CoverRef, "local/" + coverstest.BareRef}, covers.Loads,
+			"a drawn cover and an album without one are not loaded again")
+
+		r.Send(live.StateMsg(coverstest.Playing("subsonic:3", coverstest.CoverRef)))
+		assert.Len(t, covers.Loads, 2, "a source the TUI does not list has no covers")
+
+		bare := coverstest.Source(t, coverstest.Albums(0))
+		bare.Art = nil
+		none := artModel(t, 120, 36, covers, "gofi", bare)
+		truecolor(t, none)
+		none.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
+
+		unloaded := artModel(t, 120, 36, nil, "gofi", src)
+		truecolor(t, unloaded)
+		assert.Nil(t, unloaded.Update(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))))
+	})
+}
+
+// TestArtTilesDrawn covers each art tile of the 120x36 boards drawing the known cover once it has
+// loaded.
+//
+// [artwork.Render] draws it at the tile's size over the panel's surface. The tiles are these:
+//   - the player's 8x4 cover in the Now playing panel.
+//   - the 32x16 cover of the Now playing view.
+//   - the 16x8 cover of the album detail.
+//   - the 16x8 covers of the Albums grid's cards, where an album without a cover keeps the
+//     placeholder.
+func TestArtTilesDrawn(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each tile, the keys that show it, and where it starts.
+	tests := []struct {
+		// name names the case.
+		name string
+		// keys are the names of the keys pressed before the cover loads.
+		keys []string
+		// bg is the token of the panel behind the tile.
+		bg theme.Token
+		// size is the tile's size.
+		size artwork.TileSize
+		// col is the tile's first column.
+		col int
+		// row is the tile's first row.
+		row int
+	}{
+		{name: "player", keys: nil, bg: theme.Surface, size: chrome.PlayerTile(), col: playerArtCol, row: playerArtRow},
+		{
+			name: "now playing view", keys: []string{"o"}, bg: theme.Background,
+			size: nowplaying.Tile(), col: nowViewTileCol, row: panelArtRow,
+		},
+		{
+			name: "album detail", keys: []string{"enter"}, bg: theme.Background,
+			size: detail.Tile(), col: panelArtCol, row: panelArtRow,
+		},
+		{
+			name: "album grid", keys: []string{"v"}, bg: theme.Background, size: grid.CardTile(),
+			col: panelArtCol, row: panelArtRow,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				r := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(3)))
+				truecolor(t, r)
+				r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+				r.Press(tt.keys...)
+
+				th := darkTheme(t, "gofi")
+
+				bg, ok := th.RGB(tt.bg)
+				require.True(t, ok)
+
+				rows := r.Rows()
+				assertTile(t, rows, tt.col, tt.row, artwork.Render(coverstest.Quadrants(), tt.size.Cols, tt.size.Rows, artwork.TrueColor, bg))
+
+				if tt.name == "album grid" {
+					assertPlaceholder(t, rows, tt.col+nextCardCol, tt.row, grid.CardTile(), th)
+				}
+			})
+		})
+	}
+}
+
+// TestArtTilesPlaceholder covers the player's cover keeping the placeholder.
+//
+// It keeps it in these cases:
+//   - while it loads.
+//   - for an album without a cover.
+//   - for a radio station.
+//   - without a loader.
+//   - under the Terminal theme, which draws on the terminal's own colors.
+//   - in a terminal of fewer than 256 colors.
+//
+// Only the first one asks for the cover.
+func TestArtTilesPlaceholder(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each case, the theme and color depth it draws in, and what plays.
+	tests := []struct {
+		// name names the case.
+		name string
+		// theme is the ui.theme setting.
+		theme string
+		// source is the key of the playing track's source.
+		source string
+		// album is the ref of the playing track's album.
+		album string
+		// wantLoads are the loads the frame asks for.
+		wantLoads []string
+		// profile is the terminal's color profile.
+		profile colorprofile.Profile
+		// loader reports whether the TUI has a loader.
+		loader bool
+		// land reports whether the loads land before the frame is drawn.
+		land bool
+	}{
+		{
+			name: "loading", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.TrueColor,
+			loader: true, land: false, wantLoads: nil,
+		},
+		{
+			name: "no cover", theme: "gofi", source: source.LocalKey, album: coverstest.BareRef, profile: colorprofile.TrueColor,
+			loader: true, land: true, wantLoads: []string{"local/" + coverstest.BareRef},
+		},
+		{
+			name: "radio", theme: "gofi", source: source.RadioKey, album: "", profile: colorprofile.TrueColor,
+			loader: true, land: true, wantLoads: nil,
+		},
+		{
+			name: "no loader", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.TrueColor,
+			loader: false, land: true, wantLoads: nil,
+		},
+		{
+			name: "terminal theme", theme: theme.TerminalID, source: source.LocalKey, album: coverstest.CoverRef,
+			profile: colorprofile.TrueColor, loader: true, land: true, wantLoads: nil,
+		},
+		{
+			name: "16 colors", theme: "gofi", source: source.LocalKey, album: coverstest.CoverRef, profile: colorprofile.ANSI,
+			loader: true, land: true, wantLoads: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				covers := coverstest.Known()
+
+				var loader artwork.CoverLoader
+				if tt.loader {
+					loader = covers
+				}
+
+				r := artModel(t, 120, 36, loader, tt.theme, coverstest.Source(t, coverstest.Albums(0)))
+				r.Send(tea.ColorProfileMsg{Profile: tt.profile})
+
+				cmd := r.Update(live.StateMsg(coverstest.Playing(tt.source, tt.album)))
+				if tt.land {
+					r.Run(cmd)
+				}
+
+				assertPlaceholder(t, r.Rows(), playerArtCol, playerArtRow, chrome.PlayerTile(), darkTheme(t, tt.theme))
+				assert.Equal(t, tt.wantLoads, covers.Loads)
+			})
+		})
+	}
+}
+
+// TestArtTilesCompact covers the compact layout drawing no cover.
+//
+// An album detail whose cover drew at 120x36 shows the art placeholder once the window shrinks to
+// 80x24. It shows the cover again once the window grows back, from the tile already drawn.
+func TestArtTilesCompact(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		covers := coverstest.Known()
+		r := artModel(t, 120, 36, covers, "gofi", coverstest.Source(t, coverstest.Albums(0)))
+		truecolor(t, r)
+		r.Press("enter")
+
+		th := darkTheme(t, "gofi")
+
+		background, ok := th.RGB(theme.Background)
+		require.True(t, ok)
+
+		cover := artwork.Render(coverstest.Quadrants(), grid.CardTile().Cols, grid.CardTile().Rows, artwork.TrueColor, background)
+		assertTile(t, r.Rows(), panelArtCol, panelArtRow, cover)
+
+		r.Size(80, 24)
+
+		// The album detail stays open, its panel titled with the album.
+		r.Cell("╭─ Mezzanine")
+
+		// The compact detail's cover starts inside the panel's border, below the header and tabs.
+		assertPlaceholder(t, r.Rows(), detailArtInset+1, compactTop+1+detailArtInset, detail.Tile(), th)
+
+		r.Size(120, 36)
+		assertTile(t, r.Rows(), panelArtCol, panelArtRow, cover)
+		assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads, "the drawn cover is not loaded again")
+	})
+}
+
+// TestArtTiles256 covers a terminal of 256 colors drawing the cover in the nearest colors of the
+// xterm palette, as [artwork.Render] picks them.
+func TestArtTiles256(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(0)))
+		r.Send(tea.ColorProfileMsg{Profile: colorprofile.ANSI256})
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+
+		surface, ok := darkTheme(t, "gofi").RGB(theme.Surface)
+		require.True(t, ok)
+
+		rows := r.Rows()
+		size := chrome.PlayerTile()
+		want := artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.ANSI256, surface)
+
+		assertTile(t, rows, playerArtCol, playerArtRow, want)
+		assert.True(t, strings.HasPrefix(backgroundOf(t, designtest.CellStyle(t, rows[playerArtRow], playerArtCol)), "48;5;"),
+			"a color of the xterm palette")
+	})
+}
+
+// kittyModel returns the TUI drawing covers with kitty graphics in truecolor, its terminal having
+// answered the probe with a 10 by 20 pixel cell.
+//
+// It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//   - themeName: the ui.theme setting, such as gofi or terminal.
+//
+// Returns:
+//   - *rig.Rig: the rig, 120 by 36 cells.
+func kittyModel(t *testing.T, themeName string) *rig.Rig {
+	t.Helper()
+
+	r := coverRig(t, coverstest.Known(), "kitty", themeName, false, coverstest.Source(t, coverstest.Albums(0)))
+
+	r.Update(tea.EnvMsg{})
+	r.Update(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+	r.Update(uv.PrimaryDeviceAttributesEvent{62})
+	r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	r.Size(120, 36)
+
+	return r
+}
+
+// TestKittyCovers covers a cover drawn with kitty graphics through the TUI.
+//
+// The cases are these:
+//   - the load uploads the picture once.
+//   - the player's tile draws its placeholders over the placeholder's background.
+//   - a resize asks the cell size again.
+//   - a cell size that changes draws the cover again at the new size.
+//   - quitting deletes every image once.
+//   - a TUI that drew no kitty graphics image deletes none.
+func TestKittyCovers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := kittyModel(t, "gofi")
+
+		upload := r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		require.Contains(t, upload, "a=T")
+
+		rows := r.Rows()
+		require.Equal(t, graphics.Placeholder(0, 0), designtest.CellText(t, rows[playerArtRow], playerArtCol), "the player shows the cover")
+		assert.Equal(t, graphics.Placeholder(3, 7), designtest.CellText(t, rows[playerArtRow+3], playerArtCol+7))
+
+		placeholder := designtest.SGR(canvas.Style{FG: nil, BG: darkTheme(t, "gofi").Color(theme.ArtPlaceholder)})
+		assert.Equal(t, backgroundOf(t, placeholder), backgroundOf(t, designtest.CellStyle(t, rows[playerArtRow], playerArtCol)))
+
+		assert.Empty(t, r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))),
+			"an uploaded cover is not sent again")
+
+		again := r.Send(tea.WindowSizeMsg{Width: 121, Height: 36})
+		assert.Equal(t, graphics.CellQuery, again, "a resize asks the cell size again")
+
+		assert.Contains(t, r.Send(uv.CellSizeEvent{Width: 12, Height: 24}), "a=T", "the new size is drawn")
+
+		assert.Contains(t, r.Farewell(), "a=d")
+		assert.Empty(t, r.Farewell(), "every image is deleted once")
+
+		blocks := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(0)))
+		truecolor(t, blocks)
+		blocks.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+		assert.Empty(t, blocks.Farewell(), "no covers")
+	})
+}
+
+// TestModeIconPictures covers the player drawing the placeholders of the shuffle and repeat
+// pictures in place of their glyphs, on a kitty graphics screen.
+func TestModeIconPictures(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := kittyModel(t, "gofi")
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, "")))
+
+		rows := r.Rows()
+		for _, col := range []int{shuffleIconCol, repeatIconCol} {
+			assert.Equal(t, graphics.Placeholder(0, 0), designtest.CellText(t, rows[modeIconRow], col), "column %d", col)
+			assert.Equal(t, graphics.Placeholder(0, 1), designtest.CellText(t, rows[modeIconRow], col+1), "column %d", col+1)
+		}
+	})
+}
+
+// TestModeIconsWithoutPictures covers screens the icons keep their glyphs on.
+//
+// One is drawn in half blocks. The other is in the Terminal theme, whose colors the terminal sets.
+func TestModeIconsWithoutPictures(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		blocks := artModel(t, 120, 36, nil, "gofi", coverstest.Source(t, coverstest.Albums(0)))
+		truecolor(t, blocks)
+		blocks.Send(live.StateMsg(coverstest.Playing(source.LocalKey, "")))
+		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, blocks.Rows()[modeIconRow], shuffleIconCol))
+
+		terminal := kittyModel(t, "terminal")
+		terminal.Send(live.StateMsg(coverstest.Playing(source.LocalKey, "")))
+		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, terminal.Rows()[modeIconRow], shuffleIconCol))
+	})
+}
+
+// TestCoverArtSetting covers ui.cover_art changing while gofi runs reaching the covers.
+//
+// The blocks mode draws blocks without asking the terminal. A forced mode asks it and takes over
+// once it answers.
+func TestCoverArtSetting(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := coverRig(t, coverstest.Known(), "auto", "gofi", false, coverstest.Source(t, coverstest.Albums(0)))
+		r.Size(120, 36)
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+
+		assert.Nil(t, r.Update(live.CoverArtMsg{Mode: "blocks"}), "no environment yet")
+		assert.Nil(t, r.Update(tea.EnvMsg{"TERM=xterm-ghostty"}))
+
+		// The cover draws in half blocks once the color depth is known.
+		truecolor(t, r)
+
+		surface, ok := darkTheme(t, "gofi").RGB(theme.Surface)
+		require.True(t, ok)
+
+		size := chrome.PlayerTile()
+		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
+			artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.TrueColor, surface))
+
+		r.Update(live.CoverArtMsg{Mode: "sixel"})
+		r.Send(uv.PrimaryDeviceAttributesEvent{62})
+		assert.Equal(t, "⠀", designtest.CellText(t, r.Rows()[playerArtRow], playerArtCol), "the blank a sixel image is drawn over")
+	})
+}
+
+// TestCoverArtOption covers the TUI starting in the mode its settings give.
+func TestCoverArtOption(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := coverRig(t, coverstest.Known(), "blocks", "gofi", false, coverstest.Source(t, coverstest.Albums(0)))
+		r.Size(120, 36)
+		r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+
+		assert.Nil(t, r.Update(tea.EnvMsg{"TERM=xterm-kitty"}), "blocks asks the terminal nothing")
+
+		// The cover draws in half blocks once the color depth is known.
+		truecolor(t, r)
+
+		surface, ok := darkTheme(t, "gofi").RGB(theme.Surface)
+		require.True(t, ok)
+
+		size := chrome.PlayerTile()
+		assertTile(t, r.Rows(), playerArtCol, playerArtRow,
+			artwork.Render(coverstest.Quadrants(), size.Cols, size.Rows, artwork.TrueColor, surface))
+	})
+}
+
+// TestAskCellSize covers asking the cell size again.
+//
+// It is asked only after a resize, and not while covers draw in half blocks.
+func TestAskCellSize(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		resize := tea.WindowSizeMsg{Width: 120, Height: 36}
+		r := kittyModel(t, "gofi")
+
+		assert.NotContains(t, r.Send(tea.KeyPressMsg{}), graphics.CellQuery)
+		assert.Equal(t, graphics.CellQuery, r.Send(resize))
+
+		blocks := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(0)))
+		truecolor(t, blocks)
+		assert.NotContains(t, blocks.Send(resize), graphics.CellQuery, "no kitty graphics")
+	})
+}
+
+// sixelModel returns the TUI drawing covers as sixel in truecolor, its terminal having answered
+// the probe with a 10 by 20 pixel cell.
+//
+// It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//   - mouse: whether the TUI takes the mouse.
+//
+// Returns:
+//   - *rig.Rig: the rig, 120 by 36 cells.
+func sixelModel(t *testing.T, mouse bool) *rig.Rig {
+	t.Helper()
+
+	r := coverRig(t, coverstest.Known(), "sixel", "gofi", mouse, coverstest.Source(t, coverstest.Albums(0)))
+
+	r.Update(tea.EnvMsg{})
+	r.Update(uv.CellSizeEvent{Width: cellWidth, Height: cellHeight})
+	r.Update(uv.PrimaryDeviceAttributesEvent{62, 4})
+	r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	r.Size(120, 36)
+
+	return r
+}
+
+// sixelAt returns how a sixel paint starts an image of a tile.
+//
+// It moves the cursor to the tile's first cell and gives the image's size in pixels. That size is
+// the tile's cells of 10 by 20 pixels, cut to a whole number of sixel bands.
+//
+// Parameters:
+//   - col: the tile's first column.
+//   - row: the tile's first row.
+//   - size: the tile's size.
+//
+// Returns:
+//   - string: the start of the image.
+func sixelAt(col, row int, size artwork.TileSize) string {
+	width, height := size.Cols*cellWidth, size.Rows*cellHeight
+
+	return ansi.CursorPosition(col+1, row+1) + fmt.Sprintf("\x1bP0;1q\"1;1;%d;%d", width, height-height%graphics.SixelBand)
+}
+
+// lastPaint returns the images the last sixel paint among what was written draws, each as the
+// cursor move and the raster size that start it.
+//
+// Parameters:
+//   - written: what was written to the terminal.
+//
+// Returns:
+//   - []string: the starts of the images, in the order the paint draws them.
+func lastPaint(written string) []string {
+	at := strings.LastIndex(written, ansi.SaveCursor)
+	if at < 0 {
+		return nil
+	}
+
+	return sixelImage.FindAllString(written[at:], -1)
+}
+
+// TestSixelCovers covers a cover drawn as sixel through the TUI.
+//
+// The cases are these:
+//   - the player's tile reserves its cells and places the image, beside the player's shuffle and
+//     repeat icons.
+//   - a paint draws it at the tile's cell after the frame.
+//   - the same frame again paints nothing.
+//   - a resize paints again, since the screen is redrawn whole.
+func TestSixelCovers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := sixelModel(t, false)
+
+		paint := r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
+
+		assert.Equal(t, "⠀", designtest.CellText(t, r.Rows()[playerArtRow], playerArtCol), "the blank a sixel image is drawn over")
+
+		icon := artwork.TileSize{Cols: artwork.ModeIconWidth, Rows: 1}
+		shown := lastPaint(paint)
+		require.Len(t, shown, 3, "the cover, then the shuffle and repeat icons")
+		assert.Equal(t, sixelAt(playerArtCol, playerArtRow, chrome.PlayerTile()), shown[0])
+
+		for i, col := range []int{shuffleIconCol, repeatIconCol} {
+			assert.Equal(t, sixelAt(col, modeIconRow, icon), shown[1+i])
+		}
+
+		at := ansi.SaveCursor + sixelAt(playerArtCol, playerArtRow, chrome.PlayerTile())
+		assert.True(t, strings.HasPrefix(paint, at), "8x4 cells of 10x20, %.40q", paint)
+		assert.True(t, strings.HasSuffix(paint, ansi.RestoreCursor))
+
+		assert.Empty(t, r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))),
+			"the same frame plans nothing")
+
+		resized := r.Send(tea.WindowSizeMsg{Width: 120, Height: 36})
+		assert.Contains(t, resized, at, "a resize plans a paint")
+	})
+}
+
+// TestSixelCovered covers the help overlay over the Albums grid.
+//
+// The frame leaves out the covers the overlay lies over, so no paint draws them over it. They come
+// back once it closes.
+func TestSixelCovered(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := sixelModel(t, true)
+
+		r.Press("2")
+
+		shown := len(lastPaint(r.Send(r.Key("v"))))
+		require.NotZero(t, shown, "the grid's covers")
+
+		// The mouse's zones are kept too, so a click on the shuffle icon reaches the controller.
+		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		r.Click(shuffleIconCol, modeIconRow)
+
+		icon := artwork.TileSize{Cols: artwork.ModeIconWidth, Rows: 1}
+		open := lastPaint(r.Send(r.Key("?")))
+		assert.Equal(t, []string{sixelAt(shuffleIconCol, modeIconRow, icon), sixelAt(repeatIconCol, modeIconRow, icon)}, open,
+			"the paint leaves out the covers under the overlay")
+		assert.Less(t, len(open), shown)
+
+		assert.Len(t, lastPaint(r.Send(r.Key("?"))), shown)
+	})
+}

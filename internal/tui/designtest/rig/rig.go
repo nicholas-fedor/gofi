@@ -252,8 +252,11 @@ func (r *Rig) Rows() []string {
 	return strings.Split(r.View().Content, "\n")
 }
 
-// Run runs cmd and every command the messages it delivers start, handing each message to the TUI,
-// until no command is left. It unpacks batches as the program does, and runs their commands in
+// Run runs cmd and every command the messages it delivers start until no command is left.
+//
+// It hands each message to the TUI and returns what the commands write to the terminal. Each
+// [tea.RawMsg] is written and then handed to the TUI, as the program does. A raw write that holds
+// no text fails the test. It unpacks batches as the program does, and runs their commands in
 // order, one at a time. A command that waits on a timer returns once the bubble's clock reaches
 // it, which costs no real time. A rig built with [Config.HoldTimers] leaves such a command
 // waiting instead, and the command returns as the test ends.
@@ -264,8 +267,13 @@ func (r *Rig) Rows() []string {
 //
 // Parameters:
 //   - cmd: the first command, or nil.
-func (r *Rig) Run(cmd tea.Cmd) {
+//
+// Returns:
+//   - string: the text of each raw write, in the order the commands deliver them, or "" for none.
+func (r *Rig) Run(cmd tea.Cmd) string {
 	r.tb.Helper()
+
+	var written strings.Builder
 
 	waiting, handled := []tea.Cmd{cmd}, 0
 
@@ -290,19 +298,32 @@ func (r *Rig) Run(cmd tea.Cmd) {
 				require.Failf(r.tb, "the commands do not settle", "%d messages, the last a %T", handled, msg)
 			}
 
+			if raw, ok := msg.(tea.RawMsg); ok {
+				text, isText := raw.Msg.(string)
+				require.True(r.tb, isText, "the TUI writes text, not a %T", raw.Msg)
+				written.WriteString(text)
+			}
+
 			waiting = append(waiting, r.Update(msg))
 		}
 	}
+
+	return written.String()
 }
 
-// Send hands the TUI a message and runs every command it starts.
+// Send hands the TUI a message and returns what the commands it starts write to the terminal.
+//
+// It runs the commands as [Rig.Run] does.
 //
 // Parameters:
 //   - msg: the message.
-func (r *Rig) Send(msg tea.Msg) {
+//
+// Returns:
+//   - string: the text of each raw write the commands deliver, in order, or "" for none.
+func (r *Rig) Send(msg tea.Msg) string {
 	r.tb.Helper()
 
-	r.Run(r.Update(msg))
+	return r.Run(r.Update(msg))
 }
 
 // Size gives the TUI a window size and runs every command it starts, so the pages the first frame

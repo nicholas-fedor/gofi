@@ -224,6 +224,47 @@ func TestRunBound(t *testing.T) {
 	})
 }
 
+// TestRunWritten covers what the commands of a run write to the terminal.
+//
+// The text of each raw write comes back in the order the commands of a batch deliver them. A run
+// that writes nothing returns "", and so do no command at all and a message that starts none.
+func TestRunWritten(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{})
+
+		assert.Equal(t, "ab", r.Run(tea.Batch(tea.Raw("a"), nil, tea.Raw("b"))))
+		assert.Empty(t, r.Run(func() tea.Msg { return unsettledMsg{} }))
+		assert.Empty(t, r.Run(nil))
+		assert.Empty(t, r.Send(unsettledMsg{}))
+	})
+}
+
+// TestRunRawNotText covers a raw write that holds no text failing the test and naming its type.
+func TestRunRawNotText(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{})
+		failed := &failing{TB: t, failures: nil}
+		r.tb = failed
+
+		done := make(chan struct{})
+
+		go func() {
+			defer close(done)
+
+			r.Run(tea.Raw(42))
+		}()
+
+		<-done
+
+		require.Len(t, failed.failures, 1)
+		assert.Contains(t, failed.failures[0], "not a int")
+	})
+}
+
 // TestRunTimer covers a command that waits on a timer: an 8 second tick delivers its message once
 // the bubble's clock has moved 8 seconds, and Run returns with no real wait.
 func TestRunTimer(t *testing.T) {

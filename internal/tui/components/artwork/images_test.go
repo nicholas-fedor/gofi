@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -136,15 +137,15 @@ func TestPaintCover(t *testing.T) {
 
 	blocks := memoKey(1)
 
-	tile, upload, err := paintCover(quadrants(), &blocks, 0, plainTerm)
+	tile, upload, err := paintCover(coverstest.Quadrants(), &blocks, 0, plainTerm)
 	require.NoError(t, err)
-	assert.Equal(t, cellTile(Render(quadrants(), playerSize.Cols, playerSize.Rows, TrueColor, blocks.bg)), tile)
+	assert.Equal(t, cellTile(Render(coverstest.Quadrants(), playerSize.Cols, playerSize.Rows, TrueColor, blocks.bg)), tile)
 	assert.Empty(t, upload)
 
 	kitty := memoKey(2)
 	kitty.protocol, kitty.cell = graphics.Kitty, graphics.Size{Width: 10, Height: 20}
 
-	tile, upload, err = paintCover(quadrants(), &kitty, 0x123456, plainTerm)
+	tile, upload, err = paintCover(coverstest.Quadrants(), &kitty, 0x123456, plainTerm)
 	require.NoError(t, err)
 	assert.Equal(t, &Tile{ink: graphics.ID(0x123456), cells: nil, size: playerSize, image: 0x123456}, tile)
 	assert.True(t, strings.HasPrefix(upload, "\x1b_G"), "%.40q", upload)
@@ -155,7 +156,7 @@ func TestPaintCover(t *testing.T) {
 	sixel := memoKey(3)
 	sixel.protocol, sixel.cell = graphics.Sixel, graphics.Size{Width: 10, Height: 19}
 
-	tile, upload, err = paintCover(quadrants(), &sixel, 0, plainTerm)
+	tile, upload, err = paintCover(coverstest.Quadrants(), &sixel, 0, plainTerm)
 	require.NoError(t, err)
 	assert.Empty(t, upload)
 	assert.True(t, strings.HasPrefix(tile.sixel, "\x1bP0;1q\"1;1;80;72"), "8x4 cells of 10x19, %.30q", tile.sixel)
@@ -178,15 +179,15 @@ func TestInkOf(t *testing.T) {
 func TestKittyCovers(t *testing.T) {
 	t.Parallel()
 
-	a := kittyArt(t, knownCovers())
+	a := kittyArt(t, coverstest.Known())
 	th := gofiTheme(t)
 	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
 	surface := th.Color(theme.Surface)
 
-	upload := collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
+	upload := collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
 	require.Contains(t, upload, "a=T")
 
-	key, ok := a.key(source.LocalKey, coverRef, playerSize, surface)
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, surface)
 	require.True(t, ok)
 	assert.Equal(t, graphics.Size{Width: 10, Height: 20}, key.cell)
 
@@ -198,7 +199,7 @@ func TestKittyCovers(t *testing.T) {
 	placeholder := canvas.Style{FG: nil, BG: th.Color(theme.ArtPlaceholder)}
 	cv := canvas.New(playerSize.Cols, playerSize.Rows, placeholder)
 	DrawTile(cv, &layout.Rect{Col: 0, Row: 0, Width: playerSize.Cols, Height: playerSize.Rows}, a.Cover(
-		source.LocalKey, coverRef, playerSize, surface,
+		source.LocalKey, coverstest.CoverRef, playerSize, surface,
 	))
 
 	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, 0, 0))
@@ -206,7 +207,7 @@ func TestKittyCovers(t *testing.T) {
 	assert.Equal(t, tile.ink, cv.StyleAt(0, 0).FG)
 	assert.Equal(t, th.Color(theme.ArtPlaceholder), cv.StyleAt(0, 0).BG)
 
-	assert.Empty(t, collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher)), "an uploaded cover is not sent again")
+	assert.Empty(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "an uploaded cover is not sent again")
 
 	raw, ok := a.AskCellSize()().(tea.RawMsg)
 	require.True(t, ok)
@@ -214,7 +215,7 @@ func TestKittyCovers(t *testing.T) {
 
 	_, ok = a.Probe(uv.CellSizeEvent{Width: 12, Height: 24})
 	require.True(t, ok)
-	assert.Contains(t, collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher)), "a=T", "the new size is drawn")
+	assert.Contains(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "a=T", "the new size is drawn")
 
 	bye := a.Farewell()
 	assert.Contains(t, bye, graphics.Delete(tile.image, plainTerm))
@@ -230,12 +231,12 @@ func TestKittyCovers(t *testing.T) {
 func TestKittyEviction(t *testing.T) {
 	t.Parallel()
 
-	a := kittyArt(t, knownCovers())
+	a := kittyArt(t, coverstest.Known())
 	th := gofiTheme(t)
 
-	collect(t, a, a.Fetch(th, playerWant(coverRef), localFetcher(sourcemocks.NewMockArtFetcher(t))))
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), localFetcher(sourcemocks.NewMockArtFetcher(t))))
 
-	key, ok := a.key(source.LocalKey, coverRef, playerSize, th.Color(theme.Surface))
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, th.Color(theme.Surface))
 	require.True(t, ok)
 
 	tile, _ := a.memo.get(key)

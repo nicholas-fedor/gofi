@@ -13,6 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
+// cell is a cell of a rendered row, as a test reads it.
+type cell struct {
+	// paint is the escape sequence in effect at the cell, or "" before the row's first one.
+	paint string
+	// text is the character the cell shows, with any marks that combine with it.
+	text string
+}
+
 // escapeStart starts an escape sequence of a rendered canvas.
 const escapeStart = "\x1b["
 
@@ -30,31 +38,25 @@ const escapeStart = "\x1b["
 func CellStyle(t *testing.T, row string, col int) string {
 	t.Helper()
 
-	require.GreaterOrEqual(t, col, 0, "the column is on the row")
+	return cellAt(t, row, col).paint
+}
 
-	rest, active, at := row, "", 0
+// CellText returns the character a cell of a rendered row shows.
+//
+// The row's escape sequences take no cells. The second cell of a wide character reads as its
+// first. It fails the test for a column past the row's cells.
+//
+// Parameters:
+//   - t: the test.
+//   - row: a row of [canvas.Canvas.Render] or [canvas.Canvas.Plain].
+//   - col: the cell's column.
+//
+// Returns:
+//   - string: the character, with any marks that combine with it.
+func CellText(t *testing.T, row string, col int) string {
+	t.Helper()
 
-	for rest != "" {
-		if strings.HasPrefix(rest, escapeStart) {
-			end := strings.IndexByte(rest, 'm')
-			require.GreaterOrEqual(t, end, 0, "an escape sequence on the row ends")
-
-			active, rest = rest[:end+1], rest[end+1:]
-
-			continue
-		}
-
-		cluster, width := ansi.FirstGraphemeCluster(rest, ansi.GraphemeWidth)
-		if col < at+width {
-			return active
-		}
-
-		at, rest = at+width, rest[len(cluster):]
-	}
-
-	require.Failf(t, "column past the row", "column %d is past the row's %d cells", col, at)
-
-	return ""
+	return cellAt(t, row, col).text
 }
 
 // SGR returns the escape sequence a rendered canvas starts a run of a style with.
@@ -108,4 +110,46 @@ func StyleCode(t *testing.T, paint canvas.Style) string {
 	out := cv.Render()
 
 	return out[:strings.IndexByte(out, 'm')+1]
+}
+
+// cellAt reads a cell of a rendered row.
+//
+// The second cell of a wide character reads as its first. It fails the test for a column past the
+// row's cells.
+//
+// Parameters:
+//   - t: the test.
+//   - row: a row of [canvas.Canvas.Render] or [canvas.Canvas.Plain].
+//   - col: the cell's column.
+//
+// Returns:
+//   - cell: the cell.
+func cellAt(t *testing.T, row string, col int) cell {
+	t.Helper()
+
+	require.GreaterOrEqual(t, col, 0, "the column is on the row")
+
+	rest, active, at := row, "", 0
+
+	for rest != "" {
+		if strings.HasPrefix(rest, escapeStart) {
+			end := strings.IndexByte(rest, 'm')
+			require.GreaterOrEqual(t, end, 0, "an escape sequence on the row ends")
+
+			active, rest = rest[:end+1], rest[end+1:]
+
+			continue
+		}
+
+		cluster, width := ansi.FirstGraphemeCluster(rest, ansi.GraphemeWidth)
+		if col < at+width {
+			return cell{paint: active, text: cluster}
+		}
+
+		at, rest = at+width, rest[len(cluster):]
+	}
+
+	require.Failf(t, "column past the row", "column %d is past the row's %d cells", col, at)
+
+	return cell{paint: "", text: ""}
 }

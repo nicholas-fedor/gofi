@@ -34,8 +34,6 @@ const (
 	fullTop = 1
 	// nowPlayingRows is the height of the full layout's Now playing panel.
 	nowPlayingRows = 6
-	// compactTop is the compact layout's first row of the main panel.
-	compactTop = 2
 	// compactPlayerRows is the height of the compact player.
 	compactPlayerRows = 5
 	// upNextWidth is the width of the Up next panel.
@@ -44,8 +42,6 @@ const (
 	artCol = 2
 	// artWidth is the width of the Now playing panel's cover art.
 	artWidth = 8
-	// artRows is the height of the Now playing panel's cover art.
-	artRows = 4
 	// noSourcesCopy stands in the sidebar for the sources while the first run shows none.
 	noSourcesCopy = "none yet"
 )

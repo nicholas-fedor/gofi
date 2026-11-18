@@ -7,8 +7,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"image"
 	"image/color"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -20,10 +20,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -44,6 +46,12 @@ var (
 	playerSize = TileSize{Cols: 8, Rows: 4}
 )
 
+// TestMain points the home and XDG directories at a temporary directory, since the TUI the
+// cover tests run opens a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
+
 // newArt returns the covers of a TUI that knows nothing of its terminal yet, under the auto
 // mode. They log nothing.
 //
@@ -61,115 +69,10 @@ func newArt(t *testing.T, covers CoverLoader) *Artwork {
 	return New(t.Context(), covers, "auto", &nop)
 }
 
-// fakeCovers is a cover loader that serves covers from memory and records what it is asked,
-// along with the source each load was given and the error of its context.
-type fakeCovers struct {
-	// err fails every load when set.
-	err error
-	// covers holds the covers by album ref. An album without one has no cover.
-	covers map[string]image.Image
-	// loads records each load as its source key, a slash and its album ref, in order.
-	loads []string
-	// srcs records the fetcher each load was given, in order.
-	srcs []source.ArtFetcher
-	// ctxErrs records the error of each load's context when it ran, in order.
-	ctxErrs []error
-}
+// The shared fake loader serves the cover tests.
+var _ CoverLoader = (*coverstest.Loader)(nil)
 
-// Album refs the cover tests play and list.
-const (
-	// coverRef is the ref of the album whose cover the tests know.
-	coverRef = "Massive Attack\x1fMezzanine"
-	// bareRef is the ref of an album without a cover.
-	bareRef = "Massive Attack\x1fBlue Lines"
-)
-
-// fakeCovers serves the cover tests.
-var _ CoverLoader = (*fakeCovers)(nil)
-
-// Load records the call and returns the album's cover.
-//
-// Parameters:
-//   - ctx: the context, whose error is recorded and returned.
-//   - src: the album's source, which is recorded.
-//   - key: the source's key, which is recorded.
-//   - album: the album's ref, which is recorded.
-//
-// Returns:
-//   - [image.Image]: the cover.
-//   - error: the context's error, err, or [source.ErrNoArt] for an album without a cover.
-func (f *fakeCovers) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
-	f.loads = append(f.loads, key+"/"+album)
-	f.srcs = append(f.srcs, src)
-	f.ctxErrs = append(f.ctxErrs, ctx.Err())
-
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
-	}
-
-	if f.err != nil {
-		return nil, f.err
-	}
-
-	img, ok := f.covers[album]
-	if !ok {
-		return nil, source.ErrNoArt
-	}
-
-	return img, nil
-}
-
-// knownCovers returns a loader that knows the cover of Massive Attack's Mezzanine.
-//
-// Returns:
-//   - *fakeCovers: the loader.
-func knownCovers() *fakeCovers {
-	return &fakeCovers{covers: map[string]image.Image{coverRef: quadrants()}}
-}
-
-// quadrants returns a 32-pixel cover in four colors, one to a quarter. A tile of it differs cell
-// by cell and shows where it was cropped and scaled.
-//
-// Returns:
-//   - *image.RGBA: the cover.
-func quadrants() *image.RGBA {
-	const side = 32
-
-	colors := [2][2]color.RGBA{
-		{{R: 0xE0, G: 0x11, B: 0x5F, A: 0xFF}, {R: 0x11, G: 0xE0, B: 0x5F, A: 0xFF}},
-		{{R: 0x11, G: 0x5F, B: 0xE0, A: 0xFF}, {R: 0xE0, G: 0xC0, B: 0x11, A: 0xFF}},
-	}
-
-	img := image.NewRGBA(image.Rect(0, 0, side, side))
-
-	for y := range side {
-		for x := range side {
-			img.SetRGBA(x, y, colors[y*2/side][x*2/side])
-		}
-	}
-
-	return img
-}
-
-// playingAlbum returns a playback state with one track of an album of a source current.
-//
-// Parameters:
-//   - key: the key of the track's source.
-//   - album: the ref of the track's album, or "".
-//
-// Returns:
-//   - playback.State: the state.
-func playingAlbum(key, album string) playback.State {
-	return playback.State{
-		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
-			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
-			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: 6*time.Minute + 19*time.Second,
-		}}},
-		Current: 1, Position: time.Second, Duration: 6*time.Minute + 19*time.Second, Volume: 1, Status: playback.StatusPlaying,
-	}
-}
-
-// textAt returns the text of one cell of a frame whose rows hold no wide characters.
+// textAt returns the text of one cell of a frame.
 //
 // Parameters:
 //   - t: the test.
@@ -185,22 +88,7 @@ func textAt(t *testing.T, cv *canvas.Canvas, col, row int) string {
 	lines := strings.Split(cv.Plain(), "\n")
 	require.Less(t, row, len(lines))
 
-	line, at := lines[row], 0
-
-	for line != "" {
-		cluster, width := ansi.FirstGraphemeCluster(line, ansi.GraphemeWidth)
-		line = line[len(cluster):]
-
-		if at == col {
-			return cluster
-		}
-
-		at += max(width, 1)
-	}
-
-	require.Fail(t, "no cell", "column %d of row %d", col, row)
-
-	return ""
+	return designtest.CellText(t, lines[row], col)
 }
 
 // cellTile returns a tile of half-block cells.
@@ -247,10 +135,10 @@ func truecolorArt(t *testing.T, covers CoverLoader) *Artwork {
 func TestArtworkKey(t *testing.T) {
 	t.Parallel()
 
-	drawing := truecolorArt(t, knownCovers())
-	unknown := newArt(t, knownCovers())
+	drawing := truecolorArt(t, coverstest.Known())
+	unknown := newArt(t, coverstest.Known())
 	unloaded := truecolorArt(t, nil)
-	unprobed := truecolorArt(t, knownCovers())
+	unprobed := truecolorArt(t, coverstest.Known())
 	unprobed.gfx.protocol = 0
 
 	// tests lists each artwork, album and panel color, and whether a tile draws.
@@ -266,14 +154,14 @@ func TestArtworkKey(t *testing.T) {
 		// ok is whether a tile draws.
 		ok bool
 	}{
-		{name: "drawn", covers: drawing, album: coverRef, bg: panelColor, ok: true},
-		{name: "no covers", covers: nil, album: coverRef, bg: panelColor, ok: false},
-		{name: "no loader", covers: unloaded, album: coverRef, bg: panelColor, ok: false},
-		{name: "no color depth yet", covers: unknown, album: coverRef, bg: panelColor, ok: false},
-		{name: "no protocol yet", covers: unprobed, album: coverRef, bg: panelColor, ok: false},
+		{name: "drawn", covers: drawing, album: coverstest.CoverRef, bg: panelColor, ok: true},
+		{name: "no covers", covers: nil, album: coverstest.CoverRef, bg: panelColor, ok: false},
+		{name: "no loader", covers: unloaded, album: coverstest.CoverRef, bg: panelColor, ok: false},
+		{name: "no color depth yet", covers: unknown, album: coverstest.CoverRef, bg: panelColor, ok: false},
+		{name: "no protocol yet", covers: unprobed, album: coverstest.CoverRef, bg: panelColor, ok: false},
 		{name: "no album ref", covers: drawing, album: "", bg: panelColor, ok: false},
-		{name: "terminal background", covers: drawing, album: coverRef, bg: nil, ok: false},
-		{name: "terminal color", covers: drawing, album: coverRef, bg: ansi.BrightBlack, ok: false},
+		{name: "terminal background", covers: drawing, album: coverstest.CoverRef, bg: nil, ok: false},
+		{name: "terminal color", covers: drawing, album: coverstest.CoverRef, bg: ansi.BrightBlack, ok: false},
 	}
 
 	for _, tt := range tests {
@@ -286,7 +174,7 @@ func TestArtworkKey(t *testing.T) {
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: source.LocalKey, album: coverRef, size: cardSize, profile: TrueColor, bg: panelColor,
+					source: source.LocalKey, album: coverstest.CoverRef, size: cardSize, profile: TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -320,7 +208,7 @@ func TestArtworkDepth(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			a := newArt(t, knownCovers())
+			a := newArt(t, coverstest.Known())
 			first := a.ctx
 			a.pending[memoKey(1)] = true
 
@@ -348,7 +236,7 @@ func TestArtworkDepth(t *testing.T) {
 func TestArtworkReattach(t *testing.T) {
 	t.Parallel()
 
-	a := truecolorArt(t, knownCovers())
+	a := truecolorArt(t, coverstest.Known())
 	first, gen := a.ctx, a.gen
 	a.pending[memoKey(1)] = true
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
@@ -375,7 +263,7 @@ func TestArtworkFollow(t *testing.T) {
 	require.NoError(t, err)
 	require.GreaterOrEqual(t, len(themes), 2)
 
-	a := truecolorArt(t, knownCovers())
+	a := truecolorArt(t, coverstest.Known())
 	gen := a.gen
 
 	a.follow(themes[0])
@@ -393,9 +281,9 @@ func TestArtworkFollow(t *testing.T) {
 func TestArtworkPlaying(t *testing.T) {
 	t.Parallel()
 
-	a := truecolorArt(t, knownCovers())
-	st := playingAlbum(source.LocalKey, coverRef)
-	key, ok := a.key(source.LocalKey, coverRef, playerSize, panelColor)
+	a := truecolorArt(t, coverstest.Known())
+	st := coverstest.Playing(source.LocalKey, coverstest.CoverRef)
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	require.True(t, ok)
 
 	assert.Nil(t, a.Playing(&st, playerSize, panelColor), "nothing is drawn before the cover loads")
@@ -419,7 +307,7 @@ func TestTake(t *testing.T) {
 	var logs bytes.Buffer
 
 	logger := zerolog.New(&logs).Level(zerolog.DebugLevel)
-	a := New(t.Context(), knownCovers(), "auto", &logger)
+	a := New(t.Context(), coverstest.Known(), "auto", &logger)
 
 	assert.True(t, taken(a.Take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})))
 	assert.Equal(t, TrueColor, a.profile)
@@ -448,7 +336,7 @@ func TestLoads(t *testing.T) {
 
 	var none *Artwork
 
-	assert.True(t, newArt(t, knownCovers()).Loads())
+	assert.True(t, newArt(t, coverstest.Known()).Loads())
 	assert.False(t, newArt(t, nil).Loads())
 	assert.False(t, none.Loads())
 	assert.Nil(t, none.Playing(&playback.State{}, playerSize, panelColor))

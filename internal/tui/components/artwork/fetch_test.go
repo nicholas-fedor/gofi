@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	coverstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/covers"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -117,10 +118,10 @@ func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
 func TestArtworkLoad(t *testing.T) {
 	t.Parallel()
 
-	covers := knownCovers()
+	covers := coverstest.Known()
 	a := truecolorArt(t, covers)
 	src := sourcemocks.NewMockArtFetcher(t)
-	key, ok := a.key(source.LocalKey, coverRef, nowViewSize, panelColor)
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, nowViewSize, panelColor)
 	require.True(t, ok)
 
 	cmd := a.load(key, src)
@@ -131,14 +132,14 @@ func TestArtworkLoad(t *testing.T) {
 	require.NoError(t, msg.err)
 	assert.Equal(t, key, msg.key)
 	assert.Equal(t, a.gen, msg.gen)
-	assert.Equal(t, cellTile(Render(quadrants(), nowViewSize.Cols, nowViewSize.Rows, TrueColor, panelColor)),
+	assert.Equal(t, cellTile(Render(coverstest.Quadrants(), nowViewSize.Cols, nowViewSize.Rows, TrueColor, panelColor)),
 		msg.tile)
 	assert.Empty(t, msg.upload)
 	assert.Zero(t, msg.image)
-	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
-	assert.Equal(t, []source.ArtFetcher{src}, covers.srcs)
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
+	assert.Equal(t, []source.ArtFetcher{src}, covers.Srcs)
 
-	covers.err = errOffline
+	covers.Err = errOffline
 
 	msg, isCover = a.load(key, src)().(CoverMsg)
 	require.True(t, isCover)
@@ -161,7 +162,7 @@ func TestArtworkLoad(t *testing.T) {
 func TestArtworkLand(t *testing.T) {
 	t.Parallel()
 
-	a := truecolorArt(t, knownCovers())
+	a := truecolorArt(t, coverstest.Known())
 	drawn := memoKey(1)
 	tile := oneCell(panelColor)
 
@@ -219,16 +220,16 @@ func TestArtworkLand(t *testing.T) {
 func TestArtworkKittyLoad(t *testing.T) {
 	t.Parallel()
 
-	a := truecolorArt(t, knownCovers())
+	a := truecolorArt(t, coverstest.Known())
 	a.gfx.protocol = graphics.Kitty
 	src := sourcemocks.NewMockArtFetcher(t)
 
-	key, ok := a.key(source.LocalKey, coverRef, playerSize, panelColor)
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	require.True(t, ok)
 	assert.Equal(t, defaultCell, key.cell)
 
 	a.gfx.answers.CellSize(9, 19)
-	key, _ = a.key(source.LocalKey, coverRef, playerSize, panelColor)
+	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
 	msg, isCover := a.load(key, src)().(CoverMsg)
@@ -255,7 +256,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	assert.False(t, kept)
 	assert.NotContains(t, a.images.live, stale.image, "a stale load gives its ID back")
 
-	narrow := truecolorArt(t, knownCovers())
+	narrow := truecolorArt(t, coverstest.Known())
 	narrow.depth(colorprofile.ANSI256)
 	narrow.gfx.protocol = graphics.Kitty
 
@@ -263,7 +264,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 		narrow.images.live[id] = true
 	}
 
-	key, _ = narrow.key(source.LocalKey, coverRef, playerSize, panelColor)
+	key, _ = narrow.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Nil(t, narrow.load(key, src), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
 }
@@ -276,31 +277,31 @@ func TestArtworkKittyLoad(t *testing.T) {
 func TestFetch(t *testing.T) {
 	t.Parallel()
 
-	covers := knownCovers()
+	covers := coverstest.Known()
 	a := truecolorArt(t, covers)
 	th := gofiTheme(t)
 	src := sourcemocks.NewMockArtFetcher(t)
 	fetcher := localFetcher(src)
 
-	cmd := a.Fetch(th, playerWant(coverRef), fetcher)
+	cmd := a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)
 	require.NotNil(t, cmd)
-	assert.Nil(t, a.Fetch(th, playerWant(coverRef), fetcher), "a cover in flight is not asked for again")
+	assert.Nil(t, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher), "a cover in flight is not asked for again")
 
 	collect(t, a, cmd)
-	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
-	assert.Same(t, src, covers.srcs[0], "the cover comes from the album's own source")
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
+	assert.Same(t, src, covers.Srcs[0], "the cover comes from the album's own source")
 
-	collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
-	collect(t, a, a.Fetch(th, playerWant(bareRef), fetcher))
-	collect(t, a, a.Fetch(th, playerWant(bareRef), fetcher))
-	assert.Equal(t, []string{"local/" + coverRef, "local/" + bareRef}, covers.loads,
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+	collect(t, a, a.Fetch(th, playerWant(coverstest.BareRef), fetcher))
+	collect(t, a, a.Fetch(th, playerWant(coverstest.BareRef), fetcher))
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef, "local/" + coverstest.BareRef}, covers.Loads,
 		"a drawn cover and an album without one are not loaded again")
 
-	unlisted := []Want{{Source: "subsonic:3", Album: coverRef, BG: theme.Surface, Size: playerSize}}
+	unlisted := []Want{{Source: "subsonic:3", Album: coverstest.CoverRef, BG: theme.Surface, Size: playerSize}}
 	collect(t, a, a.Fetch(th, unlisted, fetcher))
-	assert.Len(t, covers.loads, 2, "a source without covers keeps the placeholder")
+	assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
 
-	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverRef), fetcher))
+	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
 }
 
 // TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the
@@ -309,8 +310,8 @@ func TestFetch(t *testing.T) {
 func TestFetchRetriesFailedCover(t *testing.T) {
 	t.Parallel()
 
-	covers := knownCovers()
-	covers.err = errOffline
+	covers := coverstest.Known()
+	covers.Err = errOffline
 	a := truecolorArt(t, covers)
 	th := gofiTheme(t)
 	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
@@ -318,17 +319,17 @@ func TestFetchRetriesFailedCover(t *testing.T) {
 	clock := time.Unix(1_000, 0)
 	a.now = func() time.Time { return clock }
 
-	collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
-	require.Equal(t, []string{"local/" + coverRef}, covers.loads)
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+	require.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
 
-	collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
-	assert.Len(t, covers.loads, 1, "the cover is not asked again while it waits")
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+	assert.Len(t, covers.Loads, 1, "the cover is not asked again while it waits")
 
-	covers.err = nil
+	covers.Err = nil
 	clock = clock.Add(coverRetryWait)
 
-	collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
-	assert.Len(t, covers.loads, 2, "the cover is asked again once the wait is over")
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+	assert.Len(t, covers.Loads, 2, "the cover is asked again once the wait is over")
 	assert.Equal(t, 1, a.memo.count(), "and draws")
 }
 
@@ -341,14 +342,14 @@ func TestFetchNewTheme(t *testing.T) {
 	require.NoError(t, err)
 	require.GreaterOrEqual(t, len(themes), 2)
 
-	covers := knownCovers()
+	covers := coverstest.Known()
 	a := truecolorArt(t, covers)
 	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
 
-	stale := a.Fetch(themes[0], playerWant(coverRef), fetcher)
+	stale := a.Fetch(themes[0], playerWant(coverstest.CoverRef), fetcher)
 	require.NotNil(t, stale)
 
-	fresh := a.Fetch(themes[1], playerWant(coverRef), fetcher)
+	fresh := a.Fetch(themes[1], playerWant(coverstest.CoverRef), fetcher)
 	require.NotNil(t, fresh, "the new theme asks for the cover again")
 
 	collect(t, a, stale)
@@ -356,17 +357,17 @@ func TestFetchNewTheme(t *testing.T) {
 
 	collect(t, a, fresh)
 	assert.Equal(t, 1, a.memo.count())
-	assert.Len(t, covers.loads, 2)
+	assert.Len(t, covers.Loads, 2)
 
 	surface, ok := themes[1].RGB(theme.Surface)
 	require.True(t, ok)
 
-	key, ok := a.key(source.LocalKey, coverRef, playerSize, surface)
+	key, ok := a.key(source.LocalKey, coverstest.CoverRef, playerSize, surface)
 	require.True(t, ok)
 
 	_, drawn := a.memo.get(key)
 	assert.True(t, drawn, "the cover is drawn over the new theme's panel")
-	assert.True(t, slices.Contains(covers.ctxErrs, nil))
-	assert.True(t, slices.ContainsFunc(covers.ctxErrs, func(err error) bool { return err != nil }),
+	assert.True(t, slices.Contains(covers.CtxErrs, nil))
+	assert.True(t, slices.ContainsFunc(covers.CtxErrs, func(err error) bool { return err != nil }),
 		"the old theme's load was canceled")
 }
