@@ -13,12 +13,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -70,6 +73,17 @@ func newTestState(t *testing.T, st *playback.State) (*State, *mocks.MockPlayer) 
 	return state, ctrl
 }
 
+// TestTab covers the Queue tab, which has no find and lists no source. The sidebar counts each
+// source's albums while it shows.
+func TestTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Number: view.TabQueue, Finds: false, Browses: false,
+	}, Tab())
+}
+
 // TestResize covers the visible rows following the panel height, as a page down shows them on a
 // queue of 30 entries. A 29-row panel shows 25 entries below its header, so a page down from the
 // first entry lands on the 26th. A panel too low for any row pages by none.
@@ -117,6 +131,28 @@ func TestFocused(t *testing.T) {
 
 	_, took := state.Update(nil)
 	assert.False(t, took, "the view sends no message of its own")
+}
+
+// TestWarms covers what the warms follow in the Queue view, which shows no playlist's detail:
+//   - no row for an empty queue.
+//   - the entry under the cursor otherwise.
+func TestWarms(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{}
+	state, _ := newTestState(t, &st)
+
+	state.Open()
+	assert.Equal(t, warm.Shown{}, state.Warms(), "an empty queue warms nothing")
+
+	st = designtest.QueueState()
+	state.Open()
+
+	item := &st.Queue[state.cursor.Position(&st)].Item
+
+	assert.Equal(t, warm.Shown{
+		Row: warm.Target{Source: item.Source, Ref: item.Ref}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false,
+	}, state.Warms())
 }
 
 // TestMarked covers the keys the view asks the favorites about: a track's as a track, and a radio

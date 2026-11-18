@@ -648,3 +648,14 @@ func pressOf(t *testing.T, state *State, key string) tea.Cmd {
 
 	return cmd
 }
+
+// TestTab covers the Tracks tab, which finds tracks and browses the active source. The sidebar
+// counts each source's tracks while it shows.
+func TestTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
+		Number: view.TabTracks, Finds: true, Browses: true,
+	}, Tab())
+}

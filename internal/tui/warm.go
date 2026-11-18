@@ -75,12 +75,7 @@ func (m *Model) cursorItem() warm.Target {
 
 		return warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
 	case vw.tab == panelview.TabQueue:
-		row, ok := vw.queue.Focused()
-		if !ok {
-			return warm.Target{}
-		}
-
-		return warm.Target{Source: row.Item.Source, Ref: row.Item.Ref}
+		return vw.queue.Warms().Row
 	default:
 		return warm.Target{}
 	}

@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -39,6 +41,19 @@ var _ view.View = (*State)(nil)
 //   - *State: the state, with the cursor on the first entry.
 func New(rt *view.Runtime) *State {
 	return &State{cursor: table.NewQueueCursor(rt.Player, rt.Call, rt.State), rt: rt}
+}
+
+// Tab returns the Queue tab, which has no find and lists no source.
+//
+// The sidebar counts each source's albums while the tab shows.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Number: view.TabQueue, Finds: false, Browses: false,
+	}
 }
 
 // Art returns no art tiles, since the Queue view shows no cover.
@@ -147,6 +162,23 @@ func (s *State) Typing() bool {
 //   - bool: always false.
 func (s *State) Update(tea.Msg) (tea.Cmd, bool) {
 	return nil, false
+}
+
+// Warms returns what the warms follow while the Queue view shows, which is the entry under the
+// cursor.
+//
+// An empty queue shows no entry, so its row is the zero target.
+//
+// Returns:
+//   - warm.Shown: the entry as the row to warm.
+func (s *State) Warms() warm.Shown {
+	shown := warm.Shown{Row: warm.Target{}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
+
+	if row, ok := s.Focused(); ok {
+		shown.Row = warm.Target{Source: row.Item.Source, Ref: row.Item.Ref}
+	}
+
+	return shown
 }
 
 // unavailable reports whether an entry's source found it cannot play or plays it in part alone,

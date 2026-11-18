@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -69,6 +70,19 @@ func New(rt *view.Runtime) *State {
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
 
 	return state
+}
+
+// Tab returns the Tracks tab, which finds tracks and browses the active source.
+//
+// The sidebar counts each source's tracks while the tab shows.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
+		Number: view.TabTracks, Finds: true, Browses: true,
+	}
 }
 
 // Art returns no art tiles, since the Tracks view shows no cover.

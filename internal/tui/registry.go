@@ -54,10 +54,7 @@ func browsingTabs() []tabPart {
 		},
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: tracks.Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
-				Number: panelview.TabTracks, Finds: true, Browses: true,
-			},
+			tab:  tracks.Tab(),
 		},
 		{
 			part: nil,
@@ -78,10 +75,7 @@ func ownTabs() []tabPart {
 	return []tabPart{
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: queue.Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
-				Number: panelview.TabQueue, Finds: false, Browses: false,
-			},
+			tab:  queue.Tab(),
 		},
 		{
 			part: nil,
