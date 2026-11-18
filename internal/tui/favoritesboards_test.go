@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -80,7 +81,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.register(panelview.TabAlbums, vw.albums)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
-		st := radioScreenPlayback()
+		st := radiotest.ScreenPlayback()
 		vw.tab = panelview.TabRadio
 		vw.radio = favoriteRadioView(t, &st)
 		vw.register(panelview.TabRadio, vw.radio)

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -334,7 +335,7 @@ func TestLoadingPlayerSizes(t *testing.T) {
 			track.Loading = true
 			assert.Contains(t, renderRows(t, tt.width, tt.height, &track), tt.track)
 
-			station := radioScreenPlayback()
+			station := radiotest.ScreenPlayback()
 			station.Loading = true
 			assert.Contains(t, liveRows(t, tt.width, tt.height, &station), tt.station)
 		})

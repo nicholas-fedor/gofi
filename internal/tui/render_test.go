@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -177,7 +178,7 @@ func stateFor(file string) playback.State {
 		board == "playlist-detail-120x36-delete":
 		return playlists.LateNightPlayback()
 	case strings.HasPrefix(board, "radio-120x36"):
-		return radioScreenPlayback()
+		return radiotest.ScreenPlayback()
 	case board == "playlists-120x36-navidrome":
 		return playlists.ServerPlaylistPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":

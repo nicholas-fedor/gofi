@@ -52,7 +52,7 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	st := radioScreenPlayback()
+	st := radiotest.ScreenPlayback()
 	vw.tab = panelview.TabRadio
 	vw.radio = radioBoardView(t, &st)
 

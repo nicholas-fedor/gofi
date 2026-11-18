@@ -68,6 +68,20 @@ const (
 	radioHeight = 29
 )
 
+// The whole Radio board's player, from the 120x36 frame.
+const (
+	// screenQueue is how many entries the board's queue holds, as its sidebar counts them.
+	//
+	// The station is last.
+	screenQueue = 18
+	// screenListening is how long the board's station has played.
+	screenListening = time.Hour + 12*time.Minute + 4*time.Second
+	// screenFirstID is the queue entry ID of the first track before the station.
+	screenFirstID = 100
+	// screenKbps is the bitrate the board's station says its stream has.
+	screenKbps = 128
+)
+
 // Panel returns where the Radio board's panel is in its frame, border included.
 //
 // Returns:
@@ -85,7 +99,9 @@ func Epoch() time.Time {
 }
 
 // BoardStations returns the stations the Radio board lists, in its order, as the store keeps
-// them. Groove Salad streams from [RadioStream], and Radio Paradise's bitrate varies.
+// them.
+//
+// Groove Salad streams from [RadioStream], and Radio Paradise's bitrate varies.
 //
 // Returns:
 //   - []stations.Station: the stations.
@@ -118,9 +134,10 @@ func BoardStations() []stations.Station {
 	return all
 }
 
-// Decoder returns what the Radio board says decodes a stream of a codec. The board has gofi
-// decode MP3, FLAC and Vorbis itself and ffmpeg decode AAC. HLS needs the ffmpeg the board's
-// machine lacks.
+// Decoder returns what the Radio board says decodes a stream of a codec.
+//
+// The board has gofi decode MP3, FLAC and Vorbis itself and ffmpeg decode AAC. HLS needs the
+// ffmpeg the board's machine lacks.
 //
 // Parameters:
 //   - codec: the codec, as [BoardStations] labels it.
@@ -159,4 +176,34 @@ func Playback() playback.State {
 		Repeat: queue.RepeatOff, Shuffle: false, Loading: false, Reconnecting: false,
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
+}
+
+// ScreenPlayback returns the playback state the whole Radio board shows.
+//
+// The station streams as the last of 18 queue entries, as the board's sidebar counts them. It is
+// an hour and twelve minutes in. It carries what its stream says about itself.
+//
+// Returns:
+//   - playback.State: the state.
+func ScreenPlayback() playback.State {
+	st := Playback()
+	tracks := designtest.State().Queue
+	queued := make([]queue.Entry, 0, screenQueue)
+
+	for i := range screenQueue - 1 {
+		entry := tracks[i%len(tracks)]
+
+		entry.ID = uint64(screenFirstID + i)
+		queued = append(queued, entry)
+	}
+
+	st.Queue = append(queued, st.Queue...)
+	st.Position = screenListening
+	st.Stream = audio.Live{
+		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
+		Format:   audio.Format{Codec: codecMP3, BitDepth: 0, SampleRate: 0, Bitrate: screenKbps},
+		Variable: false, ICY: true,
+	}
+
+	return st
 }

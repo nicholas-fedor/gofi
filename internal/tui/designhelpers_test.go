@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
@@ -196,7 +197,7 @@ func designView(t *testing.T, file string) view {
 		vw.welcome = welcomeBoard(t)
 		vw.lineup = designMenu()[:1]
 	case "radio-120x36":
-		st := radioScreenPlayback()
+		st := radiotest.ScreenPlayback()
 		vw.tab = panelview.TabRadio
 		vw.radio = radioBoardView(t, &st)
 		vw.register(panelview.TabRadio, vw.radio)

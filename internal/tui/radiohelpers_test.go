@@ -74,17 +74,6 @@ func (f *fakeRadioLister) FavoriteStations(context.Context, []int64) (map[int64]
 	return maps.Clone(f.favorites), nil
 }
 
-// add appends a station to those it lists.
-//
-// Parameters:
-//   - station: the station.
-func (f *fakeRadioLister) add(station *stations.Station) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.stations = append(f.stations, *station)
-}
-
 // now returns the time the clock reads.
 //
 // Returns:

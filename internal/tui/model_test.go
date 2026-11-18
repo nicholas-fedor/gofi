@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
@@ -285,7 +286,7 @@ func TestStateReloadsStations(t *testing.T) {
 	t.Parallel()
 
 	m, _ := newTestModel(t, "dark")
-	st := radioScreenPlayback()
+	st := radiotest.ScreenPlayback()
 
 	drain(t, m, m.view.radio.Load())
 

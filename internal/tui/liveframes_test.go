@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -117,7 +118,7 @@ func TestLivePlayerSizes(t *testing.T) {
 		t.Run(fmt.Sprintf("%dx%d", tt.width, tt.height), func(t *testing.T) {
 			t.Parallel()
 
-			st := radioScreenPlayback()
+			st := radiotest.ScreenPlayback()
 			rows := liveRows(t, tt.width, tt.height, &st)
 
 			assert.Equal(t, tt.rows, rows[len(rows)-len(tt.rows):])
@@ -131,7 +132,7 @@ func TestLivePlayerSizes(t *testing.T) {
 func TestLivePlayerWide(t *testing.T) {
 	t.Parallel()
 
-	st := radioScreenPlayback()
+	st := radiotest.ScreenPlayback()
 	rows := liveRows(t, 200, 50, &st)
 	player := rows[len(rows)-nowPlayingRows:]
 
@@ -162,7 +163,7 @@ func TestLivePlayerWide(t *testing.T) {
 func TestLivePlayerNext(t *testing.T) {
 	t.Parallel()
 
-	st := withNext(radioScreenPlayback())
+	st := withNext(radiotest.ScreenPlayback())
 
 	full := liveRows(t, 120, 36, &st)
 	player := full[len(full)-nowPlayingRows:]
@@ -203,7 +204,7 @@ func TestLivePlayerStyles(t *testing.T) {
 	t.Parallel()
 
 	surface := style.On(designtest.Palette(t).Theme, theme.Surface)
-	st := radioScreenPlayback()
+	st := radiotest.ScreenPlayback()
 	vw := designView(t, "radio-120x36.txt")
 	rows := strings.Split(render(120, 36, &st, &vw, designtest.Palette(t)).Render(), "\n")
 	player := rows[len(rows)-nowPlayingRows:]

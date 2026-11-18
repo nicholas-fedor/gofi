@@ -115,32 +115,6 @@ func (r *radioRig) key(t *testing.T, key string) {
 	drain(t, r.m, send(r.m, namedKey(key)))
 }
 
-// typeText types text one key press at a time and returns the command of the last press, without
-// running it.
-//
-// Parameters:
-//   - text: the text.
-//
-// Returns:
-//   - tea.Cmd: the last press's command.
-func (r *radioRig) typeText(text string) tea.Cmd {
-	var cmd tea.Cmd
-
-	for _, char := range text {
-		cmd = send(r.m, keyRune(char))
-	}
-
-	return cmd
-}
-
-// screen returns the frame the model draws, as plain text.
-//
-// Returns:
-//   - string: the frame.
-func (r *radioRig) screen() string {
-	return r.m.frame().Plain()
-}
-
 // namedKey returns the key press of a key name, as [tea.KeyPressMsg.String] names it.
 //
 // Parameters:

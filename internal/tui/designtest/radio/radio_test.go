@@ -19,8 +19,9 @@ import (
 // errTest is a failure the tests hand the fakes.
 var errTest = errors.New("test failure")
 
-// TestRadioStations covers the Radio board's nine stations and the panel they show in. Groove
-// Salad streams from the board's stream, and Radio Paradise's bitrate varies.
+// TestRadioStations covers the Radio board's nine stations and the panel they show in.
+//
+// Groove Salad streams from the board's stream, and Radio Paradise's bitrate varies.
 func TestRadioStations(t *testing.T) {
 	t.Parallel()
 
@@ -67,4 +68,25 @@ func TestRadioPlayback(t *testing.T) {
 	assert.Equal(t, RadioOnAir, st.StreamTitle)
 	assert.Equal(t, playback.StatusPlaying, st.Status)
 	assert.False(t, Epoch().IsZero())
+}
+
+// TestRadioScreenPlayback covers the whole Radio board's playback state.
+//
+// Groove Salad streams as the last of 18 queue entries. It is an hour and twelve minutes in. It
+// carries its MP3 stream's details.
+func TestRadioScreenPlayback(t *testing.T) {
+	t.Parallel()
+
+	st := ScreenPlayback()
+	require.Len(t, st.Queue, screenQueue)
+	assert.Equal(t, uint64(screenFirstID), st.Queue[0].ID)
+	assert.Equal(t, uint64(RadioEntry), st.Queue[screenQueue-1].ID)
+
+	item, ok := st.CurrentItem()
+	require.True(t, ok)
+	assert.Equal(t, RadioStream, item.Ref)
+	assert.Equal(t, screenListening, st.Position)
+	assert.Equal(t, "SomaFM: Groove Salad", st.Stream.Name)
+	assert.Equal(t, screenKbps, st.Stream.Format.Bitrate)
+	assert.True(t, st.Stream.ICY)
 }
