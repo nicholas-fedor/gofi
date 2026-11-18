@@ -123,19 +123,6 @@ func boardTrackView(t *testing.T) *tracks.State {
 	return state
 }
 
-// titleOf returns a tab's name, as the view's table of tabs holds it.
-//
-// Parameters:
-//   - open: the tab.
-//
-// Returns:
-//   - string: the name.
-func titleOf(open panelview.TabNumber) string {
-	vw := view{tabs: tabSpecs()}
-
-	return vw.spec(open).tab.Title
-}
-
 // TestCountKind covers what the sidebar counts in each view: the kind each library view lists,
 // albums in the views that list no one kind, and albums while a view shows in the open one's
 // place.

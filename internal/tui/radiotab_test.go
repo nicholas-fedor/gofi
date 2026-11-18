@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,9 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 )
-
-// errEditor stands in for a station the editor refuses.
-var errEditor = errors.New("the station editor refused")
 
 // TestRadioZones covers the Radio view. A click selects a station, and the wheel moves the cursor.
 // A double-click plays a station. The buttons take clicks as their keys do. They open nothing in a

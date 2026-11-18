@@ -1,0 +1,305 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package screen_test
+
+import (
+	"errors"
+	"image/color"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+)
+
+// errRefused is the error the mock controller returns to test error handling.
+var errRefused = errors.New("refused")
+
+// newTestModel builds the TUI over no sources at the 37x12 mini player's size, showing the design
+// state and driven by a mock controller with no expectations set.
+//
+// It is called inside a synctest bubble.
+//
+// Parameters:
+//   - t: the test.
+//   - appearance: the appearance setting: auto, dark or light.
+//
+// Returns:
+//   - *rig.Rig: the rig, whose Ctrl takes the expectations.
+func newTestModel(t *testing.T, appearance string) *rig.Rig {
+	t.Helper()
+
+	r := rig.New(t, &rig.Config{
+		Settings: map[string]string{settings.AppearanceKey: appearance}, Options: nil, Sources: []source.Connection{},
+	})
+	r.Size(37, 12)
+	r.Send(live.StateMsg(designtest.State()))
+
+	return r
+}
+
+// TestKeysDriveTheController covers each playback key calling the controller, in order, with
+// the argument the design state implies.
+func TestKeysDriveTheController(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+
+		mock.InOrder(
+			r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once(),
+			r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
+			r.Ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once(),
+			r.Ctrl.EXPECT().Seek(mock.Anything, designtest.MinSec(2, 12)).Return(nil).Once(),
+			r.Ctrl.EXPECT().Seek(mock.Anything, designtest.MinSec(1, 37)).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.77)).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.67)).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once(),
+		)
+
+		for _, key := range []string{"space", "n", "p", "right", "shift+left", "+", "-", "s", "r"} {
+			r.Pressed(key)
+		}
+	})
+}
+
+// TestSeekDoesNotGoBelowZero covers a backward seek near the start clamping to zero.
+func TestSeekDoesNotGoBelowZero(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+
+		st := designtest.State()
+		st.Position = 2 * time.Second
+		r.Send(live.StateMsg(st))
+
+		r.Ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()
+
+		r.Pressed("left")
+	})
+}
+
+// TestMuteRestoresVolume covers mute silencing output and a second mute restoring the volume
+// from before it.
+func TestMuteRestoresVolume(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+
+		mock.InOrder(
+			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.72)).Return(nil).Once(),
+		)
+
+		r.Pressed("m")
+
+		muted := designtest.State()
+		muted.Volume = 0
+		r.Send(live.StateMsg(muted))
+
+		r.Pressed("m")
+	})
+}
+
+// TestCursorAndJump covers the list movement keys and their bounds, and enter jumping to the entry
+// under the cursor.
+//
+// A shorter queue clamps the cursor, and enter does nothing on an empty queue.
+//
+// Enter plays the up next entry under the cursor, so each place the cursor reaches is read as the
+// entry enter asks the controller to play.
+func TestCursorAndJump(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+		st := designtest.State()
+		next := st.UpNext()
+
+		// cursorOn asks for enter to play the up next entry at a place, and presses it.
+		cursorOn := func(at int, msg string) {
+			t.Helper()
+
+			r.Ctrl.EXPECT().Jump(mock.Anything, next[at].ID).Return(nil).Once()
+			r.Press("enter")
+			assert.True(t, r.Ctrl.AssertExpectations(t), msg)
+		}
+
+		r.Press("j", "down", "k")
+		cursorOn(1, "j, down and k leave the cursor on the second entry")
+
+		r.Press("G")
+		require.Len(t, next, 12, "twelve entries follow the current one")
+		cursorOn(11, "G moves to the last entry")
+
+		r.Press("j")
+		cursorOn(11, "the cursor stops at the end")
+
+		r.Press("g", "up")
+		cursorOn(0, "g and up leave the cursor on the first entry")
+
+		r.Press("j", "j", "j", "j", "j")
+		cursorOn(5, "five j move the cursor five places")
+
+		short := designtest.State()
+		short.Queue = short.Queue[:3]
+		shortNext := short.UpNext()
+
+		r.Send(live.StateMsg(short))
+		r.Ctrl.EXPECT().Jump(mock.Anything, shortNext[1].ID).Return(nil).Once()
+		r.Press("enter")
+
+		r.Send(live.StateMsg(playback.State{}))
+		assert.Nil(t, r.Pressed("enter"), "enter does nothing on an empty queue")
+	})
+}
+
+// TestQuitAndErrors covers a controller error coming back as an [ask.CallFailedMsg] the TUI
+// absorbs, and q and ctrl+c quitting.
+func TestQuitAndErrors(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+		r.Ctrl.EXPECT().Next(mock.Anything).Return(errRefused).Once()
+
+		msg := r.Pressed("n")
+		assert.Equal(t, ask.CallFailedMsg{Err: errRefused}, msg)
+		assert.Nil(t, r.Update(msg))
+
+		assert.Equal(t, tea.QuitMsg{}, r.Pressed("q"))
+		assert.Equal(t, tea.QuitMsg{}, r.Pressed("ctrl+c"))
+	})
+}
+
+// TestViewDrawsTheFrame covers View using the alternate screen and filling the window height.
+//
+// View titles the window after the current track, or gofi when idle.
+func TestViewDrawsTheFrame(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+
+		v := r.View()
+		assert.True(t, v.AltScreen)
+		assert.Equal(t, "Dissolved Girl · gofi", v.WindowTitle)
+		assert.Contains(t, ansi.Strip(v.Content), "UP NEXT")
+		assert.Equal(t, 12, strings.Count(v.Content, "\n")+1)
+
+		r.Send(live.StateMsg(playback.State{}))
+		assert.Equal(t, "gofi", r.View().WindowTitle)
+
+		hostile := playback.State{
+			Queue:   []queue.Entry{{Item: queue.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
+			Current: 1, Status: playback.StatusPlaying,
+		}
+		r.Send(live.StateMsg(hostile))
+		assert.Equal(t, "Angel  ]52;c;cm0gLXJm  · gofi", r.View().WindowTitle,
+			"a title that would write the clipboard reaches the terminal as text")
+	})
+}
+
+// TestAppearance covers auto following the terminal background and a forced appearance ignoring it.
+//
+// An unknown theme falls back to gofi.
+//
+// The appearance shows as the ground of the frame, which the first cell of the mini player's
+// bottom row reads.
+func TestAppearance(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		ground := func(r *rig.Rig) string {
+			t.Helper()
+
+			rows := r.Rows()
+
+			return designtest.CellStyle(t, rows[len(rows)-1], 0)
+		}
+
+		auto := newTestModel(t, "auto")
+		assert.NotNil(t, auto.Init(), "auto asks the terminal for its background")
+
+		dark := ground(auto)
+		auto.Send(tea.BackgroundColorMsg{Color: color.White})
+		assert.NotEqual(t, dark, ground(auto), "a light terminal gets the light variant")
+
+		forced := newTestModel(t, "light")
+		assert.Nil(t, forced.Init())
+		forced.Send(tea.BackgroundColorMsg{Color: color.Black})
+		assert.NotEqual(t, dark, ground(forced), "a forced appearance ignores the terminal")
+
+		unknown := rig.New(t, &rig.Config{
+			Settings: map[string]string{settings.ThemeKey: "vaporwave"}, Options: nil, Sources: []source.Connection{},
+		})
+		unknown.Size(37, 12)
+		unknown.Send(live.StateMsg(designtest.State()))
+		assert.Equal(t, dark, ground(unknown), "an unknown theme falls back to gofi")
+		assert.Equal(t, newTestModel(t, "dark").Rows(), unknown.Rows(), "the whole frame draws in gofi")
+	})
+}
+
+// TestStateReloadsStations covers a snapshot whose station says something new about its stream
+// loading the Radio view's stations again, so the details it filled in show.
+//
+// A snapshot that changes nothing there loads nothing.
+//
+// The station's genre changes in the stations library between the snapshots, as the controller
+// keeps what a stream says about itself, and the Radio view shows it only once it loads again.
+func TestStateReloadsStations(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newTestModel(t, "dark")
+		kept := stations.NewLibrary(r.Session.Store)
+		st := radio.ScreenPlayback()
+
+		_, err := kept.AddStation(t.Context(), "Groove Salad", radio.RadioStream, stations.Details{})
+		require.NoError(t, err)
+
+		r.Size(120, 36)
+		r.Press(panelview.TabRadio.Key())
+		require.Contains(t, r.Frame(), "Groove Salad")
+
+		regenre := func(genre string) {
+			t.Helper()
+
+			_, err := kept.UpdateStation(t.Context(), "Groove Salad", stations.Change{
+				Name: "Groove Salad", URL: radio.RadioStream, Genre: genre, Country: "",
+			})
+			require.NoError(t, err)
+		}
+
+		regenre("Downtempo")
+		require.NotContains(t, r.Frame(), "Downtempo")
+
+		r.Send(live.StateMsg(st))
+		assert.Contains(t, r.Frame(), "Downtempo", "the stations load again")
+
+		regenre("Chillout")
+		r.Send(live.StateMsg(st))
+		assert.NotContains(t, r.Frame(), "Chillout", "the same snapshot loads nothing")
+	})
+}

@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -343,14 +341,4 @@ func statusOfSource(t *testing.T, m *Model, key string) source.Status {
 	require.True(t, ok)
 
 	return src.Status
-}
-
-// participants returns every source of the model as a search participant, in display order.
-func participants(m *Model) []search.Participant {
-	return m.lineup.ForTab(sourcelist.CountAlbums, nil, "").Participants()
-}
-
-// headerRow returns the top row of the model's frame as plain text.
-func headerRow(m *Model) string {
-	return strings.Split(plainFrame(m), "\n")[0]
 }

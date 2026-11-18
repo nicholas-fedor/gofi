@@ -1,0 +1,272 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package screen_test
+
+import (
+	"fmt"
+	"strconv"
+	"testing"
+	"testing/synctest"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+)
+
+// Cells of the full layout the click tests read.
+const (
+	// artCol is the column of the full layout's cover art, inside the Now playing panel.
+	artCol = 2
+	// upNextWidth is the width of the Up next panel of the widest layouts.
+	upNextWidth = 40
+	// upNextTitleInset is how far the Up next panel's titles start from the inside of its left
+	// border, from the 200x50 board.
+	upNextTitleInset = 3
+)
+
+// TestNowViewZone covers the art and the info block.
+//
+// A click opens the Now playing view in place of the search or the Settings view, closing them. A
+// second click closes it. The compact layout's info block opens it too.
+func TestNowViewZone(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		top := 36 - nowPlayingRows
+
+		r.clickText(t, "Search artists", 0)
+		r.clickText(t, "Mezzanine · 1998", top)
+		require.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view shows in the search's place")
+
+		r.clickText(t, "Massive Attack", top)
+		assert.NotEqual(t, "Now playing", crumb(r.Rig), "a second click closes the view")
+
+		r.clickText(t, "⚙ Settings", 0)
+		r.click(t, artCol, top+1)
+		assert.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view shows in the Settings view's place")
+
+		compact := newMouseRig(t, 80, 24)
+		compact.clickText(t, "Massive Attack", 24-compactPlayerRows)
+		assert.Equal(t, "Now playing", crumb(compact.Rig))
+	})
+}
+
+// TestQueueViewZone covers the next track at the right of the players, which opens the Queue
+// view.
+//
+// The Next label and the next track's rows open it, from the Now playing view too.
+func TestQueueViewZone(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		for _, size := range [][2]int{{120, 36}, {80, 24}} {
+			r := newMouseRig(t, size[0], size[1])
+			top := size[1] - compactPlayerRows
+			if layout.For(size[0], size[1]) == layout.Full {
+				top = size[1] - nowPlayingRows
+			}
+
+			r.clickText(t, "Dissolved Girl", top)
+			r.clickText(t, "Next", top)
+			assert.Equal(t, "Queue", crumb(r.Rig), "%dx%d", size[0], size[1])
+		}
+	})
+}
+
+// TestMiniZones covers the mini players.
+//
+// The controls drive the controller, and the progress bar seeks. The up next rows take the cursor
+// and play on a double-click. They scroll with the wheel. The shortest player shows the times in
+// place of the bar, so it has nothing to seek.
+func TestMiniZones(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each mini size with how many up next rows it draws and whether it draws the
+	// progress bar.
+	tests := []struct {
+		width, height, upNext int
+		bar                   bool
+	}{
+		{width: 60, height: 12, upNext: 4, bar: true},
+		{width: 37, height: 12, upNext: 4, bar: true},
+		{width: 37, height: 8, upNext: 1, bar: true},
+		{width: 37, height: 6, upNext: 0, bar: true},
+		{width: 37, height: 5, upNext: 0, bar: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%dx%d", tt.width, tt.height), func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				r := newMouseRig(t, tt.width, tt.height)
+				r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
+				r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+
+				r.clickText(t, style.GlyphPauseLeft, 0)
+				r.clickText(t, style.GlyphNext+style.GlyphNextBar, 0)
+
+				if tt.bar {
+					r.Ctrl.EXPECT().Seek(mock.Anything, mock.AnythingOfType("time.Duration")).Return(nil).Once()
+					r.clickText(t, style.GlyphKnob, 0)
+				} else {
+					// The controller expects no seek, so a click on the times seeks nothing.
+					r.clickText(t, "2:07", 0)
+					r.clickText(t, "6:05", 0)
+				}
+
+				if tt.upNext == 0 {
+					return
+				}
+
+				if tt.upNext > 1 {
+					col, row := r.cellOf(t, "Black Milk", 0)
+					r.click(t, col, row)
+					assert.True(t, selected(t, r.Rig, "Black Milk"))
+
+					r.wheel(t, col, row, tea.MouseWheelDown)
+					assert.True(t, selected(t, r.Rig, "Mezzanine"))
+				}
+
+				st := designtest.State()
+				r.Ctrl.EXPECT().Jump(mock.Anything, st.UpNext()[0].ID).Return(nil).Once()
+
+				col, row := r.cellOf(t, "Man Next Door", 0)
+				r.doubleClick(t, col, row)
+				assert.True(t, selected(t, r.Rig, "Man Next Door"))
+			})
+		})
+	}
+}
+
+// TestIdlePlayer covers the player with nothing current.
+//
+// The controls still take clicks, and no volume shows to scroll.
+//
+// The wheel turns over the cell a playing player shows its volume at, and the controller, which
+// expects no change of volume, tells that nothing there takes it.
+func TestIdlePlayer(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		volCol, volRow := r.cellOf(t, "♪ 72%", 36-nowPlayingRows)
+
+		r.Send(live.StateMsg(playback.State{}))
+
+		r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
+		r.clickText(t, style.GlyphPlay, 36-nowPlayingRows)
+
+		for _, row := range r.Lines()[36-nowPlayingRows:] {
+			assert.NotContains(t, row, "%", "no volume shows")
+		}
+
+		r.wheel(t, volCol, volRow, tea.MouseWheelUp)
+	})
+}
+
+// TestModeIconClicks covers a click on either cell of the shuffle or repeat icon doing what s
+// and r do, in the full layout and the compact one.
+func TestModeIconClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		for _, size := range [][2]int{{120, 36}, {80, 24}} {
+			r := newMouseRig(t, size[0], size[1])
+			from := size[1] - nowPlayingRows
+
+			r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+			r.Ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
+
+			col, row := r.cellOf(t, style.GlyphShuffle, from)
+			r.click(t, col+1, row)
+
+			col, row = r.cellOf(t, style.GlyphRepeat, from)
+			r.click(t, col, row)
+		}
+	})
+}
+
+// longQueue returns a playing queue of n three-minute tracks with the entry at current playing.
+//
+// Parameters:
+//   - n: how many tracks the queue holds.
+//   - current: the place of the playing entry.
+//
+// Returns:
+//   - playback.State: the state.
+func longQueue(n, current int) playback.State {
+	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
+	for i := range n {
+		st.Queue = append(st.Queue, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
+			Title: "Track " + strconv.Itoa(i+1), Duration: designtest.MinSec(3, 0),
+		}})
+	}
+
+	st.Current = st.Queue[current].ID
+
+	return st
+}
+
+// TestUpNextPanelMouse covers the Up next panel of a 200-column window.
+//
+// A click on an entry plays nothing. A double-click plays it, as the Queue view's rows do. The
+// wheel scrolls the entries of a queue longer than the panel a row a step.
+func TestUpNextPanelMouse(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 200, 50)
+		panel := 200 - upNextWidth
+		st := designtest.State()
+		next := st.UpNext()
+
+		// The panel lists the queue from its first entry, the current one, so Black Milk is third.
+		col, row := r.cellIn(t, "Black Milk", fullTop+3, panel)
+		r.click(t, col, row)
+
+		r.Ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
+		r.doubleClick(t, col, row)
+
+		r.Send(live.StateMsg(longQueue(80, 40)))
+
+		top := r.Lines()[fullTop+1]
+		require.Contains(t, top, "Track 36", "the panel follows the current entry")
+
+		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelDown)
+		assert.Contains(t, r.Lines()[fullTop+1], "Track 37")
+
+		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+		assert.Contains(t, r.Lines()[fullTop+1], "Track 35")
+	})
+}
+
+// TestNowViewUpNextMouse covers a double-click on an entry of the Now playing view's up next
+// list, which plays it as the Queue view's rows do.
+func TestNowViewUpNextMouse(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		r.Press("o")
+		require.Equal(t, "Now playing", crumb(r.Rig))
+
+		st := designtest.State()
+		next := st.UpNext()
+		col, row := r.cellOf(t, "Black Milk", fullTop)
+
+		r.Ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
+		r.doubleClick(t, col, row)
+	})
+}

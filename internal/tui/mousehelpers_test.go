@@ -158,43 +158,6 @@ func (r *mouseRig) cellOf(t *testing.T, text string, from int) (int, int) {
 	return 0, 0
 }
 
-// cellIn returns the cell where text first shows on a row, from column from on, failing the test
-// when it does not show there.
-func (r *mouseRig) cellIn(t *testing.T, text string, row, from int) (int, int) {
-	t.Helper()
-
-	runes := []rune(r.rows()[row])
-	col := 0
-
-	for i := range runes {
-		if col >= from && strings.HasPrefix(string(runes[i:]), text) {
-			return col, row
-		}
-
-		col += canvas.Width(string(runes[i]))
-	}
-
-	require.Failf(t, "text not on the row", "%q from column %d in %q", text, from, string(runes))
-
-	return 0, 0
-}
-
-// cellOfTag returns the top left cell of the zone with a tag, failing the test when the frame
-// has none.
-func (r *mouseRig) cellOfTag(t *testing.T, tag any) (int, int) {
-	t.Helper()
-
-	for _, zone := range r.m.pointer.zones {
-		if zone.Tag == tag {
-			return zone.Col, zone.Row
-		}
-	}
-
-	require.Failf(t, "no zone", "%#v", tag)
-
-	return 0, 0
-}
-
 // tagAt returns the tag of the zone at a cell, or nil.
 func (r *mouseRig) tagAt(col, row int) any {
 	zone, _ := r.m.pointer.zones.At(col, row)

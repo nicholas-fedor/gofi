@@ -1,0 +1,245 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package screen_test
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// Rows of the design layouts the mouse tests read.
+const (
+	// fullTop is the first row of the full layout's panels, under the header.
+	fullTop = 1
+	// nowPlayingRows is how many rows the full layout's Now playing panel takes at the bottom.
+	nowPlayingRows = 6
+	// compactPlayerRows is how many rows the compact layout's player takes at the bottom.
+	compactPlayerRows = 5
+	// doubleClickWindow is how soon a second click on the same zone pairs with the first.
+	doubleClickWindow = 400 * time.Millisecond
+)
+
+// TestMouseSetting covers the ui.mouse setting.
+//
+// On, the view asks for the mouse in cell motion mode and a click acts. Off, the view leaves the
+// mouse to the terminal. A click then changes nothing.
+func TestMouseSetting(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		on := newMouseRig(t, 120, 36)
+		assert.Equal(t, tea.MouseModeCellMotion, on.View().MouseMode)
+
+		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
+			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
+		})
+		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode)
+
+		col, row := on.cellOf(t, "Dummy", 0)
+
+		assert.Nil(t, off.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		assert.True(t, selected(t, off.Rig, "Mezzanine"), "a click with the mouse off changes nothing")
+
+		on.click(t, col, row)
+		assert.True(t, selected(t, on.Rig, "Dummy"), "a click with the mouse on selects the row")
+	})
+}
+
+// TestDoubleClick covers the double-click.
+//
+// A second click on the same row within 400 ms opens it, and a second click after that only
+// selects. A click on another row in between keeps the next one from pairing.
+func TestDoubleClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		col, row := r.cellOf(t, "Moon Safari", 0)
+
+		r.click(t, col, row)
+		time.Sleep(doubleClickWindow + 1)
+		r.Click(col, row)
+		assert.Equal(t, "Albums", crumb(r.Rig), "a second click after 400 ms only selects")
+
+		r.click(t, col, row)
+		time.Sleep(clickQuick)
+		r.Click(col, row+1)
+		time.Sleep(clickQuick)
+		r.Click(col, row)
+		assert.Equal(t, "Albums", crumb(r.Rig), "a click on another row in between keeps the clicks apart")
+
+		time.Sleep(doubleClickWindow)
+		r.Click(col, row)
+		assert.Equal(t, "Albums › Moon Safari", crumb(r.Rig), "a second click within 400 ms opens the album")
+	})
+}
+
+// TestOtherButtons covers the mouse buttons and moves that do not click.
+//
+// The right button and the middle button change nothing. A release or motion with no drag does
+// nothing, and the wheel turned sideways does nothing too.
+func TestOtherButtons(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		col, row := r.cellOf(t, "Dummy", 0)
+
+		for _, button := range []tea.MouseButton{tea.MouseRight, tea.MouseMiddle} {
+			assert.Nil(t, r.Update(tea.MouseClickMsg{X: col, Y: row, Button: button, Mod: 0}))
+		}
+
+		assert.Nil(t, r.Update(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		assert.Nil(t, r.Update(tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		assert.Nil(t, r.Update(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
+		assert.True(t, selected(t, r.Rig, "Mezzanine"))
+	})
+}
+
+// TestMenuTakesClicks covers an open menu taking the mouse:
+//   - a click outside it closes it without acting on what is under the pointer.
+//   - a click on its border keeps it open.
+//   - the wheel over it moves its cursor, and the wheel elsewhere does nothing.
+//   - a click on an entry chooses it.
+func TestMenuTakesClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.clickText(t, "Local ▾", 1)
+		require.True(t, menuShows(r.Rig))
+
+		col, row := r.cellOf(t, "Kind of Blue", 0)
+		r.click(t, col, row)
+		assert.False(t, menuShows(r.Rig), "a click outside the menu closes it")
+		assert.True(t, selected(t, r.Rig, "Mezzanine"), "and does not reach the row under it")
+
+		r.clickText(t, "Local ▾", 1)
+		r.wheel(t, col, row, tea.MouseWheelDown)
+		assert.True(t, selected(t, r.Rig, "Mezzanine"), "the wheel outside the menu does nothing")
+
+		boxCol, boxRow := r.cellOf(t, "╭────────────────╮", 2)
+		r.click(t, boxCol, boxRow)
+		assert.True(t, menuShows(r.Rig), "a click on the menu's border keeps it open")
+
+		entryCol, entryRow := r.cellOf(t, "● server 1", 2)
+		r.wheel(t, entryCol, entryRow, tea.MouseWheelDown)
+		require.True(t, menuShows(r.Rig), "the wheel over the menu keeps it open")
+
+		r.click(t, entryCol+2, entryRow)
+		assert.False(t, menuShows(r.Rig))
+		assert.Contains(t, r.Frame(), "▎ ● server 1", "a click on an entry chooses it")
+	})
+}
+
+// TestHelpTakesClicks covers the help overlay.
+//
+// The header's hint opens it, and the wheel does nothing while it shows. A click anywhere closes it
+// without reaching what is under it.
+//
+// The cell the test clicks holds the play button while no overlay shows, as a click on a rig of its
+// own shows. So the controller, which expects no call, tells whether the click reached the player.
+func TestHelpTakesClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.clickText(t, "help", 0)
+		require.True(t, helpShows(r.Rig))
+
+		col, row := 60, 32
+		plain := newMouseRig(t, 120, 36)
+		plain.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
+		plain.click(t, col, row)
+		require.True(t, plain.Ctrl.AssertExpectations(t), "the cell holds the play button, which the overlay covers")
+
+		r.wheel(t, col, row, tea.MouseWheelUp)
+		assert.True(t, helpShows(r.Rig), "the wheel does nothing while the overlay shows")
+
+		r.click(t, col, row)
+		assert.False(t, helpShows(r.Rig))
+	})
+}
+
+// TestColumnSortZones covers the column titles at both layouts, which list the albums in their
+// order as the sort menu does.
+//
+// The titles are Album, Artist and Year. The panel's sort picker names the order.
+func TestColumnSortZones(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		for _, size := range [][2]int{{120, 36}, {80, 24}} {
+			for _, each := range []struct {
+				title string
+				order catalog.AlbumSort
+			}{{"Album", catalog.SortName}, {"Artist", catalog.SortArtist}, {"Year", catalog.SortYear}} {
+				r := newMouseRig(t, size[0], size[1])
+				_, header := r.cellOf(t, "Length", 0)
+				panel := layout.MainPanel(size[0], size[1])
+				col, row := r.cellIn(t, each.title, header, panel.Col)
+
+				r.click(t, col, row)
+				require.NotEmpty(t, r.local.Queries)
+				assert.Equal(t, each.order, r.local.Queries[len(r.local.Queries)-1].Sort,
+					"%s at %dx%d", each.title, size[0], size[1])
+				assert.Contains(t, r.Lines()[panel.Row], sortLabels[each.order]+" ▾",
+					"the picker names the order at %dx%d", size[0], size[1])
+			}
+		}
+	})
+}
+
+// sortLabels are the names the Albums view's sort picker gives the local files' orders.
+var sortLabels = map[catalog.AlbumSort]string{
+	catalog.SortAdded: "Recently added", catalog.SortName: "Name", catalog.SortArtist: "Artist",
+	catalog.SortYear: "Year",
+}
+
+// TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the
+// source menu, and the Tracks view's sort, which opens nothing while gofi keeps no favorites.
+func TestOtherPickers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rigOver(t, 120, 36, library.ArtistsBoard(), nil, nil)
+
+		r.clickText(t, "♫ Artists", 0)
+		r.clickText(t, "Local ▾", 0)
+		assert.True(t, menuShows(r.Rig), "the Artists view's picker")
+
+		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}, nil, nil)
+
+		tracks.clickText(t, "♪ Tracks", 0)
+		require.Equal(t, titleOf(panelview.TabTracks), crumb(tracks.Rig))
+
+		before := tracks.Lines()
+		col, row := tracks.cellOf(t, "Artist"+style.MenuArrow, 0)
+		tracks.click(t, col, row)
+		assert.Equal(t, before, tracks.Lines(), "the Tracks view's sort opens nothing")
+
+		tracks.clickText(t, "Local ▾", 0)
+		assert.True(t, menuShows(tracks.Rig), "the Tracks view's picker")
+	})
+}

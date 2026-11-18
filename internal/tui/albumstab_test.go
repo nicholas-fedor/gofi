@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
@@ -65,21 +64,6 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	for _, entry := range designMenu() {
 		assert.Contains(t, plain, entry.Name)
 	}
-}
-
-// detailShows reports whether the Albums view shows its album detail, whose rows are tracks.
-func detailShows(vw *view) bool {
-	row, _ := vw.albums.Focused()
-
-	return row.Kind == favorites.KindTrack
-}
-
-// openedTitle returns the title of the album the Albums view's detail shows, the last part of
-// the view's breadcrumb.
-func openedTitle(vw *view) string {
-	crumbs := vw.albums.Crumbs()
-
-	return crumbs[len(crumbs)-1]
 }
 
 // detailTrack returns the track under the album detail's cursor.

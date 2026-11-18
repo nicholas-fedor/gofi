@@ -151,23 +151,6 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 	}
 }
 
-// playlistServer returns a server of the playlists tests, which lists albums and playlists through
-// lister.
-//
-// Parameters:
-//   - key: the server's key.
-//   - name: the server's name.
-//   - lister: the server's browser.
-//
-// Returns:
-//   - source.Connection: the source.
-func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
-	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key: key, Name: name, Kind: "subsonic", Label: "Subsonic", Status: source.StatusConnected, InSearch: true,
-	}
-}
-
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
 // source. The view holds gofi's own playlists from lib. Its first page has landed, and the cursor
 // is on a row. The rows of gofi's own lists name their sources as the Playlists boards' sidebar

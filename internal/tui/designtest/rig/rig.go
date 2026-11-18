@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 )
@@ -220,25 +219,6 @@ func (r *Rig) Press(keys ...string) {
 
 	for _, key := range keys {
 		r.Send(r.Key(key))
-	}
-}
-
-// Put lists a source in place of any with its key, as an add, a sign-in again or an edit puts it
-// in the registry. The TUI takes the listing that follows, as the running program does, and runs
-// every command it starts.
-//
-// Parameters:
-//   - conn: the source.
-func (r *Rig) Put(conn *source.Connection) {
-	r.tb.Helper()
-
-	r.sources.Put(conn)
-
-	select {
-	case listing := <-r.listings:
-		r.Send(ask.ListedMsg{Listing: listing})
-	default:
-		require.Fail(r.tb, "the registry publishes no listing after a put")
 	}
 }
 

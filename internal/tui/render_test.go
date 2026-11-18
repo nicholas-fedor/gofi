@@ -34,12 +34,8 @@ const (
 	fullTop = 1
 	// nowPlayingRows is the height of the full layout's Now playing panel.
 	nowPlayingRows = 6
-	// compactPlayerRows is the height of the compact player.
-	compactPlayerRows = 5
 	// upNextWidth is the width of the Up next panel.
 	upNextWidth = 40
-	// artCol is the first column of the Now playing panel's cover art.
-	artCol = 2
 	// artWidth is the width of the Now playing panel's cover art.
 	artWidth = 8
 )

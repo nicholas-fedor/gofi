@@ -4,11 +4,8 @@
 package tui
 
 import (
-	"strings"
 	"testing"
 	"time"
-
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -16,10 +13,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno and adds the boards'
@@ -37,36 +32,6 @@ func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 		Key: boardYouTubeKey, Name: "YouTube", Kind: "youtube", Label: "YouTube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
-}
-
-// useYouTube has adder answer a model's YouTube calls: its sign-ins and edits through accts,
-// which the model signs in through, and the check of yt-dlp and the browsers.
-//
-// Parameters:
-//   - opts: the model's options.
-//   - accts: the accounts the model signs in through.
-//   - adder: the adder.
-func useYouTube(opts *modelOptions, accts *accountstest.Accounts, adder *accountstest.YouTube) {
-	accts.YouTube = adder
-	opts.SignIn, opts.YouTube = accts, YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
-}
-
-// youtubeRig returns a flow rig whose model adds YouTube sources through a fake adder.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *flowRig: the rig.
-//   - *accountstest.YouTube: the adder.
-func youtubeRig(t *testing.T) (*flowRig, *accountstest.YouTube) {
-	t.Helper()
-
-	rig := newFlowRig(t, false)
-	adder := newFakeYouTube(t)
-	useYouTube(&rig.model.opts, rig.accts, adder)
-
-	return rig, adder
 }
 
 // youtubeFormBoard returns the Add YouTube dialog its board shows, through the keys and pastes a
@@ -137,36 +102,6 @@ func typeGoogleClient(d *accountdialog.Dialog) {
 	d.Paste(accountstest.BoardClientID)
 	d.Key(keymap.NextFocus, "")
 	d.Paste(accountstest.BoardClientSecret)
-}
-
-// youTubeMode returns the ways to reach the account a YouTube dialog's form shows checked, as
-// its rows' check boxes draw them.
-//
-// Parameters:
-//   - t: the test.
-//   - d: the dialog.
-//
-// Returns:
-//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
-func youTubeMode(t *testing.T, d *accountdialog.Dialog) youtubelogin.Mode {
-	t.Helper()
-
-	var login youtubelogin.Login
-
-	for line := range strings.SplitSeq(drawnDialog(t, d), "\n") {
-		checked := strings.Contains(line, style.GlyphChecked)
-
-		switch {
-		case strings.Contains(line, "Browser cookies") && checked:
-			login.Cookies = &browsers.Cookies{Browser: "firefox", Profile: ""}
-		case strings.Contains(line, "Google account") && checked:
-			login.Google = true
-		default:
-			// Another line of the form.
-		}
-	}
-
-	return login.Mode()
 }
 
 // testYouTubeDeps returns the account dialog's dependencies over adder, with their calls run at

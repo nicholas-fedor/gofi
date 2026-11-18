@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -201,17 +200,4 @@ func editSource(m *Model, index int, edit func(src *source.Connection)) {
 	src := m.follower.All()[index]
 	edit(&src)
 	m.lineup.Replace(&src)
-}
-
-// activeIndex returns where the active source sits in display order.
-//
-// Parameters:
-//   - m: the model.
-//
-// Returns:
-//   - int: the position, or -1 when the lineup holds no source.
-func activeIndex(m *Model) int {
-	active, _ := m.lineup.Active()
-
-	return slices.IndexFunc(m.follower.All(), func(src source.Connection) bool { return src.Key == active.Key })
 }

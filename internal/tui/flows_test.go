@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -259,94 +257,6 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 	t.Cleanup(d.Release)
 
 	return d
-}
-
-// fakeKeeper is a secrets store that answers checks with err.
-type fakeKeeper struct {
-	// err is what every check returns.
-	err error
-}
-
-// CheckSecrets returns the fake's error.
-func (f *fakeKeeper) CheckSecrets(context.Context) error {
-	return f.err
-}
-
-// KeepSecretsFile keeps nothing, since the tests never hand the terminal over.
-func (f *fakeKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
-	return nil
-}
-
-// gateRig returns a flow rig whose model checks the secrets store with a fake that answers with
-// err, and fake sign-ins for Jellyfin and Plex.
-func gateRig(t *testing.T, err error) *flowRig {
-	t.Helper()
-
-	rig := newFlowRig(t, false)
-	rig.model.opts.Secrets = &fakeKeeper{err: err}
-
-	return rig
-}
-
-// opened returns the account dialog an ask opens, as it draws, on a model with nothing to check
-// the secrets store with. A test tells the dialog by its title.
-//
-// Parameters:
-//   - t: the test.
-//   - ask: the ask a flow delivers once the store is open.
-//
-// Returns:
-//   - string: the dialog's text, or "" when the ask opens no account dialog.
-func opened(t *testing.T, ask tea.Msg) string {
-	t.Helper()
-
-	rig := newFlowRig(t, false)
-	rig.send(t, ask)
-
-	dlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
-	if !ok {
-		return ""
-	}
-
-	return drawnDialog(t, dlg)
-}
-
-// openFlow hands the model msg, then delivers the asks its commands make, such as the secrets
-// gate's, until a dialog shows in place of the one before. The dialog's own calls are left unrun.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//   - msg: the message that starts the flow, such as a key press.
-//
-// Returns:
-//   - tea.Cmd: the commands left once the dialog shows, such as the dialog's first call.
-func openFlow(t *testing.T, m *Model, msg tea.Msg) tea.Cmd {
-	t.Helper()
-
-	before := m.view.dialog
-
-	_, cmd := m.Update(msg)
-	pending := []tea.Cmd{cmd}
-
-	for len(pending) > 0 && m.view.dialog == before {
-		next := pending[0]
-		pending = pending[1:]
-
-		if next == nil {
-			continue
-		}
-
-		switch delivered := next().(type) {
-		case tea.BatchMsg:
-			pending = append(pending, delivered...)
-		default:
-			_, follow := m.Update(delivered)
-			pending = append(pending, follow)
-		}
-	}
-
-	return tea.Batch(pending...)
 }
 
 // gated returns the ask that delivers then once the secrets store is open.

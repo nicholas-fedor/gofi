@@ -344,31 +344,6 @@ func TestUpdate(t *testing.T) {
 	})
 }
 
-// TestPut covers a source put in the registry reaching the TUI, as the running program hands it
-// the registry's listing: a server renamed shows by its new name in the sidebar.
-func TestPut(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		local, server := ListingBrowser(source.LocalKey, 5, 5), ListingBrowser("server:1", 5, 5)
-		srcs := Over(local, server)
-
-		r := New(t, &Config{Sources: srcs})
-		r.Size(120, 36)
-
-		frame := r.Frame()
-		require.Contains(t, frame, "server 1")
-
-		renamed := srcs[1]
-		renamed.Name = "Zed"
-		r.Put(&renamed)
-
-		frame = r.Frame()
-		assert.Contains(t, frame, "Zed")
-		assert.NotContains(t, frame, "server 1")
-	})
-}
-
 // TestNewOptions covers the settings and options a rig builds the TUI with:
 //   - ui.mouse off leaves the mouse to the terminal.
 //   - The window title names gofi while nothing plays.
