@@ -7,6 +7,7 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -184,6 +185,9 @@ func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 // on, keyed server:1 on. Each takes the capabilities its browser has, such as listing artists or
 // a refresh.
 //
+// Every source has a searcher, as a [source.Connection] does. A browser that does not search gets
+// one that finds nothing.
+//
 // Parameters:
 //   - browsers: the browsers, the local files' first.
 //
@@ -214,6 +218,11 @@ func Over(browsers ...source.Browser) []source.Connection {
 
 		if cached, ok := browser.(interface{ Refresh() }); ok {
 			conn.Refresh = cached.Refresh
+		}
+
+		conn.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
+		if searcher, ok := browser.(source.Searcher); ok {
+			conn.Searcher = searcher
 		}
 
 		srcs = append(srcs, conn)

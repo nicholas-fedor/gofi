@@ -34,8 +34,9 @@ type Connection struct {
 	// none, such as the local files. A server that could not be connected lists them through a
 	// browser whose every call fails with Err, so it still shows in the Playlists view.
 	Lists PlaylistBrowser
-	// Searcher answers the source's searches. A server that could not be connected gets a
-	// searcher whose every call fails with Err.
+	// Searcher answers the source's searches, and every source has one.
+	//
+	// A server that could not be connected gets a searcher whose every call fails with Err.
 	Searcher Searcher
 	// Link reads the links the user names, such as YouTube videos, or is nil for a source that
 	// reads none.

@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -26,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -219,7 +217,6 @@ func sourcesModel(t *testing.T) (*rig.Rig, *accountstest.SourceAdmin) {
 
 	srcs := rig.Over(rig.ListingBrowser(source.LocalKey, 2, 2), rig.ListingBrowser(designtest.ServerKey, 3, 3))
 	srcs[0].Status = source.StatusConnected
-	srcs[0].Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 	srcs[1].Searcher, srcs[1].Test, srcs[1].Key, srcs[1].Name = tested, tested.Test, designtest.ServerKey, boardServerName
 	srcs[1].Kind, srcs[1].Label = accounts.KindSubsonic, "Subsonic"
 
