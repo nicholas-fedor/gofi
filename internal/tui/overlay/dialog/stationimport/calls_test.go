@@ -138,3 +138,19 @@ func TestImportCmdFails(t *testing.T) {
 	assert.False(t, closed)
 	assert.Equal(t, form.ToneFailed, d.Status().Tone)
 }
+
+// TestCalls covers the read's and the import's outcomes naming the dialog that asked and the
+// call's number.
+func TestCalls(t *testing.T) {
+	t.Parallel()
+
+	d := New(Deps{Importer: nil, Run: nil}, nil)
+
+	owner, gen := readMsg{err: nil, owner: d, entries: nil, gen: 3}.Call()
+	assert.Same(t, d, owner)
+	assert.Equal(t, uint64(3), gen)
+
+	owner, gen = ImportedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: 4}.Call()
+	assert.Same(t, d, owner)
+	assert.Equal(t, uint64(4), gen)
+}

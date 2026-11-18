@@ -88,3 +88,14 @@ func TestSavedStatus(t *testing.T) {
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, savedStatus(keeper.ErrThemeTaken))
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, savedStatus(errors.New("disk full")))
 }
+
+// TestSavedMsgCall covers a save naming the editor that asked and the save's number.
+func TestSavedMsgCall(t *testing.T) {
+	t.Parallel()
+
+	editor := newBoardEditor(t, "gofi-dark")
+
+	owner, gen := ask.ThemeSavedMsg{Err: nil, Owner: editor, Saved: nil, Path: "", Gen: 3}.Call()
+	assert.Same(t, editor, owner)
+	assert.Equal(t, uint64(3), gen)
+}

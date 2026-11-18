@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // TestWelcomeServerButtons covers the server buttons and Radio asking for their dialogs, which
@@ -49,4 +50,47 @@ func TestWelcomePaste(t *testing.T) {
 	r.focusOn(t, Skip)
 	assert.Nil(t, d.Paste("/more"))
 	assert.Equal(t, "~/Music/sub", d.folders[0].Text())
+}
+
+// TestWelcomeTheme covers the theme picker painting the screen with the family after the picked
+// one on right or enter. Left paints with the one before, round the families. The appearances
+// pick themselves.
+func TestWelcomeTheme(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.focusOn(t, Theme)
+
+	r.dialog.Key(keymap.Right, "")
+	r.dialog.Key(keymap.Left, "")
+	r.dialog.Key(keymap.Left, "")
+	r.dialog.Key(keymap.Enter, "")
+
+	families := theme.Families()
+	last := families[len(families)-1].ID
+
+	assert.Equal(t, []string{"catppuccin/auto", "gofi/auto", last + "/auto", "gofi/auto"}, r.applied)
+
+	r.focusOn(t, Light)
+	r.dialog.Key(keymap.Enter, "")
+	r.focusOn(t, Dark)
+	r.dialog.Key(keymap.Enter, "")
+	r.focusOn(t, Auto)
+	r.dialog.Key(keymap.Enter, "")
+
+	assert.Equal(t, []string{"gofi/light", "gofi/dark", "gofi/auto"}, r.applied[4:])
+	assert.Equal(t, theme.ModeAuto, r.dialog.appearanceOf(Skip), "a control the row does not hold keeps the picked appearance")
+}
+
+// TestWelcomeThemeFromSingle covers a kept theme that names one theme rather than a family: the
+// picker moves on from the family the theme belongs to.
+func TestWelcomeThemeFromSingle(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+	r.dialog.pick = theme.Pick{Name: "catppuccin-latte", Mode: theme.ModeLight}
+	r.focusOn(t, Theme)
+
+	r.dialog.Key(keymap.Right, "")
+	assert.Equal(t, []string{"tokyo-night/light"}, r.applied)
 }

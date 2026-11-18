@@ -13,8 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
+
+// The save of a theme names the editor that asked.
+var _ dialog.Outcome = ask.ThemeSavedMsg{}
 
 // save saves the theme, even one below the contrast policy, unless a save runs already. A new
 // theme goes in a new file named by the ID its name gives. A theme the user saved before goes

@@ -17,6 +17,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
+// TestWelcomeLandOthers covers messages that are not the dialog's being left to the caller.
+func TestWelcomeLandOthers(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t)
+
+	cmd, closed, ok := r.dialog.Land(tea.FocusMsg{})
+	assert.False(t, ok)
+	assert.False(t, closed)
+	assert.Nil(t, cmd)
+}
+
 // TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog. They
 // keep nothing it picked and record only that the first run was dismissed.
 func TestWelcomeSkip(t *testing.T) {
