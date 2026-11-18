@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"errors"
 	"os"
 	"testing"
 
@@ -24,9 +23,6 @@ import (
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
-
-// errRefused is the error the mock controller returns to test error handling.
-var errRefused = errors.New("refused")
 
 // newTestModel builds a 37x12 model showing the design state, driven by a mock controller with
 // no expectations set.

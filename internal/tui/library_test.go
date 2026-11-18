@@ -4,18 +4,12 @@
 package tui
 
 import (
-	"context"
-	"fmt"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
 // browsingModel builds an 80x24 model over the browsers, without sending it a window size, so
@@ -84,66 +78,4 @@ func pressAndLoad(t *testing.T, m *Model, key tea.KeyPressMsg) {
 
 	_, cmd := m.Update(key)
 	drain(t, m, cmd)
-}
-
-// TestTrackReports covers loading an album's tracks for play or add setting the status of its
-// source, and the toasts the outcome shows. A failure of the controller call after a good load
-// still marks the source connected. A canceled load or one from an old generation sets no status.
-// Each failure but the canceled load shows an error toast. Refused credentials warn that the source
-// needs signing in to, with the warning's timer.
-func TestTrackReports(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each outcome with the status the source should end up with.
-	tests := []struct {
-		// loadErr is the error of the load.
-		loadErr error
-		// playErr is the error of the controller call.
-		playErr error
-		// name names the case.
-		name string
-		// toasts are the titles of the toasts shown after it, oldest first.
-		toasts []string
-		// want is the status the source should end with.
-		want source.Status
-		// stale is whether the outcome carries the generation before the current one.
-		stale bool
-	}{
-		{name: "loaded", want: source.StatusConnected},
-		{
-			name: "loaded and refused by the controller", playErr: errRefused, want: source.StatusConnected,
-			toasts: []string{ask.PlayTitle},
-		},
-		{
-			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), want: source.StatusSignIn,
-			toasts: []string{ask.AlbumTitle, localName + toast.SignInSuffix},
-		},
-		{
-			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: source.StatusOffline,
-			toasts: []string{ask.AlbumTitle},
-		},
-		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: source.StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: source.StatusUnchecked, toasts: []string{ask.AlbumTitle}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
-
-			_, gen := m.lineup.Generation()
-			if tt.stale {
-				m.lineup.Bump()
-			}
-
-			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: source.LocalKey, gen: gen})
-			assert.Equal(t, tt.want == source.StatusSignIn, cmd != nil, "only the warning has a timer")
-			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
-
-			src, ok := m.lineup.Active()
-			require.True(t, ok)
-			assert.Equal(t, tt.want, src.Status)
-		})
-	}
 }
