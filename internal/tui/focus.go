@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // panelFocus is the panel of the full layout that has focus. It draws its border in the focus
@@ -76,7 +75,7 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 	case focusSidebar:
 		return m.sidebarKey(key)
 	case focusUpNext:
-		return m.upNextPanelKey(key)
+		return m.view.upNext.FocusKey(key, m.height, &m.state)
 	case focusMain:
 		return nil, false
 	default:
@@ -104,8 +103,7 @@ func (m *Model) moveFocus(step int) {
 			m.view.sidebar.Open(m.sidebarRows(), int(m.view.tab))
 		}
 	case focusUpNext:
-		m.view.nextList.Open()
-		m.revealNext()
+		m.view.upNext.OpenFocus(m.height, &m.state)
 	case focusMain:
 		// The main panel keeps its cursor.
 	default:
@@ -150,26 +148,6 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// upNextPanelKey handles a key press while the Up next panel has focus. Its keys are the Queue
-// view's, as [table.QueueCursor.Key] lists them, and the panel scrolls to show the cursor.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the controller command the key starts, or nil.
-//   - bool: whether the key was the panel's to handle.
-func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
-	m.view.nextList.Fit(upnext.Rows(m.height))
-
-	cmd, ok := m.view.nextList.Key(key)
-	if ok {
-		m.revealNext()
-	}
-
-	return cmd, ok
-}
-
 // sidebarRows returns the rows of the sidebar its cursor stops on, as the window's height fits
 // them.
 //
@@ -179,11 +157,6 @@ func (m *Model) sidebarRows() []any {
 	side := m.view.sidebarList(&m.state)
 
 	return side.Targets(m.height)
-}
-
-// revealNext scrolls the Up next panel so the entry under its cursor shows.
-func (m *Model) revealNext() {
-	m.view.upNext.Reveal(&m.state, upnext.Rows(m.height), m.view.nextList.Position(&m.state))
 }
 
 // focusStep returns how far a key moves the focus along the panels.

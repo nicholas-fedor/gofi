@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // zoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
@@ -102,8 +103,8 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 		return nil, true
 	case player.QueueViewZone:
 		return m.goTo(panelview.TabQueue), true
-	case player.UpNextRowZone:
-		m.view.cursor = zone.Index
+	case upnext.RowZone:
+		m.view.upNext.SetCursor(zone.Index)
 
 		return nil, true
 	case chrome.ToastZone:
@@ -133,12 +134,12 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one of them.
 func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case player.UpNextRowZone:
-		m.view.cursor = zone.Index
+	case upnext.RowZone:
+		m.view.upNext.SetCursor(zone.Index)
 
-		return m.jump(), true
-	case player.UpNextPanelZone:
-		return m.jumpTo(zone.ID), true
+		return m.view.upNext.MiniKey(keymap.Enter, &m.state), true
+	case upnext.PanelZone:
+		return m.view.upNext.JumpTo(zone.ID), true
 	default:
 		return nil, false
 	}
@@ -166,10 +167,10 @@ func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 		}
 
 		return m.volume("-"), true
-	case player.UpNextRowZone:
-		return m.upNextKey(key), true
-	case player.UpNextPanelZone:
-		m.view.upNext.Scroll(&m.state, zone.Rows, key)
+	case upnext.RowZone:
+		return m.view.upNext.MiniKey(key, &m.state), true
+	case upnext.PanelZone:
+		m.view.upNext.Wheel(zone.Rows, key, &m.state)
 
 		return nil, true
 	case menuItemZone, menuBoxZone:

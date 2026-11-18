@@ -31,6 +31,7 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Model is the root Bubble Tea model.
@@ -156,7 +157,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.registerParts(lists)
 
-	model.view.nextList = table.NewQueueCursor(ctrl, model.call, model.snapshot)
+	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 
 	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
@@ -384,7 +385,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.state = *st
 
-	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
+	m.view.upNext.Clamp(len(m.state.UpNext()))
 
 	return tea.Batch(cmd, m.view.partsAll(panelview.PlaybackMsg{State: &m.state}))
 }

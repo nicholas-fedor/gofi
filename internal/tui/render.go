@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
@@ -54,9 +53,9 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 		open = 0
 	}
 
-	look := player.UpNextLook{Scroll: vw.upNext, Cursor: -1}
-	if vw.focus == focusUpNext && vw.nextList != nil {
-		look.Cursor = vw.nextList.Position(st)
+	look := vw.upNext.Look()
+	if vw.focus == focusUpNext {
+		look = vw.upNext.FocusedLook(st)
 	}
 
 	screen := &chrome.Screen{

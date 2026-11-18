@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -76,7 +75,7 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus, vw.nextList = focusUpNext, table.NewQueueCursor(nil, nil, nil)
+	vw.focus = focusUpNext
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

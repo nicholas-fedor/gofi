@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Screen is what one frame shows: the chrome's parts as values, and what the TUI draws itself as
@@ -42,7 +42,7 @@ type Screen struct {
 	// Sidebar is what the full layout's sidebar lists.
 	Sidebar sidebar.Values
 	// UpNext is how the full layout's Up next panel shows: how far it is scrolled, and its cursor.
-	UpNext player.UpNextLook
+	UpNext upnext.Look
 	// Open is the number of the tab the strip highlights, or 0 while none is.
 	Open int
 	// Focused reports whether the main panel has focus, rather than the sidebar or the Up next
@@ -120,7 +120,7 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 			Height: layout.PanelHeight(height),
 		}
 
-		player.DrawUpNextPanel(cv, &panel, screen.Playing.State, &screen.UpNext, pal)
+		upnext.DrawPanel(cv, &panel, screen.Playing.State, &screen.UpNext, pal)
 	}
 
 	main := layout.MainPanel(width, height)

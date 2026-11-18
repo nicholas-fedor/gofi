@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package upnext
 
 import (
 	"fmt"
@@ -16,12 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
-
-// UpNextRowZone is a row of the mini player's up next list.
-type UpNextRowZone struct {
-	// Index is the entry's position in the up next list.
-	Index int
-}
 
 // Up next list geometry.
 const (
@@ -38,8 +32,10 @@ const (
 	headerMinHeight = 12
 )
 
-// DrawQueueArea draws the up next header and the up next rows above the divider, below the
-// title bar's row, as height allows. Their right edge lines up with the player's.
+// DrawMiniQueue draws the up next header and the up next rows above the Mini player's divider,
+// below the title bar's row, as height allows.
+//
+// Their right edge lines up with the player's.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -47,7 +43,7 @@ const (
 //   - cursor: the index of the highlighted entry.
 //   - divider: the divider row, which the rows stop above.
 //   - pal: the styles to draw with.
-func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, pal *style.Palette) {
+func DrawMiniQueue(cv *canvas.Canvas, st *playback.State, cursor, divider int, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	end := width - layout.PlayerInset(width)
 	top := 1
@@ -57,8 +53,8 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, p
 	if height >= headerMinHeight {
 		cv.Text(layout.Margin, top, caption.UpNextHeader, pal.DimBold, -1)
 
-		summary := QueueSummary(next)
-		cv.Text(end-canvas.Width(summary), top, summary, pal.Dim, -1)
+		count := summary(next)
+		cv.Text(end-canvas.Width(count), top, count, pal.Dim, -1)
 
 		top++
 	}
@@ -68,8 +64,11 @@ func DrawQueueArea(cv *canvas.Canvas, st *playback.State, cursor, divider int, p
 	drawQueueRows(cv, &area, next, cursor, pal)
 }
 
-// drawQueueRows draws up next entries from the top of area down, highlighting the cursor row
-// across the whole window. A click on a row moves the cursor to it, and a double-click plays it.
+// drawQueueRows draws up next entries from the top of area down, with the cursor's row
+// highlighted across the whole window.
+//
+// Each row takes its [RowZone]. A click on a row moves the cursor to it, and a double-click
+// plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -112,20 +111,21 @@ func drawQueueRows(
 
 		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
 		cv.Text(end-canvas.Width(length), row, length, other, -1)
-		cv.Mark(0, row, width, 1, UpNextRowZone{Index: i})
+		cv.Mark(0, row, width, 1, RowZone{Index: i})
 	}
 }
 
-// QueueSummary describes entries as "12 · 65 min". Live entries have no length. They count
-// among the entries but are left out of the minutes. Entries that are all live read as
-// "1 · live".
+// summary describes entries as "12 · 65 min".
+//
+// Live entries have no length. They count among the entries but are left out of the minutes.
+// Entries that are all live read as "1 · live".
 //
 // Parameters:
 //   - entries: the entries to describe.
 //
 // Returns:
 //   - string: the entry count and total length in minutes.
-func QueueSummary(entries []queue.Entry) string {
+func summary(entries []queue.Entry) string {
 	var total time.Duration
 
 	timed := 0

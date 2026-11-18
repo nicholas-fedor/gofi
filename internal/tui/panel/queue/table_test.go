@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // TestColumnsOf covers the columns at the board's width, at the compact layout's width, and
@@ -201,8 +200,6 @@ func TestText(t *testing.T) {
 		{name: "one station", got: countText(stations[:1]), want: "1 station"},
 		{name: "stations", got: countText(stations), want: "2 stations"},
 		{name: "tracks and a station", got: countText(mixed), want: "2 tracks · 11 min · 1 station"},
-		{name: "summary of stations", got: player.QueueSummary(stations), want: "2 · live"},
-		{name: "summary of both", got: player.QueueSummary(mixed), want: "3 · 11 min"},
 	}
 
 	for _, tc := range cases {

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Mini player layout, from the design's layout spec.
@@ -114,5 +115,5 @@ func drawQueueArea(cv *canvas.Canvas, playing *Playing, divider int, pal *style.
 		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
-	player.DrawQueueArea(cv, playing.State, playing.Cursor, divider, pal)
+	upnext.DrawMiniQueue(cv, playing.State, playing.Cursor, divider, pal)
 }

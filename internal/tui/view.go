@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -27,8 +26,8 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // view is the TUI state that is not playback state.
@@ -67,8 +66,9 @@ type view struct {
 	tracks *tracks.State
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork.Artwork
-	// nextList is the cursor of the Up next panel while it has focus.
-	nextList *table.QueueCursor
+	// upNext is the Up next panel's scroll and cursor and the Mini player queue's cursor, with
+	// their keys.
+	upNext *upnext.Panel
 	// warm readies the item under the cursor, and an open playlist's first entry, to start
 	// sooner.
 	warm *warm.Warms
@@ -93,8 +93,6 @@ type view struct {
 	addTo playlistsview.AddTo
 	// marks is which of the rows the views show are favorites, and whether the current item is.
 	marks marks.Marks
-	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
-	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
 	tab panelview.TabNumber
@@ -102,8 +100,6 @@ type view struct {
 	// the Playlists view's source while that view shows. It is -1 for gofi's own playlists, which the
 	// sidebar does not list.
 	active int
-	// cursor is the highlighted row of the up next list in the mini layout.
-	cursor int
 	// focus is the panel of the full layout that has focus.
 	focus panelFocus
 	// sidebar is the sidebar's cursor, which shows while the sidebar has focus.
@@ -115,12 +111,13 @@ type view struct {
 	refused bool
 }
 
-// newView returns the TUI state a model starts with. The Albums tab is open with no view in its
-// place, and the sort menu is closed. The Up next panel follows the current entry, and the main
-// panel has focus. newView leaves nil the views that drive the model, such as the Albums, Search,
-// Queue, Artists and Playlists views and the Up next panel's cursor. It leaves the album covers nil
-// too, since they log through the model. The model makes them as it is built. The Add to playlist
-// menu edits no playlists. The Now playing view names no audio output until a snapshot names one.
+// newView returns the TUI state a model starts with.
+//
+// The Albums tab is open with no view in its place, and the sort menu is closed. The main panel
+// has focus. newView leaves nil the views that drive the model, such as the Albums, Search, Queue,
+// Artists and Playlists views and the Up next state. It leaves the album covers nil too, since
+// they log through the model. The model makes them as it is built. The Add to playlist menu edits
+// no playlists. The Now playing view names no audio output until a snapshot names one.
 //
 // Parameters:
 //   - kinds: declares the label of each kind of source, or nil to declare none.
@@ -154,9 +151,7 @@ func newView(kinds accounts.Declarer) view {
 		tab:        panelview.TabAlbums,
 		tabs:       tabSpecs(),
 		active:     0,
-		cursor:     0,
-		upNext:     player.UpNextScroll{},
-		nextList:   nil,
+		upNext:     nil,
 		focus:      focusMain,
 		sidebar:    sidebar.Cursor{},
 		refused:    false,

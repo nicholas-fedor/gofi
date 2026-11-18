@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package player
+package upnext
 
 import (
 	"fmt"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -34,11 +35,11 @@ const (
 func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(boardPanelWidth, height, pal.Base)
 
-	DrawUpNextPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: height - 1}, st,
-		&UpNextLook{Scroll: UpNextScroll{anchor: 0, shift: 0}, Cursor: -1}, pal)
+	DrawPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: height - 1}, st,
+		&Look{Scroll: Scroll{anchor: 0, shift: 0}, Cursor: -1}, pal)
 
 	return cv
 }
@@ -50,7 +51,7 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 func TestUpNextPanel(t *testing.T) {
 	t.Parallel()
 
-	st := historyState()
+	st := designtest.HistoryState()
 	rows := strings.Split(upNextCanvas(t, boardPanelRows+1, &st).Plain(), "\n")
 
 	// wants lists the rows the panel should draw at 200x50, keyed by row.
@@ -76,7 +77,7 @@ func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {
 		st.Queue = append(st.Queue, queue.Entry{ID: uint64(i + 1), Item: queue.Item{
-			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
+			Title: "Track " + strconv.Itoa(i+1), Duration: designtest.MinSec(3, 0),
 		}})
 	}
 
@@ -110,12 +111,12 @@ func TestUpNextScroll(t *testing.T) {
 	t.Parallel()
 
 	st := longQueue(60, 30)
-	scroll := UpNextScroll{anchor: 0, shift: 0}
+	scroll := Scroll{anchor: 0, shift: 0}
 
 	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
 
 	scroll.Scroll(&st, 10, keymap.Down)
-	assert.Equal(t, UpNextScroll{anchor: st.Current, shift: 1}, scroll)
+	assert.Equal(t, Scroll{anchor: st.Current, shift: 1}, scroll)
 	assert.Equal(t, 26, scroll.first(&st, 10))
 
 	scroll.Scroll(&st, 10, keymap.Up)
@@ -125,10 +126,10 @@ func TestUpNextScroll(t *testing.T) {
 	scroll.Scroll(&st, 10, "pgdown")
 	assert.Equal(t, 24, scroll.first(&st, 10), "a key that is no step leaves the panel")
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(boardPanelWidth, 12, pal.Base)
-	DrawUpNextPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: 11}, &st,
-		&UpNextLook{Scroll: scroll, Cursor: -1}, pal)
+	DrawPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: 11}, &st,
+		&Look{Scroll: scroll, Cursor: -1}, pal)
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
@@ -147,7 +148,7 @@ func TestUpNextScroll(t *testing.T) {
 	assert.Equal(t, 26, scroll.first(&st, 10), "another entry playing ends the scroll")
 
 	short := longQueue(5, 2)
-	scroll = UpNextScroll{anchor: 0, shift: 0}
+	scroll = Scroll{anchor: 0, shift: 0}
 	scroll.Scroll(&short, 10, keymap.Down)
 	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
 }
@@ -158,7 +159,7 @@ func TestUpNextScroll(t *testing.T) {
 func TestUpNextPanelZones(t *testing.T) {
 	t.Parallel()
 
-	st := historyState()
+	st := designtest.HistoryState()
 	zones := upNextCanvas(t, 22, &st).Zones()
 
 	require.Len(t, zones, len(st.Queue))
@@ -166,7 +167,7 @@ func TestUpNextPanelZones(t *testing.T) {
 	for i := range st.Queue {
 		zone, ok := zones.At(1, 2+i)
 		require.True(t, ok, "entry %d", i+1)
-		assert.Equal(t, UpNextPanelZone{ID: st.Queue[i].ID, Rows: 19}, zone.Tag)
+		assert.Equal(t, PanelZone{ID: st.Queue[i].ID, Rows: 19}, zone.Tag)
 		assert.Equal(t, boardPanelWidth-style.BorderCells, zone.Width)
 	}
 
@@ -198,7 +199,7 @@ func TestUpNextFirst(t *testing.T) {
 		t.Run(fmt.Sprintf("%d of %d in %d rows", tt.playing, tt.length, tt.rows), func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, upNextFirst(tt.playing, tt.length, tt.rows))
+			assert.Equal(t, tt.want, firstRow(tt.playing, tt.length, tt.rows))
 		})
 	}
 }
@@ -211,8 +212,8 @@ func TestUpNextFirst(t *testing.T) {
 func TestUpNextColors(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-	st := historyState()
+	pal := designtest.Palette(t)
+	st := designtest.HistoryState()
 	rows := strings.Split(upNextCanvas(t, 22, &st).Render(), "\n")
 
 	// tests lists a text of the panel, the row it is on and the style it should have.
@@ -237,7 +238,7 @@ func TestUpNextColors(t *testing.T) {
 		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }
@@ -251,13 +252,13 @@ func TestUpNextColors(t *testing.T) {
 func TestUpNextReveal(t *testing.T) {
 	t.Parallel()
 
-	st := historyState()
+	st := designtest.HistoryState()
 	rows := 4
-	scroll := UpNextScroll{anchor: 0, shift: 0}
+	scroll := Scroll{anchor: 0, shift: 0}
 	follow := scroll.first(&st, rows)
 
 	scroll.Reveal(&st, rows, follow+1)
-	assert.Equal(t, UpNextScroll{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
+	assert.Equal(t, Scroll{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
 
 	scroll.Reveal(&st, rows, follow+rows+2)
 	assert.Equal(t, follow+3, scroll.first(&st, rows), "an entry below shows on the last row")

@@ -6,7 +6,7 @@
 //   - the transport controls with the shuffle and repeat icons, and the volume.
 //   - the progress bar and the live row of a radio station.
 //   - the next track beside them.
-//   - the up next list of the mini layout and the Up next panel of wide windows.
+//   - the divider of the mini layout, with its Next label.
 //
 // It draws from the playback state, the palette, the area and the mode icon pictures it is
 // handed. It marks its parts with its own zone tags, and the caller acts on a click on each.

@@ -9,13 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
 // TestNewView covers the state a model starts with. It has the Albums tab with no view in its
 // place. The Now playing view names no audio output until the first
-// snapshot names one. The Up next panel follows the current entry. The views that drive the model
-// are left for the model to make.
+// snapshot names one. The views that drive the model and the Up next state are left for the
+// model to make.
 func TestNewView(t *testing.T) {
 	t.Parallel()
 
@@ -23,7 +22,7 @@ func TestNewView(t *testing.T) {
 
 	assert.Equal(t, panelview.TabAlbums, vw.tab)
 	assert.Nil(t, vw.nowPlaying, "the Now playing view is built with the parts")
-	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
+	assert.Nil(t, vw.upNext, "the Up next state is built with the model")
 	assert.Nil(t, vw.queue)
 	assert.Nil(t, vw.artists)
 	assert.Nil(t, vw.tracks)

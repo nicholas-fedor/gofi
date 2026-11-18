@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -54,34 +53,8 @@ func (m *Model) adjust(key string) tea.Cmd {
 			return m.browse(key)
 		}
 
-		return m.upNextKey(key)
+		return m.view.upNext.MiniKey(key, &m.state)
 	}
-}
-
-// jump plays the up next entry under the cursor.
-//
-// Returns:
-//   - tea.Cmd: the jump command, or nil when the list is empty.
-func (m *Model) jump() tea.Cmd {
-	next := m.state.UpNext()
-	if m.view.cursor >= len(next) {
-		return nil
-	}
-
-	return m.jumpTo(next[m.view.cursor].ID)
-}
-
-// jumpTo plays a queue entry.
-//
-// Parameters:
-//   - id: the entry's ID.
-//
-// Returns:
-//   - tea.Cmd: the jump command.
-func (m *Model) jumpTo(id uint64) tea.Cmd {
-	ctrl := m.ctrl
-
-	return m.call(func(ctx context.Context) error { return ctrl.Jump(ctx, id) })
 }
 
 // key handles a key press and returns the command it starts, if any. The open source or sort menu
@@ -120,23 +93,6 @@ func (m *Model) key(key string) tea.Cmd {
 	default:
 		return m.adjust(key)
 	}
-}
-
-// upNextKey handles the keys of the mini player's up next list.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the jump command for enter, or nil.
-func (m *Model) upNextKey(key string) tea.Cmd {
-	if key == keymap.Enter {
-		return m.jump()
-	}
-
-	m.view.cursor = paging.Moved(m.view.cursor, len(m.state.UpNext()), 0, key)
-
-	return nil
 }
 
 // mute silences output, or restores the volume from before the mute.

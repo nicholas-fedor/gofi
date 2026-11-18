@@ -259,7 +259,7 @@ func TestLiveEntryLength(t *testing.T) {
 
 	vw := designView(t, "compact-albums")
 	// The cursor sits past the one entry up next, so its row shows unhighlighted.
-	vw.cursor = 1
+	vw.upNext.SetCursor(1)
 	cv := render(60, 12, &st, &vw, pal)
 	rows := strings.Split(cv.Plain(), "\n")
 

@@ -27,7 +27,7 @@ import (
 func (vw *view) playing(st *playback.State, surface color.Color) chrome.Playing {
 	shown := chrome.Playing{
 		State: st, Icons: vw.artwork.Icons(), Cover: vw.artwork.Playing(st, chrome.PlayerTile(), surface),
-		Source: chrome.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.marks.Playing(st), Cursor: vw.cursor,
+		Source: chrome.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.marks.Playing(st), Cursor: vw.upNext.Cursor(),
 	}
 
 	item, ok := st.NowPlaying()

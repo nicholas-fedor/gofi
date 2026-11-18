@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
@@ -28,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
@@ -76,7 +78,7 @@ func designView(t *testing.T, file string) view {
 		lineup: designMenu(),
 		tab:    panelview.TabAlbums,
 		active: 0,
-		cursor: 0,
+		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
 	}
 
 	vw.register(panelview.TabQueue, vw.queue)
