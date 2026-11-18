@@ -242,13 +242,3 @@ func (r *listsRig) openOwnLists(t *testing.T) {
 	require.Equal(t, panelview.TabPlaylists, r.m.view.tab)
 	require.Equal(t, source.PlaylistsKey, r.m.view.lists.SourceKey())
 }
-
-// favoriteTrackOf returns the favorite of an item as a track.
-func favoriteTrackOf(t *testing.T, item *queue.Item) favorites.Favorite {
-	t.Helper()
-
-	fav, err := favorites.FromItem(item, favorites.KindTrack)
-	require.NoError(t, err)
-
-	return fav
-}
