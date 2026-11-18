@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -241,6 +242,32 @@ func TestRunTimer(t *testing.T) {
 
 		assert.True(t, delivered)
 		assert.Equal(t, 8*time.Second, time.Since(start))
+	})
+}
+
+// TestHoldTimers covers a rig that holds timers.
+//
+// An info toast stays up with no time passing, where a rig that runs its timers sees it leave
+// after its 4 seconds.
+func TestHoldTimers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		saved := ask.ToastMsg{Err: nil, Title: "Saved", Body: "the body", Kind: ask.Info}
+
+		held := New(t, &Config{HoldTimers: true})
+		held.Size(120, 36)
+
+		start := time.Now()
+
+		held.Send(saved)
+		assert.Equal(t, []Toast{{Title: "Saved", Body: "the body"}}, held.Toasts())
+		assert.Zero(t, time.Since(start))
+
+		run := New(t, &Config{})
+		run.Size(120, 36)
+		run.Send(saved)
+		assert.Empty(t, run.Toasts())
 	})
 }
 

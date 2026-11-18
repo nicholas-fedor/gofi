@@ -6,6 +6,7 @@ package rig
 import (
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -39,10 +40,14 @@ type Config struct {
 	// Sources are the sources the TUI lists, the local files first and then the others by name,
 	// or nil for the local files of the session's index.
 	Sources []source.Connection
+	// HoldTimers leaves each command that waits on a timer waiting until the test ends, so a
+	// toast stays up while the test reads the frame.
+	HoldTimers bool
 }
 
-// Rig is the whole TUI, built for a test. It runs every command a step starts on the test's own
-// goroutine, one at a time, in the order the steps start them.
+// Rig is the whole TUI, built for a test.
+//
+// It runs every command a step starts one at a time, in the order the steps start them.
 //
 // A rig is built and driven inside a [synctest.Test] bubble, so the TUI reads the bubble's fake
 // clock. A timer, such as a toast's timeout or the debounce of a search, ends as soon as every
@@ -64,6 +69,8 @@ type Rig struct {
 	Ctrl *mocks.MockControls
 	// Session is the session the TUI keeps its settings and its index in.
 	Session *session.Session
+	// holdTimers is whether Run leaves the commands that wait on a timer waiting.
+	holdTimers bool
 }
 
 // runMessages is the most messages one [Rig.Run] hands the TUI before it fails the test.
@@ -107,6 +114,7 @@ func New(tb testing.TB, cfg *Config) *Rig {
 
 	built := &Rig{
 		tb: tb, model: nil, sources: registry, listings: nil, Ctrl: mocks.NewMockControls(tb), Session: sess,
+		holdTimers: cfg.HoldTimers,
 	}
 
 	opts := built.options()
@@ -239,7 +247,8 @@ func (r *Rig) Rows() []string {
 // Run runs cmd and every command the messages it delivers start, handing each message to the TUI,
 // until no command is left. It unpacks batches as the program does, and runs their commands in
 // order, one at a time. A command that waits on a timer returns once the bubble's clock reaches
-// it, which costs no real time.
+// it, which costs no real time. A rig built with [Config.HoldTimers] leaves such a command
+// waiting instead, and the command returns as the test ends.
 //
 // Commands that never settle fail the test rather than hang it. A run that hands the TUI more than
 // 1,000 messages fails and names the type of the last message. A command that blocks for good
@@ -261,7 +270,7 @@ func (r *Rig) Run(cmd tea.Cmd) {
 			continue
 		}
 
-		switch msg := next().(type) {
+		switch msg := r.deliver(next).(type) {
 		case nil:
 			// The command delivered nothing.
 		case tea.BatchMsg:
@@ -328,6 +337,40 @@ func (r *Rig) Update(msg tea.Msg) tea.Cmd {
 //   - tea.View: the view.
 func (r *Rig) View() tea.View {
 	return r.model.View()
+}
+
+// deliver runs a command and returns the message it delivers.
+//
+// A rig that holds timers runs the command on a goroutine of its own and waits until every
+// goroutine of the bubble blocks. A command that has not returned by then waits on a timer. The
+// rig leaves it waiting until the test ends and drops its message.
+//
+// Parameters:
+//   - cmd: the command.
+//
+// Returns:
+//   - tea.Msg: the message, or nil for none or for a command left waiting.
+//
+//nolint:ireturn // A command delivers any message the TUI takes.
+func (r *Rig) deliver(cmd tea.Cmd) tea.Msg {
+	if !r.holdTimers {
+		return cmd()
+	}
+
+	answer := make(chan tea.Msg, 1)
+
+	go func() { answer <- cmd() }()
+
+	synctest.Wait()
+
+	select {
+	case msg := <-answer:
+		return msg
+	default:
+		r.tb.Cleanup(func() { <-answer })
+
+		return nil
+	}
 }
 
 // options returns the options of a TUI over the rig's session and sources: its settings, its

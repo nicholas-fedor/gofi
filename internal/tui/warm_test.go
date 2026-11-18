@@ -206,21 +206,6 @@ func TestUnavailableRows(t *testing.T) {
 	assert.NotContains(t, warmed, videos[1].Ref)
 }
 
-// heldIf returns the availability of a track that is unavailable when held is true.
-//
-// Parameters:
-//   - held: whether the track is held back.
-//
-// Returns:
-//   - catalog.Availability: [catalog.Unavailable] or [catalog.Available].
-func heldIf(held bool) catalog.Availability {
-	if held {
-		return catalog.Unavailable
-	}
-
-	return catalog.Available
-}
-
 // heldSearcher is a SoundCloud source that searches as [library.Searcher] does, and whose
 // listings keep the board's preview and blocked tracks.
 type heldSearcher struct {

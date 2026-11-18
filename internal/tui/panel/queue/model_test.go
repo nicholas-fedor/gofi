@@ -6,12 +6,14 @@ package queue
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -29,6 +31,12 @@ import (
 
 // errRefused is the failure the mock controller reports when a test sets it.
 var errRefused = errors.New("refused")
+
+// TestMain points the home and XDG directories at a temporary directory, since the Queue view's
+// rig tests open a session under them.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // newTestState returns a Queue view state that reads st as its latest snapshot and drives a mock
 // controller. Its calls run under the test's context and report failures as the model's call
