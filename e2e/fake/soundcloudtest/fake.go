@@ -23,6 +23,9 @@ type Fake struct {
 	api *httptest.Server
 	// cdn serves the audio and the artwork.
 	cdn *httptest.Server
+	// transport carries the requests of [Fake.Client]. It keeps its idle connections apart from
+	// [http.DefaultTransport]'s, which every httptest server closes as it shuts down.
+	transport *http.Transport
 	// codes are the sign-in codes not yet traded, by code.
 	codes map[string]grant
 	// access holds the access tokens the API accepts.
@@ -123,8 +126,8 @@ func New(t *testing.T, opts *Options) *Fake {
 	t.Helper()
 
 	fake := &Fake{
-		api: nil, cdn: nil, codes: map[string]grant{}, access: map[string]bool{}, refresh: "", calls: nil,
-		cdnCalls: nil, opts: Options{}, issued: 0, refreshes: 0, leaks: 0, mu: sync.Mutex{},
+		api: nil, cdn: nil, transport: nil, codes: map[string]grant{}, access: map[string]bool{}, refresh: "",
+		calls: nil, cdnCalls: nil, opts: Options{}, issued: 0, refreshes: 0, leaks: 0, mu: sync.Mutex{},
 	}
 
 	if opts != nil {
@@ -135,9 +138,18 @@ func New(t *testing.T, opts *Options) *Fake {
 		fake.opts.User = DefaultUser
 	}
 
+	base, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		t.Fatalf("the default transport is a %T", http.DefaultTransport)
+	}
+
+	fake.transport = base.Clone()
 	fake.api = httptest.NewServer(fake.apiHandler())
 	fake.cdn = httptest.NewServer(fake.cdnHandler())
 
+	// The cleanups run in reverse order, so the transport drops its idle connections after the
+	// servers close.
+	t.Cleanup(fake.transport.CloseIdleConnections)
 	t.Cleanup(fake.api.Close)
 	t.Cleanup(fake.cdn.Close)
 
@@ -203,19 +215,17 @@ func (f *Fake) Change(change func(opts *Options)) {
 // Returns:
 //   - *[http.Client]: the client.
 func (f *Fake) Client() *http.Client {
-	base := http.DefaultTransport
-
 	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
 		target := f.route(req.URL.Hostname())
 		if target == nil {
-			return base.RoundTrip(req)
+			return f.transport.RoundTrip(req)
 		}
 
 		sent := req.Clone(req.Context())
 
 		sent.URL.Scheme, sent.URL.Host = target.Scheme, target.Host
 
-		resp, err := base.RoundTrip(sent)
+		resp, err := f.transport.RoundTrip(sent)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // The fake's own transport failure.
 		}
