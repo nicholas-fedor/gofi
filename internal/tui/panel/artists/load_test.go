@@ -41,7 +41,7 @@ func TestArtistsAsk(t *testing.T) {
 	assert.Equal(t, catalog.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortYear},
 		files.AlbumQueries[len(files.AlbumQueries)-1])
 
-	tracks, ok := s.askTracks()().(tracksMsg)
+	tracks, ok := s.askTracks()().(TracksMsg)
 	require.True(t, ok)
 	assert.Len(t, tracks.tracks, 11)
 	assert.Equal(t, s.album.seq, tracks.seq)
@@ -55,7 +55,7 @@ func TestArtistsAsk(t *testing.T) {
 	_, err = albumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
 	require.ErrorContains(t, err, "load albums")
 
-	tracks, _ = s.askTracks()().(tracksMsg)
+	tracks, _ = s.askTracks()().(TracksMsg)
 	assert.ErrorContains(t, tracks.err, "load tracks")
 }
 
@@ -86,7 +86,7 @@ func TestArtistsAskCanceled(t *testing.T) {
 
 	s.album.drop()
 
-	tracks, ok := ask().(tracksMsg)
+	tracks, ok := ask().(TracksMsg)
 	require.True(t, ok)
 	assert.ErrorIs(t, tracks.err, context.Canceled)
 }
@@ -100,7 +100,7 @@ func TestArtistsAskCanceled(t *testing.T) {
 //   - cmd: the first command, or nil.
 //
 // Returns:
-//   - []tea.Msg: the messages that were not the view's, such as a tracksMsg, in order.
+//   - []tea.Msg: the messages that were not the view's, such as a TracksMsg, in order.
 func settleArtists(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -153,7 +153,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		{name: "earlier artist pick", msg: albumsMsg{PageMsg: list.PageMsg[catalog.Album]{
 			Err: nil, Key: pickKey(source.LocalKey, s.artist.seq-1), Page: page, Index: 0, Gen: gen,
 		}}},
-		{name: "earlier album pick", msg: tracksMsg{
+		{name: "earlier album pick", msg: TracksMsg{
 			err: errWindowLoad, key: source.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
 		}},
 	}

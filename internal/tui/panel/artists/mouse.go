@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 )
 
 // RowZone is a row of a column of the Artists view. A click selects it and a double-click acts
@@ -126,12 +127,12 @@ func (s *State) point(pane Pane, index int) tea.Cmd {
 //   - cv: the canvas to mark.
 //   - pane: the column.
 //   - col: the column as drawn.
-func markColumn(cv *canvas.Canvas, pane Pane, col *column) {
-	area := &col.area
+func markColumn(cv *canvas.Canvas, pane Pane, col *column.Column) {
+	area := &col.Area
 
-	for i := range min(len(col.lines), area.Height-table.HeaderRows) {
-		if col.lines[i].gap == gapNone {
-			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1, RowZone{Pane: pane, Index: col.first + i})
+	for i := range min(len(col.Lines), area.Height-table.HeaderRows) {
+		if col.Lines[i].Gap == column.GapNone {
+			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1, RowZone{Pane: pane, Index: col.First + i})
 		}
 	}
 }

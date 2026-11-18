@@ -325,6 +325,17 @@ func TestArtistsOpen(t *testing.T) {
 		"the count is the source's artist count")
 }
 
+// TestArtistsTab covers the Artists tab. It finds artists and counts each source's artists in the
+// sidebar. A new generation lists the active source again.
+func TestArtistsTab(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, view.Tab{
+		Title: Title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
+		Number: view.TabArtists, Finds: true, Browses: true,
+	}, Tab())
+}
+
 // TestArtistsReopen covers opening the view again, which keeps its listing in the same
 // generation. After a refresh it drops the listing, with the focus and cursors back at the
 // start.

@@ -43,10 +43,7 @@ func browsingTabs() []tabPart {
 	return []tabPart{
 		{
 			part: nil,
-			tab: panelview.Tab{
-				Title: artists.Title, Icon: style.IconArtists, Find: catalog.KindArtists,
-				Count: sourcelist.CountArtists, Number: panelview.TabArtists, Finds: true, Browses: true,
-			},
+			tab:  artists.Tab(),
 		},
 		{
 			part: nil,

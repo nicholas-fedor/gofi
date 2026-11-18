@@ -10,12 +10,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/adding"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -53,8 +55,8 @@ type State struct {
 	order func() catalog.AlbumSort
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
-	// add is the artist's add on its way, or nil while none runs.
-	add *adding
+	// add is the add of an artist's albums to the queue.
+	add *adding.State
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
 	// artists lists the artists of the listed source, sorted by name, under the lineup's
@@ -107,13 +109,27 @@ var _ view.View = (*State)(nil)
 //   - *State: the view, with the Artists column in focus.
 func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 	return &State{
-		rt: rt, order: order, browser: nil, add: nil, tracksErr: nil,
+		rt: rt, order: order, browser: nil, add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		pickers: menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
 		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
 		tracksDone: false,
+	}
+}
+
+// Tab returns the Artists tab, which the TUI reads before it builds the view.
+//
+// The tab finds artists, and the sidebar counts each source's artists while it shows. A new
+// generation lists the active source again.
+//
+// Returns:
+//   - view.Tab: the tab.
+func Tab() view.Tab {
+	return view.Tab{
+		Title: Title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
+		Number: view.TabArtists, Finds: true, Browses: true,
 	}
 }
 

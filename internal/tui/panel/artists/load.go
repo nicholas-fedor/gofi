@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/adding"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.
@@ -27,8 +28,8 @@ type albumsMsg struct {
 	list.PageMsg[catalog.Album]
 }
 
-// tracksMsg delivers the picked album's tracks, or why they could not be loaded.
-type tracksMsg struct {
+// TracksMsg delivers the picked album's tracks, or why they could not be loaded.
+type TracksMsg struct {
 	// err is why the tracks could not be loaded, or nil.
 	err error
 	// key is the key of the source the tracks were asked of.
@@ -56,14 +57,14 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landArtists(&msg), true
 	case albumsMsg:
 		return s.landAlbums(&msg), true
-	case tracksMsg:
+	case TracksMsg:
 		s.landTracks(&msg)
 
 		return nil, true
-	case addListedMsg:
-		return s.landListed(&msg), true
-	case addedMsg:
-		return s.landAdded(&msg), true
+	case adding.AddListedMsg:
+		return s.add.LandListed(&msg), true
+	case adding.AddedMsg:
+		return s.add.LandAdded(&msg), true
 	default:
 		return nil, false
 	}
@@ -73,7 +74,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // under the pick's context.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers a tracksMsg.
+//   - tea.Cmd: the command, which delivers a TracksMsg.
 func (s *State) askTracks() tea.Cmd {
 	browser, ctx, ref, key, gen, seq := s.browser, s.album.ctx, s.album.ref, s.artists.Key(), s.artists.Gen(),
 		s.album.seq
@@ -84,7 +85,7 @@ func (s *State) askTracks() tea.Cmd {
 			err = fmt.Errorf("load tracks: %w", err)
 		}
 
-		return tracksMsg{err: err, key: key, tracks: tracks, gen: gen, seq: seq}
+		return TracksMsg{err: err, key: key, tracks: tracks, gen: gen, seq: seq}
 	}
 }
 
@@ -146,7 +147,7 @@ func (s *State) landArtists(msg *pageMsg) tea.Cmd {
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
-func (s *State) landTracks(msg *tracksMsg) {
+func (s *State) landTracks(msg *TracksMsg) {
 	if !s.live(msg.gen, msg.key) || msg.seq != s.album.seq {
 		return
 	}

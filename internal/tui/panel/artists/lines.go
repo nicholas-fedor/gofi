@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -21,17 +22,17 @@ import (
 //
 // Returns:
 //   - string: the count of the artist's albums, "0" for a source without artists, or "".
-//   - []columnLine: the lines.
-func (s *State) albumLines(first, visible int) (string, []columnLine) {
+//   - []column.Line: the lines.
+func (s *State) albumLines(first, visible int) (string, []column.Line) {
 	if s.artist.ref == "" {
 		return s.emptyCount(), nil
 	}
 
-	return s.albums.Count(), list.Lines(s.albums, first, visible, func(album *catalog.Album) columnLine {
+	return s.albums.Count(), list.Lines(s.albums, first, visible, func(album *catalog.Album) column.Line {
 		cells := []string{album.Title, format.Year(album.Year)}
 
-		return columnLine{cells: cells, gap: gapNone, playing: false, pending: false, favorite: false}
-	}, &listGaps)
+		return column.Line{Cells: cells, Gap: column.GapNone, Playing: false, Pending: false, Favorite: false}
+	}, &column.ListGaps)
 }
 
 // artistLines returns the visible lines of the Artists column: a note when the source cannot
@@ -42,21 +43,21 @@ func (s *State) albumLines(first, visible int) (string, []columnLine) {
 //   - visible: how many rows fit.
 //
 // Returns:
-//   - []columnLine: the lines.
-func (s *State) artistLines(first, visible int) []columnLine {
+//   - []column.Line: the lines.
+func (s *State) artistLines(first, visible int) []column.Line {
 	switch {
 	case s.unlisted():
-		return []columnLine{gapLine(gapUnlisted)}
+		return []column.Line{column.GapLine(column.GapUnlisted)}
 	case s.artists.Gen() == 0:
 		return nil
 	case s.noArtists():
-		return []columnLine{gapLine(gapEmpty)}
+		return []column.Line{column.GapLine(column.GapEmpty)}
 	default:
-		return list.Lines(s.artists, first, visible, func(artist *catalog.Artist) columnLine {
-			return columnLine{
-				cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false, favorite: false,
+		return list.Lines(s.artists, first, visible, func(artist *catalog.Artist) column.Line {
+			return column.Line{
+				Cells: []string{artist.Name}, Gap: column.GapNone, Playing: false, Pending: false, Favorite: false,
 			}
-		}, &listGaps)
+		}, &column.ListGaps)
 	}
 }
 
@@ -100,23 +101,23 @@ func (s *State) emptyCount() string {
 //
 // Returns:
 //   - string: the count of the album's tracks, "0" for a source without artists, or "".
-//   - []columnLine: the lines.
-func (s *State) trackLines(first, rows int, numbers []string, playing *queue.Item) (string, []columnLine) {
+//   - []column.Line: the lines.
+func (s *State) trackLines(first, rows int, numbers []string, playing *queue.Item) (string, []column.Line) {
 	switch {
 	case s.album.ref == "":
 		return s.emptyCount(), nil
 	case !s.tracksDone:
-		return "", []columnLine{gapLine(gapLoading)}
+		return "", []column.Line{column.GapLine(column.GapLoading)}
 	case s.tracksErr != nil:
-		return "", []columnLine{gapLine(gapFailed)}
+		return "", []column.Line{column.GapLine(column.GapFailed)}
 	default:
 		// The tracks have loaded.
 	}
 
-	lines := make([]columnLine, 0, max(min(rows, len(s.tracks)-first), 0))
+	lines := make([]column.Line, 0, max(min(rows, len(s.tracks)-first), 0))
 
 	for i := first; i < first+rows && i < len(s.tracks); i++ {
-		lines = append(lines, trackLine(numbers[i], &s.tracks[i], playing))
+		lines = append(lines, column.TrackLine(numbers[i], &s.tracks[i], playing))
 	}
 
 	return format.Thousands(len(s.tracks)), lines
@@ -155,11 +156,11 @@ func (s *State) favored(pane Pane, at int, favs view.Marks) bool {
 //   - pane: the column.
 //   - col: the column as drawn, whose lines it marks.
 //   - favs: which rows are favorites.
-func (s *State) markLines(pane Pane, col *column, favs view.Marks) {
-	for i := range col.lines {
-		line := &col.lines[i]
-		if line.gap == gapNone && !line.pending {
-			line.favorite = s.favored(pane, col.first+i, favs)
+func (s *State) markLines(pane Pane, col *column.Column, favs view.Marks) {
+	for i := range col.Lines {
+		line := &col.Lines[i]
+		if line.Gap == column.GapNone && !line.Pending {
+			line.Favorite = s.favored(pane, col.First+i, favs)
 		}
 	}
 }

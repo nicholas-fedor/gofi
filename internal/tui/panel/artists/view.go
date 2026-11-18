@@ -11,104 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-)
-
-// cellKind is how a value of a row is drawn.
-type cellKind int
-
-// highlight is how a row of a column stands out.
-type highlight int
-
-// gapKind is why a line of a column holds no row.
-type gapKind int
-
-// cellPlace is where one value of a row goes in a column of the Artists view, and how it is
-// drawn.
-type cellPlace struct {
-	// col is the first cell of the value.
-	col int
-	// width is the most cells the value takes.
-	width int
-	// kind is how the value is drawn.
-	kind cellKind
-	// alignRight right-aligns the value within width.
-	alignRight bool
-}
-
-// columnLine is one line of a column: a loaded row, a row still loading, or a note in place of
-// the rows that did not load.
-type columnLine struct {
-	// cells are the row's values, in the order of the column's cells.
-	cells []string
-	// gap is the note the line shows in place of a row, or none for a line that holds a row. A
-	// line with a note never takes the cursor highlight.
-	gap gapKind
-	// playing marks the track being heard.
-	playing bool
-	// pending marks a row that is still loading.
-	pending bool
-	// favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
-	// it shows no playing marker.
-	favorite bool
-}
-
-// column is what drawing one column of the Artists view needs.
-type column struct {
-	// title is the header text.
-	title string
-	// count follows the header at the right of the column.
-	count string
-	// loading says what loads while the column's first rows load, such as " loading artists".
-	loading string
-	// cells place the values of each row.
-	cells []cellPlace
-	// lines are the visible lines, from the top one down.
-	lines []columnLine
-	// area holds the column's cells, from its header down to the last row its divider reaches.
-	area layout.Rect
-	// first is the place in the column's listing of the row the first line shows.
-	first int
-	// cursor is the position of the cursor row in lines, which may fall outside them.
-	cursor int
-	// mark is how the cursor row stands out, or the look of a row away from the cursor for no
-	// cursor.
-	mark highlight
-}
-
-// How the values of a row are drawn.
-const (
-	// cellPrimary is a name or a title.
-	cellPrimary cellKind = iota + 1
-	// cellNumber is a track number, which takes the playing color with the title.
-	cellNumber
-	// cellMuted is a year or a length, which is muted as in the Albums and Tracks tables.
-	cellMuted
-)
-
-// How a row stands out.
-const (
-	// markPlain is a row away from the cursor. It is also the cursor row of a column right of the
-	// focus, which previews the row picked to its left.
-	markPlain highlight = iota + 1
-	// markTrail is the cursor row of a column left of the focus, the way to the focus.
-	markTrail
-	// markSelected is the cursor row of the column in focus.
-	markSelected
-)
-
-// Notes a line shows in place of a row.
-const (
-	// gapNone is a line that holds a row.
-	gapNone gapKind = iota
-	// gapLoading says the column's first rows are loading.
-	gapLoading
-	// gapFailed says the rows from the line on failed to load.
-	gapFailed
-	// gapUnlisted says the source cannot list its artists.
-	gapUnlisted
-	// gapEmpty says the source has no artists.
-	gapEmpty
 )
 
 // Artists view layout, from the 120x36 design board.
@@ -122,13 +26,6 @@ const (
 	tracksShare = 35
 	// columnCount is how many columns the view shows.
 	columnCount = 3
-	// inset is how far a column's text keeps from its left and right edges.
-	inset = 1
-	// numberWidth is the width of the track number, after the playing marker.
-	numberWidth = 2
-	// titleInset is where the track title starts in the Tracks column, past the marker,
-	// the number and two spaces.
-	titleInset = 5
 )
 
 // Titles of the Artists view and of its columns, from the 120x36 design board.
@@ -141,16 +38,12 @@ const (
 	tracksTitle = "Tracks"
 )
 
-// Copy of the lines of the Artists view that hold no row.
+// Copy of the Artists view's columns while their first rows load.
 const (
 	// loadingArtists follows style.GlyphLoading while the first page of artists loads.
 	loadingArtists = " loading artists"
 	// loadingAlbums follows style.GlyphLoading while the first page of an artist's albums loads.
 	loadingAlbums = " loading albums"
-	// unlistedCopy says the source cannot list its artists.
-	unlistedCopy = "no artist list"
-	// emptyCopy says the source has no artists. No board shows it.
-	emptyCopy = "No artists yet"
 )
 
 // columnOf describes one column for drawing, with its lines scrolled to show the cursor. The
@@ -163,60 +56,60 @@ const (
 //   - playing: the current item, or the zero item, which marks the playing track.
 //
 // Returns:
-//   - column: the column.
-func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) column {
+//   - column.Column: the column.
+func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) column.Column {
 	visible := area.Height - table.HeaderRows
-	inner, end := area.Col+inset, area.Col+area.Width-inset
+	inner, end := area.Col+column.Inset, area.Col+area.Width-column.Inset
 	pos := s.visible(pane, visible)
 	offset := pos.Offset
 
-	col := column{
-		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, first: offset,
-		cursor: pos.Cursor - offset, mark: markPlain,
+	col := column.Column{
+		Title: "", Count: "", Loading: "", Cells: nil, Lines: nil, Area: *area, First: offset,
+		Cursor: pos.Cursor - offset, Mark: column.MarkPlain,
 	}
 
 	switch {
 	case pane == s.focus:
-		col.mark = markSelected
+		col.Mark = column.MarkSelected
 	case pane < s.focus:
-		col.mark = markTrail
+		col.Mark = column.MarkTrail
 	default:
 		// A column right of the focus shows no cursor.
 	}
 
 	switch pane {
 	case PaneArtists:
-		col.title, col.count, col.loading = Title, s.artists.Count(), loadingArtists
-		col.cells = []cellPlace{{col: inner, width: end - inner, kind: cellPrimary, alignRight: false}}
-		col.lines = s.artistLines(offset, visible)
+		col.Title, col.Count, col.Loading = Title, s.artists.Count(), loadingArtists
+		col.Cells = []column.CellPlace{{Col: inner, Width: end - inner, Kind: column.CellPrimary, AlignRight: false}}
+		col.Lines = s.artistLines(offset, visible)
 	case PaneAlbums:
 		year := end - table.YearWidth
 
-		col.title, col.loading = albumsTitle, loadingAlbums
-		col.cells = []cellPlace{
-			{col: inner, width: year - table.LengthGap - inner, kind: cellPrimary, alignRight: false},
-			{col: year, width: table.YearWidth, kind: cellMuted, alignRight: true},
+		col.Title, col.Loading = albumsTitle, loadingAlbums
+		col.Cells = []column.CellPlace{
+			{Col: inner, Width: year - table.LengthGap - inner, Kind: column.CellPrimary, AlignRight: false},
+			{Col: year, Width: table.YearWidth, Kind: column.CellMuted, AlignRight: true},
 		}
-		col.count, col.lines = s.albumLines(offset, visible)
+		col.Count, col.Lines = s.albumLines(offset, visible)
 	default:
 		// The numbers are the album detail's. Their column widens for a disc's, such as 2-3, and
 		// the title moves right with it.
 		numbers := caption.TrackNumbers(s.tracks)
-		number := numberWidth
+		number := column.NumberWidth
 
 		for _, each := range numbers {
 			number = max(number, canvas.Width(each))
 		}
 
-		length, title := end-table.LengthWidth, area.Col+titleInset+number-numberWidth
+		length, title := end-table.LengthWidth, area.Col+column.TitleInset+number-column.NumberWidth
 
-		col.title, col.loading = tracksTitle, table.LoadingTracks
-		col.cells = []cellPlace{
-			{col: inner, width: number, kind: cellNumber, alignRight: true},
-			{col: title, width: length - table.LengthGap - title, kind: cellPrimary, alignRight: false},
-			{col: length, width: table.LengthWidth, kind: cellMuted, alignRight: true},
+		col.Title, col.Loading = tracksTitle, table.LoadingTracks
+		col.Cells = []column.CellPlace{
+			{Col: inner, Width: number, Kind: column.CellNumber, AlignRight: true},
+			{Col: title, Width: length - table.LengthGap - title, Kind: column.CellPrimary, AlignRight: false},
+			{Col: length, Width: table.LengthWidth, Kind: column.CellMuted, AlignRight: true},
 		}
-		col.count, col.lines = s.trackLines(offset, visible, numbers, playing)
+		col.Count, col.Lines = s.trackLines(offset, visible, numbers, playing)
 	}
 
 	return col
@@ -243,7 +136,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		menus = s.pickers.Segments(s.source, "", area.Width, pal)
 	}
 
-	spec := panelOf(s, s.addMenus(area, menus, pal))
+	bare := panelOf(s, nil)
+	spec := panelOf(s, s.add.AddMenus(area, menus, &bare, pal))
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	panes := panesOf(&inside)
 	divider := pal.Style(theme.Border, theme.Background, false)
@@ -261,7 +155,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		col := s.columnOf(which, &pane, &playing)
 		s.markLines(which, &col, frame.Marks)
 
-		drawColumn(cv, &col, pal)
+		column.DrawColumn(cv, &col, pal)
 		markColumn(cv, which, &col)
 	}
 

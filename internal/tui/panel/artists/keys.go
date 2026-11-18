@@ -43,7 +43,12 @@ func (s *State) act(key string) tea.Cmd {
 			return nil
 		}
 
-		return s.startAdd()
+		artist, ok := s.artists.Focused()
+		if !ok {
+			return nil
+		}
+
+		return s.add.StartAdd(&artist, s.artists.Key(), s.browser, s.order())
 	case PaneAlbums:
 		if key == keymap.Enter {
 			return s.withAlbum(playAll(s.rt.Player))

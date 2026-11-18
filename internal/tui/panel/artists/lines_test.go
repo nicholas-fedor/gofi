@@ -4,6 +4,7 @@
 package artists
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -15,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 )
 
 // TestArtistsWithoutArtists covers a source that has loaded its artists and has none. The
@@ -36,11 +37,12 @@ func TestArtistsWithoutArtists(t *testing.T) {
 
 	lines := s.artistLines(0, 10)
 	require.Len(t, lines, 1)
-	assert.Equal(t, gapEmpty, lines[0].gap)
+	assert.Equal(t, column.GapEmpty, lines[0].Gap)
 
-	pal := designtest.Palette(t)
-	assert.Equal(t, []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: emptyCopy}},
-		noteOf(gapEmpty, "", pal))
+	var st playback.State
+
+	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
+	assert.True(t, strings.HasPrefix(rows[3], "│ No artists yet           │"), rows[3])
 
 	albums, albumRows := s.albumLines(0, 10)
 	assert.Equal(t, "0", albums)
@@ -105,6 +107,62 @@ func TestMarkLines(t *testing.T) {
 
 	assert.False(t, s.favored(Pane(9), 0, favs))
 	assert.False(t, s.favored(PaneTracks, len(s.tracks), favs))
-	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), markStyle(markTrail, pal))
-	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), markStyle(markPlain, pal))
+}
+
+// TestArtistsPanelNotes covers the notes the Artists view's columns show in place of their rows:
+//   - the loading note while the first page of artists loads.
+//   - the failure note where it failed.
+//   - the note for a source that cannot list its artists.
+//   - the Tracks column's loading and failure notes, and the Albums column's loading note, beside
+//     the column left of each.
+func TestArtistsPanelNotes(t *testing.T) {
+	t.Parallel()
+
+	loading, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
+	openActive(loading)
+
+	failed, _ := newArtistsTest(t, boardRows, &library.ArtistsBrowser{
+		Err: errWindowLoad, ArtistList: nil, AlbumLists: nil, TrackLists: nil, ArtistQueries: nil,
+		AlbumQueries: nil, TrackRefs: nil, Total: 0,
+	})
+	settleArtists(t, failed, openActive(failed))
+
+	unlisted, _ := newArtistsTest(t, boardRows, &albumsBrowser{queries: nil})
+	openActive(unlisted)
+
+	// tests lists a view and the start of the first line of its Artists column.
+	tests := []struct {
+		name string
+		s    *State
+		line string
+	}{
+		{name: "loading", s: loading, line: "│ ◐ loading artists…       │"},
+		{name: "failed", s: failed, line: "│ × load failed · ctrl+r   │"},
+		{name: "unlisted", s: unlisted, line: "│ no artist list           │"},
+	}
+
+	var st playback.State
+
+	for _, tt := range tests {
+		rows := strings.Split(artistsCanvas(t, tt.s, &st).Plain(), "\n")
+		assert.True(t, strings.HasPrefix(rows[3], tt.line), "%s: %q", tt.name, rows[3])
+	}
+
+	s, _, files := artistsBoardState(t)
+
+	s.tracksDone = false
+	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
+	assert.Contains(t, rows[3], "1991 │ ◐ loading tracks…")
+
+	s.tracksDone, s.tracksErr = true, errWindowLoad
+	rows = strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
+	assert.Contains(t, rows[3], "1991 │ × load failed · ctrl+r")
+
+	files.AlbumLists["artist-14"] = nil
+	s.albums.Reset(s.albums.Key(), s.albums.Gen(), func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
+		return catalog.Page[catalog.Album]{}, nil
+	})
+	_ = s.albums.Load(t.Context(), s.albums.Gen())
+	rows = strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
+	assert.Contains(t, rows[3], "│ ◐ loading albums…")
 }

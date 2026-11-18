@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -358,19 +359,19 @@ func TestArtistsTrackLine(t *testing.T) {
 	track := library.MezzanineTracks()[5]
 	playing := queue.ItemOf(track)
 
-	line := trackLine("6", &track, &playing)
-	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, line.cells)
-	assert.True(t, line.playing)
+	line := column.TrackLine("6", &track, &playing)
+	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, line.Cells)
+	assert.True(t, line.Playing)
 
 	other := queue.Item{Source: "server:1", Ref: track.Ref}
-	assert.False(t, trackLine("6", &track, &other).playing, "the same Ref on another source")
+	assert.False(t, column.TrackLine("6", &track, &other).Playing, "the same Ref on another source")
 
 	untagged := queue.Item{Source: source.LocalKey, Ref: ""}
 	track.Duration, track.Ref = 0, ""
 
-	line = trackLine("6", &track, &untagged)
-	assert.Equal(t, []string{"6", "Dissolved Girl", ""}, line.cells)
-	assert.False(t, line.playing, "an item without a Ref marks no track")
+	line = column.TrackLine("6", &track, &untagged)
+	assert.Equal(t, []string{"6", "Dissolved Girl", ""}, line.Cells)
+	assert.False(t, line.Playing, "an item without a Ref marks no track")
 }
 
 // TestArtistsTracksDiscNumbers covers the Tracks column of an album of several discs. Each track
@@ -396,12 +397,12 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 36, Height: 10}
 	col := s.columnOf(PaneTracks, &area, &queue.Item{})
 
-	numbers := make([]string, 0, len(col.lines))
-	for _, line := range col.lines {
-		numbers = append(numbers, line.cells[0])
+	numbers := make([]string, 0, len(col.Lines))
+	for _, line := range col.Lines {
+		numbers = append(numbers, line.Cells[0])
 	}
 
 	assert.Equal(t, []string{"1-1", "1-2", "1-3", "2-1", "2-2", "2-3"}, numbers)
-	assert.Equal(t, 3, col.cells[0].width, "the number column fits a disc's numbers")
-	assert.Equal(t, titleInset+1, col.cells[1].col, "the titles move right with it")
+	assert.Equal(t, 3, col.Cells[0].Width, "the number column fits a disc's numbers")
+	assert.Equal(t, column.TitleInset+1, col.Cells[1].Col, "the titles move right with it")
 }

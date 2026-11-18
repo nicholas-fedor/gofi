@@ -184,22 +184,51 @@ func TestArtistsPlay(t *testing.T) {
 }
 
 // TestArtistsAdd covers a and A adding every album of the artist, the album, the track, or the
-// track's album, as the column in focus has it.
+// track's album, as the column in focus has it. An artist's add lists the albums in the order the
+// view is given. A press on the artist being added lets the add go on.
 func TestArtistsAdd(t *testing.T) {
 	t.Parallel()
 
-	s, ctrl, _ := artistsBoardState(t)
-	items := artistsMezzanineItems()
+	t.Run("columns", func(t *testing.T) {
+		t.Parallel()
 
-	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Times(5)
-	ctrl.EXPECT().Add(mock.Anything, items[:1]).Return(nil).Once()
+		s, ctrl, _ := artistsBoardState(t)
+		items := artistsMezzanineItems()
 
-	pressArtists(t, s, "a", "A")
+		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Times(5)
+		ctrl.EXPECT().Add(mock.Anything, items[:1]).Return(nil).Once()
 
-	pressArtists(t, s, "right", "a", "A")
+		pressArtists(t, s, "a", "A")
 
-	s.focus = PaneArtists
-	pressArtists(t, s, "a", "A")
+		pressArtists(t, s, "right", "a", "A")
+
+		s.focus = PaneArtists
+		pressArtists(t, s, "a", "A")
+	})
+
+	t.Run("artist", func(t *testing.T) {
+		t.Parallel()
+
+		s, _, files := artistsBoardState(t)
+		s.order = func() catalog.AlbumSort { return catalog.SortName }
+		s.focus = PaneArtists
+
+		listing, ok := s.Key("a", "")
+		require.True(t, ok)
+		require.NotNil(t, listing)
+
+		listed := listing()
+		require.NotEmpty(t, files.AlbumQueries)
+		assert.Equal(t, catalog.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+
+		next, ok := s.Update(listed)
+		require.True(t, ok)
+		require.NotNil(t, next, "the first album's add starts")
+
+		again, ok := s.Key("A", "")
+		assert.True(t, ok)
+		assert.Nil(t, again, "the same artist goes on")
+	})
 }
 
 // TestArtistsKeyFailures covers the controller refusing tracks a key hands it, which comes
