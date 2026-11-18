@@ -172,6 +172,14 @@ func (r *Rig) Click(col, row int) {
 	r.Send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
 }
 
+// Frame returns the frame the TUI shows as plain text, one row per line.
+//
+// Returns:
+//   - string: the rows, joined by newlines.
+func (r *Rig) Frame() string {
+	return strings.Join(r.Lines(), "\n")
+}
+
 // Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it, so the press reads
 // back as that name. It fails the test for a name that names no key.
 //

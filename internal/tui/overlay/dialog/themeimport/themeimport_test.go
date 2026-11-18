@@ -50,7 +50,7 @@ func importedTheme(t *testing.T) *theme.Theme {
 
 // shownText returns the frame a rig shows as one string, its rows joined by newlines.
 func shownText(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // storedTheme returns the ui.theme value a rig's session keeps.

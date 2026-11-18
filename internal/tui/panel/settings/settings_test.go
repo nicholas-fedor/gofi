@@ -114,7 +114,7 @@ func settingsRig(t *testing.T, change func(opts *tui.Options)) (*rig.Rig, *strin
 // Returns:
 //   - string: the rows, one per line.
 func frame(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // crumbs returns the breadcrumb the header shows after gofi.

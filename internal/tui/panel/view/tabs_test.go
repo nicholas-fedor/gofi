@@ -246,7 +246,7 @@ func TestPartMenuPointer(t *testing.T) {
 
 		clickText(r, "Local ▾")
 
-		menu := strings.Join(r.Lines(), "\n")
+		menu := r.Frame()
 		require.Contains(t, menu, "│ ● "+srcs[0].Name, "the menu lists the local files")
 		require.Contains(t, menu, "│ ● "+srcs[1].Name, "the menu lists the server")
 
@@ -255,7 +255,7 @@ func TestPartMenuPointer(t *testing.T) {
 		clickAt(r, col, row)
 
 		assert.False(t, menuShows(r))
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), "▎ ● "+srcs[1].Name, "the sidebar marks it active")
+		assert.Contains(t, r.Frame(), "▎ ● "+srcs[1].Name, "the sidebar marks it active")
 	})
 }
 
@@ -277,11 +277,11 @@ func TestPartsFollow(t *testing.T) {
 		named := caption.Output(designtest.NowPlayingOutput)
 
 		r.Press(keymap.NowPlaying)
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), named, "the Now playing view names the output")
+		assert.Contains(t, r.Frame(), named, "the Now playing view names the output")
 
 		r.Press(keymap.NowPlaying, keymap.Settings)
 		clickText(r, "Playback")
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), named, "the Settings view names the output")
+		assert.Contains(t, r.Frame(), named, "the Settings view names the output")
 	})
 }
 
@@ -336,7 +336,7 @@ func TestTypingPart(t *testing.T) {
 		r.Press(panelview.TabRadio.Key(), keymap.Browse, keymap.Search)
 
 		assert.NotEqual(t, tea.QuitMsg{}, pressed(r, keymap.Close))
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), "/ q", "the field takes the key")
+		assert.Contains(t, r.Frame(), "/ q", "the field takes the key")
 
 		r.Size(37, 12)
 		assert.Equal(t, tea.QuitMsg{}, pressed(r, keymap.Close), "a layout without the main panel types nowhere")
@@ -347,14 +347,14 @@ func TestTypingPart(t *testing.T) {
 
 		clickText(r, "◎ Radio")
 		assert.NotEqual(t, tea.QuitMsg{}, pressed(r, "w"))
-		require.Contains(t, strings.Join(r.Lines(), "\n"), "/ qw", "the field kept the focus")
+		require.Contains(t, r.Frame(), "/ qw", "the field kept the focus")
 
 		r.Press(keymap.Esc)
 		assert.Equal(t, tea.QuitMsg{}, pressed(r, keymap.Close))
 
-		require.NotContains(t, strings.Join(r.Lines(), "\n"), "esc close")
+		require.NotContains(t, r.Frame(), "esc close")
 		r.Press(keymap.Help)
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), "esc close", "the help key opens the help overlay")
+		assert.Contains(t, r.Frame(), "esc close", "the help key opens the help overlay")
 	})
 }
 

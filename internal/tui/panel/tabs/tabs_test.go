@@ -172,7 +172,7 @@ func wheel(r *rig.Rig, col, row int, button tea.MouseButton) {
 // Returns:
 //   - string: the frame.
 func frame(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // cursorText returns the texts the main panel draws in the bold selection.

@@ -365,7 +365,7 @@ func clickRadio(r *rig.Rig, text string) {
 // Returns:
 //   - string: the frame.
 func frame(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // titleStyle returns the escape sequence of a panel's title in the gofi dark theme.

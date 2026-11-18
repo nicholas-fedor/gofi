@@ -185,7 +185,7 @@ func selectedStyle(t *testing.T, id string) string {
 // Returns:
 //   - string: the frame.
 func frameText(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // rowWith returns the row the text first shows on, as the terminal gets it with its styles.

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -100,13 +99,13 @@ func TestPress(t *testing.T) {
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.HistoryState()))
 
-		require.NotContains(t, strings.Join(r.Lines(), "\n"), "Keyboard shortcuts")
+		require.NotContains(t, r.Frame(), "Keyboard shortcuts")
 
 		r.Press(keymap.Help)
-		assert.Contains(t, strings.Join(r.Lines(), "\n"), "Keyboard shortcuts")
+		assert.Contains(t, r.Frame(), "Keyboard shortcuts")
 
 		r.Press(keymap.Help)
-		assert.NotContains(t, strings.Join(r.Lines(), "\n"), "Keyboard shortcuts")
+		assert.NotContains(t, r.Frame(), "Keyboard shortcuts")
 
 		r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 		r.Press(keymap.Space)
@@ -316,14 +315,14 @@ func TestPut(t *testing.T) {
 		r := New(t, &Config{Sources: srcs})
 		r.Size(120, 36)
 
-		frame := strings.Join(r.Lines(), "\n")
+		frame := r.Frame()
 		require.Contains(t, frame, "server 1")
 
 		renamed := srcs[1]
 		renamed.Name = "Zed"
 		r.Put(&renamed)
 
-		frame = strings.Join(r.Lines(), "\n")
+		frame = r.Frame()
 		assert.Contains(t, frame, "Zed")
 		assert.NotContains(t, frame, "server 1")
 	})

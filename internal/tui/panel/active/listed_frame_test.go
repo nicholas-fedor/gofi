@@ -19,7 +19,7 @@ import (
 
 // plainFrame draws the TUI's current frame as plain text.
 func plainFrame(r *rig.Rig) string {
-	return strings.Join(r.Lines(), "\n")
+	return r.Frame()
 }
 
 // firstRow returns the frame row of the Albums view's first album, two rows below its header.

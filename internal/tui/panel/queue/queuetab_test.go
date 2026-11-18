@@ -111,7 +111,7 @@ func TestQueueZones(t *testing.T) {
 		r.Send(live.StateMsg(st))
 
 		clickText(r, "≡ Queue")
-		require.Contains(t, strings.Join(r.Lines(), "\n"), "╭─ Queue ", "the Queue view shows")
+		require.Contains(t, r.Frame(), "╭─ Queue ", "the Queue view shows")
 
 		clickText(r, "Black Milk")
 		assert.Equal(t, st.Queue[2].Item.Title, focused(t, r, &st))
@@ -200,7 +200,7 @@ func TestQueueAddTo(t *testing.T) {
 		require.Contains(t, lines[at+1], "╭─ Add to playlist ─", "the menu hangs under the row")
 
 		r.Press(keymap.Esc)
-		assert.NotContains(t, strings.Join(r.Lines(), "\n"), "Add to playlist", "esc closes the menu")
+		assert.NotContains(t, r.Frame(), "Add to playlist", "esc closes the menu")
 
 		r.Press(keymap.AddTo, keymap.Enter)
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Added to " + mix, Body: teardropBody}, "the menu adds Teardrop")
@@ -215,7 +215,7 @@ func TestQueueAddTo(t *testing.T) {
 
 		r.Press(keymap.Down, keymap.AddTo)
 
-		assert.NotContains(t, strings.Join(r.Lines(), "\n"), "Add to playlist", "a station opens no menu")
+		assert.NotContains(t, r.Frame(), "Add to playlist", "a station opens no menu")
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: noStationTitle, Body: noStationBody})
 	})
 }
@@ -243,7 +243,7 @@ func TestQueueMarksLoad(t *testing.T) {
 			queue.ItemOf(localTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
 			stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
 		})
-		require.NotContains(t, strings.Join(r.Lines(), "\n"), "╭─ Queue ", "another view shows")
+		require.NotContains(t, r.Frame(), "╭─ Queue ", "another view shows")
 
 		station := favorites.FromStation(&groove)
 		_, err = lib.favs.Add(t.Context(), &station)
@@ -379,7 +379,7 @@ func openQueue(t *testing.T, r *rig.Rig) {
 	t.Helper()
 
 	r.Press(panelview.TabQueue.Key())
-	require.Contains(t, strings.Join(r.Lines(), "\n"), "╭─ Queue ", "the Queue view shows")
+	require.Contains(t, r.Frame(), "╭─ Queue ", "the Queue view shows")
 }
 
 // localTrack returns a local track of the tests, whose ref is its title's path.
