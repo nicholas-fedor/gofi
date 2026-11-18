@@ -28,15 +28,15 @@ type trackAction func(ctx context.Context, ctrl view.Player, items []queue.Item)
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on none of them.
 func (s *State) add() tea.Cmd {
-	if track, ok := s.FocusedTrack(); ok {
+	if track, ok := s.list.FocusedTrack(); ok {
 		return s.withTrack(&track, addItems)
 	}
 
-	if album, ok := s.FocusedAlbum(); ok {
+	if album, ok := s.list.FocusedAlbum(); ok {
 		return s.withAlbum(&album, addItems)
 	}
 
-	if playlist, ok := s.focusedPlaylist(); ok {
+	if playlist, ok := s.list.FocusedPlaylist(); ok {
 		return s.withPlaylist(&playlist, addItems)
 	}
 
@@ -48,7 +48,7 @@ func (s *State) add() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that starts the search, or nil when every source is in scope already.
 func (s *State) allSources() tea.Cmd {
-	if s.scope == "" {
+	if s.list.Scope() == "" {
 		return nil
 	}
 
@@ -61,19 +61,19 @@ func (s *State) allSources() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
 func (s *State) enter() tea.Cmd {
-	if track, ok := s.FocusedTrack(); ok {
+	if track, ok := s.list.FocusedTrack(); ok {
 		return s.withTrack(&track, playItems)
 	}
 
-	if album, ok := s.FocusedAlbum(); ok {
+	if album, ok := s.list.FocusedAlbum(); ok {
 		return s.withAlbum(&album, playItems)
 	}
 
-	if playlist, ok := s.focusedPlaylist(); ok {
+	if playlist, ok := s.list.FocusedPlaylist(); ok {
 		return s.withPlaylist(&playlist, playItems)
 	}
 
-	if artist, ok := s.FocusedArtist(); ok {
+	if artist, ok := s.list.FocusedArtist(); ok {
 		return ask.Ask(view.OpenArtistMsg{Artist: artist})
 	}
 
@@ -111,12 +111,12 @@ func (s *State) scopeKey(key string) tea.Cmd {
 //   - tea.Cmd: the command that starts the search, or nil when one source is in scope already or
 //     the cursor is on no result.
 func (s *State) seeAll() tea.Cmd {
-	line, ok := s.selected()
-	if s.scope != "" || !ok {
+	row, ok := s.list.Selected()
+	if s.list.Scope() != "" || !ok {
 		return nil
 	}
 
-	return s.setScope(s.groups[line.group].source.Key)
+	return s.setScope(row.Key)
 }
 
 // withAlbum loads the tracks of an album a source found and hands them to fn, outside the update

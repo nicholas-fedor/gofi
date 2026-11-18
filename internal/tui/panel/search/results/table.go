@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"fmt"
@@ -20,27 +20,28 @@ import (
 // 58:21, which the label of a track that does not play in full keeps clear of.
 const lengthCells = 5
 
-// counts describes the results for the panel title, such as "43 results · 2 of 3 sources".
+// Counts describes the results for the panel title, such as "43 results · 2 of 3 sources".
+//
 // A source counts as finished once it answered, timed out or failed.
 //
 // Returns:
 //   - string: the description, or "" when there is no query.
-func (s *State) counts() string {
-	if len(s.groups) == 0 {
+func (l *List) Counts() string {
+	if len(l.groups) == 0 {
 		return ""
 	}
 
 	found, finished, asked := 0, 0, 0
 
-	for i := range s.groups {
-		group := &s.groups[i]
+	for i := range l.groups {
+		group := &l.groups[i]
 
-		switch group.status {
-		case statusOut:
+		switch group.Status {
+		case Out:
 			continue
-		case statusDone:
-			found += resultCount(&group.results)
-		case statusSearching, statusTimedOut, statusFailed:
+		case Done:
+			found += resultCount(&group.Results)
+		case Searching, TimedOut, Failed:
 			// Only answers hold matches.
 		default:
 			// No other statuses exist.
@@ -48,7 +49,7 @@ func (s *State) counts() string {
 
 		asked++
 
-		if group.status != statusSearching {
+		if group.Status != Searching {
 			finished++
 		}
 	}
@@ -57,27 +58,28 @@ func (s *State) counts() string {
 		format.Plural(found, "result"), finished, asked, format.Noun(asked, "source"))
 }
 
-// nothingFound reports whether the search has finished and found nothing. Every source it asked
-// has finished and at least one of them answered. No answer holds a match.
+// NothingFound reports whether the search has finished and found nothing.
+//
+// Every source it asked has finished and at least one of them answered. No answer holds a match.
 //
 // Returns:
 //   - bool: whether the results are empty for good.
-func (s *State) nothingFound() bool {
+func (l *List) NothingFound() bool {
 	answered := false
 
-	for i := range s.groups {
-		group := &s.groups[i]
+	for i := range l.groups {
+		group := &l.groups[i]
 
-		switch group.status {
-		case statusSearching:
+		switch group.Status {
+		case Searching:
 			return false
-		case statusDone:
-			if resultCount(&group.results) > 0 {
+		case Done:
+			if resultCount(&group.Results) > 0 {
 				return false
 			}
 
 			answered = true
-		case statusOut, statusTimedOut, statusFailed:
+		case Out, TimedOut, Failed:
 			// No answer, and nothing more to wait for.
 		default:
 			// No other statuses exist.
@@ -98,40 +100,40 @@ func (s *State) nothingFound() bool {
 //   - cv: the canvas to draw on.
 //   - row: the canvas row.
 //   - cols: the columns of the results.
-//   - state: the search the match belongs to.
+//   - list: the results the match belongs to.
 //   - line: the match's line.
 //   - styles: the styles of the row.
-func drawItem(cv *canvas.Canvas, row int, cols *columns, state *State, line *resultLine,
+func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resultLine,
 	styles *itemStyles,
 ) {
-	results := &state.groups[line.group].results
+	results := &list.groups[line.group].Results
 
 	var title, detail, length, label string
 
 	detailStyle := styles.muted
 
 	switch line.kind {
-	case kindArtist:
+	case KindArtist:
 		artist := &results.Artists[line.index]
 
 		title, detail, detailStyle = artist.Name, albumCount(artist.Albums), styles.dim
-	case kindAlbum:
+	case KindAlbum:
 		album := &results.Albums[line.index]
 
 		title, detail = album.Title, format.Join(album.Artist, format.Year(album.Year))
-	case kindTrack:
+	case KindTrack:
 		track := &results.Tracks[line.index]
 
-		title, detail = track.Title, trackDetail(&state.groups[line.group], track)
+		title, detail = track.Title, trackDetail(&list.groups[line.group], track)
 
 		var held bool
 
-		length, label, held = heldBackText(track, state.availability(track))
+		length, label, held = heldBackText(track, list.avail(track))
 		if held {
 			styles = &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim, mark: styles.mark}
 			detailStyle = styles.dim
 		}
-	case kindPlaylist:
+	case KindPlaylist:
 		playlist := &results.Playlists[line.index]
 
 		count := caption.PlaylistCount(playlist.Source, playlist.Count)
@@ -200,8 +202,8 @@ func resultCount(results *catalog.Results) int {
 //
 // Returns:
 //   - string: the album or the channel, or "" when unknown.
-func trackDetail(group *sourceGroup, track *catalog.Track) string {
-	if accounts.UserPosted(group.source.Key) {
+func trackDetail(group *Group, track *catalog.Track) string {
+	if accounts.UserPosted(group.Source.Key) {
 		return track.Artist
 	}
 

@@ -19,8 +19,8 @@ import (
 //   - [iter.Seq][catalog.Album]: the albums.
 func (s *State) Albums() iter.Seq[catalog.Album] {
 	return func(yield func(catalog.Album) bool) {
-		for i := range s.groups {
-			for _, album := range s.groups[i].results.Albums {
+		for _, group := range s.list.Groups() {
+			for _, album := range group.Results.Albums {
 				if !yield(album) {
 					return
 				}
@@ -44,55 +44,12 @@ func (s *State) Box() view.SearchBox {
 	}
 }
 
-// FocusedAlbum returns the album under the cursor, whose source Key and Ref load its tracks.
-//
-// Returns:
-//   - catalog.Album: the album.
-//   - bool: whether the cursor is on an album.
-func (s *State) FocusedAlbum() (catalog.Album, bool) {
-	line, ok := s.selected()
-	if !ok || line.kind != kindAlbum {
-		return catalog.Album{}, false
-	}
-
-	return s.groups[line.group].results.Albums[line.index], true
-}
-
-// FocusedArtist returns the artist under the cursor, whose source Key and Ref list their
-// albums.
-//
-// Returns:
-//   - catalog.Artist: the artist.
-//   - bool: whether the cursor is on an artist.
-func (s *State) FocusedArtist() (catalog.Artist, bool) {
-	line, ok := s.selected()
-	if !ok || line.kind != kindArtist {
-		return catalog.Artist{}, false
-	}
-
-	return s.groups[line.group].results.Artists[line.index], true
-}
-
-// FocusedTrack returns the track under the cursor, to play or add.
-//
-// Returns:
-//   - catalog.Track: the track.
-//   - bool: whether the cursor is on a track.
-func (s *State) FocusedTrack() (catalog.Track, bool) {
-	line, ok := s.selected()
-	if !ok || line.kind != kindTrack {
-		return catalog.Track{}, false
-	}
-
-	return s.groups[line.group].results.Tracks[line.index], true
-}
-
 // Holds reports whether the search holds a query and its results, so they can show again.
 //
 // Returns:
 //   - bool: whether the search has a query.
 func (s *State) Holds() bool {
-	return len(s.groups) > 0
+	return len(s.list.Groups()) > 0
 }
 
 // Focused returns the row the shared keys act on: the artist, the album or the track under the
@@ -102,7 +59,7 @@ func (s *State) Holds() bool {
 //   - view.Row: the row.
 //   - bool: whether the cursor is on such a row.
 func (s *State) Focused() (view.Row, bool) {
-	if artist, ok := s.FocusedArtist(); ok {
+	if artist, ok := s.list.FocusedArtist(); ok {
 		row := view.RowOf(favorites.KindArtist)
 
 		row.Artist = artist
@@ -110,7 +67,7 @@ func (s *State) Focused() (view.Row, bool) {
 		return row, true
 	}
 
-	if album, ok := s.FocusedAlbum(); ok {
+	if album, ok := s.list.FocusedAlbum(); ok {
 		row := view.RowOf(favorites.KindAlbum)
 
 		row.Album = album
@@ -118,7 +75,7 @@ func (s *State) Focused() (view.Row, bool) {
 		return row, true
 	}
 
-	if track, ok := s.FocusedTrack(); ok {
+	if track, ok := s.list.FocusedTrack(); ok {
 		row := view.RowOf(favorites.KindTrack)
 
 		row.Track = track
@@ -181,8 +138,8 @@ func (s *State) Showing() bool {
 //   - [iter.Seq][catalog.Track]: the tracks.
 func (s *State) Tracks() iter.Seq[catalog.Track] {
 	return func(yield func(catalog.Track) bool) {
-		for i := range s.groups {
-			for _, track := range s.groups[i].results.Tracks {
+		for _, group := range s.list.Groups() {
+			for _, track := range group.Results.Tracks {
 				if !yield(track) {
 					return
 				}
@@ -198,19 +155,4 @@ func (s *State) Tracks() iter.Seq[catalog.Track] {
 //   - bool: whether the input has focus.
 func (s *State) Typing() bool {
 	return s.Showing() && s.typing
-}
-
-// focusedPlaylist returns the playlist under the cursor, whose source Key and Ref load its
-// videos.
-//
-// Returns:
-//   - catalog.Playlist: the playlist.
-//   - bool: whether the cursor is on a playlist.
-func (s *State) focusedPlaylist() (catalog.Playlist, bool) {
-	line, ok := s.selected()
-	if !ok || line.kind != kindPlaylist {
-		return catalog.Playlist{}, false
-	}
-
-	return s.groups[line.group].results.Playlists[line.index], true
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 )
 
 // TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
@@ -43,7 +44,7 @@ func TestUpdate(t *testing.T) {
 	cmd, ok = s.Update(answer)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, statusDone, statuses(s)["Local"])
+	assert.Equal(t, results.Done, statuses(s)["Local"])
 
 	_, ok = s.Update(tea.KeyPressMsg{})
 	assert.False(t, ok)
@@ -104,7 +105,7 @@ func TestSearchStatusReports(t *testing.T) {
 			}
 
 			if tt.stale {
-				assert.Equal(t, statusSearching, statuses(s)["Navidrome"], "the older answer does not land")
+				assert.Equal(t, results.Searching, statuses(s)["Navidrome"], "the older answer does not land")
 			}
 		})
 	}
@@ -136,14 +137,14 @@ func TestRestartOrder(t *testing.T) {
 	s := newState(t, library.IdleSearchMembers(t))
 	require.NotNil(t, s.setQuery("boards"))
 
-	names := make([]string, 0, len(s.groups))
-	for _, group := range s.groups {
-		names = append(names, group.source.Name)
+	names := make([]string, 0, len(s.list.Groups()))
+	for _, group := range s.list.Groups() {
+		names = append(names, group.Source.Name)
 	}
 
 	assert.Equal(t, []string{"Local", "Jellyfin", "Navidrome", "Plex"}, names)
-	assert.Equal(t, map[string]groupStatus{
-		"Local": statusSearching, "Jellyfin": statusSearching, "Navidrome": statusSearching, "Plex": statusOut,
+	assert.Equal(t, map[string]results.Status{
+		"Local": results.Searching, "Jellyfin": results.Searching, "Navidrome": results.Searching, "Plex": results.Out,
 	}, statuses(s))
 }
 
@@ -208,7 +209,7 @@ func TestSearchAnswers(t *testing.T) {
 		// results are the matches the group should hold.
 		results catalog.Results
 		// status is the group's status.
-		status groupStatus
+		status results.Status
 		// took is how long the group should say the source took.
 		took time.Duration
 	}{
@@ -216,21 +217,21 @@ func TestSearchAnswers(t *testing.T) {
 			name:    "matches",
 			reply:   library.AnswerWith(18*time.Millisecond, library.SearchResults(), nil),
 			results: library.SearchResults(),
-			status:  statusDone,
+			status:  results.Done,
 			took:    18 * time.Millisecond,
 		},
 		{
 			name:   "server error",
 			reply:  library.AnswerWith(40*time.Millisecond, catalog.Results{}, library.ErrHTTP500),
 			err:    library.ErrHTTP500,
-			status: statusFailed,
+			status: results.Failed,
 			took:   40 * time.Millisecond,
 		},
 		{
 			name:   "no answer",
 			reply:  library.Hangs,
 			err:    search.ErrTimedOut,
-			status: statusTimedOut,
+			status: results.TimedOut,
 			took:   search.DefaultTimeout,
 		},
 	}
@@ -252,15 +253,15 @@ func TestSearchAnswers(t *testing.T) {
 				answers := answersOf(t, cmds)
 				s.answer(&answers[0])
 
-				group := s.groups[0]
-				assert.Equal(t, tt.status, group.status)
-				assert.Equal(t, tt.took, group.took)
-				assert.Equal(t, tt.results, group.results)
+				group := s.list.Groups()[0]
+				assert.Equal(t, tt.status, group.Status)
+				assert.Equal(t, tt.took, group.Took)
+				assert.Equal(t, tt.results, group.Results)
 
 				if tt.err == nil {
-					require.NoError(t, group.err)
+					require.NoError(t, group.Err)
 				} else {
-					require.ErrorIs(t, group.err, tt.err)
+					require.ErrorIs(t, group.Err, tt.err)
 				}
 
 				assert.Nil(t, s.cancel, "the context ends once every source answered")
@@ -294,8 +295,8 @@ func TestSearchDropsStale(t *testing.T) {
 			s.answer(&msg)
 		}
 
-		assert.Equal(t, map[string]groupStatus{
-			"Local": statusSearching, "Jellyfin": statusSearching, "Navidrome": statusSearching, "Plex": statusOut,
+		assert.Equal(t, map[string]results.Status{
+			"Local": results.Searching, "Jellyfin": results.Searching, "Navidrome": results.Searching, "Plex": results.Out,
 		}, statuses(s), "answers to the old query are dropped")
 
 		answers := answersOf(t, s.tick(tickOf(t, next)))
@@ -306,10 +307,10 @@ func TestSearchDropsStale(t *testing.T) {
 		late := answerMsg{key: "local", answer: search.Answer{Err: library.ErrHTTP500}, gen: s.gen}
 		s.answer(&late)
 
-		assert.Equal(t, map[string]groupStatus{
-			"Local": statusDone, "Jellyfin": statusDone, "Navidrome": statusDone, "Plex": statusOut,
+		assert.Equal(t, map[string]results.Status{
+			"Local": results.Done, "Jellyfin": results.Done, "Navidrome": results.Done, "Plex": results.Out,
 		}, statuses(s))
-		assert.Equal(t, "43 results · 3 of 3 sources", s.counts())
+		assert.Equal(t, "43 results · 3 of 3 sources", s.list.Counts())
 	})
 }
 
@@ -333,8 +334,8 @@ func TestSearchNotInSearch(t *testing.T) {
 		s.answer(&msg)
 	}
 
-	assert.Equal(t, statusOut, statuses(s)["Plex"])
-	assert.Equal(t, "0 results · 3 of 3 sources", s.counts())
+	assert.Equal(t, results.Out, statuses(s)["Plex"])
+	assert.Equal(t, "0 results · 3 of 3 sources", s.list.Counts())
 }
 
 // TestAskWithoutAsker covers a view with no asker, which asks each source's searcher itself
@@ -358,7 +359,7 @@ func TestAskWithoutAsker(t *testing.T) {
 
 // TestFindOverFind covers a find started while another holds its results, as one an artist was
 // opened from does. The new find keeps the scope from before the first. Ending a search that is
-// no find changes nothing.
+// no find keeps its scope.
 func TestFindOverFind(t *testing.T) {
 	t.Parallel()
 
@@ -370,10 +371,10 @@ func TestFindOverFind(t *testing.T) {
 	assert.Equal(t, "Local", s.scopeName())
 	assert.Equal(t, "tracks", s.kindName())
 
-	s.endFind()
-	assert.Equal(t, library.SearchNavidromeKey, s.scope)
+	s.stop(s.endFind())
+	assert.Equal(t, library.SearchNavidromeKey, s.list.Scope())
 	assert.Equal(t, catalog.KindAll, s.kind)
 
-	s.endFind()
-	assert.Equal(t, library.SearchNavidromeKey, s.scope, "a search that is no find stays")
+	s.stop(s.endFind())
+	assert.Equal(t, library.SearchNavidromeKey, s.list.Scope(), "a search that is no find stays")
 }

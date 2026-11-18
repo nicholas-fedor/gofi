@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -20,8 +21,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
+)
+
+// Keys and refs of the SoundCloud tracks the tests find.
+const (
+	// soundcloudKey is the key of the SoundCloud source.
+	soundcloudKey = accounts.SoundCloudKey
+	// previewRef is the track SoundCloud serves as a preview alone.
+	previewRef = "soundcloud:tracks:902"
+	// playsRef is a track SoundCloud plays in full.
+	playsRef = "soundcloud:tracks:1"
 )
 
 // errRefused is the controller's refusal in the tests.
@@ -99,6 +111,38 @@ func navidromeState(t *testing.T, ctrl view.Player) *State {
 	return s
 }
 
+// previewGone reports the preview as held back and every other track as playing in full.
+func previewGone(_, ref string) catalog.Availability {
+	if ref == previewRef {
+		return catalog.PreviewOnly
+	}
+
+	return catalog.Available
+}
+
+// heldState returns a search of SoundCloud that found the preview and then a track that plays.
+// The tracks are checked with gone, and the player and its calls are those rt gives.
+func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *view.Runtime) *State {
+	t.Helper()
+
+	found := catalog.Results{Tracks: []catalog.Track{
+		{Source: soundcloudKey, Ref: previewRef, Title: "Teaser"},
+		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
+	}}
+
+	rt.Gone = gone
+	s := newStateWith(t, []search.Participant{{
+		Searcher: &library.Searcher{Reply: library.AnswerWith(0, found, nil)}, Key: soundcloudKey,
+		Name: "SoundCloud", InSearch: true,
+	}}, rt)
+	s.Resize(panelOf(30))
+	require.NotNil(t, s.setQuery("night"))
+	s.tick(tickMsg{gen: s.gen})
+	s.answer(&answerMsg{key: soundcloudKey, answer: search.Answer{Results: found}, gen: s.gen})
+
+	return s
+}
+
 // TestEnterAndAdd covers enter and a on each kind of match. A track plays or joins the queue
 // through the player. An album's tracks load from its own source and play or join the queue. An
 // artist asks the caller to open the artist's albums on enter and adds nothing. No match does
@@ -113,7 +157,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Equal(t, view.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
-	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0})
 	assert.Nil(t, s.enter(), "the album's source is not listed")
 
 	browser := &library.AlbumsBrowser{Tracks: found.Tracks[:1]}
@@ -134,7 +178,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Nil(t, run(t, s.add()))
 	assert.Equal(t, []string{found.Albums[0].Ref, found.Albums[0].Ref}, browser.Refs, "the album's tracks load")
 
-	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindTrack, index: 1}
+	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindTrack, Index: 1})
 	assert.Nil(t, run(t, s.enter()))
 
 	err, ok := run(t, s.add()).(error)
@@ -142,7 +186,7 @@ func TestEnterAndAdd(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 	require.ErrorContains(t, err, "add: ")
 
-	s.stop()
+	s.stop(s.list.Scope())
 	assert.Nil(t, s.enter(), "no match plays nothing")
 	assert.Nil(t, s.add(), "no match adds nothing")
 }
@@ -156,10 +200,10 @@ func TestPlaylistActions(t *testing.T) {
 	found := library.YouTubeSearchResults()
 	s := newStateWith(t, nil, &view.Runtime{Player: ctrl, Call: callNow(t)})
 	s.deps.LoadPlaylist = loadNow(t)
-	s.groups = []sourceGroup{{
-		err: nil, source: search.Participant{Searcher: nil, Key: accounts.YouTubeKey, Name: "YouTube", InSearch: true}, results: found, took: 0, status: statusDone,
-	}}
-	s.cursor = rowKey{key: accounts.YouTubeKey, kind: kindPlaylist, index: 2}
+	youtube := []search.Participant{{Searcher: nil, Key: accounts.YouTubeKey, Name: "YouTube", InSearch: true}}
+	s.list.Restart("", youtube, youtube)
+	require.True(t, s.list.Answer(accounts.YouTubeKey, &search.Answer{Results: found}))
+	s.list.Select(results.RowKey{Key: accounts.YouTubeKey, Kind: results.KindPlaylist, Index: 2})
 
 	assert.Nil(t, s.enter(), "the playlist's source is not listed")
 
@@ -174,6 +218,24 @@ func TestPlaylistActions(t *testing.T) {
 	assert.Nil(t, run(t, s.enter()))
 	assert.Nil(t, run(t, s.add()))
 	assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.Asked)
+}
+
+// TestSearchEnterHeldBack covers enter and a on a search's track the source serves as a preview
+// alone. Neither plays nor queues it, as on an unavailable one. On a track that plays, they do.
+func TestSearchEnterHeldBack(t *testing.T) {
+	t.Parallel()
+
+	ctrl := viewmocks.NewMockPlayer(t)
+	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
+
+	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
+	s.list.Select(results.RowKey{Key: soundcloudKey, Kind: results.KindTrack, Index: 0})
+
+	assert.Nil(t, s.enter(), "enter on a preview plays nothing")
+	assert.Nil(t, s.add(), "a on a preview queues nothing")
+
+	s.list.Select(results.RowKey{Key: soundcloudKey, Kind: results.KindTrack, Index: 1})
+	assert.Nil(t, run(t, s.enter()), "enter on a track that plays plays it")
 }
 
 // TestPlayItemsFailure covers a refused play reporting why, with what it did.
@@ -195,24 +257,24 @@ func TestScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.cursor = rowKey{key: library.SearchNavidromeKey, kind: kindArtist, index: 0}
+	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindArtist, Index: 0})
 
 	assert.Nil(t, s.allSources(), "every source is in scope already")
 	assert.Nil(t, s.scopeKey("x"))
 
 	require.NotNil(t, s.scopeKey(keymap.SeeAll))
-	assert.Equal(t, library.SearchNavidromeKey, s.scope)
+	assert.Equal(t, library.SearchNavidromeKey, s.list.Scope())
 	assert.Nil(t, s.seeAll(), "one source is in scope already")
 
 	require.NotNil(t, s.scopeKey(keymap.AllSources))
-	assert.Empty(t, s.scope)
+	assert.Empty(t, s.list.Scope())
 
 	require.NotNil(t, s.scopeKey("]"))
-	assert.Equal(t, "local", s.scope)
+	assert.Equal(t, "local", s.list.Scope())
 
 	require.NotNil(t, s.scopeKey("["))
-	assert.Empty(t, s.scope)
+	assert.Empty(t, s.list.Scope())
 
-	s.stop()
+	s.stop(s.list.Scope())
 	assert.Nil(t, s.seeAll(), "no row has a group to scope to")
 }

@@ -5,20 +5,9 @@ package search
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 )
-
-// RowZone is a result row of the Search view. A click selects the result and a double-click
-// plays or opens it. The wheel moves the cursor.
-type RowZone struct {
-	// row is the result the row shows.
-	row rowKey
-}
-
-// GroupZone is a group's header in the Search view, which a click scopes the search to.
-type GroupZone struct {
-	// Key is the Key of the group's source.
-	Key string
-}
 
 // ScopeZone is the scope at the right of the open search box, which a click moves on.
 type ScopeZone struct{}
@@ -35,15 +24,14 @@ type ScopeZone struct{}
 //   - bool: whether the zone is the Search view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case RowZone:
-		s.cursor = zone.row
-		s.follow()
+	case results.RowZone:
+		s.list.Select(zone.Row)
 
 		s.typing = false
 
 		return nil, true
-	case GroupZone:
-		if s.scope != "" {
+	case results.GroupZone:
+		if s.list.Scope() != "" {
 			return s.setScope(""), true
 		}
 
@@ -65,7 +53,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command enter starts on the result, or nil.
 //   - bool: whether the zone is one the Search view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(results.RowZone); !ok {
 		return nil, false
 	}
 
@@ -85,12 +73,12 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: nil, as the movement keys start no command.
 //   - bool: whether the zone is one the Search view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(results.RowZone); !ok {
 		return nil, false
 	}
 
 	s.typing = false
-	s.move(key)
+	s.list.Move(key)
 
 	return nil, true
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -93,32 +94,32 @@ func TestFocused(t *testing.T) {
 	s := boardState(t, 0)
 	found := library.SearchResults()
 
-	artist, ok := s.FocusedArtist()
+	artist, ok := s.list.FocusedArtist()
 	require.True(t, ok)
 	assert.Equal(t, found.Artists[0], artist)
 
-	_, ok = s.FocusedAlbum()
+	_, ok = s.list.FocusedAlbum()
 	assert.False(t, ok)
 
-	s.move("down")
+	s.list.Move("down")
 
-	album, ok := s.FocusedAlbum()
+	album, ok := s.list.FocusedAlbum()
 	require.True(t, ok)
 	assert.Equal(t, found.Albums[0], album)
 
-	_, ok = s.FocusedTrack()
+	_, ok = s.list.FocusedTrack()
 	assert.False(t, ok)
 
-	s.cursor = rowKey{key: "local", kind: kindTrack, index: 1}
+	s.list.Select(results.RowKey{Key: "local", Kind: results.KindTrack, Index: 1})
 
-	track, ok := s.FocusedTrack()
+	track, ok := s.list.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, found.Tracks[1], track)
 
-	_, ok = s.FocusedArtist()
+	_, ok = s.list.FocusedArtist()
 	assert.False(t, ok)
 
-	_, ok = s.focusedPlaylist()
+	_, ok = s.list.FocusedPlaylist()
 	assert.False(t, ok)
 }
 
@@ -137,14 +138,14 @@ func TestFocusedRow(t *testing.T) {
 	assert.Equal(t, favorites.KindArtist, row.Kind)
 	assert.Equal(t, found.Artists[0], row.Artist)
 
-	s.move("down")
+	s.list.Move("down")
 
 	row, ok = s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, found.Albums[0], row.Album)
 
-	s.cursor = rowKey{key: "local", kind: kindTrack, index: 1}
+	s.list.Select(results.RowKey{Key: "local", Kind: results.KindTrack, Index: 1})
 
 	row, ok = s.Focused()
 	require.True(t, ok)

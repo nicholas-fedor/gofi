@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"slices"
@@ -34,16 +34,16 @@ type resultLine struct {
 
 // Kinds of match, in the order the results show them.
 const (
-	// kindArtist is an artist.
-	kindArtist resultKind = iota + 1
-	// kindAlbum is an album.
-	kindAlbum
-	// kindTrack is a track, which a YouTube group calls a video.
-	kindTrack
-	// kindPlaylist is a playlist, which a source with playlists, such as YouTube, finds.
-	kindPlaylist
+	// KindArtist is an artist.
+	KindArtist resultKind = iota + 1
+	// KindAlbum is an album.
+	KindAlbum
+	// KindTrack is a track, which a YouTube group calls a video.
+	KindTrack
+	// KindPlaylist is a playlist, which a source with playlists, such as YouTube, finds.
+	KindPlaylist
 	// resultKinds is how many kinds of match there are.
-	resultKinds = int(kindPlaylist)
+	resultKinds = int(KindPlaylist)
 )
 
 // Kinds of line.
@@ -86,27 +86,27 @@ const (
 //
 // Returns:
 //   - []resultLine: the lines.
-func (s *State) lines(rows int) []resultLine {
-	if s.scope != "" {
-		limit := search.Limit(s.scope)
+func (l *List) lines(rows int) []resultLine {
+	if l.scope != "" {
+		limit := search.Limit(l.scope)
 		one := shares{limit, limit, limit, limit}
 
-		return layoutLines(s.groups, wanted(s.groups, one), kindGap)
+		return layoutLines(l.groups, wanted(l.groups, one), kindGap)
 	}
 
-	want := wanted(s.groups, shares{allArtists, allAlbums, allTracks, allPlaylists})
+	want := wanted(l.groups, shares{allArtists, allAlbums, allTracks, allPlaylists})
 
-	spaced := layoutLines(s.groups, want, kindGap)
+	spaced := layoutLines(l.groups, want, kindGap)
 	if rows <= 0 || len(spaced) <= rows {
 		return spaced
 	}
 
-	tight := layoutLines(s.groups, want, 0)
+	tight := layoutLines(l.groups, want, 0)
 	if len(tight) <= rows {
 		return tight
 	}
 
-	fitted := layoutLines(s.groups, shareOut(want, rows-fixedLines(want)), 0)
+	fitted := layoutLines(l.groups, shareOut(want, rows-fixedLines(want)), 0)
 
 	return fitted[:min(len(fitted), rows)]
 }
@@ -141,13 +141,13 @@ func fixedLines(want []shares) int {
 //   - int: the number of matches.
 func kindCount(results *catalog.Results, kind resultKind) int {
 	switch kind {
-	case kindArtist:
+	case KindArtist:
 		return len(results.Artists)
-	case kindAlbum:
+	case KindAlbum:
 		return len(results.Albums)
-	case kindTrack:
+	case KindTrack:
 		return len(results.Tracks)
-	case kindPlaylist:
+	case KindPlaylist:
 		return len(results.Playlists)
 	default:
 		return 0
@@ -163,8 +163,8 @@ func kindCount(results *catalog.Results, kind resultKind) int {
 //
 // Returns:
 //   - string: the label.
-func kindLabel(group *sourceGroup, kind resultKind) string {
-	if kind == kindTrack && accounts.PlaysVideos(group.source.Key) {
+func kindLabel(group *Group, kind resultKind) string {
+	if kind == KindTrack && accounts.PlaysVideos(group.Source.Key) {
 		return "VIDEOS"
 	}
 
@@ -180,13 +180,13 @@ func kindLabel(group *sourceGroup, kind resultKind) string {
 //   - string: the label.
 func labelText(kind resultKind) string {
 	switch kind {
-	case kindArtist:
+	case KindArtist:
 		return "ARTISTS"
-	case kindAlbum:
+	case KindAlbum:
 		return "ALBUMS"
-	case kindTrack:
+	case KindTrack:
 		return "TRACKS"
-	case kindPlaylist:
+	case KindPlaylist:
 		return "PLAYLISTS"
 	default:
 		return ""
@@ -202,7 +202,7 @@ func labelText(kind resultKind) string {
 //
 // Returns:
 //   - []resultLine: the lines.
-func layoutLines(groups []sourceGroup, counts []shares, gap int) []resultLine {
+func layoutLines(groups []Group, counts []shares, gap int) []resultLine {
 	var lines []resultLine
 
 	for i := range groups {
@@ -212,7 +212,7 @@ func layoutLines(groups []sourceGroup, counts []shares, gap int) []resultLine {
 
 		lines = append(lines, resultLine{group: i, index: 0, what: lineHeader, kind: 0})
 
-		for kind := kindArtist; kind <= kindPlaylist; kind++ {
+		for kind := KindArtist; kind <= KindPlaylist; kind++ {
 			rows := counts[i][kind-1]
 			if rows == 0 {
 				continue
@@ -258,7 +258,7 @@ func appendBlanks(lines []resultLine, group, count int) []resultLine {
 // Returns:
 //   - resultKind: the kind, or 0 when the group shows no rows.
 func firstKind(counts shares) resultKind {
-	for kind := kindArtist; kind <= kindPlaylist; kind++ {
+	for kind := KindArtist; kind <= KindPlaylist; kind++ {
 		if counts[kind-1] > 0 {
 			return kind
 		}
@@ -350,15 +350,15 @@ func sum(counts shares) int {
 //
 // Returns:
 //   - []shares: the rows of each kind, per group.
-func wanted(groups []sourceGroup, most shares) []shares {
+func wanted(groups []Group, most shares) []shares {
 	want := make([]shares, 0, len(groups))
 
 	for i := range groups {
 		var counts shares
 
-		if groups[i].status == statusDone {
-			for kind := kindArtist; kind <= kindPlaylist; kind++ {
-				counts[kind-1] = min(kindCount(&groups[i].results, kind), most[kind-1])
+		if groups[i].Status == Done {
+			for kind := KindArtist; kind <= KindPlaylist; kind++ {
+				counts[kind-1] = min(kindCount(&groups[i].Results, kind), most[kind-1])
 			}
 		}
 

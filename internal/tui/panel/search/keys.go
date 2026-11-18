@@ -56,18 +56,6 @@ func (s *State) Paste(text string) (tea.Cmd, bool) {
 	return s.insert(form.OneLine(text)), true
 }
 
-// atTop reports whether the cursor is on the first row of the results, or there is no row, so
-// that up leaves the results for the input.
-//
-// Returns:
-//   - bool: whether no row is above the cursor.
-func (s *State) atTop() bool {
-	lines, at := s.frame(s.rows)
-	items := itemLines(lines)
-
-	return len(items) == 0 || at == items[0]
-}
-
 // backspace deletes the last character of the query.
 //
 // Returns:
@@ -95,7 +83,7 @@ func (s *State) cycleScope(step int) tea.Cmd {
 		scopes = append(scopes, member.Key)
 	}
 
-	at := max(slices.Index(scopes, s.scope), 0)
+	at := max(slices.Index(scopes, s.list.Scope()), 0)
 	next := ((at+step)%len(scopes) + len(scopes)) % len(scopes)
 
 	return s.setScope(scopes[next])
@@ -137,16 +125,16 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 	case keymap.Esc, keymap.Search:
 		s.typing = true
 	case keymap.Up, keymap.ListUp:
-		if s.atTop() {
+		if s.list.AtTop() {
 			s.typing = true
 		} else {
-			s.move(key)
+			s.list.Move(key)
 		}
 	case keymap.Down, keymap.ListDown, keymap.PageUp, keymap.PageDown, keymap.Home, keymap.End, keymap.ListTop,
 		keymap.ListBottom:
-		s.move(key)
+		s.list.Move(key)
 	case keymap.NextFocus:
-		s.nextGroup()
+		s.list.NextGroup()
 	case keymap.PrevSource, keymap.NextSource, keymap.SeeAll, keymap.AllSources:
 		return s.scopeKey(key), true
 	case keymap.Enter:
@@ -165,13 +153,14 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - string: the name.
 func (s *State) scopeName() string {
-	if s.scope == "" {
+	scope := s.list.Scope()
+	if scope == "" {
 		return allSourcesName
 	}
 
-	targets := search.Targets(s.members(), s.scope)
+	targets := search.Targets(s.members(), scope)
 	if len(targets) == 0 {
-		return s.scope
+		return scope
 	}
 
 	return targets[0].Name
@@ -191,9 +180,9 @@ func (s *State) setQuery(query string) tea.Cmd {
 	}
 
 	s.query = query
-	s.restart()
+	s.restart(s.list.Scope())
 
-	if len(s.groups) == 0 {
+	if len(s.list.Groups()) == 0 {
 		return nil
 	}
 
@@ -211,14 +200,13 @@ func (s *State) setQuery(query string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that starts the search at once, or nil when there is no query.
 func (s *State) setScope(scope string) tea.Cmd {
-	s.scope = scope
 	if targets := search.Targets(s.members(), scope); scope != "" && len(targets) == 1 {
-		s.scope = targets[0].Key
+		scope = targets[0].Key
 	}
 
-	s.restart()
+	s.restart(scope)
 
-	if len(s.groups) == 0 {
+	if len(s.list.Groups()) == 0 {
 		return nil
 	}
 
@@ -227,11 +215,16 @@ func (s *State) setScope(scope string) tea.Cmd {
 	return func() tea.Msg { return tickMsg{gen: gen} }
 }
 
-// stop ends the search. It cancels the requests in flight and clears the query. So answers that
-// arrive later are dropped and the view opens empty next time. The scope and a find's kind stay.
-func (s *State) stop() {
+// stop ends the search and keeps scope for the next one.
+//
+// It cancels the requests in flight and clears the query. So answers that arrive later are
+// dropped and the view opens empty next time. A find's kind stays.
+//
+// Parameters:
+//   - scope: the Key of the one source the next search asks, or "" for every source in search.
+func (s *State) stop(scope string) {
 	s.query = ""
-	s.restart()
+	s.restart(scope)
 }
 
 // typeKey handles a key press while the search input has focus. Printable keys and backspace
@@ -253,7 +246,7 @@ func (s *State) typeKey(key, text string) tea.Cmd {
 	case keymap.Backspace:
 		return s.backspace()
 	case keymap.Down, keymap.NextFocus, keymap.Enter:
-		_, ok := s.selected()
+		_, ok := s.list.Selected()
 
 		s.typing = !ok
 

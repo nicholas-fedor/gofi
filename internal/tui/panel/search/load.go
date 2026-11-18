@@ -5,7 +5,6 @@ package search
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -39,11 +38,11 @@ type answerMsg struct {
 //   - kind: the kind of match to ask for.
 func (s *State) Find(scope string, kind catalog.Kind) {
 	if s.kind == catalog.KindAll {
-		s.before = s.scope
+		s.before = s.list.Scope()
 	}
 
-	s.scope, s.kind, s.query = scope, kind, ""
-	s.restart()
+	s.kind, s.query = kind, ""
+	s.restart(scope)
 }
 
 // Update handles the messages of the Search view: the debounce ticks and the answers, which
@@ -76,33 +75,33 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Parameters:
 //   - msg: the answer.
 func (s *State) answer(msg *answerMsg) {
-	if msg.gen != s.gen {
+	if msg.gen != s.gen || !s.list.Answer(msg.key, &msg.answer) {
 		return
 	}
-
-	at := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == msg.key })
-	if at < 0 || s.groups[at].status != statusSearching {
-		return
-	}
-
-	s.groups[at] = answered(s.groups[at].source, &msg.answer)
 
 	s.pending--
 	if s.pending == 0 {
 		s.halt()
 	}
-
-	s.follow()
 }
 
-// endFind ends a find: the search asks for every kind again, in the scope it had before the
-// find. A search that is no find stays as it is.
-func (s *State) endFind() {
+// endFind ends a find, so the search asks for every kind again.
+//
+// The search goes back to the scope it had before the find. A search that is no find keeps its
+// scope.
+//
+// Returns:
+//   - string: the scope the search keeps, which its next restart takes.
+func (s *State) endFind() string {
 	if s.kind == catalog.KindAll {
-		return
+		return s.list.Scope()
 	}
 
-	s.scope, s.kind, s.before = s.before, catalog.KindAll, ""
+	scope := s.before
+
+	s.kind, s.before = catalog.KindAll, ""
+
+	return scope
 }
 
 // halt ends the requests of the generation in flight, if any.
@@ -136,38 +135,31 @@ func (s *State) land(msg *answerMsg) {
 	s.answer(msg)
 }
 
-// restart starts a new generation for the current query and scope. It cancels the last one and
-// gives every source its slot. It puts the cursor on the first result.
-func (s *State) restart() {
+// restart starts a new generation for the current query in scope and cancels the last one.
+//
+// The results give every source in scope its slot, or none for a blank query, and put the cursor
+// on the first result.
+//
+// Parameters:
+//   - scope: the Key of the one source to search, or "" for every source in search.
+func (s *State) restart(scope string) {
 	s.gen++
 	s.halt()
 
-	s.cursor = rowKey{key: "", kind: 0, index: 0}
-	s.offset = 0
-	s.groups = nil
-
 	if strings.TrimSpace(s.query) == "" {
+		s.list.Restart(scope, nil, nil)
+
 		return
 	}
 
 	members := s.members()
-	asked := search.Targets(members, s.scope)
+	asked := search.Targets(members, scope)
 
-	if s.scope != "" {
+	if scope != "" {
 		members = asked
 	}
 
-	s.groups = make([]sourceGroup, 0, len(members))
-	for _, member := range members {
-		status := statusOut
-		if slices.ContainsFunc(asked, func(target search.Participant) bool { return target.Key == member.Key }) {
-			status = statusSearching
-		}
-
-		s.groups = append(s.groups, sourceGroup{
-			err: nil, source: member, results: catalog.Results{}, took: 0, status: status,
-		})
-	}
+	s.list.Restart(scope, members, asked)
 }
 
 // tick starts the search of the current generation, once its 200 ms debounce has passed. Each
@@ -185,8 +177,10 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 		return nil
 	}
 
-	targets := search.Targets(s.members(), s.scope)
-	if len(targets) == 0 || len(s.groups) == 0 {
+	scope := s.list.Scope()
+
+	targets := search.Targets(s.members(), scope)
+	if len(targets) == 0 || len(s.list.Groups()) == 0 {
 		return nil
 	}
 
@@ -195,7 +189,7 @@ func (s *State) tick(msg tickMsg) []tea.Cmd {
 	s.cancel = cancel
 	s.pending = len(targets)
 
-	limit := search.Limit(s.scope)
+	limit := search.Limit(scope)
 
 	cmds := make([]tea.Cmd, 0, len(targets))
 	for _, target := range targets {
@@ -233,33 +227,4 @@ func askSource(
 
 		return answerMsg{key: target.Key, answer: asker.Ask(ctx, target, query, kind, limit), gen: gen}
 	}
-}
-
-// answered returns the group that shows a source's answer.
-//
-// Parameters:
-//   - source: the source that answered.
-//   - answer: its answer.
-//
-// Returns:
-//   - sourceGroup: the group, holding a copy of the matches.
-func answered(source search.Participant, answer *search.Answer) sourceGroup {
-	group := sourceGroup{err: answer.Err, source: source, results: catalog.Results{}, took: answer.Took, status: 0}
-
-	switch answer.Status() {
-	case search.StatusFound:
-		group.status = statusDone
-		group.results = catalog.Results{
-			Artists:   slices.Clone(answer.Results.Artists),
-			Albums:    slices.Clone(answer.Results.Albums),
-			Tracks:    slices.Clone(answer.Results.Tracks),
-			Playlists: slices.Clone(answer.Results.Playlists),
-		}
-	case search.StatusTimedOut:
-		group.status = statusTimedOut
-	default:
-		group.status = statusFailed
-	}
-
-	return group
 }

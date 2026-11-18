@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 )
 
 // TestClick covers clicks on the view's zones. A row moves the focus to the results and selects
@@ -22,26 +23,26 @@ func TestClick(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	album := results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0}
 
-	cmd, ok := s.Click(RowZone{row: album})
+	cmd, ok := s.Click(results.RowZone{Row: album})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, album, s.cursor)
+	assert.Equal(t, album, selected(s))
 	assert.False(t, s.Typing(), "the click moves the focus to the results")
 
-	cmd, ok = s.Click(GroupZone{Key: library.SearchNavidromeKey})
+	cmd, ok = s.Click(results.GroupZone{Key: library.SearchNavidromeKey})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
-	assert.Equal(t, library.SearchNavidromeKey, s.scope)
+	assert.Equal(t, library.SearchNavidromeKey, s.list.Scope())
 
-	_, ok = s.Click(GroupZone{Key: library.SearchNavidromeKey})
+	_, ok = s.Click(results.GroupZone{Key: library.SearchNavidromeKey})
 	require.True(t, ok)
-	assert.Empty(t, s.scope, "a header while one source is searched searches every source")
+	assert.Empty(t, s.list.Scope(), "a header while one source is searched searches every source")
 
 	_, ok = s.Click(ScopeZone{})
 	require.True(t, ok)
-	assert.Equal(t, "local", s.scope)
+	assert.Equal(t, "local", s.list.Scope())
 
 	_, ok = s.Click("elsewhere")
 	assert.False(t, ok)
@@ -56,21 +57,21 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := rowKey{key: library.SearchNavidromeKey, kind: kindAlbum, index: 0}
+	album := results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0}
 
-	cmd, ok := s.DoubleClick(RowZone{row: album})
+	cmd, ok := s.DoubleClick(results.RowZone{Row: album})
 	require.True(t, ok)
 	assert.Nil(t, cmd, "an album of a source no longer listed plays nothing")
 
-	_, ok = s.DoubleClick(GroupZone{Key: library.SearchNavidromeKey})
+	_, ok = s.DoubleClick(results.GroupZone{Key: library.SearchNavidromeKey})
 	assert.False(t, ok, "a header opens nothing")
 
 	s.FocusInput()
 
-	_, ok = s.Scroll(RowZone{row: album}, keymap.Down)
+	_, ok = s.Scroll(results.RowZone{Row: album}, keymap.Down)
 	require.True(t, ok)
 	assert.False(t, s.Typing())
-	assert.Equal(t, kindTrack, s.cursor.kind)
+	assert.Equal(t, results.KindTrack, selected(s).Kind)
 
 	_, ok = s.Scroll(ScopeZone{}, keymap.Down)
 	assert.False(t, ok)

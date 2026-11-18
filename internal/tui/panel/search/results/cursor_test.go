@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"testing"
@@ -22,23 +22,23 @@ import (
 func TestSearchMove(t *testing.T) {
 	t.Parallel()
 
-	s := boardState(t, 0)
+	l := boardList(t, 0)
 	navidrome := catalog.Results{Tracks: []catalog.Track{
 		{Source: "subsonic:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
 		{Source: "subsonic:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
 	}}
-	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: navidrome}, gen: s.gen})
+	l.Answer("subsonic:1", &search.Answer{Results: navidrome})
 
-	artist, ok := s.FocusedArtist()
+	artist, ok := l.FocusedArtist()
 	require.True(t, ok, "the cursor starts on the first row")
 	assert.Equal(t, "Boards of Canada", artist.Name)
 
-	_, ok = s.FocusedTrack()
+	_, ok = l.FocusedTrack()
 	assert.False(t, ok)
 
-	s.move("down")
+	l.Move("down")
 
-	album, ok := s.FocusedAlbum()
+	album, ok := l.FocusedAlbum()
 	require.True(t, ok)
 	assert.Equal(t, catalog.Album{
 		Source: "local", Ref: "Boards of Canada\x1fMusic Has the Right to Children",
@@ -46,28 +46,28 @@ func TestSearchMove(t *testing.T) {
 	}, album)
 
 	for range 5 {
-		s.move("j")
+		l.Move("j")
 	}
 
-	track, ok := s.FocusedTrack()
+	track, ok := l.FocusedTrack()
 	require.True(t, ok, "the sixth album is not shown, so the cursor reaches the tracks")
 	assert.Equal(t, "Roygbiv", track.Title)
 	assert.Equal(t, "local", queue.ItemOf(track).Source)
 
-	s.move("end")
+	l.Move("end")
 
-	track, ok = s.FocusedTrack()
+	track, ok = l.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, "tr-2", track.Ref, "the last row is Navidrome's last track")
 
-	s.move("k")
+	l.Move("k")
 
-	track, _ = s.FocusedTrack()
+	track, _ = l.FocusedTrack()
 	assert.Equal(t, "tr-1", track.Ref)
 
-	s.move("home")
+	l.Move("home")
 
-	_, ok = s.FocusedArtist()
+	_, ok = l.FocusedArtist()
 	assert.True(t, ok)
 }
 
@@ -76,34 +76,34 @@ func TestSearchMove(t *testing.T) {
 func TestSearchNextGroup(t *testing.T) {
 	t.Parallel()
 
-	s := boardState(t, 0)
+	l := boardList(t, 0)
 
-	s.nextGroup()
+	l.NextGroup()
 
-	_, ok := s.FocusedArtist()
+	_, ok := l.FocusedArtist()
 	assert.True(t, ok, "with one group of rows, tab stays on it")
 
-	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: catalog.Results{
+	l.Answer("subsonic:1", &search.Answer{Results: catalog.Results{
 		Albums: []catalog.Album{{Source: "subsonic:1", Ref: "al-1", Title: "Geogaddi"}},
-	}}, gen: s.gen})
+	}})
 
-	s.move("down")
-	s.nextGroup()
+	l.Move("down")
+	l.NextGroup()
 
-	album, ok := s.FocusedAlbum()
+	album, ok := l.FocusedAlbum()
 	require.True(t, ok)
 	assert.Equal(t, "al-1", album.Ref, "tab skips Jellyfin, which shows no rows")
 
-	s.nextGroup()
+	l.NextGroup()
 
-	_, ok = s.FocusedArtist()
+	_, ok = l.FocusedArtist()
 	assert.True(t, ok, "tab wraps to the first group")
 
-	empty := newState(t, nil)
-	empty.nextGroup()
-	empty.move("down")
+	empty := New(available)
+	empty.NextGroup()
+	empty.Move("down")
 
-	_, ok = empty.selected()
+	_, ok = empty.Selected()
 	assert.False(t, ok, "no rows, no cursor")
 }
 
@@ -113,33 +113,33 @@ func TestSearchNextGroup(t *testing.T) {
 func TestSearchCursorFollows(t *testing.T) {
 	t.Parallel()
 
-	s := boardState(t, 0)
+	l := boardList(t, 0)
 
 	for range 8 {
-		s.move("down")
+		l.Move("down")
 	}
 
-	track, ok := s.FocusedTrack()
+	track, ok := l.FocusedTrack()
 	require.True(t, ok)
 	require.Equal(t, "Olson", track.Title)
 
-	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{
+	l.Answer("subsonic:1", &search.Answer{
 		Results: library.SearchResults(), Took: 41 * time.Millisecond,
-	}, gen: s.gen})
+	})
 
-	track, _ = s.FocusedTrack()
+	track, _ = l.FocusedTrack()
 	assert.Equal(t, "Olson", track.Title, "the cursor keeps its match")
 
-	cut := boardState(t, 0)
+	cut := boardList(t, 0)
 
 	for range 5 {
-		cut.move("down")
+		cut.Move("down")
 	}
 
 	album, _ := cut.FocusedAlbum()
 	require.Equal(t, "Trans Canada Highway", album.Title)
 
-	cut.Resize(panelOf(15))
+	cut.Fit(15)
 
 	album, ok = cut.FocusedAlbum()
 	require.True(t, ok)
@@ -151,26 +151,26 @@ func TestSearchCursorFollows(t *testing.T) {
 func TestSearchScroll(t *testing.T) {
 	t.Parallel()
 
-	s := singleState(t, 15)
+	l := singleList(t, 15)
 
-	s.move("end")
-	assert.Equal(t, 7, s.offset, "the last of 22 lines ends the panel")
+	l.Move("end")
+	assert.Equal(t, 7, l.offset, "the last of 22 lines ends the panel")
 
-	s.move("up")
-	assert.Equal(t, 7, s.offset, "moving within the panel keeps it still")
+	l.Move("up")
+	assert.Equal(t, 7, l.offset, "moving within the panel keeps it still")
 
-	s.move("pgup")
-	assert.Zero(t, s.offset, "the first row shows with its header")
+	l.Move("pgup")
+	assert.Zero(t, l.offset, "the first row shows with its header")
 
-	s.move("pgdown")
-	assert.Equal(t, 6, s.offset)
+	l.Move("pgdown")
+	assert.Equal(t, 6, l.offset)
 
-	track, ok := s.FocusedTrack()
+	track, ok := l.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, "Track 11", track.Title, "a page down moves 14 rows")
 
-	s.move("home")
-	assert.Zero(t, s.offset)
+	l.Move("home")
+	assert.Zero(t, l.offset)
 }
 
 // TestScrollTo covers the first line that keeps a line in view, clamped so the panel stays full.

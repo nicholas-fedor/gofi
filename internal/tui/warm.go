@@ -62,11 +62,7 @@ func (m *Model) cursorItem() warm.Target {
 	case vw.dialog != nil, vw.welcome != nil, vw.settings != nil, vw.nowPlaying.Showing():
 		return warm.Target{}
 	case vw.search.Showing():
-		if track, ok := vw.search.FocusedTrack(); ok {
-			return warm.Target{Source: track.Source, Ref: track.Ref}
-		}
-
-		return warm.Target{}
+		return vw.search.Warms().Row
 	case vw.tab == panelview.TabPlaylists:
 		row, ok := vw.lists.Focused()
 		if !ok {

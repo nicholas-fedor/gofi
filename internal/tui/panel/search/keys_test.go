@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -64,11 +65,11 @@ func TestKeyResults(t *testing.T) {
 
 	_, ok := s.Key(keymap.Down, "")
 	require.True(t, ok)
-	assert.Equal(t, kindAlbum, s.cursor.kind)
+	assert.Equal(t, results.KindAlbum, selected(s).Kind)
 
 	_, ok = s.Key("k", "")
 	require.True(t, ok)
-	assert.Equal(t, kindArtist, s.cursor.kind)
+	assert.Equal(t, results.KindArtist, selected(s).Kind)
 
 	_, ok = s.Key(keymap.Up, "")
 	require.True(t, ok)
@@ -77,7 +78,7 @@ func TestKeyResults(t *testing.T) {
 	resumeAt(s, 15)
 	_, ok = s.Key(keymap.NextFocus, "")
 	require.True(t, ok)
-	assert.Equal(t, kindArtist, s.cursor.kind, "tab finds no other group with rows")
+	assert.Equal(t, results.KindArtist, selected(s).Kind, "tab finds no other group with rows")
 
 	_, ok = s.Key(keymap.Search, "")
 	require.True(t, ok)
@@ -88,7 +89,7 @@ func TestKeyResults(t *testing.T) {
 	cmd, ok := s.Key("]", "")
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "a scope starts its search at once")
-	assert.Equal(t, "local", s.scope)
+	assert.Equal(t, "local", s.list.Scope())
 
 	for _, key := range []string{keymap.Favorite, keymap.AddTo, "q", "3"} {
 		_, ok = s.Key(key, "")
@@ -147,7 +148,7 @@ func TestSearchScope(t *testing.T) {
 	s := newState(t, library.SearchMembers(nothing, nothing, navidrome, plex))
 
 	assert.Nil(t, s.setScope("subsonic:1"), "no query, no search")
-	assert.Empty(t, s.groups)
+	assert.Empty(t, s.list.Groups())
 	assert.Equal(t, "Navidrome", s.scopeName())
 
 	require.NotNil(t, s.setQuery("boards"))
@@ -155,16 +156,16 @@ func TestSearchScope(t *testing.T) {
 	answers := answersOf(t, s.tick(tickOf(t, s.setScope("Navidrome"))))
 	require.Len(t, answers, 1)
 	s.answer(&answers[0])
-	assert.Equal(t, "subsonic:1", s.scope, "a name is kept as its source's key")
+	assert.Equal(t, "subsonic:1", s.list.Scope(), "a name is kept as its source's key")
 
 	_, limits := navidrome.Asked()
 	assert.Equal(t, []int{search.LimitOne}, limits)
-	assert.Equal(t, "0 results · 1 of 1 source", s.counts())
+	assert.Equal(t, "0 results · 1 of 1 source", s.list.Counts())
 
 	answers = answersOf(t, s.tick(tickOf(t, s.setScope("plex:3"))))
 	require.Len(t, answers, 1)
 	assert.Equal(t, "plex:3", answers[0].key, "a source out of search is asked when it is the scope")
-	assert.Equal(t, map[string]groupStatus{"Plex": statusSearching}, statuses(s))
+	assert.Equal(t, map[string]results.Status{"Plex": results.Searching}, statuses(s))
 
 	_, limits = plex.Asked()
 	assert.Equal(t, []int{search.LimitOne}, limits)
@@ -172,7 +173,7 @@ func TestSearchScope(t *testing.T) {
 	// The scopes run every source in search, then Local, Jellyfin, Navidrome and Plex.
 	require.NotNil(t, s.cycleScope(1))
 	assert.Equal(t, allSourcesName, s.scopeName())
-	assert.Len(t, s.groups, 4)
+	assert.Len(t, s.list.Groups(), 4)
 
 	require.NotNil(t, s.cycleScope(1))
 	assert.Equal(t, "Local", s.scopeName())
@@ -186,7 +187,7 @@ func TestSearchScope(t *testing.T) {
 
 	assert.Nil(t, s.setScope("missing"), "a scope that matches no source asks nothing")
 	assert.Equal(t, "missing", s.scopeName())
-	assert.Empty(t, s.groups)
+	assert.Empty(t, s.list.Groups())
 	assert.Empty(t, s.tick(tickMsg{gen: s.gen}))
 }
 
@@ -209,7 +210,7 @@ func TestSearchStop(t *testing.T) {
 		go func() { done <- cmds[0]() }()
 
 		synctest.Wait()
-		s.stop()
+		s.stop(s.list.Scope())
 
 		msg, ok := (<-done).(answerMsg)
 		require.True(t, ok)
@@ -218,8 +219,8 @@ func TestSearchStop(t *testing.T) {
 
 		s.answer(&msg)
 		assert.Empty(t, s.query)
-		assert.Empty(t, s.groups)
-		assert.Empty(t, s.counts())
+		assert.Empty(t, s.list.Groups())
+		assert.Empty(t, s.list.Counts())
 	})
 }
 
@@ -235,11 +236,11 @@ func TestSearchTyping(t *testing.T) {
 	assert.Equal(t, "夜に", s.query)
 	require.NotNil(t, s.backspace())
 	assert.Equal(t, "夜", s.query)
-	assert.Len(t, s.groups, 4)
+	assert.Len(t, s.list.Groups(), 4)
 
 	assert.Nil(t, s.backspace(), "a blank query asks nothing")
 	assert.Empty(t, s.query)
-	assert.Empty(t, s.groups)
+	assert.Empty(t, s.list.Groups())
 	assert.Nil(t, s.backspace(), "deleting from an empty query changes nothing")
 	assert.Nil(t, s.insert("  "), "spaces alone ask nothing")
 }

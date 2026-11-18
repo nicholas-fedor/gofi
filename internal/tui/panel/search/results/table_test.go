@@ -1,14 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -17,8 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // Keys and refs of the SoundCloud tracks the tests find.
@@ -32,17 +29,17 @@ const (
 )
 
 // previewGone reports the preview as held back and every other track as playing in full.
-func previewGone(_, ref string) catalog.Availability {
-	if ref == previewRef {
+func previewGone(track *catalog.Track) catalog.Availability {
+	if track.Ref == previewRef {
 		return catalog.PreviewOnly
 	}
 
 	return catalog.Available
 }
 
-// heldState returns a search of SoundCloud that found the preview and then a track that plays.
-// The tracks are checked with gone, and the player and its calls are those rt gives.
-func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt *view.Runtime) *State {
+// heldState returns the results of a search of SoundCloud that found the preview and then a track
+// that plays, with the preview held back.
+func heldState(t *testing.T) *List {
 	t.Helper()
 
 	found := catalog.Results{Tracks: []catalog.Track{
@@ -50,21 +47,14 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
 	}}
 
-	if rt == nil {
-		rt = &view.Runtime{}
-	}
-
-	rt.Gone = gone
-	s := newStateWith(t, []search.Participant{{
+	l := restarted(t, 30, "", []search.Participant{{
 		Searcher: &library.Searcher{Reply: library.AnswerWith(0, found, nil)}, Key: soundcloudKey,
 		Name: "SoundCloud", InSearch: true,
-	}}, rt)
-	s.Resize(panelOf(30))
-	require.NotNil(t, s.setQuery("night"))
-	s.tick(tickMsg{gen: s.gen})
-	s.answer(&answerMsg{key: soundcloudKey, answer: search.Answer{Results: found}, gen: s.gen})
+	}})
+	l.avail = previewGone
+	require.True(t, l.Answer(soundcloudKey, &search.Answer{Results: found}))
 
-	return s
+	return l
 }
 
 // TestSearchCursorSkipsHeldBack covers where the cursor starts. It starts on the first row that
@@ -73,35 +63,17 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	t.Parallel()
 
-	s := heldState(t, previewGone, nil)
+	l := heldState(t)
 
-	track, ok := s.FocusedTrack()
+	track, ok := l.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, "Night Drive", track.Title, "the cursor starts past the preview")
 
-	s.rt.Gone = func(string, string) catalog.Availability { return catalog.Unavailable }
+	l.avail = func(*catalog.Track) catalog.Availability { return catalog.Unavailable }
 
-	track, ok = s.FocusedTrack()
+	track, ok = l.FocusedTrack()
 	require.True(t, ok)
 	assert.Equal(t, "Teaser", track.Title, "with no row that plays, the cursor starts on the first")
-}
-
-// TestSearchEnterHeldBack covers enter and a on a search's track the source serves as a preview
-// alone. Neither plays nor queues it, as on an unavailable one. On a track that plays, they do.
-func TestSearchEnterHeldBack(t *testing.T) {
-	t.Parallel()
-
-	ctrl := viewmocks.NewMockPlayer(t)
-	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
-
-	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
-	s.cursor = rowKey{key: soundcloudKey, kind: kindTrack, index: 0}
-
-	assert.Nil(t, s.enter(), "enter on a preview plays nothing")
-	assert.Nil(t, s.add(), "a on a preview queues nothing")
-
-	s.cursor.index = 1
-	assert.Nil(t, run(t, s.enter()), "enter on a track that plays plays it")
 }
 
 // TestHeldBackText covers what a track's row shows at its right: its length alone for a track
@@ -136,8 +108,8 @@ func TestHeldBackText(t *testing.T) {
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
-	group := func(name string, status groupStatus, found catalog.Results) sourceGroup {
-		return sourceGroup{source: search.Participant{Key: name, Name: name}, results: found, status: status}
+	group := func(name string, status Status, found catalog.Results) Group {
+		return Group{Source: search.Participant{Key: name, Name: name}, Results: found, Status: status}
 	}
 
 	one := catalog.Results{Tracks: []catalog.Track{{Title: "Roygbiv"}}}
@@ -148,36 +120,36 @@ func TestSearchCounts(t *testing.T) {
 		// name names the case.
 		name string
 		// groups are the groups of the search.
-		groups []sourceGroup
+		groups []Group
 		// want is the counts.
 		want string
 	}{
 		{name: "no query", groups: nil, want: ""},
 		{
 			name: "board",
-			groups: []sourceGroup{
-				group("Local", statusDone, library.SearchResults()),
-				group("Jellyfin", statusFailed, catalog.Results{}),
-				group("Navidrome", statusSearching, catalog.Results{}),
-				group("Plex", statusOut, catalog.Results{}),
+			groups: []Group{
+				group("Local", Done, library.SearchResults()),
+				group("Jellyfin", Failed, catalog.Results{}),
+				group("Navidrome", Searching, catalog.Results{}),
+				group("Plex", Out, catalog.Results{}),
 			},
 			want: "43 results · 2 of 3 sources",
 		},
 		{
 			name: "timed out counts as finished",
-			groups: []sourceGroup{
-				group("Local", statusDone, one), group("Navidrome", statusTimedOut, catalog.Results{}),
+			groups: []Group{
+				group("Local", Done, one), group("Navidrome", TimedOut, catalog.Results{}),
 			},
 			want: "1 result · 2 of 2 sources",
 		},
 		{
 			name:   "single source",
-			groups: []sourceGroup{group("Navidrome", statusSearching, catalog.Results{})},
+			groups: []Group{group("Navidrome", Searching, catalog.Results{})},
 			want:   "0 results · 0 of 1 source",
 		},
 		{
 			name:   "thousands",
-			groups: []sourceGroup{group("Local", statusDone, many)},
+			groups: []Group{group("Local", Done, many)},
 			want:   "1,284 results · 1 of 1 source",
 		},
 	}
@@ -186,10 +158,10 @@ func TestSearchCounts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := newState(t, nil)
-			s.groups = tt.groups
+			l := New(available)
+			l.groups = tt.groups
 
-			assert.Equal(t, tt.want, s.counts())
+			assert.Equal(t, tt.want, l.Counts())
 		})
 	}
 }
@@ -200,35 +172,35 @@ func TestSearchCounts(t *testing.T) {
 func TestNothingFound(t *testing.T) {
 	t.Parallel()
 
-	answered := sourceGroup{err: nil, results: catalog.Results{}, took: time.Millisecond, status: statusDone}
+	answered := Group{Err: nil, Results: catalog.Results{}, Took: time.Millisecond, Status: Done}
 	found := answered
-	found.results = library.SearchResults()
-	waiting := sourceGroup{status: statusSearching}
-	failed := sourceGroup{err: library.ErrHTTP500, status: statusFailed}
-	out := sourceGroup{status: statusOut}
+	found.Results = library.SearchResults()
+	waiting := Group{Status: Searching}
+	failed := Group{Err: library.ErrHTTP500, Status: Failed}
+	out := Group{Status: Out}
 
 	// tests lists each set of groups and whether it found nothing.
 	tests := []struct {
 		// name names the case.
 		name string
 		// groups are the search's groups.
-		groups []sourceGroup
+		groups []Group
 		// want is whether the search found nothing.
 		want bool
 	}{
 		{name: "no query", groups: nil, want: false},
-		{name: "every source answered", groups: []sourceGroup{answered, failed, out}, want: true},
-		{name: "a source searches", groups: []sourceGroup{answered, waiting}, want: false},
-		{name: "an answer holds a match", groups: []sourceGroup{answered, found}, want: false},
-		{name: "no source answered", groups: []sourceGroup{failed, out}, want: false},
+		{name: "every source answered", groups: []Group{answered, failed, out}, want: true},
+		{name: "a source searches", groups: []Group{answered, waiting}, want: false},
+		{name: "an answer holds a match", groups: []Group{answered, found}, want: false},
+		{name: "no source answered", groups: []Group{failed, out}, want: false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := State{groups: tt.groups}
-			assert.Equal(t, tt.want, s.nothingFound())
+			l := List{groups: tt.groups}
+			assert.Equal(t, tt.want, l.NothingFound())
 		})
 	}
 }
@@ -258,12 +230,12 @@ func TestSearchVideoText(t *testing.T) {
 	assert.Equal(t, 20, resultCount(&found))
 
 	video := catalog.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
-	youtube := sourceGroup{source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
-	navidrome := sourceGroup{source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
+	youtube := Group{Source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
+	navidrome := Group{Source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
 
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
 	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))
 
-	soundcloud := sourceGroup{source: search.Participant{Key: accounts.SoundCloudKey, Name: "SoundCloud"}}
+	soundcloud := Group{Source: search.Participant{Key: accounts.SoundCloudKey, Name: "SoundCloud"}}
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&soundcloud, &video), "a SoundCloud track shows its uploader")
 }

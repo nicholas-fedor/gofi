@@ -16,11 +16,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -204,13 +207,20 @@ func answersOf(t *testing.T, cmds []tea.Cmd) []answerMsg {
 }
 
 // statuses returns the name and status of each group.
-func statuses(s *State) map[string]groupStatus {
-	out := make(map[string]groupStatus, len(s.groups))
-	for _, group := range s.groups {
-		out[group.source.Name] = group.status
+func statuses(s *State) map[string]results.Status {
+	out := make(map[string]results.Status, len(s.list.Groups()))
+	for _, group := range s.list.Groups() {
+		out[group.Source.Name] = group.Status
 	}
 
 	return out
+}
+
+// selected returns the row under the cursor, or the zero row when there is none.
+func selected(s *State) results.RowKey {
+	row, _ := s.list.Selected()
+
+	return row
 }
 
 // TestMain points the home and XDG directories at a temporary directory, since the tests that
@@ -263,14 +273,12 @@ func TestShowAndHide(t *testing.T) {
 	openAt(s, 10)
 	assert.True(t, s.Showing())
 	assert.True(t, s.Typing())
-	assert.Equal(t, 10, s.rows)
 
 	require.NotNil(t, s.setQuery("boards"))
 
 	resumeAt(s, 12)
 	assert.True(t, s.Showing())
 	assert.False(t, s.Typing())
-	assert.Equal(t, 12, s.rows)
 
 	s.FocusInput()
 	assert.True(t, s.Typing())
@@ -282,8 +290,52 @@ func TestShowAndHide(t *testing.T) {
 
 	s.Close()
 	assert.False(t, s.Holds(), "closing ends the search")
-	assert.Empty(t, s.scope, "closing ends the find")
+	assert.Empty(t, s.list.Scope(), "closing ends the find")
 	assert.Equal(t, catalog.KindAll, s.kind)
+}
+
+// TestResize covers the panel's height reaching the results, which a page down moves by. In a
+// panel 15 lines tall, a page down from the artist moves 14 rows, to Track 11. In one 5 lines
+// tall, it moves 4 rows, to the first track.
+func TestResize(t *testing.T) {
+	t.Parallel()
+
+	s := singleState(t, 15)
+
+	s.list.Move(keymap.PageDown)
+
+	track, ok := s.list.FocusedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "Track 11", track.Title)
+
+	s.Resize(panelOf(5))
+	s.list.Move(keymap.Home)
+	s.list.Move(keymap.PageDown)
+
+	track, ok = s.list.FocusedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "Roygbiv", track.Title)
+}
+
+// TestWarms covers what the warms follow in the Search view, which shows no playlist's detail:
+//   - the track under the cursor.
+//   - no row while the cursor is on another kind of match, or with no results.
+func TestWarms(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+	assert.Equal(t, warm.Shown{}, s.Warms(), "the cursor starts on an artist")
+
+	s.list.Select(results.RowKey{Key: source.LocalKey, Kind: results.KindTrack, Index: 1})
+
+	track, ok := s.list.FocusedTrack()
+	require.True(t, ok)
+	assert.Equal(t, warm.Shown{
+		Row: warm.Target{Source: track.Source, Ref: track.Ref}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false,
+	}, s.Warms())
+
+	s.Close()
+	assert.Equal(t, warm.Shown{}, s.Warms(), "a closed search warms nothing")
 }
 
 // TestGone covers the check of the tracks that do not play in full: none without a check, and

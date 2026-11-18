@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -158,7 +159,7 @@ func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 	require.True(t, ok, "the input takes the query")
 
 	if board.scope != "" {
-		start, ok = s.Click(searchview.GroupZone{Key: board.scope})
+		start, ok = s.Click(results.GroupZone{Key: board.scope})
 		require.True(t, ok)
 	}
 

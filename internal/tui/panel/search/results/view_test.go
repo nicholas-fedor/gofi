@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"slices"
@@ -107,17 +107,29 @@ func styleOf(t *testing.T, row, text string) string {
 	return row[start : start+strings.Index(row[start:], "m")+1]
 }
 
-// drawn draws s in a panel of the given size and returns the canvas.
-func drawn(t *testing.T, s *State, width, height int) *canvas.Canvas {
+// drawn draws l in a Search panel of the given size and returns the canvas.
+func drawn(t *testing.T, l *List, width, height int) *canvas.Canvas {
+	t.Helper()
+
+	cv := canvas.New(width, height, designtest.Palette(t).Base)
+	drawPanel(t, cv, l, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, nil)
+
+	return cv
+}
+
+// drawPanel draws l in a Search panel over area, with the counts in its title and the rows that
+// show in its bottom border, as the Search view draws it. The marks call the favorites, or call
+// none when nil.
+func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look view.Marks) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	cv := canvas.New(width, height, pal.Base)
-	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: "Search", Count: l.Counts(), Footer: l.Footer(area.Height - style.BorderCells), Toolbar: nil,
+		Menus: nil, Background: theme.Background, CountCells: 0, Dashes: 0, Focused: true,
+	}, pal)
 
-	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
-
-	return cv
+	l.Draw(cv, &inside, look, pal)
 }
 
 // TestDrawSearchMatchesBoard covers the Search panel reproducing the 80x24 board below its tab
@@ -128,14 +140,13 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	s := boardState(t, 15)
+	l := boardList(t, 15)
 
 	// The board highlights the first album.
-	s.move("down")
+	l.Move("down")
 
 	cv := canvas.New(80, 24, pal.Base)
-	area := layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}
-	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: nil, Control: nil, Covers: nil}, pal)
+	drawPanel(t, cv, l, &layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}, nil)
 
 	plain := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, boardPanel, strings.Join(plain[2:19], "\n"))
@@ -185,13 +196,13 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 func TestDrawSearchSingleSource(t *testing.T) {
 	t.Parallel()
 
-	s := singleState(t, 15)
+	l := singleList(t, 15)
 
-	assert.Equal(t, singlePanel, drawn(t, s, 80, 17).Plain())
+	assert.Equal(t, singlePanel, drawn(t, l, 80, 17).Plain())
 
-	s.move("end")
+	l.Move("end")
 
-	plain := strings.Split(drawn(t, s, 80, 17).Plain(), "\n")
+	plain := strings.Split(drawn(t, l, 80, 17).Plain(), "\n")
 	assert.Equal(t, "│ Tomorrow’s Harvest                Boards of Canada · 2013                    │", plain[1])
 	assert.Equal(t, "│ TRACKS 12                                                                    │", plain[3])
 	assert.Equal(t, "│ Track 12                          Music Has the Right to Childr…        4:00 │", plain[15])
@@ -202,8 +213,8 @@ func TestDrawSearchSingleSource(t *testing.T) {
 func TestDrawSearchEmpty(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, library.IdleSearchMembers(t))
-	plain := strings.Split(drawn(t, s, 80, 5).Plain(), "\n")
+	l := New(available)
+	plain := strings.Split(drawn(t, l, 80, 5).Plain(), "\n")
 
 	assert.Equal(t, "╭─ Search ─────────────────────────────────────────────────────────────────────╮", plain[0])
 	assert.Equal(t, "│"+strings.Repeat(" ", 78)+"│", plain[1])
@@ -214,24 +225,17 @@ func TestDrawSearchEmpty(t *testing.T) {
 func TestDrawSearchNothingFound(t *testing.T) {
 	t.Parallel()
 
-	s := newState(t, library.IdleSearchMembers(t))
-	s.Resize(panelOf(10))
-	require.NotNil(t, s.setQuery("nothing here"))
+	l := restarted(t, 10, "", library.IdleSearchMembers(t))
 
-	answers := answersOf(t, s.tick(tickMsg{gen: s.gen}))
-	require.Len(t, answers, 3)
-
-	for i := range answers[:2] {
-		answers[i].answer = search.Answer{Results: catalog.Results{}, Took: time.Millisecond}
-		s.answer(&answers[i])
+	for _, key := range []string{source.LocalKey, "jellyfin:2"} {
+		require.True(t, l.Answer(key, &search.Answer{Results: catalog.Results{}, Took: time.Millisecond}))
 	}
 
-	assert.NotContains(t, drawn(t, s, 80, 12).Plain(), noResultsCopy, "a source is still searching")
+	assert.NotContains(t, drawn(t, l, 80, 12).Plain(), noResultsCopy, "a source is still searching")
 
-	answers[2].answer = search.Answer{Err: library.ErrHTTP500, Took: time.Millisecond}
-	s.answer(&answers[2])
+	require.True(t, l.Answer(library.SearchNavidromeKey, &search.Answer{Err: library.ErrHTTP500, Took: time.Millisecond}))
 
-	cv := drawn(t, s, 80, 12)
+	cv := drawn(t, l, 80, 12)
 	plain := strings.Split(cv.Plain(), "\n")
 	row := slices.IndexFunc(plain, func(line string) bool { return strings.Contains(line, noResultsCopy) })
 	require.Positive(t, row, cv.Plain())
@@ -269,40 +273,40 @@ func TestStatusSegments(t *testing.T) {
 		// want is the status.
 		want []style.Segment
 		// group is the group.
-		group sourceGroup
+		group Group
 		// room is the room for an error.
 		room int
 	}{
 		{
-			name: "searching", group: sourceGroup{status: statusSearching}, room: 40,
+			name: "searching", group: Group{Status: Searching}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "searching…"}},
 		},
 		{
-			name: "done with see all", group: sourceGroup{status: statusDone, took: 18 * time.Millisecond},
+			name: "done with see all", group: Group{Status: Done, Took: 18 * time.Millisecond},
 			lead: seeAll, room: 40,
 			want: []style.Segment{{Style: pal.Muted, Text: "see all › · "}, {Style: pal.Dim, Text: "18 ms"}},
 		},
 		{
-			name: "done on its own", group: sourceGroup{status: statusDone, took: 41 * time.Millisecond}, room: 40,
+			name: "done on its own", group: Group{Status: Done, Took: 41 * time.Millisecond}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "41 ms"}},
 		},
 		{
-			name: "timed out", group: sourceGroup{status: statusTimedOut, err: search.ErrTimedOut}, room: 40,
+			name: "timed out", group: Group{Status: TimedOut, Err: search.ErrTimedOut}, room: 40,
 			want: []style.Segment{{Style: warning, Text: "timed out"}},
 		},
 		{
-			name: "failed", group: sourceGroup{status: statusFailed, err: library.ErrHTTP500}, room: 40,
+			name: "failed", group: Group{Status: Failed, Err: library.ErrHTTP500}, room: 40,
 			want: []style.Segment{{Style: failure, Text: "error: HTTP 500"}},
 		},
 		{
-			name: "failed with little room", group: sourceGroup{status: statusFailed, err: library.ErrHTTP500}, room: 10,
+			name: "failed with little room", group: Group{Status: Failed, Err: library.ErrHTTP500}, room: 10,
 			want: []style.Segment{{Style: failure, Text: "error: HT…"}},
 		},
 		{
-			name: "not in search", group: sourceGroup{status: statusOut}, room: 40,
+			name: "not in search", group: Group{Status: Out}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "not in search"}},
 		},
-		{name: "unknown", group: sourceGroup{status: 0}, room: 40, want: nil},
+		{name: "unknown", group: Group{Status: 0}, room: 40, want: nil},
 	}
 
 	for _, tt := range tests {
@@ -319,21 +323,21 @@ func TestStatusSegments(t *testing.T) {
 func TestFavorite(t *testing.T) {
 	t.Parallel()
 
-	s := boardState(t, 0)
-	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == source.LocalKey })
+	l := boardList(t, 0)
+	group := slices.IndexFunc(l.groups, func(group Group) bool { return group.Source.Key == source.LocalKey })
 	require.GreaterOrEqual(t, group, 0)
 
 	yes := fakeMarks{album: func(*catalog.Album) bool { return true }, track: func(*catalog.Track) bool { return true }}
 
-	for _, kind := range []resultKind{kindAlbum, kindTrack} {
+	for _, kind := range []resultKind{KindAlbum, KindTrack} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
-		assert.True(t, favorite(s, &line, yes), "kind %d", kind)
-		assert.False(t, favorite(s, &line, nil), "kind %d with no predicate", kind)
+		assert.True(t, favorite(l, &line, yes), "kind %d", kind)
+		assert.False(t, favorite(l, &line, nil), "kind %d with no predicate", kind)
 	}
 
-	for _, kind := range []resultKind{kindArtist, kindPlaylist} {
+	for _, kind := range []resultKind{KindArtist, KindPlaylist} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
-		assert.False(t, favorite(s, &line, yes), "kind %d", kind)
+		assert.False(t, favorite(l, &line, yes), "kind %d", kind)
 	}
 }
 
@@ -342,16 +346,15 @@ func TestFavorite(t *testing.T) {
 func TestDrawMarks(t *testing.T) {
 	t.Parallel()
 
-	s := boardState(t, 15)
+	l := boardList(t, 15)
 	pal := designtest.Palette(t)
 	cv := canvas.New(80, 17, pal.Base)
-	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
 
 	marks := fakeMarks{
 		album: func(album *catalog.Album) bool { return album.Title == "Geogaddi" },
 		track: func(*catalog.Track) bool { return false },
 	}
-	s.Draw(cv, &area, &view.Frame{Playback: nil, Marks: marks, Control: nil, Covers: nil}, pal)
+	drawPanel(t, cv, l, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}, marks)
 
 	for line := range strings.SplitSeq(cv.Plain(), "\n") {
 		cells := []rune(line)

@@ -612,6 +612,7 @@ linters:
             - "!**/internal/tui/panel/albums/*.go"
             - "!**/internal/tui/panel/artists/*.go"
             - "!**/internal/tui/panel/sources/*.go"
+            - "!**/internal/tui/panel/search/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -684,6 +685,22 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a screen imports only its own sub-screens, and shares what another draws through a widget, components/caption or the view contract
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
+              desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
+              desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # A screen may import its own sub-screens, as the Search view draws its results under its title.
+        screens-apart-search:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/search/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/search/results$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel

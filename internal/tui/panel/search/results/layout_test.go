@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package search
+package results
 
 import (
 	"fmt"
@@ -24,7 +24,7 @@ import (
 // label, the kind's letter and the index for a row, and - for a blank line. The letters are a
 // for artists, b for albums, t for tracks and p for playlists.
 func describe(lines []resultLine) string {
-	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t", kindPlaylist: "p"}
+	letters := map[resultKind]string{KindArtist: "a", KindAlbum: "b", KindTrack: "t", KindPlaylist: "p"}
 	parts := make([]string, 0, len(lines))
 
 	for _, line := range lines {
@@ -53,11 +53,11 @@ func rowsOf(letter string, count int) string {
 	return strings.Join(parts, " ")
 }
 
-// youtubeState returns the search the YouTube search board shows for "teardrop". Local answered
+// youtubeState returns the results the YouTube search board shows for "teardrop". Local answered
 // in 18 ms with Mezzanine's Teardrop, and Jellyfin is still searching. Navidrome timed out, and
 // Plex is out of search. YouTube answered in 2.8 s with ten videos and ten playlists. The panel
 // is rows lines tall inside.
-func youtubeState(t *testing.T, rows int) *State {
+func youtubeState(t *testing.T, rows int) *List {
 	t.Helper()
 
 	members := append(library.IdleSearchMembers(t), search.Participant{
@@ -65,28 +65,20 @@ func youtubeState(t *testing.T, rows int) *State {
 		Key:      accounts.YouTubeKey, Name: "YouTube", InSearch: true,
 	})
 
-	s := newState(t, members)
-	s.Resize(panelOf(rows))
-	require.NotNil(t, s.setQuery("teardrop"))
-	require.Len(t, s.tick(tickMsg{gen: s.gen}), 4)
+	l := restarted(t, rows, "", members)
 
 	teardrop := catalog.Results{Tracks: []catalog.Track{{
 		Source: source.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack",
 		Album: "Mezzanine", Duration: designtest.MinSec(5, 29),
 	}}}
 
-	for _, msg := range []answerMsg{
-		{key: source.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: library.SearchNavidromeKey, answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
-		{
-			key: accounts.YouTubeKey, gen: s.gen,
-			answer: search.Answer{Results: library.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
-		},
-	} {
-		s.answer(&msg)
-	}
+	require.True(t, l.Answer(source.LocalKey, &search.Answer{Results: teardrop, Took: 18 * time.Millisecond}))
+	require.True(t, l.Answer(library.SearchNavidromeKey, &search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}))
+	require.True(t, l.Answer(accounts.YouTubeKey, &search.Answer{
+		Results: library.YouTubeSearchResults(), Took: 2800 * time.Millisecond,
+	}))
 
-	return s
+	return l
 }
 
 // TestSearchLines covers the layout of the results. Every source searched shows up to 3 artists,
@@ -103,44 +95,44 @@ func TestSearchLines(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// state builds the search.
-		state func(t *testing.T, rows int) *State
+		// list builds the results.
+		list func(t *testing.T, rows int) *List
 		// want describes the lines.
 		want string
 		// rows is the inside height of the panel.
 		rows int
 	}{
-		{name: "no limit", state: boardState, rows: 0, want: spaced},
-		{name: "fits with blank lines", state: boardState, rows: 26, want: spaced},
+		{name: "no limit", list: boardList, rows: 0, want: spaced},
+		{name: "fits with blank lines", list: boardList, rows: 26, want: spaced},
 		{
-			name: "drops the blank lines between kinds", state: boardState, rows: 25,
+			name: "drops the blank lines between kinds", list: boardList, rows: 25,
 			want: "H0 La a0 Lb " + rowsOf("b", 5) + " Lt " + rowsOf("t", 10) + " - H1 H2 H3",
 		},
 		{
-			name: "80x24 board", state: boardState, rows: 15,
+			name: "80x24 board", list: boardList, rows: 15,
 			want: "H0 La a0 Lb b0 b1 b2 Lt t0 t1 t2 - H1 H2 H3",
 		},
-		{name: "room for one kind", state: boardState, rows: 8, want: "H0 La a0 - H1 H2 H3"},
-		{name: "headers only", state: boardState, rows: 5, want: "H0 H1 H2 H3"},
-		{name: "not even every header", state: boardState, rows: 3, want: "H0 H1 H2"},
+		{name: "room for one kind", list: boardList, rows: 8, want: "H0 La a0 - H1 H2 H3"},
+		{name: "headers only", list: boardList, rows: 5, want: "H0 H1 H2 H3"},
+		{name: "not even every header", list: boardList, rows: 3, want: "H0 H1 H2"},
 		{
-			name: "one source scrolls", state: singleState, rows: 15,
+			name: "one source scrolls", list: singleList, rows: 15,
 			want: "H0 La a0 - Lb b0 b1 b2 - Lt " + rowsOf("t", 12),
 		},
 		{
-			name: "YouTube board", state: youtubeState, rows: 27,
+			name: "YouTube board", list: youtubeState, rows: 27,
 			want: "H0 Lt t0 - H1 H2 H3 - H4 Lt " + rowsOf("t", 10) + " - Lp " + rowsOf("p", 5),
 		},
 		{
 			name: "YouTube alone", rows: 27, want: "H0 Lt " + rowsOf("t", 10) + " - Lp " + rowsOf("p", 10),
-			state: func(t *testing.T, rows int) *State {
+			list: func(t *testing.T, rows int) *List {
 				t.Helper()
 
-				s := youtubeState(t, rows)
-				s.scope = accounts.YouTubeKey
-				s.groups = s.groups[len(s.groups)-1:]
+				l := youtubeState(t, rows)
+				l.scope = accounts.YouTubeKey
+				l.groups = l.groups[len(l.groups)-1:]
 
-				return s
+				return l
 			},
 		},
 	}
@@ -149,9 +141,9 @@ func TestSearchLines(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := tt.state(t, tt.rows)
+			l := tt.list(t, tt.rows)
 
-			assert.Equal(t, tt.want, describe(s.lines(tt.rows)))
+			assert.Equal(t, tt.want, describe(l.lines(tt.rows)))
 		})
 	}
 }
@@ -197,12 +189,12 @@ func TestShareOut(t *testing.T) {
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 
-	youtube := sourceGroup{source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
-	local := sourceGroup{source: search.Participant{Key: "local", Name: "Local"}}
+	youtube := Group{Source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
+	local := Group{Source: search.Participant{Key: "local", Name: "Local"}}
 
-	assert.Equal(t, "VIDEOS", kindLabel(&youtube, kindTrack))
-	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, kindPlaylist))
-	assert.Equal(t, "TRACKS", kindLabel(&local, kindTrack))
-	assert.Equal(t, "ALBUMS", kindLabel(&youtube, kindAlbum))
+	assert.Equal(t, "VIDEOS", kindLabel(&youtube, KindTrack))
+	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, KindPlaylist))
+	assert.Equal(t, "TRACKS", kindLabel(&local, KindTrack))
+	assert.Equal(t, "ALBUMS", kindLabel(&youtube, KindAlbum))
 	assert.Empty(t, labelText(resultKind(0)))
 }

@@ -12,10 +12,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -55,23 +57,6 @@ type Deps struct {
 	) tea.Cmd
 }
 
-// groupStatus is where one source's part of a search stands.
-type groupStatus int
-
-// sourceGroup is one source's slot in the results of a search.
-type sourceGroup struct {
-	// err is why the source gave no matches, for a source that timed out or failed.
-	err error
-	// source is the source the group shows.
-	source search.Participant
-	// results are the source's matches, once it answered.
-	results catalog.Results
-	// took is how long the source took to answer, once it answered.
-	took time.Duration
-	// status is where the source's part of the search stands.
-	status groupStatus
-}
-
 // State is the state of the Search view: the query, its scope, each source's answer, the cursor,
 // and whether the view shows and its input has focus. One query is a generation. Each change of
 // the query or the scope starts a new generation and cancels the last one, so the answers of an
@@ -80,6 +65,8 @@ type sourceGroup struct {
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and
 // hand their answers back as messages for Update.
 type State struct {
+	// deps is what the view asks and drives.
+	deps Deps
 	// rt is the player a track's keys drive, how its calls and loads run, and which tracks do
 	// not play in full.
 	rt *view.Runtime
@@ -88,23 +75,13 @@ type State struct {
 	derive func() (context.Context, context.CancelFunc)
 	// cancel ends the requests of the generation in flight, or is nil when none is.
 	cancel context.CancelFunc
-	// deps is what the view asks and drives.
-	deps Deps
+	// list is the results of the current query and their cursor, in the scope of the search. A
+	// scope that matches no source is kept as given and asks nothing.
+	list *results.List
 	// query is the search text as typed.
 	query string
-	// scope is the Key of the one source to search, or "" for every source in search. A scope
-	// that matches no source is kept as given and asks nothing.
-	scope string
 	// before is the scope a find replaced, which comes back as the find ends.
 	before string
-	// groups are the slots of the current query, in the order of the members.
-	groups []sourceGroup
-	// cursor is the result under the cursor.
-	cursor rowKey
-	// offset is the first line shown when the results scroll.
-	offset int
-	// rows is how many lines fit inside the panel, or 0 when not known yet.
-	rows int
 	// pending counts the sources of the current generation that have not answered yet.
 	pending int
 	// gen is the current generation.
@@ -117,20 +94,6 @@ type State struct {
 	// typing reports whether the search input has focus, rather than the results.
 	typing bool
 }
-
-// Group statuses.
-const (
-	// statusSearching waits for the source's answer.
-	statusSearching groupStatus = iota + 1
-	// statusDone holds the source's matches.
-	statusDone
-	// statusTimedOut marks a source that did not answer within its timeout.
-	statusTimedOut
-	// statusFailed marks a source whose search failed.
-	statusFailed
-	// statusOut marks a source that is not in search, which a search of every source skips.
-	statusOut
-)
 
 // Search timing and limits.
 const (
@@ -154,32 +117,31 @@ var _ view.View = (*State)(nil)
 // Returns:
 //   - *State: the view, which asks nothing until a query is typed.
 func New(rt *view.Runtime, deps Deps) *State {
-	return &State{
+	state := &State{
 		rt:      rt,
 		derive:  func() (context.Context, context.CancelFunc) { return context.WithCancel(rt.Ctx) },
 		cancel:  nil,
 		deps:    deps,
 		query:   "",
-		scope:   "",
 		before:  "",
 		kind:    catalog.KindAll,
-		cursor:  rowKey{key: "", kind: 0, index: 0},
-		groups:  nil,
-		offset:  0,
-		rows:    0,
+		list:    nil,
 		pending: 0,
 		gen:     0,
 		shown:   false,
 		typing:  false,
 	}
+
+	state.list = results.New(state.availability)
+
+	return state
 }
 
 // Close ends the search and hides the view. It cancels the requests in flight and clears the
 // query, so answers that arrive later are dropped and the view opens empty next time. It also
 // ends a find, and the scope the find replaced comes back.
 func (s *State) Close() {
-	s.stop()
-	s.endFind()
+	s.stop(s.endFind())
 	s.Hide()
 }
 
@@ -199,7 +161,7 @@ func (s *State) Hide() {
 //   - tea.Cmd: nil, as opening asks nothing.
 func (s *State) Open() tea.Cmd {
 	s.shown, s.typing = true, true
-	s.follow()
+	s.list.Follow()
 
 	return nil
 }
@@ -213,8 +175,7 @@ func (s *State) Open() tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil, as fitting asks nothing.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
-	s.rows = max(area.Height-style.BorderCells, 0)
-	s.follow()
+	s.list.Fit(max(area.Height-style.BorderCells, 0))
 
 	return nil
 }
@@ -222,7 +183,24 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 // Resume shows the results the search still holds again, with the results in focus.
 func (s *State) Resume() {
 	s.shown, s.typing = true, false
-	s.follow()
+	s.list.Follow()
+}
+
+// Warms returns what the warms follow while the Search view shows, which is the track under the
+// cursor.
+//
+// The cursor on an artist, an album or a playlist, or no row at all, warms nothing.
+//
+// Returns:
+//   - warm.Shown: the track as the row to warm.
+func (s *State) Warms() warm.Shown {
+	shown := warm.Shown{Row: warm.Target{}, Opened: warm.Target{}, First: warm.Target{}, Loaded: false}
+
+	if track, ok := s.list.FocusedTrack(); ok {
+		shown.Row = warm.Target{Source: track.Source, Ref: track.Ref}
+	}
+
+	return shown
 }
 
 // availability returns how much of a track its source lets gofi play.
