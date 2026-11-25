@@ -8,9 +8,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
 )
 
 // liveMsg handles what changes while the TUI runs without the TUI asking for it:
@@ -35,9 +35,17 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case live.SettingsMsg:
-		return m.settingsChanged(&msg), true
+		read := m.themes.SettingsChanged(msg.Pick)
+
+		// The Sources view, while it is the open tab, reads its details again, since they show
+		// the music folders.
+		if m.view.panel.Tabs().Current() == panelview.TabSources {
+			return tea.Batch(read, m.view.panel.SourcesView().Open()), true
+		}
+
+		return read, true
 	case live.QuitsMsg:
-		m.qQuits = msg.Quits
+		m.quit.SetQuits(msg.Quits)
 
 		return nil, true
 	case ask.ListedMsg:
@@ -46,49 +54,13 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
 
 		return m.view.panel.Tabs().Msg(panelview.TabSources, found), true
-	case themesReadMsg:
-		m.landThemes(&msg)
+	case themes.ReadMsg:
+		m.themes.LandThemes(&msg)
 
 		return nil, true
 	default:
 		return nil, m.landLibrary(msg)
 	}
-}
-
-// settingsChanged takes in the settings after a change. A theme or appearance other than the one
-// the screen shows repaints the whole TUI at once. A theme the TUI does not know, such as one gofi
-// theme import kept while the TUI runs, reads the themes directory again first. The pick is taken
-// in once the themes are read. While the Settings view or the first run previews a theme, the new
-// pick becomes the one it puts back, so the preview stays until the view closes. The Settings view,
-// while it shows, reads the settings its sections show again. The Sources view, while it is the
-// open tab, reads its details again, since they show the music folders.
-//
-// Parameters:
-//   - msg: the settings after the change.
-//
-// Returns:
-//   - tea.Cmd: the read of the themes directory, of the Settings view's settings and of the
-//     Sources view's details, or nil.
-func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
-	m.held = msg.Pick
-
-	var read tea.Cmd
-
-	if m.knowsTheme(msg.Pick.Name) || m.opts.ThemeFiles == nil {
-		m.takePick(msg.Pick)
-	} else {
-		read = m.readThemes(msg.Pick)
-	}
-
-	if m.view.panel.Cover().Settings() != nil {
-		read = tea.Batch(read, m.view.panel.Cover().Settings().Open())
-	}
-
-	if m.view.panel.Tabs().Current() == panelview.TabSources {
-		return tea.Batch(read, m.view.panel.SourcesView().Open())
-	}
-
-	return read
 }
 
 // followLocalSearch puts the music folders in search or leaves them out as search.local says after
@@ -106,23 +78,4 @@ func (m *Model) followLocalSearch(msg *ask.LocalSearchMsg) {
 	}
 
 	m.follower.MarkInSearch(source.LocalKey, msg.On)
-}
-
-// takePick takes in the pick the settings hold. While the Settings view or the first run shows, it
-// puts that pick back when it closes. Otherwise a pick other than the one the screen shows repaints
-// the whole TUI.
-//
-// Parameters:
-//   - pick: the theme and appearance the settings hold.
-func (m *Model) takePick(pick theme.Pick) {
-	switch {
-	case m.view.panel.Cover().Settings() != nil:
-		m.view.panel.Cover().Settings().Appearance().Stored(pick)
-	case m.view.dialogs.BeneathOpen():
-		// The first run reads the pick the settings hold as it skips.
-	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:
-		m.applyTheme(pick.Name, pick.Mode)
-	default:
-		// The screen shows the pick already.
-	}
 }

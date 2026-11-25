@@ -142,7 +142,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 		return nil, took
 	}
 
-	cmd, _ := m.zoneClick(hit)
+	cmd, _ := m.mouse.ZoneClick(hit)
 
 	return cmd, true
 }

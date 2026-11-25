@@ -63,7 +63,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 			return cmd, true
 		}
 
-		return m.themeOutcome(msg)
+		return m.themes.ThemeOutcome(msg)
 	}
 }
 

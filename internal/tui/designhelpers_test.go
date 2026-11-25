@@ -481,6 +481,9 @@ func retab(t *testing.T, m *Model, views *tablist.Views) {
 	m.view.panel = m.newPanel(views, warm.New(t.Context(), m.follower))
 	*m.view.panel.Marks() = marks
 	m.view.panel.Tabs().Select(open)
+
+	// The mouse clicks the new panel's views.
+	m.mouse = m.newMouse()
 }
 
 // openMenu opens a menu of a part's pickers with its key, as a board shows it open.

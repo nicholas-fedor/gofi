@@ -6,7 +6,6 @@ package tui
 import (
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs"
 )
@@ -19,7 +18,7 @@ import (
 func (m *Model) newDialogs() *dialog.Host {
 	return dialog.NewHost(&dialog.HostDeps{
 		Runtime: &dialog.Runtime{Ctx: m.ctx, Run: m.run, Now: func() time.Time { return m.view.now() }},
-		Toasts:  &m.view.toasts, Specs: m.dialogSpecs, Repaint: m.repaint,
+		Toasts:  &m.view.toasts, Specs: m.dialogSpecs, Repaint: m.themes.Repaint,
 		CloseSettings: func() { m.view.panel.Cover().CloseSettings() },
 	})
 }
@@ -40,9 +39,8 @@ func (m *Model) dialogSpecs() []dialog.Spec {
 
 			return ok
 		},
-		Themes:     func() []*theme.Theme { return m.opts.Themes },
-		ThemeFiles: m.opts.ThemeFiles, ReadTheme: m.opts.ReadTheme, Repaint: m.repaint,
-		Setup: m.opts.Setup, Settings: m.opts.Settings, Apply: m.applyTheme, KeepTheme: m.keepPick,
-		Kept: func() theme.Pick { return m.held }, Folder: m.opts.Folder, Detected: m.detected,
+		Themes: m.themes.List, ThemeFiles: m.opts.ThemeFiles, ReadTheme: m.opts.ReadTheme, Repaint: m.themes.Repaint,
+		Setup: m.opts.Setup, Settings: m.opts.Settings, Apply: m.themes.Apply, KeepTheme: m.themes.KeepPick,
+		Kept: m.themes.Held, Folder: m.opts.Folder, Detected: m.themes.Detected(),
 	})
 }

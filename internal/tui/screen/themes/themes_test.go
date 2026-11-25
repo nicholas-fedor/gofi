@@ -4,9 +4,11 @@
 package themes_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/color"
 	"os"
 	"regexp"
 	"strings"
@@ -33,6 +35,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	keyringmocks "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
 )
 
 // flowRig is the whole TUI with what it logged.
@@ -788,6 +791,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 
 		editorTitled(t, r.Rig, "New theme")
 		assert.Contains(t, r.log.String(), "could not save the theme")
+		assert.Contains(t, r.log.String(), errDiskFull.Error(), "the log holds why the save failed")
 
 		// The editor draws over the toast's top row, so Cancel closes it before the toast is read.
 		cancelCol, cancelRow := r.Cell(" Cancel ")
@@ -1107,4 +1111,98 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 		assert.Equal(t, []string{unknown}, fallbacks(t, logged.String()),
 			"the TUI keeps dusk, so the same pick paints nothing again")
 	})
+}
+
+// TestThemeEditorPaintsAsItOpens covers the screen painting in the editor's draft as soon as the
+// editor opens, before any edit. The editor opens on a copy of Dusk over a screen in gofi Dark.
+func TestThemeEditorPaintsAsItOpens(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := editorRig(t, &rig.ThemeKeeper{})
+		assertPaints(t, r.Rig, builtin(t, "gofi-dark"))
+
+		dusk := importedTheme(t)
+		r.Send(ask.EditThemeMsg{Theme: dusk, InPlace: false})
+		openedEditor(t, r.Rig)
+		assertPaints(t, r.Rig, dusk, "the screen paints in the draft as the editor opens")
+	})
+}
+
+// TestDetectedAppearance covers the terminal's appearance reaching what opens after it is known.
+//
+// With ui.appearance on auto and a light terminal, the first run's Welcome dialog names the light
+// variant of the gofi theme. So does the Settings view's theme picker, whose list has its cursor on
+// the light variant.
+func TestDetectedAppearance(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		welcome := rig.New(t, &rig.Config{
+			Settings: map[string]string{gofisettings.AppearanceKey: theme.ModeAuto}, Options: nil, Sources: nil,
+		})
+		welcome.Size(120, 36)
+		welcome.Send(tea.BackgroundColorMsg{Color: color.White})
+
+		welcome.Send(ask.WelcomeMsg{})
+		assert.Contains(t, welcome.Frame(), "gofi Light", "the first run resolves auto as light")
+
+		r := rig.New(t, &rig.Config{
+			Settings: map[string]string{gofisettings.AppearanceKey: theme.ModeAuto}, Options: nil, Sources: nil,
+		})
+		r.Size(120, 36)
+		r.Send(tea.BackgroundColorMsg{Color: color.White})
+		r.Press(keymap.Settings)
+
+		assert.Contains(t, r.Frame(), "gofi Light ▾", "the Settings view resolves auto as light")
+		assert.Contains(t, r.Frame(), "● gofi Light", "the list's cursor is on the light variant")
+	})
+}
+
+// keepPick keeps a pick in a store through the themes and runs the write.
+//
+// Parameters:
+//   - t: the test.
+//   - store: the settings the pick is written to.
+//   - pick: the pick.
+//
+// Returns:
+//   - themes.SettingsSavedMsg: the outcome of the write.
+func keepPick(t *testing.T, store gofisettings.Setter, pick theme.Pick) themes.SettingsSavedMsg {
+	t.Helper()
+
+	kept := themes.New(&themes.Deps{
+		Log: nil, Files: nil, Store: store, Toasts: nil, Draft: nil, Settings: nil, Beneath: nil, Area: nil,
+		Themes: nil, Name: "", Mode: "",
+		Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+			return func() tea.Msg { return fn(t.Context()) }
+		},
+	})
+
+	saved, ok := kept.KeepPick(pick)().(themes.SettingsSavedMsg)
+	require.True(t, ok, "the write reports its outcome")
+
+	return saved
+}
+
+// TestSavePick covers both settings being written, and a failed write wrapped with its cause.
+//
+// The pick is kept through [themes.Themes.KeepPick], whose write runs as its command runs.
+func TestSavePick(t *testing.T) {
+	t.Parallel()
+
+	store := settings.NewSettingsStore()
+
+	saved := keepPick(t, store, theme.Pick{Name: "nord", Mode: theme.ModeDark})
+	require.NoError(t, saved.Err)
+	assert.Equal(t, []string{"ui.theme=nord", "ui.appearance=dark"}, store.Writes())
+
+	failed := errors.New("database is locked")
+	store = settings.NewSettingsStore()
+	store.Err = failed
+
+	err := keepPick(t, store, theme.Pick{Name: "nord", Mode: theme.ModeDark}).Err
+	require.ErrorIs(t, err, failed)
+	assert.Contains(t, err.Error(), "keep theme")
+	assert.Len(t, store.Writes(), 2, "a failed theme write still writes the appearance")
 }

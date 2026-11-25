@@ -123,9 +123,9 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 		SignIn: accounts.NewAccounts(t),
 	})
 
-	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}
-	m.pointer.clock = clock.read
-	m.view.now = library.BoardNow
+	// The model's clock starts at the time the design boards count from, and each click moves it.
+	clock := &testClock{now: library.BoardNow()}
+	m.view.now = clock.read
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: width, Height: height}))
 
@@ -160,7 +160,7 @@ func (r *mouseRig) cellOf(t *testing.T, text string, from int) (int, int) {
 
 // tagAt returns the tag of the zone at a cell, or nil.
 func (r *mouseRig) tagAt(col, row int) any {
-	zone, _ := r.m.pointer.zones.At(col, row)
+	zone, _ := r.m.frame().Zones().At(col, row)
 
 	return zone.Tag
 }

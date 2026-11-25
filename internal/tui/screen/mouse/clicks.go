@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package mouse
 
 import (
 	tea "charm.land/bubbletea/v2"
@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
@@ -18,7 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// zoneClick does what a click on a zone of the chrome or of the Add to playlist menu does.
+// ZoneClick does what a click on a zone of the chrome or of the Add to playlist menu does, as
+// enter does on the sidebar's row under its cursor.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -26,7 +27,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is one of them.
-func (m *Model) zoneClick(tag any) (tea.Cmd, bool) {
+func (m *Mouse) ZoneClick(tag any) (tea.Cmd, bool) {
 	if cmd, ok := m.frameClick(tag); ok {
 		return cmd, true
 	}
@@ -48,28 +49,28 @@ func (m *Model) zoneClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is one of them.
-func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
+func (m *Mouse) frameClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case tabstrip.Zone:
-		return m.view.panel.GoTo(panelview.TabNumber(zone.Number)), true
+		return m.panel.GoTo(view.TabNumber(zone.Number)), true
 	case sidebar.ViewZone:
-		return m.view.panel.GoTo(panelview.TabNumber(zone.Number)), true
+		return m.panel.GoTo(view.TabNumber(zone.Number)), true
 	case sidebar.SourceZone:
-		return m.view.panel.PickSource(zone.Index), true
+		return m.panel.PickSource(zone.Index), true
 	case sidebar.AddSourceZone:
-		return m.view.panel.OpenAddMenu(m.width, m.height), true
+		return m.panel.OpenAddMenu(m.size()), true
 	case sidebar.SettingsZone:
-		return m.view.panel.Cover().ToggleSettings(m.width, m.height), true
+		return m.panel.Cover().ToggleSettings(m.size()), true
 	case header.BoxZone:
-		m.view.panel.Cover().FocusSearch()
+		m.panel.Cover().FocusSearch()
 
 		return nil, true
 	case header.HelpZone:
-		m.view.help.Open = true
+		m.help.Open = true
 
 		return nil, true
 	case help.CloseZone:
-		m.view.help.Open = false
+		m.help.Open = false
 
 		return nil, true
 	default:
@@ -92,28 +93,28 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is one of them.
-func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
+func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case transport.ControlZone:
 		return m.key(zone.Key), true
 	case transport.VolumeZone:
-		return m.keys.Mute(&m.state), true
+		return m.keys.Mute(m.state()), true
 	case player.NowViewZone:
-		m.view.panel.Cover().ToggleNowPlaying()
+		m.panel.Cover().ToggleNowPlaying()
 
 		return nil, true
 	case player.QueueViewZone:
-		return m.view.panel.GoTo(panelview.TabQueue), true
+		return m.panel.GoTo(view.TabQueue), true
 	case upnext.RowZone:
-		m.view.upNext.SetCursor(zone.Index)
+		m.upNext.SetCursor(zone.Index)
 
 		return nil, true
 	case toast.Zone:
-		m.view.toasts.Dismiss(zone.Index)
+		m.toasts.Dismiss(zone.Index)
 
 		return nil, true
 	default:
-		return m.view.panel.AddTo().Click(tag)
+		return m.panel.AddTo().Click(tag)
 	}
 }
 
@@ -127,14 +128,14 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the jump command, or nil.
 //   - bool: whether the zone is one of them.
-func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
+func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case upnext.RowZone:
-		m.view.upNext.SetCursor(zone.Index)
+		m.upNext.SetCursor(zone.Index)
 
-		return m.view.upNext.MiniKey(keymap.Enter, &m.state), true
+		return m.upNext.MiniKey(keymap.Enter, m.state()), true
 	case upnext.PanelZone:
-		return m.view.upNext.JumpTo(zone.ID), true
+		return m.upNext.JumpTo(zone.ID), true
 	default:
 		return nil, false
 	}
@@ -154,21 +155,21 @@ func (m *Model) zoneOpen(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the step starts, or nil.
 //   - bool: whether the zone is one of them.
-func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
+func (m *Mouse) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case transport.VolumeZone:
 		if key == keymap.Up {
-			return m.keys.Volume("+", &m.state), true
+			return m.keys.Volume("+", m.state()), true
 		}
 
-		return m.keys.Volume("-", &m.state), true
+		return m.keys.Volume("-", m.state()), true
 	case upnext.RowZone:
-		return m.view.upNext.MiniKey(key, &m.state), true
+		return m.upNext.MiniKey(key, m.state()), true
 	case upnext.PanelZone:
-		m.view.upNext.Wheel(zone.Rows, key, &m.state)
+		m.upNext.Wheel(zone.Rows, key, m.state())
 
 		return nil, true
 	default:
-		return m.view.panel.AddToScroll(tag, key)
+		return m.panel.AddToScroll(tag, key)
 	}
 }

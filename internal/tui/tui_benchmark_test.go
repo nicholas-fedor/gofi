@@ -49,6 +49,7 @@ func BenchmarkPlayingTick(b *testing.B) {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
 			m, _ := tabsModel(b, 120, 36, listingBrowser(source.LocalKey, 5_000, 5_000))
 			m.opts.Mouse = true
+			m.mouse = m.newMouse()
 
 			st := benchState(n)
 

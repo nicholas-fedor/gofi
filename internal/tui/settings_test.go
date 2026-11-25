@@ -4,39 +4,16 @@
 package tui
 
 import (
-	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
-	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
-
-// TestSavePick covers both settings being written, and a failed write wrapped with its cause.
-func TestSavePick(t *testing.T) {
-	t.Parallel()
-
-	store := settingstest.NewSettingsStore()
-
-	require.NoError(t, savePick(t.Context(), store, theme.Pick{Name: "nord", Mode: theme.ModeDark}))
-	assert.Equal(t, []string{"ui.theme=nord", "ui.appearance=dark"}, store.Writes())
-
-	failed := errors.New("database is locked")
-	store = settingstest.NewSettingsStore()
-	store.Err = failed
-
-	err := savePick(t.Context(), store, theme.Pick{Name: "nord", Mode: theme.ModeDark})
-	require.ErrorIs(t, err, failed)
-	assert.Contains(t, err.Error(), "keep theme")
-	assert.Len(t, store.Writes(), 2, "a failed theme write still writes the appearance")
-}
 
 // TestSettingsKeepsPicksWithoutStore covers enter in the Settings view of a model without settings
 // keeping the pick for the session only.

@@ -28,7 +28,7 @@ type hostedModel struct {
 var _ terminal.Hosted = hostedModel{Model: nil, states: nil}
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which quits
-// the program as a detachMsg does. The program hears what reaches the TUI from outside it: the
+// the program as a [terminal.DetachMsg] does. The program hears what reaches the TUI from outside it: the
 // playback snapshots, the settings' changes and the source registry's listings, along with the
 // changes made outside the TUI and the scrobbler's reports. It runs on gofi's own terminal or on the
 // terminal of a gofi that attached to gofi serve. It hears the attached terminal's resizes. On the
@@ -52,11 +52,11 @@ func Run(ctx context.Context, model *Model, states playback.Subscriber, term *tt
 // serve running.
 //
 // Returns:
-//   - tea.Msg: a detachMsg.
+//   - tea.Msg: a [terminal.DetachMsg].
 //
 //nolint:ireturn // The program takes the detach as a tea.Msg.
 func (h hostedModel) Detach() tea.Msg {
-	return detachMsg{}
+	return terminal.DetachMsg{}
 }
 
 // Filter decides, as the TUI quits, whether gofi serve stops with it. Every message but the quit
@@ -70,7 +70,7 @@ func (h hostedModel) Detach() tea.Msg {
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (h hostedModel) Filter(msg tea.Msg) tea.Msg {
-	return quitFilter(h.Model, msg)
+	return h.quit.Filter(msg)
 }
 
 // Follow hands send what reaches the TUI from outside it, each as the model's message. It returns

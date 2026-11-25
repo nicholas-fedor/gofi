@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -58,6 +59,26 @@ func TestMouseSetting(t *testing.T) {
 
 		on.click(t, col, row)
 		assert.True(t, selected(t, on.Rig, "Dummy"), "a click with the mouse on selects the row")
+	})
+}
+
+// TestMouseOffKeepsMenus covers a mouse message reaching a TUI with the mouse off.
+//
+// An open menu closes on a click outside it while the mouse is on. With the mouse off, the click is
+// dropped before it reaches the menu, which stays open.
+func TestMouseOffKeepsMenus(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
+			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
+		})
+
+		off.Press(keymap.SourceMenu)
+		require.True(t, menuShows(off.Rig))
+
+		off.Send(tea.MouseClickMsg{X: 0, Y: 0, Button: tea.MouseLeft, Mod: 0})
+		assert.True(t, menuShows(off.Rig), "the click is dropped")
 	})
 }
 

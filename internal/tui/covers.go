@@ -25,7 +25,7 @@ func (m *Model) loadArt() tea.Cmd {
 
 	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panel.Art)
 
-	return covers.Fetch(m.palette.Theme, wanted, m.follower.ArtFetcher)
+	return covers.Fetch(m.themes.Palette().Theme, wanted, m.follower.ArtFetcher)
 }
 
 // graphicsMsg handles the messages of the covers:

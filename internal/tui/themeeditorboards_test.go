@@ -46,7 +46,7 @@ func themeEditorBoard(t *testing.T, vw *boardState, board string) bool {
 		state := boardSettings(t)
 		state.Appearance().Put(editorBoard(t, settings.BoardAccent).Draft())
 		vw.settings = state
-		vw.toasts = boardToast(toastSavedTitle+"gofi Dark copy", boardSavedPath)
+		vw.toasts = boardToast("Saved theme gofi Dark copy", boardSavedPath)
 
 		return true
 	default:

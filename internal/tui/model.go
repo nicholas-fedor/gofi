@@ -6,7 +6,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -31,6 +30,9 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/mouse"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
+	"github.com/nicholas-fedor/gofi/internal/tui/terminal"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
@@ -71,28 +73,24 @@ type Model struct {
 	// opening is what the dialogs the model opened with start, such as the first run's count of
 	// its folder, which the first Init hands the program.
 	opening tea.Cmd
-	// held is the theme and appearance the settings hold, as their latest change reported them.
-	held theme.Pick
-	// lastKey is the last key press, which tells a quit from a close.
-	lastKey string
-	// palette holds the styles of the current theme.
-	palette style.Palette
+	// themes holds the themes the TUI paints with, the pick it shows and the styles in use.
+	themes *themes.Themes
+	// quit holds the last key press and what q does, which tell whether gofi serve stops as the
+	// TUI quits.
+	quit *terminal.Quit
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel sixel.Painter
-	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
-	pointer pointer
+	// mouse is the state of the mouse: the zones of the frame on screen, the last click and the
+	// drag of the progress bar.
+	mouse *mouse.Mouse
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
 	state playback.State
-	// detected is the terminal appearance, used when ui.appearance is auto.
-	detected theme.Appearance
 	// width is the window width in cells.
 	width int
 	// height is the window height in cells.
 	height int
-	// qQuits reports whether ui.q makes q quit gofi serve, as the settings last said.
-	qQuits bool
 	// started reports whether a program ran the model already, so a model that opens again as
 	// it was left warns and counts nothing again.
 	started bool
@@ -130,23 +128,21 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		events:   nil,
 		log:      opts.Log,
 		opts:     *opts,
-		palette:  style.Palette{},
 		state:    playback.State{},
 		view:     newView(opts.SignIn),
-		detected: theme.Dark,
-		pointer:  newPointer(time.Now),
+		themes:   nil,
+		mouse:    nil,
 		drawn:    nil,
 		canvas:   nil,
 		opening:  nil,
-		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
 		width:    0,
 		height:   0,
 		sixel:    sixel.New(),
-		lastKey:  "",
-		qQuits:   opts.QQuits,
+		quit:     terminal.NewQuit(opts.Stop, opts.QQuits),
 		started:  false,
 	}
 
+	model.themes = model.newThemes()
 	model.view.dialogs = model.newDialogs()
 
 	model.registerParts(warm.New(ctx, follower))
@@ -154,9 +150,10 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.keys = transport.NewKeys(ctrl, model.call)
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
+	model.mouse = model.newMouse()
 
 	model.listSources()
-	model.repaint()
+	model.themes.Repaint()
 
 	if opts.Welcome {
 		model.opening, _ = model.view.dialogs.Ask(ask.WelcomeMsg{}, model.width, model.height)
@@ -184,7 +181,7 @@ func (m *Model) Init() tea.Cmd {
 		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.countLocal())
 	}
 
-	if m.opts.Appearance == theme.ModeAuto {
+	if m.themes.Kept().Mode == theme.ModeAuto {
 		return tea.Batch(tea.RequestBackgroundColor, warnings)
 	}
 
@@ -217,7 +214,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	before := m.view.lineup
 
-	if cmd, ok := m.noteQuit(msg); ok {
+	if cmd, ok := m.quit.Note(msg); ok {
 		return m, cmd
 	}
 
@@ -235,7 +232,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme),
+		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.themes.Palette().Theme),
 		m.view.panel.LoadMarks(&m.state), m.askCellSize(msg), m.planSixels(msg),
 		m.view.panel.FollowWarm(m.view.dialogs.Covers()),
 	)
@@ -258,7 +255,7 @@ func (m *Model) View() tea.View {
 	out.AltScreen = true
 	out.WindowTitle = appName
 
-	if m.opts.Mouse {
+	if m.mouse.On() {
 		out.MouseMode = tea.MouseModeCellMotion
 	}
 
@@ -281,7 +278,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 		return m.resize(msg.Width, msg.Height)
 	case tea.BackgroundColorMsg:
-		m.background(&msg)
+		m.themes.Background(&msg)
 	case live.StateMsg:
 		st := playback.State(msg)
 
@@ -299,6 +296,17 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	}
 
 	return nil
+}
+
+// reattach makes the model ready for another terminal. The covers and the sixel pictures forget the
+// terminal before. The mouse forgets its zones, its clicks and its drag. No key has been pressed
+// yet, and what q does stays as the settings last said.
+func (m *Model) reattach() {
+	m.view.artwork.Reattach()
+
+	m.sixel = sixel.New()
+	m.mouse.Reset()
+	m.quit.Reset()
 }
 
 // resize takes the new window size. It keeps the album cursor in view and the search results fitted

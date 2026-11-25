@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
 )
 
 // part takes a message the TUI dispatches, and reports whether it took it.
@@ -48,7 +49,7 @@ func (m *Model) dispatch(msg tea.Msg) (tea.Cmd, bool) {
 //   - []part: the parts.
 func (m *Model) parts() []part {
 	return []part{
-		m.graphicsMsg, m.mouseMsg, m.flowMsg,
+		m.graphicsMsg, m.mouse.Msg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.panel.Typed(msg, m.width, m.height) },
 		m.view.panel.Cover().SearchMsg,
@@ -109,9 +110,9 @@ func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 		report := scrobble.Report(msg)
 
 		return m.view.toasts.Scrobbled(&m.view.scrobble, &report), true
-	case settingsSavedMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not keep the theme")
+	case themes.SettingsSavedMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Msg("could not keep the theme")
 		}
 
 		return nil, true

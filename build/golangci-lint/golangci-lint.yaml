@@ -1139,6 +1139,51 @@ linters:
               desc: the terminal package hosts any model, which brings its own views and dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: the terminal package hosts any model, which brings its own views and dialogs
+        # The screen arranges the regions, the main panel and the overlays, and the terminal runs it.
+        # None of them, nor the components under them, imports any part of the screen. Their tests
+        # drive the whole TUI through the rig.
+        below-screen:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/*.go"
+            - "**/internal/tui/components/**/*.go"
+            - "**/internal/tui/header/*.go"
+            - "**/internal/tui/tabstrip/*.go"
+            - "**/internal/tui/sidebar/*.go"
+            - "**/internal/tui/player/*.go"
+            - "**/internal/tui/player/**/*.go"
+            - "**/internal/tui/upnext/*.go"
+            - "**/internal/tui/overlay/*.go"
+            - "**/internal/tui/overlay/**/*.go"
+            - "**/internal/tui/terminal/*.go"
+            - "**/internal/tui/panel/*.go"
+            - "**/internal/tui/panel/**/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen
+              desc: the screen holds the regions, the main panel, the overlays and the terminal's quit rules, and hands them what they need as values and funcs
+        # The owners under the screen each hold a part of the root model's state, and reach the
+        # regions, the main panel and the overlays through their exported API. They import neither
+        # the screen that holds them nor the TUI root, and the root alone builds the views and lists
+        # the dialogs.
+        screen-owners:
+          list-mode: lax
+          files:
+            - "**/internal/tui/screen/*/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui$
+              desc: an owner under the screen is handed what it acts on, and the TUI root builds it
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen$
+              desc: the screen holds its owners, which never import it
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/tablist
+              desc: an owner under the screen reaches the views through the main panel and the view contract, and only the TUI root builds them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs
+              desc: an owner under the screen reaches the dialogs through dialog.Host, and only the TUI root lists them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
+              desc: production code never imports the design test support
         chrome-draws-values:
           list-mode: lax
           files:

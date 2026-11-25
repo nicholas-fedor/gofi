@@ -127,7 +127,7 @@ func TestNewThemes(t *testing.T) {
 
 	m, err := New(t.Context(), nil, opts)
 	require.NoError(t, err)
-	assert.True(t, slices.ContainsFunc(m.opts.Themes, func(th *theme.Theme) bool { return th.ID == "run-test-kept" }))
+	assert.True(t, slices.ContainsFunc(m.themes.List(), func(th *theme.Theme) bool { return th.ID == "run-test-kept" }))
 	assert.Contains(t, out.String(), "some imported themes did not load")
 	assert.NotNil(t, m.opts.ThemeFiles)
 }

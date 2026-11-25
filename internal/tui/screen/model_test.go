@@ -26,6 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -258,6 +260,29 @@ func TestAppearance(t *testing.T) {
 		unknown.Send(live.StateMsg(designtest.State()))
 		assert.Equal(t, dark, ground(unknown), "an unknown theme falls back to gofi")
 		assert.Equal(t, newTestModel(t, "dark").Rows(), unknown.Rows(), "the whole frame draws in gofi")
+	})
+}
+
+// TestInitAsksWhilePreviewing covers a model that opens again while the Settings view previews an
+// appearance other than the one the settings hold.
+//
+// The screen shows auto and the settings now hold dark, as after a change made elsewhere while the
+// view stays open. The model asks the terminal for its background again, since the screen follows
+// it.
+func TestInitAsksWhilePreviewing(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rig.New(t, &rig.Config{
+			Settings: map[string]string{settings.AppearanceKey: theme.ModeAuto}, Options: nil, Sources: nil,
+		})
+		require.NotNil(t, r.Init(), "the first start asks for the background")
+
+		r.Size(120, 36)
+		r.Press(keymap.Settings)
+		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeDark}})
+
+		assert.NotNil(t, r.Init(), "the screen still shows auto, so the model asks again")
 	})
 }
 
