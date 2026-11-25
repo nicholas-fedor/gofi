@@ -67,14 +67,14 @@ func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 
 	m.opts.Themes = theme.With(m.opts.Themes, msg.Saved)
 
-	if m.view.settings == nil {
+	if m.view.cover.Settings() == nil {
 		m.applyTheme(msg.Saved.ID, m.opts.Appearance)
 
 		return pushed
 	}
 
-	cmd := m.view.settings.Appearance().Put(msg.Saved)
-	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
+	cmd := m.view.cover.Settings().Appearance().Put(msg.Saved)
+	m.view.cover.Settings().Resize(layout.MainPanel(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
 }
@@ -97,14 +97,14 @@ func (m *Model) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 
 	m.opts.Themes = append(slices.Clone(m.opts.Themes), msg.Kept)
 
-	if m.view.settings == nil {
+	if m.view.cover.Settings() == nil {
 		m.applyTheme(msg.Kept.ID, m.opts.Appearance)
 
 		return nil
 	}
 
-	cmd := m.view.settings.Appearance().Add(msg.Kept)
-	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
+	cmd := m.view.cover.Settings().Appearance().Add(msg.Kept)
+	m.view.cover.Settings().Resize(layout.MainPanel(m.width, m.height))
 
 	return cmd
 }
@@ -152,9 +152,9 @@ func (m *Model) knowThemes(read []*theme.Theme) {
 
 	m.opts.Themes = append(slices.Clone(m.opts.Themes), added...)
 
-	if m.view.settings != nil {
-		m.view.settings.Appearance().Offer(added)
-		m.view.settings.Resize(layout.MainPanel(m.width, m.height))
+	if m.view.cover.Settings() != nil {
+		m.view.cover.Settings().Appearance().Offer(added)
+		m.view.cover.Settings().Resize(layout.MainPanel(m.width, m.height))
 	}
 }
 

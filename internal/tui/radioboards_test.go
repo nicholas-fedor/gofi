@@ -45,7 +45,7 @@ var errBrowseBoard = errors.New("no radio-browser server answered")
 //
 // Returns:
 //   - bool: whether board is one of those boards.
-func radioBoard(t *testing.T, vw *view, board string) bool {
+func radioBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	if !strings.HasPrefix(board, "radio-120x36-") {
@@ -68,8 +68,6 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	default:
 		return false
 	}
-
-	vw.register(panelview.TabRadio, vw.radio)
 
 	return true
 }

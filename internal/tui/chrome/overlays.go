@@ -12,23 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// ToastZone is a toast, which a click dismisses.
-type ToastZone struct {
-	// Index is the toast's place in the stack, oldest first.
-	Index int
-}
-
-// ToastTag returns the zone of a toast, for the stack to mark its toasts with.
-//
-// Parameters:
-//   - index: the toast's place in the stack, oldest first.
-//
-// Returns:
-//   - any: the toast's [ToastZone].
-func ToastTag(index int) any {
-	return ToastZone{Index: index}
-}
-
 // drawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
 // too small and the size the window needs.
 //

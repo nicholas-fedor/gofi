@@ -55,7 +55,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 	t.Parallel()
 
 	m, _ := settingsModel(t, nil)
-	m.closeSettings()
+	m.view.cover.CloseSettings()
 
 	for _, zone := range []any{
 		settingsview.SectionZone{Section: settingsview.SectionPlayback},

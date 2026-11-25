@@ -6,7 +6,6 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
@@ -29,22 +28,5 @@ func helpGroups(vw *view) []keymap.Group {
 
 	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: transport.SeekStep})
 
-	return append(groups, viewHelp(vw)...)
-}
-
-// viewHelp returns the group of keys named after the open view, for a view with keys of its own
-// that the help names: SOURCES on the Sources view. The Settings, Now playing and Search views
-// cover the view under them, so they show none.
-//
-// Parameters:
-//   - vw: the TUI state.
-//
-// Returns:
-//   - []keymap.Group: the group, or none.
-func viewHelp(vw *view) []keymap.Group {
-	if vw.tab != panelview.TabSources || vw.settings != nil || vw.nowPlaying.Showing() || vw.search.Showing() {
-		return nil
-	}
-
-	return []keymap.Group{sourcesview.Help()}
+	return append(groups, vw.cover.Help()...)
 }

@@ -38,7 +38,7 @@ import (
 //
 // Returns:
 //   - bool: whether board is one of them.
-func editBoard(t *testing.T, vw *view, board string) bool {
+func editBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	switch board {

@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -657,5 +658,6 @@ func TestTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
 		Number: view.TabTracks, Finds: true, Browses: true,
+		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
 }

@@ -161,7 +161,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 func Tab() view.Tab {
 	return view.Tab{
 		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
-		Finds: false, Browses: false,
+		Finds: false, Browses: false, Help: Help(),
 	}
 }
 

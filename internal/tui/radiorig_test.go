@@ -93,7 +93,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	})
 
 	lister := radioBoardLister()
-	useRadio(m, lister)
+	useRadio(t, m, lister)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	drain(t, m, send(m, tabPress(panelview.TabRadio)))

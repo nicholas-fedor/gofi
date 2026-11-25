@@ -47,7 +47,7 @@ type State struct {
 }
 
 // The Now playing view takes keys, messages and the pointer through the view contract.
-var _ view.View = (*State)(nil)
+var _ view.NowPlaying = (*State)(nil)
 
 // New returns the Now playing view, closed, with no output known yet.
 //

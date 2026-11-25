@@ -383,6 +383,26 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 	})
 }
 
+// TestSettingsClosedUnderTheWelcome covers the Settings view closing as the Welcome dialog opens
+// in its place, rather than waiting beneath it.
+//
+// Closing the Welcome dialog shows the open tab, the Albums view, and not the Settings view.
+func TestSettingsClosedUnderTheWelcome(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := settingsRig(t, nil)
+
+		r.Send(ask.WelcomeMsg{})
+		require.Contains(t, frame(r), "Welcome to gofi")
+
+		r.Press(keymap.Esc)
+		require.NotContains(t, frame(r), "Welcome to gofi", "esc closes the Welcome dialog")
+		assert.NotContains(t, frame(r), settingsTitle)
+		assert.Equal(t, []string{"Albums"}, crumbs(r))
+	})
+}
+
 // TestSettingsRescan covers Rescan now going through the running gofi's scanner.
 //
 // A TUI without one scans nothing. A failed scan is logged, and a canceled one is not.

@@ -61,7 +61,7 @@ const (
 //
 // Returns:
 //   - bool: whether board is a SoundCloud board.
-func soundcloudBoard(t *testing.T, vw *view, board string) bool {
+func soundcloudBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	width, height := boardSize(board)
@@ -364,6 +364,6 @@ func boardAvailability(_, ref string) catalog.Availability {
 //
 // Parameters:
 //   - vw: the state of the board.
-func markSoundCloudSearch(vw *view) {
+func markSoundCloudSearch(vw *boardState) {
 	vw.marks.Set(favorites.TrackKey(boardSoundCloudKey, boardDubRef), true)
 }

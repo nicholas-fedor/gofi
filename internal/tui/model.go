@@ -152,16 +152,17 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.view.dialogs = model.newDialogs()
 
+	// The cover built with the parts hands keys to the Add to playlist menu, so the menu comes first.
+	model.view.addTo = addto.New(addto.Deps{
+		Library: ownLibrary(opts), Run: model.run, Sources: follower.ByKey, Toasts: &model.view.toasts,
+		Log: &model.log, Changed: model.libraryChanged,
+		Covered: func() bool { return model.view.cover.Menu() != nil || model.view.dialogs.Opened() },
+	})
+
 	model.registerParts(lists)
 
 	model.keys = transport.NewKeys(ctrl, model.call)
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
-
-	model.view.addTo = addto.New(addto.Deps{
-		Library: ownLibrary(opts), Run: model.run, Sources: follower.ByKey, Toasts: &model.view.toasts,
-		Log: &model.log, Changed: model.libraryChanged,
-		Covered: func() bool { return model.view.menuPart() != nil || model.view.dialogs.Opened() },
-	})
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 	model.view.warm = warm.New(ctx, follower)
 
@@ -351,11 +352,8 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.closeMenus()
 
 		m.view.help.Open = false
-		m.closeCovers()
-
-		if m.view.search.Showing() {
-			m.view.search.Close()
-		}
+		m.view.cover.CloseCovers()
+		m.view.cover.LeaveSearch()
 	}
 
 	// A layout without the main panel gives the parts no room, which closes their menus.
@@ -364,7 +362,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		area = layout.MainPanel(width, height)
 	}
 
-	return m.view.resizeParts(area)
+	return m.view.tabs.ResizeParts(area)
 }
 
 // setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
@@ -382,14 +380,14 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
 		m.log.Error().Err(st.Err).Msg("playback")
 
-		cmd = m.playToast(st)
+		cmd = m.view.toasts.PlayFailed(st)
 	}
 
 	m.state = *st
 
 	m.view.upNext.Clamp(len(m.state.UpNext()))
 
-	return tea.Batch(cmd, m.view.partsAll(panelview.PlaybackMsg{State: &m.state}))
+	return tea.Batch(cmd, m.view.tabs.PartsAll(panelview.PlaybackMsg{State: &m.state}))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

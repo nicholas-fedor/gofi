@@ -133,7 +133,7 @@ func TestCountKind(t *testing.T) {
 	tests := []struct {
 		name     string
 		open     panelview.TabNumber
-		covered  func(vw *view)
+		covered  func(vw *boardState)
 		expected sourcelist.CountKind
 	}{
 		{name: "artists", open: panelview.TabArtists, expected: sourcelist.CountArtists},
@@ -143,8 +143,8 @@ func TestCountKind(t *testing.T) {
 		{name: "queue", open: panelview.TabQueue, expected: sourcelist.CountAlbums},
 		{name: "radio", open: panelview.TabRadio, expected: sourcelist.CountAlbums},
 		{name: "sources", open: panelview.TabSources, expected: sourcelist.CountAlbums},
-		{name: "search", open: panelview.TabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: sourcelist.CountAlbums},
-		{name: "now playing", open: panelview.TabTracks, covered: func(vw *view) {
+		{name: "search", open: panelview.TabArtists, covered: func(vw *boardState) { vw.search = shownSearch(t) }, expected: sourcelist.CountAlbums},
+		{name: "now playing", open: panelview.TabTracks, covered: func(vw *boardState) {
 			vw.nowPlaying = nowplaying.New(nil, nowplaying.Deps{})
 			vw.nowPlaying.Show()
 		}, expected: sourcelist.CountAlbums},
@@ -154,14 +154,16 @@ func TestCountKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := designView(t, "albums-120x36-playing")
-			vw.tab = tt.open
+			b := designBoard(t, "albums-120x36-playing")
+			b.tab = tt.open
 
 			if tt.covered != nil {
-				tt.covered(&vw)
+				tt.covered(&b)
 			}
 
-			assert.Equal(t, tt.expected, vw.countKind())
+			vw := registered(b)
+
+			assert.Equal(t, tt.expected, vw.cover.CountKind())
 		})
 	}
 }

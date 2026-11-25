@@ -104,7 +104,7 @@ const (
 )
 
 // The Search view takes keys, messages and the pointer through the view contract.
-var _ view.View = (*State)(nil)
+var _ view.Search = (*State)(nil)
 
 // New returns the Search view closed, with no query and every source in scope. The contexts of
 // its requests derive from the runtime's, so they end when it does.

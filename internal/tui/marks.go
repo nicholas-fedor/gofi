@@ -34,7 +34,7 @@ func (m *Model) loadMarks() tea.Cmd {
 // Returns:
 //   - []favorites.Key: the keys, perhaps with some twice, or none while no part shows.
 func (vw *view) marked() []favorites.Key {
-	part := vw.shownPart()
+	part := vw.cover.ShownPart()
 	if part == nil {
 		return nil
 	}

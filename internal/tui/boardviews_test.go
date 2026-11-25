@@ -36,7 +36,7 @@ import (
 //
 // Returns:
 //   - bool: whether board is one of them.
-func featureBoard(t *testing.T, vw *view, board string) bool {
+func featureBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	switch board {
@@ -53,7 +53,8 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		// Queue, the fifth row.
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.focus = focusSidebar
-		side := vw.sidebarList(&playback.State{})
+		shown := registered(*vw)
+		side := shown.sidebarList(&playback.State{})
 		vw.sidebar.Open(side.Targets(36), int(panelview.TabQueue))
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()

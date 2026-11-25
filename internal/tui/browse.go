@@ -28,17 +28,17 @@ import (
 func (m *Model) browse(key string) tea.Cmd {
 	for _, each := range panelview.AllTabs() {
 		if key == each.Key() {
-			return m.openTab(each)
+			return m.view.tabs.Open(each)
 		}
 	}
 
 	if key == keymap.Search {
-		m.openSearch()
+		m.view.cover.OpenSearch()
 
 		return nil
 	}
 
-	if key == keymap.Find && m.openFind() {
+	if key == keymap.Find && m.view.cover.OpenFind() {
 		return nil
 	}
 
@@ -108,7 +108,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil.
 func (m *Model) relist(why panelview.Relist) tea.Cmd {
-	return tea.Batch(m.view.partsAll(panelview.ListingMsg{Why: why}), m.reopenTab())
+	return tea.Batch(m.view.tabs.PartsAll(panelview.ListingMsg{Why: why}), m.view.tabs.Reopen())
 }
 
 // activateSource makes another source the active one, as a view asked: the source a menu chose,
@@ -145,19 +145,4 @@ func (m *Model) refreshSource() tea.Cmd {
 	m.lineup.Refresh()
 
 	return m.relist(panelview.Refreshed)
-}
-
-// reopenTab lists the active source again in the open Artists view, or opens the open tab's part
-// again when it lists the active source, as the Tracks view does, after a source switch or a
-// refresh started a new generation. Their listings follow the generation, so the view starts over
-// from the top. The other views list no source of their own.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages of the open view, or nil.
-func (m *Model) reopenTab() tea.Cmd {
-	if spec := m.view.spec(m.view.tab); spec.part != nil && spec.tab.Browses {
-		return spec.part.Open()
-	}
-
-	return nil
 }

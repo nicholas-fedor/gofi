@@ -635,6 +635,8 @@ linters:
             - "!**/internal/tui/panel/search/*.go"
             - "!**/internal/tui/panel/playlists/*.go"
             - "!**/internal/tui/panel/settings/*.go"
+            - "!**/internal/tui/panel/cover/*.go"
+            - "!**/internal/tui/panel/tabs/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -936,6 +938,39 @@ linters:
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # What shows in the open tab's place holds the tabs, and both hold the views through the
+        # view contract. The cover may import panel/tabs and panel/view alone of the main panel,
+        # the tabs only panel/view, and neither imports an overlay. views-below-regions keeps both off
+        # the header, the tab strip, the sidebar and the Up next panel.
+        cover-over-tabs:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/cover/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: the cover holds the Search, Now playing and Settings views through the view contract, and only the TUI root composes the views
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay
+              desc: the cover hands keys to the toasts through cover.Toasts, and the TUI opens the dialogs and the help
+        tabs-below-cover:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/tabs/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
+              desc: the tabs reach the views that show in their place through the Covers func the TUI hands them, so the cover can hold the tabs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: the tabs hold each tab's view through the view contract, and only the TUI root composes the views
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay
+              desc: the tabs route to the views alone, and the TUI opens the dialogs, the help and the toasts
         screens-in-tui:
           list-mode: lax
           files:

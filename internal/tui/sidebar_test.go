@@ -38,13 +38,13 @@ func TestSidebarSelection(t *testing.T) {
 	// tests lists a change to the board's state with the rows the sidebar should draw, keyed by
 	// row.
 	tests := []struct {
-		change func(vw *view)
+		change func(vw *boardState)
 		wants  map[int]string
 		name   string
 	}{
 		{
 			name:   "the boards",
-			change: func(*view) {},
+			change: func(*boardState) {},
 			wants: map[int]string{
 				1:  "╭─ Library ────────────╮",
 				2:  "│  ♫ Artists         1 │",
@@ -62,27 +62,27 @@ func TestSidebarSelection(t *testing.T) {
 		},
 		{
 			name:   "another view",
-			change: func(vw *view) { vw.tab = panelview.TabTracks },
+			change: func(vw *boardState) { vw.tab = panelview.TabTracks },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 4: "│▎ ♪ Tracks          3 │"},
 		},
 		{
 			name:   "the Sources view selects the SOURCES header",
-			change: func(vw *view) { vw.tab = panelview.TabSources },
+			change: func(vw *boardState) { vw.tab = panelview.TabSources },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
 		},
 		{
 			name:   "the Playlists view",
-			change: func(vw *view) { vw.tab, vw.active = panelview.TabPlaylists, -1 },
+			change: func(vw *boardState) { vw.tab, vw.active = panelview.TabPlaylists, -1 },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local       1,046 │"},
 		},
 		{
 			name:   "the Search view selects no view",
-			change: func(vw *view) { vw.search = shownSearch(t) },
+			change: func(vw *boardState) { vw.search = shownSearch(t) },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
 		},
 		{
 			name:   "another active source",
-			change: func(vw *view) { vw.active = 2 },
+			change: func(vw *boardState) { vw.active = 2 },
 			wants:  map[int]string{10: "│  ● Local       1,046 │", 12: "│▎ ● Navidrome   2,104 │"},
 		},
 	}
@@ -92,8 +92,10 @@ func TestSidebarSelection(t *testing.T) {
 			t.Parallel()
 
 			st := designtest.HistoryState()
-			vw := designView(t, "albums-120x36-playing.txt")
-			tt.change(&vw)
+			b := designBoard(t, "albums-120x36-playing.txt")
+			tt.change(&b)
+
+			vw := registered(b)
 
 			rows := sidebarOf(t, &st, &vw)
 			for row, want := range tt.wants {

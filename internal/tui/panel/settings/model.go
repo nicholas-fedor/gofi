@@ -196,7 +196,8 @@ const (
 // section reads of it.
 var (
 	_ Lister              = (*settings.Settings)(nil)
-	_ view.View           = (*State)(nil)
+	_ view.Settings       = (*State)(nil)
+	_ view.Appearance     = (*appearance.State)(nil)
 	_ pane.Host           = (*State)(nil)
 	_ scrobbling.Reporter = (*scrobble.Reports)(nil)
 )
@@ -242,8 +243,8 @@ func New(rt *view.Runtime, deps *Deps) *State {
 // and read elsewhere, and the terminal's appearance as it changes.
 //
 // Returns:
-//   - *appearance.State: the section.
-func (s *State) Appearance() *appearance.State {
+//   - view.Appearance: the section.
+func (s *State) Appearance() view.Appearance { //nolint:ireturn // It satisfies view.Settings, which the cover holds.
 	return s.appearance
 }
 
@@ -300,6 +301,15 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 //   - bool: whether it does.
 func (s *State) Menu() bool {
 	return s.menu != nil
+}
+
+// OpenLibrary shows the Library section with the focus on its controls, as the Local card's Edit
+// button asks.
+//
+// Returns:
+//   - tea.Cmd: what the section reads as it shows, or nil.
+func (s *State) OpenLibrary() tea.Cmd {
+	return s.OpenSection(SectionLibrary)
 }
 
 // OpenSection shows a section and moves the focus to its controls, as enter does on it in the

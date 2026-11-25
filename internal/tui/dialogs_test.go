@@ -98,7 +98,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	dialogs := gapDialogs(t)
 
 	for name, want := range buttons {
-		vw := designView(t, "compact-albums")
+		vw := designBoard(t, "compact-albums")
 
 		switch shown := dialogs[name].(type) {
 		case *welcomedialog.Dialog:
@@ -108,7 +108,6 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		default:
 			if name == "remove" {
 				vw.tab, vw.sources = panelview.TabSources, boardSources(t).view
-				vw.register(panelview.TabSources, vw.sources)
 				_, _ = vw.sources.Key("x", "")
 
 				break
@@ -117,7 +116,8 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 			vw.help.Open = true
 		}
 
-		rows := strings.Split(render(80, 24, &st, &vw, pal).Plain(), "\n")
+		shown := registered(vw)
+		rows := strings.Split(render(80, 24, &st, &shown, pal).Plain(), "\n")
 
 		assert.False(t, strings.ContainsAny(rows[0]+rows[1], "╭╮╰╯│"), "%s: the header and the tab strip", name)
 		assert.True(t, strings.HasPrefix(rows[2], "╭─ "), "%s: %s", name, rows[2])

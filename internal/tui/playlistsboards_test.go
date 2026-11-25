@@ -38,7 +38,7 @@ const (
 //
 // Returns:
 //   - bool: whether board is one of these boards.
-func playlistsBoard(t *testing.T, vw *view, board string) bool {
+func playlistsBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	switch board {
@@ -55,7 +55,6 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	case "album-detail-120x36-discs":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.albums = discsDetail(t)
-		vw.register(panelview.TabAlbums, vw.albums)
 
 		return true
 	default:

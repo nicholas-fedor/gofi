@@ -7,16 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// menuOpen reports whether a menu is open: one of the open tab's part, such as the add source
-// menu, or the Add to playlist menu. Each takes every key press while it shows, and no two show
-// together.
-//
-// Returns:
-//   - bool: whether a menu is open.
-func (vw *view) menuOpen() bool {
-	return vw.menuPart() != nil || vw.addTo.Showing()
-}
-
 // closeMenus closes the Add to playlist menu. The parts' menus close as a layout without the main
 // panel resizes them.
 func (vw *view) closeMenus() {
@@ -33,7 +23,7 @@ func (vw *view) closeMenus() {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether a menu was open to take the key.
 func (m *Model) menuKey(key string) (tea.Cmd, bool) {
-	if part := m.view.menuPart(); part != nil {
+	if part := m.view.cover.Menu(); part != nil {
 		return part.Key(key, "")
 	}
 

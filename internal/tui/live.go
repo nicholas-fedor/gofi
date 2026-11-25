@@ -44,7 +44,9 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ListedMsg:
 		return m.takeListing(&msg), true
 	case live.SearchMsg:
-		return m.view.partMsg(panelview.TabSources, panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}), true
+		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
+
+		return m.view.tabs.Msg(panelview.TabSources, found), true
 	case themesReadMsg:
 		m.landThemes(&msg)
 
@@ -68,7 +70,7 @@ func (m *Model) libraryChanged(kind changes.Kind) tea.Cmd {
 		m.view.marks.Changed()
 	}
 
-	return m.view.partsAll(ask.ChangedMsg{Kind: kind})
+	return m.view.tabs.PartsAll(ask.ChangedMsg{Kind: kind})
 }
 
 // settingsChanged takes in the settings after a change. A theme or appearance other than the one
@@ -96,11 +98,11 @@ func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
 		read = m.readThemes(msg.Pick)
 	}
 
-	if m.view.settings != nil {
-		read = tea.Batch(read, m.view.settings.Open())
+	if m.view.cover.Settings() != nil {
+		read = tea.Batch(read, m.view.cover.Settings().Open())
 	}
 
-	if m.view.tab == panelview.TabSources {
+	if m.view.tabs.Current() == panelview.TabSources {
 		return tea.Batch(read, m.view.sources.Open())
 	}
 
@@ -144,8 +146,8 @@ func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
 //   - pick: the theme and appearance the settings hold.
 func (m *Model) takePick(pick theme.Pick) {
 	switch {
-	case m.view.settings != nil:
-		m.view.settings.Appearance().Stored(pick)
+	case m.view.cover.Settings() != nil:
+		m.view.cover.Settings().Appearance().Stored(pick)
 	case m.view.dialogs.BeneathOpen():
 		// The first run reads the pick the settings hold as it skips.
 	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -53,6 +54,7 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabQueue, Finds: false, Browses: false,
+		Help: keymap.Group{Title: "", Entries: nil},
 	}
 }
 

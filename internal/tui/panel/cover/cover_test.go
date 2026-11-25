@@ -461,3 +461,52 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 		assert.Equal(t, 1, strings.Count(frameText(r), ask.PlayTitle), "the toast stays")
 	})
 }
+
+// TestCoversKeepTheTabMenu covers a menu of the open tab's view while the Settings view shows in
+// the tab's place.
+//
+// The Settings view opened over the Sources view's add source menu takes the keys. The settings
+// key closes it rather than reaching the hidden menu, which shows again with the Sources view.
+func TestCoversKeepTheTabMenu(t *testing.T) {
+	t.Parallel()
+
+	// addMenuEntry is the add source menu's entry for the kind the sources rig adds.
+	const addMenuEntry = "Navidrome / Subsonic"
+
+	synctest.Test(t, func(t *testing.T) {
+		r := sourcesRig(t)
+
+		r.Press(panelview.TabSources.Key(), keymap.New)
+		require.Contains(t, frameText(r), addMenuEntry, "the add source menu opens")
+
+		r.Send(panelview.LibrarySettingsMsg{})
+		require.Equal(t, []string{caption.SettingsLabel, "Library"}, crumbs(t, r))
+
+		r.Press(keymap.Settings)
+		assert.Equal(t, []string{"Sources"}, crumbs(t, r), "the settings key closes the Settings view")
+		assert.Contains(t, frameText(r), addMenuEntry, "the menu shows again")
+	})
+}
+
+// TestHelpOverTheWelcome covers the help overlay's group of the open view while the first run's
+// Welcome dialog shows in the open tab's place.
+//
+// The Welcome dialog does not hide the view's group, so the help opened on the Sources view keeps
+// its SOURCES keys.
+func TestHelpOverTheWelcome(t *testing.T) {
+	t.Parallel()
+
+	// removeEntry is the help's row for the Sources view's remove key, in its SOURCES group.
+	const removeEntry = "x       remove"
+
+	synctest.Test(t, func(t *testing.T) {
+		r := sourcesRig(t)
+
+		r.Press(panelview.TabSources.Key(), keymap.Help)
+		require.Contains(t, frameText(r), removeEntry, "the help names the Sources view's keys")
+
+		r.Send(ask.WelcomeMsg{})
+		require.Equal(t, []string{caption.FirstRunLabel}, crumbs(t, r), "the Welcome dialog shows")
+		assert.Contains(t, frameText(r), removeEntry)
+	})
+}

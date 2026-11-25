@@ -80,7 +80,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg.(type) {
 	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
-		return m.view.partMsg(panelview.TabSources, msg), true
+		return m.view.tabs.Msg(panelview.TabSources, msg), true
 	default:
 		return nil, m.view.dialogs.Stray(msg)
 	}

@@ -43,7 +43,7 @@ const (
 //
 // Returns:
 //   - bool: whether board is a YouTube board.
-func youtubeBoard(t *testing.T, vw *view, board string) bool {
+func youtubeBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	width, height := boardSize(board)

@@ -18,18 +18,20 @@ import (
 func (m *Model) pointers() []panelview.Pointer {
 	var part []panelview.Pointer
 
-	if open := m.view.spec(m.view.tab).part; open != nil {
+	cover := m.view.cover
+
+	if open := m.view.tabs.Spec(m.view.tabs.Current()).View; open != nil {
 		part = append(part, open)
 	}
 
-	if m.view.nowPlaying.Showing() {
-		part = append(part, m.view.nowPlaying)
+	if cover.NowPlaying().Showing() {
+		part = append(part, cover.NowPlaying())
 	}
 
-	part = append(part, m.view.search)
+	part = append(part, cover.Search())
 
-	if m.view.settings != nil {
-		part = append(part, m.view.settings)
+	if settings := cover.Settings(); settings != nil {
+		part = append(part, settings)
 	}
 
 	return part

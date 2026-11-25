@@ -304,7 +304,7 @@ func TestFullViews(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, panelview.TabAlbums, m.view.tab)
+	assert.Equal(t, panelview.TabAlbums, m.view.tabs.Current())
 }
 
 // TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel
@@ -369,7 +369,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows := strings.Split(plainFrame(m), "\n")
 
-	assert.True(t, m.view.search.Showing())
+	assert.True(t, m.view.cover.Search().Showing())
 	assert.Contains(t, rows[0], "gofi › Search")
 	assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
 	assert.Contains(t, rows[fullTop], "╮╭─ Search ")
@@ -379,7 +379,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.search.Showing())
+	assert.False(t, m.view.cover.Search().Showing())
 	assert.Contains(t, rows[fullTop], "╮╭─ Albums ")
 	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 }

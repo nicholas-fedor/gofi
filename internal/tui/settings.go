@@ -13,21 +13,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// libraryRescannedMsg delivers the outcome of the Library section's Rescan now.
-type libraryRescannedMsg struct {
-	// err is the failure, or nil.
-	err error
-}
 
 // settingsSavedMsg reports that a kept pick was written to the settings.
 type settingsSavedMsg struct {
@@ -45,19 +38,23 @@ const (
 	toastExportFailedTitle = "Could not export theme"
 )
 
-// openSettings opens the Settings view on the theme settings in use, with its theme list fitted to
-// the main panel. It reads the settings its other sections show. A model without a settings store
-// keeps what is picked there for the session only.
+// newSettings returns the Settings view on the theme settings in use, over the model's options
+// as they are now.
+//
+// A model without a settings store keeps what is picked there for the session only.
+//
+// Parameters:
+//   - now: the Now playing view, which names the audio output the Playback section shows.
 //
 // Returns:
-//   - tea.Cmd: the read of the settings, or nil without a store.
-func (m *Model) openSettings() tea.Cmd {
+//   - panelview.Settings: the view, which reads nothing until it opens.
+func (m *Model) newSettings(now *nowplaying.State) panelview.Settings { //nolint:ireturn // The cover holds it so.
 	deps := settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: m.view.sources, Scrobble: &m.view.scrobble,
 		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Platform: m.opts.Hooks.Platform,
 		Exporter: nil, KeepPick: nil,
 		ServiceName: scrobble.LabelOf, Apply: m.applyTheme,
-		Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: m.view.nowPlaying.Output,
+		Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: now.Output,
 		Kept: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Themes: m.opts.Themes, Detected: m.detected,
 	}
 
@@ -73,22 +70,7 @@ func (m *Model) openSettings() tea.Cmd {
 		deps.Exporter = m.opts.ThemeFiles
 	}
 
-	m.view.settings = settingsview.New(m.viewRuntime(), &deps)
-	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
-
-	return m.view.settings.Open()
-}
-
-// closeSettings closes the Settings view, putting back the theme it previews when the preview
-// was not kept.
-func (m *Model) closeSettings() {
-	if m.view.settings == nil {
-		return
-	}
-
-	m.view.settings.Appearance().Revert()
-
-	m.view.settings = nil
+	return settingsview.New(m.viewRuntime(), &deps)
 }
 
 // keepPick keeps a pick in the settings, as the Settings view keeps the theme it previews.
@@ -103,102 +85,6 @@ func (m *Model) keepPick(pick theme.Pick) tea.Cmd {
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		return settingsSavedMsg{err: savePick(ctx, store, pick)}
-	})
-}
-
-// settingsMsg takes in the messages of the Settings view: what its sections ask of the model,
-// the outcome of the rescan they asked for, and the view's own reads and writes.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Settings view's.
-func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case pane.ActionMsg:
-		return m.settingsAct(&msg), true
-	case libraryRescannedMsg:
-		if msg.err != nil && !errors.Is(msg.err, context.Canceled) {
-			m.log.Warn().Err(msg.err).Msg("could not scan the music folders")
-		}
-
-		return nil, true
-	default:
-		return m.settingsLanded(msg)
-	}
-}
-
-// settingsLanded takes in what the Settings view read and wrote and the desktop check it ran.
-//
-// It also takes in a change of the scrobble links, which the view reads again. The view's failures
-// are logged whether it still shows or not. Each message lands in the view while it shows.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the read of the links, the read after a failed change, or nil.
-//   - bool: whether the message was the Settings view's.
-func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg.(type) {
-	case ask.ScrobbleChangedMsg, ask.LinkedMsg:
-		// The view reads the links again while it shows.
-	default:
-		if !settingsview.Noted(msg, &m.log) {
-			return nil, false
-		}
-	}
-
-	if m.view.settings == nil {
-		return nil, true
-	}
-
-	cmd, _ := m.view.settings.Update(msg)
-
-	return cmd, true
-}
-
-// settingsAct does what a section asked that opens no dialog: it opens the Sources view, shows
-// the first run again or scans the music folders. The dialog specs open the rest.
-//
-// Parameters:
-//   - msg: the action.
-//
-// Returns:
-//   - tea.Cmd: the command the action starts, or nil.
-func (m *Model) settingsAct(msg *pane.ActionMsg) tea.Cmd {
-	switch msg.Act {
-	case pane.ActionOpenSources:
-		m.closeSettings()
-
-		return m.openTab(panelview.TabSources)
-	case pane.ActionRescan:
-		return m.rescanLibrary()
-	default:
-		// Every action is listed above.
-	}
-
-	return nil
-}
-
-// rescanLibrary scans the music folders through the running gofi's scanner. The scanner tells the
-// Local card how far it has come. It lists the local files again once it changed the index.
-//
-// Returns:
-//   - tea.Cmd: the scan, which delivers a libraryRescannedMsg, or nil when the model has
-//     nothing to scan with.
-func (m *Model) rescanLibrary() tea.Cmd {
-	scanner := m.opts.Hooks.Scanner
-	if scanner == nil {
-		return nil
-	}
-
-	return m.run(func(ctx context.Context) tea.Msg {
-		_, err := scanner.ScanLibrary(ctx, nil)
-
-		return libraryRescannedMsg{err: err}
 	})
 }
 
@@ -242,17 +128,4 @@ func savePick(ctx context.Context, store settings.Setter, pick theme.Pick) error
 	}
 
 	return nil
-}
-
-// openLibrarySettings opens the Settings view on its Library section, with the focus on its
-// controls, as the Local card's Edit button does.
-//
-// Returns:
-//   - tea.Cmd: the read of the settings and what the section reads as it shows.
-func (m *Model) openLibrarySettings() tea.Cmd {
-	m.view.nowPlaying.Close()
-
-	cmd := m.openSettings()
-
-	return tea.Batch(cmd, m.view.settings.OpenSection(settingsview.SectionLibrary))
 }

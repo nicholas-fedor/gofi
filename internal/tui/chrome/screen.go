@@ -89,7 +89,7 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 
 	area := layout.MainPanel(width, height)
 
-	screen.Toasts.Draw(cv, &area, pal, ToastTag)
+	screen.Toasts.Draw(cv, &area, pal)
 
 	if screen.Dialogs != nil {
 		screen.Dialogs(cv, pal)

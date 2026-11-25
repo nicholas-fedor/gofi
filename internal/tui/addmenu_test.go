@@ -28,11 +28,11 @@ func TestAddMenuOpens(t *testing.T) {
 	rig.m.opts.SignIn = accounts.NewAccounts(t)
 
 	pressAndLoad(t, rig.m, keyRune('/'))
-	require.True(t, rig.m.view.search.Showing())
+	require.True(t, rig.m.view.cover.Search().Showing())
 
 	rig.clickText(t, "+ "+caption.AddSourceLabel, fullTop)
-	assert.Equal(t, panelview.TabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
-	assert.False(t, rig.m.view.search.Showing(), "the search closes")
+	assert.Equal(t, panelview.TabSources, rig.m.view.tabs.Current(), "the sidebar's row opens the Sources view")
+	assert.False(t, rig.m.view.cover.Search().Showing(), "the search closes")
 	assert.True(t, rig.m.view.sources.MenuOpen())
 
 	focused := rig.m.view.sources.Cursor()

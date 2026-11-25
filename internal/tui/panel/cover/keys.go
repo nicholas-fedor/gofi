@@ -1,0 +1,189 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package cover
+
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// CoverKey hands a key press to what covers the open tab of the compact and full layouts, before
+// the open view and the global keys see it.
+//
+// Esc clears the toasts while any show. The Settings and Now playing views take their own keys and
+// drop the keys of the tab they hide. The keys that open another view close them first. The
+// settings key opens the Settings view in place of the Now playing view, and the Now playing key
+// opens that view. When open, the source and sort menus and the Sources view's remove dialog take
+// the key instead, and so does the mini layout.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the key goes no further.
+func (c *Cover) CoverKey(key string, width, height int) (tea.Cmd, bool) {
+	if c.MenuOpen() || !layout.Browses(layout.For(width, height)) {
+		return nil, false
+	}
+
+	if c.toasts.Key(key) {
+		return nil, true
+	}
+
+	if c.settings != nil {
+		return c.settingsKey(key, width, height)
+	}
+
+	if key == keymap.Settings {
+		c.nowPlaying.Close()
+
+		return c.OpenSettings(width, height), true
+	}
+
+	if cmd, ok := c.playingListKey(key); ok {
+		return cmd, true
+	}
+
+	return nil, c.nowPlayingKey(key)
+}
+
+// playingListKey handles the keys of the Now playing view that act on what plays.
+//
+// The favorite key marks or unmarks it, and the add to playlist key opens the Add to playlist menu
+// for it.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the view shows and the key was one of them.
+func (c *Cover) playingListKey(key string) (tea.Cmd, bool) {
+	if !c.nowPlaying.Showing() {
+		return nil, false
+	}
+
+	switch key {
+	case keymap.Favorite:
+		return c.favorite(), true
+	case keymap.AddTo, keymap.AddToShift:
+		return c.openAddTo(), true
+	default:
+		return nil, false
+	}
+}
+
+// settingsKey handles a key press while the Settings view shows.
+//
+// The view takes its own keys. Esc with no preview to put back and the settings key close it. The
+// keys that open another view close it too and put back a preview that was not kept. Then they
+// open that view. The global and playback keys reach the TUI, and every other key does nothing.
+//
+// Parameters:
+//   - key: the key press.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, such as the write of a kept theme, or nil.
+//   - bool: whether the key goes no further.
+func (c *Cover) settingsKey(key string, width, height int) (tea.Cmd, bool) {
+	if cmd, ok := c.settings.Key(key, ""); ok {
+		return cmd, true
+	}
+
+	switch {
+	case key == keymap.Esc, key == keymap.Settings:
+		c.CloseSettings()
+
+		return nil, true
+	case coverLeaves(key):
+		c.CloseSettings()
+
+		return c.CoverKey(key, width, height)
+	default:
+		return nil, !coverPasses(key)
+	}
+}
+
+// nowPlayingKey handles a key press for the Now playing view.
+//
+// The view key opens the view, and while it shows, the view key and esc close it. Only the global
+// and playback keys reach the TUI past the open view, so the hidden tab's list keys do nothing.
+// The keys that open another view or the source menu close the view first and then reach the TUI.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - bool: whether the view took the key, so the TUI must not handle it.
+func (c *Cover) nowPlayingKey(key string) bool {
+	now := c.nowPlaying
+	if !now.Showing() {
+		_, used := now.Key(key, "")
+
+		return used
+	}
+
+	if _, used := now.Key(key, ""); used {
+		return true
+	}
+
+	if coverLeaves(key) {
+		now.Close()
+
+		return false
+	}
+
+	return !coverPasses(key)
+}
+
+// coverLeaves reports whether a key opens a view that takes the place of the Now playing or the
+// Settings view: a library view, the Search view, Settings, Now playing, or the source or sort
+// menu.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key closes the view that covers the open tab.
+func coverLeaves(key string) bool {
+	switch key {
+	case keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.SourceMenu, keymap.SortMenu:
+		return true
+	default:
+		return slices.ContainsFunc(view.AllTabs(), func(each view.TabNumber) bool {
+			return each.Key() == key
+		})
+	}
+}
+
+// coverPasses reports whether a key reaches the TUI while the Now playing or the Settings view
+// covers the open tab, as the keymap board's global and playback keys do.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the TUI handles the key.
+func coverPasses(key string) bool {
+	switch key {
+	case keymap.Space, keymap.Next, keymap.Prev, keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward,
+		keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown, keymap.Mute, keymap.Shuffle, keymap.Repeat:
+		return true
+	case keymap.Help, keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit, keymap.Refresh,
+		keymap.NextFocus, keymap.PrevFocus:
+		return true
+	default:
+		return false
+	}
+}

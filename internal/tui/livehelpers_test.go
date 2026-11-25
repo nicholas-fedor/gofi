@@ -26,7 +26,7 @@ func liveRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 
 	vw := designView(t, "radio-120x36.txt")
-	vw.tab = panelview.TabAlbums
+	vw.tabs.Select(panelview.TabAlbums)
 
 	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
 }

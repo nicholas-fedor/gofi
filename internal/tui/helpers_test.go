@@ -189,15 +189,3 @@ func withCapabilities(conn source.Connection) source.Connection {
 
 	return conn
 }
-
-// editSource changes the listed source at index, as a sign-in again would replace it.
-//
-// Parameters:
-//   - m: the model.
-//   - index: the source's place in display order.
-//   - edit: changes the source.
-func editSource(m *Model, index int, edit func(src *source.Connection)) {
-	src := m.follower.All()[index]
-	edit(&src)
-	m.lineup.Replace(&src)
-}

@@ -49,9 +49,8 @@ var _ source.Searcher = (*accountstest.TestedServer)(nil)
 //
 // Parameters:
 //   - vw: the TUI state.
-func (b *sourcesBoard) show(vw *view) {
+func (b *sourcesBoard) show(vw *boardState) {
 	vw.tab, vw.sources, vw.lineup = panelview.TabSources, b.view, b.set.SidebarChoices(sourcelist.CountAlbums)
-	vw.register(panelview.TabSources, b.view)
 }
 
 // sourcesViewOf returns the Sources view of a lineup, over admin, as the TUI builds it. Its calls

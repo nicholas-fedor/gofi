@@ -18,7 +18,7 @@ import (
 // listSources lists the sources as the lineup holds them now. The sidebar always lists them, with
 // the source the open view lists marked and the counts of the kind the open view counts.
 func (m *Model) listSources() {
-	m.view.lineup = m.follower.SidebarChoices(m.view.countKind())
+	m.view.lineup = m.follower.SidebarChoices(m.view.cover.CountKind())
 	m.view.active = slices.IndexFunc(m.view.lineup, func(entry sourcelist.Choice) bool {
 		return entry.Key == m.listedKey()
 	})
@@ -31,7 +31,7 @@ func (m *Model) listSources() {
 // Returns:
 //   - string: the key, or "" while there is none.
 func (m *Model) listedKey() string {
-	if m.view.tab == panelview.TabPlaylists {
+	if m.view.tabs.Current() == panelview.TabPlaylists {
 		return m.view.lists.SourceKey()
 	}
 

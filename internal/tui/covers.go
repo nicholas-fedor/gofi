@@ -38,7 +38,7 @@ func (m *Model) loadArt() tea.Cmd {
 // Returns:
 //   - []artwork.Want: the tiles, or nil when the main panel shows none.
 func (vw *view) panelArt(area layout.Rect) []artwork.Want {
-	part := vw.shownPart()
+	part := vw.cover.ShownPart()
 	if part == nil {
 		return nil
 	}

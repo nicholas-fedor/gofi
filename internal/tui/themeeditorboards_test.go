@@ -30,7 +30,7 @@ const boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
 //
 // Returns:
 //   - bool: whether board is a theme editor board.
-func themeEditorBoard(t *testing.T, vw *view, board string) bool {
+func themeEditorBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	switch board {

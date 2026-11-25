@@ -15,10 +15,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -133,7 +134,7 @@ func TestToastsPanelRegion(t *testing.T) {
 	stack.Push(ask.Warning, "Plex not linked", "Open Sources to sign in")
 	stack.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
 
-	stack.Draw(cv, &panel, pal, chrome.ToastTag)
+	stack.Draw(cv, &panel, pal)
 
 	frame := notificationsFrame(t)
 	rows := strings.Split(cv.Plain(), "\n")
@@ -245,5 +246,34 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 		r.Update(live.StateMsg(st))
 
 		assert.Equal(t, []string{ask.PlayTitle + " Angel"}, titlesOf(r))
+	})
+}
+
+// TestSignInToasts covers the warnings for the servers that need signing in to. Init warns of those
+// that need it from the start, a Plex server as not linked and any other by its name. A server that
+// comes to need it later is warned of once.
+func TestSignInToasts(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		srcs := rig.Over(rig.ListingBrowser("local", 5, 5), rig.ListingBrowser("server:1", 5, 5),
+			signInTracks{rig.ListingBrowser("server:2", 5, 5)})
+		srcs[1].Status, srcs[1].Kind = source.StatusSignIn, accounts.KindPlex
+		srcs[2].Kind = accounts.KindSubsonic
+
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: srcs, HoldTimers: true})
+		r.Size(120, 36)
+
+		require.NotNil(t, r.Init(), "the warnings have timers")
+		assert.Equal(t, []string{toast.PlexTitle}, titlesOf(r))
+
+		r.Send(panelview.ActivateSourceMsg{Key: srcs[2].Key, Step: 0})
+
+		cmd := r.Update(r.Pressed(keymap.Add))
+		assert.NotNil(t, cmd, "the new warning has a timer")
+		assert.Equal(t, []string{toast.PlexTitle, ask.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(r))
+
+		cmd = r.Update(r.Pressed(keymap.Add))
+		assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")
 	})
 }

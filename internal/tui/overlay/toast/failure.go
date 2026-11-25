@@ -7,6 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
@@ -59,6 +61,24 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 	}
 
 	return s.show(ask.Error, title, body, warningTimeout)
+}
+
+// PlayFailed pushes the toast of a snapshot's playback error.
+//
+// The failure of stations alone clears after its timer, so switching through stations that would
+// not play leaves no stack of errors. Any other failure stays until it is dismissed or replaced.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - tea.Cmd: the toast's timer, or nil.
+func (s *Stack) PlayFailed(st *playback.State) tea.Cmd {
+	if _, alone := stations.Failed(st); alone {
+		return s.FailBrief(st.Err, ask.PlayTitle)
+	}
+
+	return s.Fail(st.Err, ask.PlayTitle)
 }
 
 // SignInTitle returns the title of the warning for a server that needs signing in to: Plex is

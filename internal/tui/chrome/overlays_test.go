@@ -13,13 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// TestToastTag covers the zone of a toast, by its place in the stack.
-func TestToastTag(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, ToastZone{Index: 3}, ToastTag(3))
-}
-
 // TestDrawTooSmall covers the notice below the minimum window size: gofi's name, then the
 // message and the size the window needs.
 func TestDrawTooSmall(t *testing.T) {

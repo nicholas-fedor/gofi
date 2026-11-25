@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package toast
 
 import (
 	"strconv"
@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Scrobbling copy, from the notifications and now playing boards.
@@ -30,33 +29,32 @@ const (
 	toastSignInAgain = "Open Settings › Scrobbling to sign in again"
 )
 
-// scrobbled keeps the scrobbler's latest report, and toasts what it tells the user of, as
-// [scrobble.Reports.Take] picks it: an info toast with the count of the plays waiting for a failing
-// service, and a warning toast for a service that refused the sign-in, after which the Settings
-// view reads the links again.
+// Scrobbled keeps the scrobbler's latest report and pushes the toasts it tells the user of.
+//
+// The reports pick what to tell as [scrobble.Reports.Take] does. A failing service with plays
+// waiting gets an info toast with their count. A service that refused the sign-in gets a warning
+// toast, after which the Settings view reads the links again.
 //
 // Parameters:
-//   - msg: the report.
+//   - reports: the scrobbler's reports, which keep this one.
+//   - report: the scrobbler's latest report.
 //
 // Returns:
 //   - tea.Cmd: the timers of the toasts and the read of the links, or nil when none is needed.
-func (m *Model) scrobbled(msg *live.ScrobbleMsg) tea.Cmd {
-	report := scrobble.Report(*msg)
-	told := m.view.scrobble.Take(&report)
+func (s *Stack) Scrobbled(reports *scrobble.Reports, report *scrobble.Report) tea.Cmd {
+	told := reports.Take(report)
 	cmds := make([]tea.Cmd, 0, len(told)+1)
 
 	for _, notice := range told {
 		name := scrobble.LabelOf(notice.Service)
 
 		if notice.Refused {
-			cmds = append(cmds, scrobbleChanged(),
-				m.view.toasts.Push(ask.Warning, name+toastRefusedAfter, toastSignInAgain))
+			cmds = append(cmds, scrobbleChanged(), s.Push(ask.Warning, name+toastRefusedAfter, toastSignInAgain))
 
 			continue
 		}
 
-		cmds = append(cmds, m.view.toasts.Push(ask.Info, queuedTitle(notice.Queued),
-			toastSentBefore+name+toastSentAfter))
+		cmds = append(cmds, s.Push(ask.Info, queuedTitle(notice.Queued), toastSentBefore+name+toastSentAfter))
 	}
 
 	return tea.Batch(cmds...)

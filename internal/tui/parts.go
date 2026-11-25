@@ -17,13 +17,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/cover"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
+	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -34,24 +37,13 @@ var (
 	_ sourcesview.Lineup = (*active.TabSources)(nil)
 )
 
-// register makes a view the part of a tab.
+// registerParts builds the tabs' views, each over its tab's runtime, and the tabs that hold them.
 //
-// Parameters:
-//   - t: the tab.
-//   - part: the tab's view.
-func (vw *view) register(t panelview.TabNumber, part panelview.View) {
-	for i := range vw.tabs {
-		if vw.tabs[i].tab.Number == t {
-			vw.tabs[i].part = part
-		}
-	}
-}
-
-// registerParts builds the tabs' views that are parts, each over its tab's runtime, and makes
-// each its tab's part: the Queue, the Albums, the Tracks, the Artists, the Playlists, the Radio
-// and the Sources views. It also builds the Search view, which shows over the open tab. The Artists view lists
-// one artist's albums in the order the Albums tab keeps for them. The Playlists view lists the
-// sources that keep playlists, gofi's own lists first.
+// The tabs are the Artists, the Albums, the Tracks, the Playlists, the Queue, the Radio and the
+// Sources views, in strip order. It also builds the Search and the Now playing views and the cover
+// that shows them, with the Settings view, over the open tab. The Artists view lists one artist's
+// albums in the order the Albums tab keeps for them. The Playlists view lists the sources that
+// keep playlists, gofi's own lists first.
 //
 // Parameters:
 //   - lists: gofi's own lists, which the Playlists view lists first, or nil while gofi keeps none.
@@ -63,43 +55,72 @@ func (m *Model) registerParts(lists *library.Lists) {
 		builtins = lists
 	}
 
-	m.view.lists = playlistsview.New(m.runtime(panelview.TabPlaylists), playlistsview.Deps{
+	m.view.lists = playlistsview.New(m.runtime(playlistsview.Tab()), playlistsview.Deps{
 		Library: ownLibrary(&m.opts), Builtins: builtins, Sources: m.playlistSources, Load: m.loadPlaylistItems,
 		SourceName: func(key string) string { return sidebarName(m.view.lineup, m.view.kinds, key) },
 		Stations:   m.opts.Radio.Stations,
 	})
-	m.view.radio = radio.New(m.runtime(panelview.TabRadio), m.radioDeps())
+	m.view.radio = radio.New(m.runtime(radio.Tab()), m.radioDeps())
 
 	admin := m.opts.Admin
 
-	m.view.sources = sourcesview.New(m.runtime(panelview.TabSources), sourcesview.Deps{
+	m.view.sources = sourcesview.New(m.runtime(sourcesview.Tab()), sourcesview.Deps{
 		Lineup:   m.lineup.ForTab(sourcelist.CountAlbums, &m.log, sourcesview.Title),
 		Accounts: admin, Backend: admin, Folders: admin, Log: &m.log, Kinds: addKinds(m.opts.SignIn),
 	})
-	m.view.nowPlaying = nowplaying.New(m.viewRuntime(), nowplaying.Deps{
+
+	now := nowplaying.New(m.viewRuntime(), nowplaying.Deps{
 		Reports: &m.view.scrobble, ServiceName: scrobble.LabelOf,
 		SourceName: func(key string) string { return sourceTitle(m.view.lineup, m.view.kinds, key) },
 	})
-	m.view.search = searchview.New(m.viewRuntime(), searchview.Deps{
+	search := searchview.New(m.viewRuntime(), searchview.Deps{
 		Lineup:       m.lineup.ForTab(sourcelist.CountAlbums, &m.log, searchview.Title),
 		Asker:        nil,
 		LoadPlaylist: m.loadPlaylistItems,
 	})
 
-	m.view.queue = queue.New(m.runtime(panelview.TabQueue))
-	m.view.albums = albumsview.New(m.runtime(panelview.TabAlbums))
-	m.view.tracks = tracks.New(m.runtime(panelview.TabTracks))
-	m.view.artists = artists.New(m.runtime(panelview.TabArtists), func() catalog.AlbumSort {
+	m.view.queue = queue.New(m.runtime(queue.Tab()))
+	m.view.albums = albumsview.New(m.runtime(albumsview.Tab()))
+	m.view.tracks = tracks.New(m.runtime(tracks.Tab()))
+	m.view.artists = artists.New(m.runtime(artists.Tab()), func() catalog.AlbumSort {
 		return m.view.albums.ArtistOrder()
 	})
 
-	m.view.register(panelview.TabQueue, m.view.queue)
-	m.view.register(panelview.TabAlbums, m.view.albums)
-	m.view.register(panelview.TabTracks, m.view.tracks)
-	m.view.register(panelview.TabArtists, m.view.artists)
-	m.view.register(panelview.TabPlaylists, m.view.lists)
-	m.view.register(panelview.TabRadio, m.view.radio)
-	m.view.register(panelview.TabSources, m.view.sources)
+	m.view.tabs = tabs.New(&tabs.Deps{
+		Entries: []tabs.Entry{
+			{Tab: artists.Tab(), View: m.view.artists},
+			{Tab: albumsview.Tab(), View: m.view.albums},
+			{Tab: tracks.Tab(), View: m.view.tracks},
+			{Tab: playlistsview.Tab(), View: m.view.lists},
+			{Tab: queue.Tab(), View: m.view.queue},
+			{Tab: radio.Tab(), View: m.view.radio},
+			{Tab: sourcesview.Tab(), View: m.view.sources},
+		},
+		Open:   panelview.TabAlbums,
+		Covers: func() []panelview.View { return m.view.cover.Views() },
+	})
+	m.view.cover = m.newCover(search, now)
+}
+
+// newCover returns the cover of the open tab, over the Search and Now playing views, which opens
+// the Settings view over the model's options as they are when it opens.
+//
+// Parameters:
+//   - search: the Search view.
+//   - now: the Now playing view, whose audio output the Settings view names.
+//
+// Returns:
+//   - *cover.Cover: the cover.
+func (m *Model) newCover(search *searchview.State, now *nowplaying.State) *cover.Cover {
+	return cover.New(&cover.Deps{
+		Log: &m.log, Run: m.run, Tabs: m.view.tabs, Search: search, NowPlaying: now,
+		NewSettings:   func() panelview.Settings { return m.newSettings(now) },
+		SettingsNoted: func(msg tea.Msg) bool { return settingsview.Noted(msg, &m.log) },
+		Scanner:       m.opts.Hooks.Scanner, Toasts: &m.view.toasts, AddTo: m.view.addTo,
+		Beneath:   func() bool { return m.view.dialogs.BeneathOpen() },
+		ListedKey: m.listedKey, Favorite: m.toggleFavorite, OpenAddTo: m.openAddTo,
+		Browse: m.browse, Key: m.key,
+	})
 }
 
 // radioDeps returns what the Radio view lists from and changes: the options' stations, favorites
@@ -147,19 +168,6 @@ func addKinds(accts accountdialog.Accounts) []sourcesview.AddKind {
 	return kinds
 }
 
-// menuPart returns the open tab's part while it shows a menu and no view shows in the tab's place.
-//
-// Returns:
-//   - panelview.View: the part, or nil when no part shows a menu.
-func (vw *view) menuPart() panelview.View { //nolint:ireturn // The parts are views of many types, held as View.
-	part := vw.spec(vw.tab).part
-	if part == nil || tabHidden(vw) || !part.Menu() {
-		return nil
-	}
-
-	return part
-}
-
 // typingPart returns the part a field of which has the focus, in a layout that draws the main
 // panel: the Settings view while it is open, or else the open tab's part while no view shows in
 // the tab's place.
@@ -179,10 +187,10 @@ func (vw *view) typingPart(mode layout.Mode) panelview.View {
 	var part panelview.View
 
 	switch {
-	case vw.settings != nil:
-		part = vw.settings
-	case !tabHidden(vw):
-		part = vw.spec(vw.tab).part
+	case vw.cover.Settings() != nil:
+		part = vw.cover.Settings()
+	case !vw.cover.TabHidden():
+		part = vw.tabs.Spec(vw.tabs.Current()).View
 	default:
 	}
 
@@ -218,125 +226,19 @@ func (m *Model) typed(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// partsMsg offers a message to each part in turn, until one takes it.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the part that took it starts, or nil.
-//   - bool: whether a part took the message.
-func (vw *view) partsMsg(msg tea.Msg) (tea.Cmd, bool) {
-	for _, part := range vw.parts() {
-		if cmd, ok := part.Update(msg); ok {
-			return cmd, true
-		}
-	}
-
-	return nil, false
-}
-
-// parts returns the views the TUI runs as parts: each tab's part, then the Now playing and the
-// Search views and the Settings view while it is open, which show over the open tab.
-//
-// Returns:
-//   - []panelview.View: the parts.
-func (vw *view) parts() []panelview.View {
-	var parts []panelview.View
-
-	for i := range vw.tabs {
-		if part := vw.tabs[i].part; part != nil {
-			parts = append(parts, part)
-		}
-	}
-
-	if vw.nowPlaying != nil {
-		parts = append(parts, vw.nowPlaying)
-	}
-
-	if vw.search != nil {
-		parts = append(parts, vw.search)
-	}
-
-	if vw.settings != nil {
-		parts = append(parts, vw.settings)
-	}
-
-	return parts
-}
-
-// partsAll hands every part a message that each may follow, such as a playback snapshot or a
-// change to one of gofi's own libraries.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the commands the parts start, such as listing the stations again, or nil.
-func (vw *view) partsAll(msg tea.Msg) tea.Cmd {
-	parts := vw.parts()
-	cmds := make([]tea.Cmd, 0, len(parts))
-
-	for _, part := range parts {
-		cmd, _ := part.Update(msg)
-
-		cmds = append(cmds, cmd)
-	}
-
-	return tea.Batch(cmds...)
-}
-
-// partMsg hands a tab's part a message, such as an album to open.
-//
-// Parameters:
-//   - t: the tab.
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the part starts, or nil.
-func (vw *view) partMsg(t panelview.TabNumber, msg tea.Msg) tea.Cmd {
-	part := vw.spec(t).part
-	if part == nil {
-		return nil
-	}
-
-	cmd, _ := part.Update(msg)
-
-	return cmd
-}
-
-// resizeParts fits each part to the main panel.
-//
-// Parameters:
-//   - area: the main panel, border included.
-//
-// Returns:
-//   - tea.Cmd: the commands the parts start, such as loading pages a larger list shows, or nil.
-func (vw *view) resizeParts(area layout.Rect) tea.Cmd {
-	parts := vw.parts()
-	cmds := make([]tea.Cmd, 0, len(parts))
-
-	for _, part := range parts {
-		cmds = append(cmds, part.Resize(area))
-	}
-
-	return tea.Batch(cmds...)
-}
-
 // runtime returns what a tab's view reaches outside itself through, as [Model.viewRuntime] gives
 // it, with the tab's lineup, which counts what the tab lists and logs the failures of its calls
 // under the tab's title.
 //
 // Parameters:
-//   - t: the tab.
+//   - tab: the tab.
 //
 // Returns:
 //   - *panelview.Runtime: the runtime.
-func (m *Model) runtime(t panelview.TabNumber) *panelview.Runtime {
-	spec := m.view.spec(t)
+func (m *Model) runtime(tab panelview.Tab) *panelview.Runtime {
 	rt := m.viewRuntime()
 
-	rt.Lineup = m.lineup.ForTab(spec.tab.Count, &m.log, spec.tab.Title)
+	rt.Lineup = m.lineup.ForTab(tab.Count, &m.log, tab.Title)
 
 	return rt
 }

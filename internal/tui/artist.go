@@ -26,11 +26,11 @@ func (m *Model) openArtist(artist *catalog.Artist) tea.Cmd {
 		return nil
 	}
 
-	m.view.search.Hide()
+	m.view.cover.Search().Hide()
 
-	m.view.tab = panelview.TabAlbums
+	m.view.tabs.Select(panelview.TabAlbums)
 
-	return m.view.partMsg(panelview.TabAlbums, panelview.OpenArtistMsg{Artist: *artist})
+	return m.view.tabs.Msg(panelview.TabAlbums, panelview.OpenArtistMsg{Artist: *artist})
 }
 
 // openAlbum opens an album's detail on its source, which becomes the active one. The Albums tab
@@ -48,11 +48,11 @@ func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 		return nil
 	}
 
-	m.view.tab = panelview.TabAlbums
+	m.view.tabs.Select(panelview.TabAlbums)
 
-	closed := m.view.partsAll(panelview.TabKeyMsg{})
+	closed := m.view.tabs.PartsAll(panelview.TabKeyMsg{})
 
-	return tea.Batch(closed, m.view.partMsg(panelview.TabAlbums, panelview.OpenAlbumMsg{Album: *album}))
+	return tea.Batch(closed, m.view.tabs.Msg(panelview.TabAlbums, panelview.OpenAlbumMsg{Album: *album}))
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a
@@ -64,10 +64,10 @@ func (m *Model) openAlbum(album *catalog.Album) tea.Cmd {
 func (m *Model) leaveArtist() tea.Cmd {
 	m.lineup.Bump()
 
-	listed := m.view.partsAll(panelview.ListingMsg{Why: panelview.Unfiltered})
+	listed := m.view.tabs.PartsAll(panelview.ListingMsg{Why: panelview.Unfiltered})
 
-	if m.view.search.Holds() {
-		m.view.search.Resume()
+	if m.view.cover.Search().Holds() {
+		m.view.cover.Search().Resume()
 	}
 
 	return listed
@@ -82,7 +82,7 @@ func (m *Model) leaveArtist() tea.Cmd {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func crumbsOf(vw *view) []string {
-	part := vw.shownPart()
+	part := vw.cover.ShownPart()
 	if part == nil {
 		return []string{caption.FirstRunLabel}
 	}

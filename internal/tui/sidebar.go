@@ -28,12 +28,12 @@ import (
 //   - sidebar.Values: the sidebar.
 func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 	side := sidebar.Values{
-		Views: make([]sidebar.View, 0, len(vw.tabs)), Sources: make([]sidebar.Source, 0, len(vw.lineup)),
-		Cursor: -1, Open: int(vw.tab), Active: vw.active, Settings: vw.settings != nil,
+		Views: make([]sidebar.View, 0, len(panelview.AllTabs())), Sources: make([]sidebar.Source, 0, len(vw.lineup)),
+		Cursor: -1, Open: int(vw.tabs.Current()), Active: vw.active, Settings: vw.cover.Settings() != nil,
 		Empty: vw.dialogs.BeneathOpen() && len(vw.lineup) <= 1,
 	}
 
-	if tabHidden(vw) {
+	if vw.cover.TabHidden() {
 		side.Open = 0
 	}
 
@@ -42,7 +42,7 @@ func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 	}
 
 	for _, each := range panelview.AllTabs() {
-		spec := vw.spec(each)
+		spec := vw.tabs.Spec(each)
 		note := ""
 
 		if each == panelview.TabQueue && len(st.Queue) > 0 {
@@ -50,7 +50,7 @@ func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 		}
 
 		side.Views = append(side.Views, sidebar.View{
-			Icon: spec.tab.Icon, Title: spec.tab.Title, Note: note, Number: int(each),
+			Icon: spec.Tab.Icon, Title: spec.Tab.Title, Note: note, Number: int(each),
 			Header: each == panelview.TabSources,
 		})
 	}

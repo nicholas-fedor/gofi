@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -50,7 +49,7 @@ const (
 //
 // Returns:
 //   - bool: whether board is one of them.
-func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
+func settingsSectionBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	if !strings.HasPrefix(board, "settings-") || strings.HasPrefix(board, "settings-appearance-120x36") {
@@ -61,7 +60,12 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	showDialog(vw, settingsBoardDialog(t, board))
 
 	if board == boardSignInAgain {
-		vw.toasts.Push(ask.Warning, scrobble.LabelOf(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)
+		// The board's toast is the one a report of ListenBrainz refusing the sign-in pushes.
+		reports := scrobble.NewReports()
+		vw.toasts.Scrobbled(&reports, &scrobble.Report{Stream: "", Entry: 0, Services: []scrobble.ServiceReport{{
+			Service: scrobble.ListenBrainz, Queued: 0, Play: scrobble.PlaySent, Linked: true, On: true, Failing: false,
+			Refused: true,
+		}}})
 	}
 
 	return true

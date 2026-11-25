@@ -19,7 +19,8 @@ import (
 func (m *Model) newDialogs() *dialog.Host {
 	return dialog.NewHost(&dialog.HostDeps{
 		Runtime: &dialog.Runtime{Ctx: m.ctx, Run: m.run, Now: func() time.Time { return m.view.now() }},
-		Toasts:  &m.view.toasts, Specs: m.dialogSpecs, CloseSettings: m.closeSettings, Repaint: m.repaint,
+		Toasts:  &m.view.toasts, Specs: m.dialogSpecs, Repaint: m.repaint,
+		CloseSettings: func() { m.view.cover.CloseSettings() },
 	})
 }
 

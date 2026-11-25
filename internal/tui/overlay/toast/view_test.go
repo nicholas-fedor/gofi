@@ -22,21 +22,11 @@ import (
 // notifications board's stack sits.
 const boardPanelWidth = 96
 
-// zoneTag is the zone a test marks a toast with: its place in the stack.
-type zoneTag struct {
-	// index is the toast's place in the stack, oldest first.
-	index int
-}
+// TestToastTag covers the zone of a toast, by its place in the stack.
+func TestToastTag(t *testing.T) {
+	t.Parallel()
 
-// zoneOf returns the zone of the toast at a place in the stack.
-//
-// Parameters:
-//   - index: the toast's place, oldest first.
-//
-// Returns:
-//   - any: the toast's zoneTag.
-func zoneOf(index int) any {
-	return zoneTag{index: index}
+	assert.Equal(t, Zone{Index: 3}, tag(3))
 }
 
 // gofiPalette returns the palette of the default built-in theme.
@@ -155,11 +145,11 @@ func TestDrawZones(t *testing.T) {
 	stack := boardToasts()
 	cv := canvas.New(30, 8, pal.Base)
 
-	stack.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 30, Height: 8}, pal, zoneOf)
+	stack.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 30, Height: 8}, pal)
 
 	zones := cv.Zones()
 	require.Len(t, zones, 1, "the short panel shows the newest toast alone")
-	assert.Equal(t, zoneTag{index: 2}, zones[0].Tag)
+	assert.Equal(t, Zone{Index: 2}, zones[0].Tag)
 }
 
 // TestDrawToastsFit covers panels smaller than the board:
@@ -229,7 +219,7 @@ func TestDrawToastsFit(t *testing.T) {
 			cv := dotted(tt.width, tt.height, pal)
 			panel := layout.Rect{Col: 0, Row: 0, Width: tt.width, Height: tt.height}
 
-			tt.state.Draw(cv, &panel, pal, zoneOf)
+			tt.state.Draw(cv, &panel, pal)
 
 			assert.Equal(t, tt.want, strings.Split(cv.Plain(), "\n"))
 		})
@@ -273,7 +263,7 @@ func TestToastColors(t *testing.T) {
 			panel := layout.Rect{Col: 0, Row: 0, Width: boardPanelWidth, Height: 6}
 			stack := Stack{shown: []Item{{Expires: time.Time{}, Title: tt.title, Body: "Body", Kind: tt.kind}}}
 
-			stack.Draw(cv, &panel, pal, zoneOf)
+			stack.Draw(cv, &panel, pal)
 
 			rows := strings.Split(cv.Render(), "\n")
 			edge := styleCode(t, pal.Style(tt.tone, theme.Surface, false))

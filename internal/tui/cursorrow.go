@@ -17,7 +17,7 @@ import (
 //   - panelview.Row: the row.
 //   - bool: whether the cursor is on a row the keys act on.
 func (m *Model) actionRow() (panelview.Row, bool) {
-	part := m.view.shownPart()
+	part := m.view.cover.ShownPart()
 	if part == nil {
 		return panelview.Row{}, false
 	}

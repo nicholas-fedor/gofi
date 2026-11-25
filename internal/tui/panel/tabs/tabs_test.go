@@ -39,13 +39,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // everyFavorite is a check that finds every favorite available, so the tests do not depend on
 // the disk.
 type everyFavorite struct{}
+
+// pingMsg is a message only the test's part takes.
+type pingMsg struct{}
 
 // Every favorite of the tests can play.
 var _ favorites.Checker = everyFavorite{}
@@ -634,4 +639,35 @@ func TestArtistsRowZones(t *testing.T) {
 		doubleClick(r, col, row)
 		assert.Equal(t, []string{"Teardrop"}, cursorText(t, r, "Artists"))
 	})
+}
+
+// TestParts covers the tabs' parts. A tab's view is its part. A resize fits each part to the main
+// panel. A message goes to the parts in turn until one takes it, and none takes one that is no
+// part's.
+func TestParts(t *testing.T) {
+	t.Parallel()
+
+	part := viewmocks.NewMockView(t)
+	radio := panelview.Tab{
+		Title: "Radio", Icon: "", Help: keymap.Group{Title: "", Entries: nil}, Find: catalog.KindAll,
+		Count: 0, Number: panelview.TabRadio, Finds: false, Browses: false,
+	}
+	all := tabs.New(&tabs.Deps{
+		Covers: nil, Entries: []tabs.Entry{{View: part, Tab: radio}}, Open: panelview.TabAlbums,
+	})
+	area := layout.Rect{Col: 24, Row: 2, Width: 96, Height: 29}
+
+	assert.Equal(t, part, all.Spec(panelview.TabRadio).View)
+
+	part.EXPECT().Resize(area).Return(nil).Once()
+	assert.Nil(t, all.ResizeParts(area))
+
+	part.EXPECT().Update(pingMsg{}).Return(nil, true).Once()
+	part.EXPECT().Update(mock.Anything).Return(nil, false).Once()
+
+	_, took := all.PartsMsg(pingMsg{})
+	assert.True(t, took)
+
+	_, took = all.PartsMsg(tea.KeyPressMsg{})
+	assert.False(t, took)
 }

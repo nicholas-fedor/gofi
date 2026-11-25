@@ -292,13 +292,13 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
 	dialogHolds := m.view.dialogs.Holds(m.width, m.height)
 
-	if part := m.view.menuPart(); part != nil {
+	if part := m.view.cover.Menu(); part != nil {
 		cmd, _ := part.Scroll(zone.Tag, key)
 
 		return cmd
 	}
 
-	if (m.view.menuOpen() && !m.view.addTo.Holds(zone.Tag)) || dialogHolds {
+	if (m.view.cover.MenuOpen() && !m.view.addTo.Holds(zone.Tag)) || dialogHolds {
 		return nil
 	}
 
@@ -321,13 +321,13 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether a menu took the click, which then goes no further.
 func (m *Model) menuClick(tag any) (tea.Cmd, bool) {
-	if part := m.view.menuPart(); part != nil {
+	if part := m.view.cover.Menu(); part != nil {
 		cmd, _ := part.Click(tag)
 
 		return cmd, true
 	}
 
-	if m.view.menuOpen() && !m.view.addTo.Holds(tag) {
+	if m.view.cover.MenuOpen() && !m.view.addTo.Holds(tag) {
 		m.view.closeMenus()
 
 		return nil, true

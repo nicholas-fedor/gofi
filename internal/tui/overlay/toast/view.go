@@ -10,6 +10,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
+// Zone is a toast, which a click dismisses.
+type Zone struct {
+	// Index is the toast's place in the stack, oldest first.
+	Index int
+}
+
 // Toast layout, from the notifications and toast component boards.
 const (
 	// toastWidth is the width of a toast, including its border.
@@ -46,14 +52,13 @@ const (
 // border and the body inside. A blank cell of the panel background sits on either side. A panel
 // too short for every toast shows the newest ones that fit, and a panel too narrow for the
 // full width gets narrower toasts with their texts cut short. Each toast takes the clicks on it
-// with the zone tag gives it, which the caller dismisses it on.
+// with its [Zone], which the caller dismisses it on.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: the panel the stack sits in, including its border.
 //   - pal: the styles to draw with.
-//   - tag: the zone of the toast at a place in the stack, oldest first.
-func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette, tag func(index int) any) {
+func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	right := area.Col + area.Width - 1 - toastInset
 	bottom := area.Row + area.Height - 1 - toastInset
 	// The toasts fit between the top border and the bottom inset, and between the left border
@@ -79,6 +84,17 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette, t
 		drawToast(cv, &box, &shown[i], pal)
 		cv.Mark(box.Col, box.Row, box.Width, box.Height, tag(skipped+i))
 	}
+}
+
+// tag returns the zone of a toast, for the stack to mark its toasts with.
+//
+// Parameters:
+//   - index: the toast's place in the stack, oldest first.
+//
+// Returns:
+//   - any: the toast's [Zone].
+func tag(index int) any {
+	return Zone{Index: index}
 }
 
 // drawToast draws one toast:

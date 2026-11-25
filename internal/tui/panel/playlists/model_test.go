@@ -409,6 +409,7 @@ func TestTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
 		Number: view.TabPlaylists, Finds: true, Browses: false,
+		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
 }
 

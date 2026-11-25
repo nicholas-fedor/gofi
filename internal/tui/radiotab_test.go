@@ -22,7 +22,7 @@ func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	useRadio(r.m, radioBoardLister())
+	useRadio(t, r.m, radioBoardLister())
 	drain(t, r.m, send(r.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	r.clickText(t, "◎ Radio", 0)
 

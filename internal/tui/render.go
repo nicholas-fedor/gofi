@@ -11,6 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/tabstrip"
 )
 
@@ -48,8 +50,8 @@ func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 // Returns:
 //   - *chrome.Screen: the screen.
 func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
-	open := int(vw.tab)
-	if tabHidden(vw) {
+	open := int(vw.tabs.Current())
+	if vw.cover.TabHidden() {
 		open = 0
 	}
 
@@ -63,7 +65,7 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 			drawMainPanel(cv, area, st, vw, pal)
 		},
 		Dialogs: vw.dialogs.Draw,
-		Box:     header.Box(vw.search.Box()), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw),
+		Box:     header.Box(vw.cover.Search().Box()), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw),
 		Tabs: stripTabs(vw.tabs), Sidebar: vw.sidebarList(st), UpNext: look, Open: open,
 		Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), Focused: vw.focus == focusMain,
 	}
@@ -75,18 +77,21 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 	return screen
 }
 
-// stripTabs returns the tabs of the tab strip, as the registry lists them.
+// stripTabs returns the tabs of the tab strip, in strip order.
 //
 // Parameters:
-//   - specs: the tabs' specs, in strip order.
+//   - all: the tabs.
 //
 // Returns:
 //   - []tabstrip.Tab: the tabs.
-func stripTabs(specs []tabPart) []tabstrip.Tab {
-	strip := make([]tabstrip.Tab, 0, len(specs))
+func stripTabs(all *tabs.Tabs) []tabstrip.Tab {
+	numbers := panelview.AllTabs()
+	strip := make([]tabstrip.Tab, 0, len(numbers))
 
-	for i := range specs {
-		strip = append(strip, tabstrip.Tab{Title: specs[i].tab.Title, Number: int(specs[i].tab.Number)})
+	for _, each := range numbers {
+		spec := all.Spec(each)
+
+		strip = append(strip, tabstrip.Tab{Title: spec.Tab.Title, Number: int(spec.Tab.Number)})
 	}
 
 	return strip

@@ -174,15 +174,18 @@ func radioViewOf(
 // lists with what the board says decodes each station.
 //
 // Parameters:
+//   - t: the test.
 //   - m: the model.
 //   - lister: the stations and their favorites.
-func useRadio(m *Model, lister *fakeRadioLister) {
+func useRadio(t *testing.T, m *Model, lister *fakeRadioLister) {
+	t.Helper()
+
 	deps := m.radioDeps()
 
 	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, radiotest.Decoder
 
-	m.view.radio = radio.New(m.runtime(panelview.TabRadio), deps)
-	m.view.register(panelview.TabRadio, m.view.radio)
+	m.view.radio = radio.New(m.runtime(radio.Tab()), deps)
+	retab(t, m)
 }
 
 // observeRadio hands the Radio view a playback snapshot.

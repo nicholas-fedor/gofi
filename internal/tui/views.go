@@ -11,32 +11,6 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// openTab opens a view of the compact and full layouts. It closes the album and playlist details,
-// so the Albums and Playlists keys go back to their lists. A view that changes readies its state
-// as it opens, such as the Queue view, which puts its cursor on the playing entry.
-//
-// Parameters:
-//   - next: the view to open.
-//
-// Returns:
-//   - tea.Cmd: the command the view starts as it opens, or nil.
-func (m *Model) openTab(next panelview.TabNumber) tea.Cmd {
-	closed := m.view.partsAll(panelview.TabKeyMsg{})
-
-	if next == m.view.tab {
-		return closed
-	}
-
-	m.view.tab = next
-
-	part := m.view.spec(next).part
-	if part == nil {
-		return closed
-	}
-
-	return tea.Batch(closed, part.Open())
-}
-
 // helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
 // help key that opens it. The help key opens it over the compact and full layouts. It does not
 // while the source or sort menu or the remove dialog of the Sources view is open. Nor does it while
@@ -69,8 +43,8 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
-	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() &&
-		!vw.search.Typing() && vw.typingPart(layout.For(m.width, m.height)) == nil
+	return layout.Browses(layout.For(m.width, m.height)) && !vw.cover.MenuOpen() &&
+		!vw.cover.Search().Typing() && vw.typingPart(layout.For(m.width, m.height)) == nil
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then
@@ -90,47 +64,23 @@ func (m *Model) press(key string) tea.Cmd {
 		return cmd
 	}
 
-	if cmd, ok := m.coverKey(key); ok {
+	if cmd, ok := m.view.cover.CoverKey(key, m.width, m.height); ok {
 		return cmd
 	}
 
-	if tabHidden(&m.view) {
+	// The open source or sort menu and the mini layout take the key instead of the open view.
+	if m.view.cover.TabHidden() || m.view.cover.MenuOpen() || !layout.Browses(layout.For(m.width, m.height)) {
 		return m.key(key)
 	}
 
-	if cmd, ok := m.viewKey(key); ok {
+	// The open view takes the keys it binds that the global keys also use, such as the arrows
+	// that move between the Artists view's columns rather than seek, and n that adds a source on
+	// the Sources view.
+	if cmd, ok := m.view.tabs.Key(key); ok {
 		return cmd
 	}
 
 	return m.key(key)
-}
-
-// viewKey hands a key press to the open view before the global keys. A tab's part takes the keys
-// it binds and leaves the rest to them. The other views take the keys they bind that the global
-// keys also use. The arrows move between the Artists view's columns and between the cards of the
-// Albums grid rather than seek. n adds a source on the Sources view, whose remove dialog takes
-// every key but ctrl+c. The Radio view takes n to add a station rather than skip the track. It
-// takes ctrl+r to load its stations rather than refresh the active source. It also takes the keys
-// of Browse. The Albums tab and the Playlists view take the view toggle key, but not while their
-// detail shows. The Playlists view takes the keys that edit gofi's own lists, n among them. The
-// source or sort menu, when open, and the mini layout take the key instead.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-//   - bool: whether the view took the key.
-func (m *Model) viewKey(key string) (tea.Cmd, bool) {
-	if m.view.menuOpen() || !layout.Browses(layout.For(m.width, m.height)) {
-		return nil, false
-	}
-
-	if part := m.view.spec(m.view.tab).part; part != nil {
-		return part.Key(key, "")
-	}
-
-	return nil, false
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks the
@@ -168,7 +118,7 @@ func (m *Model) pickSource(index int) tea.Cmd {
 	}
 
 	src := &all[index]
-	shown := m.view.tab == panelview.TabPlaylists && !tabHidden(&m.view)
+	shown := m.view.tabs.Current() == panelview.TabPlaylists && !m.view.cover.TabHidden()
 
 	switch {
 	case src.Lists != nil && (src.PlaylistsOnly || shown):
@@ -190,15 +140,8 @@ func (m *Model) pickSource(index int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) goTo(next panelview.TabNumber) tea.Cmd {
-	m.leaveSearch()
-	m.closeCovers()
+	m.view.cover.LeaveSearch()
+	m.view.cover.CloseCovers()
 
-	return m.openTab(next)
-}
-
-// leaveSearch closes the Search view while it shows.
-func (m *Model) leaveSearch() {
-	if m.view.search.Showing() {
-		m.view.search.Close()
-	}
+	return m.view.tabs.Open(next)
 }

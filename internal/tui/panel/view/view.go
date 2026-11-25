@@ -51,8 +51,6 @@ type Shown interface {
 // reports whether the view took it. A view whose panel has no room, as in a layout without
 // the main panel, is resized to an empty area and closes its menus. While the main panel shows the
 // view, the TUI reads it as [Shown]. Only the update loop calls a view.
-//
-//nolint:iface // Declared once here for the TUI, which holds the tab views as it.
 type View interface {
 	Pointer
 	Shown

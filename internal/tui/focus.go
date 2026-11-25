@@ -61,7 +61,7 @@ func focusOrder(width, height int) []panelFocus {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was focus's to handle.
 func (m *Model) focusKey(key string) (tea.Cmd, bool) {
-	if layout.For(m.width, m.height) != layout.Full || m.view.menuOpen() {
+	if layout.For(m.width, m.height) != layout.Full || m.view.cover.MenuOpen() {
 		return nil, false
 	}
 
@@ -97,10 +97,10 @@ func (m *Model) moveFocus(step int) {
 
 	switch m.view.focus {
 	case focusSidebar:
-		if m.view.settings != nil {
+		if m.view.cover.Settings() != nil {
 			m.view.sidebar.OpenSettings(m.sidebarRows())
 		} else {
-			m.view.sidebar.Open(m.sidebarRows(), int(m.view.tab))
+			m.view.sidebar.Open(m.sidebarRows(), int(m.view.tabs.Current()))
 		}
 	case focusUpNext:
 		m.view.upNext.OpenFocus(m.height, &m.state)
@@ -117,7 +117,7 @@ func (m *Model) moveFocus(step int) {
 // way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
-	over := vw.search.Showing() || vw.menuOpen() || vw.dialogs.Covers() ||
+	over := vw.cover.Search().Showing() || vw.cover.MenuOpen() || vw.dialogs.Covers() ||
 		vw.typingPart(layout.For(m.width, m.height)) != nil
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {

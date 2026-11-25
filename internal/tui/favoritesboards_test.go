@@ -45,14 +45,13 @@ import (
 //
 // Returns:
 //   - bool: whether board is one of them.
-func favoritesBoard(t *testing.T, vw *view, board string) bool {
+func favoritesBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	switch board {
 	case "tracks-120x36-favorites":
 		vw.tab = panelview.TabTracks
 		vw.tracks = boardTrackView(t)
-		vw.register(panelview.TabTracks, vw.tracks)
 		vw.lineup = tracksLineup()
 		markTracks(vw, slices.Collect(vw.tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
@@ -72,18 +71,15 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = panelview.TabArtists
 		vw.artists, _, _ = artistsBoardState(t)
 		vw.lineup = browsedArtistsLineup()
-		vw.register(panelview.TabArtists, vw.artists)
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.albums = detailBoardState(t)
-		vw.register(panelview.TabAlbums, vw.albums)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
 		st := radiotest.ScreenPlayback()
 		vw.tab = panelview.TabRadio
 		vw.radio = favoriteRadioView(t, &st)
-		vw.register(panelview.TabRadio, vw.radio)
 	default:
 		return false
 	}
@@ -100,9 +96,9 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 // Parameters:
 //   - vw: the state to set up, which shows Mezzanine's detail.
 //   - board: the board's name.
-func detailFavoritesBoard(vw *view, board string) {
+func detailFavoritesBoard(vw *boardState, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
-		track := detailTrack(vw)
+		track := detailTrack(&vw.view)
 
 		vw.addTo = addto.New(addto.Deps{
 			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
@@ -130,7 +126,7 @@ func detailFavoritesBoard(vw *view, board string) {
 //
 // Parameters:
 //   - vw: the state, whose Artists view lists the board's rows.
-func markArtistsBoard(vw *view) {
+func markArtistsBoard(vw *boardState) {
 	artists := []string{"Aphex Twin", "Björk", "Boards of Canada", "Massive Attack", "Radiohead", "Sigur Rós"}
 
 	for artist := range vw.artists.Artists() {
@@ -154,7 +150,7 @@ func markArtistsBoard(vw *view) {
 //   - vw: the state whose marks to set.
 //   - tracks: the listing.
 //   - titles: the titles of the favorites.
-func markTracks(vw *view, tracks []catalog.Track, titles ...string) {
+func markTracks(vw *boardState, tracks []catalog.Track, titles ...string) {
 	for i := range tracks {
 		if slices.Contains(titles, tracks[i].Title) {
 			vw.marks.Set(favorites.TrackKey(tracks[i].Source, tracks[i].Ref), true)
@@ -168,7 +164,7 @@ func markTracks(vw *view, tracks []catalog.Track, titles ...string) {
 //   - t: the test.
 //   - vw: the state whose marks to set.
 //   - st: the board's playback state.
-func markPlaying(t *testing.T, vw *view, st playback.State) {
+func markPlaying(t *testing.T, vw *boardState, st playback.State) {
 	t.Helper()
 
 	if cmd := vw.marks.AskPlaying(designtest.FavoritesOf(&st), &st, ask.Under(t.Context())); cmd != nil {

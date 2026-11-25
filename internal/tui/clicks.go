@@ -6,10 +6,10 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
@@ -59,9 +59,9 @@ func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 	case sidebar.AddSourceZone:
 		return m.openAddMenu(), true
 	case sidebar.SettingsZone:
-		return m.toggleSettings(), true
+		return m.view.cover.ToggleSettings(m.width, m.height), true
 	case header.BoxZone:
-		m.focusSearch()
+		m.view.cover.FocusSearch()
 
 		return nil, true
 	case header.HelpZone:
@@ -99,7 +99,7 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 	case transport.VolumeZone:
 		return m.keys.Mute(&m.state), true
 	case player.NowViewZone:
-		m.toggleNowPlaying()
+		m.view.cover.ToggleNowPlaying()
 
 		return nil, true
 	case player.QueueViewZone:
@@ -108,7 +108,7 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 		m.view.upNext.SetCursor(zone.Index)
 
 		return nil, true
-	case chrome.ToastZone:
+	case toast.Zone:
 		m.view.toasts.Dismiss(zone.Index)
 
 		return nil, true
@@ -177,48 +177,4 @@ func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 
 		return cmd, true
 	}
-}
-
-// toggleSettings closes the Settings view while it shows, and otherwise opens it in place of the
-// open view, the search or the Now playing view.
-//
-// Returns:
-//   - tea.Cmd: the read of the settings, or nil.
-func (m *Model) toggleSettings() tea.Cmd {
-	if m.view.settings != nil {
-		m.closeSettings()
-
-		return nil
-	}
-
-	m.leaveSearch()
-	m.view.nowPlaying.Close()
-
-	return m.openSettings()
-}
-
-// focusSearch opens the Search view with the input in focus, or moves the focus back to the input
-// while the results have it.
-func (m *Model) focusSearch() {
-	if !m.view.search.Showing() {
-		m.closeCovers()
-		m.openSearch()
-	}
-
-	m.view.search.FocusInput()
-}
-
-// toggleNowPlaying opens the Now playing view in place of the open view, the search or the
-// Settings view, or closes it while it shows, as its key does.
-func (m *Model) toggleNowPlaying() {
-	if m.view.nowPlaying.Showing() {
-		m.view.nowPlaying.Close()
-
-		return
-	}
-
-	m.leaveSearch()
-	m.closeSettings()
-
-	m.view.nowPlaying.Show()
 }

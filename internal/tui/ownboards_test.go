@@ -37,7 +37,7 @@ import (
 //
 // Returns:
 //   - bool: whether board is one of them.
-func ownBoard(t *testing.T, vw *view, board string) bool {
+func ownBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
 	width, height := boardSize(board)
@@ -142,7 +142,7 @@ func boardRecentLists(t *testing.T) *playlistsview.State {
 // Parameters:
 //   - vw: the state, which shows Late Night's detail.
 //   - board: the board's name.
-func lateNightDialogs(vw *view, board string) {
+func lateNightDialogs(vw *boardState, board string) {
 	late, _ := vw.lists.Opened()
 
 	switch board {

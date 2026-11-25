@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -49,11 +50,11 @@ func (m *Model) parts() []part {
 	return []part{
 		m.graphicsMsg, m.mouseMsg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
-		m.typed, m.searchMsg,
+		m.typed, m.view.cover.SearchMsg,
 		m.landWarm,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.dialogs.Ask(msg, m.width, m.height) },
 		m.view.addTo.Land, m.navigate, m.told,
-		m.settingsMsg, m.view.partsMsg, m.reported, m.liveMsg,
+		m.view.cover.SettingsMsg, m.view.tabs.PartsMsg, m.reported, m.liveMsg,
 	}
 }
 
@@ -79,7 +80,7 @@ func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
 	case panelview.ActivateSourceMsg:
 		return m.activateSource(msg), true
 	case panelview.LibrarySettingsMsg:
-		return m.openLibrarySettings(), true
+		return m.view.cover.OpenLibrarySettings(m.width, m.height), true
 	case panelview.RefreshMsg:
 		return m.refreshSource(), true
 	case panelview.SourcesChangedMsg:
@@ -116,7 +117,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ChangedMsg:
 		return m.libraryChanged(msg.Kind), true
 	case ask.StoreChangedMsg:
-		return m.view.partsAll(msg), true
+		return m.view.tabs.PartsAll(msg), true
 	default:
 		return nil, false
 	}
@@ -134,7 +135,9 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case live.ScrobbleMsg:
-		return m.scrobbled(&msg), true
+		report := scrobble.Report(msg)
+
+		return m.view.toasts.Scrobbled(&m.view.scrobble, &report), true
 	case settingsSavedMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not keep the theme")

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package cover
 
 import (
 	"testing"
@@ -12,7 +12,7 @@ import (
 )
 
 // TestCoverKeySets covers the keys that close the Now playing and Settings views, and the keys
-// that reach the model past them.
+// that reach the TUI past them.
 func TestCoverKeySets(t *testing.T) {
 	t.Parallel()
 
