@@ -1,0 +1,279 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package panel
+
+import (
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/cover"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// Toasts is the stack of toasts as the main panel pushes and dismisses them.
+type Toasts interface {
+	cover.Toasts
+
+	// Fail pushes an error toast for a failed call.
+	Fail(err error, title string) tea.Cmd
+}
+
+// AddTo is the Add to playlist menu, which hangs under the row under the cursor.
+type AddTo interface {
+	cover.AddTo
+
+	// Click does what a click on a zone of the menu does, and reports whether the zone was one.
+	Click(tag any) (tea.Cmd, bool)
+	// Close closes the menu.
+	Close()
+	// Open opens the menu for a row.
+	Open(row *view.Row) tea.Cmd
+	// Holds reports whether a zone is the menu's.
+	Holds(tag any) bool
+	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether
+	// the message was one of them.
+	Land(msg tea.Msg) (tea.Cmd, bool)
+	// Draw draws the menu over the main panel while it is open.
+	Draw(cv *canvas.Canvas, panel *layout.Rect, pal *style.Palette)
+}
+
+// Warmer is a view whose cursor rests on an item the warms ready to start sooner, such as the
+// Queue and Playlists views.
+type Warmer interface {
+	// Warms returns the item under the cursor, and the playlist whose detail the view shows with
+	// its first entry.
+	Warms() warm.Shown
+}
+
+// Lists is the Playlists view as the main panel lists a source on it.
+type Lists interface {
+	Warmer
+
+	// Choose lists the source with key, as its row in the sidebar or the source menu chooses it.
+	Choose(key string) tea.Cmd
+	// SourceKey returns the key of the source the view lists, or "" for gofi's own playlists.
+	SourceKey() string
+}
+
+// SourcesView is the Sources view as the main panel opens its add source menu, and as the TUI
+// tells it what changes in the music folders and the settings.
+type SourcesView interface {
+	// OpenMenu opens the add source menu, with the cursor on its first kind.
+	OpenMenu()
+	// Open reads the details the cards show again, as the view does when it opens.
+	Open() tea.Cmd
+	// Scan shows how far a whole scan of the music folders has come.
+	Scan(running bool, percent int)
+	// Watch shows how the music folders are kept current.
+	Watch(status *source.WatchStatus)
+	// YouTubeLogin returns how a YouTube source signs in, and whether it keeps a Google sign-in.
+	YouTubeLogin(key string) (youtubelogin.Login, bool)
+}
+
+// Favorites is gofi's favorites as the marks ask about them and the favorite key changes them.
+type Favorites interface {
+	marks.Lookup
+	marks.Library
+}
+
+// Deps is what a [Panel] shows and reaches outside itself through.
+type Deps struct {
+	// Log receives the failures the main panel logs.
+	Log *zerolog.Logger
+	// Run turns work into a command that runs outside the update loop.
+	Run ask.Run
+	// Now reads the clock, which the warms' dwells count from.
+	Now func() time.Time
+	// Search is the Search view.
+	Search view.Search
+	// NowPlaying is the Now playing view.
+	NowPlaying view.NowPlaying
+	// NewSettings builds the Settings view as it opens.
+	NewSettings func() view.Settings
+	// SettingsNoted takes a message the Settings view reads or writes, logging its failure, and
+	// reports whether it was one.
+	SettingsNoted func(msg tea.Msg) bool
+	// Scanner scans the music folders for the Settings view's Rescan now, or is nil.
+	Scanner view.Scanner
+	// Toasts is the stack of toasts.
+	Toasts Toasts
+	// AddTo is the Add to playlist menu.
+	AddTo AddTo
+	// Lists is the Playlists view.
+	Lists Lists
+	// Queue is the Queue view, whose cursor the warms follow.
+	Queue Warmer
+	// SourcesView is the Sources view.
+	SourcesView SourcesView
+	// Favorites keeps the favorites, or is nil while gofi keeps none.
+	Favorites Favorites
+	// Stations finds and keeps the stations a station's favorite names, or is nil.
+	Stations marks.Stations
+	// Sources are the TUI's sources, with the active one.
+	Sources *active.Sources
+	// Follower holds the sources in the sidebar's order.
+	Follower *sourcelist.Follower
+	// Warm readies the item under the cursor to start sooner.
+	Warm *warm.Warms
+	// Beneath reports whether the first run's dialog shows in the open tab's place.
+	Beneath func() bool
+	// CountLocal counts the local files from their index, for the sidebar and their card.
+	CountLocal func() tea.Cmd
+	// Control returns the zone of a player control, which does what its key does.
+	Control func(key string) any
+	// Key handles a global or playback key.
+	Key func(key string) tea.Cmd
+	// Entries are the tabs, in the order of the strip and the sidebar.
+	Entries []tabs.Entry
+	// Open is the tab open first.
+	Open view.TabNumber
+}
+
+// Panel is the main panel of the compact and full layouts: the tabs, what covers them, and the
+// routing of the keys, clicks and asks that reach the views.
+//
+// It also holds the marks of the favorites the views show, and follows what the cursor rests on
+// to warm it.
+type Panel struct {
+	// tabs are the tabs and their views.
+	tabs *tabs.Tabs
+	// cover holds what shows in the open tab's place.
+	cover *cover.Cover
+	// addTo is the Add to playlist menu.
+	addTo AddTo
+	// lists is the Playlists view.
+	lists Lists
+	// queue is the Queue view.
+	queue Warmer
+	// sourcesView is the Sources view.
+	sourcesView SourcesView
+	// lookup answers which rows are favorites, or is nil while gofi keeps none.
+	lookup marks.Lookup
+	// toasts is the stack of toasts.
+	toasts Toasts
+	// favorites changes the favorites the favorite key and the views' unmark asks change.
+	favorites *marks.Favorites
+	// sources are the TUI's sources.
+	sources *active.Sources
+	// follower holds the sources in the sidebar's order.
+	follower *sourcelist.Follower
+	// warm readies the item under the cursor.
+	warm *warm.Warms
+	// log receives the failures the main panel logs.
+	log *zerolog.Logger
+	// run turns work into a command that runs outside the update loop.
+	run ask.Run
+	// now reads the clock.
+	now func() time.Time
+	// countLocal counts the local files.
+	countLocal func() tea.Cmd
+	// control returns the zone of a player control.
+	control func(key string) any
+	// marks is which of the rows the views show are favorites, and whether the current item is.
+	marks marks.Marks
+}
+
+// New returns the main panel with its first tab open, no view in its place and no marks answered.
+//
+// Parameters:
+//   - deps: the views, the tabs and what the main panel reaches outside itself through.
+//
+// Returns:
+//   - *Panel: the panel.
+func New(deps *Deps) *Panel {
+	built := &Panel{
+		tabs: nil, cover: nil, addTo: deps.AddTo, lists: deps.Lists, queue: deps.Queue, sourcesView: deps.SourcesView,
+		lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources, follower: deps.Follower,
+		warm: deps.Warm, log: deps.Log, run: deps.Run, now: deps.Now, countLocal: deps.CountLocal,
+		control: deps.Control, marks: marks.New(),
+	}
+
+	// A missing library or editor must reach the marks as none at all.
+	var (
+		lib  marks.Library
+		kept marks.Stations
+	)
+
+	if deps.Favorites != nil {
+		built.lookup, lib = deps.Favorites, deps.Favorites
+	}
+
+	if deps.Stations != nil {
+		kept = deps.Stations
+	}
+
+	built.favorites = marks.NewFavorites(lib, kept, &built.marks, built.run)
+	built.tabs = tabs.New(&tabs.Deps{
+		Entries: deps.Entries, Open: deps.Open, Covers: func() []view.View { return built.cover.Views() },
+	})
+	built.cover = cover.New(&cover.Deps{
+		Log: deps.Log, Run: deps.Run, Tabs: built.tabs, Search: deps.Search, NowPlaying: deps.NowPlaying,
+		NewSettings: deps.NewSettings, SettingsNoted: deps.SettingsNoted, Scanner: deps.Scanner,
+		Toasts: deps.Toasts, AddTo: deps.AddTo, Beneath: deps.Beneath, ListedKey: built.ListedKey,
+		Favorite: built.toggleFavorite, OpenAddTo: built.openAddTo, Browse: built.Browse, Key: deps.Key,
+	})
+
+	return built
+}
+
+// AddTo returns the Add to playlist menu.
+//
+// Returns:
+//   - AddTo: the menu.
+func (p *Panel) AddTo() AddTo { //nolint:ireturn // The panel holds the menu as its contract.
+	return p.addTo
+}
+
+// Cover returns what shows in the open tab's place.
+//
+// Returns:
+//   - *cover.Cover: the cover.
+func (p *Panel) Cover() *cover.Cover {
+	return p.cover
+}
+
+// Favorites returns the favorites the favorite key and the views' unmark asks change.
+//
+// Returns:
+//   - *marks.Favorites: the favorites.
+func (p *Panel) Favorites() *marks.Favorites {
+	return p.favorites
+}
+
+// Marks returns which of the rows the views show are favorites, and whether the current item is.
+//
+// Returns:
+//   - *marks.Marks: the marks.
+func (p *Panel) Marks() *marks.Marks {
+	return &p.marks
+}
+
+// SourcesView returns the Sources view.
+//
+// Returns:
+//   - SourcesView: the view.
+func (p *Panel) SourcesView() SourcesView { //nolint:ireturn // The panel holds the view as its contract.
+	return p.sourcesView
+}
+
+// Tabs returns the tabs and their views.
+//
+// Returns:
+//   - *tabs.Tabs: the tabs.
+func (p *Panel) Tabs() *tabs.Tabs {
+	return p.tabs
+}

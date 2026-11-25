@@ -105,7 +105,7 @@ func (s *State) Open() tea.Cmd {
 	s.pickers.Close()
 
 	if _, ok := s.sourceOf(s.key); !ok {
-		listed := s.deps.Sources()
+		listed := s.sources()
 		if len(listed) == 0 {
 			return nil
 		}
@@ -178,7 +178,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 //   - tea.Cmd: the commands for the source's first pages, or nil when the view lists one source
 //     or none.
 func (s *State) Step(by int) tea.Cmd {
-	listed := s.deps.Sources()
+	listed := s.sources()
 	count := len(listed)
 
 	if count <= 1 {
@@ -221,6 +221,29 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// sources returns the sources the view lists, in the order of its source menu, as the lineup
+// lists them now.
+//
+// Returns:
+//   - []Source: the sources.
+func (s *State) sources() []Source {
+	listed := s.deps.Sources.PlaylistSources()
+	offered := make([]Source, 0, len(listed))
+
+	for i := range listed {
+		src := &listed[i]
+
+		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
+
+		offered = append(offered, Source{
+			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Key: src.Key, Name: src.Name, Count: count,
+			Status: src.Status, Counted: counted,
+		})
+	}
+
+	return offered
 }
 
 // creating reports whether the cursor is on the row that creates a playlist.

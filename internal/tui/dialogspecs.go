@@ -20,7 +20,7 @@ func (m *Model) newDialogs() *dialog.Host {
 	return dialog.NewHost(&dialog.HostDeps{
 		Runtime: &dialog.Runtime{Ctx: m.ctx, Run: m.run, Now: func() time.Time { return m.view.now() }},
 		Toasts:  &m.view.toasts, Specs: m.dialogSpecs, Repaint: m.repaint,
-		CloseSettings: func() { m.view.cover.CloseSettings() },
+		CloseSettings: func() { m.view.panel.Cover().CloseSettings() },
 	})
 }
 
@@ -33,7 +33,7 @@ func (m *Model) dialogSpecs() []dialog.Spec {
 	return specs.List(&specs.Deps{
 		Playlists: m.opts.Playlists, Stations: m.opts.Radio.Stations, Secrets: m.opts.Secrets,
 		Refused:  func() bool { return m.view.dialogs.Refuse(m.width, m.height) },
-		Scrobble: m.opts.Hooks.Scrobble, Accounts: m.opts.SignIn, Logins: m.view.sources.YouTubeLogin,
+		Scrobble: m.opts.Hooks.Scrobble, Accounts: m.opts.SignIn, Logins: m.view.panel.SourcesView().YouTubeLogin,
 		Tools: &m.opts.YouTube,
 		Listed: func(key string) bool {
 			_, ok := m.follower.ByKey(key)

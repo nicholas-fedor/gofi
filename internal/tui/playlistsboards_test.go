@@ -50,11 +50,11 @@ func playlistsBoard(t *testing.T, vw *boardState, board string) bool {
 		}
 
 		// The board highlights Sunday Morning, the third playlist.
-		vw.lists = boardPlaylistsView(t, width, height, server, nil, 2)
+		vw.views.Lists = boardPlaylistsView(t, width, height, server, nil, 2)
 		vw.active = 2
 	case "album-detail-120x36-discs":
-		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.albums = discsDetail(t)
+		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.views.Albums = discsDetail(t)
 
 		return true
 	default:

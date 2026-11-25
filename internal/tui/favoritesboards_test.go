@@ -24,6 +24,14 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
+// Copy of the favorites' toasts, as the favorites toasts legend words them.
+const (
+	// toastFavoredTitle reports a favorite marked.
+	toastFavoredTitle = "Added to favorites"
+	// toastUnfavoredTitle reports a favorite unmarked.
+	toastUnfavoredTitle = "Removed from favorites"
+)
+
 // favoritesBoard sets up the TUI state of the boards that mark favorites:
 //   - the Tracks board with six favorite tracks and the toast of Reckoner just marked.
 //   - the Albums board listing the local files' twelve favorite albums alone, with the cursor on
@@ -51,35 +59,35 @@ func favoritesBoard(t *testing.T, vw *boardState, board string) bool {
 	switch board {
 	case "tracks-120x36-favorites":
 		vw.tab = panelview.TabTracks
-		vw.tracks = boardTrackView(t)
+		vw.views.Tracks = boardTrackView(t)
 		vw.lineup = tracksLineup()
-		markTracks(vw, slices.Collect(vw.tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
+		markTracks(vw, slices.Collect(vw.views.Tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
 		files := &library.AlbumsBrowser{Listing: albums, Total: len(albums), Counted: true}
-		vw.albums = boardAlbumsView(t, source.LocalKey, localName, index.AlbumSorts(), files, layout.FullMinWidth, 36)
+		vw.views.Albums = boardAlbumsView(t, source.LocalKey, localName, index.AlbumSorts(), files, layout.FullMinWidth, 36)
 
-		settleAlbums(t, vw.albums, vw.albums.ListFavorites())
-		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: 4}))
+		settleAlbums(t, vw.views.Albums, vw.views.Albums.ListFavorites())
+		settleAlbums(t, vw.views.Albums, clickAlbums(t, vw.views.Albums, albumsview.RowZone{Index: 4}))
 
 		for i := range albums {
 			vw.marks.Set(favorites.AlbumKey(&albums[i]), true)
 		}
 	case "artists-120x36-favorites":
 		vw.tab = panelview.TabArtists
-		vw.artists, _, _ = artistsBoardState(t)
+		vw.views.Artists, _, _ = artistsBoardState(t)
 		vw.lineup = browsedArtistsLineup()
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
-		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.albums = detailBoardState(t)
+		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.views.Albums = detailBoardState(t)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
 		st := radiotest.ScreenPlayback()
 		vw.tab = panelview.TabRadio
-		vw.radio = favoriteRadioView(t, &st)
+		vw.views.Radio = favoriteRadioView(t, &st)
 	default:
 		return false
 	}
@@ -98,12 +106,12 @@ func favoritesBoard(t *testing.T, vw *boardState, board string) bool {
 //   - board: the board's name.
 func detailFavoritesBoard(vw *boardState, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
-		track := detailTrack(&vw.view)
+		track := detailTrack(vw)
 
-		vw.addTo = addto.New(addto.Deps{
+		vw.views.AddTo = addto.New(addto.Deps{
 			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
 		})
-		vw.addTo.Show(&addto.ListedMsg{
+		vw.views.AddTo.Show(&addto.ListedMsg{
 			Err:     nil,
 			Request: addto.AddRequest{Load: nil, Title: track.Title, Artist: track.Artist, Album: false},
 			Names:   []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
@@ -129,19 +137,19 @@ func detailFavoritesBoard(vw *boardState, board string) {
 func markArtistsBoard(vw *boardState) {
 	artists := []string{"Aphex Twin", "Björk", "Boards of Canada", "Massive Attack", "Radiohead", "Sigur Rós"}
 
-	for artist := range vw.artists.Artists() {
+	for artist := range vw.views.Artists.Artists() {
 		if slices.Contains(artists, artist.Name) {
 			vw.marks.Set(favorites.ArtistKey(&artist), true)
 		}
 	}
 
-	for album := range vw.artists.Albums() {
+	for album := range vw.views.Artists.Albums() {
 		if album.Title == "Blue Lines" || album.Title == "Mezzanine" {
 			vw.marks.Set(favorites.AlbumKey(&album), true)
 		}
 	}
 
-	markTracks(vw, slices.Collect(vw.artists.Tracks()), "Teardrop", "Group Four")
+	markTracks(vw, slices.Collect(vw.views.Artists.Tracks()), "Teardrop", "Group Four")
 }
 
 // markTracks marks the tracks of a listing with the titles given as favorites.

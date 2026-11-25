@@ -28,7 +28,8 @@ import (
 func (vw *view) playing(st *playback.State, surface color.Color) player.Playing {
 	shown := player.Playing{
 		State: st, Icons: vw.artwork.Icons(), Cover: vw.artwork.Playing(st, full.PlayerTile(), surface),
-		Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.marks.Playing(st), Cursor: vw.upNext.Cursor(),
+		Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: vw.panel.Marks().Playing(st),
+		Cursor: vw.upNext.Cursor(),
 	}
 
 	item, ok := st.NowPlaying()

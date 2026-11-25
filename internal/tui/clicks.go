@@ -51,17 +51,17 @@ func (m *Model) zoneClick(tag any) (tea.Cmd, bool) {
 func (m *Model) frameClick(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case tabstrip.Zone:
-		return m.goTo(panelview.TabNumber(zone.Number)), true
+		return m.view.panel.GoTo(panelview.TabNumber(zone.Number)), true
 	case sidebar.ViewZone:
-		return m.goTo(panelview.TabNumber(zone.Number)), true
+		return m.view.panel.GoTo(panelview.TabNumber(zone.Number)), true
 	case sidebar.SourceZone:
-		return m.pickSource(zone.Index), true
+		return m.view.panel.PickSource(zone.Index), true
 	case sidebar.AddSourceZone:
-		return m.openAddMenu(), true
+		return m.view.panel.OpenAddMenu(m.width, m.height), true
 	case sidebar.SettingsZone:
-		return m.view.cover.ToggleSettings(m.width, m.height), true
+		return m.view.panel.Cover().ToggleSettings(m.width, m.height), true
 	case header.BoxZone:
-		m.view.cover.FocusSearch()
+		m.view.panel.Cover().FocusSearch()
 
 		return nil, true
 	case header.HelpZone:
@@ -99,11 +99,11 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 	case transport.VolumeZone:
 		return m.keys.Mute(&m.state), true
 	case player.NowViewZone:
-		m.view.cover.ToggleNowPlaying()
+		m.view.panel.Cover().ToggleNowPlaying()
 
 		return nil, true
 	case player.QueueViewZone:
-		return m.goTo(panelview.TabQueue), true
+		return m.view.panel.GoTo(panelview.TabQueue), true
 	case upnext.RowZone:
 		m.view.upNext.SetCursor(zone.Index)
 
@@ -113,7 +113,7 @@ func (m *Model) playerClick(tag any) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		return m.view.addTo.Click(tag)
+		return m.view.panel.AddTo().Click(tag)
 	}
 }
 
@@ -169,12 +169,6 @@ func (m *Model) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		if !m.view.addTo.Holds(tag) {
-			return nil, false
-		}
-
-		cmd, _ := m.menuKey(key)
-
-		return cmd, true
+		return m.view.panel.AddToScroll(tag, key)
 	}
 }

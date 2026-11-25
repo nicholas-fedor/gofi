@@ -44,7 +44,7 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) key(key string) tea.Cmd {
-	if cmd, ok := m.menuKey(key); ok {
+	if cmd, ok := m.view.panel.MenuKey(key); ok {
 		return cmd
 	}
 
@@ -52,7 +52,7 @@ func (m *Model) key(key string) tea.Cmd {
 	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		return tea.Quit
 	case keymap.Refresh:
-		return m.refreshSource()
+		return m.view.panel.RefreshSource()
 	default:
 		if cmd, ok := m.keys.Key(key, &m.state); ok {
 			return cmd
@@ -60,7 +60,7 @@ func (m *Model) key(key string) tea.Cmd {
 	}
 
 	if layout.Browses(layout.For(m.width, m.height)) {
-		return m.browse(key)
+		return m.view.panel.Browse(key)
 	}
 
 	return m.view.upNext.MiniKey(key, &m.state)

@@ -6,7 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -42,11 +41,11 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case ask.ListedMsg:
-		return m.takeListing(&msg), true
+		return m.view.panel.TakeListing(&msg), true
 	case live.SearchMsg:
 		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
 
-		return m.view.tabs.Msg(panelview.TabSources, found), true
+		return m.view.panel.Tabs().Msg(panelview.TabSources, found), true
 	case themesReadMsg:
 		m.landThemes(&msg)
 
@@ -54,23 +53,6 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return nil, m.landLibrary(msg)
 	}
-}
-
-// libraryChanged follows a change to one of gofi's own libraries, made through the TUI or by a
-// command. After a change to the favorites, the views mark their rows again. Every part hears of
-// the change, so the views that list the library list it again.
-//
-// Parameters:
-//   - kind: the library that changed.
-//
-// Returns:
-//   - tea.Cmd: the commands that list it again, or nil.
-func (m *Model) libraryChanged(kind changes.Kind) tea.Cmd {
-	if kind == changes.KindFavorites {
-		m.view.marks.Changed()
-	}
-
-	return m.view.tabs.PartsAll(ask.ChangedMsg{Kind: kind})
 }
 
 // settingsChanged takes in the settings after a change. A theme or appearance other than the one
@@ -98,12 +80,12 @@ func (m *Model) settingsChanged(msg *live.SettingsMsg) tea.Cmd {
 		read = m.readThemes(msg.Pick)
 	}
 
-	if m.view.cover.Settings() != nil {
-		read = tea.Batch(read, m.view.cover.Settings().Open())
+	if m.view.panel.Cover().Settings() != nil {
+		read = tea.Batch(read, m.view.panel.Cover().Settings().Open())
 	}
 
-	if m.view.tabs.Current() == panelview.TabSources {
-		return tea.Batch(read, m.view.sources.Open())
+	if m.view.panel.Tabs().Current() == panelview.TabSources {
+		return tea.Batch(read, m.view.panel.SourcesView().Open())
 	}
 
 	return read
@@ -126,18 +108,6 @@ func (m *Model) followLocalSearch(msg *ask.LocalSearchMsg) {
 	m.follower.MarkInSearch(source.LocalKey, msg.On)
 }
 
-// takeListing lists the sources as the registry lists them now. A removed active source makes
-// the first one active, and the views list it.
-//
-// Parameters:
-//   - msg: the registry's listing.
-//
-// Returns:
-//   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
-func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
-	return m.sourcesChanged(panelview.SourcesChangedMsg{Switched: m.lineup.Take(&msg.Listing)})
-}
-
 // takePick takes in the pick the settings hold. While the Settings view or the first run shows, it
 // puts that pick back when it closes. Otherwise a pick other than the one the screen shows repaints
 // the whole TUI.
@@ -146,8 +116,8 @@ func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
 //   - pick: the theme and appearance the settings hold.
 func (m *Model) takePick(pick theme.Pick) {
 	switch {
-	case m.view.cover.Settings() != nil:
-		m.view.cover.Settings().Appearance().Stored(pick)
+	case m.view.panel.Cover().Settings() != nil:
+		m.view.panel.Cover().Settings().Appearance().Stored(pick)
 	case m.view.dialogs.BeneathOpen():
 		// The first run reads the pick the settings hold as it skips.
 	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:
@@ -155,28 +125,4 @@ func (m *Model) takePick(pick theme.Pick) {
 	default:
 		// The screen shows the pick already.
 	}
-}
-
-// landScan takes in a scan of the music folders: the first run's, the one gofi local scan asked
-// for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the index
-// counts the local files again for the sidebar and their card. While they are the active source, it
-// lists them again, with the cursor kept on its album where it can be.
-//
-// Parameters:
-//   - msg: the outcome.
-//
-// Returns:
-//   - tea.Cmd: the count and the commands for the local files' pages, or nil.
-func (m *Model) landScan(msg *ask.ScannedMsg) tea.Cmd {
-	if msg.Err != nil {
-		m.log.Warn().Err(msg.Err).Msg("could not scan the music folders")
-
-		return nil
-	}
-
-	if !msg.Changed {
-		return nil
-	}
-
-	return tea.Batch(m.countLocal(), m.relistLocal())
 }

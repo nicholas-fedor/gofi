@@ -150,7 +150,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
 
-	if cmd, ok := m.menuClick(zone.Tag); ok {
+	if cmd, ok := m.view.panel.MenuClick(zone.Tag); ok {
 		return cmd
 	}
 
@@ -216,7 +216,7 @@ func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	for _, part := range m.pointers() {
+	for _, part := range m.view.panel.Pointers() {
 		if cmd, ok := part.Click(tag); ok {
 			return cmd, true
 		}
@@ -239,7 +239,7 @@ func (m *Model) doubleClick(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	for _, part := range m.pointers() {
+	for _, part := range m.view.panel.Pointers() {
 		if cmd, ok := part.DoubleClick(tag); ok {
 			return cmd, true
 		}
@@ -259,7 +259,7 @@ func (m *Model) doubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the step starts, or nil.
 //   - bool: whether the zone is one a view scrolls.
 func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
-	for _, part := range m.pointers() {
+	for _, part := range m.view.panel.Pointers() {
 		if cmd, ok := part.Scroll(tag, key); ok {
 			return cmd, true
 		}
@@ -292,13 +292,11 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
 	dialogHolds := m.view.dialogs.Holds(m.width, m.height)
 
-	if part := m.view.cover.Menu(); part != nil {
-		cmd, _ := part.Scroll(zone.Tag, key)
-
+	if cmd, ok := m.view.panel.MenuScroll(zone.Tag, key); ok {
 		return cmd
 	}
 
-	if (m.view.cover.MenuOpen() && !m.view.addTo.Holds(zone.Tag)) || dialogHolds {
+	if dialogHolds {
 		return nil
 	}
 
@@ -309,29 +307,4 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	cmd, _ := m.viewScroll(zone.Tag, key)
 
 	return cmd
-}
-
-// menuClick hands a click to an open menu. The open tab's part takes every click while it shows
-// a menu. A click outside any other menu closes it.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit, or nil for no zone.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether a menu took the click, which then goes no further.
-func (m *Model) menuClick(tag any) (tea.Cmd, bool) {
-	if part := m.view.cover.Menu(); part != nil {
-		cmd, _ := part.Click(tag)
-
-		return cmd, true
-	}
-
-	if m.view.cover.MenuOpen() && !m.view.addTo.Holds(tag) {
-		m.view.closeMenus()
-
-		return nil, true
-	}
-
-	return nil, false
 }

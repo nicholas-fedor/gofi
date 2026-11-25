@@ -44,21 +44,21 @@ func ownBoard(t *testing.T, vw *boardState, board string) bool {
 
 	switch board {
 	case "playlists-120x36-gofi":
-		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
+		vw.views.Lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
 	case "playlists-120x36-new-playlist":
-		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
+		vw.views.Lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
 
 		dialog := playlistname.NewCreate(playlistname.Deps{Save: nil, Done: nil, Run: nil})
 		dialog.Paste("Trip Hop")
 		showDialog(vw, dialog)
 	case "playlist-detail-120x36-favorites":
-		vw.lists = boardFavoritesLists(t)
+		vw.views.Lists = boardFavoritesLists(t)
 	case "playlist-detail-120x36-recently-played":
-		vw.lists = boardRecentLists(t)
+		vw.views.Lists = boardRecentLists(t)
 	case "playlist-detail-120x36-gofi", "playlist-detail-120x36-rename", "playlist-detail-120x36-delete":
-		vw.lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
-		openBoardPlaylist(t, vw.lists, 6)
-		markTracks(vw, slices.Collect(vw.lists.Tracks()), "Hyperballad", "Unfinished Sympathy", "Roygbiv")
+		vw.views.Lists = ownBoardLists(t, width, height, playliststest.OwnCursor)
+		openBoardPlaylist(t, vw.views.Lists, 6)
+		markTracks(vw, slices.Collect(vw.views.Lists.Tracks()), "Hyperballad", "Unfinished Sympathy", "Roygbiv")
 		lateNightDialogs(vw, board)
 	default:
 		return false
@@ -143,7 +143,7 @@ func boardRecentLists(t *testing.T) *playlistsview.State {
 //   - vw: the state, which shows Late Night's detail.
 //   - board: the board's name.
 func lateNightDialogs(vw *boardState, board string) {
-	late, _ := vw.lists.Opened()
+	late, _ := vw.views.Lists.Opened()
 
 	switch board {
 	case "playlist-detail-120x36-rename":

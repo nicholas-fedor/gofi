@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -125,6 +126,9 @@ type State struct {
 
 // The Sources view is a tab's view.
 var _ view.View = (*State)(nil)
+
+// The TUI's sources serve the Sources view as its lineup.
+var _ Lineup = (*active.TabSources)(nil)
 
 // New returns the Sources view, with the first card focused, no details read yet and the add
 // source menu closed.

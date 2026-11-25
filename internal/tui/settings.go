@@ -45,12 +45,15 @@ const (
 //
 // Parameters:
 //   - now: the Now playing view, which names the audio output the Playback section shows.
+//   - sources: the Sources view, whose sources, music folders and activity the sections read.
 //
 // Returns:
 //   - panelview.Settings: the view, which reads nothing until it opens.
-func (m *Model) newSettings(now *nowplaying.State) panelview.Settings { //nolint:ireturn // The cover holds it so.
+//
+//nolint:ireturn // The cover holds the view as its contract.
+func (m *Model) newSettings(now *nowplaying.State, sources settingsview.Sources) panelview.Settings {
 	deps := settingsview.Deps{
-		Store: nil, Lister: nil, Links: nil, Sources: m.view.sources, Scrobble: &m.view.scrobble,
+		Store: nil, Lister: nil, Links: nil, Sources: sources, Scrobble: &m.view.scrobble,
 		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Platform: m.opts.Hooks.Platform,
 		Exporter: nil, KeepPick: nil,
 		ServiceName: scrobble.LabelOf, Apply: m.applyTheme,
@@ -70,7 +73,19 @@ func (m *Model) newSettings(now *nowplaying.State) panelview.Settings { //nolint
 		deps.Exporter = m.opts.ThemeFiles
 	}
 
-	return settingsview.New(m.viewRuntime(), &deps)
+	return settingsview.New(m.runtimes.Plain(), &deps)
+}
+
+// settingsNoted takes a message the Settings view reads or writes, logging its failure, and
+// reports whether it was one.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - bool: whether it was the Settings view's.
+func (m *Model) settingsNoted(msg tea.Msg) bool {
+	return settingsview.Noted(msg, &m.log)
 }
 
 // keepPick keeps a pick in the settings, as the Settings view keeps the theme it previews.

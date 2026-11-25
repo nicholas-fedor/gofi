@@ -31,7 +31,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 		m.detected = theme.Dark
 	}
 
-	if settings := m.view.cover.Settings(); settings != nil {
+	if settings := m.view.panel.Cover().Settings(); settings != nil {
 		settings.Appearance().Detect(m.detected)
 	}
 

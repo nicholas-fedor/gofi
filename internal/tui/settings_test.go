@@ -55,7 +55,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 	t.Parallel()
 
 	m, _ := settingsModel(t, nil)
-	m.view.cover.CloseSettings()
+	m.view.panel.Cover().CloseSettings()
 
 	for _, zone := range []any{
 		settingsview.SectionZone{Section: settingsview.SectionPlayback},
@@ -87,7 +87,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
 func pointClick(m *Model, tag any) (tea.Cmd, bool) {
-	for _, each := range m.pointers() {
+	for _, each := range m.view.panel.Pointers() {
 		if cmd, ok := each.Click(tag); ok {
 			return cmd, true
 		}
@@ -107,7 +107,7 @@ func pointClick(m *Model, tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
 func pointDoubleClick(m *Model, tag any) (tea.Cmd, bool) {
-	for _, each := range m.pointers() {
+	for _, each := range m.view.panel.Pointers() {
 		if cmd, ok := each.DoubleClick(tag); ok {
 			return cmd, true
 		}
@@ -128,7 +128,7 @@ func pointDoubleClick(m *Model, tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
 func pointScroll(m *Model, tag any, key string) (tea.Cmd, bool) {
-	for _, each := range m.pointers() {
+	for _, each := range m.view.panel.Pointers() {
 		if cmd, ok := each.Scroll(tag, key); ok {
 			return cmd, true
 		}

@@ -54,8 +54,8 @@ func editBoard(t *testing.T, vw *boardState, board string) bool {
 
 		showDialog(vw, accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
 			kind.Subsonic(), &ask.Source{
-				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
-				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
+				Key: src.Key, Name: src.Name, URL: vw.views.Sources.Server(designtest.ServerKey).URL,
+				User: vw.views.Sources.Server(designtest.ServerKey).User, Method: vw.views.Sources.Server(designtest.ServerKey).Method,
 			}))
 	case "flow-edit-navidrome-120x36-api-key":
 		boardSources(t).show(vw)

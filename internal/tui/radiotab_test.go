@@ -27,11 +27,11 @@ func TestRadioZones(t *testing.T) {
 	r.clickText(t, "◎ Radio", 0)
 
 	r.clickText(t, "NTS Radio 1", 0)
-	assert.Equal(t, 2, r.m.view.radio.Cursor())
+	assert.Equal(t, 2, viewsOf(t, r.m).Radio.Cursor())
 
 	col, row := r.cellOf(t, "NTS Radio 1", 0)
 	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.Equal(t, 1, r.m.view.radio.Cursor())
+	assert.Equal(t, 1, viewsOf(t, r.m).Radio.Cursor())
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 		return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
@@ -52,5 +52,5 @@ func TestRadioZones(t *testing.T) {
 	assert.Equal(t, radio.ButtonZone{Key: keymap.Browse}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.False(t, r.m.view.dialogs.Opened(), "a model with no station editor opens no dialog")
-	assert.False(t, r.m.view.radio.Browsing(), "a model with no directory offers no Browse")
+	assert.False(t, viewsOf(t, r.m).Radio.Browsing(), "a model with no directory offers no Browse")
 }

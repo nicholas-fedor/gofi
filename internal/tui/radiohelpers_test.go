@@ -180,12 +180,11 @@ func radioViewOf(
 func useRadio(t *testing.T, m *Model, lister *fakeRadioLister) {
 	t.Helper()
 
-	deps := m.radioDeps()
-
-	deps.Stations, deps.Favorites, deps.Decoder = lister, lister, radiotest.Decoder
-
-	m.view.radio = radio.New(m.runtime(radio.Tab()), deps)
-	retab(t, m)
+	views := viewsOf(t, m)
+	views.Radio = radio.New(m.runtimes.For(radio.Tab().Count, radio.Tab().Title), radio.NewDeps(
+		lister, lister, m.opts.Radio.Directory, m.opts.Radio.Picks, m.opts.Radio.Stations, radiotest.Decoder,
+	))
+	retab(t, m, &views)
 }
 
 // observeRadio hands the Radio view a playback snapshot.

@@ -50,43 +50,14 @@ func (m *Model) parts() []part {
 	return []part{
 		m.graphicsMsg, m.mouseMsg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
-		m.typed, m.view.cover.SearchMsg,
-		m.landWarm,
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.panel.Typed(msg, m.width, m.height) },
+		m.view.panel.Cover().SearchMsg,
+		m.view.panel.LandWarm,
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.dialogs.Ask(msg, m.width, m.height) },
-		m.view.addTo.Land, m.navigate, m.told,
-		m.view.cover.SettingsMsg, m.view.tabs.PartsMsg, m.reported, m.liveMsg,
-	}
-}
-
-// navigate takes the views' asks to show another place: the artist a search found or a favorite
-// names, the way back from an artist's albums, a favorite album, another active source, a refresh
-// of the active source, and the Settings view's Library section. It also takes the changes the
-// Sources view made to the source list.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the move starts, or nil.
-//   - bool: whether the message was such an ask.
-func (m *Model) navigate(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case panelview.OpenArtistMsg:
-		return m.openArtist(&msg.Artist), true
-	case panelview.CloseArtistMsg:
-		return m.leaveArtist(), true
-	case panelview.OpenAlbumMsg:
-		return m.openAlbum(&msg.Album), true
-	case panelview.ActivateSourceMsg:
-		return m.activateSource(msg), true
-	case panelview.LibrarySettingsMsg:
-		return m.view.cover.OpenLibrarySettings(m.width, m.height), true
-	case panelview.RefreshMsg:
-		return m.refreshSource(), true
-	case panelview.SourcesChangedMsg:
-		return m.sourcesChanged(msg), true
-	default:
-		return nil, false
+		m.view.panel.AddTo().Land,
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.panel.Navigate(msg, m.width, m.height) },
+		m.told,
+		m.view.panel.Cover().SettingsMsg, m.view.panel.Tabs().PartsMsg, m.reported, m.liveMsg,
 	}
 }
 
@@ -113,11 +84,11 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case panelview.UnfavorMsg:
-		return m.favorites().Remove(msg.Favorite), true
+		return m.view.panel.Favorites().Remove(msg.Favorite), true
 	case ask.ChangedMsg:
-		return m.libraryChanged(msg.Kind), true
+		return m.view.panel.LibraryChanged(msg.Kind), true
 	case ask.StoreChangedMsg:
-		return m.view.tabs.PartsAll(msg), true
+		return m.view.panel.Tabs().PartsAll(msg), true
 	default:
 		return nil, false
 	}

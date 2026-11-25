@@ -29,11 +29,12 @@ import (
 func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 	side := sidebar.Values{
 		Views: make([]sidebar.View, 0, len(panelview.AllTabs())), Sources: make([]sidebar.Source, 0, len(vw.lineup)),
-		Cursor: -1, Open: int(vw.tabs.Current()), Active: vw.active, Settings: vw.cover.Settings() != nil,
-		Empty: vw.dialogs.BeneathOpen() && len(vw.lineup) <= 1,
+		Cursor: -1, Open: int(vw.panel.Tabs().Current()), Active: vw.active,
+		Settings: vw.panel.Cover().Settings() != nil,
+		Empty:    vw.dialogs.BeneathOpen() && len(vw.lineup) <= 1,
 	}
 
-	if vw.cover.TabHidden() {
+	if vw.panel.Cover().TabHidden() {
 		side.Open = 0
 	}
 
@@ -42,7 +43,7 @@ func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 	}
 
 	for _, each := range panelview.AllTabs() {
-		spec := vw.tabs.Spec(each)
+		spec := vw.panel.Tabs().Spec(each)
 		note := ""
 
 		if each == panelview.TabQueue && len(st.Queue) > 0 {

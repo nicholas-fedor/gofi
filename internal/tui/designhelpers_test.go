@@ -15,10 +15,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -28,9 +30,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/cover"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
@@ -39,9 +41,11 @@ import (
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
@@ -56,6 +60,10 @@ type boardState struct {
 	nowPlaying *nowplaying.State
 	// settings is the Settings view the board shows, or nil while it is closed.
 	settings *settingsview.State
+	// marks is which of the rows the board shows are favorites.
+	marks marks.Marks
+	// views are the views the board shows, or nil for those it leaves out.
+	views tablist.Views
 	// tab is the tab the board opens.
 	tab panelview.TabNumber
 	// width is the board's width.
@@ -118,18 +126,21 @@ func designBoard(t *testing.T, file string) boardState {
 
 	vw := boardState{
 		dialogs: boardDialogs(),
-		lists: playlistsview.New(&panelview.Runtime{
-			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
-			Gone: nil, Now: nil,
-		}, playlistsview.Deps{Sources: func() []playlistsview.Source { return nil }}),
+		views: tablist.Views{
+			Lists: playlistsview.New(&panelview.Runtime{
+				Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
+				Gone: nil, Now: nil,
+			}, playlistsview.Deps{Sources: boardPlaylistLineup(func() []playlistsview.Source { return nil })}),
+			Queue: queue.New(&panelview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
+			AddTo: addto.New(addto.Deps{
+				Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
+			}),
+			Artists: nil, Albums: nil, Tracks: nil, Radio: nil, Sources: nil, Search: nil, NowPlaying: nil,
+		},
 		now:    library.BoardNow,
-		queue:  queue.New(&panelview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
 		lineup: designMenu(),
 		active: 0,
 		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
-		addTo: addto.New(addto.Deps{
-			Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
-		}),
 		search: nil, nowPlaying: nil, settings: nil, tab: panelview.TabAlbums, width: width, height: height,
 	}
 	src := source.Connection{
@@ -140,7 +151,7 @@ func designBoard(t *testing.T, file string) boardState {
 		src.Key, src.Name = designtest.ServerKey, boardServerName
 	}
 
-	vw.albums = newBoardAlbums(t, &src, width, height)
+	vw.views.Albums = newBoardAlbums(t, &src, width, height)
 
 	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) ||
 		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) ||
@@ -152,33 +163,33 @@ func designBoard(t *testing.T, file string) boardState {
 	switch board {
 	case "albums-80x24-source-menu", "albums-120x36-source-menu", "albums-200x50-source-menu":
 		// The boards highlight Moon Safari, the third album, and open the menu on Local.
-		vw.albums = localBoardAlbums(t, width, height)
-		openMenu(t, vw.albums, keymap.SourceMenu)
+		vw.views.Albums = localBoardAlbums(t, width, height)
+		openMenu(t, vw.views.Albums, keymap.SourceMenu)
 	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36", "compact-albums-80x24":
 		// The boards highlight Moon Safari, the third album.
-		vw.albums = localBoardAlbums(t, width, height)
+		vw.views.Albums = localBoardAlbums(t, width, height)
 		vw.help.Open = board == "help-overlay-120x36"
 	case "albums-80x24-first-page-loading":
-		vw.albums.Load()
+		vw.views.Albums.Load()
 	case "albums-80x24-rows-loading":
 		files := &library.AlbumsBrowser{Listing: library.RowsLoadingAlbums(), Total: library.RowsLoadingTotal}
-		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
+		vw.views.Albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 		// The board highlights Tomorrow’s Harvest, the third row shown, with the second page
 		// still loading.
-		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 106})
-		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 96})
+		clickAlbums(t, vw.views.Albums, albumsview.RowZone{Index: 106})
+		clickAlbums(t, vw.views.Albums, albumsview.RowZone{Index: 96})
 	case "albums-80x24-artist":
 		files := &library.AlbumsBrowser{
 			ByArtist: map[string][]catalog.Album{library.AlbumsArtist: library.ArtistAlbums()},
 		}
 
 		src.Browser, src.Key, src.Name = files, source.LocalKey, localName
-		vw.albums = newBoardAlbums(t, &src, width, height)
-		vw.albums.Filter(albumsview.Artist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist})
-		vw.albums.Show()
-		settleAlbums(t, vw.albums, vw.albums.Load())
+		vw.views.Albums = newBoardAlbums(t, &src, width, height)
+		vw.views.Albums.Filter(albumsview.Artist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist})
+		vw.views.Albums.Show()
+		settleAlbums(t, vw.views.Albums, vw.views.Albums.Load())
 		// The board highlights Geogaddi, the third album.
-		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: 2}))
+		settleAlbums(t, vw.views.Albums, clickAlbums(t, vw.views.Albums, albumsview.RowZone{Index: 2}))
 	case "search-80x24":
 		vw.search = compactSearchState(t, searchRows(layout.CompactMinHeight))
 		// The board highlights the first album, one row below the artist, with the results in
@@ -188,22 +199,22 @@ func designBoard(t *testing.T, file string) boardState {
 	case "queue-120x36":
 		st := designtest.QueueState()
 		vw.tab = panelview.TabQueue
-		vw.queue = boardQueueState(t, &st, layout.PanelHeight(36))
+		vw.views.Queue = boardQueueState(t, &st, layout.PanelHeight(36))
 		vw.marks = queueBoardMarks(&st)
 	case "album-detail-120x36":
-		vw.albums = localBoardAlbums(t, width, height)
-		vw.albums = detailBoardState(t)
+		vw.views.Albums = localBoardAlbums(t, width, height)
+		vw.views.Albums = detailBoardState(t)
 	case "albums-grid-120x36":
 		// The board highlights Moon Safari, the third album.
-		vw.albums = localBoardAlbums(t, width, height)
-		cmd, ok := vw.albums.Key(keymap.ViewToggle, "")
+		vw.views.Albums = localBoardAlbums(t, width, height)
+		cmd, ok := vw.views.Albums.Key(keymap.ViewToggle, "")
 		require.True(t, ok)
-		settleAlbums(t, vw.albums, cmd)
+		settleAlbums(t, vw.views.Albums, cmd)
 
 		vw.lineup[1].Status = source.StatusOffline
 	case "notifications-errors-120x36":
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
-		vw.albums = localBoardAlbums(t, width, height)
+		vw.views.Albums = localBoardAlbums(t, width, height)
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36", "flow-import-theme-120x36":
 		vw.settings = boardSettings(t)
@@ -223,15 +234,15 @@ func designBoard(t *testing.T, file string) boardState {
 		}
 	case "artists-120x36":
 		vw.tab = panelview.TabArtists
-		vw.artists, _, _ = artistsBoardState(t)
+		vw.views.Artists, _, _ = artistsBoardState(t)
 		vw.lineup = artistsLineup()
 	case "artists-120x36-adding":
 		vw.tab = panelview.TabArtists
-		vw.artists = artistsAddingBoardState(t)
+		vw.views.Artists = artistsAddingBoardState(t)
 		vw.lineup = artistsLineup()
 	case "tracks-120x36":
 		vw.tab = panelview.TabTracks
-		vw.tracks = boardTrackView(t)
+		vw.views.Tracks = boardTrackView(t)
 		vw.lineup = tracksLineup()
 	case "sources-120x36", "flow-add-navidrome-120x36", "flow-add-navidrome-120x36-api-key",
 		"flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36", "flow-keyring-unavailable-120x36",
@@ -244,12 +255,12 @@ func designBoard(t *testing.T, file string) boardState {
 	case "radio-120x36":
 		st := radiotest.ScreenPlayback()
 		vw.tab = panelview.TabRadio
-		vw.radio = radioBoardView(t, &st)
+		vw.views.Radio = radioBoardView(t, &st)
 	case "albums-80x24-load-failed":
 		files := &library.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}
-		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
+		vw.views.Albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 	case "albums-80x24-page-failed":
-		vw.albums = pageFailedAlbums(t, &src, width, height)
+		vw.views.Albums = pageFailedAlbums(t, &src, width, height)
 	default:
 		// The mini player and too small boards show no albums.
 	}
@@ -307,34 +318,34 @@ func showDialog(vw *boardState, shown dialog.Dialog) {
 	vw.dialogs.Ask(boardDialogMsg{dialog: shown}, layout.FullMinWidth, layout.FullMinHeight)
 }
 
-// registered hands a board's views to the tabs and the cover that hold them, as the model does.
+// registered hands a board's views to the main panel that holds them, as the model does.
 //
-// The tab the board opens is open, and the Settings view opens over it when the board shows it.
+// The tab the board opens is open, the board's marks are the panel's, and the Settings view opens
+// over the tab when the board shows it.
 //
 // Parameters:
 //   - b: the board's TUI state.
 //
 // Returns:
-//   - view: the state with its tabs and cover.
+//   - view: the state with its main panel.
 func registered(b boardState) view {
 	vw := b.view
 
-	vw.tabs = tabs.New(&tabs.Deps{Entries: boardEntries(&vw), Open: b.tab, Covers: nil})
+	dialogs := vw.dialogs
 
-	dialogs, addTo, toasts := vw.dialogs, vw.addTo, &vw.toasts
-
-	shown := cover.New(&cover.Deps{
-		Log: nil, Run: nil, Tabs: vw.tabs, Search: b.search, NowPlaying: b.nowPlaying,
+	vw.panel = panel.New(&panel.Deps{
+		Log: nil, Run: nil, Now: nil, Search: b.search, NowPlaying: b.nowPlaying,
 		NewSettings: func() panelview.Settings { return b.settings }, SettingsNoted: nil, Scanner: nil,
-		Toasts: toasts, AddTo: addTo, Beneath: dialogs.BeneathOpen,
-		ListedKey: nil, Favorite: nil, OpenAddTo: nil, Browse: nil, Key: nil,
+		Toasts: &vw.toasts, AddTo: b.views.AddTo, Lists: nil, Queue: nil, SourcesView: nil, Favorites: nil, Stations: nil,
+		Sources: nil, Follower: nil, Warm: nil, Beneath: dialogs.BeneathOpen, CountLocal: nil,
+		Control: func(key string) any { return transport.ControlZone{Key: key} }, Key: nil,
+		Entries: boardEntries(&b.views), Open: b.tab,
 	})
+	*vw.panel.Marks() = b.marks
 
 	if b.settings != nil {
-		shown.OpenSettings(b.width, b.height)
+		vw.panel.Cover().OpenSettings(b.width, b.height)
 	}
-
-	vw.cover = shown
 
 	return vw
 }
@@ -347,7 +358,7 @@ func registered(b boardState) view {
 //
 // Returns:
 //   - []tabs.Entry: the tabs.
-func boardEntries(vw *view) []tabs.Entry {
+func boardEntries(vw *tablist.Views) []tabs.Entry {
 	entries := []tabs.Entry{
 		{Tab: artists.Tab(), View: nil},
 		{Tab: albumsview.Tab(), View: nil},
@@ -361,32 +372,32 @@ func boardEntries(vw *view) []tabs.Entry {
 	// A view the board leaves nil leaves its tab with none, rather than with a nil view.
 	held := []panelview.View{nil, nil, nil, nil, nil, nil, nil}
 
-	if vw.artists != nil {
-		held[0] = vw.artists
+	if vw.Artists != nil {
+		held[0] = vw.Artists
 	}
 
-	if vw.albums != nil {
-		held[1] = vw.albums
+	if vw.Albums != nil {
+		held[1] = vw.Albums
 	}
 
-	if vw.tracks != nil {
-		held[2] = vw.tracks
+	if vw.Tracks != nil {
+		held[2] = vw.Tracks
 	}
 
-	if vw.lists != nil {
-		held[3] = vw.lists
+	if vw.Lists != nil {
+		held[3] = vw.Lists
 	}
 
-	if vw.queue != nil {
-		held[4] = vw.queue
+	if vw.Queue != nil {
+		held[4] = vw.Queue
 	}
 
-	if vw.radio != nil {
-		held[5] = vw.radio
+	if vw.Radio != nil {
+		held[5] = vw.Radio
 	}
 
-	if vw.sources != nil {
-		held[6] = vw.sources
+	if vw.Sources != nil {
+		held[6] = vw.Sources
 	}
 
 	for i := range entries {
@@ -396,26 +407,80 @@ func boardEntries(vw *view) []tabs.Entry {
 	return entries
 }
 
-// retab hands the tabs and the cover of a model the views its fields hold now, with the same tab
-// open, for a test that swapped one of its views.
+// viewsOf returns the views of a model's main panel, as tablist built them.
 //
 // Parameters:
 //   - t: the test.
 //   - m: the model.
-func retab(t *testing.T, m *Model) {
+//
+// Returns:
+//   - tablist.Views: the views.
+func viewsOf(t *testing.T, m *Model) tablist.Views {
 	t.Helper()
 
-	search, ok := m.view.cover.Search().(*searchview.State)
-	require.True(t, ok)
+	tabs := m.view.panel.Tabs()
 
-	now, ok := m.view.cover.NowPlaying().(*nowplaying.State)
-	require.True(t, ok)
+	// tabView returns the view of a tab.
+	tabView := func(tab panelview.TabNumber) panelview.View {
+		return tabs.Spec(tab).View
+	}
 
-	m.view.tabs = tabs.New(&tabs.Deps{
-		Entries: boardEntries(&m.view), Open: m.view.tabs.Current(),
-		Covers: func() []panelview.View { return m.view.cover.Views() },
-	})
-	m.view.cover = m.newCover(search, now)
+	views := tablist.Views{
+		Artists: nil, Albums: nil, Tracks: nil, Lists: nil, Queue: nil, Radio: nil, Sources: nil, Search: nil,
+		NowPlaying: nil, AddTo: nil,
+	}
+
+	var ok [10]bool
+
+	views.Artists, ok[0] = tabView(panelview.TabArtists).(*artists.State)
+	views.Albums, ok[1] = tabView(panelview.TabAlbums).(*albumsview.State)
+	views.Tracks, ok[2] = tabView(panelview.TabTracks).(*tracks.State)
+	views.Lists, ok[3] = tabView(panelview.TabPlaylists).(*playlistsview.State)
+	views.Queue, ok[4] = tabView(panelview.TabQueue).(*queue.State)
+	views.Radio, ok[5] = tabView(panelview.TabRadio).(*radio.State)
+	views.Sources, ok[6] = tabView(panelview.TabSources).(*sourcesview.State)
+	views.Search, ok[7] = m.view.panel.Cover().Search().(*searchview.State)
+	views.NowPlaying, ok[8] = m.view.panel.Cover().NowPlaying().(*nowplaying.State)
+	views.AddTo, ok[9] = m.view.panel.AddTo().(*addto.Menu)
+
+	require.Equal(t, [10]bool{true, true, true, true, true, true, true, true, true, true}, ok)
+
+	return views
+}
+
+// tabView returns the view a tab of a TUI state holds, as the type the test built it.
+//
+// Parameters:
+//   - t: the test.
+//   - vw: the TUI state.
+//   - tab: the tab.
+//
+// Returns:
+//   - T: the view.
+func tabView[T panelview.View](t *testing.T, vw *view, tab panelview.TabNumber) T {
+	t.Helper()
+
+	held, ok := vw.panel.Tabs().Spec(tab).View.(T)
+	require.True(t, ok, "the tab holds the view")
+
+	return held
+}
+
+// retab hands a model a main panel over views, with the same tab open and the same marks, for a
+// test that swapped one of its views.
+//
+// Parameters:
+//   - t: the test.
+//   - m: the model.
+//   - views: the views.
+func retab(t *testing.T, m *Model, views *tablist.Views) {
+	t.Helper()
+
+	marks, open := *m.view.panel.Marks(), m.view.panel.Tabs().Current()
+
+	m.view.panel = m.newPanel(views, warm.New(t.Context(), m.follower))
+	*m.view.panel.Marks() = marks
+	m.view.panel.Tabs().Select(open)
 }
 
 // openMenu opens a menu of a part's pickers with its key, as a board shows it open.
@@ -449,7 +514,7 @@ func sortMenuBoard(t *testing.T, vw *boardState, board string) bool {
 
 	switch board {
 	case "albums-80x24-sort-menu":
-		vw.albums = localBoardAlbums(t, layout.CompactMinWidth, layout.CompactMinHeight)
+		vw.views.Albums = localBoardAlbums(t, layout.CompactMinWidth, layout.CompactMinHeight)
 	case "albums-120x36-sort-menu":
 		albums := library.BoardAlbums()
 		for i := range albums {
@@ -457,15 +522,15 @@ func sortMenuBoard(t *testing.T, vw *boardState, board string) bool {
 		}
 
 		files := &library.AlbumsBrowser{Listing: albums, Total: menuServerCount}
-		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, catalog.AlbumSorts(), files, 120, 36)
+		vw.views.Albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, catalog.AlbumSorts(), files, 120, 36)
 		vw.active = 2
 
-		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: library.AlbumsCursor}))
+		settleAlbums(t, vw.views.Albums, clickAlbums(t, vw.views.Albums, albumsview.RowZone{Index: library.AlbumsCursor}))
 	default:
 		return false
 	}
 
-	openMenu(t, vw.albums, keymap.SortMenu)
+	openMenu(t, vw.views.Albums, keymap.SortMenu)
 
 	return true
 }

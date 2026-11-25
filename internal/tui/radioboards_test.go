@@ -54,17 +54,17 @@ func radioBoard(t *testing.T, vw *boardState, board string) bool {
 
 	st := radiotest.ScreenPlayback()
 	vw.tab = panelview.TabRadio
-	vw.radio = radioBoardView(t, &st)
+	vw.views.Radio = radioBoardView(t, &st)
 
 	switch board {
 	case "radio-120x36-add-station":
 		showDialog(vw, addStationBoard(t))
 	case "radio-120x36-edit-station":
-		showDialog(vw, editStationBoard(t, vw.radio.Stations()[radiotest.RadioCursor]))
+		showDialog(vw, editStationBoard(t, vw.views.Radio.Stations()[radiotest.RadioCursor]))
 	case "radio-120x36-import":
-		showDialog(vw, importBoard(t, vw.radio.Stations()))
+		showDialog(vw, importBoard(t, vw.views.Radio.Stations()))
 	case "radio-120x36-browse", "radio-120x36-browse-loading", "radio-120x36-browse-error":
-		vw.radio = browseBoard(t, &st, board)
+		vw.views.Radio = browseBoard(t, &st, board)
 	default:
 		return false
 	}

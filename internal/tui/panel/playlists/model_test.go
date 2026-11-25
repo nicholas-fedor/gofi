@@ -203,6 +203,45 @@ func (r *rig) openAt(t *testing.T, row int) {
 	require.True(t, r.s.Loaded())
 }
 
+// listedSources lists the sources a test lists, as the view's lineup does.
+type listedSources func() []Source
+
+// PlaylistSources returns the sources as connections, in the listed order.
+//
+// Returns:
+//   - []source.Connection: the sources.
+func (f listedSources) PlaylistSources() []source.Connection {
+	listed := f()
+	conns := make([]source.Connection, 0, len(listed))
+
+	for i := range listed {
+		conns = append(conns, source.Connection{
+			Lists: listed[i].Lists, Warm: listed[i].Warm, Refresh: listed[i].Refresh, Key: listed[i].Key,
+			Name: listed[i].Name, Status: listed[i].Status,
+		})
+	}
+
+	return conns
+}
+
+// PlaylistTotal returns the count of the source with key, as listed.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the count.
+//   - bool: whether it is counted.
+func (f listedSources) PlaylistTotal(key string) (int, bool) {
+	for _, src := range f() {
+		if src.Key == key {
+			return src.Count, src.Counted
+		}
+	}
+
+	return 0, false
+}
+
 // newRig returns the Playlists view over the sources listed, fitted to the full layout's main
 // panel and listing nothing yet. gofi's own playlists are in lib, or there are none when lib is
 // nil. The built-in lists are those of the listed source of gofi's own playlists, if any.
@@ -223,7 +262,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...Source) 
 	}
 
 	deps := Deps{
-		Sources: func() []Source { return r.listed }, Load: testLoad(t), SourceName: sourceName,
+		Sources: listedSources(func() []Source { return r.listed }), Load: testLoad(t), SourceName: sourceName,
 	}
 
 	if lib != nil {

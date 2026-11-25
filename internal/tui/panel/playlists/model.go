@@ -45,6 +45,15 @@ type Source struct {
 	Counted bool
 }
 
+// Lineup is the sources as the Playlists view lists them, kept current as they change.
+type Lineup interface {
+	// PlaylistSources returns the sources that keep playlists, in the order of the source menu.
+	PlaylistSources() []source.Connection
+	// PlaylistTotal returns how many playlists the source with key keeps, and whether a listing
+	// has counted them.
+	PlaylistTotal(key string) (int, bool)
+}
+
 // Deps is what the Playlists view lists from and drives outside itself.
 type Deps struct {
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
@@ -52,8 +61,8 @@ type Deps struct {
 	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which
 	// gofi's own playlists list first. It is nil while gofi keeps no playlists.
 	Builtins detail.Builtins
-	// Sources returns the sources the view lists, in its source menu's order.
-	Sources func() []Source
+	// Sources lists the sources the view lists, in its source menu's order.
+	Sources Lineup
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
 	// update loop: items loads them as queue items, and act hands them to the controller. The
 	// command reports how both went for the source with key in the lineup's generation gen. It names
@@ -118,6 +127,9 @@ type sources struct {
 
 // The Playlists view is a tab's view.
 var _ view.View = (*State)(nil)
+
+// The follower serves the Playlists view the sources that keep playlists.
+var _ Lineup = (*sourcelist.Follower)(nil)
 
 // The Playlists view's sources serve its pickers.
 var _ menu.Sources = sources{state: nil}
@@ -196,7 +208,7 @@ func (s *State) Warms() warm.Shown {
 // Returns:
 //   - []menu.SourceEntry: the sources.
 func (o sources) Choices() []menu.SourceEntry {
-	listed := o.state.deps.Sources()
+	listed := o.state.sources()
 	entries := make([]menu.SourceEntry, 0, len(listed))
 
 	for i := range listed {
@@ -311,7 +323,7 @@ func (s *State) show(src *Source) {
 //   - Source: the source.
 //   - bool: false when no source the view lists has key.
 func (s *State) sourceOf(key string) (Source, bool) {
-	for _, src := range s.deps.Sources() {
+	for _, src := range s.sources() {
 		if src.Key == key {
 			return src, true
 		}

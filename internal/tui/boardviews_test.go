@@ -42,16 +42,16 @@ func featureBoard(t *testing.T, vw *boardState, board string) bool {
 	switch board {
 	case "sources-120x36-add-menu":
 		boardSources(t).show(vw)
-		vw.sources.OpenMenu()
+		vw.views.Sources.OpenMenu()
 	case "sources-120x36-youtube":
 		youtubeSourcesBoard(t).show(vw)
 	case "albums-120x36-filter":
-		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.search = findBoardState(t, searchRows(36))
 	case "albums-120x36-sidebar-focus":
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
 		// Queue, the fifth row.
-		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.focus = focusSidebar
 		shown := registered(*vw)
 		side := shown.sidebarList(&playback.State{})

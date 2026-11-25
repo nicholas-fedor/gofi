@@ -81,7 +81,7 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(live.StateMsg(designtest.State()))
 
-	for _, msg := range runCmds(m.view.cover.OpenSettings(m.width, m.height)) {
+	for _, msg := range runCmds(m.view.panel.Cover().OpenSettings(m.width, m.height)) {
 		m.Update(msg)
 	}
 

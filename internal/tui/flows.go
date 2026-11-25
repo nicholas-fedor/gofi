@@ -57,7 +57,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 	switch msg := msg.(type) {
 	case ask.ScannedMsg:
-		return m.landScan(&msg), true
+		return m.view.panel.LandScan(&msg), true
 	default:
 		if cmd, ok := m.view.dialogs.LandSpecs(msg); ok {
 			return cmd, true
@@ -80,7 +80,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg.(type) {
 	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
-		return m.view.tabs.Msg(panelview.TabSources, msg), true
+		return m.view.panel.Tabs().Msg(panelview.TabSources, msg), true
 	default:
 		return nil, m.view.dialogs.Stray(msg)
 	}

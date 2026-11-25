@@ -637,13 +637,14 @@ linters:
             - "!**/internal/tui/panel/settings/*.go"
             - "!**/internal/tui/panel/cover/*.go"
             - "!**/internal/tui/panel/tabs/*.go"
+            - "!**/internal/tui/panel/tablist/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
-              desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only the TUI root composes the screens
+              desc: a screen shares what another draws through a widget, components/caption or the view contract, never by importing it, and only panel/tablist builds the screens
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog
               desc: a view asks for a dialog through ask and shares a dialog's copy through components/caption, and only the TUI opens dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
@@ -679,7 +680,7 @@ linters:
               desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # The list of dialogs is the one part of the TUI that imports them, and the dialog host opens
         # them through it. The TUI root's options name the dependencies the dialogs take, which the
-        # composition root hands in.
+        # composition root hands in, and the tab list reads the kinds the account dialog adds.
         dialogs-in-specs:
           list-mode: lax
           files:
@@ -689,7 +690,7 @@ linters:
             - "!**/internal/tui/overlay/dialog/*/**/*.go"
             - "!**/internal/tui/options.go"
             - "!**/internal/tui/modeloptions.go"
-            - "!**/internal/tui/parts.go"
+            - "!**/internal/tui/panel/tablist/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -821,12 +822,14 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Sources view draws each source as a card.
+        # It names panel/active, whose sources serve it as its lineup.
         screens-apart-sources:
           list-mode: lax
           files:
             - "**/internal/tui/panel/sources/*.go"
             - "!$test"
           allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
@@ -837,12 +840,14 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a view names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # A screen may import its own sub-screens, as the Search view draws its results under its title.
+        # It names panel/active, whose sources serve it as its lineup.
         screens-apart-search:
           list-mode: lax
           files:
             - "**/internal/tui/panel/search/*.go"
             - "!$test"
           allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/search/results$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
@@ -953,7 +958,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
-              desc: the cover holds the Search, Now playing and Settings views through the view contract, and only the TUI root composes the views
+              desc: the cover holds the Search, Now playing and Settings views through the view contract, and only panel/tablist builds the views
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay
               desc: the cover hands keys to the toasts through cover.Toasts, and the TUI opens the dialogs and the help
         tabs-below-cover:
@@ -968,9 +973,90 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
               desc: the tabs reach the views that show in their place through the Covers func the TUI hands them, so the cover can hold the tabs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
-              desc: the tabs hold each tab's view through the view contract, and only the TUI root composes the views
+              desc: the tabs hold each tab's view through the view contract, and only panel/tablist builds the views
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay
               desc: the tabs route to the views alone, and the TUI opens the dialogs, the help and the toasts
+        # The main panel holds the tabs and what covers them, and reaches the views through the view
+        # contract. It may import panel/cover, panel/tabs, panel/view and panel/active alone of the
+        # main panel, and no overlay and no region, whose work the TUI hands it as funcs and values.
+        # Each package of the TUI is denied apart, since depguard matches a deny entry only where no
+        # longer entry sorts between it and the import.
+        panel-over-cover:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+              desc: the main panel holds the views through the view contract, and only panel/tablist builds them
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui$
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/chrome
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/header$
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/mocks
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/player
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/sidebar$
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/tabstrip$
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/terminal
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/upnext$
+              desc: the main panel imports no overlay and no region, and the TUI hands it their work as funcs and values
+        # The tab list builds every view, and the TUI hands them to the main panel, which the tab list
+        # never imports.
+        tablist-below-panel:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/tablist/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel$
+              desc: the tab list builds the views, and the TUI hands them to the main panel
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
+              desc: the tab list builds the views, and the main panel shows them in the open tab's place
+        # The tab list is the one part of the TUI that imports the views. The TUI root's options
+        # and the Settings view's factory name the views' dependencies, which the composition root
+        # hands in.
+        views-in-tablist:
+          list-mode: lax
+          files:
+            - "**/internal/tui/*.go"
+            - "**/internal/tui/**/*.go"
+            - "!**/internal/tui/panel/**"
+            - "!**/internal/tui/options.go"
+            - "!**/internal/tui/modeloptions.go"
+            - "!**/internal/tui/settings.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tablist$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+              desc: only panel/tablist builds the views, and the rest of the TUI reaches them through the main panel and the view contract
         screens-in-tui:
           list-mode: lax
           files:

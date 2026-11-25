@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, as [chrome.Art] lists them, each from
@@ -24,26 +23,9 @@ func (m *Model) loadArt() tea.Cmd {
 		return nil
 	}
 
-	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panelArt)
+	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panel.Art)
 
 	return covers.Fetch(m.palette.Theme, wanted, m.follower.ArtFetcher)
-}
-
-// panelArt returns the art tiles the main panel shows in its area: those of the part it shows, as
-// the part's [panelview.View.Art] gives them.
-//
-// Parameters:
-//   - area: the main panel.
-//
-// Returns:
-//   - []artwork.Want: the tiles, or nil when the main panel shows none.
-func (vw *view) panelArt(area layout.Rect) []artwork.Want {
-	part := vw.cover.ShownPart()
-	if part == nil {
-		return nil
-	}
-
-	return part.Art(area)
 }
 
 // graphicsMsg handles the messages of the covers:

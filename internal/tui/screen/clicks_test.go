@@ -105,6 +105,24 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	})
 }
 
+// TestStripTabZone covers a click on a tab of the compact layout's tab strip, which opens its view
+// from wherever the main panel shows, as the view's number key does. The search stops first.
+func TestStripTabZone(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 80, 24)
+
+		r.clickText(t, "Tracks", 0)
+		assert.Equal(t, "Tracks", crumb(r.Rig), "the strip's tab opens its view")
+
+		r.Press("/")
+		require.Equal(t, "Search", crumb(r.Rig))
+		r.clickText(t, "Queue", 0)
+		assert.Equal(t, "Queue", crumb(r.Rig), "the search stops")
+	})
+}
+
 // TestSettingsZone covers the sidebar's Settings row.
 //
 // It opens the Settings view in place of the search or the Now playing view, closing them. A second

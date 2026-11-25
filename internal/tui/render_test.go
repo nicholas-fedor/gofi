@@ -304,7 +304,7 @@ func TestFullViews(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, panelview.TabAlbums, m.view.tabs.Current())
+	assert.Equal(t, panelview.TabAlbums, m.view.panel.Tabs().Current())
 }
 
 // TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel
@@ -315,7 +315,7 @@ func TestFullListRows(t *testing.T) {
 	m := fullModel(t)
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 
-	assert.Equal(t, 25, m.view.albums.Cursor(), "the 25 rows the Albums panel lists at 120x36")
+	assert.Equal(t, 25, viewsOf(t, m).Albums.Cursor(), "the 25 rows the Albums panel lists at 120x36")
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 
@@ -329,7 +329,7 @@ func TestFullMenu(t *testing.T) {
 
 	m := fullModel(t)
 	send(m, ctrlKey('s'))
-	require.True(t, m.view.albums.Menu())
+	require.True(t, viewsOf(t, m).Albums.Menu())
 
 	rows := strings.Split(plainFrame(m), "\n")
 	top := []rune(rows[fullTop])
@@ -344,17 +344,17 @@ func TestFullMenu(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.albums.Menu())
+	assert.False(t, viewsOf(t, m).Albums.Menu())
 	assert.Contains(t, rows[fullTop], "source server 1 ▾")
 	assert.True(t, strings.HasPrefix(rows[10], "│  ● Local"))
 	assert.True(t, strings.HasPrefix(rows[11], "│▎ ● server 1"), "the sidebar selects the new source")
 
 	send(m, ctrlKey('s'))
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 100, Height: 30}))
-	assert.True(t, m.view.albums.Menu(), "the compact layout keeps the menu")
+	assert.True(t, viewsOf(t, m).Albums.Menu(), "the compact layout keeps the menu")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 60, Height: 12}))
-	assert.False(t, m.view.albums.Menu(), "the mini player closes it")
+	assert.False(t, viewsOf(t, m).Albums.Menu(), "the mini player closes it")
 }
 
 // TestFullSearch covers the Search view in the full layout. The search key opens it in place of the
@@ -369,7 +369,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows := strings.Split(plainFrame(m), "\n")
 
-	assert.True(t, m.view.cover.Search().Showing())
+	assert.True(t, m.view.panel.Cover().Search().Showing())
 	assert.Contains(t, rows[0], "gofi › Search")
 	assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
 	assert.Contains(t, rows[fullTop], "╮╭─ Search ")
@@ -379,7 +379,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.cover.Search().Showing())
+	assert.False(t, m.view.panel.Cover().Search().Showing())
 	assert.Contains(t, rows[fullTop], "╮╭─ Albums ")
 	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 }

@@ -50,8 +50,8 @@ func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 // Returns:
 //   - *chrome.Screen: the screen.
 func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
-	open := int(vw.tabs.Current())
-	if vw.cover.TabHidden() {
+	open := int(vw.panel.Tabs().Current())
+	if vw.panel.Cover().TabHidden() {
 		open = 0
 	}
 
@@ -62,11 +62,11 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 
 	screen := &chrome.Screen{
 		Main: func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-			drawMainPanel(cv, area, st, vw, pal)
+			vw.panel.Draw(cv, area, st, vw.artwork, pal)
 		},
 		Dialogs: vw.dialogs.Draw,
-		Box:     header.Box(vw.cover.Search().Box()), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw),
-		Tabs: stripTabs(vw.tabs), Sidebar: vw.sidebarList(st), UpNext: look, Open: open,
+		Box:     header.Box(vw.panel.Cover().Search().Box()), Toasts: &vw.toasts, Help: nil, Crumbs: vw.panel.Crumbs(),
+		Tabs: stripTabs(vw.panel.Tabs()), Sidebar: vw.sidebarList(st), UpNext: look, Open: open,
 		Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), Focused: vw.focus == focusMain,
 	}
 

@@ -81,10 +81,10 @@ func soundcloudBoard(t *testing.T, vw *boardState, board string) bool {
 		return true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
-		vw.lists = boardPlaylistsView(t, width, height, listed, nil, 2)
+		vw.views.Lists = boardPlaylistsView(t, width, height, listed, nil, 2)
 	case "search-120x36-soundcloud":
 		vw.search = soundcloudSearchState(t, searchRows(36))
-		vw.lists = boardPlaylistsView(t, width, height, listed, nil, 0)
+		vw.views.Lists = boardPlaylistsView(t, width, height, listed, nil, 0)
 	default:
 		return false
 	}

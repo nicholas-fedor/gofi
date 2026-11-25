@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -13,17 +12,12 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -31,125 +25,43 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// fakePlaylists is a source's browser that lists no albums and serves playlists from memory, as
-// YouTube's does. It records what it is asked.
-type fakePlaylists struct {
-	*fakeBrowser
+// boardPlaylistLineup lists the sources a board's Playlists view lists, as the view's lineup does.
+type boardPlaylistLineup func() []playlistsview.Source
 
-	// listErr fails the playlist calls when set.
-	listErr error
-	// playlists holds the playlists, in the account's order.
-	playlists []catalog.Playlist
-	// videos are the videos PlaylistTracks returns for any playlist.
-	videos []catalog.Track
-	// pages records the playlist queries, in order.
-	pages []catalog.ListQuery
-	// lists records the playlist refs PlaylistTracks was asked for, in order.
-	lists []string
-}
-
-// fakePlaylists lists playlists as YouTube does.
-var _ source.PlaylistBrowser = (*fakePlaylists)(nil)
-
-// Playlists records the query and returns its page of the playlists.
-func (f *fakePlaylists) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
-	f.pages = append(f.pages, q)
-
-	if f.listErr != nil {
-		return catalog.Page[catalog.Playlist]{}, f.listErr
-	}
-
-	first := min(q.Offset, len(f.playlists))
-	last := min(first+q.Limit, len(f.playlists))
-
-	return catalog.Page[catalog.Playlist]{Items: f.playlists[first:last], Total: len(f.playlists)}, nil
-}
-
-// PlaylistTracks records the playlist and returns the videos.
-func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]catalog.Track, error) {
-	f.lists = append(f.lists, playlist)
-
-	if f.listErr != nil {
-		return nil, f.listErr
-	}
-
-	return f.videos, nil
-}
-
-// newFakePlaylists returns a source that lists no albums and the first three of the YouTube
-// board's playlists, each holding Liked Music's first twenty videos.
-func newFakePlaylists() *fakePlaylists {
-	return &fakePlaylists{
-		fakeBrowser: listingBrowser(boardYouTubeKey, 0, 0), playlists: playliststest.YouTubePlaylistRows()[:3],
-		videos: playliststest.LikedTracks()[:20],
-	}
-}
-
-// playlistsModel builds a 120x36 model over the board's local albums and a YouTube source that
-// lists playlists alone. The local files are active, with their first page landed. Both search
-// through a fakeSearcher that finds nothing until a test gives it a reply.
-//
-// Parameters:
-//   - t: the test.
-//   - lister: the YouTube source's browser.
+// PlaylistSources returns the sources as connections, in the listed order.
 //
 // Returns:
-//   - *Model: the model.
-//   - *mocks.MockControls: the controller mock, for setting expectations.
-func playlistsModel(t *testing.T, lister *fakePlaylists) (*Model, *mocks.MockControls) {
-	t.Helper()
+//   - []source.Connection: the sources.
+func (f boardPlaylistLineup) PlaylistSources() []source.Connection {
+	listed := f()
+	conns := make([]source.Connection, 0, len(listed))
 
-	return playlistsModelWith(t, nil, youtubeLister(lister))
-}
-
-// playlistsModelWith builds a 120x36 model over the board's local albums and more sources, with
-// gofi's own playlists from own. The local files are active, with their first page landed.
-//
-// Parameters:
-//   - t: the test.
-//   - own: gofi's own playlists, or nil for none.
-//   - more: the sources after the local files, in display order.
-//
-// Returns:
-//   - *Model: the model.
-//   - *mocks.MockControls: the controller mock, for setting expectations.
-func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Connection) (*Model, *mocks.MockControls) {
-	t.Helper()
-
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	files := listingBrowser(source.LocalKey, 0, library.AlbumsCount)
-	files.listing = library.BoardAlbums()
-
-	srcs := append([]source.Connection{{
-		Browser: files, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Key: source.LocalKey,
-		Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
-	}}, more...)
-
-	ctrl := mocks.NewMockControls(t)
-	m := newModel(t.Context(), ctrl, &modelOptions{
-		Listed: srcs, Playlists: own, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
-	})
-	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
-
-	return m, ctrl
-}
-
-// youtubeLister returns the YouTube source of the playlists tests, which lists playlists alone
-// through lister.
-//
-// Parameters:
-//   - lister: the source's browser.
-//
-// Returns:
-//   - source.Connection: the source.
-func youtubeLister(lister *fakePlaylists) source.Connection {
-	return source.Connection{
-		Browser: lister, Lists: lister, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},
-		Key: boardYouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube",
-		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
+	for i := range listed {
+		conns = append(conns, source.Connection{
+			Lists: listed[i].Lists, Warm: listed[i].Warm, Refresh: listed[i].Refresh, Key: listed[i].Key,
+			Name: listed[i].Name, Status: listed[i].Status,
+		})
 	}
+
+	return conns
+}
+
+// PlaylistTotal returns the count of the source with key, as listed.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the count.
+//   - bool: whether it is counted.
+func (f boardPlaylistLineup) PlaylistTotal(key string) (int, bool) {
+	for _, src := range f() {
+		if src.Key == key {
+			return src.Count, src.Counted
+		}
+	}
+
+	return 0, false
 }
 
 // boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
@@ -185,7 +97,7 @@ func boardPlaylistsView(
 		Lineup:    set.ForTab(sourcelist.CountPlaylists, &log, playlistsview.Title),
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{
-		Library: lib, Builtins: builtins, Sources: func() []playlistsview.Source { return boardPlaylistSources(src) },
+		Library: lib, Builtins: builtins, Sources: boardPlaylistLineup(func() []playlistsview.Source { return boardPlaylistSources(src) }),
 		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), (*accountstest.Accounts)(nil), key) },
 	})
 

@@ -75,10 +75,10 @@ func newModelArtists(
 			return run(func(ctx context.Context) tea.Msg {
 				loaded, err := items(ctx)
 				if err != nil {
-					return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: false}
+					return active.TracksMsg{LoadErr: err, PlayErr: nil, Key: key, Gen: gen, Playlist: false}
 				}
 
-				return tracksMsg{loadErr: nil, playErr: act(ctx, loaded), key: key, gen: gen, playlist: false}
+				return active.TracksMsg{LoadErr: nil, PlayErr: act(ctx, loaded), Key: key, Gen: gen, Playlist: false}
 			})
 		},
 		State: nil,
@@ -109,7 +109,7 @@ func openModelArtists(s *artists.State) tea.Cmd {
 //   - cmd: the first command, or nil.
 //
 // Returns:
-//   - []tea.Msg: the messages that were not the view's, such as a tracksMsg, in order.
+//   - []tea.Msg: the messages that were not the view's, such as an [active.TracksMsg], in order.
 func settleModelArtists(t *testing.T, s *artists.State, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 

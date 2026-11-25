@@ -4,7 +4,9 @@
 package panel_test
 
 import (
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -14,14 +16,20 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -119,6 +127,54 @@ func TestWantedMarks(t *testing.T) {
 
 		r.Press(keymap.Esc)
 		assert.Contains(t, r.Lines()[fullTop+3], "* "+album.Title, "the Albums tab's albums")
+	})
+}
+
+// TestPlaylistDetailMarkKeys covers the keys the marks ask about for the Playlists view: the
+// tracks of its detail while it shows, and none of its videos before it opens.
+//
+// A video favored after the Playlists view's listing was asked about shows its mark once the
+// detail opens, which it would not had the listing asked about it first.
+func TestPlaylistDetailMarkKeys(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = db.Close() })
+
+		favs := favorites.NewLibrary(db)
+		favs.UseChecker(everyFavorite{})
+
+		lister := &warmLister{
+			AlbumsBrowser: rig.ListingBrowser(accountstest.YouTubeKey, 0, 0), gone: map[string]bool{},
+			playlists: playliststest.YouTubePlaylistRows()[:3], videos: playliststest.LikedTracks()[:20],
+			warmed: nil, mu: sync.Mutex{},
+		}
+
+		srcs := rig.Over(rig.ListingBrowser(source.LocalKey, 0, 0), lister)
+		youtube := &srcs[1]
+		youtube.Lists, youtube.Key, youtube.Name, youtube.Kind = lister, accountstest.YouTubeKey, "YouTube", accounts.KindYouTube
+		youtube.Label, youtube.PlaylistsOnly = "YouTube", true
+
+		r := rig.New(t, &rig.Config{
+			Sources: srcs, HoldTimers: false, Settings: nil,
+			Options: func(opts *tui.Options) { opts.Favorites = favs },
+		})
+		r.Size(120, 36)
+		r.Press(panelview.TabPlaylists.Key())
+		require.Contains(t, r.Frame(), lister.playlists[0].Title, "the listing shows")
+
+		video := queue.ItemOf(lister.videos[0])
+		fav, err := favorites.FromItem(&video, favorites.KindTrack)
+		require.NoError(t, err)
+
+		_, err = favs.Add(t.Context(), &fav)
+		require.NoError(t, err)
+
+		r.Press(keymap.Enter)
+		require.Contains(t, r.Lines()[0], "gofi › Playlists › "+lister.playlists[0].Title, "the detail shows")
+		assert.Contains(t, r.Frame(), "*  1  "+lister.videos[0].Title, "the detail's tracks are asked about")
 	})
 }
 

@@ -13,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -417,6 +418,130 @@ func TestAddToPlaylist(t *testing.T) {
 		r.Press(keymap.Enter)
 		assert.Equal(t, 1, toasts(r, addedPrefix+"Late Night", "Risingson · Massive Attack"))
 		assert.Equal(t, []string{"Risingson"}, entryTitles(t, lists, "Late Night"))
+	})
+}
+
+// TestAddToWheel covers the wheel over the Add to playlist menu, which moves its cursor as the
+// arrow keys do.
+func TestAddToWheel(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+		playlist(t, lists, "Road Trip 2026")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		r.Press(keymap.AddTo)
+		require.True(t, menuShows(r))
+		require.True(t, onCursor(t, r, "Late Night"))
+
+		col, row := r.Cell("│ Late Night")
+		r.Send(tea.MouseWheelMsg{X: col + 2, Y: row, Button: tea.MouseWheelDown, Mod: 0})
+		assert.True(t, onCursor(t, r, "Road Trip 2026"), "the wheel moves the menu's cursor")
+		assert.True(t, menuShows(r), "the menu stays open")
+	})
+}
+
+// TestAddToClick covers a click on an entry of the Add to playlist menu, which adds to its
+// playlist as enter does with the cursor on it.
+func TestAddToClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+		playlist(t, lists, "Road Trip 2026")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		r.Press(keymap.AddTo)
+		require.True(t, menuShows(r))
+
+		time.Sleep(time.Second)
+
+		col, row := r.Cell("│ Road Trip 2026")
+		r.Click(col+2, row)
+		assert.False(t, menuShows(r), "the click closes the menu")
+		assert.Len(t, entryTitles(t, lists, "Road Trip 2026"), 11, "the click adds the album")
+	})
+}
+
+// TestAddToWheelElsewhere covers the wheel outside the open Add to playlist menu, which goes
+// nowhere: the menu stays open and the view under it keeps its cursor.
+func TestAddToWheelElsewhere(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		r.Press(keymap.AddTo)
+		require.True(t, menuShows(r))
+		require.True(t, onCursor(t, r, lists.files.Listing[1].Title))
+
+		col, row := r.Cell(lists.files.Listing[12].Title)
+		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
+		assert.True(t, menuShows(r), "the menu stays open")
+		assert.True(t, onCursor(t, r, lists.files.Listing[1].Title), "the list keeps its cursor")
+	})
+}
+
+// TestAddToClosesOutOfBrowsing covers a window that draws no main panel, which closes the Add to
+// playlist menu, so it does not show again once the main panel comes back.
+func TestAddToClosesOutOfBrowsing(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		r.Press(keymap.AddTo)
+		require.True(t, menuShows(r))
+
+		r.Size(60, 12)
+		r.Size(120, 36)
+		assert.False(t, menuShows(r), "the mini layout closes the menu")
+	})
+}
+
+// TestAddToRelists covers the views listing gofi's own playlists again once the menu adds to one.
+//
+// The Playlists view under the Now playing view counts the track the menu added to what plays,
+// once the Now playing view closes over it.
+func TestAddToRelists(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+
+		r.Send(live.StateMsg(playing(queue.ItemOf(localTrack("Angel")))))
+		r.Press(panelview.TabPlaylists.Key())
+
+		_, row := r.Cell("Late Night")
+		before := r.Lines()[row]
+
+		r.Press(keymap.NowPlaying, keymap.AddTo)
+		require.True(t, menuShows(r))
+
+		r.Press(keymap.Enter)
+		require.Equal(t, []string{"Angel"}, entryTitles(t, lists, "Late Night"))
+
+		r.Press(keymap.NowPlaying)
+		_, row = r.Cell("Late Night")
+		assert.NotEqual(t, before, r.Lines()[row], "the Playlists view lists the playlist again")
 	})
 }
 

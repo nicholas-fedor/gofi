@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -105,6 +106,9 @@ const (
 
 // The Search view takes keys, messages and the pointer through the view contract.
 var _ view.Search = (*State)(nil)
+
+// The TUI's sources serve the search as the Search view's lineup.
+var _ Lineup = (*active.TabSources)(nil)
 
 // New returns the Search view closed, with no query and every source in scope. The contexts of
 // its requests derive from the runtime's, so they end when it does.

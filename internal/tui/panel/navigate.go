@@ -1,0 +1,141 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package panel
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// GoTo opens a view of the compact and full layouts from wherever the main panel shows, as the
+// view's number key does.
+//
+// Before the view opens, the search stops. The Now playing and Settings views close, and a theme
+// preview is put back.
+//
+// Parameters:
+//   - next: the view to open.
+//
+// Returns:
+//   - tea.Cmd: the command the view starts as it opens, or nil.
+func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
+	p.cover.LeaveSearch()
+	p.cover.CloseCovers()
+
+	return p.tabs.Open(next)
+}
+
+// ListedKey returns the key of the source the open view lists, which the sidebar marks and the
+// source menu opens on: the Playlists view's source while that view is open, or else the active
+// source.
+//
+// Returns:
+//   - string: the key, or "" while there is none.
+func (p *Panel) ListedKey() string {
+	if p.tabs.Current() == view.TabPlaylists {
+		return p.lists.SourceKey()
+	}
+
+	src, _ := p.sources.Active()
+
+	return src.Key
+}
+
+// Navigate takes the views' asks to show another place.
+//
+// Those are the artist a search found or a favorite names, the way back from an artist's albums, a
+// favorite album, another active source, a refresh of the active source, and the Settings view's
+// Library section. It also takes the changes the Sources view made to the source list.
+//
+// Parameters:
+//   - msg: the message.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the command the move starts, or nil.
+//   - bool: whether the message was such an ask.
+func (p *Panel) Navigate(msg tea.Msg, width, height int) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case view.OpenArtistMsg:
+		return p.openArtist(&msg.Artist), true
+	case view.CloseArtistMsg:
+		return p.leaveArtist(), true
+	case view.OpenAlbumMsg:
+		return p.openAlbum(&msg.Album), true
+	case view.ActivateSourceMsg:
+		return p.activateSource(msg), true
+	case view.LibrarySettingsMsg:
+		return p.cover.OpenLibrarySettings(width, height), true
+	case view.RefreshMsg:
+		return p.RefreshSource(), true
+	case view.SourcesChangedMsg:
+		return p.sourcesChanged(msg), true
+	default:
+		return nil, false
+	}
+}
+
+// PickSource lists a source of the sidebar, as a click on its row does.
+//
+// A source that keeps playlists alone, such as YouTube, opens the Playlists view on it, and so does
+// any source that keeps playlists while that view shows. Any other source becomes the active
+// source, and the Albums tab opens on it in place of the Playlists view.
+//
+// Parameters:
+//   - index: the source's place in the sidebar.
+//
+// Returns:
+//   - tea.Cmd: the commands for the source's first pages, or nil.
+func (p *Panel) PickSource(index int) tea.Cmd {
+	all := p.follower.All()
+	if index < 0 || index >= len(all) {
+		return nil
+	}
+
+	src := &all[index]
+	shown := p.tabs.Current() == view.TabPlaylists && !p.cover.TabHidden()
+
+	switch {
+	case src.Lists != nil && (src.PlaylistsOnly || shown):
+		return tea.Batch(p.GoTo(view.TabPlaylists), p.lists.Choose(src.Key))
+	case shown:
+		return tea.Batch(p.GoTo(view.TabAlbums), p.switchSource(func() bool { return p.sources.Choose(src.Key) }))
+	default:
+		return p.switchSource(func() bool { return p.sources.Choose(src.Key) })
+	}
+}
+
+// TakeListing lists the sources as the registry lists them now. A removed active source makes the
+// first one active, and the views list it.
+//
+// Parameters:
+//   - msg: the registry's listing.
+//
+// Returns:
+//   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
+func (p *Panel) TakeListing(msg *ask.ListedMsg) tea.Cmd {
+	return p.sourcesChanged(view.SourcesChangedMsg{Switched: p.sources.Take(&msg.Listing)})
+}
+
+// sourcesChanged takes in a change the Sources view made to the source list.
+//
+// The search asks the new list from its next query. When the active source was removed, the album
+// detail of one of its albums closes and its artist filters nothing more. The source that took its
+// place is listed with every album.
+//
+// Parameters:
+//   - msg: the change.
+//
+// Returns:
+//   - tea.Cmd: the commands for the new active source's first pages, or nil.
+func (p *Panel) sourcesChanged(msg view.SourcesChangedMsg) tea.Cmd {
+	if !msg.Switched {
+		return nil
+	}
+
+	return p.relist(view.Switched)
+}

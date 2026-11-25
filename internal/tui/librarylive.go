@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
@@ -57,9 +56,9 @@ func (m *Model) countLocal() tea.Cmd {
 func (m *Model) landLibrary(msg tea.Msg) bool {
 	switch msg := msg.(type) {
 	case ask.ScanProgressMsg:
-		m.view.sources.Scan(msg.Running, msg.Percent)
+		m.view.panel.SourcesView().Scan(msg.Running, msg.Percent)
 	case ask.WatchMsg:
-		m.view.sources.Watch(&msg.Status)
+		m.view.panel.SourcesView().Watch(&msg.Status)
 	case localCountMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not count the local files")
@@ -75,23 +74,4 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 	}
 
 	return true
-}
-
-// relistLocal lists the local files again after a scan changed the index, while they are the active
-// source. Unlike a refresh, the cursor and the scroll position stay. The cursor goes back to its
-// album once the album's row loads. An open album detail loads its tracks again. The Artists or
-// Tracks view, while it shows, lists the files again from the top.
-//
-// Returns:
-//   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil
-//     while the local files are not the active source.
-func (m *Model) relistLocal() tea.Cmd {
-	src, ok := m.lineup.Active()
-	if !ok || src.Key != source.LocalKey {
-		return nil
-	}
-
-	m.lineup.Refresh()
-
-	return m.relist(panelview.Rescanned)
 }

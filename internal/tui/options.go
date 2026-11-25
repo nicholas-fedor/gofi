@@ -37,28 +37,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
 )
-
-// StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
-// playlists its Import dialog names. Its calls run outside the update loop.
-type StationEditor interface {
-	// AddStation adds a station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
-	// UpdateStation changes the name, the stream URL, the genre and the country of the station
-	// with name.
-	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
-	// RemoveStation removes the station with name.
-	RemoveStation(ctx context.Context, name string) error
-	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
-	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
-	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
-	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
-	// Find returns the station the user keeps with an ID, as a play or a favorite names it.
-	Find(ctx context.Context, ref string) (stations.Station, error)
-	// Keep returns the station the user added with a stream address, adding it first when the
-	// stations do not hold it.
-	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
-}
 
 // MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
 // scans the folders the first run picks. Its calls run outside the update loop.
@@ -114,19 +94,7 @@ type ChangeSubscriber interface {
 }
 
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
-type RadioOptions struct {
-	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
-	// the station the first run asks for. Without it, the Radio view opens none of its dialogs.
-	Stations StationEditor
-	// Listing lists the stations the Radio view shows. Without it, the Radio view lists none.
-	Listing radio.StationLister
-	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
-	// view offers no Browse.
-	Directory browse.Directory
-	// Picks remembers the stations played from Browse, so their starts tell the directory, or is
-	// nil.
-	Picks browse.Noter
-}
+type RadioOptions = tablist.RadioOptions
 
 // Options are what the TUI works with, and [New] builds the model from them. They carry the sources
 // startup connected and the keepers of what gofi keeps. The settings, the store, the directories in
@@ -185,10 +153,10 @@ type Options struct {
 // The stations library keeps the stations the Radio view changes. The first run's setup adds the
 // stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
 var (
-	_ StationEditor          = (*stations.Library)(nil)
-	_ stationdialog.Stations = StationEditor(nil)
-	_ stationimport.Importer = StationEditor(nil)
-	_ browse.Adder           = StationEditor(nil)
+	_ tablist.StationEditor  = (*stations.Library)(nil)
+	_ stationdialog.Stations = tablist.StationEditor(nil)
+	_ stationimport.Importer = tablist.StationEditor(nil)
+	_ browse.Adder           = tablist.StationEditor(nil)
 )
 
 // These types implement the TUI's interfaces and those of its views:

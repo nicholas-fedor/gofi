@@ -107,8 +107,8 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 			showDialog(&vw, shown)
 		default:
 			if name == "remove" {
-				vw.tab, vw.sources = panelview.TabSources, boardSources(t).view
-				_, _ = vw.sources.Key("x", "")
+				vw.tab, vw.views.Sources = panelview.TabSources, boardSources(t).view
+				_, _ = vw.views.Sources.Key("x", "")
 
 				break
 			}

@@ -52,15 +52,15 @@ func youtubeBoard(t *testing.T, vw *boardState, board string) bool {
 	switch board {
 	case "playlists-120x36", "playlists-120x36-loading":
 		// The boards list the playlists alone, the second while the current video opens.
-		vw.lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
+		vw.views.Lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
 	case "playlists-120x36-source-menu", "playlists-80x24":
 		// The boards highlight Late Night Trip Hop, the third playlist.
-		vw.lists = boardPlaylistsView(t, width, height, youtube, nil, 2)
+		vw.views.Lists = boardPlaylistsView(t, width, height, youtube, nil, 2)
 	case "playlist-detail-120x36":
-		vw.lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
-		openBoardPlaylist(t, vw.lists, 0)
+		vw.views.Lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
+		openBoardPlaylist(t, vw.views.Lists, 0)
 	case "search-120x36-youtube":
-		vw.lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
+		vw.views.Lists = boardPlaylistsView(t, width, height, youtube, nil, 0)
 		vw.search = youtubeSearchState(t, searchRows(36))
 		// The board shows the results in focus.
 		vw.search.Key(keymap.Down, "")
@@ -77,7 +77,7 @@ func youtubeBoard(t *testing.T, vw *boardState, board string) bool {
 	}
 	if board == "playlists-120x36-source-menu" {
 		// The menu opens on YouTube, the source listed, last of the board's sources.
-		openMenu(t, vw.lists, keymap.SourceMenu)
+		openMenu(t, vw.views.Lists, keymap.SourceMenu)
 	}
 
 	return true

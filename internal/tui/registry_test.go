@@ -163,7 +163,7 @@ func TestCountKind(t *testing.T) {
 
 			vw := registered(b)
 
-			assert.Equal(t, tt.expected, vw.cover.CountKind())
+			assert.Equal(t, tt.expected, vw.panel.Cover().CountKind())
 		})
 	}
 }

@@ -196,6 +196,48 @@ func TestSourcesTestStatus(t *testing.T) {
 	}
 }
 
+// TestSourcesReadAgain covers the Sources view reading where credentials are kept again, as it
+// shows them, once it is told of a change.
+//
+// A change to where credentials go reaches the view through the TUI's every view, and a change of
+// the settings while the view is the open tab reads its details again too.
+func TestSourcesReadAgain(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each message that tells the TUI of a change.
+	tests := []struct {
+		msg  tea.Msg
+		name string
+	}{
+		{name: "store", msg: ask.StoreChangedMsg{}},
+		{name: "settings", msg: live.SettingsMsg{Pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				admin := accountstest.NewSourceAdmin()
+				admin.Setting = secrets.BackendKeyring
+
+				r := rig.New(t, &rig.Config{
+					Settings: nil, Sources: boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}),
+					Options: func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin },
+				})
+				r.Size(120, 36)
+				r.Press(panelview.TabSources.Key())
+
+				before := r.Frame()
+				admin.Setting = secrets.BackendFile
+
+				r.Send(tt.msg)
+				assert.NotEqual(t, before, r.Frame(), "the view reads where credentials are kept again")
+			})
+		})
+	}
+}
+
 // TestSourcesTestBuiltServer covers t on a server built as at startup.
 //
 // The test asks the server itself, once. Its answer sets the status.

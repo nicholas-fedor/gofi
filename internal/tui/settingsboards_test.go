@@ -56,7 +56,7 @@ func settingsSectionBoard(t *testing.T, vw *boardState, board string) bool {
 		return false
 	}
 
-	vw.settings, vw.sources = settingsBoardState(t, board)
+	vw.settings, vw.views.Sources = settingsBoardState(t, board)
 	showDialog(vw, settingsBoardDialog(t, board))
 
 	if board == boardSignInAgain {

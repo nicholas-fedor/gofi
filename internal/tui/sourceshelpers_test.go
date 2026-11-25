@@ -18,6 +18,7 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -50,7 +51,7 @@ var _ source.Searcher = (*accountstest.TestedServer)(nil)
 // Parameters:
 //   - vw: the TUI state.
 func (b *sourcesBoard) show(vw *boardState) {
-	vw.tab, vw.sources, vw.lineup = panelview.TabSources, b.view, b.set.SidebarChoices(sourcelist.CountAlbums)
+	vw.tab, vw.views.Sources, vw.lineup = panelview.TabSources, b.view, b.set.SidebarChoices(sourcelist.CountAlbums)
 }
 
 // sourcesViewOf returns the Sources view of a lineup, over admin, as the TUI builds it. Its calls
@@ -67,13 +68,21 @@ func (b *sourcesBoard) show(vw *boardState) {
 func sourcesViewOf(t *testing.T, set *sourcelist.Follower, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
 	t.Helper()
 
-	return sourcesview.New(&panelview.Runtime{
-		Ctx: t.Context(), Run: designtest.Run(t), Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil,
-		State: nil, Gone: nil, Now: nil,
-	}, sourcesview.Deps{
-		Lineup: active.NewSources(t.Context(), set).ForTab(sourcelist.CountAlbums, nil, ""), Accounts: admin, Backend: admin, Folders: admin, Log: log,
-		Kinds: addKinds(accountstest.NewAccounts(t)),
+	lineup, run := active.NewSources(t.Context(), set), designtest.Run(t)
+	runtimes := active.NewRuntimes(&active.RuntimeDeps{
+		Ctx: t.Context(), Player: nil, Favorites: nil, Run: run, Call: nil, State: nil, Gone: nil, Now: nil,
+		Sources: lineup, Log: log,
 	})
+
+	views := tablist.New(&tablist.Deps{
+		Log: log, Run: run, Runtimes: runtimes, Sources: lineup, Follower: set,
+		Radio:  &tablist.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil},
+		FFmpeg: nil, Playlists: nil, Favorites: nil, History: nil, Accounts: admin, Backend: admin, Folders: admin,
+		Kinds: accountstest.NewAccounts(t), Scrobble: nil, Toasts: nil, SourceName: nil, SourceTitle: nil,
+		Changed: nil, Covered: nil,
+	})
+
+	return views.Sources
 }
 
 // testSources returns the Sources view of list with an admin that answers nothing. Its calls run at

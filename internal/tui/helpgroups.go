@@ -28,5 +28,5 @@ func helpGroups(vw *view) []keymap.Group {
 
 	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: transport.SeekStep})
 
-	return append(groups, vw.cover.Help()...)
+	return append(groups, vw.panel.Cover().Help()...)
 }

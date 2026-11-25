@@ -54,9 +54,10 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
-	cmd, ok := vw.albums.Key(keymap.ViewToggle, "")
+	albums := tabView[*albumsview.State](t, &vw, panelview.TabAlbums)
+	cmd, ok := albums.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
-	settleAlbums(t, vw.albums, cmd)
+	settleAlbums(t, albums, cmd)
 
 	st := designtest.HistoryState()
 	plain := render(layout.FullMinWidth, 36, &st, &vw, designtest.Palette(t)).Plain()
@@ -67,8 +68,8 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 }
 
 // detailTrack returns the track under the album detail's cursor.
-func detailTrack(vw *view) catalog.Track {
-	row, _ := vw.albums.Focused()
+func detailTrack(vw *boardState) catalog.Track {
+	row, _ := vw.views.Albums.Focused()
 
 	return row.Track
 }
@@ -130,7 +131,7 @@ func TestSourceMenuFrame(t *testing.T) {
 	vw := designView(t, "albums-80x24-source-menu.txt")
 	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 
-	_, ok := vw.albums.Key(keymap.Esc, "")
+	_, ok := tabView[*albumsview.State](t, &vw, panelview.TabAlbums).Key(keymap.Esc, "")
 	require.True(t, ok)
 
 	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")

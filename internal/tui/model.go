@@ -28,7 +28,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -53,6 +52,8 @@ type Model struct {
 	lineup *active.Sources
 	// follower holds the sources and what the TUI learns of each, which lineup shares.
 	follower *sourcelist.Follower
+	// runtimes hand each view what it reaches outside itself through.
+	runtimes *active.Runtimes
 	// changes signals each change of the settings, which [Run] forwards. [New] takes it before it
 	// reads the settings. It is nil for a model built without settings.
 	changes <-chan struct{}
@@ -114,12 +115,7 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	follower, lists := sourcelist.NewFollower(opts.Listed), ownLists(opts)
-
-	// A nil *library.Lists handed over as the interface would read as lists of gofi's own.
-	if lists != nil {
-		follower.Own(lists)
-	}
+	follower := sourcelist.NewFollower(opts.Listed)
 
 	model := &Model{
 		ctx:      ctx,
@@ -128,6 +124,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		run:      ask.Under(ctx),
 		lineup:   active.NewSources(ctx, follower),
 		follower: follower,
+		runtimes: nil,
 		changes:  nil,
 		listings: nil,
 		events:   nil,
@@ -152,21 +149,12 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 
 	model.view.dialogs = model.newDialogs()
 
-	// The cover built with the parts hands keys to the Add to playlist menu, so the menu comes first.
-	model.view.addTo = addto.New(addto.Deps{
-		Library: ownLibrary(opts), Run: model.run, Sources: follower.ByKey, Toasts: &model.view.toasts,
-		Log: &model.log, Changed: model.libraryChanged,
-		Covered: func() bool { return model.view.cover.Menu() != nil || model.view.dialogs.Opened() },
-	})
-
-	model.registerParts(lists)
+	model.registerParts(warm.New(ctx, follower))
 
 	model.keys = transport.NewKeys(ctrl, model.call)
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
-	model.view.warm = warm.New(ctx, follower)
 
-	model.view.albums.Show()
 	model.listSources()
 	model.repaint()
 
@@ -247,8 +235,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme), m.loadMarks(),
-		m.askCellSize(msg), m.planSixels(msg), m.followWarm(),
+		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme),
+		m.view.panel.LoadMarks(&m.state), m.askCellSize(msg), m.planSixels(msg),
+		m.view.panel.FollowWarm(m.view.dialogs.Covers()),
 	)
 }
 
@@ -297,8 +286,6 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		st := playback.State(msg)
 
 		return m.setState(&st)
-	case tracksMsg:
-		return m.landTracks(&msg)
 	case ask.CallFailedMsg:
 		m.log.Warn().Err(msg.Err).Msg("playback command failed")
 
@@ -308,28 +295,10 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
 	default:
-		return m.handleLists(msg)
+		return m.view.panel.Lists(msg)
 	}
 
 	return nil
-}
-
-// handleLists handles the favorites' answers for the marks, and the outcome of the favorite key,
-// which handle leaves.
-//
-// Parameters:
-//   - msg: the message to handle.
-//
-// Returns:
-//   - tea.Cmd: the command the message starts, or nil.
-func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
-	if m.view.marks.Update(msg) {
-		return nil
-	}
-
-	cmd, _ := m.favorites().Land(msg)
-
-	return cmd
 }
 
 // resize takes the new window size. It keeps the album cursor in view and the search results fitted
@@ -349,11 +318,11 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 
 	if !layout.Browses(layout.For(width, height)) {
-		m.view.closeMenus()
+		m.view.panel.CloseMenus()
 
 		m.view.help.Open = false
-		m.view.cover.CloseCovers()
-		m.view.cover.LeaveSearch()
+		m.view.panel.Cover().CloseCovers()
+		m.view.panel.Cover().LeaveSearch()
 	}
 
 	// A layout without the main panel gives the parts no room, which closes their menus.
@@ -362,7 +331,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		area = layout.MainPanel(width, height)
 	}
 
-	return m.view.tabs.ResizeParts(area)
+	return m.view.panel.Tabs().ResizeParts(area)
 }
 
 // setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
@@ -387,7 +356,7 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.view.upNext.Clamp(len(m.state.UpNext()))
 
-	return tea.Batch(cmd, m.view.tabs.PartsAll(panelview.PlaybackMsg{State: &m.state}))
+	return tea.Batch(cmd, m.view.panel.Tabs().PartsAll(panelview.PlaybackMsg{State: &m.state}))
 }
 
 // snapshot returns the latest playback snapshot the model took, which the Queue view and the

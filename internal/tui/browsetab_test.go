@@ -20,7 +20,7 @@ func TestBrowseZonesClosed(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
-	rs := r.m.view.radio
+	rs := viewsOf(t, r.m).Radio
 
 	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: filters.PickTag}} {
 		cmd, ok := rs.Click(tag)
@@ -37,11 +37,11 @@ func TestBrowseZonesClosed(t *testing.T) {
 
 	m, _, _ := radioRigModel(t, RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
 
-	for _, forward := range []func(tag any) (tea.Cmd, bool){m.view.radio.Click, m.view.radio.DoubleClick} {
+	for _, forward := range []func(tag any) (tea.Cmd, bool){viewsOf(t, m).Radio.Click, viewsOf(t, m).Radio.DoubleClick} {
 		_, ok := forward(browse.FoundZone{Index: 0})
 		assert.False(t, ok, "a model without a directory has no Browse")
 	}
 
-	_, ok := m.view.radio.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	_, ok := viewsOf(t, m).Radio.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
 	assert.False(t, ok)
 }

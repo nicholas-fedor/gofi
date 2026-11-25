@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel. Its list has a zone per row, with the List and
@@ -27,13 +28,14 @@ func TestDrawPlaylistsTab(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
+	lists := tabView[*playlistsview.State](t, &vw, panelview.TabPlaylists)
 	st := playlists.YouTubePlayback()
 	area := layout.MainPanel(layout.FullMinWidth, 36)
 
 	// draw draws the panel on a canvas of the board's size.
 	draw := func() *canvas.Canvas {
 		cv := canvas.New(layout.FullMinWidth, 36, pal.Base)
-		vw.lists.Draw(cv, &area, vw.frame(&st), pal)
+		vw.panel.Draw(cv, &area, &st, vw.artwork, pal)
 
 		return cv
 	}
@@ -53,14 +55,14 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	assert.True(t, list[playlistsview.ToggleZone{Grid: true}])
 	assert.True(t, list[menu.PickerZone{Menu: menu.SourcePicker}])
 
-	settlePlaylists(t, vw.lists, clickPlaylists(t, vw.lists, playlistsview.ToggleZone{Grid: true}))
+	settlePlaylists(t, lists, clickPlaylists(t, lists, playlistsview.ToggleZone{Grid: true}))
 
 	grid := draw()
 	assert.True(t, tags(grid)[playlistsview.CardZone{Index: 0}])
 	assert.Contains(t, grid.Plain(), "412 videos")
 
-	settlePlaylists(t, vw.lists, clickPlaylists(t, vw.lists, playlistsview.ToggleZone{Grid: false}))
-	openBoardPlaylist(t, vw.lists, 0)
+	settlePlaylists(t, lists, clickPlaylists(t, lists, playlistsview.ToggleZone{Grid: false}))
+	openBoardPlaylist(t, lists, 0)
 
 	page := draw()
 	assert.Contains(t, page.Plain(), detail.BackHint)
