@@ -92,7 +92,7 @@ func (p *Panel) LandScan(msg *ask.ScannedMsg) tea.Cmd {
 		return nil
 	}
 
-	return tea.Batch(p.countLocal(), p.relistLocal())
+	return tea.Batch(p.sources.CountLocal(p.run), p.relistLocal())
 }
 
 // OpenAddMenu opens the add source menu over the Sources view, with the cursor on its first kind.

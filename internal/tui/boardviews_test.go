@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
@@ -52,9 +53,9 @@ func featureBoard(t *testing.T, vw *boardState, board string) bool {
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
 		// Queue, the fifth row.
 		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.focus = focusSidebar
-		shown := registered(*vw)
-		side := shown.sidebarList(&playback.State{})
+		vw.focus = frame.FocusSidebar
+		shown := registered(t, *vw)
+		side := shown.regions().SidebarValues(&playback.State{})
 		vw.sidebar.Open(side.Targets(36), int(panelview.TabQueue))
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()
@@ -63,7 +64,7 @@ func featureBoard(t *testing.T, vw *boardState, board string) bool {
 			State: func() *playback.State { return &st }, Gone: nil, Now: nil,
 		}, nowplaying.Deps{
 			Reports: &vw.scrobble, ServiceName: scrobble.LabelOf,
-			SourceName: func(key string) string { return sourceTitle(vw.lineup, (*accountstest.Accounts)(nil), key) },
+			SourceName: func(key string) string { return listedOf(t, vw.lineup, (*accountstest.Accounts)(nil)).SourceTitle(key) },
 		})
 		vw.nowPlaying.Output = designtest.NowPlayingOutput
 		vw.nowPlaying.Show()

@@ -16,7 +16,7 @@ import (
 )
 
 // sidebarOf returns the rows of the sidebar of a 120x36 frame, as plain text.
-func sidebarOf(t *testing.T, st *playback.State, vw *view) []string {
+func sidebarOf(t *testing.T, st *playback.State, vw *boardView) []string {
 	t.Helper()
 
 	rows := strings.Split(render(120, 36, st, vw, designtest.Palette(t)).Plain(), "\n")
@@ -95,7 +95,7 @@ func TestSidebarSelection(t *testing.T) {
 			b := designBoard(t, "albums-120x36-playing.txt")
 			tt.change(&b)
 
-			vw := registered(b)
+			vw := registered(t, b)
 
 			rows := sidebarOf(t, &st, &vw)
 			for row, want := range tt.wants {

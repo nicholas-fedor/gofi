@@ -6,7 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -31,7 +30,7 @@ import (
 func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case ask.LocalSearchMsg:
-		m.followLocalSearch(&msg)
+		m.lineup.FollowLocalSearch(&msg)
 
 		return nil, true
 	case live.SettingsMsg:
@@ -59,23 +58,6 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		return nil, m.landLibrary(msg)
+		return nil, m.lineup.LandLibrary(msg, m.view.panel.SourcesView(), &m.log)
 	}
-}
-
-// followLocalSearch puts the music folders in search or leaves them out as search.local says after
-// a change of the settings. The search asks the new members from its next query, as after the
-// Sources view's i, and the Local card shows the change. A lineup that has the music folders that
-// way already stays as it is. That happens after i or gofi source search local, which also deliver
-// the change.
-//
-// Parameters:
-//   - msg: whether a search of every source asks the music folders.
-func (m *Model) followLocalSearch(msg *ask.LocalSearchMsg) {
-	src, ok := m.follower.ByKey(source.LocalKey)
-	if !ok || src.InSearch == msg.On {
-		return
-	}
-
-	m.follower.MarkInSearch(source.LocalKey, msg.On)
 }

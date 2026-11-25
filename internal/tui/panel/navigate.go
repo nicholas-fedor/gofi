@@ -28,22 +28,6 @@ func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
 	return p.tabs.Open(next)
 }
 
-// ListedKey returns the key of the source the open view lists, which the sidebar marks and the
-// source menu opens on: the Playlists view's source while that view is open, or else the active
-// source.
-//
-// Returns:
-//   - string: the key, or "" while there is none.
-func (p *Panel) ListedKey() string {
-	if p.tabs.Current() == view.TabPlaylists {
-		return p.lists.SourceKey()
-	}
-
-	src, _ := p.sources.Active()
-
-	return src.Key
-}
-
 // Navigate takes the views' asks to show another place.
 //
 // Those are the artist a search found or a favorite names, the way back from an artist's albums, a

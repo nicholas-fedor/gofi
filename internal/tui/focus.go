@@ -10,22 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-)
-
-// panelFocus is the panel of the full layout that has focus. It draws its border in the focus
-// color and takes the list keys.
-type panelFocus int
-
-// Panels that take focus. The main panel is the zero panelFocus, and the only panel with focus in
-// the compact layout.
-const (
-	// focusMain is the main panel, which shows the open view.
-	focusMain panelFocus = iota
-	// focusSidebar is the sidebar, whose cursor opens a view or picks a source.
-	focusSidebar
-	// focusUpNext is the Up next panel of wide windows, whose cursor jumps to an entry or removes
-	// it.
-	focusUpNext
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
 // focusOrder returns the panels that take focus in a window, from the left: the sidebar, the
@@ -37,15 +22,15 @@ const (
 //   - height: the window height in cells.
 //
 // Returns:
-//   - []panelFocus: the panels, in the order tab moves through them.
-func focusOrder(width, height int) []panelFocus {
+//   - []frame.Focus: the panels, in the order tab moves through them.
+func focusOrder(width, height int) []frame.Focus {
 	switch {
 	case layout.For(width, height) != layout.Full:
-		return []panelFocus{focusMain}
+		return []frame.Focus{frame.FocusMain}
 	case layout.ShowsUpNext(width, height):
-		return []panelFocus{focusSidebar, focusMain, focusUpNext}
+		return []frame.Focus{frame.FocusSidebar, frame.FocusMain, frame.FocusUpNext}
 	default:
-		return []panelFocus{focusSidebar, focusMain}
+		return []frame.Focus{frame.FocusSidebar, frame.FocusMain}
 	}
 }
 
@@ -71,12 +56,12 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	switch m.view.focus {
-	case focusSidebar:
+	switch m.regions.Focus() {
+	case frame.FocusSidebar:
 		return m.sidebarKey(key)
-	case focusUpNext:
+	case frame.FocusUpNext:
 		return m.view.upNext.FocusKey(key, m.height, &m.state)
-	case focusMain:
+	case frame.FocusMain:
 		return nil, false
 	default:
 		return nil, false
@@ -91,20 +76,20 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 //   - step: 1 for the next panel, or -1 for the previous one.
 func (m *Model) moveFocus(step int) {
 	order := focusOrder(m.width, m.height)
-	at := max(slices.Index(order, m.view.focus), 0)
+	at := max(slices.Index(order, m.regions.Focus()), 0)
 
-	m.view.focus = order[((at+step)%len(order)+len(order))%len(order)]
+	m.regions.SetFocus(order[((at+step)%len(order)+len(order))%len(order)])
 
-	switch m.view.focus {
-	case focusSidebar:
+	switch m.regions.Focus() {
+	case frame.FocusSidebar:
 		if m.view.panel.Cover().Settings() != nil {
 			m.view.sidebar.OpenSettings(m.sidebarRows())
 		} else {
 			m.view.sidebar.Open(m.sidebarRows(), int(m.view.panel.Tabs().Current()))
 		}
-	case focusUpNext:
+	case frame.FocusUpNext:
 		m.view.upNext.OpenFocus(m.height, &m.state)
-	case focusMain:
+	case frame.FocusMain:
 		// The main panel keeps its cursor.
 	default:
 		// No other panel takes focus.
@@ -119,8 +104,8 @@ func (m *Model) keepFocus() {
 	vw := &m.view
 	over := vw.panel.TakesKeys(m.width, m.height) || vw.dialogs.Covers()
 
-	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {
-		vw.focus = focusMain
+	if over || !slices.Contains(focusOrder(m.width, m.height), m.regions.Focus()) {
+		m.regions.SetFocus(frame.FocusMain)
 	}
 }
 
@@ -153,7 +138,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - []any: the zones a click on each row hits, from the top.
 func (m *Model) sidebarRows() []any {
-	side := m.view.sidebarList(&m.state)
+	side := m.regions.SidebarValues(&m.state)
 
 	return side.Targets(m.height)
 }

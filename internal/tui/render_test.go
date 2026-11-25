@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
 // Rows and columns of the frames the tests read, as the 80x24, 120x36 and 200x50 boards place
@@ -67,22 +68,37 @@ func TestRenderMatchesDesign(t *testing.T) {
 	}
 }
 
-// render draws one frame of the given size on a new canvas, with the help overlay over it while it
-// shows. Only the full layout draws album covers.
+// render draws one frame of a board's TUI state of the given size on a new canvas, with the help
+// overlay over it while it shows. Only the full layout draws album covers.
 //
 // Parameters:
 //   - width: the window width in cells.
 //   - height: the window height in cells.
 //   - st: the playback state to show.
-//   - vw: the TUI state.
+//   - vw: the board's TUI state.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - *canvas.Canvas: the frame.
-func render(width, height int, st *playback.State, vw *view, pal *style.Palette) *canvas.Canvas {
+func render(width, height int, st *playback.State, vw *boardView, pal *style.Palette) *canvas.Canvas {
+	return draw(width, height, st, vw.regions(), pal)
+}
+
+// draw draws one frame of the given size of a screen's regions on a new canvas.
+//
+// Parameters:
+//   - width: the window width in cells.
+//   - height: the window height in cells.
+//   - st: the playback state to show.
+//   - regions: the regions of the screen.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - *canvas.Canvas: the frame.
+func draw(width, height int, st *playback.State, regions *frame.Regions, pal *style.Palette) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 
-	renderOn(cv, st, vw, pal)
+	renderOn(cv, st, regions, pal)
 
 	return cv
 }

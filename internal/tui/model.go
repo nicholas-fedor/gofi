@@ -29,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/mouse"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
@@ -83,6 +84,8 @@ type Model struct {
 	// mouse is the state of the mouse: the zones of the frame on screen, the last click and the
 	// drag of the progress bar.
 	mouse *mouse.Mouse
+	// regions builds what each region of the screen shows, and holds which panel has focus.
+	regions *frame.Regions
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
@@ -129,9 +132,10 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		log:      opts.Log,
 		opts:     *opts,
 		state:    playback.State{},
-		view:     newView(opts.SignIn),
+		view:     newView(),
 		themes:   nil,
 		mouse:    nil,
+		regions:  nil,
 		drawn:    nil,
 		canvas:   nil,
 		opening:  nil,
@@ -151,8 +155,9 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.upNext = upnext.New(table.NewQueueCursor(ctrl, model.call, model.snapshot), ctrl, model.call)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 	model.mouse = model.newMouse()
+	model.regions = model.newRegions()
 
-	model.listSources()
+	model.view.panel.Listed().ListSources()
 	model.themes.Repaint()
 
 	if opts.Welcome {
@@ -178,7 +183,7 @@ func (m *Model) Init() tea.Cmd {
 
 	if !m.started {
 		m.started = true
-		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.countLocal())
+		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.lineup.CountLocal(m.run))
 	}
 
 	if m.themes.Kept().Mode == theme.ModeAuto {
@@ -212,7 +217,7 @@ func (m *Model) Init() tea.Cmd {
 //
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	before := m.view.lineup
+	before := m.view.panel.Listed().Choices()
 
 	if cmd, ok := m.quit.Note(msg); ok {
 		return m, cmd
@@ -223,7 +228,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = m.handle(msg)
 	}
 
-	m.listSources()
+	m.view.panel.Listed().ListSources()
 	m.keepFocus()
 
 	// The warnings push their toasts now, so the frame kept next shows them.
@@ -232,8 +237,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, warnings, m.loadArt(), m.view.artwork.DrawModeIcons(m.themes.Palette().Theme),
-		m.view.panel.LoadMarks(&m.state), m.askCellSize(msg), m.planSixels(msg),
+		cmd, warnings, m.regions.LoadArt(m.width, m.height, &m.state, m.themes.Palette().Theme),
+		m.view.artwork.DrawModeIcons(m.themes.Palette().Theme), m.view.panel.LoadMarks(&m.state),
+		m.askCellSize(msg), m.planSixels(msg),
 		m.view.panel.FollowWarm(m.view.dialogs.Covers()),
 	)
 }
@@ -245,12 +251,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 //   - tea.View: the frame in the alternate screen, with the window title, and with the mouse
 //     in cell motion mode while ui.mouse is on.
 func (m *Model) View() tea.View {
-	frame := m.drawn
-	if frame == nil {
-		frame = m.frame()
+	drawn := m.drawn
+	if drawn == nil {
+		drawn = m.frame()
 	}
 
-	out := tea.NewView(frame.Render())
+	out := tea.NewView(drawn.Render())
 
 	out.AltScreen = true
 	out.WindowTitle = appName

@@ -17,7 +17,7 @@ import (
 func TestNewView(t *testing.T) {
 	t.Parallel()
 
-	vw := newView(nil)
+	vw := newView()
 
 	assert.Nil(t, vw.panel, "the main panel is built with the parts")
 	assert.Nil(t, vw.upNext, "the Up next state is built with the model")

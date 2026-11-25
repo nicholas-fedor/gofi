@@ -43,8 +43,8 @@ func (m *Model) registerParts(warms *warm.Warms) {
 		Radio: &m.opts.Radio, FFmpeg: m.opts.FFmpeg, Playlists: m.opts.Playlists, Favorites: m.opts.Favorites,
 		History: m.opts.History, Accounts: admin, Backend: admin, Folders: admin, Kinds: m.opts.SignIn,
 		Scrobble: &m.view.scrobble, Toasts: &m.view.toasts,
-		SourceName:  func(key string) string { return sidebarName(m.view.lineup, m.view.kinds, key) },
-		SourceTitle: func(key string) string { return sourceTitle(m.view.lineup, m.view.kinds, key) },
+		SourceName:  func(key string) string { return m.view.panel.Listed().SourceName(key) },
+		SourceTitle: func(key string) string { return m.view.panel.Listed().SourceTitle(key) },
 		Changed:     func(kind changes.Kind) tea.Cmd { return m.view.panel.LibraryChanged(kind) },
 		Covered:     func() bool { return m.view.panel.Cover().Menu() != nil || m.view.dialogs.Opened() },
 	})
@@ -82,9 +82,9 @@ func (m *Model) newPanel(views *tablist.Views, warms *warm.Warms) *panel.Panel {
 		Log: &m.log, Run: m.run, Now: func() time.Time { return m.view.now() }, Search: views.Search,
 		NowPlaying: views.NowPlaying, NewSettings: open, SettingsNoted: m.settingsNoted, Scanner: m.opts.Hooks.Scanner,
 		Toasts: &m.view.toasts, AddTo: views.AddTo, Lists: views.Lists, Queue: views.Queue, SourcesView: views.Sources,
-		Favorites: favs, Stations: kept, Sources: m.lineup, Follower: m.follower,
+		Favorites: favs, Stations: kept, Sources: m.lineup, Kinds: m.opts.SignIn, Follower: m.follower,
 		Warm: warms, Beneath: func() bool { return m.view.dialogs.BeneathOpen() },
-		CountLocal: m.countLocal, Control: func(key string) any { return transport.ControlZone{Key: key} },
-		Key: m.key, Entries: views.Entries(), Open: panelview.TabAlbums,
+		Control: func(key string) any { return transport.ControlZone{Key: key} },
+		Key:     m.key, Entries: views.Entries(), Open: panelview.TabAlbums,
 	})
 }

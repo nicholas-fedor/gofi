@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
 // Cells of the full layout the focus tests read.
@@ -75,7 +76,7 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus = focusUpNext
+	vw.focus = frame.FocusUpNext
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

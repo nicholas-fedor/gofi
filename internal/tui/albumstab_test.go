@@ -54,7 +54,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
-	albums := tabView[*albumsview.State](t, &vw, panelview.TabAlbums)
+	albums := tabView[*albumsview.State](t, &vw.view, panelview.TabAlbums)
 	cmd, ok := albums.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
 	settleAlbums(t, albums, cmd)
@@ -131,7 +131,7 @@ func TestSourceMenuFrame(t *testing.T) {
 	vw := designView(t, "albums-80x24-source-menu.txt")
 	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 
-	_, ok := tabView[*albumsview.State](t, &vw, panelview.TabAlbums).Key(keymap.Esc, "")
+	_, ok := tabView[*albumsview.State](t, &vw.view, panelview.TabAlbums).Key(keymap.Esc, "")
 	require.True(t, ok)
 
 	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")

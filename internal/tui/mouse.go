@@ -45,7 +45,7 @@ func (m *Model) frame() *canvas.Canvas {
 		m.canvas.Reset(m.width, m.height, pal.Base)
 	}
 
-	renderOn(m.canvas, &st, &m.view, pal)
+	renderOn(m.canvas, &st, m.regions, pal)
 
 	return m.canvas
 }

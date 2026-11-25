@@ -1,18 +1,27 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package active
 
 import (
 	"context"
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
+
+// FoldersView is the Sources view as it shows what changes in the music folders.
+type FoldersView interface {
+	// Scan shows how far a whole scan of the music folders has come.
+	Scan(running bool, percent int)
+	// Watch shows how the music folders are kept current.
+	Watch(status *source.WatchStatus)
+}
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
 // after a scan changed the index.
@@ -23,19 +32,24 @@ type localCountMsg struct {
 	counts map[sourcelist.CountKind]int
 }
 
-// countLocal counts the albums, artists and tracks of the local files from their index. That way
-// the sidebar and the Local card show the counts a scan left in every view, whether or not the
-// local files are the active source.
+// CountLocal counts the albums, artists and tracks of the local files from their index.
+//
+// That way the sidebar and the Local card show the counts a scan left in every view, whether or
+// not the local files are the active source.
+//
+// Parameters:
+//   - run: turns the count into a command that runs outside the update loop.
 //
 // Returns:
-//   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
-func (m *Model) countLocal() tea.Cmd {
-	src, ok := m.follower.ByKey(source.LocalKey)
+//   - tea.Cmd: the count, whose message [Sources.LandLibrary] takes, or nil when there are no
+//     local files.
+func (s *Sources) CountLocal(run ask.Run) tea.Cmd {
+	src, ok := s.follower.ByKey(source.LocalKey)
 	if !ok || src.Browser == nil {
 		return nil
 	}
 
-	return m.run(func(ctx context.Context) tea.Msg {
+	return run(func(ctx context.Context) tea.Msg {
 		totals, err := source.CountListings(ctx, &src)
 		if err != nil {
 			return localCountMsg{err: fmt.Errorf("count local files: %w", err), counts: nil}
@@ -45,29 +59,31 @@ func (m *Model) countLocal() tea.Cmd {
 	})
 }
 
-// landLibrary takes in what changes in the music folders while the TUI runs: how far a whole
+// LandLibrary takes in what changes in the music folders while the TUI runs: how far a whole
 // scan has come, how the folders are kept current, and the local files' count after a scan.
 //
 // Parameters:
 //   - msg: the message.
+//   - folders: the Sources view, which shows the scan and the watch.
+//   - log: receives the failure of a count.
 //
 // Returns:
 //   - bool: whether the message was one of them.
-func (m *Model) landLibrary(msg tea.Msg) bool {
+func (s *Sources) LandLibrary(msg tea.Msg, folders FoldersView, log *zerolog.Logger) bool {
 	switch msg := msg.(type) {
 	case ask.ScanProgressMsg:
-		m.view.panel.SourcesView().Scan(msg.Running, msg.Percent)
+		folders.Scan(msg.Running, msg.Percent)
 	case ask.WatchMsg:
-		m.view.panel.SourcesView().Watch(&msg.Status)
+		folders.Watch(&msg.Status)
 	case localCountMsg:
 		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not count the local files")
+			log.Warn().Err(msg.err).Msg("could not count the local files")
 
 			return true
 		}
 
 		for kind, total := range msg.counts {
-			m.follower.Tallied(source.LocalKey, kind, total)
+			s.follower.Tallied(source.LocalKey, kind, total)
 		}
 	default:
 		return false

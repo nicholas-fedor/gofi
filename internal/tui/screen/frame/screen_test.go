@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package frame
 
 import (
 	"strings"
@@ -32,8 +32,8 @@ import (
 
 // screenOf returns a screen that shows a playback state with the up next cursor on an entry, and
 // an empty main panel.
-func screenOf(st *playback.State, cursor int) *Screen {
-	return &Screen{
+func screenOf(st *playback.State, cursor int) *Values {
+	return &Values{
 		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: header.Box{},
 		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
 		Sidebar: sidebar.Values{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
@@ -74,7 +74,7 @@ func TestTooSmall(t *testing.T) {
 	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
 }
 
-// TestDrawFull covers the full layout's chrome around the main panel: the header, the sidebar and
+// TestDrawFull covers the full layout's regions around the main panel: the header, the sidebar and
 // the Now playing panel with the current track's source at 120x36, and from 200x50 the Up next
 // panel and the track's format after its source.
 func TestDrawFull(t *testing.T) {
@@ -252,12 +252,12 @@ func TestArt(t *testing.T) {
 		return []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: full.PlayerTile()}}
 	}
 
-	wanted := Art(120, 36, &st, panel)
+	wanted := wantedArt(120, 36, &st, panel)
 	require.Len(t, wanted, 2)
 	assert.Equal(t, artwork.Want{Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile()},
 		wanted[0])
 	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
-	assert.Len(t, Art(120, 36, &playback.State{}, panel), 1, "nothing plays")
-	assert.Nil(t, Art(80, 24, &st, panel), "the compact layout draws no cover")
+	assert.Len(t, wantedArt(120, 36, &playback.State{}, panel), 1, "nothing plays")
+	assert.Nil(t, wantedArt(80, 24, &st, panel), "the compact layout draws no cover")
 }

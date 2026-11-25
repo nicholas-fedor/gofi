@@ -28,7 +28,7 @@ func TestDrawPlaylistsTab(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
-	lists := tabView[*playlistsview.State](t, &vw, panelview.TabPlaylists)
+	lists := tabView[*playlistsview.State](t, &vw.view, panelview.TabPlaylists)
 	st := playlists.YouTubePlayback()
 	area := layout.MainPanel(layout.FullMinWidth, 36)
 

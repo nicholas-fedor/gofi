@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
@@ -62,24 +62,21 @@ type Warmer interface {
 // Lists is the Playlists view as the main panel lists a source on it.
 type Lists interface {
 	Warmer
+	active.ListsView
 
 	// Choose lists the source with key, as its row in the sidebar or the source menu chooses it.
 	Choose(key string) tea.Cmd
-	// SourceKey returns the key of the source the view lists, or "" for gofi's own playlists.
-	SourceKey() string
 }
 
 // SourcesView is the Sources view as the main panel opens its add source menu, and as the TUI
 // tells it what changes in the music folders and the settings.
 type SourcesView interface {
+	active.FoldersView
+
 	// OpenMenu opens the add source menu, with the cursor on its first kind.
 	OpenMenu()
 	// Open reads the details the cards show again, as the view does when it opens.
 	Open() tea.Cmd
-	// Scan shows how far a whole scan of the music folders has come.
-	Scan(running bool, percent int)
-	// Watch shows how the music folders are kept current.
-	Watch(status *source.WatchStatus)
 	// YouTubeLogin returns how a YouTube source signs in, and whether it keeps a Google sign-in.
 	YouTubeLogin(key string) (youtubelogin.Login, bool)
 }
@@ -125,14 +122,15 @@ type Deps struct {
 	Stations marks.Stations
 	// Sources are the TUI's sources, with the active one.
 	Sources *active.Sources
+	// Kinds declares the label of each kind of source, which names a source the sidebar does not
+	// list. It is nil to declare none.
+	Kinds accounts.Declarer
 	// Follower holds the sources in the sidebar's order.
 	Follower *sourcelist.Follower
 	// Warm readies the item under the cursor to start sooner.
 	Warm *warm.Warms
 	// Beneath reports whether the first run's dialog shows in the open tab's place.
 	Beneath func() bool
-	// CountLocal counts the local files from their index, for the sidebar and their card.
-	CountLocal func() tea.Cmd
 	// Control returns the zone of a player control, which does what its key does.
 	Control func(key string) any
 	// Key handles a global or playback key.
@@ -169,6 +167,8 @@ type Panel struct {
 	favorites *marks.Favorites
 	// sources are the TUI's sources.
 	sources *active.Sources
+	// listed is every source as the sidebar lists it, with the one it marks.
+	listed *active.Listed
 	// follower holds the sources in the sidebar's order.
 	follower *sourcelist.Follower
 	// warm readies the item under the cursor.
@@ -179,8 +179,6 @@ type Panel struct {
 	run ask.Run
 	// now reads the clock.
 	now func() time.Time
-	// countLocal counts the local files.
-	countLocal func() tea.Cmd
 	// control returns the zone of a player control.
 	control func(key string) any
 	// marks is which of the rows the views show are favorites, and whether the current item is.
@@ -197,10 +195,16 @@ type Panel struct {
 func New(deps *Deps) *Panel {
 	built := &Panel{
 		tabs: nil, cover: nil, addTo: deps.AddTo, lists: deps.Lists, queue: deps.Queue, sourcesView: deps.SourcesView,
-		lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources, follower: deps.Follower,
-		warm: deps.Warm, log: deps.Log, run: deps.Run, now: deps.Now, countLocal: deps.CountLocal,
+		lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources,
+		listed: nil, follower: deps.Follower, warm: deps.Warm, log: deps.Log, run: deps.Run, now: deps.Now,
 		control: deps.Control, marks: marks.New(),
 	}
+
+	// The list reads the open tab and what it counts as it lists the sources, once the tabs and the
+	// cover below exist.
+	built.listed = active.NewListed(deps.Sources, deps.Lists, deps.Kinds,
+		func() view.TabNumber { return built.tabs.Current() },
+		func() sourcelist.CountKind { return built.cover.CountKind() })
 
 	// A missing library or editor must reach the marks as none at all.
 	var (
@@ -223,8 +227,9 @@ func New(deps *Deps) *Panel {
 	built.cover = cover.New(&cover.Deps{
 		Log: deps.Log, Run: deps.Run, Tabs: built.tabs, Search: deps.Search, NowPlaying: deps.NowPlaying,
 		NewSettings: deps.NewSettings, SettingsNoted: deps.SettingsNoted, Scanner: deps.Scanner,
-		Toasts: deps.Toasts, AddTo: deps.AddTo, Beneath: deps.Beneath, ListedKey: built.ListedKey,
-		Favorite: built.toggleFavorite, OpenAddTo: built.openAddTo, Browse: built.Browse, Key: deps.Key,
+		Toasts: deps.Toasts, AddTo: deps.AddTo, Beneath: deps.Beneath,
+		ListedKey: built.listed.ListedKey,
+		Favorite:  built.toggleFavorite, OpenAddTo: built.openAddTo, Browse: built.Browse, Key: deps.Key,
 	})
 
 	return built
@@ -252,6 +257,14 @@ func (p *Panel) Cover() *cover.Cover {
 //   - *marks.Favorites: the favorites.
 func (p *Panel) Favorites() *marks.Favorites {
 	return p.favorites
+}
+
+// Listed returns every source as the sidebar lists it, with the one it marks.
+//
+// Returns:
+//   - *active.Listed: the list.
+func (p *Panel) Listed() *active.Listed {
+	return p.listed
 }
 
 // Marks returns which of the rows the views show are favorites, and whether the current item is.

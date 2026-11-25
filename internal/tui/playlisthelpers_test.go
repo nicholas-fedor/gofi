@@ -98,7 +98,9 @@ func boardPlaylistsView(
 		Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: playliststest.RecentNow,
 	}, playlistsview.Deps{
 		Library: lib, Builtins: builtins, Sources: boardPlaylistLineup(func() []playlistsview.Source { return boardPlaylistSources(src) }),
-		Load: nil, SourceName: func(key string) string { return sidebarName(playlistsLineup(), (*accountstest.Accounts)(nil), key) },
+		Load: nil, SourceName: func(key string) string {
+			return listedOf(t, playlistsLineup(), (*accountstest.Accounts)(nil)).SourceName(key)
+		},
 	})
 
 	settlePlaylists(t, s, s.Resize(layout.Rect{

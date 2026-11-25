@@ -39,5 +39,5 @@ func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
 
 // plainFrame draws the model's current frame as plain text.
 func plainFrame(m *Model) string {
-	return render(m.width, m.height, &m.state, &m.view, m.themes.Palette()).Plain()
+	return draw(m.width, m.height, &m.state, m.regions, m.themes.Palette()).Plain()
 }

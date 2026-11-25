@@ -27,7 +27,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/active/mocks"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // localName is what the local files are called.
@@ -115,6 +118,119 @@ func TestSidebarName(t *testing.T) {
 		assert.Contains(t, frameRow(t, r, "Angel"), "Home server")
 		assert.Contains(t, frameRow(t, r, episode.Title), "Podcast")
 		assert.Contains(t, frameRow(t, r, "Teardrop"), "SoundCloud", "an unlisted source shows its kind's label")
+	})
+}
+
+// TestListedKey covers the source the sidebar marks: the Playlists view's source while that view
+// is open, and the active source in any other view.
+func TestListedKey(t *testing.T) {
+	t.Parallel()
+
+	sources := active.NewSources(t.Context(), sourcelist.NewFollower(active.MockSources(t, 3)))
+	require.True(t, sources.Activate("s1"))
+
+	lists := mocks.NewMockListsView(t)
+	lists.EXPECT().SourceKey().Return("s2")
+
+	open := panelview.TabPlaylists
+	listed := active.NewListed(sources, lists, nil, func() panelview.TabNumber { return open }, nil)
+
+	assert.Equal(t, "s2", listed.ListedKey())
+
+	open = panelview.TabAlbums
+	assert.Equal(t, "s1", listed.ListedKey())
+
+	open = panelview.TabSources
+	assert.Equal(t, "s1", listed.ListedKey())
+}
+
+// TestListSources covers the list taking every source with its count of what the open view counts.
+//
+// The list marks the source the open view lists, or none for gofi's own playlists, and hands out a
+// copy.
+func TestListSources(t *testing.T) {
+	t.Parallel()
+
+	list := active.MockSources(t, 3)
+	list[1].Status = source.StatusOffline
+
+	follower := sourcelist.NewFollower(list)
+	follower.Tallied("s0", sourcelist.CountArtists, 12)
+
+	sources := active.NewSources(t.Context(), follower)
+	require.True(t, sources.Activate("s1"))
+
+	lists := mocks.NewMockListsView(t)
+	lists.EXPECT().SourceKey().Return("")
+
+	open, count := panelview.TabArtists, sourcelist.CountArtists
+	listed := active.NewListed(sources, lists, nil,
+		func() panelview.TabNumber { return open }, func() sourcelist.CountKind { return count })
+	assert.Empty(t, listed.Choices(), "nothing is listed before the first listing")
+
+	listed.ListSources()
+	assert.Equal(t, follower.SidebarChoices(sourcelist.CountArtists), listed.Choices())
+	assert.Equal(t, 12, listed.Choices()[0].Count, "the count is what the open view counts")
+	assert.Equal(t, 1, listed.Marked(), "the active source is marked")
+
+	open, count = panelview.TabPlaylists, sourcelist.CountPlaylists
+	listed.ListSources()
+	assert.False(t, listed.Choices()[0].Counted, "the Playlists view counts playlists")
+	assert.Equal(t, -1, listed.Marked(), "gofi's own playlists are not listed")
+
+	choices := listed.Choices()
+	choices[0].Name = "changed"
+	assert.Equal(t, "source 0", listed.Choices()[0].Name, "the list hands out a copy")
+}
+
+// TestListedNames covers a source named as the sidebar lists it, with a server's host in its title.
+//
+// The test also covers its status. A source the sidebar does not list is named by its kind and
+// shows connected for internet radio and unchecked for any other.
+func TestListedNames(t *testing.T) {
+	t.Parallel()
+
+	list := active.MockSources(t, 2)
+	list[1].Host, list[1].Status = "music.home.lan", source.StatusOffline
+
+	listed := active.NewListed(
+		active.NewSources(t.Context(), sourcelist.NewFollower(list)), mocks.NewMockListsView(t), nil,
+		func() panelview.TabNumber { return panelview.TabAlbums },
+		func() sourcelist.CountKind { return sourcelist.CountAlbums },
+	)
+	listed.ListSources()
+
+	assert.Equal(t, format.Join("source 1", "music.home.lan"), listed.SourceTitle("s1"))
+	assert.Equal(t, "source 0", listed.SourceTitle("s0"), "a source without a host shows its name")
+	assert.Equal(t, "source 1", listed.SourceName("s1"))
+	assert.Equal(t, source.StatusOffline, listed.Status("s1"))
+
+	assert.Equal(t, source.RadioLabel, listed.SourceTitle(source.RadioKey))
+	assert.Equal(t, source.RadioLabel, listed.SourceName(source.RadioKey))
+	assert.Equal(t, source.StatusConnected, listed.Status(source.RadioKey))
+	assert.Equal(t, source.StatusUnchecked, listed.Status("subsonic:9"))
+}
+
+// TestSignInWarnsOnce covers a source that needs signing in as the TUI is built warning once, as
+// the TUI starts.
+//
+// A message warns of no source that needed signing in already. The TUI lists its sources as it is
+// built, so the first message finds the source among those it listed.
+func TestSignInWarnsOnce(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		srcs := rig.Over(rig.ListingBrowser(source.LocalKey, 0, 0), rig.ListingBrowser("server:1", 0, 0))
+		srcs[1].Kind, srcs[1].Status = accounts.KindSubsonic, source.StatusSignIn
+
+		title := toast.SignInTitle(srcs[1].Kind, srcs[1].Name)
+		r := rig.New(t, &rig.Config{Sources: srcs, HoldTimers: true})
+
+		r.Size(120, 36)
+		assert.NotContains(t, r.Frame(), title, "the first message finds the source listed already")
+
+		r.Start()
+		assert.Contains(t, r.Frame(), title, "the start warns of the source")
 	})
 }
 

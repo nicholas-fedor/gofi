@@ -1,11 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package chrome
+package frame
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -24,9 +25,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// Screen is what one frame shows: the chrome's parts as values, and what the TUI draws itself as
-// functions the chrome calls in their place.
-type Screen struct {
+// Values is what one frame shows, with the main panel and the dialogs as functions [Draw] calls in
+// their place.
+type Values struct {
 	// Box is the header's search box.
 	Box header.Box
 	// Main draws the main panel in its area: the open view, or the view that shows in its place.
@@ -54,17 +55,18 @@ type Screen struct {
 	Focused bool
 }
 
-// Draw draws one frame in the layout the window's size picks. Below the smallest player it draws
-// the too small notice. The full and compact layouts draw the chrome around the main panel, then
-// the toasts over the main panel, the dialogs, and the help overlay over everything while it
-// shows. The help overlay covers every zone, so a click anywhere closes it. The mini layout draws
-// the player and the queue above it alone.
+// Draw draws one frame in the layout the window's size picks.
+//
+// Below the smallest player it draws the too small notice. The full and compact layouts draw the
+// regions around the main panel, then the toasts over the main panel, the dialogs, and the help
+// overlay over everything while it shows. The help overlay covers every zone, so a click anywhere
+// closes it. The mini layout draws the player and the queue above it alone.
 //
 // Parameters:
 //   - cv: the canvas, sized to the window and cleared.
-//   - screen: what the frame shows.
+//   - vals: what the frame shows.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	mode := layout.For(width, height)
 
@@ -72,12 +74,12 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 	case layout.TooSmall:
 		drawTooSmall(cv, pal)
 	case layout.Full:
-		drawFull(cv, screen, pal)
+		drawFull(cv, vals, pal)
 	case layout.Compact:
-		drawCompact(cv, screen, pal)
+		drawCompact(cv, vals, pal)
 	case layout.Mini:
-		if divider, ok := mini.Draw(cv, &screen.Playing, pal); ok {
-			upnext.DrawMiniQueue(cv, screen.Playing.State, screen.Playing.Cursor, divider, pal)
+		if divider, ok := mini.Draw(cv, &vals.Playing, pal); ok {
+			upnext.DrawMiniQueue(cv, vals.Playing.State, vals.Playing.Cursor, divider, pal)
 		}
 	default:
 		// layout.For returns only the modes above.
@@ -89,16 +91,16 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 
 	area := layout.MainPanel(width, height)
 
-	screen.Toasts.Draw(cv, &area, pal)
+	vals.Toasts.Draw(cv, &area, pal)
 
-	if screen.Dialogs != nil {
-		screen.Dialogs(cv, pal)
+	if vals.Dialogs != nil {
+		vals.Dialogs(cv, pal)
 	}
 
-	if screen.Help != nil {
+	if vals.Help != nil {
 		over := dialog.Area(width, height)
 
-		help.Draw(cv, &over, screen.Help, pal)
+		help.Draw(cv, &over, vals.Help, pal)
 		cv.Mark(0, 0, width, height, help.CloseZone{})
 	}
 }
@@ -111,14 +113,14 @@ func Draw(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - screen: what the frame shows.
+//   - vals: what the frame shows.
 //   - pal: the styles to draw with.
-func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
+func drawFull(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
-	header.Draw(cv, screen.Crumbs, screen.Box, layout.Full, pal)
-	sidebar.Draw(cv, &screen.Sidebar, pal)
+	header.Draw(cv, vals.Crumbs, vals.Box, layout.Full, pal)
+	sidebar.Draw(cv, &vals.Sidebar, pal)
 
 	if layout.ShowsUpNext(width, height) {
 		panel := layout.Rect{
@@ -126,58 +128,49 @@ func drawFull(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
 			Height: layout.PanelHeight(height),
 		}
 
-		upnext.DrawPanel(cv, &panel, screen.Playing.State, &screen.UpNext, pal)
+		upnext.DrawPanel(cv, &panel, vals.Playing.State, &vals.UpNext, pal)
 	}
 
 	main := layout.MainPanel(width, height)
 	mainPal := *pal
 
-	mainPal.Blurred = !screen.Focused
+	mainPal.Blurred = !vals.Focused
 
-	screen.Main(cv, &main, &mainPal)
-	full.Draw(cv, &screen.Playing, pal)
+	vals.Main(cv, &main, &mainPal)
+	full.Draw(cv, &vals.Playing, pal)
 }
 
 // drawCompact draws the compact layout: the header, the tab strip, the main panel and the player.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - screen: what the frame shows.
+//   - vals: what the frame shows.
 //   - pal: the styles to draw with.
-func drawCompact(cv *canvas.Canvas, screen *Screen, pal *style.Palette) {
-	header.Draw(cv, screen.Crumbs, screen.Box, layout.Compact, pal)
-	tabstrip.Draw(cv, 1, screen.Tabs, screen.Open, pal)
+func drawCompact(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
+	header.Draw(cv, vals.Crumbs, vals.Box, layout.Compact, pal)
+	tabstrip.Draw(cv, 1, vals.Tabs, vals.Open, pal)
 
 	main := layout.MainPanel(cv.Width(), cv.Height())
 
-	screen.Main(cv, &main, pal)
-	compact.Draw(cv, &screen.Playing, pal)
+	vals.Main(cv, &main, pal)
+	compact.Draw(cv, &vals.Playing, pal)
 }
 
-// Art returns the art tiles a frame of a size shows, as Draw draws them. In the full layout,
-// those are the current entry's cover in the Now playing panel and the covers of the main panel.
-// The compact and mini layouts draw no cover.
+// drawTooSmall draws the message shown below the minimum window size: gofi's name, then Window
+// too small and the size the window needs.
 //
 // Parameters:
-//   - width: the window width.
-//   - height: the window height.
-//   - st: the playback state.
-//   - panel: returns the tiles the main panel shows in its area.
-//
-// Returns:
-//   - []artwork.Want: the tiles, in no particular order.
-func Art(width, height int, st *playback.State, panel func(area layout.Rect) []artwork.Want) []artwork.Want {
-	if layout.For(width, height) != layout.Full {
-		return nil
-	}
+//   - cv: the canvas to draw on.
+//   - pal: the styles to draw with.
+func drawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
+	// Rows of the message.
+	const (
+		nameRow = iota
+		titleRow
+		hintRow
+	)
 
-	var wanted []artwork.Want
-
-	if item, playing := st.NowPlaying(); playing {
-		wanted = append(wanted, artwork.Want{
-			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile(),
-		})
-	}
-
-	return append(wanted, panel(layout.MainPanel(width, height))...)
+	cv.Text(1, nameRow, build.Name, pal.AccentBold, -1)
+	cv.Text(1, titleRow, "Window too small", pal.Title, -1)
+	cv.Text(1, hintRow, fmt.Sprintf("needs at least %d×%d", layout.MinWidth, layout.MinHeight), pal.Muted, -1)
 }

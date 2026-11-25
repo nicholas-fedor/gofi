@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Sources holds which of the TUI's sources is active and the generation of the requests made for
@@ -157,6 +158,24 @@ func (s *Sources) Drop(key string) bool {
 	s.index = max(s.indexOf(activeKey), 0)
 
 	return false
+}
+
+// FollowLocalSearch puts the music folders in search or leaves them out as search.local says after
+// a change of the settings.
+//
+// The search asks the new members from its next query, as after the Sources view's i, and the
+// Local card shows the change. Music folders already in search that way stay as they are. That
+// happens after i or gofi source search local, which also deliver the change.
+//
+// Parameters:
+//   - msg: whether a search of every source asks the music folders.
+func (s *Sources) FollowLocalSearch(msg *ask.LocalSearchMsg) {
+	src, ok := s.follower.ByKey(source.LocalKey)
+	if !ok || src.InSearch == msg.On {
+		return
+	}
+
+	s.follower.MarkInSearch(source.LocalKey, msg.On)
 }
 
 // Generation returns the current Generation, for the requests made for the active source.

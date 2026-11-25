@@ -116,7 +116,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 			vw.help.Open = true
 		}
 
-		shown := registered(vw)
+		shown := registered(t, vw)
 		rows := strings.Split(render(80, 24, &st, &shown, pal).Plain(), "\n")
 
 		assert.False(t, strings.ContainsAny(rows[0]+rows[1], "╭╮╰╯│"), "%s: the header and the tab strip", name)

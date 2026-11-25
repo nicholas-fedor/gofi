@@ -6,27 +6,9 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/chrome"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
 )
-
-// loadArt loads the covers of the art tiles the frame shows, as [chrome.Art] lists them, each from
-// its album's source, as [artwork.Artwork.Fetch] picks them. A source the TUI does not list, such
-// as internet radio, or one that fetches no covers keeps the placeholder.
-//
-// Returns:
-//   - tea.Cmd: one command per cover to load, or nil.
-func (m *Model) loadArt() tea.Cmd {
-	covers := m.view.artwork
-	if !covers.Loads() {
-		return nil
-	}
-
-	wanted := chrome.Art(m.width, m.height, &m.state, m.view.panel.Art)
-
-	return covers.Fetch(m.themes.Palette().Theme, wanted, m.follower.ArtFetcher)
-}
 
 // graphicsMsg handles the messages of the covers:
 //   - what finds how the terminal draws covers, as [artwork.Artwork.Probe] does.
