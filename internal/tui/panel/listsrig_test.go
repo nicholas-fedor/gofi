@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -148,7 +148,7 @@ func newListsRig(t *testing.T) *listsRig {
 	r := rig.New(t, &rig.Config{
 		Sources:    srcs,
 		HoldTimers: true,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Playlists, opts.Favorites, opts.History = own, favs, plays
 			opts.Radio.Stations, opts.Radio.Listing = kept, kept
 			opts.Accounts, opts.Backend = admin, admin

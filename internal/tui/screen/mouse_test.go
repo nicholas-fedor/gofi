@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
 
 // Rows of the design layouts the mouse tests read.
@@ -262,5 +263,69 @@ func TestOtherPickers(t *testing.T) {
 
 		tracks.clickText(t, "Local ▾", 0)
 		assert.True(t, menuShows(tracks.Rig), "the Tracks view's picker")
+	})
+}
+
+// TestViewKeepsFrame covers the update keeping the frame it drew, which View renders and which
+// matches drawing it again.
+//
+// A model that opens again keeps no frame and draws its first anew. With the mouse off and no
+// sixel, the update keeps no frame, and the view draws its own and leaves the mouse to the
+// terminal.
+func TestViewKeepsFrame(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		on := newMouseRig(t, 120, 36)
+		require.True(t, screen.KeptFrame(on.Screen()), "the update kept the frame it drew")
+		assert.Equal(t, on.Redraw(), on.View().Content, "the frame the update kept")
+
+		on.Init()
+		assert.False(t, screen.KeptFrame(on.Screen()), "a model that opens again draws anew")
+		assert.Equal(t, on.Redraw(), on.View().Content, "a model that opens again draws anew")
+
+		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
+			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
+		})
+
+		off.Size(120, 36)
+		assert.False(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update draws no frame")
+		assert.Equal(t, off.Redraw(), off.View().Content, "with the mouse off and no sixel, the view draws")
+		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode, "the view leaves the mouse to the terminal")
+	})
+}
+
+// TestReattachForgetsClick covers a click before a reattach and one on the same row 100 ms after
+// it.
+//
+// They do not pair as a double-click, so the second only selects the row, as the first did.
+// Without the reattach, the same two clicks open the album.
+func TestReattachForgetsClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		// clicks clicks Moon Safari, does between, and clicks the row again 100 ms after the first
+		// click. It returns the path to the open view.
+		clicks := func(between func(r *mouseRig)) string {
+			r := newMouseRig(t, 120, 36)
+			col, row := r.cellOf(t, "Moon Safari", 0)
+
+			r.click(t, col, row)
+			require.Equal(t, "Albums", crumb(r.Rig), "a click selects the row")
+
+			between(r)
+			r.Size(120, 36)
+
+			time.Sleep(clickQuick)
+			r.Click(col, row)
+
+			return crumb(r.Rig)
+		}
+
+		reattach := func(r *mouseRig) { r.Reattach() }
+		stay := func(*mouseRig) {}
+
+		assert.Equal(t, "Albums", clicks(reattach), "the click after the reattach only selects")
+		assert.Equal(t, "Albums › Moon Safari", clicks(stay), "the same clicks without it open the album")
 	})
 }

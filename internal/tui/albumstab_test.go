@@ -28,7 +28,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	set := m.lineup.ForTab(sourcelist.CountAlbums, nil, "")
+	set := m.Active.ForTab(sourcelist.CountAlbums, nil, "")
 
 	_, gen := set.Generation()
 	set.Bump()
@@ -39,11 +39,11 @@ func TestAlbumsSourceSet(t *testing.T) {
 	set.Report(after, source.LocalKey, nil)
 	set.Tallied(source.LocalKey, 3)
 
-	src, ok := m.lineup.Active()
+	src, ok := m.Active.Active()
 	require.True(t, ok)
 	assert.Equal(t, source.StatusConnected, src.Status)
 
-	count, counted := m.follower.Total(source.LocalKey)
+	count, counted := m.Follower.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 3, count)
 }
@@ -54,7 +54,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
-	albums := tabView[*albumsview.State](t, &vw.view, panelview.TabAlbums)
+	albums := tabView[*albumsview.State](t, &vw.boardParts, panelview.TabAlbums)
 	cmd, ok := albums.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
 	settleAlbums(t, albums, cmd)
@@ -131,7 +131,7 @@ func TestSourceMenuFrame(t *testing.T) {
 	vw := designView(t, "albums-80x24-source-menu.txt")
 	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 
-	_, ok := tabView[*albumsview.State](t, &vw.view, panelview.TabAlbums).Key(keymap.Esc, "")
+	_, ok := tabView[*albumsview.State](t, &vw.boardParts, panelview.TabAlbums).Key(keymap.Esc, "")
 	require.True(t, ok)
 
 	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")

@@ -48,9 +48,9 @@ type Deps struct {
 	// NewSettings builds the Settings view over the settings, the themes and the terminal's
 	// appearance as they are when it opens.
 	NewSettings func() view.Settings
-	// SettingsNoted takes a message the Settings view reads or writes, logging its failure, and
-	// reports whether it was one.
-	SettingsNoted func(msg tea.Msg) bool
+	// SettingsNoted takes a message the Settings view reads or writes, logging its failure to log,
+	// and reports whether it was one.
+	SettingsNoted func(msg tea.Msg, log *zerolog.Logger) bool
 	// Scanner scans the music folders for the Settings view's Rescan now, or is nil to scan
 	// nothing.
 	Scanner view.Scanner
@@ -96,8 +96,8 @@ type Cover struct {
 	tabs *tabs.Tabs
 	// newSettings builds the Settings view as it opens.
 	newSettings func() view.Settings
-	// settingsNoted takes a message the Settings view reads or writes.
-	settingsNoted func(msg tea.Msg) bool
+	// settingsNoted takes a message the Settings view reads or writes, logging its failure.
+	settingsNoted func(msg tea.Msg, log *zerolog.Logger) bool
 	// beneath reports whether the first run's dialog shows.
 	beneath func() bool
 	// listedKey returns the key of the source the open view lists.

@@ -170,23 +170,6 @@ func radioViewOf(
 	return rs
 }
 
-// useRadio makes a Radio view over the model's runtime the model's Radio tab, listing what lister
-// lists with what the board says decodes each station.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//   - lister: the stations and their favorites.
-func useRadio(t *testing.T, m *Model, lister *fakeRadioLister) {
-	t.Helper()
-
-	views := viewsOf(t, m)
-	views.Radio = radio.New(m.runtimes.For(radio.Tab().Count, radio.Tab().Title), radio.NewDeps(
-		lister, lister, m.opts.Radio.Directory, m.opts.Radio.Picks, m.opts.Radio.Stations, radiotest.Decoder,
-	))
-	retab(t, m, &views)
-}
-
 // observeRadio hands the Radio view a playback snapshot.
 //
 // Parameters:

@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -238,7 +238,7 @@ func newListsRig(t *testing.T) *listsRig {
 
 	r := rig.New(t, &rig.Config{
 		Settings: map[string]string{settings.MouseKey: "false"},
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Playlists, opts.Favorites, opts.History = own, favs, plays
 		},
 		Sources:    []source.Connection{local},

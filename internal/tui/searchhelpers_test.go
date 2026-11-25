@@ -14,12 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	tuimocks "github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	tuimocks "github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -256,7 +256,7 @@ func landSearch(t *testing.T, s *searchview.State, start tea.Cmd, want int) {
 // Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums in every order
 // a server offers. It finds nothing until a test sets its searcher's reply. The controller mock has
 // no expectations.
-func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
+func searchModel(t *testing.T) (*wiredModel, *tuimocks.MockControls, searchFakes) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -292,7 +292,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	}
 
 	ctrl := tuimocks.NewMockControls(t)
-	m := newModel(t.Context(), ctrl, &modelOptions{
+	m := newWired(t, ctrl, &modelConfig{
 		Listed: lineup, Log: zerolog.Nop(), Theme: "gofi", Appearance: "dark", Themes: themes,
 	})
 
@@ -302,7 +302,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 }
 
 // send hands m one message and returns the command it starts, without running it.
-func send(m *Model, msg tea.Msg) tea.Cmd {
+func send(m *wiredModel, msg tea.Msg) tea.Cmd {
 	_, cmd := m.Update(msg)
 
 	return cmd
@@ -310,7 +310,7 @@ func send(m *Model, msg tea.Msg) tea.Cmd {
 
 // typed presses the keys that type text, one rune at a time. It returns the command of the last
 // key, which is the debounce of the full text.
-func typed(m *Model, text string) tea.Cmd {
+func typed(m *wiredModel, text string) tea.Cmd {
 	var cmd tea.Cmd
 
 	for _, r := range text {
@@ -327,7 +327,7 @@ func keyCode(code rune) tea.KeyPressMsg {
 
 // searched opens the Search view and types query. It waits out the debounce of the last key and
 // lands every source's answer.
-func searched(t *testing.T, m *Model, query string) {
+func searched(t *testing.T, m *wiredModel, query string) {
 	t.Helper()
 
 	send(m, keyRune('/'))
@@ -335,10 +335,10 @@ func searched(t *testing.T, m *Model, query string) {
 }
 
 // statusOfSource returns the status of the source with key.
-func statusOfSource(t *testing.T, m *Model, key string) source.Status {
+func statusOfSource(t *testing.T, m *wiredModel, key string) source.Status {
 	t.Helper()
 
-	src, ok := m.follower.ByKey(key)
+	src, ok := m.Follower.ByKey(key)
 	require.True(t, ok)
 
 	return src.Status

@@ -21,10 +21,10 @@ func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	set := m.lineup.ForTab(sourcelist.CountAlbums, nil, "")
+	set := m.Active.ForTab(sourcelist.CountAlbums, nil, "")
 
 	members := set.Participants()
-	listed := m.follower.All()
+	listed := m.Follower.All()
 	require.Len(t, members, len(listed))
 
 	for i := range listed {
@@ -35,7 +35,7 @@ func TestSearchSourceSet(t *testing.T) {
 	}
 
 	_, gen := set.Generation()
-	_, want := m.lineup.Generation()
+	_, want := m.Active.Generation()
 	assert.Equal(t, want, gen)
 
 	set.Report(gen, navidromeKey, library.ErrHTTP500)

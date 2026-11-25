@@ -1,0 +1,267 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package screen
+
+import (
+	"errors"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
+)
+
+// part takes a message the TUI dispatches, and reports whether it took it.
+type part func(msg tea.Msg) (tea.Cmd, bool)
+
+// dispatch offers a message to the TUI's parts in turn, and stops at the first that takes it. The
+// order decides which part a message reaches when several would take it. The parts come in this
+// order:
+//   - the pictures and the pointer.
+//   - the dialogs and the help overlay.
+//   - the typing in the Settings view and the Search view.
+//   - the views and the art tiles.
+//   - what follows the program's live inputs.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+//   - bool: whether a part took the message. The update handles a message no part takes on its
+//     own.
+func (m *Model) dispatch(msg tea.Msg) (tea.Cmd, bool) {
+	for _, take := range m.parts() {
+		if cmd, ok := take(msg); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// handle updates the model for one message.
+//
+// Parameters:
+//   - msg: the message to handle.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+func (m *Model) handle(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		return m.resize(msg.Width, msg.Height)
+	case tea.BackgroundColorMsg:
+		m.themes.Background(&msg)
+	case live.StateMsg:
+		st := playback.State(msg)
+
+		return m.setState(&st)
+	case ask.CallFailedMsg:
+		m.log.Warn().Err(msg.Err).Msg("playback command failed")
+
+		return m.toasts.Fail(msg.Err, ask.PlayTitle)
+	case toast.TickMsg:
+		m.toasts.Tick(msg)
+	case tea.KeyPressMsg:
+		return m.press(msg.String())
+	default:
+		return m.panel.Lists(msg)
+	}
+
+	return nil
+}
+
+// liveMsg handles what changes while the TUI runs without the TUI asking for it:
+//   - the settings after a change.
+//   - the themes directory read again for a theme the TUI did not know.
+//   - the radio stations after a gofi radio command changed them.
+//   - gofi's own playlists after a gofi playlist command changed them.
+//   - the favorites and the plays after a command or a play changed them.
+//   - the scans and the watch of the music folders.
+//   - a source a gofi source command put in search or took out, which the Sources view shows.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the change starts, or nil.
+//   - bool: whether the message was one of them.
+func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case ask.LocalSearchMsg:
+		m.sources.FollowLocalSearch(&msg)
+
+		return nil, true
+	case live.SettingsMsg:
+		read := m.themes.SettingsChanged(msg.Pick)
+
+		// The Sources view, while it is the open tab, reads its details again, since they show
+		// the music folders.
+		if m.panel.Tabs().Current() == panelview.TabSources {
+			return tea.Batch(read, m.panel.SourcesView().Open()), true
+		}
+
+		return read, true
+	case live.QuitsMsg:
+		m.quit.SetQuits(msg.Quits)
+
+		return nil, true
+	case ask.ListedMsg:
+		return m.panel.TakeListing(&msg), true
+	case live.SearchMsg:
+		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
+
+		return m.panel.Tabs().Msg(panelview.TabSources, found), true
+	case themes.ReadMsg:
+		m.themes.LandThemes(&msg)
+
+		return nil, true
+	default:
+		return nil, m.sources.LandLibrary(msg, m.panel.SourcesView(), m.log)
+	}
+}
+
+// parts returns the TUI's parts in the order they are offered a message. Each reads
+// the model's fields as it runs, so a view a part before it opened or closed is the one it sees.
+//
+// Returns:
+//   - []part: the parts.
+func (m *Model) parts() []part {
+	return []part{
+		m.art.Update, m.mouse.Msg, m.flowMsg,
+		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.panel.Typed(msg, m.width, m.height) },
+		m.panel.Cover().SearchMsg,
+		m.panel.LandWarm,
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.dialogs.Ask(msg, m.width, m.height) },
+		m.panel.AddTo().Land,
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.panel.Navigate(msg, m.width, m.height) },
+		m.told,
+		m.panel.Cover().SettingsMsg, m.panel.Tabs().PartsMsg, m.reported, m.liveMsg,
+	}
+}
+
+// reported takes the reports of calls the TUI made for itself: the scrobbling services' status,
+// which the Now playing view shows, and the outcome of keeping a theme, whose failure is logged.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the report starts, or nil.
+//   - bool: whether the message was such a report.
+func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case live.ScrobbleMsg:
+		report := scrobble.Report(msg)
+
+		return m.toasts.Scrobbled(m.reports, &report), true
+	case themes.SettingsSavedMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Msg("could not keep the theme")
+		}
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
+// told takes the views' asks that show no other place: a toast, whose failure it logs, a failure
+// to log, and a favorite to unmark. It also takes the changes to gofi's own libraries and to where
+// credentials go, which it tells every part of.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the ask starts, or nil.
+//   - bool: whether the message was such an ask.
+func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case ask.ToastMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
+		}
+
+		return m.toasts.Push(msg.Kind, msg.Title, msg.Body), true
+	case ask.LogMsg:
+		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
+
+		return nil, true
+	case panelview.UnfavorMsg:
+		return m.panel.Favorites().Remove(msg.Favorite), true
+	case ask.ChangedMsg:
+		return m.panel.LibraryChanged(msg.Kind), true
+	case ask.StoreChangedMsg:
+		return m.panel.Tabs().PartsAll(msg), true
+	default:
+		return nil, false
+	}
+}
+
+// resize takes the new window size. It keeps the album cursor in view and the search results fitted
+// to their panel. It fits the Albums grid and the Settings view to the main panel. It asks for the
+// albums, artists and tracks the larger lists may now show. The first size starts loading the
+// active source. A size whose layout has no main panel closes the menus, the help overlay and the
+// Now playing and Settings views, putting back a theme preview. It also stops the search, which
+// only the compact and full layouts draw.
+//
+// Parameters:
+//   - width: the window width in cells.
+//   - height: the window height in cells.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages, or nil.
+func (m *Model) resize(width, height int) tea.Cmd {
+	m.width, m.height = width, height
+
+	if !layout.Browses(layout.For(width, height)) {
+		m.panel.CloseMenus()
+
+		m.help.Open = false
+		m.panel.Cover().CloseCovers()
+		m.panel.Cover().LeaveSearch()
+	}
+
+	// A layout without the main panel gives the parts no room, which closes their menus.
+	area := layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}
+	if layout.Browses(layout.For(width, height)) {
+		area = layout.MainPanel(width, height)
+	}
+
+	return m.panel.Tabs().ResizeParts(area)
+}
+
+// setState stores a snapshot and keeps the cursor in range. It logs each new playback error and
+// shows it as a toast. Every part follows the snapshot, such as the Radio view, which loads the
+// stations again when a station's stream says something new about itself.
+//
+// Parameters:
+//   - st: the new playback snapshot.
+//
+// Returns:
+//   - tea.Cmd: the commands that reload the stations and time a station's error toast, or nil.
+func (m *Model) setState(st *playback.State) tea.Cmd {
+	var cmd tea.Cmd
+
+	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
+		m.log.Error().Err(st.Err).Msg("playback")
+
+		cmd = m.toasts.PlayFailed(st)
+	}
+
+	*m.state = *st
+
+	m.upNext.Clamp(len(m.state.UpNext()))
+
+	return tea.Batch(cmd, m.panel.Tabs().PartsAll(panelview.PlaybackMsg{State: m.state}))
+}

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package screen
 
 import (
 	tea "charm.land/bubbletea/v2"
@@ -32,9 +32,9 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 	switch msg := msg.(type) {
 	case tea.PasteMsg:
-		return m.view.dialogs.Paste(msg.Content, m.width, m.height)
+		return m.dialogs.Paste(msg.Content, m.width, m.height)
 	case tea.KeyPressMsg:
-		return m.view.dialogs.Key(msg.String(), msg.Text, m.width, m.height)
+		return m.dialogs.Key(msg.String(), msg.Text, m.width, m.height)
 	default:
 		return nil, false
 	}
@@ -57,9 +57,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 	switch msg := msg.(type) {
 	case ask.ScannedMsg:
-		return m.view.panel.LandScan(&msg), true
+		return m.panel.LandScan(&msg), true
 	default:
-		if cmd, ok := m.view.dialogs.LandSpecs(msg); ok {
+		if cmd, ok := m.dialogs.LandSpecs(msg); ok {
 			return cmd, true
 		}
 
@@ -80,9 +80,9 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg.(type) {
 	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
-		return m.view.panel.Tabs().Msg(panelview.TabSources, msg), true
+		return m.panel.Tabs().Msg(panelview.TabSources, msg), true
 	default:
-		return nil, m.view.dialogs.Stray(msg)
+		return nil, m.dialogs.Stray(msg)
 	}
 }
 
@@ -98,7 +98,7 @@ func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	landed, ours := m.flowOutcome(msg)
 
-	if cmd, ok := m.view.dialogs.Land(msg); ok {
+	if cmd, ok := m.dialogs.Land(msg); ok {
 		return tea.Batch(landed, cmd), true
 	}
 

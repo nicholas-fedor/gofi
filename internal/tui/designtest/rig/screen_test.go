@@ -28,3 +28,47 @@ func TestInit(t *testing.T) {
 		assert.Nil(t, dark.Init())
 	})
 }
+
+// TestRedraw covers the frame drawn anew matching the frame the TUI shows, with the mouse on and
+// off.
+func TestRedraw(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		for _, mouse := range []string{"true", "false"} {
+			r := New(t, &Config{Settings: map[string]string{settings.MouseKey: mouse}, Options: nil, Sources: nil})
+			r.Size(120, 36)
+
+			assert.Equal(t, r.View().Content, r.Redraw(), "ui.mouse %s", mouse)
+		}
+	})
+}
+
+// TestScreen covers the root model the rig hands out being the one the TUI runs, which draws the
+// frame the TUI shows.
+func TestScreen(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{Settings: nil, Options: nil, Sources: nil})
+		r.Size(120, 36)
+
+		assert.Equal(t, r.View().Content, r.Screen().View().Content)
+	})
+}
+
+// TestReattach covers the TUI showing the same frame after a reattach, which forgets only what
+// belonged to the terminal before.
+func TestReattach(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{Settings: nil, Options: nil, Sources: nil})
+		r.Size(120, 36)
+
+		before := r.Frame()
+
+		r.Reattach()
+		assert.Equal(t, before, r.Frame())
+	})
+}

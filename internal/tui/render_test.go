@@ -98,7 +98,7 @@ func render(width, height int, st *playback.State, vw *boardView, pal *style.Pal
 func draw(width, height int, st *playback.State, regions *frame.Regions, pal *style.Palette) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 
-	renderOn(cv, st, regions, pal)
+	frame.Draw(cv, regions.Values(st, layout.For(width, height), pal), pal)
 
 	return cv
 }
@@ -275,7 +275,7 @@ func TestFullColors(t *testing.T) {
 
 // fullModel builds a model over the three sources of the menu tests, sized to the 120x36 board,
 // with the first page of the local files loaded.
-func fullModel(t *testing.T) *Model {
+func fullModel(t *testing.T) *wiredModel {
 	t.Helper()
 
 	m, _ := menuModel(t)
@@ -320,7 +320,7 @@ func TestFullViews(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, panelview.TabAlbums, m.view.panel.Tabs().Current())
+	assert.Equal(t, panelview.TabAlbums, m.Panel.Tabs().Current())
 }
 
 // TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel
@@ -331,7 +331,7 @@ func TestFullListRows(t *testing.T) {
 	m := fullModel(t)
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 
-	assert.Equal(t, 25, viewsOf(t, m).Albums.Cursor(), "the 25 rows the Albums panel lists at 120x36")
+	assert.Equal(t, 25, m.Views.Albums.Cursor(), "the 25 rows the Albums panel lists at 120x36")
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 
@@ -345,7 +345,7 @@ func TestFullMenu(t *testing.T) {
 
 	m := fullModel(t)
 	send(m, ctrlKey('s'))
-	require.True(t, viewsOf(t, m).Albums.Menu())
+	require.True(t, m.Views.Albums.Menu())
 
 	rows := strings.Split(plainFrame(m), "\n")
 	top := []rune(rows[fullTop])
@@ -360,17 +360,17 @@ func TestFullMenu(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, viewsOf(t, m).Albums.Menu())
+	assert.False(t, m.Views.Albums.Menu())
 	assert.Contains(t, rows[fullTop], "source server 1 ▾")
 	assert.True(t, strings.HasPrefix(rows[10], "│  ● Local"))
 	assert.True(t, strings.HasPrefix(rows[11], "│▎ ● server 1"), "the sidebar selects the new source")
 
 	send(m, ctrlKey('s'))
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 100, Height: 30}))
-	assert.True(t, viewsOf(t, m).Albums.Menu(), "the compact layout keeps the menu")
+	assert.True(t, m.Views.Albums.Menu(), "the compact layout keeps the menu")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 60, Height: 12}))
-	assert.False(t, viewsOf(t, m).Albums.Menu(), "the mini player closes it")
+	assert.False(t, m.Views.Albums.Menu(), "the mini player closes it")
 }
 
 // TestFullSearch covers the Search view in the full layout. The search key opens it in place of the
@@ -385,7 +385,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows := strings.Split(plainFrame(m), "\n")
 
-	assert.True(t, m.view.panel.Cover().Search().Showing())
+	assert.True(t, m.Panel.Cover().Search().Showing())
 	assert.Contains(t, rows[0], "gofi › Search")
 	assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
 	assert.Contains(t, rows[fullTop], "╮╭─ Search ")
@@ -395,7 +395,7 @@ func TestFullSearch(t *testing.T) {
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.panel.Cover().Search().Showing())
+	assert.False(t, m.Panel.Cover().Search().Showing())
 	assert.Contains(t, rows[fullTop], "╮╭─ Albums ")
 	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 }

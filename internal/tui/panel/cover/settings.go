@@ -131,7 +131,7 @@ func (c *Cover) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ScrobbleChangedMsg, ask.LinkedMsg:
 		// The view reads the links again while it shows.
 	default:
-		if !c.settingsNoted(msg) {
+		if !c.settingsNoted(msg, c.log) {
 			return nil, false
 		}
 	}

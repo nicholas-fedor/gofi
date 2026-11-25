@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -226,7 +226,7 @@ func sourcesRig(t *testing.T) *rig.Rig {
 
 	r := rig.New(t, &rig.Config{
 		Settings: nil,
-		Options:  func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin },
+		Options:  func(opts *assembly.Options) { opts.Accounts, opts.Backend = admin, admin },
 		Sources:  lineup,
 	})
 	r.Size(120, 36)

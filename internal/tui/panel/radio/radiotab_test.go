@@ -14,12 +14,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -75,7 +76,7 @@ func TestRadioKeysWithoutEditor(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r, _ := radioRigModel(t, tui.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
+		r, _ := radioRigModel(t, assembly.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
 		listed := r.Lines()
 
 		for _, key := range []string{keymap.New, keymap.Edit, keymap.Import, keymap.Browse} {
@@ -288,6 +289,90 @@ func TestRadioButtonClicks(t *testing.T) {
 		clickRadio(r.Rig, "Browse ›")
 		assert.Equal(t, []string{radio.Title, browse.Title}, crumbs(r.Rig))
 	})
+}
+
+// TestRadioZones covers the Radio view through the whole TUI with no station editor and no
+// directory.
+//
+// A click selects a station, and the wheel moves the cursor. A double-click plays a station. The
+// buttons are zones of their own and take clicks as their keys do, which open nothing here.
+func TestRadioZones(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := radioRigModel(t, assembly.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
+
+		require.False(t, onCursor(t, r, "NTS Radio 1"), "the cursor starts on the first station")
+		clickRadio(r, "NTS Radio 1")
+		assert.True(t, onCursor(t, r, "NTS Radio 1"), "a click selects the station")
+
+		_, nts := r.Cell("NTS Radio 1")
+		col, _ := r.Cell("NTS Radio 1")
+		r.Send(tea.MouseWheelMsg{X: col, Y: nts, Button: tea.MouseWheelUp, Mod: 0})
+		assert.False(t, onCursor(t, r, "NTS Radio 1"), "the wheel moves the cursor up a row")
+		assert.True(t, cursorOnRow(t, r, nts-1))
+
+		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
+			return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
+		}), 0).Return(nil).Once()
+
+		clickRadio(r, "SomaFM · Groove Salad")
+		time.Sleep(100 * time.Millisecond)
+		r.Click(r.Cell("SomaFM · Groove Salad"))
+
+		for text, key := range map[string]string{"+ Add station": keymap.New, "Import": keymap.Import, "Browse": keymap.Browse} {
+			col, row := r.Cell(text)
+			zone, ok := r.Screen().Frame().Zones().At(col, row)
+			require.True(t, ok, "%s is a zone", text)
+			assert.Equal(t, radio.ButtonZone{Key: key}, zone.Tag, "%s does what its key does", text)
+		}
+
+		before := r.Lines()
+		clickRadio(r, "+ Add station")
+		assert.Equal(t, before, r.Lines(), "a TUI with no station editor opens no dialog")
+
+		before = r.Lines()
+		clickRadio(r, "Browse")
+		assert.Equal(t, before, r.Lines(), "a TUI with no directory opens no dialog")
+		assert.Equal(t, []string{radio.Title}, crumbs(r), "a TUI with no directory offers no Browse")
+	})
+}
+
+// onCursor reports whether the first place text shows is drawn bold in the selection colors, as
+// the station under the cursor is.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - text: the text.
+//
+// Returns:
+//   - bool: whether the text is under the cursor.
+func onCursor(t *testing.T, r *rig.Rig, text string) bool {
+	t.Helper()
+
+	_, row := r.Cell(text)
+
+	return designtest.StyleAt(t, r.Rows()[row], text) == titleStyle(t, theme.SelectionFg, theme.SelectionBg)
+}
+
+// cursorOnRow reports whether the row's first cell inside the Radio panel is drawn in the selection
+// colors, as the row under the cursor is.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - row: the row.
+//
+// Returns:
+//   - bool: whether the cursor rests on the row.
+func cursorOnRow(t *testing.T, r *rig.Rig, row int) bool {
+	t.Helper()
+
+	col, _ := r.Cell("NTS Radio 1")
+	cursor := designtest.SGR(designtest.Palette(t).Style(theme.SelectionFg, theme.SelectionBg, true))
+
+	return designtest.CellStyle(t, r.Rows()[row], col) == cursor
 }
 
 // TestPlayToast covers the toast of a playback error.

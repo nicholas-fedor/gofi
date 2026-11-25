@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
@@ -494,7 +494,7 @@ func TestAlbumDetailMarks(t *testing.T) {
 		files.Tracks = library.DetailTracks()
 
 		r := rig.New(t, &rig.Config{
-			Settings: nil, Options: func(opts *tui.Options) { opts.Favorites = favs }, Sources: rig.Over(files),
+			Settings: nil, Options: func(opts *assembly.Options) { opts.Favorites = favs }, Sources: rig.Over(files),
 		})
 		r.Size(layout.FullMinWidth, 36)
 		r.Send(panelview.OpenAlbumMsg{Album: album})
@@ -641,7 +641,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 		srcs[0].Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 		srcs[0].Status = source.StatusConnected
 
-		r := rig.New(t, &rig.Config{Settings: nil, Options: func(opts *tui.Options) { opts.Favorites = favs }, Sources: srcs})
+		r := rig.New(t, &rig.Config{Settings: nil, Options: func(opts *assembly.Options) { opts.Favorites = favs }, Sources: srcs})
 		r.Size(120, 36)
 
 		fav := favorites.FromAlbum(&files.Listing[3])

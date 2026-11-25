@@ -4,6 +4,7 @@
 package panel
 
 import (
+	"context"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -101,9 +102,9 @@ type Deps struct {
 	NowPlaying view.NowPlaying
 	// NewSettings builds the Settings view as it opens.
 	NewSettings func() view.Settings
-	// SettingsNoted takes a message the Settings view reads or writes, logging its failure, and
-	// reports whether it was one.
-	SettingsNoted func(msg tea.Msg) bool
+	// SettingsNoted takes a message the Settings view reads or writes, logging its failure to log,
+	// and reports whether it was one.
+	SettingsNoted func(msg tea.Msg, log *zerolog.Logger) bool
 	// Scanner scans the music folders for the Settings view's Rescan now, or is nil.
 	Scanner view.Scanner
 	// Toasts is the stack of toasts.
@@ -127,8 +128,6 @@ type Deps struct {
 	Kinds accounts.Declarer
 	// Follower holds the sources in the sidebar's order.
 	Follower *sourcelist.Follower
-	// Warm readies the item under the cursor to start sooner.
-	Warm *warm.Warms
 	// Beneath reports whether the first run's dialog shows in the open tab's place.
 	Beneath func() bool
 	// Control returns the zone of a player control, which does what its key does.
@@ -187,16 +186,20 @@ type Panel struct {
 
 // New returns the main panel with its first tab open, no view in its place and no marks answered.
 //
+// Its warms ready the item under the cursor of the views it follows, under ctx.
+//
 // Parameters:
+//   - ctx: the context the warms run under.
 //   - deps: the views, the tabs and what the main panel reaches outside itself through.
 //
 // Returns:
 //   - *Panel: the panel.
-func New(deps *Deps) *Panel {
+func New(ctx context.Context, deps *Deps) *Panel {
 	built := &Panel{
 		tabs: nil, cover: nil, addTo: deps.AddTo, lists: deps.Lists, queue: deps.Queue, sourcesView: deps.SourcesView,
 		lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources,
-		listed: nil, follower: deps.Follower, warm: deps.Warm, log: deps.Log, run: deps.Run, now: deps.Now,
+		listed: nil, follower: deps.Follower, warm: warm.New(ctx, deps.Follower), log: deps.Log, run: deps.Run,
+		now:     deps.Now,
 		control: deps.Control, marks: marks.New(),
 	}
 

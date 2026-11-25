@@ -263,6 +263,20 @@ func TestAppearance(t *testing.T) {
 	})
 }
 
+// TestInitCountsOnce covers a model that opens again, as on another terminal, in a forced
+// appearance.
+//
+// The first start counts the local files, and a start after it asks nothing again.
+func TestInitCountsOnce(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
+		require.NotNil(t, r.Init(), "the first start counts the local files")
+		assert.Nil(t, r.Init(), "a start after the first counts nothing again")
+	})
+}
+
 // TestInitAsksWhilePreviewing covers a model that opens again while the Settings view previews an
 // appearance other than the one the settings hold.
 //

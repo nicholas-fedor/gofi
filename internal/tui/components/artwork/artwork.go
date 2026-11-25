@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/sixel"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -75,6 +77,8 @@ type Artwork struct {
 	waits map[coverAlbum]time.Time
 	// now reads the clock the waits count from.
 	now func() time.Time
+	// sixel draws the sixel images the frame places once it is on the screen.
+	sixel sixel.Painter
 	// icons are the pictures of the player's shuffle and repeat icons.
 	icons ModeIcons
 	// gfx is how the terminal draws covers.
@@ -122,8 +126,24 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now,
-		gen: 1, profile: 0, gfx: gfx, icons: ModeIcons{tiles: nil, made: modeIconsFor{}},
+		gen: 1, profile: 0, gfx: gfx, icons: ModeIcons{tiles: nil, made: modeIconsFor{}}, sixel: sixel.New(),
 	}
+}
+
+// AskCellSizeFor asks the terminal its cell size again after a resize, as [Artwork.AskCellSize]
+// does.
+//
+// Parameters:
+//   - msg: the message the TUI handled.
+//
+// Returns:
+//   - tea.Cmd: the question, or nil for another message and for a nil Artwork.
+func (a *Artwork) AskCellSizeFor(msg tea.Msg) tea.Cmd {
+	if _, resized := msg.(tea.WindowSizeMsg); !resized || a == nil {
+		return nil
+	}
+
+	return a.AskCellSize()
 }
 
 // Cover returns a cover tile drawn so far, for drawing. It changes nothing.
@@ -157,6 +177,26 @@ func (a *Artwork) Loads() bool {
 	return a != nil && a.loader != nil
 }
 
+// PlanSixels schedules a paint of the sixel images the frame places, as [sixel.Painter.Plan]
+// does, and paints them again after a resize, which redraws the screen whole.
+//
+// Parameters:
+//   - msg: the message the TUI handled.
+//
+// Returns:
+//   - tea.Cmd: the paint's timer, or nil, as for a nil Artwork.
+func (a *Artwork) PlanSixels(msg tea.Msg) tea.Cmd {
+	if a == nil {
+		return nil
+	}
+
+	if _, resized := msg.(tea.WindowSizeMsg); resized {
+		a.sixel.Redrawn()
+	}
+
+	return a.sixel.Plan()
+}
+
 // Playing returns the cover tile of the entry being heard, for drawing. It changes nothing.
 //
 // Parameters:
@@ -179,8 +219,12 @@ func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Ti
 // Reattach forgets the terminal the covers drew on, as when the TUI of gofi serve opens on
 // another terminal. The loads in flight stop. The tiles drawn so far and the images uploaded go.
 // The probe of what the terminal draws starts again. The covers load again for the new terminal,
-// under the same ui.cover_art mode.
+// under the same ui.cover_art mode. A nil Artwork has nothing to forget.
 func (a *Artwork) Reattach() {
+	if a == nil {
+		return
+	}
+
 	mode := a.gfx.mode
 
 	a.bump()
@@ -191,6 +235,21 @@ func (a *Artwork) Reattach() {
 	a.waits = map[coverAlbum]time.Time{}
 	a.profile = 0
 	a.icons = ModeIcons{tiles: nil, made: modeIconsFor{}}
+	a.sixel = sixel.New()
+}
+
+// ShowSixels takes the sixel images the frame on screen places, for the next plan and paint.
+//
+// A nil Artwork takes none.
+//
+// Parameters:
+//   - pictures: the pictures, as [canvas.Canvas.Pictures] gives them, or nil for none.
+func (a *Artwork) ShowSixels(pictures []canvas.Picture) {
+	if a == nil {
+		return
+	}
+
+	a.sixel.Show(pictures)
 }
 
 // Take takes in the terminal's color depth and the tiles loads drew. A load that failed for
@@ -217,6 +276,38 @@ func (a *Artwork) Take(msg tea.Msg) (tea.Cmd, bool) {
 		return upload, true
 	default:
 		return nil, false
+	}
+}
+
+// Update handles the messages of the covers:
+//   - what finds how the terminal draws covers, as [Artwork.Probe] does.
+//   - the ui.cover_art setting after a change.
+//   - the paint of the frame's sixel images.
+//   - the terminal's color depth and the tiles loads drew, as [Artwork.Take] takes them.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the probe and its wait, the paint, the upload of a kitty graphics image a load
+//     drew, or nil.
+//   - bool: whether the message was one of them. A nil Artwork takes none.
+func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
+	if a == nil {
+		return nil, false
+	}
+
+	switch msg := msg.(type) {
+	case ModeMsg:
+		return a.UseMode(msg.Mode), true
+	case sixel.PaintMsg:
+		return a.sixel.Paint(msg), true
+	default:
+		if cmd, ok := a.Probe(msg); ok {
+			return cmd, true
+		}
+
+		return a.Take(msg)
 	}
 }
 

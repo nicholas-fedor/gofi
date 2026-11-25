@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -65,7 +65,7 @@ func TestToastAsk(t *testing.T) {
 
 				r := rig.New(t, &rig.Config{
 					Settings: map[string]string{settings.AppearanceKey: "dark"},
-					Options:  func(opts *tui.Options) { opts.Log = zerolog.New(&logs) },
+					Options:  func(opts *assembly.Options) { opts.Log = zerolog.New(&logs) },
 					Sources:  []source.Connection{},
 				})
 				r.Size(120, 36)
@@ -89,4 +89,27 @@ func TestToastAsk(t *testing.T) {
 			})
 		})
 	}
+}
+
+// TestFlowKeysNeedTheMainPanel covers the keys of the layouts without a main panel, which no dialog
+// takes.
+//
+// A key typed in the mini layout leaves the first run's folder field as it was.
+func TestFlowKeysNeedTheMainPanel(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rig.New(t, &rig.Config{Settings: map[string]string{settings.FirstRunKey: "true"}, Options: nil, Sources: nil})
+		r.Start()
+		r.Size(120, 36)
+		require.Contains(t, r.Frame(), "~/Music▏", "the first run offers the music folder")
+
+		r.Size(60, 12)
+		r.Press("x")
+		r.Size(120, 36)
+		assert.Contains(t, r.Frame(), "~/Music▏", "the mini layout's key reached no dialog")
+
+		r.Press("x")
+		assert.Contains(t, r.Frame(), "~/Musicx▏", "the full layout's key reaches the first run")
+	})
 }

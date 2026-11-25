@@ -25,7 +25,7 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -223,7 +223,7 @@ func TestSourcesReadAgain(t *testing.T) {
 
 				r := rig.New(t, &rig.Config{
 					Settings: nil, Sources: boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}),
-					Options: func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin },
+					Options: func(opts *assembly.Options) { opts.Accounts, opts.Backend = admin, admin },
 				})
 				r.Size(120, 36)
 				r.Press(panelview.TabSources.Key())
@@ -316,9 +316,9 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 
 			r := rig.New(t, &rig.Config{
 				Settings: nil, Sources: flowSources(),
-				Options: func(opts *tui.Options) {
+				Options: func(opts *assembly.Options) {
 					opts.Accounts, opts.SignIn = admin, accts
-					opts.YouTube = tui.YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
+					opts.YouTube = assembly.YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
 				},
 			})
 			r.Size(120, 36)
@@ -673,7 +673,7 @@ func newSourcesRig(
 
 	r := rig.New(t, &rig.Config{
 		Settings: nil, Sources: srcs,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Accounts = admin
 			if accts != nil {
 				opts.SignIn = accts

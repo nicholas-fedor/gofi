@@ -30,7 +30,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -40,7 +41,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
@@ -116,7 +116,7 @@ func newListsRig(t *testing.T) *listsRig {
 	kept := stations.NewLibrary(db)
 	r := rig.New(t, &rig.Config{
 		HoldTimers: true,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Playlists, opts.Favorites, opts.History = own, favs, history.NewLog(db)
 			opts.Radio.Stations, opts.Radio.Listing = kept, kept
 		},
@@ -548,7 +548,7 @@ func TestScrobbleLinkDialogs(t *testing.T) {
 		r.Send(gated(ask.LinkScrobbleMsg{Service: scrobble.ListenBrainz}))
 		assert.Equal(t, before, r.Frame(), "nothing to link with")
 
-		r = rig.New(t, &rig.Config{Options: func(opts *tui.Options) {
+		r = rig.New(t, &rig.Config{Options: func(opts *assembly.Options) {
 			opts.Hooks.Scrobble = settingsmocks.NewMockScrobbleLinker(t)
 		}})
 		r.Size(120, 36)
@@ -646,11 +646,11 @@ func TestWelcomeHidden(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		// The library expects no call, so a count of the folder's audio files fails the test.
 		uncounted := mocks.NewMockMusicLibrary(t)
-		fr := newFlowRig(t, nil, false, nil, func(_ *flowRig, opts *tui.Options) { opts.Library = uncounted })
+		fr := newFlowRig(t, nil, false, nil, func(_ *flowRig, opts *assembly.Options) { opts.Library = uncounted })
 		fr.Start()
 		assert.NotContains(t, fr.Frame(), welcomeTitle)
 
-		without := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *tui.Options) { opts.Library = nil })
+		without := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *assembly.Options) { opts.Library = nil })
 		without.Start()
 
 		before := without.Frame()
@@ -671,7 +671,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		fr := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *tui.Options) {
+		fr := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *assembly.Options) {
 			opts.Radio.Listing = radiomocks.NewMockStationLister(t)
 		})
 
@@ -808,7 +808,7 @@ func TestWelcomeDismissedLogged(t *testing.T) {
 
 		cfg := settings.New(db, settings.Builtin())
 
-		fr := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *tui.Options) { opts.Settings = cfg })
+		fr := newFlowRig(t, nil, true, nil, func(_ *flowRig, opts *assembly.Options) { opts.Settings = cfg })
 		require.Contains(t, fr.Frame(), welcomeTitle)
 		require.NoError(t, db.Close())
 

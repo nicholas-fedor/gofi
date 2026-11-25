@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -185,7 +185,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Sources: []source.Connection{youtube},
-			Options: func(opts *tui.Options) { opts.Favorites, opts.Playlists = favs, own },
+			Options: func(opts *assembly.Options) { opts.Favorites, opts.Playlists = favs, own },
 		})
 		r.Size(120, 36)
 

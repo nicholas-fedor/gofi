@@ -13,12 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"

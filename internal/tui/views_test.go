@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -20,9 +20,9 @@ import (
 //   - t: the test.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
+func fullTestModel(t *testing.T) (*wiredModel, *mocks.MockControls) {
 	t.Helper()
 
 	m, ctrl := newTestModel(t, "dark")

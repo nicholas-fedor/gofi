@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	gofisettings "github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -77,7 +77,7 @@ func TestImportThemeOpens(t *testing.T) {
 		}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil,
-			Options: func(opts *tui.Options) { opts.ThemeFiles, opts.ReadTheme = keeper, keeper.ReadTheme },
+			Options: func(opts *assembly.Options) { opts.ThemeFiles, opts.ReadTheme = keeper, keeper.ReadTheme },
 		})
 		r.Size(120, 36)
 
@@ -140,7 +140,7 @@ func TestThemeKept(t *testing.T) {
 
 		log := &strings.Builder{}
 		failed := rig.New(t, &rig.Config{
-			Settings: nil, Sources: nil, Options: func(opts *tui.Options) { opts.Log = zerolog.New(log) },
+			Settings: nil, Sources: nil, Options: func(opts *assembly.Options) { opts.Log = zerolog.New(log) },
 		})
 		failed.Size(120, 36)
 		failed.Send(ask.ThemeKeptMsg{Err: keeper.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})

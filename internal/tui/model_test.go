@@ -12,10 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -32,16 +31,16 @@ func TestMain(m *testing.M) {
 //   - appearance: the appearance setting: auto, dark or light.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls) {
+func newTestModel(t *testing.T, appearance string) (*wiredModel, *mocks.MockControls) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
 	ctrl := mocks.NewMockControls(t)
-	m := newModel(t.Context(), ctrl, &modelOptions{
+	m := newWired(t, ctrl, &modelConfig{
 		Listed:     nil,
 		Themes:     themes,
 		Theme:      "gofi",
@@ -58,7 +57,7 @@ func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls)
 }
 
 // press sends a key and runs the command it returns, returning the resulting message.
-func press(t *testing.T, m *Model, key tea.KeyPressMsg) tea.Msg {
+func press(t *testing.T, m *wiredModel, key tea.KeyPressMsg) tea.Msg {
 	t.Helper()
 
 	_, cmd := m.Update(key)
@@ -72,9 +71,4 @@ func press(t *testing.T, m *Model, key tea.KeyPressMsg) tea.Msg {
 // keyRune builds the key press for a printable rune.
 func keyRune(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: string(r)}
-}
-
-// tabPress builds the key press that opens a tab.
-func tabPress(each panelview.TabNumber) tea.KeyPressMsg {
-	return keyRune([]rune(each.Key())[0])
 }

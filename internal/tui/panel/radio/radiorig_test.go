@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -91,7 +91,7 @@ func newRadioRig(t *testing.T) *radioRig {
 		Rig: nil, editor: radiotest.NewStations(), dir: dir, noter: radiotest.NewNoter(), lister: nil,
 	}
 
-	r.Rig, r.lister = radioRigModel(t, tui.RadioOptions{
+	r.Rig, r.lister = radioRigModel(t, assembly.RadioOptions{
 		Stations: r.editor, Listing: nil, Directory: r.dir, Picks: r.noter,
 	})
 
@@ -112,7 +112,7 @@ func newRadioRig(t *testing.T) *radioRig {
 // Returns:
 //   - *rig.Rig: the rig.
 //   - *stationLister: the lister of the Radio view's stations.
-func radioRigModel(t *testing.T, radioOpts tui.RadioOptions) (*rig.Rig, *stationLister) {
+func radioRigModel(t *testing.T, radioOpts assembly.RadioOptions) (*rig.Rig, *stationLister) {
 	t.Helper()
 
 	listed := radiotest.BoardStations()
@@ -128,7 +128,7 @@ func radioRigModel(t *testing.T, radioOpts tui.RadioOptions) (*rig.Rig, *station
 
 	built := rig.New(t, &rig.Config{
 		Settings: nil,
-		Options:  func(opts *tui.Options) { opts.Radio = radioOpts },
+		Options:  func(opts *assembly.Options) { opts.Radio = radioOpts },
 		Sources:  rig.Over(files),
 	})
 

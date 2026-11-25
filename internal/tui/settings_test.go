@@ -32,7 +32,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 	t.Parallel()
 
 	m, _ := settingsModel(t, nil)
-	m.view.panel.Cover().CloseSettings()
+	m.Panel.Cover().CloseSettings()
 
 	for _, zone := range []any{
 		settingsview.SectionZone{Section: settingsview.SectionPlayback},
@@ -63,8 +63,8 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 // Returns:
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
-func pointClick(m *Model, tag any) (tea.Cmd, bool) {
-	for _, each := range m.view.panel.Pointers() {
+func pointClick(m *wiredModel, tag any) (tea.Cmd, bool) {
+	for _, each := range m.Panel.Pointers() {
 		if cmd, ok := each.Click(tag); ok {
 			return cmd, true
 		}
@@ -83,8 +83,8 @@ func pointClick(m *Model, tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
-func pointDoubleClick(m *Model, tag any) (tea.Cmd, bool) {
-	for _, each := range m.view.panel.Pointers() {
+func pointDoubleClick(m *wiredModel, tag any) (tea.Cmd, bool) {
+	for _, each := range m.Panel.Pointers() {
 		if cmd, ok := each.DoubleClick(tag); ok {
 			return cmd, true
 		}
@@ -104,8 +104,8 @@ func pointDoubleClick(m *Model, tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took it.
-func pointScroll(m *Model, tag any, key string) (tea.Cmd, bool) {
-	for _, each := range m.view.panel.Pointers() {
+func pointScroll(m *wiredModel, tag any, key string) (tea.Cmd, bool) {
+	for _, each := range m.Panel.Pointers() {
 		if cmd, ok := each.Scroll(tag, key); ok {
 			return cmd, true
 		}

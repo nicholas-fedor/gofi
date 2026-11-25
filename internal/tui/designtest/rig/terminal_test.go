@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 )
 
 // TestAttach covers a TUI running in a program on a pseudo-terminal.
@@ -41,7 +41,7 @@ func TestAttach(t *testing.T) {
 
 			stops := 0
 			r := New(t, &Config{
-				Settings: nil, Sources: nil, Options: func(opts *tui.Options) { opts.Stop = func() { stops++ } },
+				Settings: nil, Sources: nil, Options: func(opts *assembly.Options) { opts.Stop = func() { stops++ } },
 			})
 
 			for range 2 {

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
@@ -59,7 +59,7 @@ const (
 //
 // Returns:
 //   - *favBrowseRig: the rig.
-func newFavBrowseRig(t *testing.T, change func(opts *tui.Options)) *favBrowseRig {
+func newFavBrowseRig(t *testing.T, change func(opts *assembly.Options)) *favBrowseRig {
 	t.Helper()
 
 	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
@@ -79,9 +79,9 @@ func newFavBrowseRig(t *testing.T, change func(opts *tui.Options)) *favBrowseRig
 	r := rig.New(t, &rig.Config{
 		Sources:    srcs,
 		HoldTimers: true,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Favorites = favs
-			opts.Radio = tui.RadioOptions{
+			opts.Radio = assembly.RadioOptions{
 				Stations: stations.NewLibrary(db), Listing: stations.NewLibrary(db), Directory: radio.NewDirectory(found),
 				Picks: nil,
 			}

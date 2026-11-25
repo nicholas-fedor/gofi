@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -136,7 +136,7 @@ func radioModel(t *testing.T) *rig.Rig {
 
 	r := rig.New(t, &rig.Config{
 		Sources: []source.Connection{},
-		Options: func(opts *tui.Options) { opts.Radio.Stations = nil },
+		Options: func(opts *assembly.Options) { opts.Radio.Stations = nil },
 	})
 
 	_, err := stations.NewLibrary(r.Session.Store).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", stations.Details{})
@@ -222,7 +222,7 @@ func sourcesModel(t *testing.T) (*rig.Rig, *accountstest.SourceAdmin) {
 
 	r := rig.New(t, &rig.Config{
 		Settings: map[string]string{settings.LocalPathsKey: "/music"},
-		Options:  func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin },
+		Options:  func(opts *assembly.Options) { opts.Accounts, opts.Backend = admin, admin },
 		Sources:  srcs,
 	})
 	r.Size(120, 36)

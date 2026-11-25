@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -357,7 +357,7 @@ func TestNewOptions(t *testing.T) {
 
 		r := New(t, &Config{
 			Settings: map[string]string{"ui.mouse": "false"},
-			Options:  func(opts *tui.Options) { opts.ThemeFiles = keeper },
+			Options:  func(opts *assembly.Options) { opts.ThemeFiles = keeper },
 		})
 		r.Size(37, 12)
 

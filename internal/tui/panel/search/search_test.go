@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -113,7 +113,7 @@ func TestFindKind(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				r, _ := searchModelWith(t, rig.Config{
-					Settings: nil, Options: func(opts *tui.Options) { opts.Accounts = accounts.NewSourceAdmin() },
+					Settings: nil, Options: func(opts *assembly.Options) { opts.Accounts = accounts.NewSourceAdmin() },
 					Sources: nil, HoldTimers: false,
 				})
 
@@ -865,7 +865,7 @@ func playlistsRig(t *testing.T, own *playlists.Library, more ...source.Connectio
 	srcs := slices.Concat([]source.Connection{localFiles(files)}, more)
 	r := rig.New(t, &rig.Config{
 		Settings:   map[string]string{settings.MouseKey: "false"},
-		Options:    func(opts *tui.Options) { opts.Playlists = own },
+		Options:    func(opts *assembly.Options) { opts.Playlists = own },
 		Sources:    srcs,
 		HoldTimers: true,
 	})

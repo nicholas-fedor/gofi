@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
@@ -34,24 +34,24 @@ import (
 //     itself.
 //
 // Returns:
-//   - *tui.Options: the options.
-func tuiOptions(started *player, stop func()) *tui.Options {
+//   - *assembly.Options: the options.
+func tuiOptions(started *player, stop func()) *assembly.Options {
 	sess, srcs, keep, devices, art, log := started.sess, started.srcs, started.keep, started.devices, started.art,
 		started.log
 
-	return &tui.Options{
+	return &assembly.Options{
 		Log: *log, Sources: srcs.registry, Events: started.events,
-		Radio: tui.RadioOptions{
+		Radio: assembly.RadioOptions{
 			Stations: keep.stations, Listing: keep.stations, Directory: srcs.directory, Picks: srcs.picks,
 		},
-		Hooks: tui.SettingsHooks{
+		Hooks: assembly.SettingsHooks{
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
 			Terminals: terminal.NewFinder(terminal.SystemDirs()),
 			Platform:  platform.Features{Integrations: bus.Supported, Attach: attach.CanAttach()},
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn:  keep.accounts,
-		YouTube: tui.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
+		YouTube: assembly.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
 		Secrets: keep.secrets, ThemeFiles: keeper.NewKeeper(sess.Dirs.Themes()), ReadTheme: importer.ReadTheme,
 		Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings,

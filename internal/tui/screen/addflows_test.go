@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -91,9 +91,9 @@ func fullAccounts(t *testing.T) *accountstest.Accounts {
 func signingIn(accts *accountstest.Accounts, keeper *gateKeeper) *rig.Config {
 	return &rig.Config{
 		Settings: nil,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.SignIn = accts
-			opts.YouTube = tui.YouTubeTools{Probe: accts.YouTube.Probe, Browsers: accts.YouTube.Browsers}
+			opts.YouTube = assembly.YouTubeTools{Probe: accts.YouTube.Probe, Browsers: accts.YouTube.Browsers}
 
 			if keeper != nil {
 				opts.Secrets = keeper

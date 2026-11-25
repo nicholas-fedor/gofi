@@ -5,7 +5,9 @@ package radio
 
 import (
 	"testing"
+	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -67,6 +69,45 @@ func TestRadioClicks(t *testing.T) {
 		_, ok = s.Scroll(tag, keymap.Down)
 		assert.False(t, ok)
 	}
+}
+
+// TestBrowseZonesClosed covers the zones of Browse once it has closed, or before it opens.
+//
+// A click on a found station or a filter is the view's but does nothing, as do a double-click and
+// the wheel over a station, and Browse stays closed. A view without a directory has no Browse, so
+// it leaves those zones to the caller.
+func TestBrowseZonesClosed(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeLister{stations: boardStations(), err: nil}
+	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
+	rs := New(runtimeOf(t, &fakePlayer{}, time.Now, lineup), &Deps{
+		Stations: lister, Favorites: lister, Decoder: radio.Decoder,
+		Directory: radio.NewDirectory(radio.BrowseStations()), Noter: nil, Adder: nil,
+	})
+
+	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: filters.PickTag}} {
+		cmd, ok := rs.Click(tag)
+		assert.True(t, ok)
+		assert.Nil(t, cmd)
+	}
+
+	cmd, _ := rs.DoubleClick(browse.FoundZone{Index: 0})
+	assert.Nil(t, cmd)
+
+	cmd, _ = rs.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	assert.Nil(t, cmd)
+	assert.False(t, rs.Browsing())
+
+	without := newWith(t, lister, &fakePlayer{}, time.Now)
+
+	for _, forward := range []func(tag any) (tea.Cmd, bool){without.Click, without.DoubleClick} {
+		_, ok := forward(browse.FoundZone{Index: 0})
+		assert.False(t, ok, "a view without a directory has no Browse")
+	}
+
+	_, ok := without.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	assert.False(t, ok)
 }
 
 // TestRadioBrowsePointer covers the mouse while Browse shows:

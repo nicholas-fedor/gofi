@@ -20,9 +20,9 @@ func ctrlKey(r rune) tea.KeyPressMsg {
 // first page loaded.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - []*fakeBrowser: the browsers of the local files and the two servers, in display order.
-func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
+func menuModel(t *testing.T) (*wiredModel, []*fakeBrowser) {
 	t.Helper()
 
 	browsers := []*fakeBrowser{
@@ -38,6 +38,6 @@ func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
 }
 
 // plainFrame draws the model's current frame as plain text.
-func plainFrame(m *Model) string {
-	return draw(m.width, m.height, &m.state, m.regions, m.themes.Palette()).Plain()
+func plainFrame(m *wiredModel) string {
+	return m.Frame().Plain()
 }

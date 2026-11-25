@@ -17,11 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -63,9 +64,9 @@ func fullTestModel(t *testing.T, family string) *rig.Rig {
 //   - admin: the admin.
 //
 // Returns:
-//   - func(*tui.Options): the change.
-func withAdmin(admin *accountstest.SourceAdmin) func(opts *tui.Options) {
-	return func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin }
+//   - func(*assembly.Options): the change.
+func withAdmin(admin *accountstest.SourceAdmin) func(opts *assembly.Options) {
+	return func(opts *assembly.Options) { opts.Accounts, opts.Backend = admin, admin }
 }
 
 // TestSettingsChanged covers the TUI following the settings.
@@ -101,6 +102,42 @@ func TestSettingsChanged(t *testing.T) {
 
 		r.Press("esc")
 		assert.Equal(t, gofiDark, ground(t, r), "esc puts back the theme the settings hold")
+	})
+}
+
+// TestThemesReadKeepTheSettingsFitted covers a theme the themes directory gives once a change of
+// the settings names it.
+//
+// The Settings view offers it, and its theme list stays fitted to the main panel, so the cursor
+// scrolls it as it scrolls the list of a TUI that read nothing.
+func TestThemesReadKeepTheSettingsFitted(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		dusk := settingstest.BuiltinThemes(t)[0]
+		dusk.ID, dusk.Name = "dusk", "Dusk"
+		keeper := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}}
+
+		r := rig.New(t, &rig.Config{
+			Settings: nil, Options: func(opts *assembly.Options) { opts.ThemeFiles = keeper }, Sources: nil,
+		})
+		r.Size(120, 36)
+		r.Press(",")
+		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: "dusk", Mode: theme.ModeDark}})
+		require.Contains(t, r.Frame(), "Dusk ▾", "the Settings view offers the theme read")
+
+		plain := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
+		plain.Size(120, 36)
+		plain.Press(",")
+
+		downs := []string{"down", "down", "down", "down", "down", "down", "down", "down", "down", "down"}
+		r.Press(downs...)
+		plain.Press(downs...)
+
+		// The rows of the theme list, under its rule and above the next.
+		const listTop, listEnd = 8, 18
+
+		assert.Equal(t, plain.Lines()[listTop:listEnd], r.Lines()[listTop:listEnd])
 	})
 }
 

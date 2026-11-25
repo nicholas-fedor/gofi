@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -261,7 +261,7 @@ func TestTabSpecs(t *testing.T) {
 		admin := accounts.NewSourceAdmin()
 
 		r := rig.New(t, &rig.Config{
-			Settings: nil, Options: func(opts *tui.Options) { opts.Accounts = admin }, Sources: nil,
+			Settings: nil, Options: func(opts *assembly.Options) { opts.Accounts = admin }, Sources: nil,
 		})
 		r.Size(layout.CompactMinWidth, layout.CompactMinHeight)
 		r.Send(live.StateMsg(designtest.QueueState()))
@@ -440,7 +440,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Settings: nil,
-			Options:  func(opts *tui.Options) { opts.Favorites = favs },
+			Options:  func(opts *assembly.Options) { opts.Favorites = favs },
 			Sources: []source.Connection{{
 				Browser:  files,
 				Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)},

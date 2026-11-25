@@ -17,10 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -30,6 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
@@ -49,13 +52,37 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
+	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
+
+// boardParts is what a board's screen holds beside the playback state: the dialogs, the main
+// panel, the covers, the Up next panel, the toasts, the scrobbler's report, the sidebar's cursor and
+// the help overlay.
+type boardParts struct {
+	// dialogs holds the dialog open over the board, and the first run's Welcome dialog beneath the
+	// others.
+	dialogs *dialog.Host
+	// panel is the main panel, or nil until [registered] hands the board's views to it.
+	panel *panel.Panel
+	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
+	artwork *artwork.Artwork
+	// upNext is the Up next panel's scroll and cursor and the Mini player queue's cursor.
+	upNext *upnext.Panel
+	// toasts is the stack of notifications drawn over the main panel.
+	toasts toast.Stack
+	// scrobble holds the scrobbler's latest report.
+	scrobble scrobble.Reports
+	// sidebar is the sidebar's cursor, which shows while the sidebar has focus.
+	sidebar sidebar.Cursor
+	// help is the state of the help overlay.
+	help help.State
+}
 
 // boardView is a board's TUI state with its main panel, and the panel of the full layout that has
 // focus.
 type boardView struct {
-	view
+	boardParts
 
 	// focus is the panel of the full layout that has focus.
 	focus frame.Focus
@@ -64,7 +91,7 @@ type boardView struct {
 // boardState is a board's TUI state as its helpers set it up, with the tab the board opens and the
 // views it shows in that tab's place, which [registered] hands their owners.
 type boardState struct {
-	view
+	boardParts
 
 	// search is the Search view the board shows, or nil for none.
 	search *searchview.State
@@ -157,7 +184,6 @@ func designBoard(t *testing.T, file string) boardState {
 			}),
 			Artists: nil, Albums: nil, Tracks: nil, Radio: nil, Sources: nil, Search: nil, NowPlaying: nil,
 		},
-		now:    library.BoardNow,
 		lineup: designMenu(),
 		active: 0,
 		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
@@ -352,16 +378,16 @@ func showDialog(vw *boardState, shown dialog.Dialog) {
 func registered(t *testing.T, b boardState) boardView {
 	t.Helper()
 
-	vw := b.view
+	vw := b.boardParts
 
 	dialogs := vw.dialogs
 	sources, lists := listedSources(t, b.lineup, b.active)
 
-	vw.panel = panel.New(&panel.Deps{
+	vw.panel = panel.New(t.Context(), &panel.Deps{
 		Log: nil, Run: nil, Now: nil, Search: b.search, NowPlaying: b.nowPlaying,
 		NewSettings: func() panelview.Settings { return b.settings }, SettingsNoted: nil, Scanner: nil,
 		Toasts: &vw.toasts, AddTo: b.views.AddTo, Lists: lists, Queue: nil, SourcesView: nil, Favorites: nil, Stations: nil,
-		Sources: sources, Kinds: nil, Follower: nil, Warm: nil, Beneath: dialogs.BeneathOpen,
+		Sources: sources, Kinds: nil, Follower: nil, Beneath: dialogs.BeneathOpen,
 		Control: func(key string) any { return transport.ControlZone{Key: key} }, Key: nil,
 		Entries: boardEntries(&b.views), Open: b.tab,
 	})
@@ -373,7 +399,7 @@ func registered(t *testing.T, b boardState) boardView {
 
 	vw.panel.Listed().ListSources()
 
-	return boardView{view: vw, focus: b.focus}
+	return boardView{boardParts: vw, focus: b.focus}
 }
 
 // regions returns the regions of a board's screen, with the board's panel in focus.
@@ -536,47 +562,6 @@ func boardEntries(vw *tablist.Views) []tabs.Entry {
 	return entries
 }
 
-// viewsOf returns the views of a model's main panel, as tablist built them.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//
-// Returns:
-//   - tablist.Views: the views.
-func viewsOf(t *testing.T, m *Model) tablist.Views {
-	t.Helper()
-
-	tabs := m.view.panel.Tabs()
-
-	// tabView returns the view of a tab.
-	tabView := func(tab panelview.TabNumber) panelview.View {
-		return tabs.Spec(tab).View
-	}
-
-	views := tablist.Views{
-		Artists: nil, Albums: nil, Tracks: nil, Lists: nil, Queue: nil, Radio: nil, Sources: nil, Search: nil,
-		NowPlaying: nil, AddTo: nil,
-	}
-
-	var ok [10]bool
-
-	views.Artists, ok[0] = tabView(panelview.TabArtists).(*artists.State)
-	views.Albums, ok[1] = tabView(panelview.TabAlbums).(*albumsview.State)
-	views.Tracks, ok[2] = tabView(panelview.TabTracks).(*tracks.State)
-	views.Lists, ok[3] = tabView(panelview.TabPlaylists).(*playlistsview.State)
-	views.Queue, ok[4] = tabView(panelview.TabQueue).(*queue.State)
-	views.Radio, ok[5] = tabView(panelview.TabRadio).(*radio.State)
-	views.Sources, ok[6] = tabView(panelview.TabSources).(*sourcesview.State)
-	views.Search, ok[7] = m.view.panel.Cover().Search().(*searchview.State)
-	views.NowPlaying, ok[8] = m.view.panel.Cover().NowPlaying().(*nowplaying.State)
-	views.AddTo, ok[9] = m.view.panel.AddTo().(*addto.Menu)
-
-	require.Equal(t, [10]bool{true, true, true, true, true, true, true, true, true, true}, ok)
-
-	return views
-}
-
 // tabView returns the view a tab of a TUI state holds, as the type the test built it.
 //
 // Parameters:
@@ -586,38 +571,13 @@ func viewsOf(t *testing.T, m *Model) tablist.Views {
 //
 // Returns:
 //   - T: the view.
-func tabView[T panelview.View](t *testing.T, vw *view, tab panelview.TabNumber) T {
+func tabView[T panelview.View](t *testing.T, vw *boardParts, tab panelview.TabNumber) T {
 	t.Helper()
 
 	held, ok := vw.panel.Tabs().Spec(tab).View.(T)
 	require.True(t, ok, "the tab holds the view")
 
 	return held
-}
-
-// retab hands a model a main panel over views, with the same tab open and the same marks, for a
-// test that swapped one of its views.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//   - views: the views.
-func retab(t *testing.T, m *Model, views *tablist.Views) {
-	t.Helper()
-
-	marks, open := *m.view.panel.Marks(), m.view.panel.Tabs().Current()
-
-	m.view.panel = m.newPanel(views, warm.New(t.Context(), m.follower))
-	*m.view.panel.Marks() = marks
-	m.view.panel.Tabs().Select(open)
-
-	// The mouse clicks the new panel's views, and the regions show them with the same panel in
-	// focus.
-	focus := m.regions.Focus()
-
-	m.mouse = m.newMouse()
-	m.regions = m.newRegions()
-	m.regions.SetFocus(focus)
 }
 
 // openMenu opens a menu of a part's pickers with its key, as a board shows it open.

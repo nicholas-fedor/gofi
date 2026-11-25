@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -144,8 +145,11 @@ type formHandler interface {
 	Focus() int
 }
 
-// YouTube's form is a kind's own form.
-var _ formHook = (*youtube.Form)(nil)
+// YouTube's form is a kind's own form, and the accounts manager serves the dialogs.
+var (
+	_ formHook = (*youtube.Form)(nil)
+	_ Accounts = (*manager.Manager)(nil)
+)
 
 // Serves reports whether the dialogs that add and edit a source of kind can open. They need the
 // accounts. A kind with a form of its own, as YouTube has, also needs the tools its form checks

@@ -5,6 +5,7 @@ package ask
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -32,4 +33,30 @@ func TestUnder(t *testing.T) {
 	assert.False(t, ran, "the work waits for its command")
 	assert.Equal(t, "root", cmd())
 	assert.True(t, ran)
+}
+
+// TestCalling covers a controller call running under the context of the runner it was given, only
+// once its command runs.
+//
+// A failed call delivers its error as a CallFailedMsg, and one that succeeds delivers nothing.
+func TestCalling(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.WithValue(t.Context(), ctxKey{}, "root")
+	refused := errors.New("refused")
+	call := Calling(Under(ctx))
+
+	var seen any
+
+	cmd := call(func(got context.Context) error {
+		seen = got.Value(ctxKey{})
+
+		return refused
+	})
+	require.NotNil(t, cmd)
+	assert.Nil(t, seen, "the call waits for its command")
+	assert.Equal(t, CallFailedMsg{Err: refused}, cmd())
+	assert.Equal(t, "root", seen)
+
+	assert.Nil(t, call(func(context.Context) error { return nil })(), "a call that succeeds delivers nothing")
 }

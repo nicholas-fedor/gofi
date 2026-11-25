@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -329,7 +329,7 @@ func TestTypingPart(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *tui.Options) {
+		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *assembly.Options) {
 			opts.Radio.Directory = radio.NewDirectory(radio.BrowseStations())
 		}})
 		r.Size(120, 36)
@@ -367,7 +367,7 @@ func TestRadioDeps(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *tui.Options) {
+		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *assembly.Options) {
 			opts.Favorites, opts.Radio.Stations, opts.FFmpeg = nil, nil, nil
 			opts.Radio.Directory = radio.NewDirectory(radio.BrowseStations())
 		}})
@@ -389,7 +389,7 @@ func TestRadioDeps(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		editor := radio.NewStations()
 
-		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *tui.Options) {
+		r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *assembly.Options) {
 			sess, ok := opts.Backend.(*session.Session)
 			require.True(t, ok, "the rig's backend is its session")
 

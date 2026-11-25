@@ -15,15 +15,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
@@ -68,8 +72,10 @@ type Deps struct {
 	Log *zerolog.Logger
 	// Run turns work into a command that runs outside the update loop.
 	Run ask.Run
-	// Runtimes hand each view what it reaches outside itself through.
-	Runtimes *active.Runtimes
+	// Player plays the items the views pick and edits the queue.
+	Player view.Player
+	// State returns the latest playback snapshot, which the views act on.
+	State func() *playback.State
 	// Sources are the TUI's sources, which the Search and Sources views list beside the tabs.
 	Sources *active.Sources
 	// Follower holds the sources and what the TUI learns of each.
@@ -105,4 +111,15 @@ type Deps struct {
 	// Covered reports whether a menu or a dialog shows, which the Add to playlist menu does not
 	// open over.
 	Covered func() bool
+	// Settings is what the Settings view opens over beyond the other views.
+	Settings *SettingsDeps
 }
+
+// The stations library keeps the stations the Radio view changes. The first run's setup adds the
+// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
+var (
+	_ StationEditor          = (*stations.Library)(nil)
+	_ station.Stations       = StationEditor(nil)
+	_ stationimport.Importer = StationEditor(nil)
+	_ browse.Adder           = StationEditor(nil)
+)

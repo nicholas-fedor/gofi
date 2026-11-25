@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -150,7 +150,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 		locked.Press("down", "enter")
 		assert.Contains(t, locked.Frame(), title, "the keyring dialog holds the add of SoundCloud")
 
-		none := newFlowRig(t, soundcloudAccounts(t), func(opts *tui.Options) { opts.SignIn = nil })
+		none := newFlowRig(t, soundcloudAccounts(t), func(opts *assembly.Options) { opts.SignIn = nil })
 		before = none.Frame()
 		none.Send(ask.SecretsMsg{Then: flow, Err: nil})
 		assert.Equal(t, before, none.Frame(), "a model with nothing to add SoundCloud with opens nothing")

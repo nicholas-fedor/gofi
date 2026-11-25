@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"testing"
 
@@ -60,9 +59,6 @@ var (
 	_ accountdialog.Accounts = (*accounts.Accounts)(nil)
 	_ welcomedialog.Setup    = (*fakeSetup)(nil)
 )
-
-// errFake is a failure the fakes return.
-var errFake = errors.New("fake failure")
 
 // AddStation records the station and its details and returns stationErr.
 //

@@ -193,13 +193,14 @@ const (
 // messages and the pointer through the view contract.
 //
 // The view is the host of its sections, and the scrobbler's latest report is what the Scrobbling
-// section reads of it.
+// section reads of it. The linker links the scrobbling services.
 var (
 	_ Lister              = (*settings.Settings)(nil)
 	_ view.Settings       = (*State)(nil)
 	_ view.Appearance     = (*appearance.State)(nil)
 	_ pane.Host           = (*State)(nil)
 	_ scrobbling.Reporter = (*scrobble.Reports)(nil)
+	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
 )
 
 // New returns the Settings view on the Appearance section, with the theme list focused and the

@@ -146,7 +146,7 @@ func regionsOf(t *testing.T, art *artwork.Artwork, albums panelview.View) *Regio
 
 	stack := &toast.Stack{}
 	follower := sourcelist.NewFollower(nil)
-	main := panel.New(&panel.Deps{
+	main := panel.New(t.Context(), &panel.Deps{
 		Search: search, NowPlaying: nowPlaying, NewSettings: func() panelview.Settings { return nil },
 		Toasts: stack, AddTo: addTo, Lists: panelmocks.NewMockLists(t), Sources: active.NewSources(t.Context(), follower),
 		Follower: follower, Beneath: func() bool { return false }, Entries: entries, Open: panelview.TabAlbums,

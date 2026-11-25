@@ -58,7 +58,7 @@ func settingsDB(t *testing.T) (*store.Store, *settings.Settings) {
 
 // settingsModel returns a full-layout model with real settings over a fresh database and opts
 // applied on top. Its Settings view is open, with the settings read into it.
-func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Settings) {
+func settingsModel(t *testing.T, opts func(*modelConfig)) (*wiredModel, *settings.Settings) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -67,9 +67,10 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 	_, cfg := settingsDB(t)
 
 	admin := accounts.NewSourceAdmin()
-	options := &modelOptions{
+	options := &modelConfig{
 		Listed: nil, Themes: themes, Theme: "gofi", Appearance: theme.ModeDark, Log: zerolog.Nop(),
-		Settings: cfg, Mouse: true, Admin: admin,
+		Settings: cfg, Mouse: true, Accounts: admin, Backend: admin,
+		Library: adminLibrary{SourceAdmin: admin, Setup: nil},
 	}
 	options.Hooks.Platform = platform.Features{Integrations: true, Attach: true}
 
@@ -77,11 +78,11 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 		opts(options)
 	}
 
-	m := newModel(t.Context(), nil, options)
+	m := newWired(t, nil, options)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(live.StateMsg(designtest.State()))
 
-	for _, msg := range runCmds(m.view.panel.Cover().OpenSettings(m.width, m.height)) {
+	for _, msg := range runCmds(m.Panel.Cover().OpenSettings(m.Size())) {
 		m.Update(msg)
 	}
 

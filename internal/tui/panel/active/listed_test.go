@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -107,7 +107,7 @@ func TestSidebarName(t *testing.T) {
 		srcs := rig.Over(rig.ListingBrowser(source.LocalKey, 0, 0), rig.ListingBrowser(home.Key(), 0, 0))
 		srcs[1].Key, srcs[1].Name, srcs[1].Kind = home.Key(), "Home server", accounts.KindSubsonic
 
-		r := rig.New(t, &rig.Config{Settings: nil, Sources: srcs, Options: func(opts *tui.Options) {
+		r := rig.New(t, &rig.Config{Settings: nil, Sources: srcs, Options: func(opts *assembly.Options) {
 			opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db), liked, history.NewLog(db)
 			opts.SignIn = accountstest.NewAccounts(t)
 		}})

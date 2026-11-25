@@ -65,21 +65,17 @@ func (b *sourcesBoard) show(vw *boardState) {
 //
 // Returns:
 //   - *sourcesview.State: the view.
-func sourcesViewOf(t *testing.T, set *sourcelist.Follower, admin sourceAdmin, log *zerolog.Logger) *sourcesview.State {
+func sourcesViewOf(t *testing.T, set *sourcelist.Follower, admin *accountstest.SourceAdmin, log *zerolog.Logger) *sourcesview.State {
 	t.Helper()
 
 	lineup, run := active.NewSources(t.Context(), set), designtest.Run(t)
-	runtimes := active.NewRuntimes(&active.RuntimeDeps{
-		Ctx: t.Context(), Player: nil, Favorites: nil, Run: run, Call: nil, State: nil, Gone: nil, Now: nil,
-		Sources: lineup, Log: log,
-	})
 
-	views := tablist.New(&tablist.Deps{
-		Log: log, Run: run, Runtimes: runtimes, Sources: lineup, Follower: set,
+	views := tablist.New(t.Context(), &tablist.Deps{
+		Log: log, Run: run, Player: nil, State: nil, Sources: lineup, Follower: set,
 		Radio:  &tablist.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil},
 		FFmpeg: nil, Playlists: nil, Favorites: nil, History: nil, Accounts: admin, Backend: admin, Folders: admin,
 		Kinds: accountstest.NewAccounts(t), Scrobble: nil, Toasts: nil, SourceName: nil, SourceTitle: nil,
-		Changed: nil, Covered: nil,
+		Changed: nil, Covered: nil, Settings: nil,
 	})
 
 	return views.Sources

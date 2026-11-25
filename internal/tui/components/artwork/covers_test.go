@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -718,6 +719,22 @@ func TestKittyCovers(t *testing.T) {
 	})
 }
 
+// TestReattachForgetsCovers covers a reattach forgetting the kitty graphics images the terminal
+// before was sent, so the TUI deletes none on the new terminal and sends the cover to it again.
+func TestReattachForgetsCovers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := kittyModel(t, "gofi")
+
+		playing := live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))
+		require.Contains(t, r.Send(playing), "a=T")
+
+		r.Reattach()
+		assert.Empty(t, r.Farewell(), "the new terminal holds no image to delete")
+	})
+}
+
 // TestModeIconPictures covers the player drawing the placeholders of the shuffle and repeat
 // pictures in place of their glyphs, on a kitty graphics screen.
 func TestModeIconPictures(t *testing.T) {
@@ -922,6 +939,35 @@ func TestSixelCovers(t *testing.T) {
 
 		resized := r.Send(tea.WindowSizeMsg{Width: 120, Height: 36})
 		assert.Contains(t, resized, at, "a resize plans a paint")
+	})
+}
+
+// TestSixelAfterBlocks covers covers that draw as blocks for a while and then as sixel again.
+//
+// No paint draws a sixel image over the frames drawn as blocks, even after a resize, and the view
+// shows those frames rather than one kept from the sixel frames. The paint draws the images once
+// more as sixel returns, since those frames wiped them.
+func TestSixelAfterBlocks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := sixelModel(t, false)
+
+		at := sixelAt(playerArtCol, playerArtRow, full.PlayerTile())
+		require.Contains(t, r.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))), at)
+
+		assert.NotContains(t, r.Send(artwork.ModeMsg{Mode: "blocks"}), at, "blocks paint no image")
+		assert.NotContains(t, r.Send(tea.WindowSizeMsg{Width: 120, Height: 36}), at, "nor does a resize")
+
+		later := coverstest.Playing(source.LocalKey, coverstest.CoverRef)
+		later.Position += time.Minute
+
+		r.Send(live.StateMsg(later))
+
+		// The view comes first, since a redraw draws on the canvas a kept frame would share.
+		shown := r.View().Content
+		assert.Equal(t, r.Redraw(), shown, "the view shows the frame of now, not one the sixel frames kept")
+		assert.Contains(t, r.Send(artwork.ModeMsg{Mode: "sixel"}), at, "sixel paints the image again")
 	})
 }
 

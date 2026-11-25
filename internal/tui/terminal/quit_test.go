@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -30,12 +30,12 @@ const detachGrace = 2 * time.Second
 // and the flag the stop sets.
 //
 // Returns:
-//   - func(*tui.Options): the change to the options.
+//   - func(*assembly.Options): the change to the options.
 //   - *atomic.Bool: set once gofi serve is stopped.
-func stopRecorder() (func(*tui.Options), *atomic.Bool) {
+func stopRecorder() (func(*assembly.Options), *atomic.Bool) {
 	stopped := new(atomic.Bool)
 
-	return func(opts *tui.Options) { opts.Stop = func() { stopped.Store(true) } }, stopped
+	return func(opts *assembly.Options) { opts.Stop = func() { stopped.Store(true) } }, stopped
 }
 
 // quits reports whether a command delivers a quit, alone or in a batch.

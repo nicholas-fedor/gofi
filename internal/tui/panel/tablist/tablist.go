@@ -4,11 +4,15 @@
 package tablist
 
 import (
+	"context"
+	"time"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
@@ -24,6 +28,7 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tracks"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Views are the views of the main panel: the tabs' views in strip order, the Search and Now
@@ -50,6 +55,9 @@ type Views struct {
 	NowPlaying *nowplaying.State
 	// AddTo is the Add to playlist menu, which hangs under the row under the cursor.
 	AddTo *addto.Menu
+	// NewSettings builds the Settings view over the settings, the themes and the terminal's
+	// appearance as they are when it opens.
+	NewSettings func() view.Settings
 }
 
 // ownPlaylists is gofi's own playlists as both the Playlists view and the Add to playlist menu
@@ -68,11 +76,13 @@ type ownPlaylists interface {
 // New hands the follower. The Albums tab shows, as the tab open first.
 //
 // Parameters:
+//   - ctx: the context the views' requests run under.
 //   - deps: what the views are built over.
 //
 // Returns:
 //   - Views: the views.
-func New(deps *Deps) Views {
+func New(ctx context.Context, deps *Deps) Views {
+	rts := newRuntimes(ctx, deps)
 	lists := ownLists(deps)
 
 	// A nil *library.Lists handed over as the interface would read as lists of gofi's own.
@@ -91,7 +101,7 @@ func New(deps *Deps) Views {
 		Log: deps.Log, Changed: deps.Changed, Covered: deps.Covered,
 	})
 
-	rts, tab := deps.Runtimes, playlistsview.Tab()
+	tab := playlistsview.Tab()
 
 	views.Lists = playlistsview.New(rts.For(tab.Count, tab.Title), playlistsview.Deps{
 		Library: ownLibrary(deps), Builtins: builtins, Sources: deps.Follower,
@@ -116,6 +126,8 @@ func New(deps *Deps) Views {
 	views.Artists = artists.New(rts.For(artists.Tab().Count, artists.Tab().Title), func() catalog.AlbumSort {
 		return views.Albums.ArtistOrder()
 	})
+
+	views.NewSettings = func() view.Settings { return newSettings(deps, rts, views.NowPlaying, views.Sources) }
 
 	views.Albums.Show()
 
@@ -219,5 +231,29 @@ func radioDeps(deps *Deps) *radio.Deps {
 
 	return radio.NewDeps(opts.Listing, favs, opts.Directory, opts.Picks, adder, func(codec string) ffmpeg.Support {
 		return ffmpeg.SupportFor(codec, ff)
+	})
+}
+
+// newRuntimes returns the runtimes the views run over, which play through the controller and read
+// the latest playback snapshot.
+//
+// A TUI without favorites hands the views no lister at all.
+//
+// Parameters:
+//   - ctx: the context the views' requests run under.
+//   - deps: what the views are built over.
+//
+// Returns:
+//   - *active.Runtimes: the runtimes.
+func newRuntimes(ctx context.Context, deps *Deps) *active.Runtimes {
+	var favs view.FavoriteLister
+
+	if deps.Favorites != nil {
+		favs = deps.Favorites
+	}
+
+	return active.NewRuntimes(&active.RuntimeDeps{
+		Ctx: ctx, Player: deps.Player, Favorites: favs, Run: deps.Run, Call: ask.Calling(deps.Run),
+		State: deps.State, Gone: deps.Follower.Availability, Now: time.Now, Sources: deps.Sources, Log: deps.Log,
 	})
 }

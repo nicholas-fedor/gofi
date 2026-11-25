@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package screen
 
 import (
 	"slices"
@@ -46,7 +46,7 @@ func focusOrder(width, height int) []frame.Focus {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was focus's to handle.
 func (m *Model) focusKey(key string) (tea.Cmd, bool) {
-	if layout.For(m.width, m.height) != layout.Full || m.view.panel.Cover().MenuOpen() {
+	if layout.For(m.width, m.height) != layout.Full || m.panel.Cover().MenuOpen() {
 		return nil, false
 	}
 
@@ -60,7 +60,7 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 	case frame.FocusSidebar:
 		return m.sidebarKey(key)
 	case frame.FocusUpNext:
-		return m.view.upNext.FocusKey(key, m.height, &m.state)
+		return m.upNext.FocusKey(key, m.height, m.state)
 	case frame.FocusMain:
 		return nil, false
 	default:
@@ -82,13 +82,13 @@ func (m *Model) moveFocus(step int) {
 
 	switch m.regions.Focus() {
 	case frame.FocusSidebar:
-		if m.view.panel.Cover().Settings() != nil {
-			m.view.sidebar.OpenSettings(m.sidebarRows())
+		if m.panel.Cover().Settings() != nil {
+			m.side.OpenSettings(m.sidebarRows())
 		} else {
-			m.view.sidebar.Open(m.sidebarRows(), int(m.view.panel.Tabs().Current()))
+			m.side.Open(m.sidebarRows(), int(m.panel.Tabs().Current()))
 		}
 	case frame.FocusUpNext:
-		m.view.upNext.OpenFocus(m.height, &m.state)
+		m.upNext.OpenFocus(m.height, m.state)
 	case frame.FocusMain:
 		// The main panel keeps its cursor.
 	default:
@@ -98,11 +98,9 @@ func (m *Model) moveFocus(step int) {
 
 // keepFocus gives the focus back to the main panel when the panel that has it stops showing. It
 // does the same while the Search view, a menu, a dialog or a field of the open view takes the keys
-// over the main panel. That
-// way the panel that takes the keys is the one in the focus colors.
+// over the main panel. That way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
-	vw := &m.view
-	over := vw.panel.TakesKeys(m.width, m.height) || vw.dialogs.Covers()
+	over := m.panel.TakesKeys(m.width, m.height) || m.dialogs.Covers()
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), m.regions.Focus()) {
 		m.regions.SetFocus(frame.FocusMain)
@@ -122,7 +120,7 @@ func (m *Model) keepFocus() {
 //   - tea.Cmd: the command the row starts, or nil.
 //   - bool: whether the key was the sidebar's to handle.
 func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
-	hit, took := m.view.sidebar.Key(key, m.sidebarRows())
+	hit, took := m.side.Key(key, m.sidebarRows())
 	if hit == nil {
 		return nil, took
 	}
@@ -138,7 +136,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - []any: the zones a click on each row hits, from the top.
 func (m *Model) sidebarRows() []any {
-	side := m.regions.SidebarValues(&m.state)
+	side := m.regions.SidebarValues(m.state)
 
 	return side.Targets(m.height)
 }

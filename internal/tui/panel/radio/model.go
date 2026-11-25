@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -135,8 +136,13 @@ const (
 	streamGap = 2
 )
 
-// The Radio view is a tab's view.
-var _ view.View = (*State)(nil)
+// The Radio view is a tab's view. The stations library lists the stations, and the favorites
+// library marks the favorite ones.
+var (
+	_ view.View        = (*State)(nil)
+	_ StationLister    = (*stations.Library)(nil)
+	_ StationFavorites = (*favorites.Library)(nil)
+)
 
 // New returns the Radio view with no stations loaded and Browse closed.
 //

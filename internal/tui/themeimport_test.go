@@ -10,19 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
 )
-
-// importedTheme returns a theme as an import keeps it, under an ID of its own.
-func importedTheme(t *testing.T) *theme.Theme {
-	t.Helper()
-
-	th := settings.BuiltinThemes(t)[0]
-	th.ID, th.Name = "dusk", "Dusk"
-
-	return th
-}
 
 // themeImportBoard returns the Import theme dialog as its board shows it, through the keys a
 // user would give it: the file named and read, with the field in focus.

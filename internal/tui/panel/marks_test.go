@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -159,7 +159,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Sources: srcs, HoldTimers: false, Settings: nil,
-			Options: func(opts *tui.Options) { opts.Favorites = favs },
+			Options: func(opts *assembly.Options) { opts.Favorites = favs },
 		})
 		r.Size(120, 36)
 		r.Press(panelview.TabPlaylists.Key())

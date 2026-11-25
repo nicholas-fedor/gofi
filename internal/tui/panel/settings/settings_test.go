@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -87,12 +87,12 @@ var (
 // Returns:
 //   - *rig.Rig: the rig.
 //   - *strings.Builder: what the TUI logged.
-func settingsRig(t *testing.T, change func(opts *tui.Options)) (*rig.Rig, *strings.Builder) {
+func settingsRig(t *testing.T, change func(opts *assembly.Options)) (*rig.Rig, *strings.Builder) {
 	t.Helper()
 
 	logs := &strings.Builder{}
 
-	r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *tui.Options) {
+	r := rig.New(t, &rig.Config{Settings: nil, Sources: nil, Options: func(opts *assembly.Options) {
 		opts.Log = zerolog.New(logs)
 		opts.Accounts = accountstest.NewSourceAdmin()
 		opts.Hooks.Platform = platform.Features{Integrations: true, Attach: true}
@@ -416,7 +416,7 @@ func TestSettingsRescan(t *testing.T) {
 		scanner := viewmocks.NewMockScanner(t)
 		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrScanning).Once()
 
-		r, logs := settingsRig(t, func(opts *tui.Options) { opts.Hooks.Scanner = scanner })
+		r, logs := settingsRig(t, func(opts *assembly.Options) { opts.Hooks.Scanner = scanner })
 
 		r.Send(pane.ActionMsg{Act: pane.ActionRescan})
 		assert.Contains(t, logs.String(), scan.ErrScanning.Error())
@@ -501,7 +501,7 @@ func TestThemeExport(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				keeper := &rig.ThemeKeeper{ExportErr: tt.err, ExportPath: tt.path}
-				r, _ := settingsRig(t, func(opts *tui.Options) { opts.ThemeFiles = keeper })
+				r, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = keeper })
 				chosen := cursorTheme(t, r)
 
 				export(t, r)
@@ -523,7 +523,7 @@ func TestThemeExportLog(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r, logs := settingsRig(t, func(opts *tui.Options) {
+		r, logs := settingsRig(t, func(opts *assembly.Options) {
 			opts.ThemeFiles = &rig.ThemeKeeper{ExportErr: errDiskFull}
 		})
 
@@ -541,7 +541,7 @@ func TestThemeExportLongPath(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		path := "~/.config/gofi/themes/exported/catppuccin-macchiato-imported-2.toml"
-		r, _ := settingsRig(t, func(opts *tui.Options) { opts.ThemeFiles = &rig.ThemeKeeper{ExportPath: path} })
+		r, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = &rig.ThemeKeeper{ExportPath: path} })
 
 		r.Click(r.Cell("Catppuccin Macchiato"))
 		export(t, r)
@@ -562,7 +562,7 @@ func TestThemeExportNothing(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		keeper := &rig.ThemeKeeper{}
-		closed, _ := settingsRig(t, func(opts *tui.Options) { opts.ThemeFiles = keeper })
+		closed, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = keeper })
 		col, row := closed.Cell("Export…")
 
 		closeSettings(t, closed)

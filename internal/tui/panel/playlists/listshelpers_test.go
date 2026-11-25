@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -154,7 +154,7 @@ func playlistsRigWith(
 
 	r := rig.New(t, &rig.Config{
 		Settings: nil,
-		Options:  func(opts *tui.Options) { opts.Playlists = own },
+		Options:  func(opts *assembly.Options) { opts.Playlists = own },
 		Sources:  append([]source.Connection{local}, more...),
 	})
 	r.Size(boardWidth, boardHeight)

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -106,7 +106,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := newFavBrowseRig(t, func(opts *tui.Options) {
+		r := newFavBrowseRig(t, func(opts *assembly.Options) {
 			dir := radio.NewDirectory(radio.BrowseStations())
 			dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 			opts.Radio.Directory = dir
@@ -142,12 +142,12 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := newFavBrowseRig(t, func(opts *tui.Options) { opts.Radio.Stations = nil })
+		r := newFavBrowseRig(t, func(opts *assembly.Options) { opts.Radio.Stations = nil })
 
 		r.Press("*")
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoriteFailedTitle, Body: ask.LogBody})
 
-		bare := newFavBrowseRig(t, func(opts *tui.Options) { opts.Favorites = nil })
+		bare := newFavBrowseRig(t, func(opts *assembly.Options) { opts.Favorites = nil })
 		before := bare.Frame()
 
 		bare.Press("*")
@@ -179,7 +179,7 @@ func TestBrowseClicks(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Sources: rig.Over(files),
-			Options: func(opts *tui.Options) {
+			Options: func(opts *assembly.Options) {
 				opts.Radio.Stations, opts.Radio.Directory, opts.Radio.Picks = radio.NewStations(), dir, noter
 			},
 		})

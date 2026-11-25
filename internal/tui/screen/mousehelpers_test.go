@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -249,7 +249,7 @@ func rigOver(
 
 	built.Rig = rig.New(t, &rig.Config{
 		Settings: stored,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Accounts, opts.Backend, opts.SignIn = built.admin, built.admin, built.accts
 
 			if extra != nil && extra.Options != nil {

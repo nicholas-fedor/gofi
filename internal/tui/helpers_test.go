@@ -14,10 +14,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
 
 // Listings the design boards show.
@@ -38,6 +43,63 @@ const (
 	// soundcloudHost is what the sidebar names a SoundCloud source's host.
 	soundcloudHost = "soundcloud.com"
 )
+
+// wiredModel is the root model of a test's TUI, with the parts that hold its owners, which the
+// test reads and drives.
+type wiredModel struct {
+	*screen.Model
+	*assembly.Parts
+}
+
+// modelConfig is what a test builds its TUI over: the options, the sources the TUI lists and the
+// ui settings it starts with.
+type modelConfig struct { // betteralign:ignore // The embedded options come first, as embeddedstructfieldcheck asks.
+	assembly.Options
+
+	// Listed are the sources the TUI lists, the local files first.
+	Listed []source.Connection
+	// Themes are the themes to choose from.
+	Themes []*theme.Theme
+	// Theme is the ui.theme setting.
+	Theme string
+	// Appearance is the ui.appearance setting: auto, dark or light.
+	Appearance string
+	// CoverArt is the ui.cover_art setting.
+	CoverArt string
+	// Mouse is the ui.mouse setting.
+	Mouse bool
+}
+
+// newWired assembles a TUI over cfg as [New] does once it has read the settings, with no first run
+// and q closing the TUI.
+//
+// Its work runs under the test's context.
+//
+// Parameters:
+//   - tb: the test or benchmark.
+//   - ctrl: the controller the TUI drives, or nil for none.
+//   - cfg: the options, the sources and the ui settings.
+//
+// Returns:
+//   - *wiredModel: the model with its parts.
+func newWired(tb testing.TB, ctrl assembly.Controls, cfg *modelConfig) *wiredModel {
+	tb.Helper()
+
+	ui := settings.Interface{Theme: cfg.Theme, Appearance: cfg.Appearance, CoverArt: cfg.CoverArt, Mouse: cfg.Mouse}
+	first := &assembly.Start{UI: &ui, Themes: cfg.Themes, Listed: cfg.Listed, Welcome: false, Quits: false}
+	parts := assembly.Assemble(tb.Context(), ctrl, &cfg.Options, first)
+
+	return &wiredModel{Model: parts.Screen, Parts: parts}
+}
+
+// adminLibrary is a source admin as the TUI's music library, which reads the music folders for the
+// Sources view.
+//
+// No test asks it for the first run's setup.
+type adminLibrary struct {
+	*accounts.SourceAdmin
+	welcomedialog.Setup
+}
 
 // boardAlbum is an album as a design board lists it.
 type boardAlbum struct {
@@ -82,16 +144,17 @@ func boardListing(key string, length, at int, named []boardAlbum) []catalog.Albu
 
 // modelOver builds a model over the browsers, without sending it a window size, so nothing is
 // loaded. The first browser is the local files and the others are servers named "server 1" on,
-// in order. A mock controller with no expectations drives it.
+// in order. It draws in gofi dark, and a mock controller with no expectations drives it.
 //
 // Parameters:
 //   - tb: the test or benchmark.
+//   - cfg: the options and the ui settings beyond the sources and the theme, such as ui.mouse.
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockControls) {
+func modelOver(tb testing.TB, cfg *modelConfig, browsers ...source.Browser) (*wiredModel, *mocks.MockControls) {
 	tb.Helper()
 
 	themes, err := theme.Builtin()
@@ -110,17 +173,17 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 		}))
 	}
 
-	ctrl := mocks.NewMockControls(tb)
-	m := newModel(tb.Context(), ctrl, &modelOptions{
-		Listed: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
-	})
+	cfg.Listed, cfg.Themes, cfg.Theme, cfg.Appearance, cfg.Log = srcs, themes, "gofi", "dark", zerolog.Nop()
 
-	return m, ctrl
+	ctrl := mocks.NewMockControls(tb)
+
+	return newWired(tb, ctrl, cfg), ctrl
 }
 
-// tabsModel builds a model over the browsers at a window size, with every page the first frame
-// asks for landed. The first browser is the local files and the others are servers named
-// "server 1" on, in order. A mock controller with no expectations drives it.
+// tabsModel builds a model over the browsers at a window size with the mouse on, as ui.mouse
+// defaults to, with every page the first frame asks for landed. The first browser is the local
+// files and the others are servers named "server 1" on, in order. A mock controller with no
+// expectations drives it.
 //
 // Parameters:
 //   - tb: the test or benchmark.
@@ -129,12 +192,12 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*Model, *mocks.MockControls) {
+func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*wiredModel, *mocks.MockControls) {
 	tb.Helper()
 
-	m, ctrl := modelOver(tb, browsers...)
+	m, ctrl := modelOver(tb, &modelConfig{Mouse: true}, browsers...)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	drain(tb, m, cmd)

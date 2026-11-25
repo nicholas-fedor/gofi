@@ -5,6 +5,7 @@ package screen_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"testing/synctest"
 
@@ -157,5 +158,67 @@ func TestKeepFocus(t *testing.T) {
 
 		r.Press("esc")
 		assert.Equal(t, focusMain, focused(t, r.Rig, 120, 36), "and leaves it with the main panel")
+	})
+}
+
+// TestSidebarFocusOverSettings covers tab from the Settings view, which hands the sidebar the focus
+// with its cursor on the Settings row.
+//
+// From there k moves the cursor to the add source row above.
+func TestSidebarFocusOverSettings(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := focusRig(t, 120, 36)
+
+		r.Press(",", "tab")
+		require.Equal(t, focusSidebar, focused(t, r.Rig, 120, 36))
+		assert.Equal(t, -1, sidebarCursor(t, r.Rig), "the cursor rests on the marked Settings row")
+
+		r.Press("k")
+
+		_, add := r.Cell("+ Add source")
+		assert.Equal(t, add, sidebarCursor(t, r.Rig), "k moves it to the row above Settings")
+	})
+}
+
+// TestMenuKeepsTabFromFocus covers tab while a source menu is open in a 200-column window.
+//
+// The menu takes the key, so the focus does not move to the Up next panel, which keeps the entries
+// its wheel scrolled to rather than returning to the current entry.
+func TestMenuKeepsTabFromFocus(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 200, 50)
+		panel := 200 - upNextWidth
+
+		r.Send(live.StateMsg(longQueue(200, 150)))
+
+		// The wheel scrolls the panel up until the current entry, Track 151, is out of sight.
+		for range 60 {
+			r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+		}
+
+		// upNext returns the Up next panel's rows, from the right edge of the main panel.
+		upNext := func() []string {
+			rows := make([]string, 0, len(r.Lines()))
+			for _, line := range r.Lines() {
+				rows = append(rows, string([]rune(line)[panel:]))
+			}
+
+			return rows
+		}
+
+		require.NotContains(t, strings.Join(upNext(), "\n"), "Track 151", "the wheel scrolled the current entry away")
+
+		r.Press("ctrl+s")
+		require.True(t, menuShows(r.Rig))
+
+		scrolled := upNext()
+
+		r.Press("tab")
+		assert.True(t, menuShows(r.Rig), "the menu keeps the key")
+		assert.Equal(t, scrolled, upNext(), "the Up next panel stays where the wheel left it")
 	})
 }

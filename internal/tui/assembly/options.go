@@ -1,28 +1,20 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package assembly
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
@@ -30,15 +22,20 @@ import (
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
+
+// Controls is the part of the playback controller the TUI drives: the player's transport keys,
+// and the plays and queue edits of the views.
+type Controls interface {
+	panelview.Player
+	transport.Controls
+}
 
 // MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
 // scans the folders the first run picks. Its calls run outside the update loop.
@@ -48,14 +45,6 @@ type MusicLibrary interface {
 	// Folders reads the music folders.
 	Folders(ctx context.Context) ([]string, error)
 }
-
-// YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
-// dialogs.
-type YouTubeTools = youtube.Tools
-
-// SettingsHooks are what the Settings view reaches beyond the settings themselves, which the
-// composition root fills.
-type SettingsHooks = settingsview.Hooks
 
 // ThemeKeeper keeps the themes the Import theme dialog imports and the themes the theme editor
 // saves, and writes the themes the Settings view exports. It reads the themes directory again for
@@ -96,10 +85,20 @@ type ChangeSubscriber interface {
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions = tablist.RadioOptions
 
-// Options are what the TUI works with, and [New] builds the model from them. They carry the sources
-// startup connected and the keepers of what gofi keeps. The settings, the store, the directories in
-// Hooks, the accounts, the backend reader and the music library are required. Every other interface
-// is nil for a TUI that has none, whose views then offer nothing for it.
+// SettingsHooks are what the Settings view reaches beyond the settings themselves, which the
+// composition root fills.
+type SettingsHooks = settingsview.Hooks
+
+// YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
+// dialogs.
+type YouTubeTools = youtube.Tools
+
+// Options are what the TUI works with, and the TUI's New assembles it from them.
+//
+// They carry the sources startup connected and the keepers of what gofi keeps. The settings, the
+// store, the directories in Hooks, the accounts, the backend reader and the music library are
+// required. Every other interface is nil for a TUI that has none, whose views then offer nothing for
+// it.
 type Options struct {
 	// Log receives errors.
 	Log zerolog.Logger
@@ -128,7 +127,7 @@ type Options struct {
 	Covers artwork.CoverLoader
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceList
-	// Events are the changes made outside the TUI, which the model follows for its lifetime, or
+	// Events are the changes made outside the TUI, which the TUI follows for its lifetime, or
 	// nil to follow none.
 	Events ChangeSubscriber
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
@@ -150,113 +149,9 @@ type Options struct {
 	Hooks SettingsHooks
 }
 
-// The stations library keeps the stations the Radio view changes. The first run's setup adds the
-// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
+// The themes directory keeps the imported themes, and the changes bus delivers the changes made
+// outside the TUI.
 var (
-	_ tablist.StationEditor  = (*stations.Library)(nil)
-	_ stationdialog.Stations = tablist.StationEditor(nil)
-	_ stationimport.Importer = tablist.StationEditor(nil)
-	_ browse.Adder           = tablist.StationEditor(nil)
+	_ ThemeKeeper      = keeper.Keeper{}
+	_ ChangeSubscriber = (*changes.Bus)(nil)
 )
-
-// These types implement the TUI's interfaces and those of its views:
-//   - the radio-browser.info client finds the stations.
-//   - the picks count their plays.
-//   - the stations library lists them.
-//   - the favorites library marks the favorite stations.
-//   - the themes directory keeps the imported themes.
-//   - the linker links the scrobbling services.
-//   - the managers of each kind of server serve its dialogs.
-//   - the changes bus delivers the changes made outside the TUI.
-//
-// The art cache, the session and the indexer are checked where app hands them in, so the TUI
-// imports none of them.
-var (
-	_ browse.Directory            = (*directory.Client)(nil)
-	_ browse.Noter                = (*stations.Picks)(nil)
-	_ radio.StationLister         = (*stations.Library)(nil)
-	_ radio.StationFavorites      = (*favorites.Library)(nil)
-	_ sourcesview.Accounts        = (*manager.Manager)(nil)
-	_ ThemeKeeper                 = keeper.Keeper{}
-	_ settingsview.ScrobbleLinker = (*scrobble.Linker)(nil)
-	_ accountdialog.Accounts      = (*manager.Manager)(nil)
-	_ ChangeSubscriber            = (*changes.Bus)(nil)
-)
-
-// New returns the root model of the TUI. It reads the ui settings, the themes the user imported and
-// whether the first run shows. It lists the local files and the sources startup connected. It
-// follows the settings from before it reads them, so [Run] forwards every later change. Controller
-// calls run with ctx, outside the update loop, and the requests made of the sources run under
-// contexts derived from it.
-//
-// Parameters:
-//   - ctx: the context controller calls run with, the root of the source requests, and the
-//     lifetime of the settings' change signal.
-//   - ctrl: the controller the model drives.
-//   - opts: the sources, the keepers and the settings.
-//
-// Returns:
-//   - *Model: the model, which shows the first run when gofi has no music folders and no
-//     servers.
-//   - error: the theme or settings failure.
-func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
-	// The TUI follows every setting, since the Settings view shows the value of each.
-	settingChanges := opts.Settings.Changes(ctx)
-
-	themes, err := keeper.LoadAll(opts.Hooks.Dirs.Themes())
-	if themes == nil {
-		return nil, fmt.Errorf("load themes: %w", err)
-	}
-
-	if err != nil {
-		opts.Log.Warn().Err(err).Msg("some imported themes did not load")
-	}
-
-	ui, err := opts.Settings.Interface(ctx)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // settings errors already say what failed.
-	}
-
-	// A ui.q that cannot be read leaves q closing the TUI.
-	qQuits, err := settings.QuitsServe(ctx, opts.Settings)
-	if err != nil {
-		opts.Log.Warn().Err(err).Msg("could not read what q does")
-	}
-
-	listed := opts.Sources.All()
-
-	// A search.local that cannot be read leaves the music folders as listed.
-	localSearch, err := settings.LocalSearch(ctx, opts.Settings)
-	if err != nil {
-		opts.Log.Warn().Err(err).Msg("the music folders stay in search")
-	} else {
-		sourcelist.ApplyLocalSearch(listed, localSearch)
-	}
-
-	// The first run shows only while gofi has no servers, the local files alone listed.
-	welcome := false
-	if len(listed) <= 1 {
-		welcome, err = opts.Settings.FirstRunDue(ctx)
-		if err != nil {
-			return nil, err //nolint:wrapcheck // settings errors already say what failed.
-		}
-	}
-
-	cfg := &modelOptions{
-		Options: *opts,
-		Theme:   ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
-		Listed: listed, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, QQuits: qQuits,
-		Admin: newSourcesAdmin(opts), Setup: opts.Library,
-	}
-
-	model := newModel(ctx, ctrl, cfg)
-
-	model.changes = settingChanges
-	model.listings = opts.Sources.Subscribe(ctx)
-
-	if opts.Events != nil {
-		model.events = opts.Events.Subscribe(ctx)
-	}
-
-	return model, nil
-}

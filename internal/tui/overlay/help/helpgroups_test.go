@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -237,7 +237,7 @@ func sourcesRig(t *testing.T) *rig.Rig {
 	lineup[1].Key, lineup[1].Name, lineup[1].Kind, lineup[1].Label = designtest.ServerKey, "Navidrome",
 		accounts.KindSubsonic, "Subsonic"
 
-	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *tui.Options) {
+	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *assembly.Options) {
 		opts.Accounts, opts.Backend = admin, admin
 	}})
 	r.Size(120, 36)
@@ -264,7 +264,7 @@ func listsRig(t *testing.T) *rig.Rig {
 	lineup[0].Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 	lineup[0].Status = source.StatusConnected
 
-	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *tui.Options) {
+	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *assembly.Options) {
 		opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db), favorites.NewLibrary(db),
 			history.NewLog(db)
 	}})
@@ -332,7 +332,7 @@ func TestViewHelp(t *testing.T) {
 		lineup := rig.Over(rig.ListingBrowser(source.LocalKey, 30, 30))
 		lineup[0].Searcher = &library.Searcher{Reply: library.AnswerWith(0, library.SearchResults(), nil)}
 
-		r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *tui.Options) {
+		r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *assembly.Options) {
 			opts.Accounts = accountstest.NewSourceAdmin()
 		}})
 		r.Size(120, 36)
@@ -453,7 +453,7 @@ func TestDrawHelpStyles(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Settings: map[string]string{settings.CoverArtKey: "blocks"}, Sources: lineup,
-			Options: func(opts *tui.Options) { opts.Covers = boardCovers{cover: cover} },
+			Options: func(opts *assembly.Options) { opts.Covers = boardCovers{cover: cover} },
 		})
 		r.Send(tea.EnvMsg{})
 		r.Send(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})

@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 )
 
 // browsingModel builds an 80x24 model over the browsers, without sending it a window size, so
@@ -21,9 +21,9 @@ import (
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *Model: the model.
+//   - *wiredModel: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockControls) {
+func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*wiredModel, *mocks.MockControls) {
 	t.Helper()
 
 	all := make([]source.Browser, 0, len(browsers))
@@ -31,7 +31,7 @@ func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockC
 		all = append(all, browser)
 	}
 
-	return modelOver(t, all...)
+	return modelOver(t, &modelConfig{}, all...)
 }
 
 // drain runs cmd and every command the messages it delivers start, feeding each message to m,
@@ -41,7 +41,7 @@ func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockC
 //   - tb: the test or benchmark.
 //   - m: the model that receives the messages.
 //   - cmd: the first command, or nil.
-func drain(tb testing.TB, m *Model, cmd tea.Cmd) {
+func drain(tb testing.TB, m *wiredModel, cmd tea.Cmd) {
 	tb.Helper()
 
 	queue := []tea.Cmd{cmd}
@@ -73,7 +73,7 @@ func drain(tb testing.TB, m *Model, cmd tea.Cmd) {
 //   - t: the test.
 //   - m: the model.
 //   - key: the key press.
-func pressAndLoad(t *testing.T, m *Model, key tea.KeyPressMsg) {
+func pressAndLoad(t *testing.T, m *wiredModel, key tea.KeyPressMsg) {
 	t.Helper()
 
 	_, cmd := m.Update(key)

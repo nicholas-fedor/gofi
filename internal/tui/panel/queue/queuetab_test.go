@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -344,9 +344,9 @@ func keptRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, s
 
 	r := rig.New(t, &rig.Config{
 		Settings: nil,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Playlists, opts.Favorites, opts.History = lib.own, lib.favs, history.NewLog(db)
-			opts.Radio = tui.RadioOptions{Stations: lib.stations, Listing: lib.stations, Directory: nil, Picks: nil}
+			opts.Radio = assembly.RadioOptions{Stations: lib.stations, Listing: lib.stations, Directory: nil, Picks: nil}
 		},
 		Sources:    files,
 		HoldTimers: true,

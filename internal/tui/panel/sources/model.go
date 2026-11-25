@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 
 	tea "charm.land/bubbletea/v2"
@@ -127,8 +128,12 @@ type State struct {
 // The Sources view is a tab's view.
 var _ view.View = (*State)(nil)
 
-// The TUI's sources serve the Sources view as its lineup.
-var _ Lineup = (*active.TabSources)(nil)
+// The TUI's sources serve the Sources view as its lineup, and the accounts manager changes the
+// servers it lists.
+var (
+	_ Lineup   = (*active.TabSources)(nil)
+	_ Accounts = (*manager.Manager)(nil)
+)
 
 // New returns the Sources view, with the first card focused, no details read yet and the add
 // source menu closed.

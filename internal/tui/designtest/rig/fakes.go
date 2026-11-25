@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
@@ -60,8 +60,8 @@ type ThemeKeeper struct {
 
 // The fakes serve the TUI as a source's browser and as the keeper of the themes.
 var (
-	_ source.Browser  = (*RefreshingBrowser)(nil)
-	_ tui.ThemeKeeper = (*ThemeKeeper)(nil)
+	_ source.Browser       = (*RefreshingBrowser)(nil)
+	_ assembly.ThemeKeeper = (*ThemeKeeper)(nil)
 )
 
 // Refresh counts the call.

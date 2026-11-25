@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package screen
 
 import (
 	tea "charm.land/bubbletea/v2"
@@ -9,6 +9,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
+
+// Key handles a global or playback key press and returns the command it starts, if any.
+//
+// The main panel hands it the keys its views leave, and the mouse the keys of the player's
+// controls. The open source or sort menu takes every key press. Otherwise ctrl+r refreshes the
+// active source from any tab, or the Playlists view's source while that view shows, as the
+// keymap's global keys do. The player's transport keys come next. The open list takes the rest, or
+// the Mini player's queue where no list shows.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+func (m *Model) Key(key string) tea.Cmd {
+	if cmd, ok := m.panel.MenuKey(key); ok {
+		return cmd
+	}
+
+	switch key {
+	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
+		return tea.Quit
+	case keymap.Refresh:
+		return m.panel.RefreshSource()
+	default:
+		if cmd, ok := m.keys.Key(key, m.state); ok {
+			return cmd
+		}
+	}
+
+	if layout.Browses(layout.For(m.width, m.height)) {
+		return m.panel.Browse(key)
+	}
+
+	return m.upNext.MiniKey(key, m.state)
+}
 
 // helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
 // help key that opens it. The help key opens it over the compact and full layouts. It does not
@@ -27,19 +63,18 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 	}
 
 	key := press.String()
-	if !m.view.help.Open && (key != keymap.Help || !m.view.panel.HelpAllowed(m.width, m.height)) {
+	if !m.help.Open && (key != keymap.Help || !m.panel.HelpAllowed(m.width, m.height)) {
 		return false
 	}
 
-	return m.view.help.Key(key)
+	return m.help.Key(key)
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then
 // what covers the open tab of the compact and full layouts: the toasts, and the Now playing and
-// Settings views. While one of
-// those views shows, the keys it leaves are the global keys, which skip the tab it hides.
-// Otherwise the open view takes the key when it binds keys the global keys also use, and the rest
-// go to key.
+// Settings views. While one of those views shows, the keys it leaves are the global keys, which
+// skip the tab it hides. Otherwise the open view takes the key when it binds keys the global keys
+// also use, and the rest go to [Model.Key].
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -51,7 +86,7 @@ func (m *Model) press(key string) tea.Cmd {
 		return cmd
 	}
 
-	covers := m.view.panel.Cover()
+	covers := m.panel.Cover()
 
 	if cmd, ok := covers.CoverKey(key, m.width, m.height); ok {
 		return cmd
@@ -59,15 +94,15 @@ func (m *Model) press(key string) tea.Cmd {
 
 	// The open source or sort menu and the mini layout take the key instead of the open view.
 	if covers.TabHidden() || covers.MenuOpen() || !layout.Browses(layout.For(m.width, m.height)) {
-		return m.key(key)
+		return m.Key(key)
 	}
 
 	// The open view takes the keys it binds that the global keys also use, such as the arrows
 	// that move between the Artists view's columns rather than seek, and n that adds a source on
 	// the Sources view.
-	if cmd, ok := m.view.panel.Tabs().Key(key); ok {
+	if cmd, ok := m.panel.Tabs().Key(key); ok {
 		return cmd
 	}
 
-	return m.key(key)
+	return m.Key(key)
 }

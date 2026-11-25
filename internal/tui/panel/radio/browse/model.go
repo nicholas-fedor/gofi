@@ -95,6 +95,12 @@ type Browser struct {
 	shown bool
 }
 
+// The radio-browser.info client finds the stations, and the picks count their plays.
+var (
+	_ Directory = (*directory.Client)(nil)
+	_ Noter     = (*stations.Picks)(nil)
+)
+
 // New returns Browse closed, with no search text, no filter, the most popular stations
 // first and nothing loaded. Without a directory there is no Browse.
 //

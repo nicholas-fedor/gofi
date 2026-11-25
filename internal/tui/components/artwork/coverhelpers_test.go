@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -92,7 +92,7 @@ func coverRig(t *testing.T, loader artwork.CoverLoader, mode, themeName string, 
 		Settings: map[string]string{
 			settings.CoverArtKey: mode, settings.ThemeKey: themeName, settings.MouseKey: strconv.FormatBool(mouse),
 		},
-		Options: func(opts *tui.Options) { opts.Covers = loader },
+		Options: func(opts *assembly.Options) { opts.Covers = loader },
 		Sources: []source.Connection{src},
 	})
 }

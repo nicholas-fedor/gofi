@@ -22,7 +22,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	gofisettings "github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -117,7 +117,7 @@ func TestMain(m *testing.M) {
 func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 	t.Helper()
 
-	return editorRigWith(t, keeper, func(*tui.Options) {})
+	return editorRigWith(t, keeper, func(*assembly.Options) {})
 }
 
 // editorRigWith returns the editor rig over options that change changes further, such as to hand
@@ -130,13 +130,13 @@ func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 //
 // Returns:
 //   - *flowRig: the rig.
-func editorRigWith(t *testing.T, keeper *rig.ThemeKeeper, change func(opts *tui.Options)) *flowRig {
+func editorRigWith(t *testing.T, keeper *rig.ThemeKeeper, change func(opts *assembly.Options)) *flowRig {
 	t.Helper()
 
 	logged := &strings.Builder{}
 	r := rig.New(t, &rig.Config{
 		Settings: nil, Sources: nil, HoldTimers: true,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Log = zerolog.New(logged)
 			opts.ThemeFiles, opts.ReadTheme = keeper, keeper.ReadTheme
 			opts.Hooks.Dirs.Config = t.TempDir()
@@ -908,7 +908,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		draft := withValue(t, builtin(t, "gofi-dark"), theme.Accent, settings.BoardAccent)
 		secrets := keyringmocks.NewMockKeeper(t)
-		r := editOn(t, editorRigWith(t, &rig.ThemeKeeper{}, func(opts *tui.Options) { opts.Secrets = secrets }))
+		r := editOn(t, editorRigWith(t, &rig.ThemeKeeper{}, func(opts *assembly.Options) { opts.Secrets = secrets }))
 
 		r.Size(80, 24)
 		require.NotContains(t, r.Frame(), "╭─ New theme ─")
@@ -972,7 +972,7 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}, LoadErr: errors.New("bad.toml: invalid")}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
-			Options: func(opts *tui.Options) {
+			Options: func(opts *assembly.Options) {
 				opts.Log = zerolog.New(logged)
 				opts.ThemeFiles = files
 			},
@@ -1016,7 +1016,7 @@ func TestSettingsChangedReadsThemesInSettings(t *testing.T) {
 		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
-			Options: func(opts *tui.Options) { opts.ThemeFiles = files },
+			Options: func(opts *assembly.Options) { opts.ThemeFiles = files },
 		})
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.QueueState()))
@@ -1059,7 +1059,7 @@ func TestSettingsChangedReadsThemesStale(t *testing.T) {
 		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{importedTheme(t)}}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
-			Options: func(opts *tui.Options) { opts.ThemeFiles = files },
+			Options: func(opts *assembly.Options) { opts.ThemeFiles = files },
 		})
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.QueueState()))
@@ -1094,7 +1094,7 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 		logged := &strings.Builder{}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
-			Options: func(opts *tui.Options) { opts.Log = zerolog.New(logged) },
+			Options: func(opts *assembly.Options) { opts.Log = zerolog.New(logged) },
 		})
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.QueueState()))

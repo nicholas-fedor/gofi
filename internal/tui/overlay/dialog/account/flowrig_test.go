@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring/mocks"
@@ -98,7 +98,7 @@ func soundcloudAccounts(t *testing.T) *accountstest.Accounts {
 //
 // Returns:
 //   - *flowRig: the rig.
-func newFlowRig(t *testing.T, accts *accountstest.Accounts, change func(opts *tui.Options)) *flowRig {
+func newFlowRig(t *testing.T, accts *accountstest.Accounts, change func(opts *assembly.Options)) *flowRig {
 	t.Helper()
 
 	admin := accountstest.NewSourceAdmin()
@@ -117,7 +117,7 @@ func newFlowRig(t *testing.T, accts *accountstest.Accounts, change func(opts *tu
 				InSearch: true,
 			},
 		},
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Log = zerolog.New(flow.log)
 			opts.Accounts, opts.Backend, opts.SignIn = admin, admin, accts
 
@@ -155,7 +155,7 @@ func gateRig(t *testing.T, accts *accountstest.Accounts, errs ...error) *flowRig
 
 	keeper.EXPECT().CheckSecrets(mock.Anything).Return(errs[len(errs)-1])
 
-	return newFlowRig(t, accts, func(opts *tui.Options) { opts.Secrets = keeper })
+	return newFlowRig(t, accts, func(opts *assembly.Options) { opts.Secrets = keeper })
 }
 
 // soundcloudSource returns the SoundCloud source the boards list.

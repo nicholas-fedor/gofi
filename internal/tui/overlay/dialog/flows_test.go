@@ -28,7 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -40,7 +41,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
@@ -78,7 +78,7 @@ type syncLog struct {
 }
 
 // flowOption changes the options a flow rig builds the TUI with, after the rig's own.
-type flowOption func(fr *flowRig, opts *tui.Options)
+type flowOption func(fr *flowRig, opts *assembly.Options)
 
 // fakeKeeper is a secrets store that answers checks with err.
 type fakeKeeper struct {
@@ -198,7 +198,7 @@ func newFlowRig(
 
 	fr.Rig = rig.New(t, &rig.Config{
 		Settings: map[string]string{settings.FirstRunKey: firstRun},
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Log = zerolog.New(fr.log)
 			opts.Accounts, opts.Backend, opts.Library, opts.SignIn = fr.admin, fr.admin, fr.setup, fr.accts
 			opts.Radio.Stations, opts.Radio.Listing = fr.stations, nil
@@ -364,7 +364,7 @@ func signInRig(t *testing.T, options ...flowOption) (*flowRig, *accountstest.Jel
 //
 // Parameters:
 //   - opts: the options.
-func withoutSignIn(_ *flowRig, opts *tui.Options) {
+func withoutSignIn(_ *flowRig, opts *assembly.Options) {
 	opts.SignIn = nil
 }
 
@@ -379,7 +379,7 @@ func withoutSignIn(_ *flowRig, opts *tui.Options) {
 func withSettings(t *testing.T, values map[string]string) flowOption {
 	t.Helper()
 
-	return func(_ *flowRig, opts *tui.Options) {
+	return func(_ *flowRig, opts *assembly.Options) {
 		for key, value := range values {
 			_, err := opts.Settings.Set(t.Context(), key, []string{value})
 			require.NoError(t, err)
@@ -395,7 +395,7 @@ func withSettings(t *testing.T, values map[string]string) flowOption {
 // Returns:
 //   - flowOption: the option.
 func withKeeper(keeper *fakeKeeper) flowOption {
-	return func(_ *flowRig, opts *tui.Options) { opts.Secrets = keeper }
+	return func(_ *flowRig, opts *assembly.Options) { opts.Secrets = keeper }
 }
 
 // TestFlowDialogKeys covers ctrl+c quitting while a dialog shows.
@@ -774,9 +774,9 @@ func newFakeYouTube(t *testing.T) *accountstest.YouTube {
 // Returns:
 //   - flowOption: the option.
 func withYouTube(adder *accountstest.YouTube) flowOption {
-	return func(fr *flowRig, opts *tui.Options) {
+	return func(fr *flowRig, opts *assembly.Options) {
 		fr.accts.YouTube = adder
-		opts.YouTube = tui.YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
+		opts.YouTube = assembly.YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
 	}
 }
 

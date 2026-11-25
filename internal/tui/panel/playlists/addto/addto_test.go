@@ -28,7 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -163,7 +163,7 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 
 	lists := &listsRig{r: nil, own: own, favs: favs, plays: history.NewLog(db), files: designFiles()}
 
-	lists.r = filesRig(t, wrap(lists.files), func(opts *tui.Options) {
+	lists.r = filesRig(t, wrap(lists.files), func(opts *assembly.Options) {
 		opts.Playlists, opts.Favorites, opts.History = lists.own, lists.favs, lists.plays
 	})
 
@@ -183,7 +183,7 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 //
 // Returns:
 //   - *rig.Rig: the TUI.
-func filesRig(t *testing.T, browser source.Browser, keep func(opts *tui.Options)) *rig.Rig {
+func filesRig(t *testing.T, browser source.Browser, keep func(opts *assembly.Options)) *rig.Rig {
 	t.Helper()
 
 	listed := rig.Over(browser)
@@ -192,7 +192,7 @@ func filesRig(t *testing.T, browser source.Browser, keep func(opts *tui.Options)
 
 	r := rig.New(t, &rig.Config{
 		Settings: nil, Sources: listed, HoldTimers: true,
-		Options: func(opts *tui.Options) {
+		Options: func(opts *assembly.Options) {
 			opts.Accounts = accountstest.NewSourceAdmin()
 
 			keep(opts)
@@ -418,6 +418,32 @@ func TestAddToPlaylist(t *testing.T) {
 		r.Press(keymap.Enter)
 		assert.Equal(t, 1, toasts(r, addedPrefix+"Late Night", "Risingson · Massive Attack"))
 		assert.Equal(t, []string{"Risingson"}, entryTitles(t, lists, "Late Night"))
+	})
+}
+
+// TestAddToWaitsForDialogs covers the playlists the menu lists landing while a dialog shows.
+//
+// The menu does not open under the dialog, so none shows once the dialog closes.
+func TestAddToWaitsForDialogs(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Late Night")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		listing := r.Update(r.Key(keymap.AddTo))
+		require.NotNil(t, listing, "the key lists the playlists")
+
+		r.Send(ask.ConfirmMsg{Yes: func() tea.Cmd { return nil }, Title: "Remove Late Night", Button: "Remove", Lines: nil})
+		require.Contains(t, r.Frame(), "Remove Late Night", "a dialog shows")
+
+		r.Run(listing)
+		r.Press(keymap.Esc)
+		require.NotContains(t, r.Frame(), "Remove Late Night", "the dialog closes")
+		assert.False(t, menuShows(r), "the listing that landed under the dialog opened no menu")
 	})
 }
 
@@ -710,7 +736,7 @@ func TestAddToFails(t *testing.T) {
 		_, err = lists.own.Find(t.Context(), "Nowhere")
 		require.ErrorIs(t, err, playlists.ErrNoPlaylist)
 
-		bare := filesRig(t, failingTracks{designFiles()}, func(*tui.Options) {})
+		bare := filesRig(t, failingTracks{designFiles()}, func(*assembly.Options) {})
 		assert.Nil(t, bare.Update(bare.Key(keymap.AddTo)), "a TUI whose gofi keeps no playlists lists none")
 		assert.False(t, menuShows(bare))
 

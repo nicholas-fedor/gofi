@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui"
+	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -161,7 +161,7 @@ func TestLandLibrary(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{
 			Sources: rig.Over(rig.ListingBrowser(source.LocalKey, 3, 3)),
-			Options: func(opts *tui.Options) { opts.Accounts, opts.Backend = admin, admin },
+			Options: func(opts *assembly.Options) { opts.Accounts, opts.Backend = admin, admin },
 		})
 		r.Size(80, 24)
 		r.Press(panelview.TabSources.Key())

@@ -242,6 +242,7 @@ func TestArtworkReattach(t *testing.T) {
 	a.pending[memoKey(1)] = true
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
 	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
+	a.ShowSixels(sixelPictures())
 
 	a.Reattach()
 
@@ -253,6 +254,83 @@ func TestArtworkReattach(t *testing.T) {
 	assert.Equal(t, graphics.ParseMode("sixel"), a.gfx.mode)
 	assert.Equal(t, render.Profile(0), a.profile)
 	assert.Empty(t, a.Farewell(), "no image is left to delete")
+	assert.Empty(t, a.sixel.Shown(), "the sixel painter forgets the terminal before")
+}
+
+// TestGraphicsMsgWithoutArtwork covers a TUI drawing no covers leaving the messages, the paints
+// and the reattach alone.
+func TestGraphicsMsgWithoutArtwork(t *testing.T) {
+	t.Parallel()
+
+	var a *Artwork
+
+	_, ok := a.Update(tea.EnvMsg{})
+	assert.False(t, ok)
+
+	_, ok = a.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	assert.False(t, ok)
+
+	assert.Nil(t, a.AskCellSizeFor(tea.WindowSizeMsg{Width: 120, Height: 36}), "no question without covers")
+	assert.Nil(t, a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36}), "no paint without covers")
+	assert.NotPanics(t, func() {
+		a.ShowSixels(sixelPictures())
+		a.Reattach()
+	}, "nothing to show or forget without covers")
+}
+
+// sixelPictures returns a frame's one sixel image, a 2 by 1 cell tile at the top left.
+//
+// Returns:
+//   - []canvas.Picture: the pictures.
+func sixelPictures() []canvas.Picture {
+	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: TileSize{Cols: 2, Rows: 1}, image: 0}
+
+	return []canvas.Picture{{Col: 0, Row: 0, Tag: tile}}
+}
+
+// TestSixelStalePaint covers a paint that a later one replaced drawing nothing, and the paint of
+// a frame that places no image being dropped.
+func TestSixelStalePaint(t *testing.T) {
+	t.Parallel()
+
+	a := newArt(t, nil)
+
+	a.ShowSixels(sixelPictures())
+	require.NotNil(t, a.PlanSixels(nil), "a frame with an image plans a paint")
+	require.NotEmpty(t, a.sixel.Shown())
+
+	stale := a.sixel.Due()
+
+	a.ShowSixels(nil)
+	assert.Nil(t, a.PlanSixels(nil), "a frame without images plans no paint")
+
+	cmd, ok := a.Update(stale)
+	assert.True(t, ok, "the covers take their paint")
+	assert.Nil(t, cmd, "a stale paint")
+
+	cmd, ok = a.Update(a.sixel.Due())
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "nothing to draw")
+}
+
+// TestPlanSixelsAfterResize covers a resize painting the same images again, since it redraws the
+// screen whole, while the same frame again paints nothing.
+//
+// The paint draws the image.
+func TestPlanSixelsAfterResize(t *testing.T) {
+	t.Parallel()
+
+	a := newArt(t, nil)
+
+	a.ShowSixels(sixelPictures())
+	require.NotNil(t, a.PlanSixels(nil))
+
+	assert.Nil(t, a.PlanSixels(nil), "the same frame again")
+	assert.NotNil(t, a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36}), "a resize paints again")
+
+	paint, ok := a.Update(a.sixel.Due())
+	assert.True(t, ok)
+	assert.NotNil(t, paint, "the paint draws the image")
 }
 
 // TestArtworkFollow covers the theme: a new theme starts a new generation, and the same theme

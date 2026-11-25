@@ -679,8 +679,9 @@ linters:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
         # The list of dialogs is the one part of the TUI that imports them, and the dialog host opens
-        # them through it. The TUI root's options name the dependencies the dialogs take, which the
-        # composition root hands in, and the tab list reads the kinds the account dialog adds.
+        # them through it. The TUI's assembly names the dependencies the dialogs take in its
+        # options, which the composition root hands in, as its own rule allows, and the tab list
+        # reads the kinds the account dialog adds.
         dialogs-in-specs:
           list-mode: lax
           files:
@@ -688,8 +689,7 @@ linters:
             - "**/internal/tui/**/*.go"
             - "!**/internal/tui/overlay/dialog/*/*.go"
             - "!**/internal/tui/overlay/dialog/*/**/*.go"
-            - "!**/internal/tui/options.go"
-            - "!**/internal/tui/modeloptions.go"
+            - "!**/internal/tui/assembly/*.go"
             - "!**/internal/tui/panel/tablist/*.go"
             - "!$test"
             - "!**/mocks/**"
@@ -1032,18 +1032,16 @@ linters:
               desc: the tab list builds the views, and the TUI hands them to the main panel
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
               desc: the tab list builds the views, and the main panel shows them in the open tab's place
-        # The tab list is the one part of the TUI that imports the views. The TUI root's options
-        # and the Settings view's factory name the views' dependencies, which the composition root
-        # hands in.
+        # The tab list is the one part of the TUI that imports the views. The TUI's assembly names the
+        # views' dependencies in its options, which the composition root hands in, as its own rule
+        # allows.
         views-in-tablist:
           list-mode: lax
           files:
             - "**/internal/tui/*.go"
             - "**/internal/tui/**/*.go"
             - "!**/internal/tui/panel/**"
-            - "!**/internal/tui/options.go"
-            - "!**/internal/tui/modeloptions.go"
-            - "!**/internal/tui/settings.go"
+            - "!**/internal/tui/assembly/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -1064,20 +1062,47 @@ linters:
             - "!**/mocks/**"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
-              desc: only the TUI composes its screens, which the rest of gofi reaches through tui.Options
+              desc: only the TUI composes its screens, which the rest of gofi reaches through assembly.Options
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
-              desc: only the TUI opens its dialogs, which the rest of gofi reaches through tui.Options
-        # The TUI root composes the screens over the contracts. Its Options still carry the ffmpeg
-        # decoder and the desktop platform as their own types until the module constructors of the
-        # composition root replace them.
+              desc: only the TUI opens its dialogs, which the rest of gofi reaches through assembly.Options
+        # The composition root alone hands the TUI its options, so of the TUI's assembly only
+        # internal/app imports it.
+        assembly-in-app:
+          list-mode: lax
+          files:
+            - "**/internal/**/*.go"
+            - "!**/internal/tui/**"
+            - "!**/internal/app/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/assembly
+              desc: only the composition root hands the TUI its options
+        # The TUI's assembly sits on top of the TUI. Only the TUI root, which runs what it assembles,
+        # and the rig, which runs the TUI for tests, import it.
+        assembly-on-top:
+          list-mode: lax
+          files:
+            - "**/internal/tui/**/*.go"
+            - "!**/internal/tui/tui.go"
+            - "!**/internal/tui/assembly/**"
+            - "!**/internal/tui/designtest/rig/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/assembly
+              desc: the assembly builds the TUI's owners, which never import it
+        # The TUI root and its assembly compose the screens over the contracts. The assembly's Options
+        # still carry the ffmpeg decoder until the module constructors of the composition root
+        # replace it.
         shell-root:
           list-mode: lax
           files:
             - "**/internal/tui/*.go"
+            - "**/internal/tui/assembly/*.go"
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/audio/ffmpeg$
-            - github.com/nicholas-fedor/gofi/internal/desktop/platform$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio
               desc: the TUI shows what the audio engine plays through the playback state and the options it is given, and runs none of it
@@ -1160,6 +1185,70 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen
               desc: the screen holds the regions, the main panel, the overlays and the terminal's quit rules, and hands them what they need as values and funcs
+        # The TUI root runs what the assembly builds: the root model, with the live inputs it
+        # follows, on a terminal. It imports no other part of the TUI.
+        tui-root:
+          list-mode: lax
+          files:
+            - "**/internal/tui/tui.go"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/assembly$
+            - github.com/nicholas-fedor/gofi/internal/tui/screen$
+            - github.com/nicholas-fedor/gofi/internal/tui/screen/live$
+            - github.com/nicholas-fedor/gofi/internal/tui/terminal$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/
+              desc: the TUI root runs what the assembly builds, and reaches the rest of the TUI through it
+        # The TUI's assembly builds the views through the tab list and lists the dialogs through
+        # overlay/dialog/specs. Of the views and the dialogs it names only the types its options
+        # carry: the Sources view's accounts and backend, the Settings view's hooks and its Noted,
+        # the account dialog's sign-ins and YouTube tools, the keyring dialog's keeper and the first
+        # run's setup.
+        tui-assembly:
+          list-mode: lax
+          files:
+            - "**/internal/tui/assembly/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/settings$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/sources$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tablist$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs$
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+              desc: the assembly builds the views through panel/tablist and names only the types its options carry
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: the assembly lists the dialogs through overlay/dialog/specs and names only the types its options carry
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
+              desc: production code never imports the design test support
+        # The screen is the root model. It holds the main panel, the dialog host and the regions,
+        # which the TUI root builds and hands it, and reaches the views and the dialogs only through
+        # them. Of the main panel it may import panel/active, panel/cover, panel/tabs and panel/view.
+        screen-model:
+          list-mode: lax
+          files:
+            - "**/internal/tui/screen/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
+              desc: the screen reaches the views through the main panel and the view contract, and only the TUI root builds them through panel/tablist
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: the screen reaches the dialogs through dialog.Host, and only the TUI root lists them through overlay/dialog/specs
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui$
+              desc: the TUI root builds the screen, which never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
+              desc: production code never imports the design test support
         # The owners under the screen each hold a part of the root model's state, and reach the
         # regions, the main panel and the overlays through their exported API. They import neither
         # the screen that holds them nor the TUI root, and the root alone builds the views and lists

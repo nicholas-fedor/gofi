@@ -1,37 +1,22 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package screen
 
 import (
-	"time"
-
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/mouse"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
-// newMouse returns the mouse of the model, which times double-clicks with the model's clock and
-// acts on its main panel, its players, its dialogs and its overlays.
+// Frame draws the current frame. While the progress bar is dragged, the bar and the elapsed time
+// show the position under the pointer, which the release seeks to.
 //
 // Returns:
-//   - *mouse.Mouse: the mouse, with no zones and no click.
-func (m *Model) newMouse() *mouse.Mouse {
-	return mouse.New(&mouse.Deps{
-		Clock: func() time.Time { return m.view.now() }, State: m.snapshot,
-		Size: func() (int, int) { return m.width, m.height }, Key: m.key,
-		Panel: m.view.panel, Keys: m.keys, UpNext: m.view.upNext, Dialogs: m.view.dialogs,
-		Toasts: &m.view.toasts, Help: &m.view.help, On: m.opts.Mouse,
-	})
-}
-
-// frame draws the current frame. While the progress bar is dragged, the bar and the elapsed
-// time show the position under the pointer, which the release seeks to.
-//
-// Returns:
-//   - *canvas.Canvas: the frame, with its zones.
-func (m *Model) frame() *canvas.Canvas {
-	st := m.state
+//   - *canvas.Canvas: the frame, with its zones, which the next frame draws over.
+func (m *Model) Frame() *canvas.Canvas {
+	st := *m.state
 	if pos, ok := m.mouse.Dragged(); ok {
 		st.Position = pos
 	}
@@ -45,7 +30,7 @@ func (m *Model) frame() *canvas.Canvas {
 		m.canvas.Reset(m.width, m.height, pal.Base)
 	}
 
-	renderOn(m.canvas, &st, m.regions, pal)
+	frame.Draw(m.canvas, m.regions.Values(&st, layout.For(m.width, m.height), pal), pal)
 
 	return m.canvas
 }
@@ -55,17 +40,17 @@ func (m *Model) frame() *canvas.Canvas {
 // keeps the frame too, for View to render. While ui.mouse is off, no mouse message comes and no
 // zone is kept. While covers draw otherwise than as sixel, the frame places no image.
 func (m *Model) keepZones() {
-	sixel := m.view.artwork.Protocol() == graphics.Sixel
+	sixel := m.art.Protocol() == graphics.Sixel
 	mouseOn := m.mouse.On()
 
 	m.drawn = nil
-	m.sixel.Show(nil)
+	m.art.ShowSixels(nil)
 
 	if !mouseOn && !sixel {
 		return
 	}
 
-	cv := m.frame()
+	cv := m.Frame()
 
 	m.drawn = cv
 
@@ -74,6 +59,6 @@ func (m *Model) keepZones() {
 	}
 
 	if sixel {
-		m.sixel.Show(cv.Pictures())
+		m.art.ShowSixels(cv.Pictures())
 	}
 }

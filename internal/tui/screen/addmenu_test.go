@@ -217,6 +217,63 @@ func TestAddMenuKeys(t *testing.T) {
 	}
 }
 
+// TestAddMenuOpens covers what opens the add source menu and what a click does while it shows:
+//   - the sidebar's add source row opens the Sources view with the menu over it, from another view
+//     and from the Search view.
+//   - the panel's button opens it.
+//   - a click on an entry opens its flow.
+//   - a click outside it closes it and goes no further.
+//   - the mini layout opens no menu.
+func TestAddMenuOpens(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.Press("/")
+		require.Equal(t, "Search", crumb(r.Rig))
+
+		r.clickText(t, "+ "+caption.AddSourceLabel, fullTop)
+		assert.Equal(t, titleOf(panelview.TabSources), crumb(r.Rig), "the sidebar's row opens the Sources view")
+		assert.False(t, searchTyping(t, r.Rig), "the search closes")
+		assert.True(t, addMenuShows(r.Rig))
+
+		// cardTitles returns the styles of the cards' titles, which show the card under the cursor.
+		cardTitles := func() []string {
+			titles := make([]string, 0, 2)
+
+			for _, name := range []string{"Local", "server 1"} {
+				_, row := r.Cell("─ " + name + " ─")
+				titles = append(titles, designtest.StyleAt(t, r.Rows()[row], name))
+			}
+
+			return titles
+		}
+
+		focused := cardTitles()
+		require.NotEqual(t, focused[0], focused[1], "the card under the cursor shows apart")
+		r.clickText(t, "Credentials", fullTop)
+		assert.False(t, addMenuShows(r.Rig), "a click outside closes the menu")
+		assert.Equal(t, focused, cardTitles(), "the click goes no further")
+
+		r.clickText(t, " + "+caption.AddSourceLabel+" ", 0)
+		require.True(t, addMenuShows(r.Rig), "the panel's button opens the menu")
+
+		r.clickText(t, "Navidrome / Subsonic", fullTop)
+		assert.Contains(t, r.Frame(), "╭─ Add Navidrome / Subsonic ─", "a click on an entry opens its flow")
+		assert.False(t, addMenuShows(r.Rig))
+
+		mini := newMouseRig(t, 120, 36)
+		col, row := mini.cellOf(t, "+ "+caption.AddSourceLabel, fullTop)
+
+		mini.Size(60, 12)
+		mini.click(t, col, row)
+		mini.Size(120, 36)
+		assert.False(t, addMenuShows(mini.Rig), "the mini layout has no Sources view to open it over")
+		assert.Equal(t, titleOf(panelview.TabAlbums), crumb(mini.Rig))
+	})
+}
+
 // openFlow hands the TUI msg, then delivers the asks its commands make, such as the secrets gate's,
 // until the dialog with title shows.
 //
