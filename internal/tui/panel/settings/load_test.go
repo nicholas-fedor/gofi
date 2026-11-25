@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
@@ -61,7 +62,7 @@ func TestUpdate(t *testing.T) {
 		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
 	}).state
 
-	for _, msg := range runCmds(checks.showSection(SectionDesktop)) {
+	for _, msg := range designtest.RunCmds(checks.showSection(SectionDesktop)) {
 		_, ok = checks.Update(msg)
 		assert.True(t, ok, "%T", msg)
 	}
@@ -95,7 +96,7 @@ func TestNoted(t *testing.T) {
 		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
 	}).state
 
-	for _, msg := range runCmds(checks.showSection(SectionDesktop)) {
+	for _, msg := range designtest.RunCmds(checks.showSection(SectionDesktop)) {
 		assert.True(t, Noted(msg, &log), "%T", msg)
 	}
 

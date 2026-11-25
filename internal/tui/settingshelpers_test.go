@@ -20,31 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// runCmds runs a command and each command of a batch. It returns the messages they deliver, leaving
-// out nil ones.
-func runCmds(cmd tea.Cmd) []tea.Msg {
-	if cmd == nil {
-		return nil
-	}
-
-	msg := cmd()
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		var msgs []tea.Msg
-
-		for _, each := range batch {
-			msgs = append(msgs, runCmds(each)...)
-		}
-
-		return msgs
-	}
-
-	if msg == nil {
-		return nil
-	}
-
-	return []tea.Msg{msg}
-}
-
 // settingsDB opens a fresh database with its settings, closed when the test ends.
 func settingsDB(t *testing.T) (*store.Store, *settings.Settings) {
 	t.Helper()
@@ -82,7 +57,7 @@ func settingsModel(t *testing.T, opts func(*modelConfig)) (*wiredModel, *setting
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(live.StateMsg(designtest.State()))
 
-	for _, msg := range runCmds(m.Panel.Cover().OpenSettings(m.Size())) {
+	for _, msg := range designtest.RunCmds(m.Panel.Cover().OpenSettings(m.Size())) {
 		m.Update(msg)
 	}
 

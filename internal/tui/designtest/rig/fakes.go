@@ -203,23 +203,12 @@ func Over(browsers ...source.Browser) []source.Connection {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		conn := source.Connection{
+		// The capabilities come from the browser alone, before the source has a searcher.
+		conn := library.WithCapabilities(&source.Connection{
 			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: nil,
 			Link: nil, Art: nil, Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Label: "", Host: "", Sorts: nil, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
-		}
-
-		if artists, ok := browser.(source.ArtistBrowser); ok {
-			conn.Artists = artists
-		}
-
-		if tracks, ok := browser.(source.TrackBrowser); ok {
-			conn.Tracks = tracks
-		}
-
-		if cached, ok := browser.(interface{ Refresh() }); ok {
-			conn.Refresh = cached.Refresh
-		}
+		})
 
 		conn.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 		if searcher, ok := browser.(source.Searcher); ok {

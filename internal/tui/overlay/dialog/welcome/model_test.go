@@ -158,35 +158,6 @@ func resolve(themes []*theme.Theme, pick theme.Pick) (*theme.Theme, bool) {
 	return (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve(pick)
 }
 
-// runBatch runs a command and the commands of the batches it returns, and returns what they
-// deliver.
-func runBatch(t *testing.T, cmd tea.Cmd) []tea.Msg {
-	t.Helper()
-
-	var msgs []tea.Msg
-
-	queue := []tea.Cmd{cmd}
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
-
-		if next == nil {
-			continue
-		}
-
-		switch msg := next().(type) {
-		case nil:
-			// The command delivered nothing.
-		case tea.BatchMsg:
-			queue = append(queue, msg...)
-		default:
-			msgs = append(msgs, msg)
-		}
-	}
-
-	return msgs
-}
-
 // TestWelcomeControls covers the focus order from the folder to Start. It also covers add folder
 // adding an empty folder below the last, which takes the focus and joins the order.
 func TestWelcomeControls(t *testing.T) {

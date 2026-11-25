@@ -38,6 +38,6 @@ func TestSearchSourceSet(t *testing.T) {
 	_, want := m.Active.Generation()
 	assert.Equal(t, want, gen)
 
-	set.Report(gen, navidromeKey, library.ErrHTTP500)
-	assert.Equal(t, source.StatusOffline, statusOfSource(t, m, navidromeKey))
+	set.Report(gen, library.SearchNavidromeKey, library.ErrHTTP500)
+	assert.Equal(t, source.StatusOffline, statusOfSource(t, m, library.SearchNavidromeKey))
 }

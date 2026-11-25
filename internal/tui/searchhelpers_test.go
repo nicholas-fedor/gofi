@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,17 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // searchFakes holds the browser and the searcher of each source a search model lists, by key.
@@ -31,225 +24,6 @@ type searchFakes struct {
 	browsers map[string]*fakeBrowser
 	// searchers are the sources' searchers.
 	searchers map[string]*library.Searcher
-}
-
-// memberLineup is a lineup that holds a fixed list of search participants and keeps no
-// statuses.
-type memberLineup struct {
-	// ctx is the context of its one generation.
-	ctx context.Context //nolint:containedctx // The fake hands out the test's context.
-	// members are the participants.
-	members []search.Participant
-}
-
-// searchBoard is a search a design board shows: its sources, the answers they give and the ones
-// still searching, the find or the one source it is scoped to, and its query.
-type searchBoard struct {
-	// gone reports the tracks that do not play in full, or is nil.
-	gone func(key, ref string) catalog.Availability
-	// asker scripts the answers. Every source the search asks has a scripted answer or time, or
-	// is pending.
-	asker library.SearchAsker
-	// query is the search text.
-	query string
-	// scope is the Key of the one source the search is scoped to after the query is typed, or ""
-	// for every source in search.
-	scope string
-	// findScope is the Key of the source a find asks before the query is typed, or "" for no
-	// find.
-	findScope string
-	// members are the sources a search can ask.
-	members []search.Participant
-	// rows is how many lines fit inside the panel.
-	rows int
-	// findKind is the kind of match the find asks for.
-	findKind catalog.Kind
-}
-
-// Keys of the servers the search model lists, as the search boards name them.
-const (
-	// jellyfinKey is the key of the Jellyfin server.
-	jellyfinKey = accounts.JellyfinKey
-	// navidromeKey is the key of the Navidrome server.
-	navidromeKey = library.SearchNavidromeKey
-	// plexKey is the key of the Plex server, which is out of search.
-	plexKey = library.SearchPlexKey
-)
-
-// scopeLimit is the most matches of each kind a search of one source asks, as the Search view
-// asks them.
-const scopeLimit = 50
-
-// The fixed lineup serves the Search view.
-var _ searchview.Lineup = memberLineup{ctx: nil, members: nil}
-
-// Generation returns the one generation, which the reports carry.
-//
-// Returns:
-//   - context.Context: the test's context.
-//   - uint64: 0.
-func (l memberLineup) Generation() (context.Context, uint64) {
-	return l.ctx, 0
-}
-
-// Participants returns the fixed participants.
-//
-// Returns:
-//   - []search.Participant: the participants.
-func (l memberLineup) Participants() []search.Participant {
-	return l.members
-}
-
-// Report drops the outcome of a search, as a fixed lineup keeps no statuses.
-func (memberLineup) Report(uint64, string, error) {}
-
-// Connection returns no source, as a fixed lineup lists none to load from.
-//
-// Returns:
-//   - source.Connection: the zero connection.
-//   - bool: false.
-func (memberLineup) Connection(string) (source.Connection, bool) {
-	return source.Connection{}, false
-}
-
-// searchRows returns how many lines of results fit inside the Search view's panel, which takes
-// the main panel's place.
-//
-// Parameters:
-//   - height: the window height.
-//
-// Returns:
-//   - int: the number of lines.
-func searchRows(height int) int {
-	return layout.PanelHeight(height) - style.BorderCells
-}
-
-// openSearchAt opens the Search view in a panel with rows lines inside its border.
-//
-// Parameters:
-//   - s: the view.
-//   - rows: the lines inside the panel's border.
-func openSearchAt(s *searchview.State, rows int) {
-	s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: rows + style.BorderCells})
-	s.Open()
-}
-
-// boardSearch returns the Search view showing a board's search with the input in focus. It starts
-// the board's find and types the query. It scopes the search to the board's source. Then it lands
-// every answer but the pending ones, after the debounce or at once for a scope.
-//
-// Parameters:
-//   - t: the test.
-//   - board: the search.
-//
-// Returns:
-//   - *searchview.State: the view.
-func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
-	t.Helper()
-
-	s := newBoardSearch(t, board.members, board.asker, board.gone)
-
-	if board.findScope != "" {
-		s.Find(board.findScope, board.findKind)
-	}
-
-	openSearchAt(s, board.rows)
-
-	start, ok := s.Paste(board.query)
-	require.True(t, ok, "the input takes the query")
-
-	if board.scope != "" {
-		start, ok = s.Click(results.GroupZone{Key: board.scope})
-		require.True(t, ok)
-	}
-
-	landSearch(t, s, start, len(board.asker.Answers)+len(board.asker.Took))
-
-	return s
-}
-
-// newBoardSearch returns a closed Search view over fixed sources, with scripted answers.
-//
-// Parameters:
-//   - t: the test.
-//   - members: the sources a search can ask.
-//   - asker: scripts the answers.
-//   - gone: reports the tracks that do not play in full, or is nil.
-//
-// Returns:
-//   - *searchview.State: the view.
-func newBoardSearch(
-	t *testing.T, members []search.Participant, asker library.SearchAsker, gone func(key, ref string) catalog.Availability,
-) *searchview.State {
-	t.Helper()
-
-	return searchview.New(&panelview.Runtime{
-		Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
-		Gone: gone, Now: nil,
-	}, searchview.Deps{Lineup: memberLineup{ctx: t.Context(), members: members}, Asker: asker, LoadPlaylist: nil})
-}
-
-// shownSearch returns a Search view that shows with its input in focus, over sources that find
-// nothing. The view holds no query.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *searchview.State: the view.
-func shownSearch(t *testing.T) *searchview.State {
-	t.Helper()
-
-	s := newBoardSearch(t, nil, library.SearchAsker{}, nil)
-	openSearchAt(s, 0)
-
-	return s
-}
-
-// landSearch runs the command that starts a search and lands the first want answers. The asks
-// run at once, each on its own goroutine, so a pending source's ask waits for its context to end
-// without holding up the rest.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the Search view.
-//   - start: the debounce of the query or the start of a scope.
-//   - want: how many answers to land.
-func landSearch(t *testing.T, s *searchview.State, start tea.Cmd, want int) {
-	t.Helper()
-	require.NotNil(t, start)
-
-	asks, ok := s.Update(start())
-	require.True(t, ok, "the command starts the search")
-	require.NotNil(t, asks)
-
-	// The buffer holds an answer for every source of the boards, so a pending ask that ends with
-	// the test never blocks.
-	answers := make(chan tea.Msg, 8)
-
-	var run func(cmd tea.Cmd)
-
-	run = func(cmd tea.Cmd) {
-		go func() {
-			msg := cmd()
-			if batch, isBatch := msg.(tea.BatchMsg); isBatch {
-				for _, each := range batch {
-					run(each)
-				}
-
-				return
-			}
-
-			answers <- msg
-		}()
-	}
-
-	run(asks)
-
-	for range want {
-		_, ok := s.Update(<-answers)
-		require.True(t, ok, "the view takes the answer")
-	}
 }
 
 // searchModel builds an 80x24 model over the sources of the search boards, in display order: Local,
@@ -272,9 +46,9 @@ func searchModel(t *testing.T) (*wiredModel, *tuimocks.MockControls, searchFakes
 		inSearch bool
 	}{
 		{source.LocalKey, localName, true},
-		{jellyfinKey, "Jellyfin", true},
-		{navidromeKey, "Navidrome", true},
-		{plexKey, "Plex", false},
+		{accounts.JellyfinKey, "Jellyfin", true},
+		{library.SearchNavidromeKey, "Navidrome", true},
+		{library.SearchPlexKey, "Plex", false},
 	}
 
 	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*library.Searcher{}}
@@ -308,30 +82,9 @@ func send(m *wiredModel, msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-// typed presses the keys that type text, one rune at a time. It returns the command of the last
-// key, which is the debounce of the full text.
-func typed(m *wiredModel, text string) tea.Cmd {
-	var cmd tea.Cmd
-
-	for _, r := range text {
-		cmd = send(m, keyRune(r))
-	}
-
-	return cmd
-}
-
 // keyCode builds the key press of a key with no text, such as enter or the arrows.
 func keyCode(code rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: code}
-}
-
-// searched opens the Search view and types query. It waits out the debounce of the last key and
-// lands every source's answer.
-func searched(t *testing.T, m *wiredModel, query string) {
-	t.Helper()
-
-	send(m, keyRune('/'))
-	drain(t, m, typed(m, query))
 }
 
 // statusOfSource returns the status of the source with key.

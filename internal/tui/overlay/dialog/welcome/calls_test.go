@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -41,11 +42,11 @@ func TestWelcomeSkip(t *testing.T) {
 	r.focusOn(t, Skip)
 	cmd, closed := r.dialog.Key(keymap.Enter, "")
 	assert.True(t, closed)
-	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, runBatch(t, cmd))
+	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, designtest.RunCmds(cmd))
 
 	cmd, closed = r.dialog.Key(keymap.Esc, "")
 	assert.True(t, closed)
-	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, runBatch(t, cmd))
+	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, designtest.RunCmds(cmd))
 
 	assert.Equal(t, []string{"gofi/dark", "gofi/auto", "gofi/auto"}, r.applied)
 	assert.Empty(t, r.kept)
@@ -75,7 +76,7 @@ func TestWelcomeStart(t *testing.T) {
 	cmd, closed := r.dialog.Key(keymap.Enter, "")
 	require.True(t, closed)
 
-	msgs := runBatch(t, cmd)
+	msgs := designtest.RunCmds(cmd)
 	assert.Contains(t, msgs, ask.ScannedMsg{Err: nil, Changed: true})
 	assert.Contains(t, msgs, themeKeptMsg{pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight}})
 	assert.Contains(t, msgs, dismissedMsg{err: nil})
@@ -97,7 +98,7 @@ func TestWelcomeStartEmpty(t *testing.T) {
 	empty.focusOn(t, Start)
 
 	cmd, _ := empty.dialog.Key(keymap.Enter, "")
-	assert.Empty(t, runBatch(t, cmd))
+	assert.Empty(t, designtest.RunCmds(cmd))
 	assert.Empty(t, empty.kept)
 }
 
@@ -112,7 +113,7 @@ func TestWelcomeStartFails(t *testing.T) {
 	r.focusOn(t, Start)
 
 	cmd, _ := r.dialog.Key(keymap.Enter, "")
-	msgs := runBatch(t, cmd)
+	msgs := designtest.RunCmds(cmd)
 
 	assert.Contains(t, msgs, ask.ScannedMsg{Err: errFake, Changed: false})
 	assert.Zero(t, r.scans)

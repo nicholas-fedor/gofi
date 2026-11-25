@@ -65,17 +65,3 @@ func drain(tb testing.TB, m *wiredModel, cmd tea.Cmd) {
 		}
 	}
 }
-
-// pressAndLoad sends a key and runs every command it starts, feeding their messages back to m,
-// so the pages the key asks for land.
-//
-// Parameters:
-//   - t: the test.
-//   - m: the model.
-//   - key: the key press.
-func pressAndLoad(t *testing.T, m *wiredModel, key tea.KeyPressMsg) {
-	t.Helper()
-
-	_, cmd := m.Update(key)
-	drain(t, m, cmd)
-}

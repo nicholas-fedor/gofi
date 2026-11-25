@@ -170,7 +170,7 @@ func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 
 	var others []tea.Msg
 
-	for _, msg := range runCmds(cmd) {
+	for _, msg := range designtest.RunCmds(cmd) {
 		switch msg := msg.(type) {
 		case WrittenMsg:
 			require.NoError(t, msg.Err)
@@ -206,31 +206,6 @@ func themesAway(t *testing.T) string {
 	t.Helper()
 
 	return designtest.StyleCode(t, designtest.Palette(t).Style(theme.Text, theme.SurfaceAlt, true))
-}
-
-// runCmds runs a command and each command of a batch. It returns the messages they deliver,
-// leaving out nil ones.
-func runCmds(cmd tea.Cmd) []tea.Msg {
-	if cmd == nil {
-		return nil
-	}
-
-	msg := cmd()
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		var msgs []tea.Msg
-
-		for _, each := range batch {
-			msgs = append(msgs, runCmds(each)...)
-		}
-
-		return msgs
-	}
-
-	if msg == nil {
-		return nil
-	}
-
-	return []tea.Msg{msg}
 }
 
 // TestSettingsRows covers the view's rows as the shared keys see them: no row they act on, and no

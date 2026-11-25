@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"strconv"
 	"testing"
 	"time"
@@ -19,30 +18,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
 
-// Listings the design boards show.
-const (
-	// boardServerName is the display name of the Navidrome server the boards list.
-	boardServerName = "Navidrome"
-	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
-	// it in https://music.home.lan.
-	boardServerHost = "music.home.lan"
-	// menuLocalCount is the count the source menu boards show for the local files.
-	menuLocalCount = 1046
-	// menuServerCount is the count the source menu boards show for the Navidrome server.
-	menuServerCount = 2104
-	// localName is what the sidebar calls the local files.
-	localName = "Local"
-	// youtubeHost is what the sidebar names a YouTube source's host.
-	youtubeHost = "youtube.com"
-	// soundcloudHost is what the sidebar names a SoundCloud source's host.
-	soundcloudHost = "soundcloud.com"
-)
+// localName is what the sidebar calls the local files.
+const localName = "Local"
 
 // wiredModel is the root model of a test's TUI, with the parts that hold its owners, which the
 // test reads and drives.
@@ -167,7 +150,7 @@ func modelOver(tb testing.TB, cfg *modelConfig, browsers ...source.Browser) (*wi
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		srcs = append(srcs, withCapabilities(source.Connection{
+		srcs = append(srcs, library.WithCapabilities(&source.Connection{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Status: source.StatusUnchecked, InSearch: true,
 		}))
@@ -203,52 +186,4 @@ func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*w
 	drain(tb, m, cmd)
 
 	return m, ctrl
-}
-
-// testCall returns a caller that runs each controller call at once under the test's context,
-// and delivers its failure as an [ask.CallFailedMsg], as the model's own controller calls deliver
-// theirs.
-func testCall(t *testing.T) ask.Call {
-	t.Helper()
-
-	return func(fn func(ctx context.Context) error) tea.Cmd {
-		return func() tea.Msg {
-			err := fn(t.Context())
-			if err != nil {
-				return ask.CallFailedMsg{Err: err}
-			}
-
-			return nil
-		}
-	}
-}
-
-// withCapabilities returns conn with the capabilities its parts implement, so a fake declares
-// them by its methods: the artist and track listings and the refresh of its browser, and the
-// warmer and the availability of its playlists or its searcher.
-//
-// Parameters:
-//   - conn: the connection, with its parts set.
-//
-// Returns:
-//   - source.Connection: conn with its capabilities.
-func withCapabilities(conn source.Connection) source.Connection {
-	conn.Artists, _ = conn.Browser.(source.ArtistBrowser)
-	conn.Tracks, _ = conn.Browser.(source.TrackBrowser)
-
-	if cached, ok := conn.Browser.(interface{ Refresh() }); ok {
-		conn.Refresh = cached.Refresh
-	}
-
-	for _, part := range []any{conn.Searcher, conn.Lists} {
-		if warm, ok := part.(source.Warmer); ok && conn.Warm == nil {
-			conn.Warm = warm
-		}
-
-		if avail, ok := part.(source.AvailabilityChecker); ok && conn.Avail == nil {
-			conn.Avail = avail
-		}
-	}
-
-	return conn
 }

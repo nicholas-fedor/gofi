@@ -131,7 +131,7 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 		state.stops[SectionScrobbling] = 0
 	}
 
-	for _, msg := range runCmds(state.desktop.Show()) {
+	for _, msg := range designtest.RunCmds(state.desktop.Show()) {
 		state.Update(msg)
 	}
 
@@ -293,7 +293,7 @@ func TestSourcesLines(t *testing.T) {
 	view.Scan(true, 40)
 	assert.Equal(t, "● scanning 40%", rig.state.lines()[6].Cells[1].Text)
 
-	msgs := runCmds(lines[6].Act.Press(0))
+	msgs := designtest.RunCmds(lines[6].Act.Press(0))
 	require.Len(t, msgs, 1)
 	assert.Equal(t, panelview.SourceSearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
 }

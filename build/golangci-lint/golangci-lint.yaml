@@ -1434,6 +1434,17 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest/rig$
               desc: the rig runs the whole TUI for tests, and production code never imports it
+        # The board tests build the screen's regions through their owners and never import the root
+        # model or the assembly. Only designtest/rig runs the whole TUI.
+        boards-through-rig:
+          list-mode: lax
+          files:
+            - "**/internal/tui/designtest/boards/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/assembly$
+              desc: the board tests never import the assembly, and only designtest/rig runs the whole TUI
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen$
+              desc: the board tests never import the root model, and only designtest/rig runs the whole TUI
         e2e-overrides:
           list-mode: lax
           files:
