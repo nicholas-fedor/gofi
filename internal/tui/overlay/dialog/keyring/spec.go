@@ -44,6 +44,7 @@ func Spec(deps Deps) dialog.Spec {
 				return nil, nil, false
 			}
 		},
-		Land: deps.land,
+		Land:  deps.land,
+		Stray: nil,
 	}
 }

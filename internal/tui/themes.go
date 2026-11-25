@@ -16,8 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 )
 
@@ -34,58 +32,12 @@ type themesReadMsg struct {
 
 // Copy of the theme editor's toasts, from the theme toasts legend.
 const (
-	// editorHeldTitle says the theme editor's edits come first, in the warning toast of a flow
-	// dialog refused while the editor holds edits out of sight. No board shows it.
-	editorHeldTitle = "Finish the theme first"
-	// editorHeldBody says how the editor shows again.
-	editorHeldBody = "Make the window larger"
 	// toastSavedTitle comes before the name of a theme the editor saved, as in Saved theme gofi
 	// Dark copy. The file's path is the body.
 	toastSavedTitle = "Saved theme "
 	// toastSaveFailedTitle reports a theme the editor did not save.
 	toastSaveFailedTitle = "Could not save theme"
 )
-
-// editorHeld reports whether the theme editor holds edits it has not saved while it is open in a
-// window smaller than the full layout. There it neither shows nor takes keys.
-//
-// Returns:
-//   - bool: whether a hidden editor holds unsaved edits.
-func (m *Model) editorHeld() bool {
-	editor, ok := m.view.dialog.(*themeeditordialog.Dialog)
-
-	return ok && !m.view.dialogShows(m.width, m.height) && editor.Changed()
-}
-
-// refuseFlow refuses a flow dialog while a hidden theme editor holds unsaved edits, which the
-// dialog would drop as it took the editor's place. It notes the refusal for its toast. The editor
-// keeps its edits and shows again once the window grows back.
-//
-// Returns:
-//   - bool: whether the flow is refused.
-func (m *Model) refuseFlow() bool {
-	if !m.editorHeld() {
-		return false
-	}
-
-	m.view.refused = true
-
-	return true
-}
-
-// refusedToast raises the warning toast of a flow dialog refused since the last update.
-//
-// Returns:
-//   - tea.Cmd: the toast's timer, or nil when nothing was refused.
-func (m *Model) refusedToast() tea.Cmd {
-	if !m.view.refused {
-		return nil
-	}
-
-	m.view.refused = false
-
-	return m.view.toasts.Push(ask.Warning, editorHeldTitle, editorHeldBody)
-}
 
 // landThemeSaved takes in the theme the editor saved. The theme joins the themes the model paints
 // with, or takes the place of the one it changed. The Settings view lists it with the cursor on it
@@ -125,34 +77,6 @@ func (m *Model) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 	m.view.settings.Resize(layout.MainPanel(m.width, m.height))
 
 	return tea.Batch(cmd, pushed)
-}
-
-// themeEditorClick hands a click to the theme editor when it hit one of the editor's controls,
-// which focuses the control and presses it.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the press starts, or nil.
-//   - bool: whether the zone is a control of the theme editor.
-func (m *Model) themeEditorClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(dialog.EditorZone)
-	if !ok {
-		return nil, false
-	}
-
-	editor, ok := m.view.dialog.(*themeeditordialog.Dialog)
-	if !ok {
-		return nil, true
-	}
-
-	cmd, closed := editor.Press(zone.Control, zone.Item)
-	if closed {
-		m.closeDialog()
-	}
-
-	return cmd, true
 }
 
 // landThemeKept takes in a theme the Import theme dialog kept. The theme joins the themes the model

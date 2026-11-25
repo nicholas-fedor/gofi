@@ -42,6 +42,7 @@ func Spec(
 
 			return New(Deps{Keeper: keeper, Read: read, Run: rt.Run}, slices.Clone(themes())), nil, true
 		},
-		Land: nil,
+		Land:  nil,
+		Stray: nil,
 	}
 }

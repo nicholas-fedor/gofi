@@ -6,14 +6,13 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 )
 
 // repaint picks the theme for the setting and appearance. While the theme editor is open, the
 // screen paints in the theme it edits instead.
 func (m *Model) repaint() {
-	if editor, ok := m.view.dialog.(*themeeditordialog.Dialog); ok {
-		m.palette = style.New(editor.Draft())
+	if draft, ok := m.view.dialogs.Draft(); ok {
+		m.palette = style.New(draft)
 
 		return
 	}

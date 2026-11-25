@@ -152,12 +152,15 @@ const (
 )
 
 // The editor is an open dialog that names its blank rows. It draws Discard changes over itself
-// and shows only in the full layout.
+// and shows only in the full layout. The screen paints in its draft, and it takes the clicks on
+// its own zones.
 var (
 	_ dialog.Dialog   = (*Dialog)(nil)
 	_ box.GapLister   = (*Dialog)(nil)
 	_ box.OverDrawer  = (*Dialog)(nil)
 	_ dialog.FullOnly = (*Dialog)(nil)
+	_ dialog.Drafter  = (*Dialog)(nil)
+	_ dialog.Tagged   = (*Dialog)(nil)
 )
 
 // New returns the editor of a copy of a theme, named after it with copy. The token list has

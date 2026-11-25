@@ -55,6 +55,8 @@ type reopensMsg struct {
 // hands over to the store opens again once the store opens, with what its form held, unless gofi
 // stopped listing its source meanwhile. A kind gofi has nothing to sign in to opens nothing.
 //
+// The sign-in of a start whose dialog closed before the start landed is closed.
+//
 // Parameters:
 //   - base: what the dialog calls, but for the context, the runner and the clock, which come from
 //     the runtime.
@@ -63,6 +65,7 @@ type reopensMsg struct {
 //   - dialog.Spec: the spec.
 func Spec(base Deps) dialog.Spec {
 	return dialog.Spec{
+		Stray: stopStrayStart,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			deps := base
 

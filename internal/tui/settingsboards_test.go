@@ -58,7 +58,7 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	}
 
 	vw.settings, vw.sources = settingsBoardState(t, board)
-	vw.dialog = settingsBoardDialog(t, board)
+	showDialog(vw, settingsBoardDialog(t, board))
 
 	if board == boardSignInAgain {
 		vw.toasts.Push(ask.Warning, scrobble.LabelOf(scrobble.ListenBrainz)+toastRefusedAfter, toastSignInAgain)

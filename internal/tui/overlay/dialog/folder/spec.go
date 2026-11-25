@@ -32,7 +32,7 @@ const (
 // Returns:
 //   - dialog.Spec: the spec.
 func Spec() dialog.Spec {
-	return dialog.Spec{Open: open, Land: nil}
+	return dialog.Spec{Open: open, Land: nil, Stray: nil}
 }
 
 // open opens the music folders' dialogs a view asks for: the Add folder dialog, which checks a

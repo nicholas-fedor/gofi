@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // TestSpec covers the first run's ask: the Welcome dialog with the count of its folder, no dialog
@@ -57,4 +59,28 @@ func TestSpecLand(t *testing.T) {
 
 	_, ok = spec.Land(r.dialog.rt, tea.FocusMsg{})
 	assert.False(t, ok)
+}
+
+// TestDepsFor covers the first run keeping its dismissal and its theme in the settings it is given.
+//
+// Without settings it keeps them for the session only, and holds no settings at all rather than
+// nil ones.
+func TestDepsFor(t *testing.T) {
+	t.Parallel()
+
+	keep := func(theme.Pick) tea.Cmd { return nil }
+	base := Deps{
+		Setup: nil, Settings: nil, Apply: nil, Resolve: nil, KeepTheme: keep, Kept: nil, Folder: "/srv/music",
+	}
+
+	alone := DepsFor(base, nil, keep)
+	assert.Nil(t, alone.Settings, "a nil store reaches the dialog as no store")
+	assert.Nil(t, alone.KeepTheme)
+	assert.Equal(t, "/srv/music", alone.Folder)
+
+	kept := &settings.Settings{}
+	stored := DepsFor(base, kept, keep)
+	assert.Same(t, kept, stored.Settings)
+	assert.NotNil(t, stored.KeepTheme)
+	assert.Equal(t, "/srv/music", stored.Folder)
 }

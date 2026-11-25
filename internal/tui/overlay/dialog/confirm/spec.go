@@ -30,6 +30,7 @@ func Spec() dialog.Spec {
 
 			return New(asked.Title, asked.Button, lines, asked.Yes), nil, true
 		},
-		Land: nil,
+		Land:  nil,
+		Stray: nil,
 	}
 }

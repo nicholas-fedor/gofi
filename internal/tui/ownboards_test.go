@@ -50,7 +50,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 
 		dialog := playlistname.NewCreate(playlistname.Deps{Save: nil, Done: nil, Run: nil})
 		dialog.Paste("Trip Hop")
-		vw.dialog = dialog
+		showDialog(vw, dialog)
 	case "playlist-detail-120x36-favorites":
 		vw.lists = boardFavoritesLists(t)
 	case "playlist-detail-120x36-recently-played":
@@ -147,11 +147,11 @@ func lateNightDialogs(vw *view, board string) {
 
 	switch board {
 	case "playlist-detail-120x36-rename":
-		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
+		showDialog(vw, playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title))
 	case "playlist-detail-120x36-delete":
 		line := format.Join(caption.PlaylistCount(source.PlaylistsKey, late.Tracks), detail.LengthText(late.Duration))
-		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New("Delete "+late.Title, "Delete",
-			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
+		showDialog(vw, confirmdialog.Panel{Dialog: confirmdialog.New("Delete "+late.Title, "Delete",
+			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)})
 	default:
 		// The gofi playlist board shows no dialog.
 	}

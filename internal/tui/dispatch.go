@@ -51,7 +51,8 @@ func (m *Model) parts() []part {
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
 		m.typed, m.searchMsg,
 		m.landWarm,
-		m.dialogAsk, m.view.addTo.Land, m.navigate, m.told,
+		func(msg tea.Msg) (tea.Cmd, bool) { return m.view.dialogs.Ask(msg, m.width, m.height) },
+		m.view.addTo.Land, m.navigate, m.told,
 		m.settingsMsg, m.view.partsMsg, m.reported, m.liveMsg,
 	}
 }

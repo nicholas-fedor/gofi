@@ -150,6 +150,8 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
+	model.view.dialogs = model.newDialogs()
+
 	model.registerParts(lists)
 
 	model.keys = transport.NewKeys(ctrl, model.call)
@@ -158,7 +160,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.view.addTo = addto.New(addto.Deps{
 		Library: ownLibrary(opts), Run: model.run, Sources: follower.ByKey, Toasts: &model.view.toasts,
 		Log: &model.log, Changed: model.libraryChanged,
-		Covered: func() bool { return model.view.menuPart() != nil || model.view.dialog != nil },
+		Covered: func() bool { return model.view.menuPart() != nil || model.view.dialogs.Opened() },
 	})
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 	model.view.warm = warm.New(ctx, follower)
@@ -168,7 +170,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	model.repaint()
 
 	if opts.Welcome {
-		model.opening, _ = model.dialogAsk(ask.WelcomeMsg{}) //nolint:contextcheck // The runtime carries ctx.
+		model.opening, _ = model.view.dialogs.Ask(ask.WelcomeMsg{}, model.width, model.height)
 	}
 
 	return model
@@ -239,7 +241,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepFocus()
 
 	// The warnings push their toasts now, so the frame kept next shows them.
-	warnings := tea.Batch(m.signInToasts(before), m.refusedToast())
+	warnings := tea.Batch(m.signInToasts(before), m.view.dialogs.RefusedToast())
 
 	m.keepZones()
 

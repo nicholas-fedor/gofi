@@ -102,9 +102,9 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 
 		switch shown := dialogs[name].(type) {
 		case *welcomedialog.Dialog:
-			vw.welcome = shown
+			showDialog(&vw, shown)
 		case dialog.Dialog:
-			vw.dialog = shown
+			showDialog(&vw, shown)
 		default:
 			if name == "remove" {
 				vw.tab, vw.sources = panelview.TabSources, boardSources(t).view

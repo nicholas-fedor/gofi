@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // Dialog is the open dialog, such as a dialog of the add and link flows. It shows over the screen
@@ -45,6 +46,25 @@ type FullOnly interface {
 type OverPanel interface {
 	// OverPanel marks the dialog.
 	OverPanel()
+}
+
+// Drafter is a dialog that edits a theme, such as the theme editor.
+//
+// The screen paints in its draft while it is open, and a hidden one with unsaved edits refuses the
+// dialogs that would take its place.
+type Drafter interface {
+	// Draft returns the theme as edited.
+	Draft() *theme.Theme
+	// Changed reports whether anything changed since the dialog opened.
+	Changed() bool
+}
+
+// Tagged is a dialog whose zones carry tags of its own, such as the theme editor's
+// [EditorZone]s, which it takes the clicks on.
+type Tagged interface {
+	// ClickTag takes a click on a zone, and reports whether the dialog closed and whether the zone
+	// was the dialog's.
+	ClickTag(tag any) (cmd tea.Cmd, closed, ok bool)
 }
 
 // Shows reports whether a dialog shows in a layout: in the compact and full layouts, or only in

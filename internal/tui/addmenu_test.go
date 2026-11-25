@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -45,7 +44,8 @@ func TestAddMenuOpens(t *testing.T) {
 	require.True(t, rig.m.view.sources.MenuOpen(), "the panel's button opens the menu")
 
 	rig.clickText(t, "Navidrome / Subsonic", fullTop)
-	assert.IsType(t, &accountdialog.Dialog{}, rig.m.view.dialog, "a click on an entry opens its flow")
+	assert.True(t, rig.m.view.dialogs.Opened(), "a click on an entry opens its flow")
+	assert.Contains(t, rig.m.frame().Plain(), "╭─ Add Navidrome / Subsonic ─", "the flow is the entry's")
 	assert.False(t, rig.m.view.sources.MenuOpen())
 
 	mini := newMouseRig(t, 60, 12)

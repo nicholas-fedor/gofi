@@ -30,7 +30,7 @@ func (vw *view) sidebarList(st *playback.State) sidebar.Values {
 	side := sidebar.Values{
 		Views: make([]sidebar.View, 0, len(vw.tabs)), Sources: make([]sidebar.Source, 0, len(vw.lineup)),
 		Cursor: -1, Open: int(vw.tab), Active: vw.active, Settings: vw.settings != nil,
-		Empty: vw.welcome != nil && len(vw.lineup) <= 1,
+		Empty: vw.dialogs.BeneathOpen() && len(vw.lineup) <= 1,
 	}
 
 	if tabHidden(vw) {

@@ -3,7 +3,11 @@
 
 package themeeditor
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+)
 
 // Click presses a button of Discard changes. Discard changes is the one dialog of the editor's
 // own that marks its buttons as a flow dialog's.
@@ -25,6 +29,29 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	}
 
 	return cmd, d.closeConfirm()
+}
+
+// ClickTag takes a click on a control of the editor, which focuses the control and presses it, as
+// [Dialog.Press] does.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - cmd: the command the press starts, or nil.
+//   - closed: whether the editor closed.
+//   - ok: whether the zone is a control of the editor.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
+	zone, ok := tag.(dialog.EditorZone)
+	if !ok {
+		return nil, false, false
+	}
+
+	cmd, closed = d.Press(zone.Control, zone.Item)
+
+	return cmd, closed, true
 }
 
 // Press focuses a control of the editor and presses it, as a click does:

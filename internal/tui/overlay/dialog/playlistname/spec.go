@@ -40,6 +40,7 @@ const deleteCopy = "Delete"
 //   - dialog.Spec: the spec.
 func Spec(lib Library) dialog.Spec {
 	return dialog.Spec{
+		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
 			case ask.NewPlaylistMsg, ask.RenamePlaylistMsg, ask.DeletePlaylistMsg:

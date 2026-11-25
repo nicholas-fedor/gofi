@@ -30,6 +30,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themekeeper "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	keyringmocks "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -112,6 +114,22 @@ func TestMain(m *testing.M) {
 func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 	t.Helper()
 
+	return editorRigWith(t, keeper, func(*tui.Options) {})
+}
+
+// editorRigWith returns the editor rig over options that change changes further, such as to hand
+// the TUI a secrets store.
+//
+// Parameters:
+//   - t: the test.
+//   - keeper: keeps the themes.
+//   - change: changes the options further.
+//
+// Returns:
+//   - *flowRig: the rig.
+func editorRigWith(t *testing.T, keeper *rig.ThemeKeeper, change func(opts *tui.Options)) *flowRig {
+	t.Helper()
+
 	logged := &strings.Builder{}
 	r := rig.New(t, &rig.Config{
 		Settings: nil, Sources: nil, HoldTimers: true,
@@ -122,6 +140,8 @@ func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 
 			_, err := themekeeper.SaveDir(opts.Hooks.Dirs.Themes(), settings.UserTheme(t))
 			require.NoError(t, err)
+
+			change(opts)
 		},
 	})
 
@@ -158,7 +178,21 @@ func openedEditor(t *testing.T, r *rig.Rig) {
 func editedEditor(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 	t.Helper()
 
-	r := editorRig(t, keeper)
+	return editOn(t, editorRig(t, keeper))
+}
+
+// editOn opens the theme editor of a copy over an editor rig with n, and types the board's accent
+// into the hex field, which has focus.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the editor rig.
+//
+// Returns:
+//   - *flowRig: the rig.
+func editOn(t *testing.T, r *flowRig) *flowRig {
+	t.Helper()
+
 	r.Press("n")
 	openedEditor(t, r.Rig)
 
@@ -855,6 +889,69 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 		r.Press(keymap.Esc)
 		assert.NotContains(t, r.Frame(), "╭─ Import theme")
 		assert.Empty(t, shownToasts(t, r.Rig, dark), "the editor holds no edits")
+	})
+}
+
+// TestEditorHeldRefusesFlows covers a flow dialog asked for while a hidden theme editor holds
+// unsaved edits. The dialog does not open, and the editor keeps its place and its edits. A warning
+// toast says why. The editor shows again with its edits once the window grows back.
+//
+// The secrets store is a mock that expects no call, so the secrets store is not asked for a flow
+// that cannot open.
+func TestEditorHeldRefusesFlows(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		draft := withValue(t, builtin(t, "gofi-dark"), theme.Accent, settings.BoardAccent)
+		secrets := keyringmocks.NewMockKeeper(t)
+		r := editOn(t, editorRigWith(t, &rig.ThemeKeeper{}, func(opts *tui.Options) { opts.Secrets = secrets }))
+
+		r.Size(80, 24)
+		require.NotContains(t, r.Frame(), "╭─ New theme ─")
+
+		cmd := r.Update(ask.ImportThemeMsg{})
+		assert.NotNil(t, cmd, "the toast's timer starts")
+		r.Run(cmd)
+		assert.NotContains(t, r.Frame(), "╭─ Import theme", "the Import theme dialog does not open")
+
+		shown := shownToasts(t, r.Rig, draft)
+		require.Len(t, shown, 1)
+		assert.Equal(t, ask.Warning, shown[0].kind)
+		assert.Equal(t, "Finish the theme first", shown[0].title)
+		assert.Equal(t, "Make the window larger", shown[0].body)
+
+		r.Send(tea.FocusMsg{})
+		assert.Len(t, shownToasts(t, r.Rig, draft), 1, "the refusal's toast went up once")
+
+		r.Send(ask.AddStationMsg{})
+		assert.NotContains(t, r.Frame(), "╭─ Add station", "the Add station dialog does not open")
+		assert.Len(t, shownToasts(t, r.Rig, draft), 1, "the refusal raises the same warning")
+
+		r.Send(ask.SecretsMsg{Then: ask.AddSourceMsg{Kind: kind.Subsonic().Name}, Err: nil})
+		assert.Len(t, shownToasts(t, r.Rig, draft), 1, "the gate raises the same warning")
+
+		r.Size(120, 36)
+		editorTitled(t, r.Rig, "New theme")
+		assert.NotContains(t, r.Frame(), "╭─ Import theme")
+		assert.NotContains(t, r.Frame(), "╭─ Add station")
+		assert.Equal(t, settings.BoardAccent, listedValue(t, r.Rig, theme.Accent), "the edits are kept")
+	})
+}
+
+// TestThemeEditorClosedZone covers a click on the theme editor's Cancel, opened from the Settings
+// view, which closes an editor with no changes and gives the screen back to the Settings view.
+func TestThemeEditorClosedZone(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := editorRig(t, &rig.ThemeKeeper{})
+		r.Press("n")
+		openedEditor(t, r.Rig)
+
+		col, row := r.Cell(" Cancel ")
+		r.Click(col+1, row)
+		assert.NotContains(t, r.Frame(), "╭─ New theme ─", "Cancel closes an editor with no changes")
+		assert.Contains(t, r.Frame(), "╭─ Settings")
 	})
 }
 

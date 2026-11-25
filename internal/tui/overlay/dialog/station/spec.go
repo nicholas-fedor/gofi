@@ -37,6 +37,7 @@ const removeFailedTitle = "Could not remove station"
 //   - dialog.Spec: the spec.
 func Spec(kept Stations) dialog.Spec {
 	return dialog.Spec{
+		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg.(type) {
 			case ask.AddStationMsg, ask.EditStationMsg, RemoveAskMsg:

@@ -146,7 +146,7 @@ func TestNewSources(t *testing.T) {
 	require.Len(t, first.opts.Listed, 1)
 	assert.Equal(t, source.LocalKey, first.opts.Listed[0].Key)
 	assert.True(t, first.opts.Welcome, "a gofi with no folders and no servers shows the first run")
-	assert.NotNil(t, first.view.welcome)
+	assert.True(t, first.view.dialogs.BeneathOpen())
 
 	registry, ok := alone.Sources.(*source.Registry)
 	require.True(t, ok)

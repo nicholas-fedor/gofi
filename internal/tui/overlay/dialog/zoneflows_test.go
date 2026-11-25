@@ -18,7 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -161,4 +163,39 @@ func TestWelcomeClicks(t *testing.T) {
 		fr.Click(fr.Cell("Skip"))
 		assert.NotContains(t, fr.Frame(), welcomeTitle)
 	})
+}
+
+// TestHostEditorZoneOnceClosed covers a click on a zone of the theme editor that reaches the host
+// once the editor has closed.
+//
+// The zone stays the editor's, so no other control takes the click, and the click does nothing.
+func TestHostEditorZoneOnceClosed(t *testing.T) {
+	t.Parallel()
+
+	builtin, err := theme.Builtin()
+	require.NoError(t, err)
+
+	dark, err := theme.Resolve(builtin, theme.FallbackFamily, theme.Dark)
+	require.NoError(t, err)
+
+	themes := func() []*theme.Theme { return builtin }
+	host := dialog.NewHost(&dialog.HostDeps{
+		Runtime: &dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}, Toasts: nil,
+		CloseSettings: func() {}, Repaint: func() {},
+		Specs: func() []dialog.Spec {
+			return []dialog.Spec{themeeditordialog.Spec(&rig.ThemeKeeper{}, func() {}, themes)}
+		},
+	})
+
+	_, ok := host.Ask(ask.EditThemeMsg{Theme: dark, InPlace: false}, 120, 36)
+	require.True(t, ok)
+	require.True(t, host.Opened(), "the theme editor is open")
+
+	cancel := dialog.EditorZone{Control: themeeditordialog.CancelControl, Item: 0}
+	host.Click(cancel)
+	require.False(t, host.Opened(), "Cancel closes an editor with no changes")
+
+	cmd, ok := host.Click(cancel)
+	assert.True(t, ok, "the editor's zone is taken while it is closed")
+	assert.Nil(t, cmd)
 }

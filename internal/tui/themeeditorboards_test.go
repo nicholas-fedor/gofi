@@ -35,13 +35,13 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "settings-appearance-120x36-new-theme":
-		vw.dialog = editorBoard(t, settings.BoardAccent)
+		showDialog(vw, editorBoard(t, settings.BoardAccent))
 	case "settings-appearance-120x36-theme-contrast":
-		vw.dialog = editorBoard(t, settings.BoardHardAccent)
+		showDialog(vw, editorBoard(t, settings.BoardHardAccent))
 	case "settings-appearance-120x36-theme-discard":
 		editor := editorBoard(t, settings.BoardAccent)
 		editor.Key(keymap.Esc, "")
-		vw.dialog = editor
+		showDialog(vw, editor)
 	case "settings-appearance-120x36-theme-saved":
 		state := boardSettings(t)
 		state.Appearance().Put(editorBoard(t, settings.BoardAccent).Draft())

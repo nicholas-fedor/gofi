@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -24,6 +25,7 @@ import (
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
@@ -68,7 +70,8 @@ func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
-		tabs: tabSpecs(),
+		tabs:    tabSpecs(),
+		dialogs: boardDialogs(),
 		lists: playlistsview.New(&panelview.Runtime{
 			Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
 			Gone: nil, Now: nil,
@@ -165,7 +168,7 @@ func designView(t *testing.T, file string) view {
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36", "flow-import-theme-120x36":
 		vw.settings = boardSettings(t)
-		vw.dialog = flowBoardDialog(t, board)
+		showDialog(&vw, flowBoardDialog(t, board))
 	case "search-120x36", "search-120x36-single-source":
 		vw.search = wideSearchState(t, searchRows(36))
 		if board == "search-120x36-single-source" {
@@ -198,9 +201,9 @@ func designView(t *testing.T, file string) view {
 		"flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36", "flow-keyring-unavailable-120x36",
 		"flow-add-youtube-120x36", "flow-add-youtube-120x36-google-code":
 		boardSources(t).show(&vw)
-		vw.dialog = flowBoardDialog(t, board)
+		showDialog(&vw, flowBoardDialog(t, board))
 	case "first-run-120x36":
-		vw.welcome = welcomeBoard(t)
+		showDialog(&vw, welcomeBoard(t))
 		vw.lineup = designMenu()[:1]
 	case "radio-120x36":
 		st := radiotest.ScreenPlayback()
@@ -217,6 +220,41 @@ func designView(t *testing.T, file string) view {
 	}
 
 	return registered(vw)
+}
+
+// boardDialogMsg asks a board's dialog host for the dialog it carries.
+type boardDialogMsg struct {
+	// dialog is the dialog, or nil for none.
+	dialog dialog.Dialog
+}
+
+// boardDialogs returns the dialog host of a board, which opens the dialog each [boardDialogMsg]
+// carries, and closes and repaints nothing else.
+//
+// Returns:
+//   - *dialog.Host: the host.
+func boardDialogs() *dialog.Host {
+	open := func(_ *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		asked, ok := msg.(boardDialogMsg)
+
+		return asked.dialog, nil, ok
+	}
+
+	return dialog.NewHost(&dialog.HostDeps{
+		Runtime: nil, Toasts: nil, CloseSettings: func() {}, Repaint: func() {},
+		Specs: func() []dialog.Spec { return []dialog.Spec{{Open: open, Land: nil, Stray: nil}} },
+	})
+}
+
+// showDialog opens a dialog over a board, as the host opens it for an ask in the full layout.
+//
+// The first run's Welcome dialog opens beneath the others, and any other dialog over the screen.
+//
+// Parameters:
+//   - vw: the board's TUI state.
+//   - shown: the dialog, or nil for none.
+func showDialog(vw *view, shown dialog.Dialog) {
+	vw.dialogs.Ask(boardDialogMsg{dialog: shown}, layout.FullMinWidth, layout.FullMinHeight)
 }
 
 // registered makes a board's Albums, Playlists, Artists and Tracks views their tabs' parts, as the

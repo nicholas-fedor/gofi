@@ -33,8 +33,9 @@ import (
 
 // view is the TUI state that is not playback state.
 type view struct {
-	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
-	dialog dialog.Dialog
+	// dialogs holds the dialog open over the screen, such as Add Navidrome / Subsonic, and the
+	// first run's Welcome dialog beneath the others.
+	dialogs *dialog.Host
 	// lists is the Playlists view: its source, its listing and its playlist detail.
 	lists *playlistsview.State
 	// now reads the clock, which the Albums table's added times count from.
@@ -53,9 +54,6 @@ type view struct {
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
 	settings *settingsview.State
-	// welcome is the dialog beneath the others, the first run's Welcome dialog, which shows in
-	// place of the open tab, or nil once it closed.
-	welcome dialog.Dialog
 	// albums is the state of the Albums view: its listing, its cover grid, its order and its
 	// artist filter.
 	albums *albumsview.State
@@ -107,9 +105,6 @@ type view struct {
 	sidebar sidebar.Cursor
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help help.State
-	// refused reports whether a flow dialog was refused since the last update, which a toast
-	// says.
-	refused bool
 }
 
 // newView returns the TUI state a model starts with.
@@ -134,8 +129,7 @@ func newView(kinds accounts.Declarer) view {
 		radio:      nil,
 		sources:    nil,
 		settings:   nil,
-		welcome:    nil,
-		dialog:     nil,
+		dialogs:    nil,
 		toasts:     toast.Stack{},
 		marks:      marks.New(),
 		scrobble:   scrobble.NewReports(),
@@ -157,6 +151,5 @@ func newView(kinds accounts.Declarer) view {
 		upNext:  nil,
 		focus:   focusMain,
 		sidebar: sidebar.Cursor{},
-		refused: false,
 	}
 }

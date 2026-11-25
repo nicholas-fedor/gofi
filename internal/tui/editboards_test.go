@@ -52,29 +52,29 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		src, ok := board.set.ByKey(designtest.ServerKey)
 		require.True(t, ok)
 
-		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
+		showDialog(vw, accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
 			kind.Subsonic(), &ask.Source{
 				Key: src.Key, Name: src.Name, URL: vw.sources.Server(designtest.ServerKey).URL,
 				User: vw.sources.Server(designtest.ServerKey).User, Method: vw.sources.Server(designtest.ServerKey).Method,
-			})
+			}))
 	case "flow-edit-navidrome-120x36-api-key":
 		boardSources(t).show(vw)
 
-		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
+		showDialog(vw, accountdialog.NewEdit(accountdialog.Deps{Accounts: accounts.NewAccounts(t), Run: testRun(t)},
 			kind.Subsonic(), &ask.Source{
 				Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "",
 				Method: signin.MethodAPIKey,
-			})
+			}))
 	case "sources-120x36-youtube-google-off":
 		youtubeGoogleOffBoard(t).show(vw)
 	case "flow-add-youtube-120x36-browser-menu":
 		boardSources(t).show(vw)
-		vw.dialog = browserMenuBoard(t)
+		showDialog(vw, browserMenuBoard(t))
 	case "flow-edit-youtube-120x36":
 		board := boardSources(t, youtubeBoardSource(accounts.YouTubeCookiesAccount()))
 		board.set.Tallied(boardYouTubeKey, sourcelist.CountPlaylists, boardPlaylistCount)
 		board.show(vw)
-		vw.dialog = editYouTubeBoard(t, board)
+		showDialog(vw, editYouTubeBoard(t, board))
 	default:
 		return false
 	}

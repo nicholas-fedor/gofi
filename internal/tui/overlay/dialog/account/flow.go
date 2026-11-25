@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// StopStrayStart closes the sign-in of a start whose dialog closed before it landed, so no code
+// stopStrayStart closes the sign-in of a start whose dialog closed before it landed, so no code
 // waits on nothing and no listener for the browser outlives its dialog.
 //
 // The dialog that started it, while it still shows, takes it in itself.
@@ -33,7 +33,7 @@ import (
 //
 // Returns:
 //   - bool: whether the message was the start of an account dialog.
-func StopStrayStart(msg tea.Msg, open dialog.Dialog) bool {
+func stopStrayStart(msg tea.Msg, open dialog.Dialog) bool {
 	started, ok := msg.(startedMsg)
 	if !ok {
 		return false

@@ -34,6 +34,7 @@ func Spec(linker link.Linker) dialog.Spec {
 				return New(Deps{Linker: linker, Run: rt.Run}), nil, true
 			}
 		},
-		Land: nil,
+		Land:  nil,
+		Stray: nil,
 	}
 }

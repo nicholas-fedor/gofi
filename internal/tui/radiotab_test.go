@@ -43,7 +43,7 @@ func TestRadioZones(t *testing.T) {
 	col, row = r.cellOf(t, "+ Add station", 0)
 	assert.Equal(t, radio.ButtonZone{Key: keymap.New}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
-	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
+	assert.False(t, r.m.view.dialogs.Opened(), "a model with no station editor opens no dialog")
 
 	col, row = r.cellOf(t, "Import", 0)
 	assert.Equal(t, radio.ButtonZone{Key: keymap.Import}, r.tagAt(col, row))
@@ -51,6 +51,6 @@ func TestRadioZones(t *testing.T) {
 	col, row = r.cellOf(t, "Browse", 0)
 	assert.Equal(t, radio.ButtonZone{Key: keymap.Browse}, r.tagAt(col, row))
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
-	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
+	assert.False(t, r.m.view.dialogs.Opened(), "a model with no station editor opens no dialog")
 	assert.False(t, r.m.view.radio.Browsing(), "a model with no directory offers no Browse")
 }

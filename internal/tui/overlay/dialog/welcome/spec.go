@@ -6,12 +6,39 @@ package welcome
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // dismissFailedCopy says the first run's dismissal was not recorded, in the log.
 const dismissFailedCopy = "could not keep the first run dismissed"
+
+// DepsFor returns the first run's deps over base, which keep its dismissal and its theme in the
+// settings given.
+//
+// Without settings, the first run keeps them for the session only, so it neither writes the
+// dismissal nor keeps the theme.
+//
+// Parameters:
+//   - base: the folders' setup, the folder offered and what previews the theme.
+//   - kept: the settings that keep the dismissal and the theme, or nil.
+//   - keep: keeps a pick in kept.
+//
+// Returns:
+//   - *Deps: the deps.
+func DepsFor(base Deps, kept *settings.Settings, keep func(pick theme.Pick) tea.Cmd) *Deps {
+	deps := base
+
+	deps.Settings, deps.KeepTheme = nil, nil
+
+	if kept != nil {
+		deps.Settings, deps.KeepTheme = kept, keep
+	}
+
+	return &deps
+}
 
 // Spec returns the spec of the first run's Welcome dialog, which opens as a view asks and counts
 // the audio files of its folder as it opens. It opens nothing while gofi has no setup to keep the
@@ -25,6 +52,7 @@ const dismissFailedCopy = "could not keep the first run dismissed"
 //   - dialog.Spec: the spec.
 func Spec(deps *Deps) dialog.Spec {
 	return dialog.Spec{
+		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			if _, ok := msg.(ask.WelcomeMsg); !ok {
 				return nil, nil, false

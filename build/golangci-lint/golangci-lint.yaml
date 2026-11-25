@@ -661,6 +661,7 @@ linters:
             - "!**/internal/tui/overlay/dialog/listenbrainz/*.go"
             - "!**/internal/tui/overlay/dialog/lastfm/*.go"
             - "!**/internal/tui/overlay/dialog/station/*.go"
+            - "!**/internal/tui/overlay/dialog/specs/*.go"
             - "!$test"
             - "!**/mocks/**"
           allow:
@@ -674,6 +675,26 @@ linters:
               desc: a dialog shares what another draws through dialog/confirm, signin or status, a widget or components/caption, never by importing it, and only the TUI root opens dialogs
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/help$
               desc: a dialog names its own help keys as a keymap.Group and never imports the help overlay, which draws them
+        # The list of dialogs is the one part of the TUI that imports them, and the dialog host opens
+        # them through it. The TUI root's options name the dependencies the dialogs take, which the
+        # composition root hands in.
+        dialogs-in-specs:
+          list-mode: lax
+          files:
+            - "**/internal/tui/*.go"
+            - "**/internal/tui/**/*.go"
+            - "!**/internal/tui/overlay/dialog/*/*.go"
+            - "!**/internal/tui/overlay/dialog/*/**/*.go"
+            - "!**/internal/tui/options.go"
+            - "!**/internal/tui/modeloptions.go"
+            - "!**/internal/tui/parts.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
+              desc: only overlay/dialog/specs lists the dialogs, and the rest of the TUI opens them through dialog.Host
         # The account dialog runs its steps, so it imports them, and no other dialog.
         dialogs-apart-account:
           list-mode: lax

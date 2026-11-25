@@ -76,7 +76,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		return true
 	case "flow-add-soundcloud-120x36", "flow-add-soundcloud-120x36-authorize":
 		boardSources(t).show(vw)
-		vw.dialog = soundcloudFlowBoard(t, board)
+		showDialog(vw, soundcloudFlowBoard(t, board))
 
 		return true
 	case "playlists-120x36-soundcloud":

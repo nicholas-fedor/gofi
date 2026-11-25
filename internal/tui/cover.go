@@ -184,7 +184,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 // Returns:
 //   - bool: whether the open tab is hidden.
 func tabHidden(vw *view) bool {
-	return vw.search.Showing() || vw.nowPlaying.Showing() || vw.settings != nil || vw.welcome != nil
+	return vw.search.Showing() || vw.nowPlaying.Showing() || vw.settings != nil || vw.dialogs.BeneathOpen()
 }
 
 // shownPart returns the part the main panel shows: the Search, the Now playing or the Settings
@@ -195,7 +195,7 @@ func tabHidden(vw *view) bool {
 //   - panelview.View: the part, or nil while the first run shows.
 func (vw *view) shownPart() panelview.View { //nolint:ireturn // The parts are views of many types, held as View.
 	switch {
-	case vw.welcome != nil:
+	case vw.dialogs.BeneathOpen():
 		return nil
 	case vw.search.Showing():
 		return vw.search

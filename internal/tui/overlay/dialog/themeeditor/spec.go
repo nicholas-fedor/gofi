@@ -40,6 +40,7 @@ func Spec(keeper Keeper, paint func(), themes func() []*theme.Theme) dialog.Spec
 
 			return New(deps, asked.Theme, themes()), nil, true
 		},
-		Land: nil,
+		Land:  nil,
+		Stray: nil,
 	}
 }

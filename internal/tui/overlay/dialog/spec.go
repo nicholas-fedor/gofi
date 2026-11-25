@@ -24,6 +24,11 @@ type Spec struct {
 	// station added, or is nil for dialogs whose outcomes the dialog alone takes. It reports false
 	// for a message that is no outcome of them.
 	Land func(rt *Runtime, msg tea.Msg) (tea.Cmd, bool)
+	// Stray takes in an outcome of the dialogs that landed once the dialog that asked for it was
+	// no longer open, given the dialog open now, or is nil for dialogs whose outcomes never stray.
+	//
+	// It reports false for a message that is no such outcome.
+	Stray func(msg tea.Msg, open Dialog) bool
 }
 
 // Runtime is what the TUI hands each dialog to run its work outside the update loop.

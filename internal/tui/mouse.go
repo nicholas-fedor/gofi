@@ -155,7 +155,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 	}
 
 	switch {
-	case m.view.flowHolds(m.width, m.height) && !m.view.flowTakes(zone.Tag):
+	case m.view.dialogs.Holds(m.width, m.height) && !m.view.dialogs.Takes(zone.Tag):
 		return nil
 	default:
 		// Nothing open keeps the click from the zone.
@@ -212,10 +212,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is a view's.
 func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
-	for _, click := range []func(tag any) (tea.Cmd, bool){m.dialogClick, m.themeEditorClick, m.beneathClick} {
-		if cmd, ok := click(tag); ok {
-			return cmd, true
-		}
+	if cmd, ok := m.view.dialogs.Click(tag); ok {
+		return cmd, true
 	}
 
 	for _, part := range m.pointers() {
@@ -292,7 +290,7 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
-	dialogHolds := m.view.flowHolds(m.width, m.height)
+	dialogHolds := m.view.dialogs.Holds(m.width, m.height)
 
 	if part := m.view.menuPart(); part != nil {
 		cmd, _ := part.Scroll(zone.Tag, key)

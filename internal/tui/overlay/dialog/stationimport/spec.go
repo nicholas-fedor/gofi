@@ -32,6 +32,7 @@ const (
 //   - dialog.Spec: the spec.
 func Spec(importer Importer) dialog.Spec {
 	return dialog.Spec{
+		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.ImportStationsMsg)
 			switch {

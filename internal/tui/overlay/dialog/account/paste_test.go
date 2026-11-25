@@ -184,11 +184,11 @@ func TestPasteCancelCloses(t *testing.T) {
 	started, ok := start().(startedMsg)
 	require.True(t, ok)
 	require.NotNil(t, started.flow)
-	assert.True(t, StopStrayStart(started, nil), "the start is an account dialog's")
+	assert.True(t, stopStrayStart(started, nil), "the start is an account dialog's")
 	assert.False(t, accounts.Listening(t, started.prompt.Redirect), "a start for a closed dialog stops listening")
 }
 
-// TestStopStrayStart covers the starts StopStrayStart takes: one whose dialog still shows is
+// TestStopStrayStart covers the starts stopStrayStart takes: one whose dialog still shows is
 // left to it, and any other message is not a start.
 func TestStopStrayStart(t *testing.T) {
 	t.Parallel()
@@ -196,11 +196,11 @@ func TestStopStrayStart(t *testing.T) {
 	d, _ := soundcloudStarted(t, newSoundCloud(t))
 	redirect := d.paste.Prompt().Redirect
 
-	assert.True(t, StopStrayStart(startedMsg{
+	assert.True(t, stopStrayStart(startedMsg{
 		err: nil, flow: d.pending.Flow(), owner: d, prompt: d.paste.Prompt(), gen: d.gen,
 	}, d))
 	assert.True(t, accounts.Listening(t, redirect), "the dialog that shows takes its own start")
-	assert.False(t, StopStrayStart(tea.QuitMsg{}, d))
+	assert.False(t, stopStrayStart(tea.QuitMsg{}, d))
 }
 
 // TestPasteRefused covers the pastes the wait refuses in place: an empty field, an address that

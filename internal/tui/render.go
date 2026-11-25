@@ -62,7 +62,7 @@ func (vw *view) screen(st *playback.State, pal *style.Palette) *chrome.Screen {
 		Main: func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 			drawMainPanel(cv, area, st, vw, pal)
 		},
-		Dialogs: func(cv *canvas.Canvas, pal *style.Palette) { drawDialogs(cv, vw, pal) },
+		Dialogs: vw.dialogs.Draw,
 		Box:     header.Box(vw.search.Box()), Toasts: &vw.toasts, Help: nil, Crumbs: crumbsOf(vw),
 		Tabs: stripTabs(vw.tabs), Sidebar: vw.sidebarList(st), UpNext: look, Open: open,
 		Playing: vw.playing(st, pal.Theme.Color(theme.Surface)), Focused: vw.focus == focusMain,

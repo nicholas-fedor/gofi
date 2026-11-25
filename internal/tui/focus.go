@@ -117,7 +117,7 @@ func (m *Model) moveFocus(step int) {
 // way the panel that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
-	over := vw.search.Showing() || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil ||
+	over := vw.search.Showing() || vw.menuOpen() || vw.dialogs.Covers() ||
 		vw.typingPart(layout.For(m.width, m.height)) != nil
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {

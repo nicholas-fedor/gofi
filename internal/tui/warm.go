@@ -55,7 +55,7 @@ func (m *Model) cursorItem() warm.Target {
 	vw := &m.view
 
 	switch {
-	case vw.dialog != nil, vw.welcome != nil, vw.settings != nil, vw.nowPlaying.Showing():
+	case vw.dialogs.Covers(), vw.settings != nil, vw.nowPlaying.Showing():
 		return warm.Target{}
 	case vw.search.Showing():
 		return vw.search.Warms().Row

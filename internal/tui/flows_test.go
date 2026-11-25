@@ -9,95 +9,20 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/mocks"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 )
-
-// flowRig is a model wired to fake adders, at the full layout's size.
-type flowRig struct {
-	// model is the model.
-	model *Model
-	// accts hands the sign-ins to the fake of each server's kind.
-	accts *accountstest.Accounts
-	// adder records the Subsonic servers added.
-	adder *accountstest.Subsonic
-	// setup records the folders kept.
-	setup *fakeSetup
-	// stations records the stations added.
-	stations *radio.Stations
-	// admin answers the Sources view's reads and records its changes.
-	admin *accountstest.SourceAdmin
-	// log holds what the model logged.
-	log *strings.Builder
-}
-
-// newFlowRig returns a 120x36 model over the local files and a server named Zed, with fake
-// adders, whose first run shows when welcome is set.
-func newFlowRig(t *testing.T, welcome bool) *flowRig {
-	t.Helper()
-
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	accts := accountstest.NewAccounts(t)
-	rig := &flowRig{
-		model: nil, accts: accts, adder: accts.Subsonic, setup: newFakeSetup(), stations: radio.NewStations(),
-		admin: accountstest.NewSourceAdmin(), log: &strings.Builder{},
-	}
-	srcs := []source.Connection{
-		{
-			Browser: listingBrowser(source.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
-			Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
-		},
-		{
-			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",
-			Kind: accounts.KindSubsonic, Label: "Subsonic", Status: source.StatusConnected, InSearch: true,
-		},
-	}
-
-	if welcome {
-		srcs = srcs[:1]
-	}
-
-	rig.adder.Conn = accountstest.ServerConn(accounts.KindSubsonic+":4", "Navidrome", accounts.KindSubsonic)
-
-	rig.model = newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Listed: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
-		Admin: rig.admin, SignIn: rig.accts, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
-		Radio: RadioOptions{Stations: rig.stations, Listing: nil, Directory: nil, Picks: nil},
-	})
-
-	_, cmd := rig.model.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-	drain(t, rig.model, cmd)
-
-	return rig
-}
-
-// send hands msg to the model and runs every command it starts.
-func (r *flowRig) send(t *testing.T, msg tea.Msg) {
-	t.Helper()
-
-	_, cmd := r.model.Update(msg)
-	drain(t, r.model, cmd)
-}
 
 // boardKeyLength is how many characters the API key on the Add Navidrome / Subsonic API key board
 // has.
@@ -165,17 +90,6 @@ func subsonicKeyBoard(t *testing.T) *accountdialog.Dialog {
 	d.Click(d.Control(signin.FieldAPIKey))
 
 	return d
-}
-
-// TestCloseDialogWithoutDialog covers closing the dialog of a model that shows none, which leaves
-// it showing none.
-func TestCloseDialogWithoutDialog(t *testing.T) {
-	t.Parallel()
-
-	m, _ := newTestModel(t, "dark")
-
-	m.closeDialog()
-	assert.Nil(t, m.view.dialog)
 }
 
 // jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows. It holds the
@@ -257,17 +171,6 @@ func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
 	t.Cleanup(d.Release)
 
 	return d
-}
-
-// gated returns the ask that delivers then once the secrets store is open.
-//
-// Parameters:
-//   - then: the ask.
-//
-// Returns:
-//   - ask.SecretsMsg: the gate's ask.
-func gated(then tea.Msg) ask.SecretsMsg {
-	return ask.SecretsMsg{Then: then, Err: nil}
 }
 
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
