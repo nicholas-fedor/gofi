@@ -6,14 +6,49 @@
 package rig
 
 import (
+	"context"
 	"os"
 	"testing"
+	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
+
+// stateFeed hands each subscriber one playback snapshot, and closes its channel as the
+// subscription ends.
+type stateFeed struct {
+	// st is the snapshot.
+	st playback.State
+}
+
+// Subscribe hands the snapshot on a channel that closes as ctx ends.
+//
+// Parameters:
+//   - ctx: the subscription's lifetime.
+//
+// Returns:
+//   - <-chan playback.State: the snapshot.
+//   - error: nil.
+func (f stateFeed) Subscribe(ctx context.Context) (<-chan playback.State, error) {
+	states := make(chan playback.State, 1)
+	states <- f.st
+
+	go func() {
+		<-ctx.Done()
+		close(states)
+	}()
+
+	return states, nil
+}
 
 // TestAttach covers a TUI running in a program on a pseudo-terminal.
 //
@@ -55,6 +90,84 @@ func TestAttach(t *testing.T) {
 	}
 }
 
+// TestProgramFollows covers what reaches the TUI from outside it while a program runs it.
+//
+// The source registry's listings and the changes made outside the TUI each arrive as their message,
+// until the program's context ends. A program that runs the TUI hears the playback snapshots, and
+// shows the track that plays.
+func TestProgramFollows(t *testing.T) {
+	t.Parallel()
+
+	bus := changes.NewBus()
+	st := designtest.State()
+	r := New(t, &Config{Options: func(opts *assembly.Options) { opts.Events = bus }, States: stateFeed{st: st}})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	got := make(chan tea.Msg)
+	done := make(chan struct{})
+
+	go func() {
+		r.model.Follow(ctx, func(msg tea.Msg) {
+			select {
+			case got <- msg:
+			case <-ctx.Done():
+			}
+		})
+		close(done)
+	}()
+
+	// kindOf names the kind of a message the program hears, or "" for one the test ignores.
+	kindOf := func(msg tea.Msg) string {
+		switch msg := msg.(type) {
+		case ask.ListedMsg:
+			return "listing"
+		case live.SearchMsg:
+			if msg.Key == "server:1" {
+				return "change"
+			}
+		default:
+			// The settings' messages and other changes are not this test's.
+		}
+
+		return ""
+	}
+
+	heard := map[string]bool{}
+
+	// hear records the kinds of the messages that arrive until every kind in want was heard, in any
+	// order, and fails the test after 5 seconds.
+	hear := func(want ...string) {
+		t.Helper()
+
+		deadline := time.After(5 * time.Second)
+
+		for !hasAll(heard, want) {
+			select {
+			case msg := <-got:
+				heard[kindOf(msg)] = true
+			case <-deadline:
+				require.Failf(t, "no message", "the program hears %v, and heard %v", want, heard)
+			}
+		}
+	}
+
+	hear("listing")
+
+	bus.SearchChanged("server:1", false)
+	hear("change")
+
+	cancel()
+	<-done
+
+	playing, ok := st.NowPlaying()
+	require.True(t, ok)
+
+	attached := r.Attach()
+	attached.waitWritten(playing.Title)
+	attached.Detach()
+	require.NoError(t, attached.Wait())
+}
+
 // TestPollable covers a blocking file copied as one the runtime polls.
 //
 // The original is closed. Closing the copy ends a read in progress, which a blocking file would
@@ -94,4 +207,22 @@ func TestStillPlayback(t *testing.T) {
 
 	_, open := <-states
 	assert.False(t, open)
+}
+
+// hasAll reports whether every kind in want is in heard.
+//
+// Parameters:
+//   - heard: the kinds heard so far.
+//   - want: the kinds to hear.
+//
+// Returns:
+//   - bool: whether each was heard.
+func hasAll(heard map[string]bool, want []string) bool {
+	for _, kind := range want {
+		if !heard[kind] {
+			return false
+		}
+	}
+
+	return true
 }

@@ -19,7 +19,8 @@ import (
 
 // Inputs is what reaches a TUI from outside it.
 type Inputs struct {
-	// States streams the playback snapshots. Each program subscribes on its own.
+	// States streams the playback snapshots, or is nil for a TUI that hears none. Each program
+	// subscribes on its own.
 	States playback.Subscriber
 	// Settings reads the settings after each change.
 	Settings settings.Reader
@@ -61,9 +62,13 @@ func Follow(ctx context.Context, in *Inputs, send func(tea.Msg)) {
 //
 // Parameters:
 //   - ctx: cancellation for the subscription.
-//   - states: streams the playback state, such as the controller.
+//   - states: streams the playback state, such as the controller, or nil for none.
 //   - send: hands a message to the program, such as [tea.Program.Send].
 func bridge(ctx context.Context, states playback.Subscriber, send func(tea.Msg)) {
+	if states == nil {
+		return
+	}
+
 	snapshots, err := states.Subscribe(ctx)
 	if err != nil {
 		return

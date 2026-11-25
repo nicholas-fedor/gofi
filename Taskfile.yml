@@ -232,15 +232,17 @@ tasks:
         fi
 
   policy-check:
-    desc: "Fail when the files that name gofi's bus name disagree, a package outside internal/e2eenv takes the e2e build tag, the e2e fakes or fixtures take it, gofi's build depends on an e2e package, or production code asks a source what it is by a type assertion on a source contract or a source.Connection field"
+    desc: "Fail when a repository policy is broken"
     cmds:
       - |
+        # The files that name gofi's bus name agree on it.
         for f in internal/desktop/mpris/mpris.go plasmoid/contents/ui/PlayerModel.qml \
                  build/package/dbus/{{.BUS_NAME}}.service \
                  e2e/tests/instance/desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }
         done
       - |
+        # No package outside internal/e2eenv takes the e2e build tag.
         tagged=$(grep -rlE '^//go:build .*\be2e\b' --include='*.go' internal | grep -v '^internal/e2eenv/' || true)
         if [ -n "$tagged" ]; then
           echo "policy-check: read end-to-end overrides through internal/e2eenv, not a build tag:" >&2
@@ -248,6 +250,7 @@ tasks:
           exit 1
         fi
       - |
+        # The e2e fakes and fixtures take no build tag.
         tagged=$(grep -rlE '^//go:build .*\be2e\b' --include='*.go' e2e/fake e2e/fixture || true)
         if [ -n "$tagged" ]; then
           echo "policy-check: the e2e fakes and fixtures take no build tag, since unit tests import them:" >&2
@@ -255,6 +258,7 @@ tasks:
           exit 1
         fi
       - |
+        # gofi's build depends on no e2e package, with or without the tag.
         for tags in "" e2e; do
           deps=$(go list -deps -tags "$tags" . | grep -E '^github\.com/nicholas-fedor/gofi/e2e(/|$)' || true)
           if [ -n "$deps" ]; then
@@ -264,6 +268,8 @@ tasks:
           fi
         done
       - |
+        # Production code reads a source's capabilities from its fields, never by a type assertion on
+        # a source contract or a source.Connection field.
         contracts=$(grep -hoE '^type [A-Z][A-Za-z]* interface' internal/source/*.go | awk '{print $2}' | paste -sd'|')
         fields='Browser|Artists|Tracks|Lists|Searcher|Link|Art|Avail|Open|Seek|Warm|Report'
         asked=$( { grep -rnE "\.\((source\.)?($contracts)\)" --include='*.go' internal
@@ -272,6 +278,14 @@ tasks:
         if [ -n "$asked" ]; then
           echo "policy-check: read a source's capabilities from its source.Connection or source.Player fields:" >&2
           echo "$asked" >&2
+          exit 1
+        fi
+      - |
+        # The TUI root holds doc.go and tui.go. Its tests and everything else live in subdirectories.
+        extra=$(find internal/tui -mindepth 1 -maxdepth 1 ! -type d ! -name doc.go ! -name tui.go)
+        if [ -n "$extra" ]; then
+          echo "policy-check: the internal/tui root holds doc.go and tui.go alone. Move these to their owners:" >&2
+          echo "$extra" >&2
           exit 1
         fi
 

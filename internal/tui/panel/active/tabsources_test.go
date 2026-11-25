@@ -14,9 +14,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
@@ -159,4 +161,98 @@ func TestTabPlaylists(t *testing.T) {
 
 	tab.Refresh("subsonic:1")
 	assert.Equal(t, 1, server.refreshed)
+}
+
+// TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a
+// new one, the status an outcome gives a source, and a source's album count.
+//
+// The local files list three albums.
+func TestAlbumsSourceSet(t *testing.T) {
+	t.Parallel()
+
+	files := &library.AlbumsBrowser{Listing: library.AlbumListing(source.LocalKey, 3), Total: 3}
+	follower := sourcelist.NewFollower([]source.Connection{library.WithCapabilities(&source.Connection{
+		Browser: files, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
+		Status: source.StatusUnchecked, InSearch: true,
+	})})
+	sources := NewSources(t.Context(), follower)
+	set := sources.ForTab(sourcelist.CountAlbums, nil, "")
+
+	_, gen := set.Generation()
+	set.Bump()
+
+	_, after := set.Generation()
+	assert.Equal(t, gen+1, after)
+
+	set.Report(after, source.LocalKey, nil)
+	set.Tallied(source.LocalKey, 3)
+
+	src, ok := sources.Active()
+	require.True(t, ok)
+	assert.Equal(t, source.StatusConnected, src.Status)
+
+	count, counted := follower.Total(source.LocalKey)
+	assert.True(t, counted)
+	assert.Equal(t, 3, count)
+}
+
+// TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
+// generation, and a report that sets a source's status.
+//
+// The sources are those of the search boards, in display order: Local, Jellyfin and Navidrome in
+// search, and Plex out of it. Each lists 30 albums in every order a server offers, and finds
+// nothing.
+func TestSearchSourceSet(t *testing.T) {
+	t.Parallel()
+
+	// entries lists each source with its name and whether it is in search.
+	entries := []struct {
+		// key is the source's key.
+		key string
+		// name is the source's display name.
+		name string
+		// inSearch is whether a search of every source asks it.
+		inSearch bool
+	}{
+		{source.LocalKey, localName, true},
+		{accountstest.JellyfinKey, "Jellyfin", true},
+		{library.SearchNavidromeKey, "Navidrome", true},
+		{library.SearchPlexKey, "Plex", false},
+	}
+
+	lineup := make([]source.Connection, 0, len(entries))
+
+	for _, entry := range entries {
+		lineup = append(lineup, source.Connection{
+			Browser:  &library.AlbumsBrowser{Listing: library.AlbumListing(entry.key, 30), Total: 30},
+			Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Err: nil,
+			Sorts: catalog.AlbumSorts(), Key: entry.key, Name: entry.name, Kind: "subsonic", Label: "Subsonic",
+			Status: source.StatusUnchecked, InSearch: entry.inSearch,
+		})
+	}
+
+	follower := sourcelist.NewFollower(lineup)
+	sources := NewSources(t.Context(), follower)
+	set := sources.ForTab(sourcelist.CountAlbums, nil, "")
+
+	members := set.Participants()
+	listed := follower.All()
+	require.Len(t, members, len(listed))
+
+	for i := range listed {
+		want := search.Participant{
+			Searcher: listed[i].Searcher, Key: listed[i].Key, Name: listed[i].Name, InSearch: listed[i].InSearch,
+		}
+		assert.Equal(t, want, members[i])
+	}
+
+	_, gen := set.Generation()
+	_, want := sources.Generation()
+	assert.Equal(t, want, gen)
+
+	set.Report(gen, library.SearchNavidromeKey, library.ErrHTTP500)
+
+	navidrome, ok := follower.ByKey(library.SearchNavidromeKey)
+	require.True(t, ok)
+	assert.Equal(t, source.StatusOffline, navidrome.Status)
 }

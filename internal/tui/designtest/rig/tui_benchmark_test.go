@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package rig
 
 import (
 	"fmt"
@@ -47,20 +47,21 @@ func benchState(n int) playback.State {
 func BenchmarkPlayingTick(b *testing.B) {
 	for _, n := range []int{10, 5_000} {
 		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
-			m, _ := tabsModel(b, 120, 36, listingBrowser(source.LocalKey, 5_000, 5_000))
+			r := New(b, &Config{Sources: Over(ListingBrowser(source.LocalKey, 5_000, 5_000))})
+			r.Size(120, 36)
 
 			st := benchState(n)
 
-			m.Update(live.StateMsg(st))
-			m.View()
+			r.Update(live.StateMsg(st))
+			r.View()
 
 			b.ReportAllocs()
 
 			for b.Loop() {
 				st.Position += 250 * time.Millisecond
 
-				m.Update(live.StateMsg(st))
-				m.View()
+				r.Update(live.StateMsg(st))
+				r.View()
 			}
 		})
 	}

@@ -87,7 +87,8 @@ func TestForwardListings(t *testing.T) {
 }
 
 // TestBridge covers the playback state reaching the program as a StateMsg. It covers the
-// forwarding ending with its context. A controller that has stopped forwards nothing.
+// forwarding ending with its context. A controller that has stopped forwards nothing, and so does a
+// TUI that hears no snapshots.
 func TestBridge(t *testing.T) {
 	t.Parallel()
 
@@ -118,4 +119,5 @@ func TestBridge(t *testing.T) {
 
 	stop()
 	bridge(t.Context(), ctrl, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
+	bridge(t.Context(), nil, func(tea.Msg) { assert.Fail(t, "no snapshots send no state") })
 }

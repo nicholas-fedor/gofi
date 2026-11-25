@@ -46,20 +46,20 @@ type Parts struct {
 	toasts *toast.Stack
 	// reports holds the scrobbler's latest report.
 	reports *scrobble.Reports
-	// Follower holds the sources and what the TUI learns of each.
-	Follower *sourcelist.Follower
-	// Active holds which source is active.
-	Active *active.Sources
+	// follower holds the sources and what the TUI learns of each.
+	follower *sourcelist.Follower
+	// active holds which source is active.
+	active *active.Sources
 	// themes holds the themes the TUI paints with.
 	themes *themes.Themes
 	// dialogs holds the dialogs.
 	dialogs *dialog.Host
-	// Panel is the main panel.
-	Panel *panel.Panel
+	// panel is the main panel.
+	panel *panel.Panel
 	// Screen is the root model.
 	Screen *screen.Model
-	// Views are the views of the main panel.
-	Views tablist.Views
+	// views are the views of the main panel.
+	views tablist.Views
 	// folder is the folder the first run offers, such as ~/Music.
 	folder string
 }
@@ -82,14 +82,14 @@ func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *
 	own, reports, follower := *opts, scrobble.NewReports(), sourcelist.NewFollower(first.Listed)
 	parts := &Parts{
 		Options: &own, folder: format.HomePath(dirs.Music()), run: ask.Under(ctx), state: new(playback.State),
-		toasts: new(toast.Stack), reports: &reports, Follower: follower, Active: active.NewSources(ctx, follower),
-		themes: nil, dialogs: nil, Panel: nil, Screen: nil, Views: tablist.Views{},
+		toasts: new(toast.Stack), reports: &reports, follower: follower, active: active.NewSources(ctx, follower),
+		themes: nil, dialogs: nil, panel: nil, Screen: nil, views: tablist.Views{},
 	}
 
 	parts.themes = parts.newThemes(first)
 	parts.dialogs = parts.newDialogs(ctx)
-	parts.Views = parts.newViews(ctx, ctrl)
-	parts.Panel = parts.newPanel(ctx)
+	parts.views = parts.newViews(ctx, ctrl)
+	parts.panel = parts.newPanel(ctx)
 	parts.Screen = parts.newScreen(ctx, ctrl, first)
 
 	parts.themes.Repaint()
@@ -112,10 +112,10 @@ func (p *Parts) dialogSpecs() []dialog.Spec {
 	return specs.List(&specs.Deps{
 		Playlists: opts.Playlists, Stations: opts.Radio.Stations, Secrets: opts.Secrets,
 		Refused:  func() bool { return p.dialogs.Refuse(p.Screen.Size()) },
-		Scrobble: opts.Hooks.Scrobble, Accounts: opts.SignIn, Logins: p.Views.Sources.YouTubeLogin,
+		Scrobble: opts.Hooks.Scrobble, Accounts: opts.SignIn, Logins: p.views.Sources.YouTubeLogin,
 		Tools: &opts.YouTube,
 		Listed: func(key string) bool {
-			_, ok := p.Follower.ByKey(key)
+			_, ok := p.follower.ByKey(key)
 
 			return ok
 		},
@@ -137,7 +137,7 @@ func (p *Parts) newDialogs(ctx context.Context) *dialog.Host {
 	return dialog.NewHost(&dialog.HostDeps{
 		Runtime: &dialog.Runtime{Ctx: ctx, Run: p.run, Now: time.Now}, Toasts: p.toasts,
 		Specs: p.dialogSpecs, Repaint: p.themes.Repaint,
-		CloseSettings: func() { p.Panel.Cover().CloseSettings() },
+		CloseSettings: func() { p.panel.Cover().CloseSettings() },
 	})
 }
 
@@ -149,7 +149,7 @@ func (p *Parts) newDialogs(ctx context.Context) *dialog.Host {
 // Returns:
 //   - *panel.Panel: the panel.
 func (p *Parts) newPanel(ctx context.Context) *panel.Panel {
-	opts, views := p.Options, &p.Views
+	opts, views := p.Options, &p.views
 
 	// A TUI without favorites or stations hands the main panel none at all.
 	var (
@@ -169,7 +169,7 @@ func (p *Parts) newPanel(ctx context.Context) *panel.Panel {
 		Log: &opts.Log, Run: p.run, Now: time.Now, Search: views.Search, NowPlaying: views.NowPlaying,
 		NewSettings: views.NewSettings, SettingsNoted: settingsview.Noted, Scanner: opts.Hooks.Scanner,
 		Toasts: p.toasts, AddTo: views.AddTo, Lists: views.Lists, Queue: views.Queue, SourcesView: views.Sources,
-		Favorites: favs, Stations: kept, Sources: p.Active, Kinds: opts.SignIn, Follower: p.Follower,
+		Favorites: favs, Stations: kept, Sources: p.active, Kinds: opts.SignIn, Follower: p.follower,
 		Beneath: p.dialogs.BeneathOpen,
 		Control: func(key string) any { return transport.ControlZone{Key: key} },
 		Key:     func(key string) tea.Cmd { return p.Screen.Key(key) },
@@ -191,8 +191,8 @@ func (p *Parts) newScreen(ctx context.Context, ctrl Controls, first *Start) *scr
 	opts := p.Options
 
 	return screen.New(ctx, &screen.Deps{
-		Log: &opts.Log, Run: p.run, State: p.state, Toasts: p.toasts, Reports: p.reports, Follower: p.Follower,
-		Sources: p.Active, Panel: p.Panel, Dialogs: p.dialogs, Themes: p.themes, Ctrl: ctrl, Covers: opts.Covers,
+		Log: &opts.Log, Run: p.run, State: p.state, Toasts: p.toasts, Reports: p.reports, Follower: p.follower,
+		Sources: p.active, Panel: p.panel, Dialogs: p.dialogs, Themes: p.themes, Ctrl: ctrl, Covers: opts.Covers,
 		CoverArt: first.UI.CoverArt, Stop: opts.Stop, Quits: first.Quits, Mouse: first.UI.Mouse,
 	})
 }
@@ -211,7 +211,7 @@ func (p *Parts) newThemes(first *Start) *themes.Themes {
 	return themes.New(&themes.Deps{
 		Log: &p.Options.Log, Run: p.run, Files: p.Options.ThemeFiles, Store: p.Options.Settings, Toasts: p.toasts,
 		Draft:    func() (*theme.Theme, bool) { return p.dialogs.Draft() },
-		Settings: func() panelview.Settings { return p.Panel.Cover().Settings() },
+		Settings: func() panelview.Settings { return p.panel.Cover().Settings() },
 		Beneath:  func() bool { return p.dialogs.BeneathOpen() },
 		Area:     func() layout.Rect { return layout.MainPanel(p.Screen.Size()) },
 		Themes:   first.Themes, Name: first.UI.Theme, Mode: first.UI.Appearance,
@@ -230,14 +230,14 @@ func (p *Parts) newViews(ctx context.Context, ctrl Controls) tablist.Views {
 	opts := p.Options
 
 	return tablist.New(ctx, &tablist.Deps{
-		Log: &opts.Log, Run: p.run, Player: ctrl, State: p.snapshot, Sources: p.Active, Follower: p.Follower,
+		Log: &opts.Log, Run: p.run, Player: ctrl, State: p.snapshot, Sources: p.active, Follower: p.follower,
 		Radio: &opts.Radio, FFmpeg: opts.FFmpeg, Playlists: opts.Playlists, Favorites: opts.Favorites,
 		History: opts.History, Accounts: opts.Accounts, Backend: opts.Backend, Folders: opts.Library,
 		Kinds: opts.SignIn, Scrobble: p.reports, Toasts: p.toasts,
-		SourceName:  func(key string) string { return p.Panel.Listed().SourceName(key) },
-		SourceTitle: func(key string) string { return p.Panel.Listed().SourceTitle(key) },
-		Changed:     func(kind changes.Kind) tea.Cmd { return p.Panel.LibraryChanged(kind) },
-		Covered:     func() bool { return p.Panel.Cover().Menu() != nil || p.dialogs.Opened() },
+		SourceName:  func(key string) string { return p.panel.Listed().SourceName(key) },
+		SourceTitle: func(key string) string { return p.panel.Listed().SourceTitle(key) },
+		Changed:     func(kind changes.Kind) tea.Cmd { return p.panel.LibraryChanged(kind) },
+		Covered:     func() bool { return p.panel.Cover().Menu() != nil || p.dialogs.Opened() },
 		Settings: &tablist.SettingsDeps{
 			Exporter: opts.ThemeFiles, Themes: p.themes, Settings: opts.Settings, Hooks: opts.Hooks,
 		},

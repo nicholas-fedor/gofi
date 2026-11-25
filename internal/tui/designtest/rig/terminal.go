@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,12 +40,16 @@ type Attached struct {
 	side *os.File
 	// cancel ends the program's context.
 	cancel context.CancelFunc
-	// done delivers the program's result.
-	done chan error
-	// drawn is closed once the program takes the alternate screen.
-	drawn chan struct{}
+	// result is the program's result, set before ended closes.
+	result error
+	// ended is closed once the program ends.
+	ended chan struct{}
 	// drained is closed once the program's output is drained.
 	drained chan struct{}
+	// written is what the program wrote so far.
+	written bytes.Buffer
+	// mu guards written.
+	mu sync.Mutex
 }
 
 // stillPlayback is a playback controller that hands out no snapshots.
@@ -62,60 +67,39 @@ const (
 	altScreen = "\x1b[?1049h"
 	// readSize is how many bytes of the program's output one read takes at most.
 	readSize = 4096
+	// writtenPoll is how often a wait for the program's output reads it.
+	writtenPoll = 10 * time.Millisecond
 )
 
 // The still playback serves the program as its playback snapshots.
 var _ playback.Subscriber = stillPlayback{}
 
+// errPanicked ends an attach whose run panicked, so the test's wait reports the panic.
+var errPanicked = errors.New("the program panicked")
+
 // Attach runs the TUI with [tui.Run] in a program on a new pseudo-terminal of 120 by 36 cells
 // until it quits or [Attached.Detach] ends it.
 //
-// The program hears no playback snapshots. A rig runs one program at a time, and the test does
-// not step the rig while it runs. The terminal is in raw mode, as a terminal that attaches is.
-// [Attached.Wait] ends every attach, and a test that fails before it still closes the terminal as
-// it ends. Attach is called outside a testing/synctest bubble, because the program watches the
-// process's signals and a bubble refuses that. Its timers run on the real clock.
+// The program hears the playback snapshots of [Config.States], or none. A rig runs one program at
+// a time, and the test does not step the rig while it runs. The terminal is in raw mode, as a
+// terminal that attaches is. [Attached.Wait] ends every attach, and a test that fails before it
+// still closes the terminal as it ends. Attach is called outside a testing/synctest bubble,
+// because the program watches the process's signals and a bubble refuses that. Its timers run on
+// the real clock.
 //
 // Returns:
 //   - *Attached: the running program.
 func (r *Rig) Attach() *Attached {
 	r.tb.Helper()
 
-	ptmx, side, err := pty.Open()
-	require.NoError(r.tb, err)
+	states := r.states
+	if states == nil {
+		states = stillPlayback{}
+	}
 
-	err = pty.Setsize(ptmx, &pty.Winsize{Rows: attachedHeight, Cols: attachedWidth, X: 0, Y: 0})
-	require.NoError(r.tb, err)
-
-	_, err = term.MakeRaw(int(side.Fd()))
-	require.NoError(r.tb, err)
-
-	controller, err := pollable(ptmx)
-	require.NoError(r.tb, err)
-
-	r.tb.Cleanup(func() {
-		_ = side.Close()
-		_ = controller.Close()
+	return attach(r.tb, func(ctx context.Context, hosted *tty.Terminal) error {
+		return tui.Run(ctx, r.model, states, hosted)
 	})
-
-	ctx, cancel := context.WithCancel(r.tb.Context())
-	r.tb.Cleanup(cancel)
-
-	attached := &Attached{
-		tb: r.tb, controller: controller, side: side, cancel: cancel,
-		done: make(chan error, 1), drawn: make(chan struct{}), drained: make(chan struct{}),
-	}
-
-	go attached.drain()
-
-	hosted := &tty.Terminal{
-		In: side, Out: side, Resized: nil, Env: []string{"TERM=xterm-256color"},
-		Size: tty.Size{Width: attachedWidth, Height: attachedHeight},
-	}
-
-	go func() { attached.done <- tui.Run(ctx, r.model, stillPlayback{}, hosted) }()
-
-	return attached
 }
 
 // Detach ends the program's context, as when another terminal takes the TUI over or gofi stops.
@@ -134,11 +118,7 @@ func (a *Attached) Detach() {
 func (a *Attached) Type(text string) {
 	a.tb.Helper()
 
-	select {
-	case <-a.drawn:
-	case <-time.After(attachedTimeout):
-		require.Fail(a.tb, "the program does not take the alternate screen")
-	}
+	a.waitWritten(altScreen)
 
 	_, err := a.controller.WriteString(text)
 	require.NoError(a.tb, err)
@@ -153,14 +133,11 @@ func (a *Attached) Type(text string) {
 func (a *Attached) Wait() error {
 	a.tb.Helper()
 
-	var err error
-
 	select {
-	case err = <-a.done:
+	case <-a.ended:
 	case <-time.After(attachedTimeout):
 		a.cancel()
-
-		err = <-a.done
+		<-a.ended
 
 		a.tb.Errorf("the program does not end until it is detached")
 	}
@@ -172,39 +149,134 @@ func (a *Attached) Wait() error {
 
 	require.NoError(a.tb, closed)
 
-	return err
+	return a.result
 }
 
-// drain reads what the program writes until the terminal closes, and tells when the program
-// takes the alternate screen.
+// drain reads what the program writes until the terminal closes, and keeps it.
 func (a *Attached) drain() {
 	defer close(a.drained)
 
-	var (
-		buf  [readSize]byte
-		tail []byte
-	)
-
-	drawn := false
+	var buf [readSize]byte
 
 	for {
 		n, err := a.controller.Read(buf[:])
 
-		if !drawn {
-			tail = append(tail, buf[:n]...)
-			drawn = bytes.Contains(tail, []byte(altScreen))
+		a.mu.Lock()
 
-			if drawn {
-				close(a.drawn)
-			} else if keep := len(altScreen) - 1; len(tail) > keep {
-				tail = tail[len(tail)-keep:]
-			}
-		}
+		_, _ = a.written.Write(buf[:n])
+		a.mu.Unlock()
 
 		if err != nil {
 			return
 		}
 	}
+}
+
+// waitWritten waits until the program has written text, such as a window title or the sequence
+// that takes the alternate screen.
+//
+// It fails the test when the program ends without writing it, with the program's result. It also
+// fails the test when that takes more than 10 seconds.
+//
+// Parameters:
+//   - text: the text.
+func (a *Attached) waitWritten(text string) {
+	a.tb.Helper()
+
+	deadline := time.After(attachedTimeout)
+	poll := time.NewTicker(writtenPoll)
+
+	defer poll.Stop()
+
+	for !a.wrote(text) {
+		select {
+		case <-a.ended:
+			if !a.wrote(text) {
+				require.Failf(a.tb, "the program ended", "before it wrote %q, with %v", text, a.result)
+			}
+
+			return
+		case <-deadline:
+			require.Failf(a.tb, "the program does not write", "%q", text)
+		case <-poll.C:
+		}
+	}
+}
+
+// wrote reports whether the program has written text so far.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - bool: whether it has.
+func (a *Attached) wrote(text string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	return bytes.Contains(a.written.Bytes(), []byte(text))
+}
+
+// attach runs a program on a new pseudo-terminal of 120 by 36 cells, as [Rig.Attach] does.
+//
+// A run that panics ends the attach with an error that wraps the panic, which [Attached.Wait]
+// returns, so the test fails on its own assertion.
+//
+// Parameters:
+//   - tb: the test the program serves.
+//   - run: runs the program on the terminal until it quits or ctx ends, such as [tui.Run] or
+//     the attach of a host.
+//
+// Returns:
+//   - *Attached: the running program.
+func attach(tb testing.TB, run func(ctx context.Context, on *tty.Terminal) error) *Attached {
+	tb.Helper()
+
+	ptmx, side, err := pty.Open()
+	require.NoError(tb, err)
+
+	err = pty.Setsize(ptmx, &pty.Winsize{Rows: attachedHeight, Cols: attachedWidth, X: 0, Y: 0})
+	require.NoError(tb, err)
+
+	_, err = term.MakeRaw(int(side.Fd()))
+	require.NoError(tb, err)
+
+	controller, err := pollable(ptmx)
+	require.NoError(tb, err)
+
+	tb.Cleanup(func() {
+		_ = side.Close()
+		_ = controller.Close()
+	})
+
+	ctx, cancel := context.WithCancel(tb.Context())
+	tb.Cleanup(cancel)
+
+	attached := &Attached{
+		tb: tb, controller: controller, side: side, cancel: cancel, result: nil, ended: make(chan struct{}),
+		drained: make(chan struct{}), written: bytes.Buffer{}, mu: sync.Mutex{},
+	}
+
+	go attached.drain()
+
+	hosted := &tty.Terminal{
+		In: side, Out: side, Resized: nil, Env: []string{"TERM=xterm-256color"},
+		Size: tty.Size{Width: attachedWidth, Height: attachedHeight},
+	}
+
+	go func() {
+		defer close(attached.ended)
+
+		defer func() {
+			if panicked := recover(); panicked != nil {
+				attached.result = fmt.Errorf("%w: %v", errPanicked, panicked)
+			}
+		}()
+
+		attached.result = run(ctx, hosted)
+	}()
+
+	return attached
 }
 
 // pollable returns a file in place of blocking that the runtime polls, so closing it ends a read
