@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -59,6 +60,40 @@ func TestDialRefused(t *testing.T) {
 	rpcErr, ok := errors.AsType[*Error](err)
 	require.True(t, ok)
 	assert.Equal(t, CodeProtocol, rpcErr.Code)
+}
+
+// TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
+//
+// A gofi that is stopping does so. The send fails, and the failure matches [ErrClosed] as any
+// other hang-up does.
+func TestGreetHangup(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("whether a send to a closed AF_UNIX peer fails at once on Windows is unverified, " +
+			"so TestHungUp covers its Winsock codes")
+	}
+
+	path := socketPath(t)
+
+	var config net.ListenConfig
+
+	ln, err := config.Listen(t.Context(), "unix", path)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = ln.Close() })
+
+	var dialer net.Dialer
+
+	conn, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
+
+	server, err := ln.Accept()
+	require.NoError(t, err)
+	require.NoError(t, server.Close())
+
+	_, err = greet(t.Context(), conn)
+	require.ErrorIs(t, err, ErrClosed)
 }
 
 // TestCallAfterHangup covers a call failing when the server reads the request and closes the

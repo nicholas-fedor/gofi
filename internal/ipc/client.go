@@ -13,7 +13,6 @@ import (
 	"io/fs"
 	"net"
 	"sync"
-	"syscall"
 )
 
 // Client is a connection to the running instance. Its methods are safe for concurrent use and
@@ -72,8 +71,10 @@ var (
 // Returns:
 //   - *Client: the connected client, which the caller closes.
 //   - error: [ErrNotRunning] when nothing listens at path. For a path too long to bind, the
-//     error also matches [ErrPathTooLong]. Otherwise [ErrForeignPeer] for an instance of
-//     another user, or the connect or hello failure.
+//     error also matches [ErrPathTooLong]. [ErrClosed] when the instance hung up during the
+//     hello, as one that is stopping does. Otherwise [ErrForeignPeer] for an instance of
+//     another user, an [*Error] for a hello the instance refused, or the connect or hello
+//     failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
@@ -85,7 +86,7 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 	conn, err := dialer.DialContext(ctx, "unix", path)
 
 	switch {
-	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ECONNREFUSED):
+	case errors.Is(err, fs.ErrNotExist), refused(err):
 		return nil, ErrNotRunning
 	case err != nil:
 		return nil, fmt.Errorf("connect: %w", err)
@@ -291,7 +292,7 @@ func (c *Client) roundTrip(
 
 	err := c.out.Encode(&req)
 	if err != nil {
-		return nil, fmt.Errorf("send %s: %w", method, err)
+		return nil, sendFailure(method, err)
 	}
 
 	for {
@@ -331,6 +332,24 @@ func (s *Server) answerQuit(req *request) (*response, connState) {
 	}
 
 	return success(req.ID, nil), connQuitting
+}
+
+// sendFailure returns the failure to send a message of method.
+//
+// A send that failed because the instance hung up matches [ErrClosed].
+//
+// Parameters:
+//   - method: the method of the message.
+//   - err: the write failure.
+//
+// Returns:
+//   - error: the wrapped failure.
+func sendFailure(method string, err error) error {
+	if hungUp(err) {
+		return fmt.Errorf("send %s: %w: %w", method, ErrClosed, err)
+	}
+
+	return fmt.Errorf("send %s: %w", method, err)
 }
 
 // replyTo returns the response a message from the server gives a request.

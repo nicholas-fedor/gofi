@@ -5,6 +5,9 @@ package remote
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -12,12 +15,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -94,57 +95,107 @@ func TestFollowFails(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 }
 
-// serveState serves the playback methods on the socket of the gofi running on a data directory,
-// until the returned func or the end of the test stops it. Each subscription gets one playing
-// state.
+// TestFollowHangup covers a follow across a gofi that hangs up before its state is heard.
 //
-// Parameters:
-//   - t: the test.
-//   - data: the data directory.
+// A gofi that is stopping does so, during the hello or once the hello is answered. Either way
+// the follow reports gofi offline once and keeps trying. It then picks up the state of the next
+// gofi.
+func TestFollowHangup(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		handle func(conn net.Conn)
+		name   string
+	}{
+		{name: "during the hello", handle: func(net.Conn) {}},
+		{name: "after the hello", handle: answerHello(fmt.Sprintf(
+			`{"jsonrpc":"2.0","result":{"proto":%d,"hostsTerminals":false},"id":1}`, ipc.ProtoVersion,
+		))},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			data := t.TempDir()
+			ctx, cancel := context.WithCancel(t.Context())
+
+			var (
+				states, outages, hangups atomic.Int32
+				wg                       sync.WaitGroup
+				followErr                error
+			)
+
+			stop := serveConns(t, data, func(conn net.Conn) {
+				tt.handle(conn)
+				hangups.Add(1)
+			})
+
+			wg.Go(func() {
+				followErr = Follow(ctx, data, 5*time.Millisecond,
+					func(*Status) error {
+						states.Add(1)
+
+						return nil
+					},
+					func() error {
+						outages.Add(1)
+
+						return nil
+					})
+			})
+
+			require.Eventually(t, func() bool { return hangups.Load() >= 3 }, 5*time.Second, 5*time.Millisecond,
+				"the follow tries again after each hang-up")
+
+			stop()
+			serveState(t, data)
+
+			require.Eventually(t, func() bool { return states.Load() >= 1 }, 5*time.Second, 5*time.Millisecond,
+				"the state once gofi starts")
+
+			cancel()
+			wg.Wait()
+
+			require.NoError(t, followErr, "a canceled follow ends cleanly")
+			assert.Equal(t, int32(1), outages.Load(), "offline is reported once for the outage")
+		})
+	}
+}
+
+// TestFollowRefused covers a follow that ends with the failure of its hello.
 //
-// Returns:
-//   - func(): stops serving, which hangs up on every client.
-func serveState(t *testing.T, data string) func() {
-	t.Helper()
+// The hello may be refused, such as by a gofi of a newer protocol. Or a peer that speaks no gofi
+// protocol may answer it.
+func TestFollowRefused(t *testing.T) {
+	t.Parallel()
 
-	resolved, err := dirs.Resolve(data)
-	require.NoError(t, err)
-	require.NoError(t, resolved.Ensure())
+	for _, tt := range []struct {
+		name    string
+		reply   string
+		refusal bool
+	}{
+		{
+			name:    "refused",
+			reply:   `{"error":{"message":"protocol 17 not supported, this gofi speaks 99","code":2},"jsonrpc":"2.0","id":1}`,
+			refusal: true,
+		},
+		{name: "no gofi", reply: "SSH-2.0-OpenSSH_9.9", refusal: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	ln, err := ipc.Listen(t.Context(), resolved.Socket())
-	require.NoError(t, err)
+			data := t.TempDir()
+			serveConns(t, data, answerHello(tt.reply))
 
-	ctrl := mocks.NewMockController(t)
-	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(ctx context.Context) (<-chan playback.State, error) {
-		states := make(chan playback.State, 1)
-		states <- playback.State{Status: playback.StatusPlaying, Volume: 1}
+			err := Follow(t.Context(), data, 5*time.Millisecond,
+				func(*Status) error { return nil }, func() error { return errRefused })
+			require.Error(t, err)
+			require.NotErrorIs(t, err, errRefused, "the follow ends before it reports gofi offline")
+			require.NotErrorIs(t, err, ipc.ErrClosed)
 
-		context.AfterFunc(ctx, func() { close(states) })
-
-		return states, nil
-	}).Maybe()
-
-	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{Log: &log})
-	Serve(srv, Deps{
-		Ctrl: ctrl, Folders: mocks.NewMockFolderExpander(t), Paths: mocks.NewMockPathResolver(t),
-		Stations: mocks.NewMockStationResolver(t), Links: mocks.NewMockLinkResolver(t),
-	})
-
-	ctx, cancel := context.WithCancel(t.Context())
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() { _ = srv.Serve(ctx, ln) })
-
-	stop := sync.OnceFunc(func() {
-		cancel()
-		wg.Wait()
-	})
-
-	t.Cleanup(stop)
-
-	return stop
+			_, refused := errors.AsType[*ipc.Error](err)
+			assert.Equal(t, tt.refusal, refused, "the failure is the hello's refusal")
+		})
+	}
 }
 
 // TestFeed covers the state feed sending every change at once. It holds back changes of position

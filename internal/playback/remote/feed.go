@@ -38,8 +38,11 @@ const (
 )
 
 // Follow streams the state of the gofi running on a data directory to onState, and reconnects
-// every retry until ctx is canceled. It calls onOffline once each time gofi goes away, and once
-// at the start while gofi is not running.
+// every retry until ctx is canceled.
+//
+// It calls onOffline once at the start while gofi is not running, and once each time gofi goes
+// away after its state was heard. A gofi that hangs up before its state is heard, as one that is
+// stopping does, counts as not running.
 //
 // Parameters:
 //   - ctx: cancellation for the follow.
@@ -58,16 +61,20 @@ func Follow(
 
 	for {
 		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
-			online = true
+			// gofi counts as back once its state is heard, since a gofi that is stopping can still
+			// answer the hello.
+			return Remote{Client: client}.Follow(ctx, func(st *Status) error {
+				online = true
 
-			return Remote{Client: client}.Follow(ctx, onState)
+				return onState(st)
+			})
 		})
 
 		switch {
 		case ctx.Err() != nil:
 			return nil //nolint:nilerr // Canceling ctx is how a follow ends, so its failure is expected.
 		case errors.Is(err, ipc.ErrNotRunning), errors.Is(err, ipc.ErrClosed):
-			// gofi quit or has not started yet. Say so once, then wait for it.
+			// gofi is not running, or it hung up as it stopped. Say so once, then wait for it.
 		case err != nil:
 			return err //nolint:wrapcheck // The connect and stream failures say what failed.
 		default:

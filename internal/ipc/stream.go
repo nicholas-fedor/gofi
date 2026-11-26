@@ -66,7 +66,7 @@ func (c *Client) TakeOver(
 
 		noteErr = c.out.Encode(note)
 		if noteErr != nil {
-			return fmt.Errorf("send %s: %w", method, noteErr)
+			return sendFailure(method, noteErr)
 		}
 
 		return nil
