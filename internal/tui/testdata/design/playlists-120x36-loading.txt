@@ -1,5 +1,5 @@
   gofi › Playlists                     / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Playlists 14 ─  ≡ List  ▦ Grid  ───────────────── source YouTube ▾ · sort Recently added ▾ ─╮
+╭─ Library ────────────╮╭─ Playlists 14 ─  ≡ List  ▦ Grid  ─────────────────── source YouTube ▾ · sort Source order ▾ ─╮
 │  ♫ Artists         1 ││  Playlist                                Owner                             Videos     Length │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ Liked Music                             nick                                 412   27:48:10 │

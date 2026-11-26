@@ -39,7 +39,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	assert.NotEqual(t, source.PlaylistsKey, set.PlaylistSources()[0].Key, "no gofi without its library")
 
-	set.Own(library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil))
+	set.Own(library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil), playlists.Sorts())
 
 	keys := make([]string, 0, len(set.list)+1)
 	for _, src := range set.PlaylistSources() {
@@ -68,24 +68,28 @@ func TestPlaylistSourceSet(t *testing.T) {
 	set.RefreshKey("gone:1")
 	assert.Equal(t, 1, server.refreshed, "only the source asked for drops what it keeps")
 
-	assert.Equal(t, []catalog.ListQuery(nil), server.Pages, "nothing was listed")
+	assert.Equal(t, []catalog.PlaylistQuery(nil), server.Pages, "nothing was listed")
 }
 
 // TestOwnSource covers the source of gofi's own lists: none without them, and with them a source
-// that lists playlists alone, connected, under gofi's key.
+// that lists playlists alone, connected, under gofi's key, in the orders the lists offer.
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, ownSource(nil))
+	assert.Nil(t, ownSource(nil, playlists.Sorts()))
 
-	lists := library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil)
-	src := ownSource(lists)
+	lists, sorts := library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil), playlists.Sorts()
+	src := ownSource(lists, sorts)
 	require.NotNil(t, src)
 	assert.Same(t, lists, src.Lists)
 	assert.Equal(t, source.PlaylistsKey, src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
 	assert.Equal(t, source.StatusConnected, src.Status)
+	assert.Equal(t, playlists.Sorts(), src.PlaylistSorts)
+
+	sorts[0] = catalog.PlaylistTracks
+	assert.Equal(t, playlists.DefaultSort, src.PlaylistSorts[0], "the source keeps its own copy")
 }
 
 // testStore returns a database of the test's own.

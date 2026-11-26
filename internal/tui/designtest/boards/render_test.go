@@ -23,11 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
 // Rows and columns of the frames the tests read, as the 80x24, 120x36 and 200x50 boards place
@@ -93,8 +91,7 @@ func TestMain(m *testing.M) {
 // TestRenderMatchesDesign covers the TUI reproducing each plain-text design board under
 // internal/tui/testdata/design at the board's own size.
 //
-// The rig builds each board as the whole TUI over fakes and reads the frame it draws. A board that
-// no real input reaches is drawn from the screen's regions, as [designView] sets them up.
+// The rig builds each board as the whole TUI over fakes and reads the frame it draws.
 func TestRenderMatchesDesign(t *testing.T) {
 	t.Parallel()
 
@@ -111,62 +108,13 @@ func TestRenderMatchesDesign(t *testing.T) {
 			width, height := len([]rune(lines[0])), len(lines)
 
 			board := strings.TrimSuffix(filepath.Base(file), ".txt")
+			build := designBoard(t, board)
 
-			build, ok := rigBoard(board)
-			if !ok {
-				build, ok = serviceBoards(t, board)
-			}
-
-			if ok {
-				synctest.Test(t, func(t *testing.T) {
-					assert.Equal(t, want, build(t, board, width, height).Canvas().Plain())
-				})
-
-				return
-			}
-
-			st := stateFor(file)
-			vw := designView(t, file)
-			got := render(width, height, &st, &vw, designtest.Palette(t)).Plain()
-
-			assert.Equal(t, want, got)
+			synctest.Test(t, func(t *testing.T) {
+				assert.Equal(t, want, build(t, board, width, height).Canvas().Plain())
+			})
 		})
 	}
-}
-
-// render draws one frame of a board's TUI state of the given size on a new canvas, with the help
-// overlay over it while it shows. Only the full layout draws album covers.
-//
-// Parameters:
-//   - width: the window width in cells.
-//   - height: the window height in cells.
-//   - st: the playback state to show.
-//   - vw: the board's TUI state.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - *canvas.Canvas: the frame.
-func render(width, height int, st *playback.State, vw *boardView, pal *style.Palette) *canvas.Canvas {
-	return draw(width, height, st, vw.regions(), pal)
-}
-
-// draw draws one frame of the given size of a screen's regions on a new canvas.
-//
-// Parameters:
-//   - width: the window width in cells.
-//   - height: the window height in cells.
-//   - st: the playback state to show.
-//   - regions: the regions of the screen.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - *canvas.Canvas: the frame.
-func draw(width, height int, st *playback.State, regions *frame.Regions, pal *style.Palette) *canvas.Canvas {
-	cv := canvas.New(width, height, pal.Base)
-
-	frame.Draw(cv, regions.Values(st, layout.For(width, height), pal), pal)
-
-	return cv
 }
 
 // flacState is the history state played from FLAC files at 16 bits and 44.1 kHz, as the 200x50

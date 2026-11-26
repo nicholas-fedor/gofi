@@ -124,7 +124,7 @@ func (k Kind) Connect(
 		return newServer(acct, stored, creds, client)
 	}
 
-	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
+	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
 // Declaration tells the frontends of Plex servers: a server is named by the user and signs in

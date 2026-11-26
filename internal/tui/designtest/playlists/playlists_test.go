@@ -27,12 +27,12 @@ func TestPlaylistLister(t *testing.T) {
 		ByRef: map[string][]catalog.Track{"PLboard01": LikedTracks()[:1]}, Favs: BoardFavorites()[:1], Plays: BoardPlays(),
 	}
 
-	page, err := lister.Playlists(t.Context(), catalog.ListQuery{Offset: 12, Limit: 5})
+	page, err := lister.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 12, Limit: 5, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 2)
 	assert.Equal(t, accounts.YouTubePlaylists, page.Total)
 
-	every, err := lister.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
+	every, err := lister.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Len(t, every.Items, accounts.YouTubePlaylists)
 
@@ -62,7 +62,7 @@ func TestPlaylistLister(t *testing.T) {
 
 	lister.Err = errors.New("offline")
 
-	_, err = lister.Playlists(t.Context(), catalog.ListQuery{})
+	_, err = lister.Playlists(t.Context(), catalog.PlaylistQuery{})
 	require.Error(t, err)
 
 	_, err = lister.Favorites(t.Context())
@@ -94,9 +94,10 @@ func TestPlaylistLibrary(t *testing.T) {
 	_, err = lib.Entries(t.Context(), 99, catalog.ListQuery{})
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)
 
-	listed, err := lib.List(t.Context())
+	listed, err := lib.List(t.Context(), catalog.PlaylistName)
 	require.NoError(t, err)
 	assert.Len(t, listed, 1)
+	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistName}, lib.Orders)
 
 	added, err := lib.Add(t.Context(), "Late Night", []queue.Item{{Title: "Angel"}})
 	require.NoError(t, err)
@@ -124,7 +125,7 @@ func TestPlaylistLibrary(t *testing.T) {
 	require.Error(t, err)
 	_, err = lib.Delete(t.Context(), LateNightID, LateNightTracks)
 	require.Error(t, err)
-	_, err = lib.List(t.Context())
+	_, err = lib.List(t.Context(), catalog.PlaylistName)
 	require.Error(t, err)
 	_, _, err = lib.Items(t.Context(), LateNightID)
 	require.Error(t, err)

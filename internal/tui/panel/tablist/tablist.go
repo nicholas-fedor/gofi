@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -89,7 +90,7 @@ func New(ctx context.Context, deps *Deps) Views {
 	var builtins detail.Builtins
 
 	if lists != nil {
-		deps.Follower.Own(lists)
+		deps.Follower.Own(lists, playlists.Sorts())
 
 		builtins = lists
 	}

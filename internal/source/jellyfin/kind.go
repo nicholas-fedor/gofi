@@ -187,7 +187,7 @@ func (k Kind) Connect(
 		return newServer(acct, stored, client, containers)
 	}
 
-	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
+	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
 // Declaration tells the frontends of Jellyfin servers: a server is named by the user, signs in

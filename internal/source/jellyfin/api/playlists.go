@@ -22,18 +22,25 @@ const (
 	// playlistFields asks for a playlist's entry count and length, which the server sends only
 	// when asked.
 	playlistFields = "ChildCount,CumulativeRunTimeTicks"
-	// entryPage is the most entries one request for a playlist's entries asks for. A longer
-	// playlist takes several requests.
-	entryPage = 500
+	// itemPage is the most items one request of a whole listing asks for, such as a playlist's
+	// entries or every playlist.
+	//
+	// A longer listing takes several requests.
+	itemPage = 500
 )
 
-// Playlists returns one page of the playlists the user may play, sorted by name. Each comes with
-// its entry count and length. Playlists of videos list too, because the entry count covers every
-// kind of entry.
+// Playlists returns one page of the playlists the user may play, in an order the server sorts
+// them in.
+//
+// Each comes with its entry count and length. Playlists of videos list too, because the entry
+// count covers every kind of entry. Jellyfin's item listing sorts by the ItemSortBy values its API
+// documents, at https://api.jellyfin.org/#tag/Items/operation/GetItems. Those hold DateCreated
+// and SortName, and no entry count.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose playlists are listed.
+//   - sort: the order, the newest first or by name.
 //   - offset: how many playlists of the listing come before the page.
 //   - limit: the most playlists the page holds.
 //
@@ -41,12 +48,19 @@ const (
 //   - []Item: the playlists, fewer than limit only at the end of the listing. An ID selects the
 //     playlist's tracks in [Client.PlaylistTracks] and its image in [Client.PrimaryImage].
 //   - int: how many playlists the whole listing holds.
-//   - error: the call failure.
-func (c *Client) Playlists(ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
-	query := listQuery(userID, typePlaylist)
-	query.Set("SortBy", "SortName")
-	query.Set("SortOrder", "Ascending")
-	query.Set("Fields", playlistFields)
+//   - error: [catalog.ErrUnsupportedSort] for another order, before any request, or the call
+//     failure.
+func (c *Client) Playlists(
+	ctx context.Context, userID string, sort catalog.PlaylistSort, offset, limit int,
+) ([]Item, int, error) {
+	sortBy, sortOrder, err := playlistOrder(sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	query := playlistQuery(userID)
+	query.Set("SortBy", sortBy)
+	query.Set("SortOrder", sortOrder)
 
 	items, total, err := c.page(ctx, "/Items", query, offset, limit)
 	if err != nil {
@@ -54,6 +68,36 @@ func (c *Client) Playlists(ctx context.Context, userID string, offset, limit int
 	}
 
 	return items, total, nil
+}
+
+// AllPlaylists returns every playlist the user may play, by name.
+//
+// It reads them in pages of 500 until the listing's total, so it sends as many requests as the
+// listing's length takes, and reads at most 100,000 playlists. Each comes with its entry count and
+// length, as [Client.Playlists] gives them.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - userID: the user whose playlists are listed.
+//
+// Returns:
+//   - []Item: the playlists.
+//   - error: the call failure.
+func (c *Client) AllPlaylists(ctx context.Context, userID string) ([]Item, error) {
+	lists, err := catalog.Collect(ctx, itemPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
+		query := playlistQuery(userID)
+		query.Set("SortBy", "SortName")
+		query.Set("SortOrder", "Ascending")
+
+		items, total, pageErr := c.page(ctx, "/Items", query, offset, itemPage)
+
+		return catalog.Page[Item]{Items: items, Total: total}, pageErr
+	})
+	if err != nil {
+		return nil, fmt.Errorf("playlists: %w", err)
+	}
+
+	return lists, nil
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with their genres and
@@ -76,11 +120,11 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 
 	path := "/Playlists/" + url.PathEscape(playlistID) + "/Items"
 
-	entries, err := catalog.Collect(ctx, entryPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
+	entries, err := catalog.Collect(ctx, itemPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
 		query := userQuery(userID)
 		query.Set("Fields", trackFields)
 
-		items, total, pageErr := c.page(ctx, path, query, offset, entryPage)
+		items, total, pageErr := c.page(ctx, path, query, offset, itemPage)
 
 		return catalog.Page[Item]{Items: items, Total: total}, pageErr
 	})
@@ -103,4 +147,45 @@ func (it *Item) PlaylistLength() time.Duration {
 	}
 
 	return length
+}
+
+// playlistOrder returns the SortBy and SortOrder parameters that list the user's playlists in an
+// order the server sorts them in.
+//
+// The newest first falls to the name among playlists of one date, since some server versions add
+// no tiebreak of their own.
+//
+// Parameters:
+//   - sort: the order.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [catalog.ErrUnsupportedSort] for an order the server does not sort playlists in.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func playlistOrder(sort catalog.PlaylistSort) (sortBy, sortOrder string, err error) {
+	switch sort {
+	case catalog.PlaylistAdded:
+		return "DateCreated,SortName", "Descending,Ascending", nil
+	case catalog.PlaylistName:
+		return "SortName", "Ascending", nil
+	default:
+		return "", "", fmt.Errorf("playlists: %w: %s", catalog.ErrUnsupportedSort, sort)
+	}
+}
+
+// playlistQuery returns the /Items parameters of a listing of the user's playlists, which asks for
+// each playlist's entry count and length.
+//
+// Parameters:
+//   - userID: the user whose playlists are listed.
+//
+// Returns:
+//   - [url.Values]: the parameters.
+func playlistQuery(userID string) url.Values {
+	query := listQuery(userID, typePlaylist)
+	query.Set("Fields", playlistFields)
+
+	return query
 }

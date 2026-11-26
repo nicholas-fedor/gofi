@@ -1,12 +1,12 @@
   gofi › Playlists                     / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Playlists 14 ─  ≡ List  ▦ Grid  ───────────────── source YouTube ▾ · sort Recently added ▾ ─╮
-│  ♫ Artists         1 ││  Playlist                                Owner          ╭────────────────────╮eos     Length │
-│  ◉ Albums          2 ││─────────────────────────────────────────────────────────│ ● gofi             │────────────── │
-│  ♪ Tracks          3 ││▶ Liked Music                             nick           │ ● Jellyfin         │412   27:48:10 │
-│▎ ◇ Playlists       4 ││  Liked Videos                            nick           │ ● Navidrome     11 │287   96:14:37 │
-│  ≡ Queue 18        5 ││  Late Night Trip Hop                     nick           │ ▲ Plex     sign in │ 48    3:21:40 │
-│  ◎ Radio           6 ││  KEXP Live Performances                  KEXP           │ ● YouTube       14 │268   98:41:12 │
-│                      ││  Boiler Room: Ambient                    Boiler Room    ╰────────────────────╯ 34   41:52:08 │
+╭─ Library ────────────╮╭─ Playlists 14 ─  ≡ List  ▦ Grid  ─────────────────── source YouTube ▾ · sort Source order ▾ ─╮
+│  ♫ Artists         1 ││  Playlist                                Owner            ╭────────────────────╮s     Length │
+│  ◉ Albums          2 ││───────────────────────────────────────────────────────────│ ● gofi             │──────────── │
+│  ♪ Tracks          3 ││▶ Liked Music                             nick             │ ● Jellyfin         │2   27:48:10 │
+│▎ ◇ Playlists       4 ││  Liked Videos                            nick             │ ● Navidrome     11 │7   96:14:37 │
+│  ≡ Queue 18        5 ││  Late Night Trip Hop                     nick             │ ▲ Plex     sign in │8    3:21:40 │
+│  ◎ Radio           6 ││  KEXP Live Performances                  KEXP             │ ● YouTube       14 │8   98:41:12 │
+│                      ││  Boiler Room: Ambient                    Boiler Room      ╰────────────────────╯4   41:52:08 │
 │  SOURCES           7 ││  Warp Records Essentials                 Warp Records                          52    4:06:31 │
 │  ● Local             ││  COLORS SHOW                             COLORS                                96    5:38:22 │
 │  ● Jellyfin          ││  Blue Note Classics                      Blue Note Records                     75    6:02:47 │

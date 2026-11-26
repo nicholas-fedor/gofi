@@ -88,7 +88,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client(), "")
 	require.NoError(t, err)
 
-	lists, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
+	lists, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(lists))

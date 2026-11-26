@@ -6,6 +6,7 @@ package boards
 import (
 	"testing"
 
+	ownlists "github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -15,6 +16,7 @@ import (
 
 // libraryBoards returns how the rig builds the album detail, Artists and Tracks boards:
 //   - the album detail boards, with Mezzanine's tracks or OK Computer OKNOTOK's two discs.
+//   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
 //   - the Tracks board, with the local files' tracks.
 //
@@ -30,6 +32,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return albumDetailBoard, true
 	case "album-detail-120x36-discs":
 		return discsBoard, true
+	case "album-detail-120x36-add-to-playlist":
+		return addToPlaylistBoard, true
 	case "artists-120x36":
 		return artistsBoard, true
 	case "artists-120x36-adding":
@@ -44,6 +48,33 @@ func libraryBoards(board string) (boardBuild, bool) {
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks
 // landed and the cursor on Man Next Door.
 var albumDetailBoard = detailBuild(nil)
+
+// addToPlaylistBoard builds Mezzanine's detail with the Add to playlist menu open on gofi's own
+// playlists, the newest first, as P opens it with the cursor on Man Next Door. The track that plays
+// is a favorite.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func addToPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := detailBuild(func(t *testing.T, cfg *rig.Config) {
+		t.Helper()
+
+		cfg.Playlists = ownlists.NewLibrary(cfg.Session.Store)
+		keepOwnPlaylists(t, cfg)
+		keepCurrent(t, cfg, detailState())
+	})(t, board, width, height)
+	r.Press(keymap.AddTo)
+
+	return r
+}
 
 // detailBuild returns the build of an album detail board whose config keep fills.
 //

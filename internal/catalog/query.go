@@ -31,6 +31,19 @@ type AlbumQuery struct {
 	Sort AlbumSort
 }
 
+// PlaylistQuery selects one page of a source's playlists in an order.
+//
+// It is a query of its own, apart from [ListQuery], because the artist, track, favorite and play
+// listings that take a ListQuery have no order to choose.
+type PlaylistQuery struct {
+	// Offset is how many playlists of the listing come before the page.
+	Offset int
+	// Limit is the most playlists the page holds.
+	Limit int
+	// Sort is the order of the listing, one of those the source offers.
+	Sort PlaylistSort
+}
+
 // Page is one page of a listing, such as a page of a source's albums.
 type Page[T any] struct {
 	// Items are the page's entries in listing order. A page holds fewer than its query asked for
@@ -49,6 +62,14 @@ type Page[T any] struct {
 // tiebreak. They fall to the album name where gofi asks the server for one. [SortRandom] pages
 // as it describes.
 type AlbumSort int
+
+// PlaylistSort is an order of a playlist listing, which [PlaylistQuery.Sort] selects.
+//
+// Each source offers the orders it lists its playlists in, its default first, and its listing
+// refuses the others with [ErrUnsupportedSort]. Where a source sends its playlists whole, gofi
+// sorts them itself, and ties fall to the playlists' names and then their refs. Where a server
+// sorts them, ties fall to the server's own tiebreak. The zero value names no order.
+type PlaylistSort int
 
 // TotalUnknown is the [Page.Total] of a listing whose source does not report its size.
 const TotalUnknown = -1
@@ -79,6 +100,24 @@ const (
 	SortRandom
 )
 
+// The playlist orders.
+const (
+	// PlaylistSourceOrder lists the playlists in the order the source keeps them.
+	//
+	// No source documents that order. A source that offers no order lists in it alone.
+	PlaylistSourceOrder PlaylistSort = iota + 1
+	// PlaylistAdded lists the most recently added playlists first.
+	PlaylistAdded
+	// PlaylistName lists playlists by name, A to Z.
+	PlaylistName
+	// PlaylistChanged lists the most recently changed playlists first.
+	PlaylistChanged
+	// PlaylistTracks lists the playlists that hold the most tracks first.
+	//
+	// A YouTube playlist's videos count as its tracks.
+	PlaylistTracks
+)
+
 // The failures of a query a listing refuses.
 var (
 	// ErrBadListQuery is returned by a listing for a negative offset or a limit below 1. A
@@ -88,9 +127,11 @@ var (
 	ErrBadAlbumQuery = errors.New("invalid album query")
 )
 
-// ErrUnsupportedSort is returned by an album listing for an order its source cannot list in,
-// before any request. It matches [errors.ErrUnsupported].
-var ErrUnsupportedSort = fmt.Errorf("%w: album sort", errors.ErrUnsupported)
+// ErrUnsupportedSort is returned by an album or a playlist listing for an order its source cannot
+// list in, before any request.
+//
+// It matches [errors.ErrUnsupported].
+var ErrUnsupportedSort = fmt.Errorf("%w: sort", errors.ErrUnsupported)
 
 // String names the order, such as added or year.
 //
@@ -112,6 +153,27 @@ func (s AlbumSort) String() string {
 		return "random"
 	default:
 		return "AlbumSort(" + strconv.Itoa(int(s)) + ")"
+	}
+}
+
+// String names the order, such as added or tracks.
+//
+// Returns:
+//   - string: the name, or PlaylistSort(n) for a value that names no order.
+func (s PlaylistSort) String() string {
+	switch s {
+	case PlaylistSourceOrder:
+		return "source"
+	case PlaylistAdded:
+		return "added"
+	case PlaylistName:
+		return "name"
+	case PlaylistChanged:
+		return "changed"
+	case PlaylistTracks:
+		return "tracks"
+	default:
+		return "PlaylistSort(" + strconv.Itoa(int(s)) + ")"
 	}
 }
 
@@ -145,6 +207,29 @@ func CheckAlbumQuery(query AlbumQuery) error {
 func CheckListQuery(query ListQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
 		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
+	}
+
+	return nil
+}
+
+// CheckPlaylistQuery refuses a playlist page that starts before the first playlist or holds none.
+//
+// It refuses an order the source does not offer too. Neither then costs a request.
+//
+// Parameters:
+//   - query: the page.
+//   - offered: the orders the source offers, as [OfferedPlaylistSorts] reads them.
+//
+// Returns:
+//   - error: [ErrBadListQuery], [ErrUnsupportedSort], or nil.
+func CheckPlaylistQuery(query PlaylistQuery, offered []PlaylistSort) error {
+	err := CheckListQuery(ListQuery{Offset: query.Offset, Limit: query.Limit})
+	if err != nil {
+		return err
+	}
+
+	if !slices.Contains(OfferedPlaylistSorts(offered), query.Sort) {
+		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
 	}
 
 	return nil

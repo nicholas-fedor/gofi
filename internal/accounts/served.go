@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -14,20 +15,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Serve builds the source of a music server account and the player that plays it, as
-// [Kind.Connect] returns them. It builds the server through build from the stored credentials.
-// A server that was built browses and lists its playlists through a cache. It searches and
-// fetches its covers live, and its status waits for its first call. A server whose credentials
-// cannot be read, or that build refuses, fails every listing and search with the reason. It has
-// no covers and no player, and its status says why. Either way the source is in search as the
-// account says. It offers the album orders every server supports and names the host of its
-// address.
+// Serve builds the source of a music server account and the player that plays it, as [Kind.Connect]
+// returns them.
+//
+// It builds the server through build from the stored credentials. A server that was built browses
+// and lists its playlists through a cache. It searches and fetches its covers live, and its status
+// waits for its first call. A server whose credentials cannot be read, or that build refuses, fails
+// every listing and search with the reason. It has no covers and no player, and its status says
+// why. Either way the source is in search as the account says. It offers the album orders every
+// server supports and the playlist orders its kind lists in, and names the host of its address.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - acct: the account.
 //   - label: the label the account's kind declares, such as Jellyfin, which a source named after
 //     its kind shows.
+//   - lists: the playlist orders the server lists in, in menu order, its default first.
 //   - creds: the secrets store.
 //   - build: builds the server from the stored credential fields, without contacting it.
 //
@@ -35,17 +38,17 @@ import (
 //   - source.Connection: the source with the server's player, or with the zero Player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
 func Serve(
-	ctx context.Context, acct *Account, label string, creds secrets.Store,
+	ctx context.Context, acct *Account, label string, lists []catalog.PlaylistSort, creds secrets.Store,
 	build func(stored map[string]secrets.Secret) (source.Server, error),
 ) source.Connection {
 	stored, err := Credentials(ctx, creds, acct)
 	if err != nil {
-		return Served(acct, label, nil, err)
+		return Served(acct, label, lists, nil, err)
 	}
 
 	server, err := build(stored)
 
-	return Served(acct, label, server, err)
+	return Served(acct, label, lists, server, err)
 }
 
 // Served returns the source of a music server account and the player that plays it, as [Serve]
@@ -55,17 +58,21 @@ func Serve(
 //   - acct: the account.
 //   - label: the label the account's kind declares, or "" for a kind no driver declares, as
 //     [Account.DisplayName] takes it.
+//   - lists: the playlist orders the server lists in, in menu order, its default first, or nil
+//     for a kind no driver declares.
 //   - server: the server, unused when err is set.
 //   - err: why the server could not be built, or nil.
 //
 // Returns:
 //   - source.Connection: the source with the server's player, or with the zero Player and an Err
 //     that matches [source.ErrSignIn] when signing in again fixes it.
-func Served(acct *Account, label string, server source.Server, err error) source.Connection {
+func Served(
+	acct *Account, label string, lists []catalog.PlaylistSort, server source.Server, err error,
+) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
-		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(),
+		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), PlaylistSorts: slices.Clone(lists),
 		Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,
 	}

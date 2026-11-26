@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"time"
 )
 
 // PlayedAlbum is a listed album and the play count its server keeps, which the album orders
@@ -18,6 +19,17 @@ type PlayedAlbum struct {
 	Album Album
 	// Plays is how many times the album was played, or 0 when the server does not say.
 	Plays int
+}
+
+// DatedPlaylist is a listed playlist and the dates its source keeps, which the playlist orders
+// gofi applies itself compare.
+type DatedPlaylist struct {
+	// Created is when the playlist was created, or the zero time when the source does not say.
+	Created time.Time
+	// Changed is when the playlist last changed, or the zero time when the source does not say.
+	Changed time.Time
+	// Playlist is the listed playlist.
+	Playlist Playlist
 }
 
 // AlbumSorts returns the album orders a server of every kind supports, in menu order: recently
@@ -81,6 +93,40 @@ func albumCompare(sort AlbumSort) (func(a, b *PlayedAlbum) int, error) {
 	}
 }
 
+// playlistCompare returns how a playlist order compares two playlists, for the orders gofi
+// applies itself.
+//
+// The dated and counted orders put the most recent or the largest first. Each order ends with the
+// playlists' names and then their refs, so a page cut from the sorted list stays the same from
+// one call to the next.
+//
+// Parameters:
+//   - sort: the order, other than [PlaylistSourceOrder], which keeps the source's own.
+//
+// Returns:
+//   - func(a, b *DatedPlaylist) int: the comparison, negative when a comes first.
+//   - error: [ErrUnsupportedSort] for a value that names no order.
+func playlistCompare(sort PlaylistSort) (func(a, b *DatedPlaylist) int, error) {
+	byName := func(a, b *DatedPlaylist) int {
+		return cmp.Or(compareNames(a.Playlist.Title, b.Playlist.Title), strings.Compare(a.Playlist.Ref, b.Playlist.Ref))
+	}
+
+	switch sort {
+	case PlaylistAdded:
+		return func(a, b *DatedPlaylist) int { return cmp.Or(b.Created.Compare(a.Created), byName(a, b)) }, nil
+	case PlaylistName:
+		return byName, nil
+	case PlaylistChanged:
+		return func(a, b *DatedPlaylist) int { return cmp.Or(b.Changed.Compare(a.Changed), byName(a, b)) }, nil
+	case PlaylistTracks:
+		return func(a, b *DatedPlaylist) int {
+			return cmp.Or(cmp.Compare(b.Playlist.Count, a.Playlist.Count), byName(a, b))
+		}, nil
+	default:
+		return nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
+	}
+}
+
 // compareNames compares two names ignoring case and then exactly, so names that differ only
 // in case still have one order.
 //
@@ -115,6 +161,36 @@ func PastSample(query AlbumQuery) bool {
 //   - Page[Album]: the page.
 func Sample(albums []Album) Page[Album] {
 	return Page[Album]{Items: albums, Total: len(albums)}
+}
+
+// SortPlaylists returns the playlists of a listing a source sends whole, in the order sort names.
+//
+// [PlaylistSourceOrder] keeps the order the source sent them in.
+//
+// Parameters:
+//   - lists: the whole listing, in the source's order.
+//   - sort: the order.
+//
+// Returns:
+//   - []Playlist: the playlists, in a new slice.
+//   - error: [ErrUnsupportedSort] for a value that names no order.
+func SortPlaylists(lists []DatedPlaylist, sort PlaylistSort) ([]Playlist, error) {
+	order := make([]*DatedPlaylist, 0, len(lists))
+
+	for i := range lists {
+		order = append(order, &lists[i])
+	}
+
+	if sort != PlaylistSourceOrder {
+		compare, err := playlistCompare(sort)
+		if err != nil {
+			return nil, err
+		}
+
+		slices.SortFunc(order, compare)
+	}
+
+	return Convert(order, func(list **DatedPlaylist) Playlist { return (*list).Playlist }), nil
 }
 
 // SortedPage returns the page query asks for of an album listing a server sends whole and in

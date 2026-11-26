@@ -299,7 +299,7 @@ func listTracks(ctx context.Context, server source.Server, query catalog.ListQue
 //   - error: a failure that says the server does not offer the listing, when it does not list its
 //     playlists, or the listing's failure.
 func listPlaylists(
-	ctx context.Context, server source.Server, query catalog.ListQuery,
+	ctx context.Context, server source.Server, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
 	lists, ok := server.(source.PlaylistBrowser)
 	if !ok {

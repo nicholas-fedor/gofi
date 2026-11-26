@@ -155,6 +155,7 @@ func TestKindConnect(t *testing.T) {
 	require.NoError(t, conn.Err)
 	assert.True(t, conn.PlaylistsOnly)
 	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, conn.Sorts)
+	assert.Equal(t, playlistSorts(), conn.PlaylistSorts)
 	assert.Equal(t, host, conn.Host)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.NotNil(t, conn.Avail)
@@ -164,7 +165,7 @@ func TestKindConnect(t *testing.T) {
 	assert.Equal(t, source.StatusSignIn, down.Status)
 	assert.Nil(t, down.Open)
 
-	_, err := down.Lists.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	_, err := down.Lists.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistAdded})
 	require.ErrorIs(t, err, source.ErrSignIn)
 }
 

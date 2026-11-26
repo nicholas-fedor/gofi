@@ -70,19 +70,23 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]c
 	return tracks, nil
 }
 
-// Playlists returns one page of the playlists, by name without case. Each is owned by gofi, with
-// its count and length from its entries.
+// Playlists returns one page of the playlists, in the order the query names.
+//
+// Each is owned by gofi, with its count and length from its entries.
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - query: the page to return. A limit of 0 or less returns every playlist from the offset.
+//   - query: the page to return and its order, one of [playlists.Sorts]. A limit of 0 or less
+//     returns every playlist from the offset.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the count of every playlist as the
 //     total.
-//   - error: the query failure.
-func (s *ownPlaylists) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
-	all, err := s.lib.List(ctx)
+//   - error: [catalog.ErrUnsupportedSort] for an order gofi does not offer, or the query failure.
+func (s *ownPlaylists) Playlists(
+	ctx context.Context, query catalog.PlaylistQuery,
+) (catalog.Page[catalog.Playlist], error) {
+	all, err := s.lib.List(ctx, query.Sort)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}

@@ -240,7 +240,8 @@ func TestKindCheck(t *testing.T) {
 	assert.Equal(t, acct.Extra, found.Extra)
 }
 
-// TestKindConnect covers the refusals for missing details and bad addresses.
+// TestKindConnect covers a server built from complete details, which offers the playlist orders a
+// Plex server lists in. It also covers the refusals for missing details and bad addresses.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -254,6 +255,7 @@ func TestKindConnect(t *testing.T) {
 
 	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, fields), client)
 	require.NoError(t, conn.Err)
+	assert.Equal(t, playlistSorts(), conn.PlaylistSorts)
 
 	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)

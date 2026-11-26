@@ -64,14 +64,24 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *cobra.Command: the command.
 func listCommand(rootFlags *root.Flags) *cobra.Command {
-	return &cobra.Command{
+	var listFlags playlistflags.ListFlags
+
+	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List the playlists",
-		Args:  cobra.NoArgs,
+		Long: "List the playlists, the newest first. Pass --sort to list them in another order the Playlists " +
+			"view offers, as its help names them.",
+		Example: `  gofi playlist list
+  gofi playlist list --sort name`,
+		Args: cobra.NoArgs,
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
-			return listPlaylists(cmd.Context(), cmd.OutOrStdout(), sess)
+			return listPlaylists(cmd.Context(), cmd.OutOrStdout(), sess, listFlags.Sort)
 		}),
 	}
+
+	listFlags.Bind(cmd.Flags())
+
+	return cmd
 }
 
 // showCommand returns playlist show.

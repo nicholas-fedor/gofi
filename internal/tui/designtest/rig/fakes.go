@@ -207,7 +207,8 @@ func Over(browsers ...source.Browser) []source.Connection {
 		conn := library.WithCapabilities(&source.Connection{
 			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: nil,
 			Link: nil, Art: nil, Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: key,
-			Label: "", Host: "", Sorts: nil, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
+			Label: "", Host: "", Sorts: nil, PlaylistSorts: nil,
+			Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 		})
 
 		conn.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}

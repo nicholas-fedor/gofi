@@ -50,7 +50,7 @@ func (s *State) Changed() tea.Cmd {
 	s.playlists.Clear()
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists))
+	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(&src)))
 
 	return tea.Batch(s.Load(), s.refreshDetail())
 }
@@ -94,10 +94,11 @@ func (s *State) Load() tea.Cmd {
 	return s.playlists.Load(ctx, gen)
 }
 
-// Open readies the view as it opens. The first time it opens, and when the source it listed is
-// gone, it lists the first source of its source menu. That is gofi's own playlists when gofi
-// keeps them. Otherwise it keeps its listing and asks for the pages still missing. It opens with
-// the source menu closed.
+// Open readies the view as it opens.
+//
+// The first time it opens, and when the source it listed is gone, it lists the first source of its
+// source menu. That is gofi's own playlists when gofi keeps them. Otherwise it keeps its listing
+// and asks for the pages still missing. It opens with the source and sort menus closed.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
@@ -141,9 +142,11 @@ func (s *State) Refresh() tea.Cmd {
 	return tea.Batch(s.Load(), s.reloadDetail())
 }
 
-// Resize fits the view to the panel it draws in. The grid fits the panel, and the list keeps its
-// cursor in sight. The detail fits the panel. Once the view lists a source, the pages the taller
-// panel shows load. An empty panel closes the source menu.
+// Resize fits the view to the panel it draws in.
+//
+// The grid fits the panel, and the list keeps its cursor in sight. The detail fits the panel. Once
+// the view lists a source, the pages the taller panel shows load. An empty panel closes the source
+// or the sort menu.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -238,7 +241,8 @@ func (s *State) sources() []Source {
 		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
 
 		offered = append(offered, Source{
-			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Key: src.Key, Name: src.Name, Count: count,
+			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts, Key: src.Key,
+			Name: src.Name, Count: count,
 			Status: src.Status, Counted: counted,
 		})
 	}

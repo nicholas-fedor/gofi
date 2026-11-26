@@ -46,8 +46,9 @@ func TestServerHost(t *testing.T) {
 // TestServe covers a connected server, which browses through a cache in front of it and searches
 // and fetches covers on it directly. It covers a server that could not be connected, which fails
 // every call with its connect error, its artist and track listings among them, and fetches no
-// covers. Both are in search as their account says. Both offer every server's orders and name the
-// host of their address. A source named after its kind shows the label its kind declares.
+// covers. Both are in search as their account says. Both offer every server's album orders and the
+// playlist orders their kind declares, and name the host of their address. A source named after
+// its kind shows the label its kind declares.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +58,8 @@ func TestServe(t *testing.T) {
 		acct := Account{ID: 3, Name: "subsonic", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
-		src := Served(&acct, "Subsonic", server, nil)
+		lists := []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}
+		src := Served(&acct, "Subsonic", lists, server, nil)
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "Subsonic", src.Name)
@@ -69,6 +71,10 @@ func TestServe(t *testing.T) {
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
+		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}, src.PlaylistSorts)
+
+		lists[0] = catalog.PlaylistTracks
+		assert.Equal(t, catalog.PlaylistAdded, src.PlaylistSorts[0], "the source keeps its own copy")
 	})
 
 	t.Run("failed", func(t *testing.T) {
@@ -76,7 +82,7 @@ func TestServe(t *testing.T) {
 
 		refused := fmt.Errorf("log in: %w: %w", source.ErrSignIn, errRefused)
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "http://192.168.1.10:4533", InSearch: false}
-		src := Served(&acct, "Subsonic", nil, refused)
+		src := Served(&acct, "Subsonic", []catalog.PlaylistSort{catalog.PlaylistName}, nil, refused)
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)
@@ -86,6 +92,7 @@ func TestServe(t *testing.T) {
 		assert.Nil(t, src.Open, "it registers no player")
 		require.ErrorContains(t, src.Err, "connect parlor")
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
+		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistName}, src.PlaylistSorts)
 
 		page, err := src.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)

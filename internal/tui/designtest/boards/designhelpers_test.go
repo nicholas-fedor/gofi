@@ -4,86 +4,37 @@
 package boards
 
 import (
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// designView returns the TUI state of a design board that waits on a change to its design.
-//
-// It draws the board from the screen's regions rather than the whole TUI, as the board shows a
-// state the TUI does not reach. Every other board runs the whole TUI through the rig. The boards of
-// gofi's own lists and the Add to playlist menu wait on a sort picker for gofi's own playlists.
-// They list Late Night first, and the playlists library lists them by name.
-func designView(t *testing.T, file string) boardView {
-	t.Helper()
-
-	return registered(t, designBoard(t, file))
-}
-
-// designBoard returns the TUI state a design board shows, as [designView] describes it, before
-// its tabs and the views in the open tab's place are handed their owners.
+// designBoard returns how the rig builds a design board, which runs the whole TUI over fakes. It
+// fails the test for a board the rig does not build.
 //
 // Parameters:
 //   - t: the test.
-//   - file: the board's file, whose name chooses the board.
+//   - board: the board's name.
 //
 // Returns:
-//   - boardState: the state.
-func designBoard(t *testing.T, file string) boardState {
+//   - boardBuild: the build.
+func designBoard(t *testing.T, board string) boardBuild {
 	t.Helper()
 
-	board := strings.TrimSuffix(filepath.Base(file), ".txt")
-	width, height := boardSize(board)
-
-	vw := boardState{
-		dialogs: boardDialogs(),
-		views: tablist.Views{
-			Lists: playlistsview.New(&panelview.Runtime{
-				Ctx: t.Context(), Run: nil, Player: nil, Lineup: nil, Favorites: nil, Call: nil, Load: nil, State: nil,
-				Gone: nil, Now: nil,
-			}, playlistsview.Deps{Sources: boardPlaylistLineup(func() []playlistsview.Source { return nil })}),
-			Queue: queue.New(&panelview.Runtime{Player: nil, Call: nil, State: nil, Gone: nil}),
-			AddTo: addto.New(addto.Deps{
-				Library: nil, Run: nil, Sources: nil, Toasts: nil, Log: nil, Changed: nil, Covered: nil,
-			}),
-			Artists: nil, Albums: nil, Tracks: nil, Radio: nil, Sources: nil, Search: nil, NowPlaying: nil,
-		},
-		lineup: designMenu(),
-		active: 0,
-		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
-		search: nil, nowPlaying: nil, tab: panelview.TabAlbums, width: width, height: height,
-	}
-	src := source.Connection{
-		Browser: &library.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: index.AlbumSorts(),
+	if build, ok := rigBoard(board); ok {
+		return build
 	}
 
-	if strings.HasPrefix(board, "albums-80x24-") {
-		src.Key, src.Name = designtest.ServerKey, boardServerName
+	build, ok := serviceBoards(t, board)
+	if !ok {
+		require.Failf(t, "the board is not built", "the rig builds %s", board)
 	}
 
-	vw.views.Albums = newBoardAlbums(t, &src, width, height)
-
-	if !favoritesBoard(t, &vw, board) && !ownListsBoard(t, &vw, board) {
-		require.Failf(t, "the board is not built", "the rig builds %s, or the board is listed above", board)
-	}
-
-	return vw
+	return build
 }
 
 // designMenu returns the sources the source menu boards list: the local files and Navidrome

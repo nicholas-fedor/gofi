@@ -74,6 +74,25 @@ func favoriteMarked(build boardBuild) boardBuild {
 	}
 }
 
+// boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest
+// first, each with its track count and length.
+func boardFavoriteAlbums() []catalog.Album {
+	order := []string{
+		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",
+		"Ágætis byrjun", "Vespertine", "Loveless", "Kind of Blue", "Dummy", "Moon Safari", "Untrue",
+	}
+
+	all := library.BoardAlbums()
+	albums := make([]catalog.Album, 0, len(order))
+
+	for _, title := range order {
+		at := slices.IndexFunc(all, func(album catalog.Album) bool { return album.Title == title })
+		albums = append(albums, all[at])
+	}
+
+	return albums
+}
+
 // keepTracks keeps the favorites of the Tracks favorites board.
 //
 // They are Glory Box, Midnight in a Perfect World, Unfinished Sympathy, Svefn-g-englar and Only

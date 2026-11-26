@@ -319,7 +319,7 @@ func TestDevice(t *testing.T) {
 }
 
 // TestKindConnect covers a server built from complete details, which sends ffmpeg's formats as
-// they are only with ffmpeg installed. It also covers the refusals for missing details or a bad
+// they are only with ffmpeg installed. It offers the playlist orders a Jellyfin server lists in. It also covers the refusals for missing details or a bad
 // URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
@@ -338,6 +338,7 @@ func TestKindConnect(t *testing.T) {
 		src, ok := conn.Open.(*Source)
 		require.True(t, ok)
 		assert.Equal(t, want, src.containers, "with ffmpeg: %v", ffmpeg)
+		assert.Equal(t, playlistSorts(), conn.PlaylistSorts, "it offers the playlist orders it lists in")
 	}
 
 	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), httpx.NewClient())

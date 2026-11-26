@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -61,7 +62,8 @@ func newMenu(t *testing.T, lib Library) *Menu {
 	})
 }
 
-// TestAsk covers listing gofi's own playlists for a request, which the menu opens on.
+// TestAsk covers listing gofi's own playlists for a request in the default order, which the menu
+// opens on.
 //
 // It covers the failure to list them, and nothing while gofi keeps no playlists.
 func TestAsk(t *testing.T) {
@@ -76,6 +78,7 @@ func TestAsk(t *testing.T) {
 	require.NoError(t, msg.Err)
 	assert.Equal(t, []string{"Late Night", "Road Trip 2026"}, msg.Names)
 	assert.Equal(t, "Angel", msg.Request.Title)
+	assert.Equal(t, []catalog.PlaylistSort{playlists.DefaultSort}, lib.Orders, "in the default order")
 
 	lib.Err = errRefused
 

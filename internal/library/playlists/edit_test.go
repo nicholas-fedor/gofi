@@ -43,7 +43,7 @@ func TestCreate(t *testing.T) {
 	_, err = lib.Create(ctx, "   ")
 	require.ErrorIs(t, err, ErrBadName)
 
-	all, err := lib.List(ctx)
+	all, err := lib.List(ctx, DefaultSort)
 	require.NoError(t, err)
 	assert.Len(t, all, 2)
 }

@@ -388,8 +388,8 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]ca
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the page.
 //   - error: the injected failure.
-func (f *fakePlaylists) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
-	req := playlistsReq(q.Offset, q.Limit)
+func (f *fakePlaylists) Playlists(_ context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
+	req := playlistsReq(q.Offset, q.Limit, q.Sort)
 
 	err := f.called(req)
 	if err != nil {
@@ -436,11 +436,12 @@ func (f *fakePlaylists) count(req request) int {
 // Parameters:
 //   - offset: how many playlists come before the page.
 //   - limit: the most playlists the page holds.
+//   - order: the order of the listing.
 //
 // Returns:
 //   - request: the request.
-func playlistsReq(offset, limit int) request {
-	return request{ref: "", offset: offset, limit: limit, sort: catalog.SortAdded, kind: kindPlaylists}
+func playlistsReq(offset, limit int, order catalog.PlaylistSort) request {
+	return request{ref: "", offset: offset, limit: limit, sort: catalog.SortAdded, lists: order, kind: kindPlaylists}
 }
 
 // playlistTracksReq returns the request for the tracks of a playlist.
@@ -520,18 +521,20 @@ func TestWrapPlaylists(t *testing.T) {
 
 			if tt.playlists {
 				for range 2 {
-					_, err := cached.Lists.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+					query := catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder}
+
+					_, err := cached.Lists.Playlists(t.Context(), query)
 					require.NoError(t, err)
 				}
 
-				assert.Equal(t, 1, lists.count(playlistsReq(0, 10)))
+				assert.Equal(t, 1, lists.count(playlistsReq(0, 10, catalog.PlaylistSourceOrder)))
 			}
 		})
 	}
 }
 
-// TestWrapPlaylistHitsAndRefresh covers the cache asking once for each page of playlists and
-// each playlist's tracks, and answering repeats itself. A playlist's tracks never stand in for
+// TestWrapPlaylistHitsAndRefresh covers the cache asking once for each page of playlists in each
+// order and for each playlist's tracks, and answering repeats itself. A playlist's tracks never stand in for
 // an album's with the same Ref. Refresh drops the playlist answers, and failures are never kept.
 func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
@@ -540,8 +543,8 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	cached := Wrap(&source.Connection{Browser: next, Lists: lists}, DefaultTTL, DefaultSize)
 	lister := cached.Lists
 
-	first := catalog.ListQuery{Offset: 0, Limit: 2}
-	second := catalog.ListQuery{Offset: 2, Limit: 2}
+	first := catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder}
+	second := catalog.PlaylistQuery{Offset: 2, Limit: 2, Sort: catalog.PlaylistSourceOrder}
 
 	page, err := lister.Playlists(t.Context(), first)
 	require.NoError(t, err)
@@ -556,8 +559,12 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 
 	_, err = lister.Playlists(t.Context(), second)
 	require.NoError(t, err)
-	assert.Equal(t, 1, lists.count(playlistsReq(0, 2)))
-	assert.Equal(t, 1, lists.count(playlistsReq(2, 2)))
+	assert.Equal(t, 1, lists.count(playlistsReq(0, 2, catalog.PlaylistSourceOrder)))
+	assert.Equal(t, 1, lists.count(playlistsReq(2, 2, catalog.PlaylistSourceOrder)))
+
+	_, err = lister.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistName})
+	require.NoError(t, err)
+	assert.Equal(t, 1, lists.count(playlistsReq(0, 2, catalog.PlaylistName)), "another order asks again")
 
 	for range 2 {
 		tracks, tracksErr := lister.PlaylistTracks(t.Context(), "pl-1")
@@ -577,7 +584,7 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	require.NoError(t, err)
 	_, err = lister.PlaylistTracks(t.Context(), "pl-1")
 	require.NoError(t, err)
-	assert.Equal(t, 2, lists.count(playlistsReq(0, 2)), "Refresh drops the playlist pages")
+	assert.Equal(t, 2, lists.count(playlistsReq(0, 2, catalog.PlaylistSourceOrder)), "Refresh drops the playlist pages")
 	assert.Equal(t, 2, lists.count(playlistTracksReq("pl-1")), "Refresh drops the playlist tracks")
 
 	lists.mu.Lock()
@@ -585,13 +592,13 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	lists.mu.Unlock()
 
 	for range 2 {
-		_, err = lister.Playlists(t.Context(), catalog.ListQuery{Offset: 4, Limit: 2})
+		_, err = lister.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 4, Limit: 2, Sort: catalog.PlaylistSourceOrder})
 		require.ErrorIs(t, err, errDown)
 
 		_, err = lister.PlaylistTracks(t.Context(), "pl-9")
 		require.ErrorIs(t, err, errDown)
 	}
 
-	assert.Equal(t, 2, lists.count(playlistsReq(4, 2)), "failures are not kept")
+	assert.Equal(t, 2, lists.count(playlistsReq(4, 2, catalog.PlaylistSourceOrder)), "failures are not kept")
 	assert.Equal(t, 2, lists.count(playlistTracksReq("pl-9")), "failures are not kept")
 }

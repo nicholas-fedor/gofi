@@ -111,7 +111,7 @@ func (*fakeKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
 // Returns:
 //   - source.Connection: the source, failing with the refusal.
 func (*fakeKind) Connect(_ context.Context, acct *Account, _ secrets.Store, _ *http.Client) source.Connection {
-	return Served(acct, "", nil, errRefused)
+	return Served(acct, "", nil, nil, errRefused)
 }
 
 // passwordIn returns the inputs of a password sign-in as user.

@@ -160,7 +160,8 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: []catalog.AlbumSort{catalog.SortAdded},
-		Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: host,
+		PlaylistSorts: playlistSorts(),
+		Key:           acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 

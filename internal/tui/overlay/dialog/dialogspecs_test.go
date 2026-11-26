@@ -212,7 +212,7 @@ func (r *listsRig) openOwnLists(t *testing.T) {
 func ownNames(t *testing.T, r *listsRig) []string {
 	t.Helper()
 
-	all, err := r.own.List(t.Context())
+	all, err := r.own.List(t.Context(), playlists.DefaultSort)
 	require.NoError(t, err)
 
 	names := make([]string, 0, len(all))
@@ -406,7 +406,7 @@ func TestNewPlaylist(t *testing.T) {
 		r.Press(keymap.Enter)
 
 		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
-		assert.Equal(t, []string{"Late Night", "Trip Hop"}, ownNames(t, r))
+		assert.Equal(t, []string{"Trip Hop", "Late Night"}, ownNames(t, r), "the newest first")
 		assert.Contains(t, r.Frame(), "Trip Hop")
 	})
 }

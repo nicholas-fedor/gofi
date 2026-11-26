@@ -48,8 +48,16 @@ type boardPlay struct {
 	found availability.Availability
 }
 
-// PlayCount is how many plays the Recently played board lists.
-const PlayCount = 1204
+// The counts and lengths of gofi's built-in lists as the gofi board lists them.
+const (
+	// PlayCount is how many plays the Recently played board lists.
+	PlayCount = 1204
+	// favoriteTracks is how many favorite tracks the Favorites board lists.
+	favoriteTracks = 128
+	// favoritesLength is how long the favorite tracks last in all, 8 hours, 41 minutes and 12
+	// seconds, as the gofi board lists Favorites.
+	favoritesLength = 8*time.Hour + 41*time.Minute + 12*time.Second
+)
 
 // RecentNow returns the time the Recently played board's plays count from: the evening of
 // Tuesday 13 October 2026.
@@ -60,9 +68,12 @@ func RecentNow() time.Time {
 	return time.Date(2026, time.October, 13, 20, 0, 0, 0, time.UTC)
 }
 
-// BoardFavorites returns the favorites the Favorites board lists. There are 148, newest first:
-// 128 tracks, 12 albums, 5 artists and 3 stations. The first 15 are the board's. Teardrop's source
-// is gone and Svefn-g-englar's file is missing. Dissolved Girl is the video the boards play.
+// BoardFavorites returns the favorites the Favorites board lists.
+//
+// There are 148, newest first: 128 tracks, 12 albums, 5 artists and 3 stations. The first 15 are
+// the board's. Teardrop's source is gone and Svefn-g-englar's file is missing. Dissolved Girl is
+// the video the boards play. The tracks after the board's last as long as the gofi board says
+// Favorites lasts in all.
 //
 // Returns:
 //   - []favorites.Favorite: the favorites.
@@ -122,19 +133,42 @@ func BoardFavorites() []favorites.Favorite {
 		},
 	}
 
+	shownTracks, shownLength := 0, time.Duration(0)
+
+	for _, each := range shown {
+		if each.kind == favorites.KindTrack {
+			shownTracks, shownLength = shownTracks+1, shownLength+each.length
+		}
+	}
+
 	// rest counts the favorites of each kind after the board's, to the board's totals.
 	rest := []struct {
 		kind  favorites.Kind
 		count int
-	}{{favorites.KindTrack, 120}, {favorites.KindAlbum, 9}, {favorites.KindArtist, 3}, {favorites.KindStation, 1}}
+	}{
+		{favorites.KindTrack, favoriteTracks - shownTracks},
+		{favorites.KindAlbum, 9},
+		{favorites.KindArtist, 3},
+		{favorites.KindStation, 1},
+	}
+
+	// The tracks after the board's share the rest of Favorites' length, the first of them a second
+	// longer than the others where it does not share evenly.
+	left := int((favoritesLength - shownLength) / time.Second)
+	seconds, longer := left/rest[0].count, left%rest[0].count
 
 	for _, each := range rest {
 		for i := range each.count {
-			title := fmt.Sprintf("%s %d", each.kind, i)
+			title, length := fmt.Sprintf("%s %d", each.kind, i), designtest.MinSec(3, 0)
 
-			shown = append(shown, boardFavorite{
-				title, "Artist", source.LocalKey, designtest.MinSec(3, 0), each.kind, availability.Available,
-			})
+			if each.kind == favorites.KindTrack {
+				length = time.Duration(seconds) * time.Second
+				if i < longer {
+					length += time.Second
+				}
+			}
+
+			shown = append(shown, boardFavorite{title, "Artist", source.LocalKey, length, each.kind, availability.Available})
 		}
 	}
 

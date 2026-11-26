@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Timeline states.
@@ -24,11 +26,21 @@ const (
 // libraryIdentifier names the library a scrobble marks an item played in.
 const libraryIdentifier = "com.plexapp.plugins.library"
 
-// Playlists returns one page of the server's audio playlists through a single request with the
-// listing's total. They are the playlists of the account the token belongs to.
+// latestChange sorts the most recently changed playlists first, which no album sort does.
+const latestChange = "updatedAt:desc"
+
+// Playlists returns one page of the server's audio playlists in an order the server sorts them in.
+//
+// It sends a single request with the listing's total. They are the playlists of the account the
+// token belongs to. The playlist listing takes the general filters, such as
+// sort=lastViewedAt:desc, as https://developer.plex.tv/pms/#tag/Playlist/operation/playlistGetSlash
+// documents. The sort media query names a field and :desc for a descending sort, as the Media
+// Queries section there documents. The fields are the playlist's addedAt, titleSort and
+// updatedAt.
 //
 // Parameters:
 //   - ctx: bounds the call.
+//   - sort: the order, the newest first, by title or the latest change first.
 //   - start: how many playlists to skip.
 //   - size: the most playlists to return, at least 1.
 //
@@ -36,9 +48,19 @@ const libraryIdentifier = "com.plexapp.plugins.library"
 //   - []Metadata: the playlists, none past the end. A playlist's rating key selects its entries
 //     in [MediaServer.PlaylistItems], and [Metadata.Art] names its image for [MediaServer.Image].
 //   - int: the number of audio playlists.
-//   - error: [ErrBadPage] before any request, or the call failure.
-func (s *MediaServer) Playlists(ctx context.Context, start, size int) ([]Metadata, int, error) {
-	return s.pageAt(ctx, s.base.JoinPath("playlists"), url.Values{"playlistType": {"audio"}}, start, size)
+//   - error: [ErrBadPage] or [catalog.ErrUnsupportedSort] before any request, or the call
+//     failure. The server sorts no playlists by their entries.
+func (s *MediaServer) Playlists(
+	ctx context.Context, sort catalog.PlaylistSort, start, size int,
+) ([]Metadata, int, error) {
+	order, err := playlistOrder(sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	query := url.Values{"playlistType": {"audio"}, "sort": {order}}
+
+	return s.pageAt(ctx, s.base.JoinPath("playlists"), query, start, size)
 }
 
 // PlaylistItems returns one page of a playlist's entries in playlist order, through a single
@@ -157,6 +179,27 @@ func (s *MediaServer) pageAt(
 
 	// A server that ignores the paging sends more than asked for, so the page is cut to size.
 	return items[:min(len(items), size)], result.MediaContainer.TotalSize, nil
+}
+
+// playlistOrder returns the sort media query that lists the audio playlists in an order.
+//
+// Parameters:
+//   - sort: the order.
+//
+// Returns:
+//   - string: the sort parameter, such as addedAt:desc.
+//   - error: [catalog.ErrUnsupportedSort] for an order the server does not sort playlists in.
+func playlistOrder(sort catalog.PlaylistSort) (string, error) {
+	switch sort {
+	case catalog.PlaylistAdded:
+		return newestFirst, nil
+	case catalog.PlaylistName:
+		return byTitle, nil
+	case catalog.PlaylistChanged:
+		return latestChange, nil
+	default:
+		return "", fmt.Errorf("list playlists: %w: %s", catalog.ErrUnsupportedSort, sort)
+	}
 }
 
 // call sends one request whose answer has nothing to read.

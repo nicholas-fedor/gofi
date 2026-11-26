@@ -85,7 +85,7 @@ const (
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the page, with every playlist counted in its total.
 //   - error: nil.
-func (w *warmLister) Playlists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
+func (w *warmLister) Playlists(_ context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	first := min(q.Offset, len(w.playlists))
 	last := min(first+q.Limit, len(w.playlists))
 

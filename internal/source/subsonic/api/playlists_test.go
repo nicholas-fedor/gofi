@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
-// TestPlaylists covers getPlaylists being read whole, with the fields gofi lists. It also covers
-// an empty list and an answer without the list.
+// TestPlaylists covers getPlaylists being read whole, with the fields gofi lists and sorts by. It
+// also covers an empty list and an answer without the list.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -35,11 +35,14 @@ func TestPlaylists(t *testing.T) {
 			name: "two playlists",
 			body: `{"subsonic-response":{"status":"ok","playlists":{"playlist":[
 				{"id":"pl1","name":"Night","owner":"nick","public":true,"songCount":12,"duration":2700,
-				 "coverArt":"pl-pl1_65f0","created":"2024-05-01T10:00:00Z"},
+				 "coverArt":"pl-pl1_65f0","created":"2024-05-01T10:00:00Z","changed":"2024-06-01T10:00:00Z"},
 				{"id":"pl2","name":"Shared","owner":"ann"}]}}}`,
 			want: []Playlist{
-				{ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "pl-pl1_65f0", SongCount: 12, Duration: 2700},
-				{ID: "pl2", Name: "Shared", Owner: "ann", CoverArt: "", SongCount: 0, Duration: 0},
+				{
+					ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "pl-pl1_65f0", Created: "2024-05-01T10:00:00Z",
+					Changed: "2024-06-01T10:00:00Z", SongCount: 12, Duration: 2700,
+				},
+				{ID: "pl2", Name: "Shared", Owner: "ann", CoverArt: "", Created: "", Changed: "", SongCount: 0, Duration: 0},
 			},
 		},
 		{name: "no playlists", body: `{"subsonic-response":{"status":"ok","playlists":{}}}`, want: nil},
@@ -96,7 +99,9 @@ func TestPlaylist(t *testing.T) {
 
 	playlist, songs, err := client.Playlist(t.Context(), "pl1")
 	require.NoError(t, err)
-	assert.Equal(t, Playlist{ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "", SongCount: 2, Duration: 400},
+	assert.Equal(t, Playlist{
+		ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "", Created: "", Changed: "", SongCount: 2, Duration: 400,
+	},
 		playlist)
 	assert.Equal(t, 400*time.Second, playlist.Length())
 	require.Len(t, songs, 2)
@@ -120,4 +125,18 @@ func TestPlaylistLength(t *testing.T) {
 	assert.Zero(t, (&Playlist{}).Length())
 	assert.Zero(t, (&Playlist{Duration: -1}).Length())
 	assert.Zero(t, (&Playlist{Duration: math.MaxInt}).Length())
+}
+
+// TestPlaylistDates covers when a playlist was created and last changed, as OpenSubsonic sends them
+// in ISO 8601, and the dates that read as unknown: none, and one that is not RFC 3339.
+func TestPlaylistDates(t *testing.T) {
+	t.Parallel()
+
+	created := time.Date(2023, time.March, 16, 3, 18, 41, 0, time.UTC)
+	playlist := Playlist{Created: "2023-03-16T03:18:41+00:00", Changed: "2023-03-16T04:18:41+01:00"}
+
+	assert.Equal(t, created, playlist.Added().UTC())
+	assert.Equal(t, created, playlist.Updated().UTC())
+	assert.Zero(t, (&Playlist{}).Added())
+	assert.Zero(t, (&Playlist{Changed: "16 March 2023"}).Updated())
 }

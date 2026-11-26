@@ -95,7 +95,7 @@ func (k connectKind) Connect(
 		return k(acct, stored, creds, client)
 	}
 
-	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
+	return accounts.Serve(ctx, acct, k.Declaration().Label, nil, creds, build)
 }
 
 // stubOpener returns a kind that hands out a server with its own playback source, and records

@@ -73,6 +73,12 @@ type Connection struct {
 	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
 	// names none lists in [catalog.SortAdded] only.
 	Sorts []catalog.AlbumSort
+	// PlaylistSorts are the playlist orders the source lists its playlists in, in the sort menu's
+	// order, its default first.
+	//
+	// A source that names none lists in [catalog.PlaylistSourceOrder] alone, as
+	// [catalog.OfferedPlaylistSorts] reads it.
+	PlaylistSorts []catalog.PlaylistSort
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source asks this one.

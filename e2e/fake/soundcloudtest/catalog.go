@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Track is one track of the fake's catalog.
@@ -27,6 +28,10 @@ type Track struct {
 
 // Playlist is one playlist of the account in the fake.
 type Playlist struct {
+	// Created is when the playlist was created.
+	Created time.Time
+	// Modified is when the playlist last changed.
+	Modified time.Time
 	// Title is the playlist's title.
 	Title string
 	// Tracks are the IDs of its tracks, in order.
@@ -127,13 +132,25 @@ func Catalog() []Track {
 
 // Playlists returns the account's playlists.
 //
+// Road Trip was made first and changed last. Late Night was made last.
+//
 // Returns:
 //   - []Playlist: the playlists, in the order the API lists them.
+//
+//nolint:mnd // The dates are the fake's data.
 func Playlists() []Playlist {
+	day := func(month time.Month, n int) time.Time { return time.Date(2026, month, n, 10, 0, 0, 0, time.UTC) }
+
 	return []Playlist{
-		{Title: "Road Trip", Tracks: []int{NightDrive, MorningLight, OnlyAAC}, ID: RoadTrip},
-		{Title: "Late Night", Tracks: []int{LowAAC, Sealed}, ID: LateNight},
-		{Title: "Empty", Tracks: nil, ID: Empty},
+		{
+			Title: "Road Trip", Tracks: []int{NightDrive, MorningLight, OnlyAAC}, ID: RoadTrip,
+			Created: day(time.January, 1), Modified: day(time.March, 1),
+		},
+		{
+			Title: "Late Night", Tracks: []int{LowAAC, Sealed}, ID: LateNight, Created: day(time.February, 1),
+			Modified: day(time.February, 2),
+		},
+		{Title: "Empty", Tracks: nil, ID: Empty, Created: day(time.January, 15), Modified: day(time.January, 15)},
 	}
 }
 

@@ -210,7 +210,7 @@ func idOf(ctx context.Context, tx *sql.Tx, name string) (int64, error) {
 //   - Playlist: the playlist, with its count and duration.
 //   - error: [ErrNoPlaylist], or the query failure.
 func summary(ctx context.Context, tx *sql.Tx, id int64) (Playlist, error) {
-	found, err := summaries(ctx, tx, `WHERE p.id = ?`, id)
+	found, err := summaries(ctx, tx, `WHERE p.id = ?`, ``, id)
 	if err != nil {
 		return Playlist{}, err
 	}

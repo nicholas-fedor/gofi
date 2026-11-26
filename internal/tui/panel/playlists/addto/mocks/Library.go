@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	mock "github.com/stretchr/testify/mock"
@@ -124,8 +125,8 @@ func (_c *MockLibrary_Add_Call) RunAndReturn(run func(ctx context.Context, name 
 }
 
 // List provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) List(ctx context.Context) ([]playlists.Playlist, error) {
-	ret := _mock.Called(ctx)
+func (_mock *MockLibrary) List(ctx context.Context, order catalog.PlaylistSort) ([]playlists.Playlist, error) {
+	ret := _mock.Called(ctx, order)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
@@ -133,18 +134,18 @@ func (_mock *MockLibrary) List(ctx context.Context) ([]playlists.Playlist, error
 
 	var r0 []playlists.Playlist
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]playlists.Playlist, error)); ok {
-		return returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.PlaylistSort) ([]playlists.Playlist, error)); ok {
+		return returnFunc(ctx, order)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []playlists.Playlist); ok {
-		r0 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.PlaylistSort) []playlists.Playlist); ok {
+		r0 = returnFunc(ctx, order)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]playlists.Playlist)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
-		r1 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.PlaylistSort) error); ok {
+		r1 = returnFunc(ctx, order)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -158,18 +159,24 @@ type MockLibrary_List_Call struct {
 
 // List is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockLibrary_Expecter) List(ctx any) *MockLibrary_List_Call {
-	return &MockLibrary_List_Call{Call: _e.mock.On("List", ctx)}
+//   - order catalog.PlaylistSort
+func (_e *MockLibrary_Expecter) List(ctx any, order any) *MockLibrary_List_Call {
+	return &MockLibrary_List_Call{Call: _e.mock.On("List", ctx, order)}
 }
 
-func (_c *MockLibrary_List_Call) Run(run func(ctx context.Context)) *MockLibrary_List_Call {
+func (_c *MockLibrary_List_Call) Run(run func(ctx context.Context, order catalog.PlaylistSort)) *MockLibrary_List_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
+		var arg1 catalog.PlaylistSort
+		if args[1] != nil {
+			arg1 = args[1].(catalog.PlaylistSort)
+		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -180,7 +187,7 @@ func (_c *MockLibrary_List_Call) Return(playlists1 []playlists.Playlist, err err
 	return _c
 }
 
-func (_c *MockLibrary_List_Call) RunAndReturn(run func(ctx context.Context) ([]playlists.Playlist, error)) *MockLibrary_List_Call {
+func (_c *MockLibrary_List_Call) RunAndReturn(run func(ctx context.Context, order catalog.PlaylistSort) ([]playlists.Playlist, error)) *MockLibrary_List_Call {
 	_c.Call.Return(run)
 	return _c
 }

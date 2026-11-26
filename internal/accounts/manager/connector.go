@@ -86,7 +86,7 @@ func (c Connector) Connect(
 ) source.Connection {
 	kind, err := c.Kind(acct.Kind)
 	if err != nil {
-		return accounts.Served(acct, "", nil, err)
+		return accounts.Served(acct, "", nil, nil, err)
 	}
 
 	return kind.Connect(ctx, acct, creds, client)

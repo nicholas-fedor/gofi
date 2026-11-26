@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -292,7 +293,8 @@ func TestKindWithoutYtdlp(t *testing.T) {
 
 // TestKindConnectGoogle covers the source of a Google account whose sign-in cannot be read, with
 // no secrets store or with the refresh token lost. That source asks to sign in again. The test
-// also covers the check of one that signs in, which names yt-dlp, the account and its playlists.
+// also covers the check of one that signs in, which names yt-dlp, the account and its playlists,
+// and its source, which offers the orders a Google account's playlists list in.
 func TestKindConnectGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -315,6 +317,11 @@ func TestKindConnectGoogle(t *testing.T) {
 	checked, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, Google account · nick, 4 playlists", checked.Summary)
+
+	conn := kind.Connect(ctx, &acct, googleStore(t, &acct), api.Client())
+	require.NoError(t, conn.Err)
+	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks},
+		conn.PlaylistSorts, "a Google account's playlists list by their videos too")
 }
 
 // TestKindEdit covers editing a source with no account through the manager:

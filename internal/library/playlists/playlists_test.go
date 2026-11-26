@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 
@@ -16,15 +17,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestList covers listing the playlists by name without case, each with its count and the
-// length of its entries whose length is known.
+// TestList covers listing the playlists in the default order, the most recently created first,
+// each with its count and the length of its entries whose length is known.
 func TestList(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	lib := testLibrary(t)
 
-	for _, name := range []string{"beta", "Alpha", "Gamma"} {
+	for i, name := range []string{"beta", "Alpha", "Gamma"} {
+		lib.now = func() time.Time { return testNow.Add(time.Duration(i) * time.Hour) }
+
 		_, err := lib.Create(ctx, name)
 		require.NoError(t, err)
 	}
@@ -35,13 +38,105 @@ func TestList(t *testing.T) {
 	_, err := lib.Add(ctx, "beta", append(songs("A", "B"), unknown))
 	require.NoError(t, err)
 
-	all, err := lib.List(ctx)
+	all, err := lib.List(ctx, DefaultSort)
 	require.NoError(t, err)
 	require.Len(t, all, 3)
-	assert.Equal(t, []string{"Alpha", "beta", "Gamma"}, []string{all[0].Name, all[1].Name, all[2].Name})
-	assert.Zero(t, all[0].Count)
-	assert.Equal(t, 3, all[1].Count)
-	assert.Equal(t, 2*song("A").Duration, all[1].Duration)
+	assert.Equal(t, []string{"Gamma", "Alpha", "beta"}, []string{all[0].Name, all[1].Name, all[2].Name})
+	assert.Zero(t, all[1].Count)
+	assert.Equal(t, 3, all[2].Count)
+	assert.Equal(t, 2*song("A").Duration, all[2].Duration)
+}
+
+// TestListOrders covers listing the playlists in each order gofi offers:
+//   - the most recently created first, the newest of those created in one second first.
+//   - by name without case.
+//   - the most recently changed first.
+//   - the most entries first, and by name among those with as many.
+//
+// An order gofi does not offer is refused before any query.
+func TestListOrders(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+
+	// Late Night and Bristol Sound are created in the same second, Bristol Sound after it.
+	created := []struct {
+		// name is the playlist's name.
+		name string
+		// hour is when it is created, in hours after testNow.
+		hour int
+	}{
+		{name: "Road Trip", hour: 0},
+		{name: "sunday", hour: 1},
+		{name: "Late Night", hour: 2},
+		{name: "Bristol Sound", hour: 2},
+	}
+
+	for _, playlist := range created {
+		lib.now = func() time.Time { return testNow.Add(time.Duration(playlist.hour) * time.Hour) }
+
+		_, err := lib.Create(ctx, playlist.name)
+		require.NoError(t, err)
+	}
+
+	lib.now = func() time.Time { return testNow.Add(5 * time.Hour) }
+
+	_, err := lib.Add(ctx, "Road Trip", songs("A", "B"))
+	require.NoError(t, err)
+
+	lib.now = func() time.Time { return testNow.Add(4 * time.Hour) }
+
+	_, err = lib.Add(ctx, "sunday", songs("C", "D"))
+	require.NoError(t, err)
+
+	// tests lists each order with the names it lists.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want are the playlists' names in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{
+			name: "added", order: catalog.PlaylistAdded,
+			want: []string{"Bristol Sound", "Late Night", "sunday", "Road Trip"},
+		},
+		{
+			name: "name", order: catalog.PlaylistName,
+			want: []string{"Bristol Sound", "Late Night", "Road Trip", "sunday"},
+		},
+		{
+			name: "changed", order: catalog.PlaylistChanged,
+			want: []string{"Road Trip", "sunday", "Bristol Sound", "Late Night"},
+		},
+		{
+			name: "tracks", order: catalog.PlaylistTracks,
+			want: []string{"Road Trip", "sunday", "Bristol Sound", "Late Night"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			all, listErr := lib.List(ctx, tt.order)
+			require.NoError(t, listErr)
+
+			names := make([]string, 0, len(all))
+			for i := range all {
+				names = append(names, all[i].Name)
+			}
+
+			assert.Equal(t, tt.want, names)
+		})
+	}
+
+	for _, order := range []catalog.PlaylistSort{catalog.PlaylistSourceOrder, 0} {
+		_, err = lib.List(ctx, order)
+		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, order.String())
+	}
 }
 
 // TestListOverlong covers a playlist whose entries add up past the longest Duration, about 292
@@ -64,7 +159,7 @@ func TestListOverlong(t *testing.T) {
 	_, err = lib.Add(ctx, "endless", long)
 	require.NoError(t, err)
 
-	all, err := lib.List(ctx)
+	all, err := lib.List(ctx, DefaultSort)
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 	assert.Equal(t, time.Duration(math.MaxInt64), all[0].Duration)
@@ -123,7 +218,7 @@ func TestReadsFail(t *testing.T) {
 	lib := testLibrary(t)
 	require.NoError(t, lib.db.Close())
 
-	_, err := lib.List(ctx)
+	_, err := lib.List(ctx, DefaultSort)
 	require.Error(t, err)
 
 	_, err = lib.Find(ctx, "A")

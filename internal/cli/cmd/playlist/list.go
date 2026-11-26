@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// listPlaylists writes one line per playlist with these parts:
+// listPlaylists writes one line per playlist, in the order named, with these parts:
 //   - its name.
 //   - how many entries it holds.
 //   - their total length.
@@ -24,11 +24,17 @@ import (
 //   - ctx: bounds the query.
 //   - out: where the list goes.
 //   - sess: the session.
+//   - order: the order's name, such as added or tracks, as [playlists.ParseSort] reads it.
 //
 // Returns:
-//   - error: the query or write failure.
-func listPlaylists(ctx context.Context, out io.Writer, sess *session.Session) error {
-	all, err := playlists.NewLibrary(sess.Store).List(ctx)
+//   - error: [playlists.ErrBadSort], or the query or write failure.
+func listPlaylists(ctx context.Context, out io.Writer, sess *session.Session, order string) error {
+	sort, err := playlists.ParseSort(order)
+	if err != nil {
+		return err //nolint:wrapcheck // The refusal says which orders there are.
+	}
+
+	all, err := playlists.NewLibrary(sess.Store).List(ctx, sort)
 	if err != nil {
 		return err //nolint:wrapcheck // playlists errors already say what failed.
 	}

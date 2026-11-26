@@ -57,9 +57,9 @@ func (s *State) Delete(playlist *catalog.Album) tea.Cmd {
 
 // Key acts on a key press.
 //
-// While the source menu shows, it takes every key but the quit keys. Otherwise:
-//   - [ and ] list the source before or after the one listed, and ctrl+s opens the source menu
-//     while the listing shows.
+// While a menu of the pickers shows, it takes every key but the quit keys. Otherwise:
+//   - [ and ] list the source before or after the one listed. While the listing shows, ctrl+s
+//     opens the source menu and ctrl+o the sort menu.
 //   - ctrl+r refreshes the view's own source, in place of the active one.
 //   - the keys that edit gofi's own playlists and the detail's own keys, and the grid's keys.
 //   - enter opens the playlist under the cursor, or asks to create one on the create row.
@@ -83,7 +83,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 		return s.Refresh(), true
 	}
 
-	if key != keymap.SourceMenu || s.detail == nil {
+	if s.detail == nil || (key != keymap.SourceMenu && key != keymap.SortMenu) {
 		if cmd, ok := s.pickers.Key(key); ok {
 			return cmd, true
 		}

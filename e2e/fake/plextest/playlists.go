@@ -4,6 +4,7 @@
 package plextest
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -29,6 +30,10 @@ type fakePlaylist struct {
 	LeafCount int `json:"leafCount"`
 	// Duration is the playlist's length in milliseconds.
 	Duration int `json:"duration"`
+	// AddedAt is when the playlist was added, in epoch seconds.
+	AddedAt int64 `json:"addedAt"`
+	// UpdatedAt is when the playlist last changed, in epoch seconds.
+	UpdatedAt int64 `json:"updatedAt"`
 	// Smart reports a playlist the server fills from a filter. The fake's never are.
 	Smart bool `json:"smart"`
 }
@@ -52,12 +57,19 @@ const (
 	// fileless is the number, after a music library's key and the playlist digit, of the
 	// rating key of the entry without a file that ends every playlist that has entries.
 	fileless = "0"
+	// playlistEpoch is when the first music library's playlist was added, and when the last one's
+	// last changed, in epoch seconds.
+	playlistEpoch = 1_700_000_000
+	// playlistDay is a day in seconds, the time between two music libraries' playlists.
+	playlistDay = 86_400
 )
 
-// Playlist returns the rating key of the audio playlist of a music library, and the server path
-// of its composite image. The playlist holds the library's tracks newest last, which is the
-// reverse of the order they were made. Each track has its file. After them comes an entry
-// without a file, such as a track whose file went missing. The playlist of a library without tracks is empty.
+// Playlist returns the rating key of the audio playlist of a music library, and the server path of
+// its composite image.
+//
+// The playlist holds the library's tracks newest last, which is the reverse of the order they were
+// made. Each track has its file. After them comes an entry without a file, such as a track whose
+// file went missing. The playlist of a library without tracks is empty.
 //
 // Parameters:
 //   - section: the music library's key, 3 or 4.
@@ -76,13 +88,16 @@ func Playlist(section string) (ratingKey, composite string) {
 // playlists returns the server's audio playlists, one for each music library in key order, as
 // [Playlist] describes them.
 //
+// Each library's playlist was added a day after the one before it, and last changed a day before
+// it.
+//
 // Returns:
 //   - []fakePlaylist: the playlists.
 func (l *library) playlists() []fakePlaylist {
 	sections := slices.Sorted(maps.Keys(l.tracks))
 	lists := make([]fakePlaylist, 0, len(sections))
 
-	for _, section := range sections {
+	for at, section := range sections {
 		key, composite := Playlist(section)
 
 		tracks := itemsOf(l.tracks[section])
@@ -106,6 +121,7 @@ func (l *library) playlists() []fakePlaylist {
 		lists = append(lists, fakePlaylist{
 			RatingKey: key, Type: "playlist", Title: label("Playlist", section), PlaylistType: "audio",
 			Composite: composite, entries: tracks, LeafCount: len(tracks), Duration: duration, Smart: false,
+			AddedAt: playlistEpoch + int64(at)*playlistDay, UpdatedAt: playlistEpoch - int64(at)*playlistDay,
 		})
 	}
 
@@ -170,16 +186,21 @@ func serveEntries(resp http.ResponseWriter, req *http.Request, entries []item) {
 	})
 }
 
-// servePlaylistPage answers one page of the audio playlists, with their total.
+// servePlaylistPage answers one page of the audio playlists in the order of the sort media query,
+// with their total.
+//
+// It answers 400 to a sort gofi does not ask for.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
-//   - lists: every playlist.
+//   - lists: every playlist, which servePlaylistPage reorders.
 func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fakePlaylist) {
 	start, size, ok := paging(req)
-	if !ok || req.URL.Query().Get("playlistType") != "audio" {
-		http.Error(resp, "bad paging or playlist type", http.StatusBadRequest)
+	sorted := sortPlaylists(lists, req.URL.Query().Get("sort"))
+
+	if !ok || !sorted || req.URL.Query().Get("playlistType") != "audio" {
+		http.Error(resp, "bad paging, sort or playlist type", http.StatusBadRequest)
 
 		return
 	}
@@ -192,4 +213,38 @@ func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fake
 	}{MediaContainer: playlistBody{Metadata: page, Size: len(page), TotalSize: len(lists)}})
 
 	reply(resp, string(raw))
+}
+
+// sortPlaylists orders the playlists by a sort media query gofi asks for.
+//
+// The sorts are by title, the most recently added first and the most recently changed first.
+// Without one the playlists keep the libraries' order.
+//
+// Parameters:
+//   - lists: the playlists, which sortPlaylists reorders.
+//   - sort: the sort parameter, or "" for none.
+//
+// Returns:
+//   - bool: whether the sort is one gofi asks for.
+func sortPlaylists(lists []fakePlaylist, sort string) bool {
+	// by holds the field each sort compares, the larger first for the descending ones.
+	by := map[string]func(list *fakePlaylist) int64{
+		"addedAt:desc":   func(list *fakePlaylist) int64 { return -list.AddedAt },
+		"updatedAt:desc": func(list *fakePlaylist) int64 { return -list.UpdatedAt },
+	}
+
+	switch key, ok := by[sort]; {
+	case sort == "":
+		return true
+	case sort == "titleSort":
+		slices.SortStableFunc(lists, func(a, b fakePlaylist) int { return strings.Compare(a.Title, b.Title) })
+
+		return true
+	case ok:
+		slices.SortStableFunc(lists, func(a, b fakePlaylist) int { return cmp.Compare(key(&a), key(&b)) })
+
+		return true
+	default:
+		return false
+	}
 }

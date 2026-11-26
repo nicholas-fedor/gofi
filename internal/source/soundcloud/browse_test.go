@@ -33,7 +33,7 @@ func TestPlaylists(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{PageSize: 2})
 	src, _ := connected(t, fake)
 
-	first, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 3})
+	first, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 3, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, 5, first.Total)
 	require.Len(t, first.Items, 3)
@@ -49,17 +49,62 @@ func TestPlaylists(t *testing.T) {
 
 	asked := len(fake.Calls())
 
-	rest, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 3, Limit: 3})
+	rest, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 3, Limit: 3, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Late Night", "Empty"}, []string{rest.Items[0].Title, rest.Items[1].Title})
 	assert.Len(t, fake.Calls(), asked, "the next page comes from the same listing")
 
-	past, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 9, Limit: 3})
+	past, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 9, Limit: 3, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 
-	_, err = src.Playlists(t.Context(), catalog.ListQuery{Offset: -1, Limit: 3})
+	_, err = src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: -1, Limit: 3, Sort: catalog.PlaylistTracks})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
+}
+
+// TestPlaylistOrders covers the orders a SoundCloud account's playlists list in, which gofi sorts
+// from the whole listing: the newest first, by title, the latest change first and the most
+// tracks first. Likes and Reposts stay first. Any other order is refused before any call.
+func TestPlaylistOrders(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}, playlistSorts())
+
+	fake := soundcloudtest.New(t, &soundcloudtest.Options{PageSize: 2})
+	src, _ := connected(t, fake)
+
+	// tests lists each order with the titles it lists.
+	tests := []struct {
+		// want are the titles in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{order: catalog.PlaylistAdded, want: []string{"Likes", "Reposts", "Late Night", "Empty", "Road Trip"}},
+		{order: catalog.PlaylistName, want: []string{"Likes", "Reposts", "Empty", "Late Night", "Road Trip"}},
+		{order: catalog.PlaylistChanged, want: []string{"Likes", "Reposts", "Road Trip", "Late Night", "Empty"}},
+		{order: catalog.PlaylistTracks, want: []string{"Likes", "Reposts", "Road Trip", "Late Night", "Empty"}},
+	}
+
+	for _, tt := range tests {
+		page, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: tt.order})
+		require.NoError(t, err)
+
+		got := make([]string, 0, len(page.Items))
+		for i := range page.Items {
+			got = append(got, page.Items[i].Title)
+		}
+
+		assert.Equal(t, tt.want, got, tt.order.String())
+	}
+
+	asked := len(fake.Calls())
+
+	_, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Len(t, fake.Calls(), asked, "the refusal sends no call")
 }
 
 // TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist:

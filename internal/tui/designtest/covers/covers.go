@@ -146,7 +146,8 @@ func Source(tb testing.TB, albums []catalog.Album) source.Connection {
 	return source.Connection{
 		Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: nil, Link: nil,
 		Art: mocks.NewMockArtFetcher(tb), Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: source.LocalKey,
-		Name: "Local", Kind: source.LocalKey, Label: "", Host: "", Sorts: nil, Status: source.StatusConnected,
+		Name: "Local", Kind: source.LocalKey, Label: "", Host: "", Sorts: nil, PlaylistSorts: nil,
+		Status:   source.StatusConnected,
 		InSearch: true, PlaylistsOnly: false,
 	}
 }

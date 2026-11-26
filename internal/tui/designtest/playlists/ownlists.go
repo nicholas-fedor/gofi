@@ -24,7 +24,9 @@ import (
 // The sample data of the boards of gofi's own lists.
 const (
 	// LateNightID is the ID of Late Night, the gofi playlist the boards open.
-	LateNightID = 3
+	//
+	// The user made it last of the four the boards list, so it comes first, the newest.
+	LateNightID = 4
 	// LateNightTracks is how many entries Late Night holds.
 	LateNightTracks = 27
 	// OwnCursor is the row of gofi's own lists the boards' cursor is on: Late Night.
@@ -36,8 +38,11 @@ const (
 	GoneServerKey = "subsonic:9"
 )
 
-// OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists. Favorites counts 128
-// tracks and Recently played counts 1,204 plays. The user's four playlists follow them.
+// OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists.
+//
+// Favorites counts 128 tracks and Recently played counts 1,204 plays. The user's four playlists
+// follow them, the newest first, as gofi lists them unless told otherwise. The user made Bristol
+// Sound first and Late Night last.
 //
 // Returns:
 //   - []catalog.Playlist: the rows.
@@ -49,7 +54,7 @@ func OwnPlaylistRows() []catalog.Playlist {
 	rows = append(rows,
 		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.FavoritesRef, Title: "Favorites", Owner: library.Owner,
-			Count: 128, Duration: HMS(8, 41, 12),
+			Count: favoriteTracks, Duration: favoritesLength,
 		},
 		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.RecentRef, Title: "Recently played", Owner: library.Owner,
@@ -65,9 +70,9 @@ func OwnPlaylistRows() []catalog.Playlist {
 		id     int64
 	}{
 		{"Late Night", HMS(1, 52, 40), LateNightTracks, LateNightID},
-		{"Road Trip 2026", HMS(5, 56, 2), 88, 4},
-		{"Sunday Morning", HMS(2, 21, 9), 35, 5},
-		{"Bristol Sound", HMS(2, 24, 55), 31, 6},
+		{"Road Trip 2026", HMS(5, 56, 2), 88, 3},
+		{"Sunday Morning", HMS(2, 21, 9), 35, 2},
+		{"Bristol Sound", HMS(2, 24, 55), 31, 1},
 	}
 
 	for _, each := range mine {

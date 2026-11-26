@@ -389,8 +389,8 @@ func TestAddToPlaylist(t *testing.T) {
 		lists := newListsRig(t, designAlbums)
 		r := lists.r
 
-		playlist(t, lists, "Late Night")
 		playlist(t, lists, "Road Trip 2026")
+		playlist(t, lists, "Late Night")
 
 		r.Click(r.Cell(lists.files.Listing[1].Title))
 		r.Press(keymap.AddTo)
@@ -456,8 +456,8 @@ func TestAddToWheel(t *testing.T) {
 		lists := newListsRig(t, designAlbums)
 		r := lists.r
 
-		playlist(t, lists, "Late Night")
 		playlist(t, lists, "Road Trip 2026")
+		playlist(t, lists, "Late Night")
 
 		r.Click(r.Cell(lists.files.Listing[1].Title))
 		r.Press(keymap.AddTo)
@@ -480,8 +480,8 @@ func TestAddToClick(t *testing.T) {
 		lists := newListsRig(t, designAlbums)
 		r := lists.r
 
-		playlist(t, lists, "Late Night")
 		playlist(t, lists, "Road Trip 2026")
+		playlist(t, lists, "Late Night")
 
 		r.Click(r.Cell(lists.files.Listing[1].Title))
 		r.Press(keymap.AddTo)
@@ -705,8 +705,8 @@ func TestAddToFails(t *testing.T) {
 		r.Send(addto.ListedMsg{Err: errors.New("boom"), Names: nil})
 		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.LogBody))
 
-		playlist(t, lists, "Late Night")
 		playlist(t, lists, "Nowhere")
+		playlist(t, lists, "Late Night")
 
 		r.Press(keymap.Esc)
 		require.Zero(t, toasts(r, addFailedTitle, ask.LogBody), "esc clears the toasts")

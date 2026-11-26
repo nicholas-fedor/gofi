@@ -67,7 +67,7 @@ func (u Unreachable) PlaylistTracks(context.Context, string) ([]catalog.Track, e
 // Returns:
 //   - catalog.Page[catalog.Playlist]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Playlists(context.Context, catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
+func (u Unreachable) Playlists(context.Context, catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, u.Err
 }
 

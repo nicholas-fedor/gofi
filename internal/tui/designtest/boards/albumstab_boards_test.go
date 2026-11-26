@@ -8,16 +8,9 @@ import (
 	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestDrawAlbumGridSourceMenu covers the source menu hanging over the grid while it is open, as
@@ -33,61 +26,6 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 			assert.Contains(t, plain, entry.Name)
 		}
 	})
-}
-
-// detailTrack returns the track under the album detail's cursor.
-func detailTrack(vw *boardState) catalog.Track {
-	row, _ := vw.views.Albums.Focused()
-
-	return row.Track
-}
-
-// detailBoardState returns the Albums view with the album detail as the album detail board shows
-// it: the album's tracks loaded and the cursor on Man Next Door.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *albumsview.State: the view.
-func detailBoardState(t *testing.T) *albumsview.State {
-	t.Helper()
-
-	album := library.DetailAlbum()
-	s := loadedAlbumDetail(t, &album, library.DetailTracks(), library.DetailPanel().Height)
-
-	_, ok := s.Click(detail.RowZone{Index: library.DetailCursor})
-	require.True(t, ok)
-
-	return s
-}
-
-// loadedAlbumDetail returns the Albums view of an album's source with the album's detail open and
-// its tracks landed, in a panel of a height, with the cursor on the first track.
-//
-// Parameters:
-//   - t: the test.
-//   - album: the album.
-//   - tracks: its tracks.
-//   - height: the panel's height, including its border.
-//
-// Returns:
-//   - *albumsview.State: the view.
-func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Track, height int) *albumsview.State {
-	t.Helper()
-
-	files := &library.AlbumsBrowser{Tracks: tracks}
-	s := newBoardAlbums(t, &source.Connection{Browser: files, Key: album.Source, Name: localName}, layout.FullMinWidth, 36)
-
-	s.Resize(layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: height})
-	opened, ok := s.Update(panelview.OpenAlbumMsg{Album: *album})
-	require.True(t, ok)
-	settleAlbums(t, s, opened)
-
-	_, ok = s.Focused()
-	require.Equal(t, len(tracks) > 0, ok, "the tracks have landed")
-
-	return s
 }
 
 // TestSourceMenuFrame covers the open menu at 80x24 drawing over the album rows under it and

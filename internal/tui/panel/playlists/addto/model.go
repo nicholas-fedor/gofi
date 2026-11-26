@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -21,8 +22,8 @@ import (
 
 // Library is gofi's own playlists, as the Add to playlist menu lists them and adds to them.
 type Library interface {
-	// List returns every playlist, by name without case.
-	List(ctx context.Context) ([]playlists.Playlist, error)
+	// List returns every playlist in an order, one of [playlists.Sorts].
+	List(ctx context.Context, order catalog.PlaylistSort) ([]playlists.Playlist, error)
 	// Add appends items to a playlist.
 	Add(ctx context.Context, name string, items []queue.Item) (playlists.Added, error)
 }
@@ -199,7 +200,7 @@ func (m *Menu) ask(request AddRequest) tea.Cmd {
 	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		all, err := lib.List(ctx)
+		all, err := lib.List(ctx, playlists.DefaultSort)
 		if err != nil {
 			return ListedMsg{Err: fmt.Errorf("list playlists: %w", err), Request: request, Names: nil}
 		}

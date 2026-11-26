@@ -29,12 +29,14 @@ type ToggleZone struct {
 	Grid bool
 }
 
-// Click acts on a click of one of the view's zones. A click on the source picker opens the source
-// menu, which takes every click while it shows. A row or a card selects its playlist. A
-// button shows the list or the grid, as the view toggle key does when the other one shows. While
-// the detail shows, a click on its zones acts on it. A row selects its track. Play and Shuffle
-// play the playlist from its first track that can play, and Shuffle turns shuffle on first. Add
-// to queue adds the playlist, as A does. The back hint closes the detail, as esc does.
+// Click acts on a click of one of the view's zones.
+//
+// A click on the source or the sort picker opens its menu, which takes every click while it shows.
+// A row or a card selects its playlist. A button shows the list or the grid, as the view toggle key
+// does when the other one shows. While the detail shows, a click on its zones acts on it. A row
+// selects its track. Play and Shuffle play the playlist from its first track that can play, and
+// Shuffle turns shuffle on first. Add to queue adds the playlist, as A does. The back hint closes
+// the detail, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

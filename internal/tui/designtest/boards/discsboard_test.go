@@ -13,18 +13,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// The sample data of the Navidrome Playlists board and the two-disc album board.
-const (
-	// boardServerPlaylists is how many playlists the boards' Navidrome server lists.
-	boardServerPlaylists = playlists.ServerPlaylists
-	// boardDiscsRef is the Ref of OK Computer OKNOTOK 1997 2017, the two-disc album board's album.
-	boardDiscsRef = "al-oknotok"
-)
+// boardDiscsRef is the Ref of OK Computer OKNOTOK 1997 2017, the two-disc album board's album.
+const boardDiscsRef = "al-oknotok"
 
 // discsBoard builds the two-disc album board, with OK Computer OKNOTOK's detail over the Albums
 // board.

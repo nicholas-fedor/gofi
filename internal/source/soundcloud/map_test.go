@@ -91,3 +91,33 @@ func TestLengths(t *testing.T) {
 		})
 	}
 }
+
+// TestAPIDate covers the dates the API writes: in the format its Playlist examples show, and in
+// RFC 3339, the date-time format its User schema names. Any other date reads as no date.
+func TestAPIDate(t *testing.T) {
+	t.Parallel()
+
+	at := time.Date(2017, time.April, 10, 14, 48, 3, 0, time.UTC)
+
+	// tests lists each date and the time it reads as.
+	tests := []struct {
+		// want is the time.
+		want time.Time
+		// date is the date as the API writes it.
+		date string
+	}{
+		{date: "2017/04/10 14:48:03 +0000", want: at},
+		{date: "2017-04-10T14:48:03Z", want: at},
+		{date: "2017-04-10T16:48:03+02:00", want: at},
+		{date: "", want: time.Time{}},
+		{date: "10 April 2017", want: time.Time{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.date, func(t *testing.T) {
+			t.Parallel()
+
+			assert.True(t, tt.want.Equal(apiDate(tt.date)), apiDate(tt.date).String())
+		})
+	}
+}

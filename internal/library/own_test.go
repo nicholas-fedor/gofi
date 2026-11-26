@@ -99,14 +99,14 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 
 // TestPlaylists covers listing the playlists by name in pages. Each is owned by gofi, under the
 // source's name and its ref. Each has its count and length from all its entries. The total is
-// every playlist.
+// every playlist. An order gofi does not offer is refused.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	src, lib := sourceOf(t, "Gym", "chill", "Road Trip")
 
-	all, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	all, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	require.Len(t, all.Items, 3)
@@ -117,15 +117,18 @@ func TestPlaylists(t *testing.T) {
 		Source: source.PlaylistsKey, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
 	}, all.Items[0])
 
-	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 1, Limit: 1})
+	page, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 1, Limit: 1, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Gym", page.Items[0].Title)
 
-	past, err := src.Playlists(ctx, catalog.ListQuery{Offset: 5, Limit: 2})
+	past, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 5, Limit: 2, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
+
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
 
 // TestPlaylistTracks covers a playlist's tracks:
@@ -183,6 +186,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
 	require.Error(t, err)
 }

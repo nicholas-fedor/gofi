@@ -30,7 +30,8 @@ const playlistCover = "pl-pl0_65f0"
 // playlists, or no playlists when none is set. It connects to the server through a client that
 // counts requests. Playlist pl0 is Night by nick. It holds album 1's songs, then album 0's, then
 // a song without an ID, which cannot be played. Its cover is pl-pl0_65f0. Playlist pl1 is Empty
-// by ann. It holds nothing and has no cover. Every other request goes to the albums.
+// by ann. It holds nothing and has no cover. Empty was created after Night, and Night changed
+// last. Every other request goes to the albums.
 //
 // Parameters:
 //   - t: the test.
@@ -54,8 +55,11 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 			subsonictest.WriteReply(w, "playlists", map[string]any{})
 		case r.URL.Path == "/rest/getPlaylists":
 			subsonictest.WriteReply(w, "playlists", map[string]any{"playlist": []api.Playlist{
-				{ID: "pl0", Name: "Night", Owner: "nick", CoverArt: playlistCover, SongCount: 5, Duration: 240},
-				{ID: "pl1", Name: "Empty", Owner: "ann"},
+				{
+					ID: "pl0", Name: "Night", Owner: "nick", CoverArt: playlistCover, Created: "2026-01-02T10:00:00Z",
+					Changed: "2026-03-01T10:00:00Z", SongCount: 5, Duration: 240,
+				},
+				{ID: "pl1", Name: "Empty", Owner: "ann", Created: "2026-02-01T10:00:00Z", Changed: "2026-02-02T10:00:00Z"},
 			}})
 		case r.URL.Path == "/rest/getPlaylist":
 			servePlaylist(w, query)
@@ -104,31 +108,73 @@ func TestServerPlaylists(t *testing.T) {
 
 	server, count := connectedPlaylists(t, false)
 
-	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
 		Source: serverKey, Ref: "pl0", Title: "Night", Owner: "nick", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 5, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Playlist{{Source: serverKey, Ref: "pl1", Title: "Empty", Owner: "ann"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 5, Limit: 5, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
 	assert.Empty(t, page.Items)
 	assert.Equal(t, 3, count.calls("/rest/getPlaylists"))
 
-	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
+	_, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: catalog.PlaylistTracks})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := connectedPlaylists(t, true)
 
-	page, err = empty.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	page, err = empty.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 5, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
+}
+
+// TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in, which gofi
+// sorts from the one getPlaylists list: the newest first, by name, the latest change first and the
+// most songs first. The server's own order is refused before any request.
+func TestServerPlaylistOrders(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}, playlistSorts())
+
+	server, count := connectedPlaylists(t, false)
+
+	// tests lists each order with the refs it lists.
+	tests := []struct {
+		// want are the refs in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{order: catalog.PlaylistAdded, want: []string{"pl1", "pl0"}},
+		{order: catalog.PlaylistName, want: []string{"pl1", "pl0"}},
+		{order: catalog.PlaylistChanged, want: []string{"pl0", "pl1"}},
+		{order: catalog.PlaylistTracks, want: []string{"pl0", "pl1"}},
+	}
+
+	for _, tt := range tests {
+		page, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 5, Sort: tt.order})
+		require.NoError(t, err)
+
+		refs := make([]string, 0, len(page.Items))
+		for i := range page.Items {
+			refs = append(refs, page.Items[i].Ref)
+		}
+
+		assert.Equal(t, tt.want, refs, tt.order.String())
+	}
+
+	_, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 5, Sort: catalog.PlaylistSourceOrder})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, len(tests), count.total())
 }
 
 // TestServerPlaylistTracks covers a playlist's songs in playlist order. They carry the same
@@ -169,7 +215,7 @@ func TestServerPlaylistArt(t *testing.T) {
 	checkArt(t, server, []artCase{{album: "pl0", wantErr: source.ErrNoArt, noArt: true}})
 	assert.Equal(t, "pl0", sentID(t, count.sent("/rest/getCoverArt")[0]))
 
-	_, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 5, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 
 	checkArt(t, server, []artCase{

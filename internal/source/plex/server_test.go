@@ -103,7 +103,7 @@ func serverCalls(ctx context.Context, server source.Server) map[string]func() er
 			return err
 		},
 		"playlists": func() error {
-			_, err := listPlaylists(ctx, server, catalog.ListQuery{Offset: 0, Limit: 2})
+			_, err := listPlaylists(ctx, server, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistName})
 
 			return err
 		},

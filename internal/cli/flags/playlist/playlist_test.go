@@ -9,6 +9,8 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // TestBind covers the add, delete and play flags: off by default, and set when given in their
@@ -50,4 +52,50 @@ func TestBind(t *testing.T) {
 			assert.Equal(t, tt.want, [4]bool{add.Current, add.Queue, remove.Yes, play.Shuffle})
 		})
 	}
+}
+
+// TestBindList covers the sort of playlist list: the default order unless given, and the order
+// named when given.
+func TestBindList(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each command line with the order it names.
+	tests := []struct {
+		// name names the case.
+		name string
+		// args is the command line.
+		args []string
+		// want is the order's name.
+		want string
+	}{
+		{name: "default", args: nil, want: "added"},
+		{name: "given", args: []string{"--sort", "tracks"}, want: "tracks"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var list ListFlags
+
+			set := pflag.NewFlagSet("playlist list", pflag.ContinueOnError)
+			list.Bind(set)
+
+			require.NoError(t, set.Parse(tt.args))
+			assert.Equal(t, tt.want, list.Sort)
+		})
+	}
+}
+
+// TestBindListHelp covers the help of --sort, which names the orders gofi lists its own playlists
+// in, as the playlists library names them.
+func TestBindListHelp(t *testing.T) {
+	t.Parallel()
+
+	var list ListFlags
+
+	set := pflag.NewFlagSet("playlist list", pflag.ContinueOnError)
+	list.Bind(set)
+
+	assert.Equal(t, "Order of the playlists: "+playlists.SortNames(), set.Lookup("sort").Usage)
 }

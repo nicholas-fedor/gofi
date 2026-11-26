@@ -170,9 +170,11 @@ func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string
 // 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 holds
 // nothing and has no image. Every other request goes to the albums.
 //
+// The server pages the playlists by name, or the newest first, which lists them backwards.
+//
 // Parameters:
 //   - t: the test.
-//   - lists: the playlists, in name order, as the listing sends them.
+//   - lists: the playlists, in name order, made in that order.
 //
 // Returns:
 //   - *server: the connected server, keyed jellyfin:7.
@@ -195,7 +197,15 @@ func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *coun
 				return
 			}
 
-			served.Page(w, query, "SortName", slices.Clone(lists))
+			listed := slices.Clone(lists)
+
+			switch {
+			case query.Get("SortOrder") == "Descending,Ascending":
+				slices.Reverse(listed)
+				served.Page(w, query, "DateCreated,SortName", listed)
+			default:
+				served.Page(w, query, "SortName", listed)
+			}
 		case authorized && r.URL.Path == "/Playlists/jp0/Items":
 			entries := slices.Concat(asAudio(served.TrackItems(1)), []jellyfintest.Item{{ID: "v1", Name: "Video", Type: "MusicVideo"}},
 				asAudio(served.TrackItems(0)))
@@ -259,29 +269,91 @@ func TestServerPlaylists(t *testing.T) {
 
 	server, count := connectedPlaylists(t, fakeLists())
 
-	page, err := server.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{
 		Source: serverKey, Ref: "jp0", Title: "Night", Owner: "", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 5, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Playlist{{Source: serverKey, Ref: "jp1", Title: "Quiet"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 5, Limit: 5, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 2}, page)
 
-	_, err = server.Playlists(t.Context(), catalog.ListQuery{Offset: -1, Limit: 5})
+	_, err = server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: -1, Limit: 5, Sort: catalog.PlaylistName})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := connectedPlaylists(t, nil)
 
-	page, err = empty.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	page, err = empty.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 5, Sort: catalog.PlaylistName})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
+}
+
+// TestServerPlaylistOrders covers the orders a Jellyfin server's playlists list in:
+//   - the newest first and by name, each a page the server sorts.
+//   - the most entries first, which gofi sorts from every playlist the server lists by name in
+//     pages, since the server sorts by no entry count.
+//
+// An order the server's playlists do not list in is refused before any request.
+func TestServerPlaylistOrders(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistTracks},
+		playlistSorts())
+
+	server, count := connectedPlaylists(t, []jellyfintest.Item{
+		{ID: "jp0", Name: "Night", Type: "Playlist", ChildCount: 5},
+		{ID: "jp1", Name: "Quiet", Type: "Playlist", ChildCount: 9},
+		{ID: "jp2", Name: "Zen", Type: "Playlist", ChildCount: 1},
+	})
+
+	// tests lists each order with the refs it lists and the listing it asks for.
+	tests := []struct {
+		// sortBy is the SortBy parameter the listing sends.
+		sortBy string
+		// sortOrder is the SortOrder parameter the listing sends.
+		sortOrder string
+		// want are the refs in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{
+			order: catalog.PlaylistAdded, want: []string{"jp1", "jp0"}, sortBy: "DateCreated,SortName",
+			sortOrder: "Descending,Ascending",
+		},
+		{order: catalog.PlaylistName, want: []string{"jp1", "jp2"}, sortBy: "SortName", sortOrder: "Ascending"},
+		{order: catalog.PlaylistTracks, want: []string{"jp0", "jp2"}, sortBy: "SortName", sortOrder: "Ascending"},
+	}
+
+	for i, tt := range tests {
+		page, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 2, Sort: tt.order})
+		require.NoError(t, err)
+		assert.Equal(t, 3, page.Total)
+
+		refs := make([]string, 0, len(page.Items))
+		for i := range page.Items {
+			refs = append(refs, page.Items[i].Ref)
+		}
+
+		assert.Equal(t, tt.want, refs, tt.order.String())
+
+		sent, err := url.ParseQuery(count.sent("/Items")[i])
+		require.NoError(t, err)
+		assert.Equal(t, tt.sortBy, sent.Get("SortBy"), tt.order.String())
+		assert.Equal(t, tt.sortOrder, sent.Get("SortOrder"), tt.order.String())
+		assert.True(t, sent.Has("StartIndex"), tt.order.String())
+		assert.True(t, sent.Has("Limit"), tt.order.String())
+	}
+
+	_, err := server.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistChanged})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, len(tests), count.total())
 }
 
 // TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They carry the

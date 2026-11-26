@@ -140,7 +140,7 @@ func (k *fakeKind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
 	if k.connect == nil {
-		return accounts.Served(acct, k.Declaration().Label, nil, errRefused)
+		return accounts.Served(acct, k.Declaration().Label, nil, nil, errRefused)
 	}
 
 	return k.connect.Connect(ctx, acct, creds, client)

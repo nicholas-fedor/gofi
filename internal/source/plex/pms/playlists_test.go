@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -27,7 +28,7 @@ func TestPlaylists(t *testing.T) {
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0}))
 	key, composite := plextest.Playlist("3")
 
-	lists, total, err := server.Playlists(t.Context(), 0, 1)
+	lists, total, err := server.Playlists(t.Context(), catalog.PlaylistName, 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	require.Len(t, lists, 1)
@@ -36,10 +37,41 @@ func TestPlaylists(t *testing.T) {
 	assert.Equal(t, 5, lists[0].LeafCount)
 	assert.Equal(t, composite, lists[0].Art())
 
-	lists, total, err = server.Playlists(t.Context(), 5, 1)
+	lists, total, err = server.Playlists(t.Context(), catalog.PlaylistName, 5, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	assert.Empty(t, lists)
+}
+
+// TestPlaylistsSorted covers a page of the server's audio playlists in each order the server sorts
+// them in, through the documented sort media query.
+//
+// The orders are by title, the most recently added first and the most recently changed first.
+func TestPlaylistsSorted(t *testing.T) {
+	t.Parallel()
+
+	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0}))
+	third, _ := plextest.Playlist("3")
+	fourth, _ := plextest.Playlist("4")
+
+	// tests lists each order with the rating keys it lists.
+	tests := []struct {
+		// want are the rating keys in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{order: catalog.PlaylistName, want: []string{third, fourth}},
+		{order: catalog.PlaylistAdded, want: []string{fourth, third}},
+		{order: catalog.PlaylistChanged, want: []string{third, fourth}},
+	}
+
+	for _, tt := range tests {
+		lists, total, err := server.Playlists(t.Context(), tt.order, 0, 5)
+		require.NoError(t, err)
+		assert.Equal(t, 2, total)
+		assert.Equal(t, tt.want, keysOf(lists), tt.order.String())
+	}
 }
 
 // TestPlaylistItems covers a playlist's entries in playlist order, page by page. The entries
@@ -72,8 +104,8 @@ func TestPlaylistItems(t *testing.T) {
 	assert.Empty(t, entries)
 }
 
-// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key
-// and a page of none. It also covers a playlist the server does not have.
+// TestPlaylistFailures covers the refusals before any request: a key that is not a Plex key, a
+// page of none and an order the server does not sort playlists in. It also covers a playlist the server does not have.
 func TestPlaylistFailures(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +115,13 @@ func TestPlaylistFailures(t *testing.T) {
 	_, _, err = refusingServer(t).PlaylistItems(t.Context(), "93", 0, 0)
 	require.ErrorIs(t, err, ErrBadPage)
 
-	_, _, err = refusingServer(t).Playlists(t.Context(), -1, 1)
+	_, _, err = refusingServer(t).Playlists(t.Context(), catalog.PlaylistName, -1, 1)
 	require.ErrorIs(t, err, ErrBadPage)
+
+	for _, order := range []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistTracks} {
+		_, _, err = refusingServer(t).Playlists(t.Context(), order, 0, 1)
+		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, order.String())
+	}
 
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0}))
 

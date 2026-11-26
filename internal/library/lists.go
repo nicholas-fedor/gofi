@@ -121,24 +121,27 @@ func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.
 	}
 }
 
-// Playlists returns one page of gofi's own lists. Favorites comes first and counts the favorite
-// tracks and their length. Recently played comes next and counts the plays. The user's playlists
-// come after them.
+// Playlists returns one page of gofi's own lists.
+//
+// Favorites comes first and counts the favorite tracks and their length. Recently played comes next
+// and counts the plays. The user's playlists come after them, in the order the query names.
 //
 // Parameters:
 //   - ctx: bounds the queries.
-//   - query: the page to return. A limit of 0 or less returns every list from the offset.
+//   - query: the page to return and the order of the user's playlists, one of [playlists.Sorts].
+//     A limit of 0 or less returns every list from the offset.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the lists, with how many there are as the total.
-//   - error: the failure to count or list them.
-func (l *Lists) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
+//   - error: [catalog.ErrUnsupportedSort] for an order gofi does not offer, or the failure to
+//     count or list them.
+func (l *Lists) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	built, err := l.builtIns(ctx)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	mine, err := l.lists.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	mine, err := l.lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: query.Sort})
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}

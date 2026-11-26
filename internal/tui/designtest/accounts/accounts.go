@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -18,9 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -340,59 +336,4 @@ func Kinds() map[string]accounts.Kind {
 //   - bool: whether the key starts with the kind.
 func ofKind(key, kind string) bool {
 	return strings.HasPrefix(key, kind+":")
-}
-
-// ServerConn returns the source a fake adds: a music server in search that lists nothing yet,
-// browsed through a cache as a server is.
-//
-// Parameters:
-//   - key: the source's key.
-//   - name: the source's name.
-//   - kind: the source's kind.
-//
-// Returns:
-//   - source.Connection: the source.
-func ServerConn(key, name, kind string) source.Connection {
-	// A kind no driver declares has no label, as the accounts manager builds its source.
-	label := ""
-
-	decl, err := (*Accounts)(nil).Declaration(kind)
-	if err == nil {
-		label = decl.Label
-	}
-
-	conn := source.Connection{
-		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
-		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
-		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), Key: key, Name: name, Kind: kind,
-		Label: label, Host: "", Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
-	}
-
-	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultSize)
-}
-
-// Served returns the source the accounts manager lists for a music server account: server, or a
-// server that could not be built for err.
-//
-// Parameters:
-//   - t: the test.
-//   - acct: the account, whose fields are none, of a kind a driver declares.
-//   - server: the server, unused when err is set. It is asked for its playback source.
-//   - err: why the server could not be built, or nil.
-//
-// Returns:
-//   - source.Connection: the source.
-func Served(t *testing.T, acct *accounts.Account, server source.Server, err error) source.Connection {
-	t.Helper()
-
-	decl, declErr := (*Accounts)(nil).Declaration(acct.Kind)
-	require.NoError(t, declErr)
-
-	return accounts.Serve(t.Context(), acct, decl.Label, nil, func(map[string]secrets.Secret) (source.Server, error) {
-		if err != nil {
-			return nil, err
-		}
-
-		return server, nil
-	})
 }

@@ -303,7 +303,7 @@ func TestBothPlaylists(t *testing.T) {
 	src := newBothSource(t, yt, api)
 	ctx := t.Context()
 
-	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
+	page, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		links.LikedMusic, links.LikedVideos, links.WatchLater, links.History, googletest.PlaylistID(0), googletest.PlaylistID(1),
@@ -368,7 +368,7 @@ func TestBothLikedMusic(t *testing.T) {
 	yt := ytdlptest.New(t, bothRules(t)...)
 	src := newBothSource(t, yt, unlisted)
 
-	page, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
+	page, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, []string{links.LikedMusic, links.LikedVideos, links.WatchLater, links.History, googletest.PlaylistID(0)},
 		refsOf(page.Items), "Liked Music still leads the listing")
@@ -390,7 +390,7 @@ func TestBothLikedMusic(t *testing.T) {
 	other := ytdlptest.New(t, bothRules(t)...)
 	src = newBothSource(t, other, failing)
 
-	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 
 	failing.Change(func(opts *googletest.Options) { opts.Disabled = true })
@@ -418,4 +418,85 @@ func TestBothDescribe(t *testing.T) {
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists", described)
 	assert.Equal(t, youtubelogin.ModeBoth, src.Login().Mode())
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
+}
+
+// keptListing returns a listing a Google account's source might keep: Liked Music, Liked Videos
+// and Watch later, then three playlists the user made, in YouTube's order. Their names and their
+// counts each give a different order.
+//
+// Returns:
+//   - []catalog.Playlist: the listing.
+func keptListing() []catalog.Playlist {
+	return []catalog.Playlist{
+		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Count: 3},
+		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Count: 90},
+		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Count: 1},
+		{Source: testKey, Ref: "PLb", Title: "beta", Count: 5},
+		{Source: testKey, Ref: "PLa", Title: "Alpha", Count: 2},
+		{Source: testKey, Ref: "PLc", Title: "gamma", Count: 7},
+	}
+}
+
+// TestPlaylistOrders covers the orders a YouTube account's playlists list in. A Google account's
+// list in YouTube's order, by name, or the most videos first. One read through browser cookies
+// alone lists in YouTube's order or by name. The playlists YouTube keeps for the account stay
+// first, in YouTube's order, and the orders gofi sorts in apply to the rest. Any other order is
+// refused before the listing is read.
+func TestPlaylistOrders(t *testing.T) {
+	t.Parallel()
+
+	withGoogle := newGoogleSource(t, ytdlptest.New(t), googletest.New(t, &googletest.Options{Channel: "nick"}))
+	withCookies := newCookieSource(t, ytdlptest.New(t), nil)
+
+	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks},
+		withGoogle.playlistSorts())
+	assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName}, withCookies.playlistSorts())
+
+	// tests lists each source and order with the refs it lists past the first.
+	tests := []struct {
+		// src is the source.
+		src *Source
+		// name names the case.
+		name string
+		// want are the refs past the first, in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{
+			src: withGoogle, name: "source order", order: catalog.PlaylistSourceOrder,
+			want: []string{links.LikedVideos, links.WatchLater, "PLb", "PLa", "PLc"},
+		},
+		{
+			src: withGoogle, name: "name", order: catalog.PlaylistName,
+			want: []string{links.LikedVideos, links.WatchLater, "PLa", "PLb", "PLc"},
+		},
+		{
+			src: withGoogle, name: "videos", order: catalog.PlaylistTracks,
+			want: []string{links.LikedVideos, links.WatchLater, "PLc", "PLb", "PLa"},
+		},
+		{
+			src: withCookies, name: "cookies by name", order: catalog.PlaylistName,
+			want: []string{links.LikedVideos, links.WatchLater, "PLa", "PLb", "PLc"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			tt.src.library.keep(keptListing(), map[string]bool{})
+
+			// A page past the first reads the kept listing.
+			page, err := tt.src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 10, Sort: tt.order})
+			require.NoError(t, err)
+			assert.Equal(t, 6, page.Total)
+			assert.Equal(t, tt.want, refsOf(page.Items))
+		})
+	}
+
+	for src, order := range map[*Source]catalog.PlaylistSort{withGoogle: catalog.PlaylistAdded, withCookies: catalog.PlaylistTracks} {
+		_, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 10, Sort: order})
+		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, order.String())
+	}
 }

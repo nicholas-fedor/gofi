@@ -31,7 +31,7 @@ import (
 )
 
 // boardLook returns what the Playlists boards draw the listing with: no covers, and the pickers of
-// a source in recently added order, with their labels, as the 120x36 boards show them.
+// a source in its own order, with their labels, as the 120x36 boards show them.
 func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
@@ -42,7 +42,7 @@ func boardLook(pal *style.Palette, source string) *look {
 			{Style: picker, Text: source + style.MenuArrow},
 			{Style: picker, Text: style.Separator},
 			{Style: label, Text: "sort "},
-			{Style: picker, Text: "Recently added" + style.MenuArrow},
+			{Style: picker, Text: "Source order" + style.MenuArrow},
 		},
 	}
 }

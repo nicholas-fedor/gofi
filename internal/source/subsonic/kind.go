@@ -161,7 +161,7 @@ func (k Kind) Connect(
 		return newServer(acct, stored, client)
 	}
 
-	return accounts.Serve(ctx, acct, k.Declaration().Label, creds, build)
+	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)
 }
 
 // Declaration tells the frontends of Subsonic servers: a server is named by the user, signs in

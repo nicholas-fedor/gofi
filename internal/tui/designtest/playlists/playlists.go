@@ -35,7 +35,7 @@ type PlaylistLister struct {
 	// Favs are the favorites Favorites lists.
 	Favs []favorites.Favorite
 	// Pages records the playlist queries, in order.
-	Pages []catalog.ListQuery
+	Pages []catalog.PlaylistQuery
 	// Asked records the playlist refs PlaylistTracks was asked for, in order.
 	Asked []string
 	// Plays are the plays Recent lists.
@@ -53,6 +53,8 @@ type PlaylistLibrary struct {
 	Added map[string][]queue.Item
 	// Listed holds the playlists, as List lists them.
 	Listed []playlists.Playlist
+	// Orders records the orders List was asked for, in order.
+	Orders []catalog.PlaylistSort
 	// Removed records the positions removed in order, each with its playlist's name before it.
 	Removed []string
 	// Moved records the moves in order, as name from to.
@@ -115,7 +117,7 @@ func (l *PlaylistLister) PlaylistTracks(ctx context.Context, playlist string) ([
 //   - catalog.Page[catalog.Playlist]: the page, with every playlist's count as the total.
 //   - error: the context's error, or Err.
 func (l *PlaylistLister) Playlists(
-	ctx context.Context, query catalog.ListQuery,
+	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
 	l.Pages = append(l.Pages, query)
 
@@ -262,15 +264,18 @@ func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]queue.Item, int,
 	return items, len(rows) - len(items), nil
 }
 
-// List returns the playlists.
+// List records the order and returns the playlists as Listed holds them.
 //
 // Parameters:
 //   - _: unused.
+//   - order: the order, which is recorded.
 //
 // Returns:
 //   - []playlists.Playlist: the playlists.
 //   - error: Err.
-func (l *PlaylistLibrary) List(context.Context) ([]playlists.Playlist, error) {
+func (l *PlaylistLibrary) List(_ context.Context, order catalog.PlaylistSort) ([]playlists.Playlist, error) {
+	l.Orders = append(l.Orders, order)
+
 	if l.Err != nil {
 		return nil, l.Err
 	}

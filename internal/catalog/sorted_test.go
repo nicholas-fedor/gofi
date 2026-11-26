@@ -195,3 +195,74 @@ func refs(albums []Album) []string {
 
 	return out
 }
+
+// sourcePlaylists returns a source's playlists as it might send them whole, in an order of its
+// own. Their dates, names and counts each give a different order, and two playlists tie on
+// everything but their ref.
+//
+// Returns:
+//   - []DatedPlaylist: the playlists.
+func sourcePlaylists() []DatedPlaylist {
+	day := func(n int) time.Time { return time.Date(2026, time.March, n, 10, 0, 0, 0, time.UTC) }
+
+	return []DatedPlaylist{
+		{Playlist: Playlist{Ref: "p1", Title: "Road Trip", Count: 88}, Created: day(2), Changed: day(9)},
+		{Playlist: Playlist{Ref: "p2", Title: "bristol Sound", Count: 31}, Created: day(4), Changed: day(5)},
+		{Playlist: Playlist{Ref: "p3", Title: "Late Night", Count: 27}, Created: day(6), Changed: day(7)},
+		{Playlist: Playlist{Ref: "p5", Title: "Ambient", Count: 12}, Created: day(1), Changed: day(1)},
+		{Playlist: Playlist{Ref: "p4", Title: "Ambient", Count: 12}, Created: day(1), Changed: day(1)},
+	}
+}
+
+// TestSortPlaylists covers the playlist orders gofi applies to a listing a source sends whole:
+//   - the source's own order, kept as sent.
+//   - newest first.
+//   - by name ignoring case.
+//   - latest change first.
+//   - most tracks first.
+//
+// Playlists that tie fall to their names and then their refs, so pages cut from the listing stay
+// stable.
+func TestSortPlaylists(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order and the refs it should list.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want are the refs in order.
+		want []string
+		// sort is the order.
+		sort PlaylistSort
+	}{
+		{name: "source", sort: PlaylistSourceOrder, want: []string{"p1", "p2", "p3", "p5", "p4"}},
+		{name: "added", sort: PlaylistAdded, want: []string{"p3", "p2", "p1", "p4", "p5"}},
+		{name: "name", sort: PlaylistName, want: []string{"p4", "p5", "p2", "p3", "p1"}},
+		{name: "changed", sort: PlaylistChanged, want: []string{"p1", "p3", "p2", "p4", "p5"}},
+		{name: "tracks", sort: PlaylistTracks, want: []string{"p1", "p2", "p3", "p4", "p5"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			sorted, err := SortPlaylists(sourcePlaylists(), tt.sort)
+			require.NoError(t, err)
+
+			got := make([]string, 0, len(sorted))
+			for i := range sorted {
+				got = append(got, sorted[i].Ref)
+			}
+
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestSortPlaylistsUnknownSort covers a value that names no playlist order being refused.
+func TestSortPlaylistsUnknownSort(t *testing.T) {
+	t.Parallel()
+
+	_, err := SortPlaylists(sourcePlaylists(), PlaylistSort(0))
+	require.ErrorIs(t, err, ErrUnsupportedSort)
+}

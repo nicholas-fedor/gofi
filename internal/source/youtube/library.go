@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
@@ -36,24 +37,27 @@ const libraryLimit = 1000
 // hiddenTitles are the titles the Data API gives a video of a playlist that no one can play.
 var hiddenTitles = []string{"Private video", "Deleted video"}
 
-// Playlists returns one page of the playlists of the account. Liked Music and Liked Videos come
-// first, as YouTube Music lists them. With browser cookies, Watch later and History
-// come next. Then come the playlists the user made or saved, in the order YouTube lists them.
-// The first page reads the listing afresh, and the later pages read the same listing. A source
-// with no account lists none.
+// Playlists returns one page of the playlists of the account.
+//
+// Liked Music and Liked Videos come first, as YouTube Music lists them. With browser cookies, Watch
+// later and History come next. Then come the playlists the user made or saved, in the query's
+// order. YouTube's own order is the one it lists them in, and gofi sorts them for the others. The
+// first page reads the listing afresh, and the later pages read the same listing. A source with no
+// account lists none.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
-//   - query: the page.
+//   - query: the page and its order, one of [Source.playlistSorts].
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
-//   - error: [catalog.ErrBadListQuery], or the listing's failure, which matches [source.ErrSignIn] when
-//     signing in again fixes it.
-func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
-	if query.Offset < 0 || query.Limit < 1 {
-		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", catalog.ErrBadListQuery,
-			query.Offset, query.Limit)
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before the listing is
+//     read, or the listing's failure, which matches [source.ErrSignIn] when signing in again
+//     fixes it.
+func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
+	err := catalog.CheckPlaylistQuery(query, s.playlistSorts())
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
 	if s.login.Mode() == youtubelogin.ModeNone {
@@ -65,7 +69,12 @@ func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalo
 		listed = s.listing
 	}
 
-	all, err := listed(ctx)
+	kept, err := listed(ctx)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	all, err := ordered(kept, query.Sort)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -192,6 +201,24 @@ func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, error) {
 	s.library.keep(all, api)
 
 	return all, nil
+}
+
+// playlistSorts returns the orders the account's playlists list in, the default first.
+//
+// They are YouTube's own order, which is the default, then by title. A Google account's list by the
+// most videos too, from each playlist's contentDetails.itemCount. The Data API's playlists.list
+// takes no order, so gofi sorts them itself. Its snippet.publishedAt is when a playlist was
+// created, not when the user saved it, so no order reads it. See
+// https://developers.google.com/youtube/v3/docs/playlists.
+//
+// Returns:
+//   - []catalog.PlaylistSort: the orders, in a new slice.
+func (s *Source) playlistSorts() []catalog.PlaylistSort {
+	if s.session == nil {
+		return []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName}
+	}
+
+	return []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks}
 }
 
 // viaAPI reports whether a playlist's videos come through the Data API. They do for a playlist
@@ -332,4 +359,39 @@ func (l *library) setChannel(name string) {
 //   - *library: the library.
 func newLibrary() *library {
 	return &library{listed: nil, api: map[string]bool{}, channel: "", mu: sync.Mutex{}, read: false}
+}
+
+// ordered returns a listing of the account's playlists in an order.
+//
+// The playlists YouTube keeps for every account, Liked Music, Liked Videos, Watch later and
+// History, stay first in YouTube's order. The rest follow in the order.
+//
+// Parameters:
+//   - listing: the listing, in YouTube's order, which ordered does not change.
+//   - sort: the order.
+//
+// Returns:
+//   - []catalog.Playlist: the playlists, in a new slice.
+//   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
+func ordered(listing []catalog.Playlist, sort catalog.PlaylistSort) ([]catalog.Playlist, error) {
+	pinned := make([]catalog.Playlist, 0, len(listing))
+	rest := make([]catalog.DatedPlaylist, 0, len(listing))
+
+	for i := range listing {
+		// Only the playlists YouTube keeps for every account have a title of their own.
+		if accountTitle(listing[i].Ref) != listing[i].Ref {
+			pinned = append(pinned, listing[i])
+
+			continue
+		}
+
+		rest = append(rest, catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: listing[i]})
+	}
+
+	sorted, err := catalog.SortPlaylists(rest, sort)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.Concat(pinned, sorted), nil
 }

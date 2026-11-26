@@ -23,6 +23,8 @@ const (
 	keyURN = "urn"
 	// defaultLimit is how many entries a page holds when the request names no limit.
 	defaultLimit = 50
+	// apiTime is the format of the API's dates, such as 2017/04/10 14:48:03 +0000.
+	apiTime = "2006/01/02 15:04:05 -0700"
 )
 
 // apiHandler routes the sign-in and the API.
@@ -290,6 +292,7 @@ func (f *Fake) trackJSON(track Track) map[string]any {
 //   - map[string]any: the playlist.
 func (f *Fake) playlistJSON(list Playlist) map[string]any {
 	return map[string]any{
+		"created_at": list.Created.Format(apiTime), "last_modified": list.Modified.Format(apiTime),
 		"kind": "playlist", keyURN: PlaylistURN(list.ID), "title": list.Title, "track_count": len(list.Tracks),
 		"duration": trackDuration * len(list.Tracks), "artwork_url": f.cdnURL() + "/artworks-p" +
 			strconv.Itoa(list.ID) + "-large.jpg",

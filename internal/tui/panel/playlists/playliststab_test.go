@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -205,7 +206,7 @@ func TestOwnLists(t *testing.T) {
 
 		r.Press(keymap.Space, "2", keymap.Enter)
 
-		listed, err := lib.List(t.Context())
+		listed, err := lib.List(t.Context(), playlists.DefaultSort)
 		require.NoError(t, err)
 		require.Len(t, listed, 1)
 		assert.Equal(t, "Late Night 2", listed[0].Name, "the view edits gofi's playlists")

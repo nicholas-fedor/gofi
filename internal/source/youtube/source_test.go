@@ -133,7 +133,7 @@ func TestBrowse(t *testing.T) {
 	assert.False(t, listsArtists, "no source lists artists")
 	assert.False(t, listsTracks, "no source lists tracks")
 
-	lists, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	lists, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Empty(t, lists.Items)
 

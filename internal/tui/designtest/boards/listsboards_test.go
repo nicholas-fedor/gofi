@@ -17,7 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// listsBoards returns how the rig builds the Playlists boards of the YouTube and Navidrome sources.
+// listsBoards returns how the rig builds the Playlists boards of the YouTube, Navidrome and
+// SoundCloud sources.
 //
 // Parameters:
 //   - board: the board's name.
@@ -32,6 +33,9 @@ func listsBoards(board string) (boardBuild, bool) {
 	case "playlists-120x36-source-menu":
 		// The menu opens on YouTube over Late Night Trip Hop, the third playlist.
 		return youtubeListsBoard(keymap.Down, keymap.Down, keymap.SourceMenu), true
+	case "playlists-120x36-sort-menu-source-order":
+		// The menu offers the orders of a Google account's playlists, YouTube's own first.
+		return youtubeListsBoard(keymap.SortMenu), true
 	case "playlist-detail-120x36":
 		return youtubeListsBoard(keymap.Enter), true
 	case "playlists-120x36-navidrome":
@@ -105,7 +109,8 @@ func listsConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 
 // playlistsSources returns the design boards' sources with Navidrome keeping its 11 playlists.
 //
-// A connected YouTube source after them keeps its 14.
+// A connected YouTube source after them keeps its 14, and lists them in the orders of a Google
+// account's.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -113,6 +118,7 @@ func playlistsSources() []source.Connection {
 	youtube := designSource(&library.AlbumsBrowser{}, boardYouTubeKey, "YouTube", youtubeHost,
 		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
 	youtube.Lists, youtube.PlaylistsOnly = youtubeBoardLister(), true
+	youtube.PlaylistSorts = []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks}
 
 	return append(serverListsSources(), youtube)
 }
@@ -120,7 +126,7 @@ func playlistsSources() []source.Connection {
 // soundcloudListsSources returns the design boards' sources with Navidrome keeping its 11
 // playlists.
 //
-// A connected SoundCloud source after them keeps its 6.
+// A connected SoundCloud source after them keeps its 6, in the orders a SoundCloud account's list in.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -128,14 +134,14 @@ func soundcloudListsSources() []source.Connection {
 	soundcloud := designSource(&library.AlbumsBrowser{}, boardSoundCloudKey, "SoundCloud", soundcloudHost,
 		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
 	soundcloud.Lists = &playlists.PlaylistLister{Listing: soundcloudPlaylistRows()}
-	soundcloud.PlaylistsOnly = true
+	soundcloud.PlaylistsOnly, soundcloud.PlaylistSorts = true, datedSorts()
 
 	return append(serverListsSources(), soundcloud)
 }
 
 // serverListsSources returns the design boards' sources, each server keeping playlists.
 //
-// Navidrome keeps 11, and Jellyfin and Plex keep none.
+// Navidrome keeps 11, in the orders a Subsonic server's list in, and Jellyfin and Plex keep none.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -143,9 +149,22 @@ func serverListsSources() []source.Connection {
 	srcs := designSources()
 	srcs[1].Lists = &playlists.PlaylistLister{}
 	srcs[2].Lists = &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
+	srcs[2].PlaylistSorts = datedSorts()
 	srcs[3].Lists = &playlists.PlaylistLister{}
 
 	return srcs
+}
+
+// datedSorts returns the orders of the sources whose playlists carry their dates and counts, such as
+// a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
+// first and the most tracks first.
+//
+// Returns:
+//   - []catalog.PlaylistSort: the orders.
+func datedSorts() []catalog.PlaylistSort {
+	return []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}
 }
 
 // pickListed opens the Playlists view on each source in turn with a click on its row in the

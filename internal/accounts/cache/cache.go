@@ -49,8 +49,9 @@ type Browser struct {
 }
 
 // request identifies one call to the browser behind a cache, and keys the answer kept for it.
-// An Albums call fills in every field of its query. Two queries that differ in any field never
-// share an answer, even when only their order differs.
+//
+// An Albums or a Playlists call fills in every field of its query. Two queries that differ in any
+// field never share an answer, even when only their order differs.
 type request struct {
 	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the
 	// playlist Ref of a PlaylistTracks call, or "" for the artist, track and playlist listings.
@@ -63,6 +64,8 @@ type request struct {
 	limit int
 	// sort is the order of an Albums call, or [catalog.SortAdded] for the other methods.
 	sort catalog.AlbumSort
+	// lists is the order of a Playlists call, or 0 for the other methods.
+	lists catalog.PlaylistSort
 	// kind is the method called.
 	kind kind
 }
@@ -157,7 +160,7 @@ func New(next source.Browser, ttl time.Duration, size int) *Browser {
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure next returned.
 func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
-	req := request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindAlbumTracks}
+	req := request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kindAlbumTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -189,7 +192,9 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 //   - catalog.Page[catalog.Album]: the page, whose albums the caller may change.
 //   - error: the failure next returned.
 func (b *Browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	req := request{ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, kind: kindAlbums}
+	req := request{
+		ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, lists: 0, kind: kindAlbums,
+	}
 
 	held, gen, ok := b.lookup(req)
 	if ok {

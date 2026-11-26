@@ -12,10 +12,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
@@ -190,26 +192,26 @@ func TestAlbumOf(t *testing.T) {
 }
 
 // TestPlaylistPager covers the pager asking a source for one page of its playlists, which it
-// gives as albums. The pager wraps the source's failure. A source that lists none gets no pager.
+// gives as albums, in the order it was made for. The pager wraps the source's failure. A source that lists none gets no pager.
 func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 
 	lister := youtubeLister()
-	pager := playlistPager(lister)
+	pager := playlistPager(lister, catalog.PlaylistName)
 
 	page, err := pager(t.Context(), 10, 10)
 	require.NoError(t, err)
 	assert.Equal(t, 14, page.Total)
 	require.Len(t, page.Items, 4, "the last page is short")
 	assert.Equal(t, "Sunday Morning Jazz", page.Items[0].Title)
-	assert.Equal(t, []catalog.ListQuery{{Offset: 10, Limit: 10}}, lister.Pages)
+	assert.Equal(t, []catalog.PlaylistQuery{{Offset: 10, Limit: 10, Sort: catalog.PlaylistName}}, lister.Pages)
 
 	lister.Err = errRefused
 
 	_, err = pager(t.Context(), 0, 10)
 	require.ErrorIs(t, err, errRefused)
 	require.ErrorContains(t, err, "load playlists")
-	assert.Nil(t, playlistPager(nil))
+	assert.Nil(t, playlistPager(nil, catalog.PlaylistName))
 }
 
 // TestKeepRow covers the open detail taking its playlist's row as a new listing gives it, and
@@ -234,4 +236,83 @@ func TestKeepRow(t *testing.T) {
 	r.s.Close()
 	r.s.keepRow()
 	assert.False(t, r.s.Detailed())
+}
+
+// lastSort returns the order a lister was last asked for.
+func lastSort(t *testing.T, lister *playlists.PlaylistLister) catalog.PlaylistSort {
+	t.Helper()
+
+	require.NotEmpty(t, lister.Pages)
+
+	return lister.Pages[len(lister.Pages)-1].Sort
+}
+
+// TestSortMenu covers the sort side of the Playlists view's pickers:
+//   - the menu offers the orders the listed source offers, each by its name. The count's entry
+//     takes the count column's title, Tracks or Videos.
+//   - a choice lists the source again from the top in the order chosen, in a new generation that
+//     drops the pages of the order before. The order in use lists nothing again.
+//   - a source that does not offer the order chosen lists in its default. One that offers it
+//     lists in it, and the choice stays for the session.
+//   - the menu offers nothing while the playlist detail shows, which leaves ctrl+o to the TUI.
+func TestSortMenu(t *testing.T) {
+	t.Parallel()
+
+	own, tube := ownLister(), youtubeLister()
+	ownSrc, tubeSrc := ownSource(own), youtubeSource(tube)
+	ownSrc.Sorts = []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}
+	tubeSrc.Sorts = []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName, catalog.PlaylistTracks}
+
+	r := newRig(t, ownLibrary(), ownSrc, tubeSrc)
+	r.open(t)
+
+	menu := sorts{state: r.s}
+	assert.Equal(t, []string{"Recently added", "Name", "Recently changed", "Tracks"}, menu.Names())
+	assert.Equal(t, 0, menu.InUse(), "the default first")
+	assert.Zero(t, menu.Rule())
+	assert.Equal(t, catalog.PlaylistAdded, lastSort(t, own))
+
+	_, before := r.s.generation()
+
+	r.s.playlists.Point(3)
+	settle(t, r.s, menu.Sort(2))
+	assert.Equal(t, catalog.PlaylistChanged, lastSort(t, own))
+	assert.Equal(t, 2, menu.InUse())
+	assert.Equal(t, 0, r.s.Cursor(), "from the top")
+
+	_, after := r.s.generation()
+	require.Greater(t, after, before, "the order lists in a new generation")
+
+	listed, _ := r.s.playlists.Length()
+	stale := catalog.Page[catalog.Album]{Items: []catalog.Album{{Ref: "stale", Title: "Stale"}}, Total: 99}
+
+	cmd, ok := r.s.Update(pageMsg{Err: nil, Key: source.PlaylistsKey, Page: stale, Index: 0, Gen: before})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+
+	length, _ := r.s.playlists.Length()
+	assert.Equal(t, listed, length, "a page of the order before is dropped")
+	assert.Nil(t, menu.Sort(2), "the order in use lists nothing again")
+	assert.Nil(t, menu.Sort(9), "no such entry")
+
+	settle(t, r.s, r.s.Choose(accounts.YouTubeKey))
+	assert.Equal(t, []string{"Source order", "Name", "Videos"}, menu.Names())
+	assert.Equal(t, catalog.PlaylistSourceOrder, lastSort(t, tube), "YouTube lists in its default")
+	assert.Equal(t, 0, menu.InUse())
+
+	settle(t, r.s, menu.Sort(1))
+	assert.Equal(t, catalog.PlaylistName, lastSort(t, tube))
+
+	settle(t, r.s, r.s.Choose(source.PlaylistsKey))
+	assert.Equal(t, catalog.PlaylistName, lastSort(t, own), "the choice stays for the session")
+	assert.Equal(t, 1, menu.InUse())
+
+	r.openAt(t, 2)
+	assert.Nil(t, menu.Names(), "nothing to offer over the detail")
+
+	_, took := r.s.Key(keymap.SortMenu, "")
+	assert.False(t, took, "the detail leaves ctrl+o to the TUI")
+	assert.False(t, r.s.Menu())
 }

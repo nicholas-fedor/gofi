@@ -419,8 +419,8 @@ func TestKindEdit(t *testing.T) {
 }
 
 // TestKindConnect covers a server built from an API key, which sends no request until asked.
-// Then it is checked. It also covers the refusals: a key the server refuses on its first call,
-// missing credentials and a bad URL.
+// Then it is checked. It offers the playlist orders a Subsonic server lists in. It also covers
+// the refusals: a key the server refuses on its first call, missing credentials and a bad URL.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
@@ -436,6 +436,7 @@ func TestKindConnect(t *testing.T) {
 	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, keyed), client)
 	require.NoError(t, conn.Err)
 	assert.NotNil(t, conn.Open)
+	assert.Equal(t, playlistSorts(), conn.PlaylistSorts, "it offers the playlist orders it lists in")
 	assert.Zero(t, count.total(), "opening sends no request")
 
 	_, err := conn.Browser.Albums(ctx, query)

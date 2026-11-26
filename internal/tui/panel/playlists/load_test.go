@@ -40,7 +40,7 @@ func TestOpen(t *testing.T) {
 
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.Equal(t, "YouTube", r.s.SourceName())
-	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, lister.Pages)
+	assert.Equal(t, []catalog.PlaylistQuery{{Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.PlaylistSourceOrder}}, lister.Pages)
 	assert.Equal(t, []report{{err: nil, key: accounts.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
 	assert.Equal(t, map[string]int{accounts.YouTubeKey: 14}, r.lineup.tallies)
 

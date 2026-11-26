@@ -3,15 +3,6 @@
 
 package boards
 
-import (
-	"context"
-	"testing"
-
-	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-)
-
 // Listings the design boards show.
 const (
 	// boardServerName is the display name of the Navidrome server the boards list.
@@ -30,21 +21,3 @@ const (
 	// soundcloudHost is what the sidebar names a SoundCloud source's host.
 	soundcloudHost = "soundcloud.com"
 )
-
-// testCall returns a caller that runs each controller call at once under the test's context,
-// and delivers its failure as an [ask.CallFailedMsg], as the model's own controller calls deliver
-// theirs.
-func testCall(t *testing.T) ask.Call {
-	t.Helper()
-
-	return func(fn func(ctx context.Context) error) tea.Cmd {
-		return func() tea.Msg {
-			err := fn(t.Context())
-			if err != nil {
-				return ask.CallFailedMsg{Err: err}
-			}
-
-			return nil
-		}
-	}
-}

@@ -455,7 +455,7 @@ func (_c *MockServer_PlaylistTracks_Call) RunAndReturn(run func(ctx context.Cont
 }
 
 // Playlists provides a mock function for the type MockServer
-func (_mock *MockServer) Playlists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
+func (_mock *MockServer) Playlists(ctx context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
@@ -464,15 +464,15 @@ func (_mock *MockServer) Playlists(ctx context.Context, q catalog.ListQuery) (ca
 
 	var r0 catalog.Page[catalog.Playlist]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.Playlist], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.Playlist]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.PlaylistQuery) catalog.Page[catalog.Playlist]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
 		r0 = ret.Get(0).(catalog.Page[catalog.Playlist])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.PlaylistQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -487,20 +487,20 @@ type MockServer_Playlists_Call struct {
 
 // Playlists is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q catalog.ListQuery
+//   - q catalog.PlaylistQuery
 func (_e *MockServer_Expecter) Playlists(ctx any, q any) *MockServer_Playlists_Call {
 	return &MockServer_Playlists_Call{Call: _e.mock.On("Playlists", ctx, q)}
 }
 
-func (_c *MockServer_Playlists_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockServer_Playlists_Call {
+func (_c *MockServer_Playlists_Call) Run(run func(ctx context.Context, q catalog.PlaylistQuery)) *MockServer_Playlists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 catalog.ListQuery
+		var arg1 catalog.PlaylistQuery
 		if args[1] != nil {
-			arg1 = args[1].(catalog.ListQuery)
+			arg1 = args[1].(catalog.PlaylistQuery)
 		}
 		run(
 			arg0,
@@ -515,7 +515,7 @@ func (_c *MockServer_Playlists_Call) Return(page catalog.Page[catalog.Playlist],
 	return _c
 }
 
-func (_c *MockServer_Playlists_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Playlist], error)) *MockServer_Playlists_Call {
+func (_c *MockServer_Playlists_Call) RunAndReturn(run func(ctx context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error)) *MockServer_Playlists_Call {
 	_c.Call.Return(run)
 	return _c
 }

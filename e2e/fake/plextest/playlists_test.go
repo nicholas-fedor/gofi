@@ -54,8 +54,45 @@ func TestServePlaylists(t *testing.T) {
 	assert.Equal(t, string(Thumb("93")), get(t, fake, "/playlists/93/composite/1700000000"))
 }
 
+// TestServePlaylistsSorted covers the playlist listing in each order of the sort media query gofi
+// asks for, and in the libraries' order without one.
+//
+// The later library's playlist was added later, and the earlier one's changed later.
+func TestServePlaylistsSorted(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, 0, [2]int{2, 0})
+
+	// tests lists each sort with the playlists it lists.
+	tests := []struct {
+		// sort is the sort parameter, or "" for none.
+		sort string
+		// want are the rating keys in order.
+		want []string
+	}{
+		{sort: "", want: []string{"93", "94"}},
+		{sort: "titleSort", want: []string{"93", "94"}},
+		{sort: "addedAt:desc", want: []string{"94", "93"}},
+		{sort: "updatedAt:desc", want: []string{"93", "94"}},
+	}
+
+	for _, tt := range tests {
+		listed := decode[struct {
+			MediaContainer playlistBody `json:"MediaContainer"` //nolint:tagliatelle // The Plex wire format.
+		}](t, get(t, fake, "/playlists?playlistType=audio&X-Plex-Container-Start=0&X-Plex-Container-Size=5&sort="+tt.sort))
+
+		keys := make([]string, 0, len(listed.MediaContainer.Metadata))
+		for i := range listed.MediaContainer.Metadata {
+			keys = append(keys, listed.MediaContainer.Metadata[i].RatingKey)
+		}
+
+		assert.Equal(t, tt.want, keys, tt.sort)
+	}
+}
+
 // TestServePlaylistsRefusals covers the playlist requests the fake refuses:
-//   - A listing without a page, or one that does not ask for audio playlists.
+//   - A listing without a page, one that does not ask for audio playlists, or one in a sort gofi
+//     does not ask for.
 //   - Entries without a page.
 //   - A playlist the server does not have.
 //   - An image request that rules out images.
@@ -73,6 +110,14 @@ func TestServePlaylistsRefusals(t *testing.T) {
 	}{
 		{target: "/playlists?X-Plex-Container-Start=0&X-Plex-Container-Size=1", want: http.StatusBadRequest},
 		{target: "/playlists?playlistType=audio", want: http.StatusBadRequest},
+		{
+			target: "/playlists?playlistType=audio&X-Plex-Container-Start=0&X-Plex-Container-Size=1&sort=lastViewedAt:desc",
+			want:   http.StatusBadRequest,
+		},
+		{
+			target: "/playlists?playlistType=audio&X-Plex-Container-Start=0&X-Plex-Container-Size=1&sort=leafCount:desc",
+			want:   http.StatusBadRequest,
+		},
 		{target: "/playlists/93/items", want: http.StatusBadRequest},
 		{target: "/playlists/95/items?X-Plex-Container-Start=0&X-Plex-Container-Size=1", want: http.StatusNotFound},
 		{target: "/playlists/93/thumb", want: http.StatusNotFound},

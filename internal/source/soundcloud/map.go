@@ -73,6 +73,10 @@ type playlist struct {
 	Title string `json:"title"`
 	// ArtworkURL is the playlist's artwork at the API's default size, or "".
 	ArtworkURL string `json:"artwork_url"`
+	// CreatedAt is when the playlist was created, in the API's time format, or "".
+	CreatedAt string `json:"created_at"`
+	// LastModified is when the playlist last changed, in the API's time format, or "".
+	LastModified string `json:"last_modified"`
 	// TrackCount is how many tracks it holds.
 	TrackCount int `json:"track_count"`
 	// Duration is its length in milliseconds.
@@ -113,6 +117,12 @@ const (
 	artSize = "t500x500"
 )
 
+// apiTime is the format of the API's dates, such as a playlist's created_at.
+//
+// The Playlist schema's examples at https://developers.soundcloud.com/docs/api/explorer/open-api
+// write them as 2017/04/10 14:48:03 +0000.
+const apiTime = "2006/01/02 15:04:05 -0700"
+
 var (
 	// trackURN is the form of a track's URN.
 	trackURN = regexp.MustCompile(`^soundcloud:tracks:\d+$`)
@@ -142,6 +152,20 @@ func (s *Source) playlistOf(item *playlist) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,
 		Duration: length,
+	}
+}
+
+// datedPlaylistOf turns a playlist the API wrote into the source's with the dates the orders read,
+// and remembers its artwork.
+//
+// Parameters:
+//   - item: the playlist.
+//
+// Returns:
+//   - catalog.DatedPlaylist: the playlist, with when it was created and last changed.
+func (s *Source) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
+	return catalog.DatedPlaylist{
+		Created: apiDate(item.CreatedAt), Changed: apiDate(item.LastModified), Playlist: s.playlistOf(item),
 	}
 }
 
@@ -236,4 +260,25 @@ func checkTrack(ref string) error {
 	}
 
 	return nil
+}
+
+// apiDate reads a date as the API writes it, such as 2017/04/10 14:48:03 +0000.
+//
+// A date not in that format is read in RFC 3339, the date-time format the API's User schema names
+// for its dates.
+//
+// Parameters:
+//   - date: the date, or "".
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time for "" or a date in neither format.
+func apiDate(date string) time.Time {
+	for _, layout := range []string{apiTime, time.RFC3339} {
+		parsed, err := time.Parse(layout, date)
+		if err == nil {
+			return parsed
+		}
+	}
+
+	return time.Time{}
 }

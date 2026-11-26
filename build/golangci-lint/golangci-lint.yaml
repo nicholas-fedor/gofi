@@ -1434,8 +1434,8 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest/rig$
               desc: the rig runs the whole TUI for tests, and production code never imports it
-        # The board tests run the whole TUI through designtest/rig and never import the root model or
-        # the assembly. The few boards no real input reaches draw the screen's regions instead.
+        # Every board test runs the whole TUI through designtest/rig and never imports the root model
+        # or the assembly.
         boards-through-rig:
           list-mode: lax
           files:

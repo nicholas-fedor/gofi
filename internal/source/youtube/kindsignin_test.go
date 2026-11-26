@@ -442,8 +442,8 @@ func TestGoogleLinkFails(t *testing.T) {
 //
 // Returns:
 //   - catalog.ListQuery: the page.
-func sourcesQuery() catalog.ListQuery {
-	return catalog.ListQuery{Offset: 0, Limit: 50}
+func sourcesQuery() catalog.PlaylistQuery {
+	return catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder}
 }
 
 // TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library.

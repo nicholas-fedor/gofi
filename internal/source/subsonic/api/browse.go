@@ -78,12 +78,7 @@ const (
 //   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
 //     is not RFC 3339.
 func (a Album) Added() time.Time {
-	added, err := time.Parse(time.RFC3339Nano, a.Created)
-	if err != nil {
-		return time.Time{}
-	}
-
-	return added
+	return parseDate(a.Created)
 }
 
 // Length returns the album's length.
@@ -219,4 +214,20 @@ func listTotal(header http.Header) int {
 	}
 
 	return total
+}
+
+// parseDate reads a date the server sends in ISO 8601, such as when it added an album.
+//
+// Parameters:
+//   - date: the date as the server sent it, or "".
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time for "" or a date that is not RFC 3339.
+func parseDate(date string) time.Time {
+	parsed, err := time.Parse(time.RFC3339Nano, date)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return parsed
 }

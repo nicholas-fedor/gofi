@@ -23,6 +23,14 @@ type Playlist struct {
 	// CoverArt is the cover art ID of the playlist, or "" when the server sends none. The
 	// getCoverArt method takes it. Navidrome sends pl-, the playlist ID and a hash of the cover.
 	CoverArt string `json:"coverArt"`
+	// Created is when the playlist was created in ISO 8601, or "".
+	//
+	// It stays text so that a server's odd date cannot fail the whole response.
+	Created string `json:"created"`
+	// Changed is when the playlist last changed in ISO 8601, or "".
+	//
+	// It stays text, as Created does.
+	Changed string `json:"changed"`
 	// SongCount is how many songs the playlist holds, or 0 when the server does not say.
 	SongCount int `json:"songCount"`
 	// Duration is the playlist's length in seconds, or 0 when the server does not say.
@@ -45,6 +53,15 @@ type playlistWithSongs struct {
 	Entry []Song `json:"entry"`
 }
 
+// Added returns when the playlist was created.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
+//     is not RFC 3339.
+func (p *Playlist) Added() time.Time {
+	return parseDate(p.Created)
+}
+
 // Length returns the playlist's length.
 //
 // Returns:
@@ -56,6 +73,15 @@ func (p *Playlist) Length() time.Duration {
 	}
 
 	return length
+}
+
+// Updated returns when the playlist last changed.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
+//     is not RFC 3339.
+func (p *Playlist) Updated() time.Time {
+	return parseDate(p.Changed)
 }
 
 // Playlists returns every playlist the user may play through one getPlaylists call: the user's

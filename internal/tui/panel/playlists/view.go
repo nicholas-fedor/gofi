@@ -60,10 +60,10 @@ const (
 //
 // It draws the playlist detail while it is open. Otherwise it draws the grid while it is on, or the
 // list, with the list and grid toggle and the source and sort pickers in the top border, and the
-// open source menu over the panel. It changes nothing in the state: the update loop keeps the
-// scroll position, and drawing only makes sure the cursor row shows. A click on a row or a card
-// selects it and a double-click opens it. A click on the toggle shows the list or the grid, and one
-// on the source picker opens the source menu.
+// open menu over the panel. The sort picker names the order the source lists in. It changes
+// nothing in the state: the update loop keeps the scroll position, and drawing only makes sure the
+// cursor row shows. A click on a row or a card selects it and a double-click opens it. A click on
+// the toggle shows the list or the grid, and one on a picker opens its menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -77,7 +77,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		cover: func(album *catalog.Album) *artwork.Tile {
 			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
 		},
-		menus: s.pickers.Segments(s.source, caption.SortName(catalog.SortAdded), area.Width, pal),
+		menus: s.pickers.Segments(s.source, caption.PlaylistSortName(s.inUse(), countTitle(s.key)), area.Width, pal),
 	}
 
 	if spec, listed := s.panel(cv, area, frame, &drawn, pal); listed {

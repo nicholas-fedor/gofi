@@ -28,7 +28,7 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, tracks)
 
-	lists, err := down.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+	lists, err := down.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, lists.Items)
 

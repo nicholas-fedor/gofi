@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -26,7 +27,7 @@ func TestList(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, listPlaylists(ctx, &out, readOnly(t, data)))
+	require.NoError(t, listPlaylists(ctx, &out, readOnly(t, data), "added"))
 	assert.Equal(t, "No playlists yet. Create one with gofi playlist create.\n", out.String())
 
 	saveQueue(t, data, 0, song("Angel"), song("Teardrop"))
@@ -36,8 +37,52 @@ func TestList(t *testing.T) {
 	out.Reset()
 
 	sess := readOnly(t, data)
-	require.NoError(t, listPlaylists(ctx, &out, sess))
+	require.NoError(t, listPlaylists(ctx, &out, sess, "added"))
 	assert.Equal(t, "Mix  2 tracks  6:10  updated "+time.Now().Format(time.DateOnly)+"\n", out.String())
 
-	require.ErrorIs(t, listPlaylists(ctx, failingWriter{}, sess), errFull)
+	require.ErrorIs(t, listPlaylists(ctx, failingWriter{}, sess, "added"), errFull)
+}
+
+// TestListSort covers the playlists in each order gofi lists its own in: the default, the most
+// recently created first, and by name. A name no order has is refused before anything is written.
+func TestListSort(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	data := t.TempDir()
+
+	var out bytes.Buffer
+
+	require.NoError(t, createPlaylist(ctx, &out, data, "Alpha"))
+	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
+
+	sess := readOnly(t, data)
+	day := "0 tracks  -  updated " + time.Now().Format(time.DateOnly) + "\n"
+
+	// tests lists each order's name with the listing it writes.
+	tests := []struct {
+		// order is the order's name, as the flag takes it.
+		order string
+		// want is the listing.
+		want string
+	}{
+		{order: "added", want: "Mix    " + day + "Alpha  " + day},
+		{order: "Name", want: "Alpha  " + day + "Mix    " + day},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.order, func(t *testing.T) {
+			t.Parallel()
+
+			var listed bytes.Buffer
+
+			require.NoError(t, listPlaylists(ctx, &listed, sess, tt.order))
+			assert.Equal(t, tt.want, listed.String())
+		})
+	}
+
+	var refused bytes.Buffer
+
+	require.ErrorIs(t, listPlaylists(ctx, &refused, sess, "plays"), playlists.ErrBadSort)
+	assert.Empty(t, refused.String())
 }

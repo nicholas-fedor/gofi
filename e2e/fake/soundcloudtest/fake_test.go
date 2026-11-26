@@ -151,6 +151,8 @@ func TestFakeSignIn(t *testing.T) {
 //   - a blocked track's streams are refused.
 //   - the CDN refuses a token.
 //   - HTTP 429 answers every request when asked.
+//
+// A playlist carries its dates in the API's format.
 func TestFakeAPI(t *testing.T) {
 	t.Parallel()
 
@@ -167,6 +169,8 @@ func TestFakeAPI(t *testing.T) {
 	status, body, _ := send(t, client, get(t, fake.APIURL()+"/me/playlists?limit=5", access))
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, "next_href")
+	assert.Contains(t, body, `"created_at":"2026/01/01 10:00:00 +0000"`, "the API writes its dates so")
+	assert.Contains(t, body, `"last_modified":"2026/03/01 10:00:00 +0000"`)
 
 	for _, path := range []string{
 		"/me", "/me/likes/tracks", "/me/reposts/tracks", "/tracks?q=night", "/playlists?q=road",

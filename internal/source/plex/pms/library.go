@@ -51,7 +51,10 @@ type Metadata struct {
 	Duration int64 `json:"duration"`
 	// AddedAt is when the server added the item, in epoch seconds.
 	AddedAt int64 `json:"addedAt"`
-	// LeafCount is the number of tracks of an album or an artist.
+	// LeafCount is the number of tracks of an album or an artist, or of items of a playlist.
+	//
+	// The API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as "The
+	// number of items in the playlist".
 	LeafCount int `json:"leafCount"`
 	// ViewCount is how many times the item was played, or 0 when the server does not say. The
 	// server does not say for an item never played.

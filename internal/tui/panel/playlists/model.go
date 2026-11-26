@@ -37,6 +37,8 @@ type Source struct {
 	Key string
 	// Name is the source's display name, such as "Navidrome".
 	Name string
+	// Sorts are the orders the source lists its playlists in, in menu order, its default first.
+	Sorts []catalog.PlaylistSort
 	// Count is how many playlists the source keeps, once Counted.
 	Count int
 	// Status is what the last call said about the source.
@@ -64,9 +66,10 @@ type Deps struct {
 	// Sources lists the sources the view lists, in its source menu's order.
 	Sources Lineup
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
-	// update loop: items loads them as queue items, and act hands them to the controller. The
-	// command reports how both went for the source with key in the lineup's generation gen. It names
-	// the playlist when its tracks do not load.
+	// update loop: items loads them as queue items, and act hands them to the controller.
+	//
+	// The command reports how both went for the source with key in the lineup's generation gen. It
+	// names the playlist when its tracks do not load.
 	Load func(
 		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 		act func(ctx context.Context, items []queue.Item) error,
@@ -104,12 +107,17 @@ type State struct {
 	key string
 	// source is the display name of the source the view lists, such as "Navidrome".
 	source string
-	// pickers is the source and sort pickers in the listing's top border, with the source menu.
+	// pickers is the source and sort pickers in the listing's top border, with their menus.
 	pickers menu.Pickers
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
 	// gen counts the generations, starting at 1.
 	gen uint64
+	// chosen is the order chosen last in the sort menu, which stays for the session, or 0 before
+	// any.
+	//
+	// A source that does not offer it lists in its default.
+	chosen catalog.PlaylistSort
 	// height is the height of the main panel, including its border, which the detail fits.
 	height int
 	// creates reports whether the list ends with a row that creates a playlist, as the list of
@@ -150,10 +158,10 @@ func New(rt *view.Runtime, deps Deps) *State {
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
 		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false,
+		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false, chosen: 0,
 	}
 
-	state.pickers = menu.NewPickers(sources{state: state}, nil)
+	state.pickers = menu.NewPickers(sources{state: state}, sorts{state: state})
 
 	return state
 }
@@ -311,7 +319,7 @@ func (s *State) show(src *Source) {
 	s.detail = nil
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Reset(src.Key, s.gen, playlistPager(src.Lists))
+	s.playlists.Reset(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(src)))
 }
 
 // sourceOf returns the source the view lists under key, as the sources read now give it.
@@ -329,5 +337,7 @@ func (s *State) sourceOf(key string) (Source, bool) {
 		}
 	}
 
-	return Source{Lists: nil, Warm: nil, Refresh: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false}, false
+	return Source{
+		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false,
+	}, false
 }

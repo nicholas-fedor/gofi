@@ -122,13 +122,13 @@ func TestPlaylistsView(t *testing.T) {
 		r.Press(panelview.TabPlaylists.Key())
 
 		assert.Empty(t, lister.albums.Queries, "the Playlists view asks for no albums")
-		assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, lister.lists.Pages)
+		assert.Equal(t, []catalog.PlaylistQuery{{Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.PlaylistSourceOrder}}, lister.lists.Pages)
 
 		shown := r.Frame()
 		rows := r.Lines()
 		assert.Contains(t, rows[0], "gofi › Playlists")
 		assert.Contains(t, rows[fullTop], "╭─ Playlists 3 ──  ≡ List  ▦ Grid  ─", "the toolbar keeps the place the Albums title gives it")
-		assert.Contains(t, rows[fullTop], "source YouTube ▾ · sort Recently added ▾")
+		assert.Contains(t, rows[fullTop], "source YouTube ▾ · sort Source order ▾")
 		assert.Contains(t, rows[fullTop+1], "Videos     Length")
 		assert.Contains(t, shown, "Late Night Trip Hop")
 		assert.Contains(t, shown, "1,287   96:14:37")

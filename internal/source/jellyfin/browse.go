@@ -5,6 +5,7 @@ package jellyfin
 
 import (
 	"context"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -69,22 +70,26 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 	return catalog.Page[catalog.Track]{Items: catalog.Playable(items, s.track), Total: total}, nil
 }
 
-// Playlists returns one page of the playlists the user may play, sorted by name. Each
-// playlist's Ref is its item ID. [server.PlaylistTracks] takes it, and [server.Art] fetches
-// its primary image. Jellyfin names no owner, so every Owner is "".
+// Playlists returns one page of the playlists the user may play, in the query's order.
+//
+// The server sorts and pages them the newest first or by name. It sorts by no entry count, so for
+// the most entries first gofi reads every playlist in pages, sorts them and cuts the page. Each
+// playlist's Ref is its item ID. [server.PlaylistTracks] takes it, and [server.Art] fetches its
+// primary image. Jellyfin names no owner, so every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - query: the page.
+//   - query: the page and its order, one of the three the server's playlists list in.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds. The count covers every entry, videos included.
-//   - error: [catalog.ErrBadListQuery], or the call failure.
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the
+//     call failure.
 func (s *server) Playlists(
-	ctx context.Context, query catalog.ListQuery,
+	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
-	err := catalog.CheckListQuery(query)
+	err := catalog.CheckPlaylistQuery(query, playlistSorts())
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -92,7 +97,11 @@ func (s *server) Playlists(
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	items, total, err := s.client.Playlists(ctx, s.userID, query.Offset, query.Limit)
+	if query.Sort == catalog.PlaylistTracks {
+		return s.playlistsByCount(ctx, query)
+	}
+
+	items, total, err := s.client.Playlists(ctx, s.userID, query.Sort, query.Offset, query.Limit)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -124,6 +133,39 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 	return catalog.Playable(items, s.track), nil
 }
 
+// playlistsByCount returns one page of every playlist the user may play, the most entries first.
+//
+// gofi sorts them from every playlist the server lists, read in pages.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - query: the page.
+//
+// Returns:
+//   - catalog.Page[catalog.Playlist]: the playlists, and how many there are.
+//   - error: the call failure.
+func (s *server) playlistsByCount(
+	ctx context.Context, query catalog.PlaylistQuery,
+) (catalog.Page[catalog.Playlist], error) {
+	items, err := s.client.AllPlaylists(ctx, s.userID)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	dated := catalog.Convert(items, func(item *api.Item) catalog.DatedPlaylist {
+		return catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: s.playlist(item)}
+	})
+
+	sorted, err := catalog.SortPlaylists(dated, catalog.PlaylistTracks)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	return catalog.Page[catalog.Playlist]{
+		Items: catalog.PageItems(sorted, query.Offset, query.Limit), Total: len(sorted),
+	}, nil
+}
+
 // playlist turns a playlist item into a listed playlist.
 //
 // Parameters:
@@ -136,4 +178,16 @@ func (s *server) playlist(item *api.Item) catalog.Playlist {
 		Source: s.key, Ref: item.ID, Title: item.Name, Owner: "", Count: item.ChildCount,
 		Duration: item.PlaylistLength(),
 	}
+}
+
+// playlistSorts returns the orders a Jellyfin server's playlists list in, the default first.
+//
+// They are the newest first, which is the default, then by name and the most entries first.
+// Recently changed is left out until a real server shows what DateLastContentAdded, an ItemSortBy
+// value, means for a playlist.
+//
+// Returns:
+//   - []catalog.PlaylistSort: the orders, in a new slice.
+func playlistSorts() []catalog.PlaylistSort {
+	return []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistTracks}
 }

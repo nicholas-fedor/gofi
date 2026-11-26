@@ -132,7 +132,7 @@ func TestListsRows(t *testing.T) {
 
 	lists := NewLists(r.own, r.favs, r.plays)
 
-	page, err := lists.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	page, err := lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: playlists.DefaultSort})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
@@ -140,7 +140,7 @@ func TestListsRows(t *testing.T) {
 	assert.Equal(t, builtInList(RecentRef, recentTitle, 1, 0), page.Items[1])
 	assert.Equal(t, "Late Night", page.Items[2].Title)
 
-	page, err = lists.Playlists(ctx, catalog.ListQuery{Offset: 1, Limit: 1})
+	page, err = lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 1, Limit: 1, Sort: playlists.DefaultSort})
 	require.NoError(t, err)
 	assert.Equal(t, []string{recentTitle}, []string{page.Items[0].Title})
 
@@ -172,6 +172,54 @@ func TestListsRows(t *testing.T) {
 	assert.Len(t, favs, 3, "the Favorites detail lists every kind")
 }
 
+// TestListsOrder covers gofi's own lists in each order gofi offers. Favorites and Recently
+// played stay first, and the user's playlists follow in the order asked for.
+func TestListsOrder(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	r := newListsRig(t)
+
+	for _, name := range []string{"Late Night", "Bristol Sound"} {
+		_, err := r.own.Create(ctx, name)
+		require.NoError(t, err)
+	}
+
+	_, err := r.own.Add(ctx, "Late Night", []queue.Item{songItem("A")})
+	require.NoError(t, err)
+
+	lists := NewLists(r.own, r.favs, r.plays)
+
+	// tests lists each order with the titles it lists.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want are the titles in order.
+		want []string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{name: "name", order: catalog.PlaylistName, want: []string{"Bristol Sound", "Late Night"}},
+		{name: "tracks", order: catalog.PlaylistTracks, want: []string{"Late Night", "Bristol Sound"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			page, err := lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: tt.order})
+			require.NoError(t, err)
+
+			titles := make([]string, 0, len(page.Items))
+			for i := range page.Items {
+				titles = append(titles, page.Items[i].Title)
+			}
+
+			assert.Equal(t, append([]string{favoritesTitle, recentTitle}, tt.want...), titles)
+		})
+	}
+}
+
 // TestListsWithout covers gofi's own lists while gofi keeps no favorites and no plays. They list
 // the user's playlists alone. It also covers a database that fails, which fails each listing.
 func TestListsWithout(t *testing.T) {
@@ -185,7 +233,7 @@ func TestListsWithout(t *testing.T) {
 
 	alone := NewLists(r.own, nil, nil)
 
-	page, err := alone.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	page, err := alone.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: playlists.DefaultSort})
 	require.NoError(t, err)
 	assert.Equal(t, 1, page.Total)
 
@@ -206,10 +254,10 @@ func TestListsWithout(t *testing.T) {
 		require.Error(t, err, ref)
 	}
 
-	_, err = every.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	_, err = every.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: playlists.DefaultSort})
 	require.Error(t, err)
 
-	_, err = alone.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	_, err = alone.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: playlists.DefaultSort})
 	require.Error(t, err)
 
 	_, err = NewLists(r.own, nil, r.plays).builtIns(ctx)

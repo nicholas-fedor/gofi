@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"sync"
 	"time"
 
@@ -18,8 +19,8 @@ import (
 type listing struct {
 	// at is when the listing was read, or the zero time before the first.
 	at time.Time
-	// playlists are Likes, Reposts, then the account's playlists.
-	playlists []catalog.Playlist
+	// playlists are Likes, Reposts, then the account's playlists, each with its dates.
+	playlists []catalog.DatedPlaylist
 	// mu guards the fields above.
 	mu sync.Mutex
 }
@@ -81,36 +82,49 @@ func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Trac
 }
 
 // Playlists returns one page of the playlists the Playlists view lists for the account: Likes,
-// Reposts, then the account's own playlists. The first page reads the listing again, and the
+// Reposts, then the account's own playlists in the query's order.
+//
+// The API's /me/playlists takes no order, so gofi sorts them from the whole listing by their
+// created_at, title, last_modified and track_count. The first page reads the listing again, and the
 // pages after it come from that listing while it is fresh.
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - query: the page.
+//   - query: the page and its order, one of the four the account's playlists list in.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
-//   - error: [catalog.ErrBadListQuery], or as the API calls return.
-func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Playlist], error) {
-	if query.Offset < 0 || query.Limit < 1 {
-		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", catalog.ErrBadListQuery,
-			query.Offset, query.Limit)
+//   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or as
+//     the API calls return.
+func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
+	err := catalog.CheckPlaylistQuery(query, playlistSorts())
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	all, ok := s.lists.fresh()
+	listed, ok := s.lists.fresh()
 	if query.Offset == 0 || !ok {
-		var err error
-
-		all, _, err = s.listing(ctx)
+		listed, _, err = s.listing(ctx)
 		if err != nil {
 			return catalog.Page[catalog.Playlist]{}, err
 		}
 	}
 
-	from := min(query.Offset, len(all))
-	to := min(from+query.Limit, len(all))
+	// Likes and Reposts stay first.
+	kept := catalog.Convert(listed[:keptLists], func(list *catalog.DatedPlaylist) catalog.Playlist {
+		return list.Playlist
+	})
 
-	return catalog.Page[catalog.Playlist]{Items: append([]catalog.Playlist(nil), all[from:to]...), Total: len(all)}, nil
+	own, err := catalog.SortPlaylists(listed[keptLists:], query.Sort)
+	if err != nil {
+		return catalog.Page[catalog.Playlist]{}, err
+	}
+
+	all := slices.Concat(kept, own)
+
+	return catalog.Page[catalog.Playlist]{
+		Items: catalog.PageItems(all, query.Offset, query.Limit), Total: len(all),
+	}, nil
 }
 
 // listing reads the account and its playlists, and remembers them.
@@ -119,10 +133,11 @@ func (s *Source) Playlists(ctx context.Context, query catalog.ListQuery) (catalo
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - []catalog.Playlist: Likes, Reposts, then the account's playlists.
+//   - []catalog.DatedPlaylist: Likes and Reposts, without dates, then the account's playlists in
+//     the API's order.
 //   - account: the account.
 //   - error: as the API calls return.
-func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, account, error) {
+func (s *Source) listing(ctx context.Context) ([]catalog.DatedPlaylist, account, error) {
 	var me account
 
 	err := s.api.get(ctx, s.api.path(nil, "me"), &me)
@@ -141,21 +156,22 @@ func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, account, erro
 		likes = me.PublicFavoritesCount
 	}
 
-	all := make([]catalog.Playlist, 0, len(own)+keptLists)
+	all := make([]catalog.DatedPlaylist, 0, len(own)+keptLists)
 
 	all = append(all,
-		catalog.Playlist{
+		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: LikesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
-		},
-		// The account's reposts count its reposted playlists too, so the tracks' count stays unknown.
-		catalog.Playlist{
+		}},
+		// The account's reposts count its reposted playlists too, so the tracks' count stays
+		// unknown.
+		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: RepostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
-		},
+		}},
 	)
 
 	for i := range own {
 		if playlistURN.MatchString(own[i].URN) {
-			all = append(all, s.playlistOf(&own[i]))
+			all = append(all, s.datedPlaylistOf(&own[i]))
 		}
 	}
 
@@ -175,9 +191,9 @@ func newListing() *listing {
 // fresh returns the last listing while it is fresh.
 //
 // Returns:
-//   - []catalog.Playlist: the playlists.
+//   - []catalog.DatedPlaylist: the playlists, which the caller does not change.
 //   - bool: whether a listing was read within the last minute.
-func (l *listing) fresh() ([]catalog.Playlist, bool) {
+func (l *listing) fresh() ([]catalog.DatedPlaylist, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -192,7 +208,7 @@ func (l *listing) fresh() ([]catalog.Playlist, bool) {
 //
 // Parameters:
 //   - playlists: the playlists.
-func (l *listing) keep(playlists []catalog.Playlist) {
+func (l *listing) keep(playlists []catalog.DatedPlaylist) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -239,4 +255,16 @@ func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) 
 	}
 
 	return all[:min(len(all), most)], nil
+}
+
+// playlistSorts returns the orders a SoundCloud account's playlists list in, in menu order: the
+// newest first, which is the default, then by title, the latest change first and the most tracks
+// first.
+//
+// Returns:
+//   - []catalog.PlaylistSort: the orders, in a new slice.
+func playlistSorts() []catalog.PlaylistSort {
+	return []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}
 }

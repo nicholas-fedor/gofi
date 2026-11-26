@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
@@ -142,7 +143,7 @@ func (l *Library) Check(ctx context.Context, items []queue.Item) ([]availability
 //   - Playlist: the playlist, with its count and duration.
 //   - error: [ErrNoPlaylist], or the query failure.
 func (l *Library) Find(ctx context.Context, name string) (Playlist, error) {
-	found, err := l.query(ctx, `WHERE p.name_key = ?`, foldKey(cleanName(name)))
+	found, err := l.query(ctx, `WHERE p.name_key = ?`, ``, foldKey(cleanName(name)))
 	if err != nil {
 		return Playlist{}, err
 	}
@@ -154,16 +155,22 @@ func (l *Library) Find(ctx context.Context, name string) (Playlist, error) {
 	return found[0], nil
 }
 
-// List returns every playlist, by name without case.
+// List returns every playlist in an order, one of [Sorts].
 //
 // Parameters:
 //   - ctx: bounds the query.
+//   - order: the order, such as [DefaultSort].
 //
 // Returns:
 //   - []Playlist: the playlists, with their counts and durations.
-//   - error: the query failure.
-func (l *Library) List(ctx context.Context) ([]Playlist, error) {
-	return l.query(ctx, ``)
+//   - error: [catalog.ErrUnsupportedSort] for an order outside [Sorts], or the query failure.
+func (l *Library) List(ctx context.Context, order catalog.PlaylistSort) ([]Playlist, error) {
+	by, err := orderBy(order)
+	if err != nil {
+		return nil, err
+	}
+
+	return l.query(ctx, ``, `ORDER BY `+by)
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
@@ -185,7 +192,7 @@ func (l *Library) OnChange(changed func()) {
 //   - Playlist: the playlist, with its count and duration.
 //   - error: [ErrNoPlaylist], or the query failure.
 func (l *Library) Playlist(ctx context.Context, id int64) (Playlist, error) {
-	found, err := l.query(ctx, `WHERE p.id = ?`, id)
+	found, err := l.query(ctx, `WHERE p.id = ?`, ``, id)
 	if err != nil {
 		return Playlist{}, err
 	}
@@ -206,38 +213,44 @@ func (l *Library) UseChecker(checker Checker) {
 	l.checker = checker
 }
 
-// query reads the playlists a filter selects through the read pool, ordered by name without
-// case. Each comes with its count and duration.
+// query reads the playlists a filter selects through the read pool, in an order.
+//
+// Each comes with its count and duration.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - where: the WHERE clause on the playlists table p, or "" for every playlist.
-//   - args: the clause's arguments.
+//   - order: the ORDER BY clause over p and its entries e, or "" for a filter that selects one
+//     playlist.
+//   - args: the WHERE clause's arguments.
 //
 // Returns:
 //   - []Playlist: the playlists.
 //   - error: the query failure.
-func (l *Library) query(ctx context.Context, where string, args ...any) ([]Playlist, error) {
-	return summaries(ctx, l.db.Read(), where, args...)
+func (l *Library) query(ctx context.Context, where, order string, args ...any) ([]Playlist, error) {
+	return summaries(ctx, l.db.Read(), where, order, args...)
 }
 
-// summaries reads the playlists a filter selects, ordered by name without case. Each comes with its
-// count and duration.
+// summaries reads the playlists a filter selects, in an order.
+//
+// Each comes with its count and duration.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - db: the read pool, or the transaction of a change.
 //   - where: the WHERE clause on the playlists table p, or "" for every playlist.
-//   - args: the clause's arguments.
+//   - order: the ORDER BY clause over p and its entries e, or "" for a filter that selects one
+//     playlist.
+//   - args: the WHERE clause's arguments.
 //
 // Returns:
 //   - []Playlist: the playlists.
 //   - error: the query failure.
-func summaries(ctx context.Context, db store.Querier, where string, args ...any) ([]Playlist, error) {
+func summaries(ctx context.Context, db store.Querier, where, order string, args ...any) ([]Playlist, error) {
 	found, err := store.Rows(ctx, db, scanPlaylist, `
 		SELECT p.id, p.name, p.created, p.updated, count(e.id), coalesce(sum(e.duration_ms), 0)
 		FROM playlists p LEFT JOIN playlist_entries e ON e.playlist_id = p.id `+where+`
-		GROUP BY p.id ORDER BY p.name_key, p.id`, args...)
+		GROUP BY p.id `+order, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list playlists: %w", err)
 	}

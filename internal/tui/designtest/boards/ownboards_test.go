@@ -22,6 +22,9 @@ import (
 )
 
 // ownBoards returns how the rig builds these Playlists boards of gofi's own lists:
+//   - the listing, newest first, with the cursor on Late Night.
+//   - the same with the New playlist dialog open on Trip Hop.
+//   - the listing with its sort menu open, at 120x36 and 80x24.
 //   - the Favorites detail, with its 148 favorites and the cursor on Mezzanine.
 //   - the Recently played detail, with its 1,204 plays and the cursor on Glory Box.
 //   - Late Night's detail, with three of its entries favorites, and with the Rename playlist dialog
@@ -38,36 +41,32 @@ import (
 //   - bool: whether board is one of them.
 func ownBoards(board string) (boardBuild, bool) {
 	switch board {
+	case "playlists-120x36-gofi":
+		return ownListsBuild(keepOwnLists, repeat(keymap.Down, playlists.OwnCursor)...), true
+	case "playlists-120x36-new-playlist":
+		return newPlaylistBoard, true
+	case "playlists-120x36-sort-menu", "playlists-80x24-sort-menu":
+		return ownListsBuild(keepOwnLists, keymap.SortMenu), true
 	case "playlist-detail-120x36-favorites":
 		return ownBoard(keepFavorites, 0, repeat(keymap.Down, 6)...), true
 	case "playlist-detail-120x36-recently-played":
 		return ownBoard(keepPlays, 1, repeat(keymap.Down, 5)...), true
 	case "playlist-detail-120x36-gofi":
-		return ownBoard(keepLateNight, lateNightRow, repeat(keymap.Down, 6)...), true
+		return ownBoard(keepLateNight, playlists.OwnCursor, repeat(keymap.Down, 6)...), true
 	case "playlist-detail-120x36-rename":
-		return ownBoard(keepLateNight, lateNightRow, append(repeat(keymap.Down, 6), keymap.Edit)...), true
+		return ownBoard(keepLateNight, playlists.OwnCursor, append(repeat(keymap.Down, 6), keymap.Edit)...), true
 	case "playlist-detail-120x36-delete":
-		return ownBoard(keepLateNight, lateNightRow, append(repeat(keymap.Down, 6), keymap.DeletePlaylist)...), true
+		return ownBoard(keepLateNight, playlists.OwnCursor, append(repeat(keymap.Down, 6), keymap.DeletePlaylist)...), true
 	default:
 		return nil, false
 	}
 }
 
-// Late Night's place among gofi's own lists and its entries the boards show.
-const (
-	// lateNightRow is Late Night's row among gofi's own lists.
-	//
-	// It comes after Favorites, Recently played and Bristol Sound, as the playlists library lists
-	// the user's playlists by name.
-	lateNightRow = 3
-	// lateNightShown is how many of Late Night's entries its detail shows.
-	lateNightShown = 15
-)
+// lateNightShown is how many of Late Night's entries its detail shows.
+const lateNightShown = 15
 
-// ownBoard returns the build of a board of gofi's own lists.
-//
-// keep fills the libraries, and the Playlists view lists Navidrome and YouTube and then gofi's own
-// lists. Then enter opens the list on a row, and the keys are pressed.
+// ownBoard returns the build of a board of gofi's own lists, as [ownListsBuild] lists them, on
+// which enter opens the list on a row. Then the keys are pressed.
 //
 // Parameters:
 //   - keep: fills gofi's own lists, the favorites and the plays.
@@ -77,6 +76,21 @@ const (
 // Returns:
 //   - boardBuild: the build.
 func ownBoard(keep func(t *testing.T, cfg *rig.Config), row int, keys ...string) boardBuild {
+	return ownListsBuild(keep, slices.Concat(repeat(keymap.Down, row), []string{keymap.Enter}, keys)...)
+}
+
+// ownListsBuild returns the build of a board of gofi's own lists.
+//
+// keep fills the libraries, and the Playlists view lists Navidrome and YouTube and then gofi's own
+// lists. Then the keys are pressed.
+//
+// Parameters:
+//   - keep: fills gofi's own lists, the favorites and the plays.
+//   - keys: the keys, such as down to move the cursor.
+//
+// Returns:
+//   - boardBuild: the build.
+func ownListsBuild(keep func(t *testing.T, cfg *rig.Config), keys ...string) boardBuild {
 	return func(t *testing.T, board string, width, height int) *rig.Rig {
 		t.Helper()
 
@@ -92,8 +106,6 @@ func ownBoard(keep func(t *testing.T, cfg *rig.Config), row int, keys ...string)
 		r.Press(keymap.SourceMenu)
 		r.Press(repeat(keymap.Up, 4)...)
 		r.Press(keymap.Enter)
-		r.Press(repeat(keymap.Down, row)...)
-		r.Press(keymap.Enter)
 		r.Press(keys...)
 
 		return r
@@ -103,8 +115,9 @@ func ownBoard(keep func(t *testing.T, cfg *rig.Config), row int, keys ...string)
 // keepOwnPlaylists keeps the user's four playlists of the boards, each with as many tracks and as
 // long as the gofi board lists.
 //
-// They are Late Night with its 27 entries, Road Trip 2026, Sunday Morning and Bristol Sound. Late
-// Night takes ID 3, as the boards' playback state names it. Glory Box's server is gone.
+// They are Bristol Sound, Sunday Morning, Road Trip 2026 and Late Night with its 27 entries, made
+// in that order, so the newest first lists them as the board does. Late Night takes the ID the
+// boards' playback state names. Glory Box's server is gone.
 //
 // Parameters:
 //   - t: the test.
@@ -114,12 +127,6 @@ func keepOwnPlaylists(t *testing.T, cfg *rig.Config) {
 
 	lib, ctx := cfg.Playlists, t.Context()
 	lib.UseChecker(playlists.EntryChecker{Gone: []string{playlists.GoneServerKey}})
-
-	// Two playlists made and deleted before the boards' take IDs 1 and 2.
-	for _, name := range []string{"Before 1", "Before 2"} {
-		_, err := lib.Create(ctx, name)
-		require.NoError(t, err)
-	}
 
 	// The board shows Late Night's first 15 entries. The 12 after them last as long as the gofi
 	// board says the playlist lasts in all.
@@ -134,16 +141,14 @@ func keepOwnPlaylists(t *testing.T, cfg *rig.Config) {
 		late = append(late, entry.Item)
 	}
 
-	keepPlaylist(t, cfg, "Late Night", late)
+	older := playlists.OwnPlaylistRows()[3:]
+	slices.Reverse(older)
 
-	for _, row := range playlists.OwnPlaylistRows()[3:] {
+	for _, row := range older {
 		keepPlaylist(t, cfg, row.Title, fillerItems(row.Title, row.Count, row.Duration))
 	}
 
-	for id := range int64(2) {
-		_, err := lib.Delete(ctx, id+1, 0)
-		require.NoError(t, err)
-	}
+	keepPlaylist(t, cfg, "Late Night", late)
 
 	got, err := lib.Find(ctx, "Late Night")
 	require.NoError(t, err)
@@ -221,8 +226,8 @@ func keepFavorites(t *testing.T, cfg *rig.Config) {
 	}
 }
 
-// keepPlays keeps the Recently played board's 1,204 plays, newest first, and moves the clock to the
-// evening the plays count from.
+// keepPlays keeps the Recently played board's 1,204 plays, newest first, with the track that plays
+// a favorite, and moves the clock to the evening the plays count from.
 //
 // Parameters:
 //   - t: the test.
@@ -230,17 +235,76 @@ func keepFavorites(t *testing.T, cfg *rig.Config) {
 func keepPlays(t *testing.T, cfg *rig.Config) {
 	t.Helper()
 
-	plays := playlists.BoardPlays().Plays
+	recordPlays(t, cfg)
+	keepPlaying(t, cfg)
+	time.Sleep(time.Until(playlists.RecentNow()))
+}
 
-	for _, play := range slices.Backward(plays) {
+// keepOwnLists keeps what the boards that list gofi's own lists count: the Favorites board's
+// favorites and the Recently played board's plays.
+//
+// These boards show the video that plays as no favorite, so its favorite is kept under a ref of
+// its own. Favorites counts as many tracks, as long.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: the config, whose favorites library and log keep them.
+func keepOwnLists(t *testing.T, cfg *rig.Config) {
+	t.Helper()
+
+	keepFavorites(t, cfg)
+
+	favs := playlists.BoardFavorites()
+	playing := favs[slices.IndexFunc(favs, func(fav favorites.Favorite) bool {
+		return fav.Ref == playlists.LikedTracks()[playlists.PlayingVideo].Ref
+	})]
+
+	_, err := cfg.Favorites.Remove(t.Context(), playing.Key())
+	require.NoError(t, err)
+
+	playing.Ref = "own-lists-" + playing.Ref
+
+	_, err = cfg.Favorites.Add(t.Context(), &playing)
+	require.NoError(t, err)
+
+	recordPlays(t, cfg)
+}
+
+// recordPlays records the Recently played board's 1,204 plays, the oldest first.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: the config, whose log keeps them.
+func recordPlays(t *testing.T, cfg *rig.Config) {
+	t.Helper()
+
+	for _, play := range slices.Backward(playlists.BoardPlays().Plays) {
 		item := library.PlayItem(&play)
 		heard := history.Heard{Started: play.Started, StreamTitle: play.StreamTitle, Item: item, Heard: 0}
 
 		require.NoError(t, cfg.History.Record(t.Context(), &heard))
 	}
+}
 
-	keepPlaying(t, cfg)
-	time.Sleep(time.Until(playlists.RecentNow()))
+// newPlaylistBoard builds the board of gofi's own lists with the New playlist dialog open over the
+// listing, on Trip Hop, as n opens it with the cursor on Late Night.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func newPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := ownListsBuild(keepOwnLists, append(repeat(keymap.Down, playlists.OwnCursor), keymap.New)...)(t, board, width,
+		height)
+	r.Run(typed(r, "Trip Hop"))
+
+	return r
 }
 
 // keepLateNight keeps the favorites of Late Night's boards.

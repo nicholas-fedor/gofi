@@ -36,10 +36,6 @@ type Follower struct {
 	list []source.Connection
 }
 
-// ownName is what the Playlists view's source picker and source menu call gofi's own playlists,
-// which no board shows.
-const ownName = source.PlaylistsKey
-
 // NewFollower returns a follower of the sources, with nothing learned of them yet.
 //
 // Parameters:
@@ -188,39 +184,6 @@ func (f *Follower) NewSignIns(before []Choice) []source.Connection {
 	}
 
 	return signIns
-}
-
-// Own takes gofi's own lists, which the Playlists view lists first as one source. It lists
-// playlists alone, is always there, and has no covers.
-//
-// Parameters:
-//   - lists: gofi's own lists, or nil while gofi keeps none.
-func (f *Follower) Own(lists source.PlaylistBrowser) {
-	f.own = ownSource(lists)
-}
-
-// PlaylistSources returns the sources the Playlists view lists, in the order of its source menu.
-// gofi's own playlists come first. The servers come next by name, which list albums as well. Last
-// come the sources that keep playlists alone, the YouTube and SoundCloud accounts, by name. The
-// local files keep no playlists and are left out.
-//
-// Returns:
-//   - []source.Connection: the sources, in a new slice.
-func (f *Follower) PlaylistSources() []source.Connection {
-	listed := make([]source.Connection, 0, len(f.list)+1)
-	if f.own != nil {
-		listed = append(listed, *f.own)
-	}
-
-	for _, alone := range []bool{false, true} {
-		for i := range f.list {
-			if f.list[i].Lists != nil && f.list[i].PlaylistsOnly == alone {
-				listed = append(listed, f.list[i])
-			}
-		}
-	}
-
-	return listed
 }
 
 // RefreshKey drops what the browser of the source with key keeps, when it keeps anything. Its
@@ -373,25 +336,4 @@ func (f *Follower) place(src *source.Connection) int {
 	}
 
 	return len(f.list)
-}
-
-// ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
-// lists playlists alone, as lists lists them. It is always there, and has no covers.
-//
-// Parameters:
-//   - lists: gofi's own lists, or nil for none.
-//
-// Returns:
-//   - *source.Connection: the source, or nil without playlists.
-func ownSource(lists source.PlaylistBrowser) *source.Connection {
-	if lists == nil {
-		return nil
-	}
-
-	return &source.Connection{
-		Browser: nil, Lists: lists, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil,
-		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Avail: nil, Refresh: nil, Test: nil, Err: nil,
-		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Label: "", Host: "", Sorts: nil,
-		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,
-	}
 }

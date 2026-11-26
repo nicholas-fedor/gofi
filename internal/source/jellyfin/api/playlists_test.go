@@ -5,6 +5,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"strconv"
@@ -16,48 +17,130 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestPlaylists covers the playlist listing asking for the user's playlists by name with their
-// entry counts and lengths, one page at a time. It also covers an empty listing.
+// TestPlaylists covers the playlist listing asking for the user's playlists in the order the server
+// sorts them in, with their entry counts and lengths, one page at a time:
+//   - the newest first, by DateCreated, and by SortName among those of one date.
+//   - by SortName.
+//
+// It also covers an empty page, and the refusal of an order the server does not sort in, which
+// sends no request.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
+	// tests lists each order with the SortBy and SortOrder it asks for.
+	tests := []struct {
+		// name names the case.
+		name string
+		// sortBy is the SortBy parameter.
+		sortBy string
+		// sortOrder is the SortOrder parameter.
+		sortOrder string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{name: "added", order: catalog.PlaylistAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
+		{name: "name", order: catalog.PlaylistName, sortBy: "SortName", sortOrder: "Ascending"},
+	}
 
-		if r.URL.Path != "/Items" || query.Get("IncludeItemTypes") != "Playlist" || query.Get("Recursive") != "true" ||
-			query.Get("userId") != jellyfintest.CatalogUserID || query.Get("SortBy") != "SortName" ||
-			query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" ||
-			query.Get("EnableTotalRecordCount") != "true" {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+				query := r.URL.Query()
+
+				if r.URL.Path != "/Items" || query.Get("IncludeItemTypes") != "Playlist" ||
+					query.Get("Recursive") != "true" || query.Get("userId") != jellyfintest.CatalogUserID ||
+					query.Get("SortBy") != tt.sortBy || query.Get("SortOrder") != tt.sortOrder ||
+					query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" ||
+					query.Get("EnableTotalRecordCount") != "true" || query.Get("Limit") != "1" {
+					http.Error(w, "unexpected listing", http.StatusBadRequest)
+
+					return
+				}
+
+				if query.Get("StartIndex") != "0" {
+					writeJSON(w, `{"Items":[],"TotalRecordCount":2}`)
+
+					return
+				}
+
+				writeJSON(w, `{"Items":[{"Id":"p1","Name":"Night","Type":"Playlist","ChildCount":3,
+					"CumulativeRunTimeTicks":18000000000}],"TotalRecordCount":2}`)
+			})
+			client := newClient(t, server, jellyfintest.ServerToken)
+
+			items, total, err := client.Playlists(t.Context(), jellyfintest.CatalogUserID, tt.order, 0, 1)
+			require.NoError(t, err)
+			assert.Equal(t, 2, total)
+			require.Len(t, items, 1)
+			assert.Equal(t, "p1", items[0].ID)
+			assert.Equal(t, 3, items[0].ChildCount)
+			assert.Equal(t, 30*time.Minute, items[0].PlaylistLength())
+
+			items, total, err = client.Playlists(t.Context(), jellyfintest.CatalogUserID, tt.order, 5, 1)
+			require.NoError(t, err)
+			assert.Equal(t, 2, total)
+			assert.Empty(t, items)
+		})
+	}
+
+	var requests atomic.Int32
+
+	server := jellyfintest.NewServer(t, func(http.ResponseWriter, *http.Request) { requests.Add(1) })
+
+	_, _, err := newClient(t, server, jellyfintest.ServerToken).Playlists(
+		t.Context(), jellyfintest.CatalogUserID, catalog.PlaylistTracks, 0, 1,
+	)
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Zero(t, requests.Load(), "the refusal sends no request")
+}
+
+// TestAllPlaylists covers the listing of every playlist of the user, read by name in pages of 500
+// until the total, with their entry counts and lengths. One playlist more than a page holds takes
+// two requests.
+func TestAllPlaylists(t *testing.T) {
+	t.Parallel()
+
+	lists := make([]Item, 0, itemPage+1)
+	for i := range itemPage + 1 {
+		lists = append(lists, Item{ID: fmt.Sprintf("p%04d", i), Name: "Playlist", Type: typePlaylist, ChildCount: i})
+	}
+
+	var requests atomic.Int32
+
+	server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
+		query := r.URL.Query()
+		start, err := strconv.Atoi(query.Get("StartIndex"))
+
+		if err != nil || r.URL.Path != "/Items" || query.Get("IncludeItemTypes") != "Playlist" ||
+			query.Get("Recursive") != "true" || query.Get("userId") != jellyfintest.CatalogUserID ||
+			query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" || query.Get("SortBy") != "SortName" ||
+			query.Get("Limit") != strconv.Itoa(itemPage) || query.Get("EnableTotalRecordCount") != "true" {
 			http.Error(w, "unexpected listing", http.StatusBadRequest)
 
 			return
 		}
 
-		if query.Get("StartIndex") != "0" {
-			writeJSON(w, `{"Items":[],"TotalRecordCount":2}`)
+		// Items of strings and numbers always encode.
+		raw, _ := json.Marshal(map[string]any{
+			"Items": lists[min(start, len(lists)):min(start+itemPage, len(lists))], "TotalRecordCount": len(lists),
+		})
 
-			return
-		}
-
-		writeJSON(w, `{"Items":[{"Id":"p1","Name":"Night","Type":"Playlist","ChildCount":3,
-			"CumulativeRunTimeTicks":18000000000}],"TotalRecordCount":2}`)
+		writeJSON(w, string(raw))
 	})
-	client := newClient(t, server, jellyfintest.ServerToken)
 
-	items, total, err := client.Playlists(t.Context(), jellyfintest.CatalogUserID, 0, 1)
+	items, err := newClient(t, server, jellyfintest.ServerToken).AllPlaylists(t.Context(), jellyfintest.CatalogUserID)
 	require.NoError(t, err)
-	assert.Equal(t, 2, total)
-	require.Len(t, items, 1)
-	assert.Equal(t, "p1", items[0].ID)
-	assert.Equal(t, 3, items[0].ChildCount)
-	assert.Equal(t, 30*time.Minute, items[0].PlaylistLength())
-
-	items, total, err = client.Playlists(t.Context(), jellyfintest.CatalogUserID, 5, 1)
-	require.NoError(t, err)
-	assert.Equal(t, 2, total)
-	assert.Empty(t, items)
+	assert.Equal(t, int32(2), requests.Load())
+	require.Len(t, items, itemPage+1)
+	assert.Equal(t, "p0000", items[0].ID)
+	assert.Equal(t, itemPage, items[itemPage].ChildCount)
 }
 
 // TestPlaylistTracks covers a playlist's entries being read in pages of 500 until a short page
@@ -67,9 +150,9 @@ func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
 	// entries is the playlist: one more entry than a page holds, the second a music video.
-	entries := make([]Item, 0, entryPage+1)
+	entries := make([]Item, 0, itemPage+1)
 
-	for i := range entryPage + 1 {
+	for i := range itemPage + 1 {
 		kind := typeAudio
 		if i == 1 {
 			kind = "MusicVideo"
@@ -93,7 +176,7 @@ func TestPlaylistTracks(t *testing.T) {
 				query := r.URL.Query()
 
 				if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != jellyfintest.CatalogUserID ||
-					query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(entryPage) {
+					query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(itemPage) {
 					http.NotFound(w, r)
 
 					return
@@ -106,7 +189,7 @@ func TestPlaylistTracks(t *testing.T) {
 					return
 				}
 
-				reply := map[string]any{"Items": entries[min(start, len(entries)):min(start+entryPage, len(entries))]}
+				reply := map[string]any{"Items": entries[min(start, len(entries)):min(start+itemPage, len(entries))]}
 				if counted {
 					reply["TotalRecordCount"] = len(entries)
 				}
@@ -121,9 +204,9 @@ func TestPlaylistTracks(t *testing.T) {
 			tracks, err := client.PlaylistTracks(t.Context(), jellyfintest.CatalogUserID, "p1")
 			require.NoError(t, err)
 			assert.Equal(t, int32(2), requests.Load())
-			require.Len(t, tracks, entryPage)
+			require.Len(t, tracks, itemPage)
 			assert.Equal(t, []string{"e0", "e2", "e3"}, ids(tracks[:3]))
-			assert.Equal(t, "e"+strconv.Itoa(entryPage), tracks[len(tracks)-1].ID)
+			assert.Equal(t, "e"+strconv.Itoa(itemPage), tracks[len(tracks)-1].ID)
 		})
 	}
 }

@@ -24,3 +24,33 @@ func TestSortName(t *testing.T) {
 	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", "Most played", "Random"}, names)
 	assert.Equal(t, "AlbumSort(99)", SortName(catalog.AlbumSort(99)))
 }
+
+// TestPlaylistSortName covers the name of each playlist order as the Playlists sort menu boards
+// list them. The count's entry takes the count column's title, and an order no board names shows
+// as the order names itself.
+func TestPlaylistSortName(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order with its name.
+	tests := []struct {
+		// want is the name.
+		want string
+		// order is the order.
+		order catalog.PlaylistSort
+	}{
+		{want: "Source order", order: catalog.PlaylistSourceOrder},
+		{want: "Recently added", order: catalog.PlaylistAdded},
+		{want: "Name", order: catalog.PlaylistName},
+		{want: "Recently changed", order: catalog.PlaylistChanged},
+		{want: "Videos", order: catalog.PlaylistTracks},
+		{want: "PlaylistSort(99)", order: catalog.PlaylistSort(99)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.want, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, PlaylistSortName(tt.order, "Videos"))
+		})
+	}
+}

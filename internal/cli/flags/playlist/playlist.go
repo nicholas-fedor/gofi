@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // AddFlags contains the flags of playlist add, of which one is given.
@@ -21,6 +22,12 @@ type AddFlags struct {
 type DeleteFlags struct {
 	// Flags holds --yes, which deletes without asking.
 	confirm.Flags
+}
+
+// ListFlags contains the flags of playlist list.
+type ListFlags struct {
+	// Sort names the order of the playlists, one of those the help of --sort names.
+	Sort string
 }
 
 // PlayFlags contains the flags of playlist play.
@@ -55,6 +62,16 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 func (df *DeleteFlags) Bind(flags *pflag.FlagSet) {
 	// --yes, -y: Delete without asking.
 	df.Flags.Bind(flags, "Delete")
+}
+
+// Bind attaches the playlist list flags to the provided flag set.
+//
+// Parameters:
+//   - flags: the flag set of playlist list.
+func (lf *ListFlags) Bind(flags *pflag.FlagSet) {
+	// --sort: The order of the playlists.
+	flags.StringVarP(&lf.Sort, "sort", "", playlists.DefaultSort.String(),
+		"Order of the playlists: "+playlists.SortNames())
 }
 
 // Bind attaches the playlist play flags to the provided flag set.

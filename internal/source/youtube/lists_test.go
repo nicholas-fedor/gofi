@@ -40,7 +40,7 @@ func TestCookiePlaylists(t *testing.T) {
 	src := newCookieSource(t, yt, nil)
 	ctx := t.Context()
 
-	first, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 4})
+	first, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 4, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, 7, first.Total)
 	assert.Equal(t, []catalog.Playlist{
@@ -50,7 +50,7 @@ func TestCookiePlaylists(t *testing.T) {
 		{Source: testKey, Ref: links.History, Title: "History", Owner: "", Count: 0, Duration: 0},
 	}, first.Items)
 
-	second, err := src.Playlists(ctx, catalog.ListQuery{Offset: 4, Limit: 4})
+	second, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 4, Limit: 4, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"PLfakeLateNight00000000000000000001", "PLfakeKexp000000000000000000000002", "PLfakeWarp0000000000000000000000003",
@@ -59,14 +59,14 @@ func TestCookiePlaylists(t *testing.T) {
 	assert.Equal(t, 48, second.Items[0].Count)
 	assert.Equal(t, "Warp Records", second.Items[2].Owner)
 
-	past, err := src.Playlists(ctx, catalog.ListQuery{Offset: 9, Limit: 3})
+	past, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 9, Limit: 3, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 7, past.Total)
 
 	require.Len(t, yt.Runs(t), 1, "the later pages read the first page's listing")
 
-	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 3})
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 3, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
@@ -74,10 +74,10 @@ func TestCookiePlaylists(t *testing.T) {
 	assertCookies(t, runs[0], testCookies)
 	assert.Equal(t, links.Home+"/feed/playlists", runs[0][len(runs[0])-1])
 
-	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: -1, Limit: 3})
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: -1, Limit: 3, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 
-	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, catalog.ErrBadListQuery)
 }
 
@@ -226,7 +226,7 @@ func TestGooglePlaylists(t *testing.T) {
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
-	first, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 50})
+	first, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, 122, first.Total)
 	require.Len(t, first.Items, 50)
@@ -238,7 +238,7 @@ func TestGooglePlaylists(t *testing.T) {
 
 	calls := len(api.Calls())
 
-	rest, err := src.Playlists(ctx, catalog.ListQuery{Offset: 50, Limit: 100})
+	rest, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 50, Limit: 100, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Len(t, rest.Items, 72)
 	assert.Equal(t, googletest.PlaylistID(119), rest.Items[71].Ref)
@@ -256,7 +256,7 @@ func TestGooglePlaylists(t *testing.T) {
 
 	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
 
-	again, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 2})
+	again, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 	assert.Equal(t, 121, again.Total, "LM shows only when the API has it")
 	assert.Equal(t, []string{links.LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
@@ -285,7 +285,7 @@ func TestGoogleTracks(t *testing.T) {
 		AlbumRef: googletest.VideoID(999, 1), Duration: 3*time.Minute + 5*time.Second,
 	}, liked[0])
 
-	_, err = src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 
 	own, err := src.PlaylistTracks(ctx, googletest.PlaylistID(1))
@@ -321,7 +321,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
-	_, err := src.Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+	_, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, source.ErrSignIn)
 	require.ErrorIs(t, err, google.ErrSignedOut)
 
@@ -333,7 +333,7 @@ func TestGoogleSignedOut(t *testing.T) {
 
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
 
-	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, google.ErrAPIDisabled)
 	require.NotErrorIs(t, err, source.ErrSignIn)
 }
@@ -368,7 +368,7 @@ func TestGoogleGoneVideos(t *testing.T) {
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 5, Gone: []string{gone}})
 	src := newGoogleSource(t, ytdlptest.New(t), api)
 
-	_, err := src.Playlists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	_, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
 	require.NoError(t, err)
 
 	tracks, err := src.PlaylistTracks(t.Context(), googletest.PlaylistID(1))
