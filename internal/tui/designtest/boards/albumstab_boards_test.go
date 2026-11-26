@@ -4,8 +4,8 @@
 package boards
 
 import (
-	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -26,18 +25,14 @@ import (
 func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
-	vw := designView(t, "albums-120x36-source-menu.txt")
-	albums := tabView[*albumsview.State](t, &vw.boardParts, panelview.TabAlbums)
-	cmd, ok := albums.Key(keymap.ViewToggle, "")
-	require.True(t, ok)
-	settleAlbums(t, albums, cmd)
+	synctest.Test(t, func(t *testing.T) {
+		board := "albums-120x36-source-menu"
+		plain := localAlbumsBoard(keymap.ViewToggle, keymap.SourceMenu)(t, board, layout.FullMinWidth, 36).Frame()
 
-	st := designtest.HistoryState()
-	plain := render(layout.FullMinWidth, 36, &st, &vw, designtest.Palette(t)).Plain()
-
-	for _, entry := range designMenu() {
-		assert.Contains(t, plain, entry.Name)
-	}
+		for _, entry := range designMenu() {
+			assert.Contains(t, plain, entry.Name)
+		}
+	})
 }
 
 // detailTrack returns the track under the album detail's cursor.
@@ -100,24 +95,25 @@ func loadedAlbumDetail(t *testing.T, album *catalog.Album, tracks []catalog.Trac
 func TestSourceMenuFrame(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.State()
-	vw := designView(t, "albums-80x24-source-menu.txt")
-	openRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
+	synctest.Test(t, func(t *testing.T) {
+		board := "albums-80x24-source-menu"
+		r := buildOf(t, board)(t, board, 80, 24)
+		openRows := r.Lines()
 
-	_, ok := tabView[*albumsview.State](t, &vw.boardParts, panelview.TabAlbums).Key(keymap.Esc, "")
-	require.True(t, ok)
+		r.Press(keymap.Esc)
 
-	closedRows := strings.Split(render(80, 24, &st, &vw, designtest.Palette(t)).Plain(), "\n")
+		closedRows := r.Lines()
 
-	for row := range openRows {
-		if row >= 3 && row <= 8 {
-			assert.NotEqual(t, closedRows[row], openRows[row], "row %d holds the menu", row)
+		for row := range openRows {
+			if row >= 3 && row <= 8 {
+				assert.NotEqual(t, closedRows[row], openRows[row], "row %d holds the menu", row)
 
-			continue
+				continue
+			}
+
+			assert.Equal(t, closedRows[row], openRows[row], "row %d", row)
 		}
 
-		assert.Equal(t, closedRows[row], openRows[row], "row %d", row)
-	}
-
-	assert.Contains(t, closedRows[5], "Massive Attack                1998")
+		assert.Contains(t, closedRows[5], "Massive Attack                1998")
+	})
 }

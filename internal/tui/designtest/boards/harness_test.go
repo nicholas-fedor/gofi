@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -41,9 +40,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// boardParts is what a board's screen holds beside the playback state: the dialogs, the main
-// panel, the covers, the Up next panel, the toasts, the scrobbler's report, the sidebar's cursor and
-// the help overlay.
+// boardParts holds the parts of a board's screen beside the playback state.
+//
+// They are the dialogs, the main panel, the covers, the Up next panel, the toasts, the sidebar's
+// cursor and the help overlay.
 type boardParts struct {
 	// dialogs holds the dialog open over the board, and the first run's Welcome dialog beneath the
 	// others.
@@ -56,8 +56,6 @@ type boardParts struct {
 	upNext *upnext.Panel
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toast.Stack
-	// scrobble holds the scrobbler's latest report.
-	scrobble scrobble.Reports
 	// sidebar is the sidebar's cursor, which shows while the sidebar has focus.
 	sidebar sidebar.Cursor
 	// help is the state of the help overlay.
@@ -335,22 +333,4 @@ func boardEntries(vw *tablist.Views) []tabs.Entry {
 	}
 
 	return entries
-}
-
-// tabView returns the view a tab of a TUI state holds, as the type the test built it.
-//
-// Parameters:
-//   - t: the test.
-//   - vw: the TUI state.
-//   - tab: the tab.
-//
-// Returns:
-//   - T: the view.
-func tabView[T panelview.View](t *testing.T, vw *boardParts, tab panelview.TabNumber) T {
-	t.Helper()
-
-	held, ok := vw.panel.Tabs().Spec(tab).View.(T)
-	require.True(t, ok, "the tab holds the view")
-
-	return held
 }

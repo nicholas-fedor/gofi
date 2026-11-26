@@ -87,8 +87,11 @@ func (l *List[T]) keepCursor() {
 	l.pos.Offset = paging.Scrolled(l.pos.Offset, l.pos.Cursor, l.rows, bound)
 }
 
-// reach returns how far the cursor reaches and the list scrolls: the rows known so far, with the
-// rows that follow the listing's last row once its end is known.
+// reach returns how far the cursor reaches and how far the list scrolls.
+//
+// The cursor reaches the rows known so far. Once the listing's end is known, it also reaches the
+// rows that follow its last row. While more may follow and a page has failed, it reaches the row
+// after the rows that loaded, which shows the failure, so the list scrolls to show it.
 //
 // Returns:
 //   - count: the rows the cursor reaches.
@@ -98,9 +101,13 @@ func (l *List[T]) keepCursor() {
 //nolint:nonamedreturns // Same-type returns need names.
 func (l *List[T]) reach() (count, bound int) {
 	length, more := l.window.Length()
-	if more {
-		return length, math.MaxInt
-	}
 
-	return length + l.trail, length + l.trail
+	switch {
+	case more && l.window.Err() != nil:
+		return length + 1, math.MaxInt
+	case more:
+		return length, math.MaxInt
+	default:
+		return length + l.trail, length + l.trail
+	}
 }

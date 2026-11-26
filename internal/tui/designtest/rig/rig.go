@@ -71,16 +71,21 @@ func New(tb testing.TB, cfg *Config) *Rig {
 
 	ctx := tb.Context()
 
-	sess, err := session.Open(ctx, tb.TempDir())
-	require.NoError(tb, err)
-	tb.Cleanup(func() { assert.NoError(tb, sess.Close()) })
+	sess := cfg.Session
+	if sess == nil {
+		opened, err := session.Open(ctx, tb.TempDir())
+		require.NoError(tb, err)
+		tb.Cleanup(func() { assert.NoError(tb, opened.Close()) })
+
+		sess = opened
+	}
 
 	stored := map[string][]string{settings.AppearanceKey: {"dark"}, settings.FirstRunKey: {"false"}}
 	for name, value := range cfg.Settings {
 		stored[name] = []string{value}
 	}
 
-	_, err = sess.Settings.SetAll(ctx, stored)
+	_, err := sess.Settings.SetAll(ctx, stored)
 	require.NoError(tb, err)
 
 	listed := cfg.Sources
@@ -98,7 +103,7 @@ func New(tb testing.TB, cfg *Config) *Rig {
 		states: cfg.States, holdTimers: cfg.HoldTimers,
 	}
 
-	opts := built.options()
+	opts := built.options(cfg)
 	if cfg.Options != nil {
 		cfg.Options(opts)
 	}
@@ -159,6 +164,15 @@ func (r *Rig) Click(col, row int) {
 //   - string: the rows, joined by newlines.
 func (r *Rig) Frame() string {
 	return strings.Join(r.Lines(), "\n")
+}
+
+// HoldTimers leaves each command that waits on a timer from now on waiting until the test ends, as
+// [Config.HoldTimers] does from the start.
+//
+// A test calls it once the TUI shows what it starts with, so the toasts it shows as it starts time
+// out first.
+func (r *Rig) HoldTimers() {
+	r.holdTimers = true
 }
 
 // Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it, so the press reads

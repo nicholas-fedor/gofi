@@ -6,86 +6,89 @@ package boards
 import (
 	"strings"
 	"testing"
-
-	"github.com/nicholas-fedor/gofi/internal/signin"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
-	themeimportdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeimport"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// welcomeStartCopy is the Welcome dialog's Start button, which its last rows show.
+// welcomeStartCopy is the Welcome dialog's button that starts gofi.
 const welcomeStartCopy = "Start ▸"
 
-// gapDialogs returns the dialogs that name their gaps, each in the states that draw different
-// rows: the fields and buttons in focus, a warning under the address, details read, both modes
-// of Add Jellyfin and both phases of Link Plex.
-//
-// Parameters:
-//   - t: the test.
+// gapDialogs returns how the rig shows each dialog the compact layout test draws, each over the
+// 80x24 Albums board or the Sources board:
+//   - the Welcome dialog, with a second folder added and counted, or on its skip.
+//   - the Add Navidrome / Subsonic dialog after its test, with the focus on its password or its
+//     address, or on its user with a warning for an address without TLS.
+//   - the Add station dialog.
+//   - the Add Jellyfin dialog, showing its Quick Connect code or its password.
+//   - the No keyring available dialog, on its file or on its continue.
+//   - the Import theme dialog, with a file read or before one is read.
+//   - the Link Plex dialog, showing its code or the servers to choose from, two or six.
+//   - the help overlay and the remove dialog.
 //
 // Returns:
-//   - map[string]box.Drawer: the dialogs by state.
-func gapDialogs(t *testing.T) map[string]box.Drawer {
-	t.Helper()
+//   - map[string]boardBuild: the builds, by the dialog's name in the test.
+func gapDialogs() map[string]boardBuild {
+	welcome := func(keys ...string) boardBuild {
+		return func(t *testing.T, board string, width, height int) *rig.Rig {
+			t.Helper()
 
-	twoFolders := welcomeBoard(t)
-	twoFolders.Key(keymap.NextFocus, "")
-	twoFolders.Key(keymap.Enter, "")
-	twoFolders.Paste("/srv/music")
-	twoFolders.Key(keymap.PrevFocus, "")
-	twoFolders.Land(twoFolders.Count()())
+			r := firstRunBoard(t, board, width, height)
+			r.Press(keys...)
 
-	onSkip := welcomeBoard(t)
-	onSkip.Key(keymap.PrevFocus, "")
-	onSkip.Key(keymap.PrevFocus, "")
+			return r
+		}
+	}
 
-	plain := subsonicWith(t, "http://music.example.org", signin.FieldUser)
-	onURL := subsonicWith(t, "https://music.home.lan", signin.FieldURL)
+	return map[string]boardBuild{
+		"welcome": welcome(),
+		"welcome with two folders": func(t *testing.T, board string, width, height int) *rig.Rig {
+			t.Helper()
 
-	password := jellyfinBoard(t)
-	password.Key(keymap.Enter, "")
+			r := welcome(keymap.NextFocus, keymap.Enter)(t, board, width, height)
+			paste(r, "/srv/music")
+			r.Press(keymap.PrevFocus)
 
-	onContinue := keyringOnContinue()
-
-	choosing := plexChoices(t, "Den", "Attic")
-	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
-
-	files := &rig.ThemeKeeper{}
-	unread := themeimportdialog.New(themeimportdialog.Deps{Keeper: files, Read: files.ReadTheme, Run: testRun(t)}, nil)
-
-	return map[string]box.Drawer{
-		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
-		"subsonic": subsonicBoard(t), "subsonic with a warning": plain, "subsonic on the address": onURL,
-		"station":       stationdialog.New(stationdialog.Deps{Adder: newFakeSetup(), Editor: nil, Remover: nil, Run: testRun(t)}),
-		"quick connect": jellyfinBoard(t), "jellyfin password": password,
-		"keyring": keyringBoard(), "keyring on continue": onContinue,
-		"theme read": themeImportBoard(t), "theme unread": unread,
-		"plex code": plexBoard(t), "plex servers": choosing, "plex many servers": many,
+			return r
+		},
+		"welcome on skip":         welcome(keymap.PrevFocus, keymap.PrevFocus),
+		"subsonic":                addFlowBoard(menuSubsonic, nil, subsonicPassword),
+		"subsonic with a warning": addFlowBoard(menuSubsonic, nil, subsonicWith("http://music.example.org", 2)),
+		"subsonic on the address": addFlowBoard(menuSubsonic, nil, subsonicWith("https://music.home.lan", 3)),
+		"station":                 pressedBoard(panelview.TabRadio.Key(), keymap.New),
+		"quick connect":           addFlowBoard(menuJellyfin, holdJellyfin, quickConnect),
+		"jellyfin password": addFlowBoard(menuJellyfin, holdJellyfin, func(r *rig.Rig) {
+			quickConnect(r)
+			r.Press(keymap.Enter)
+		}),
+		"keyring":             addFlowBoard(menuJellyfin, noKeyring, nil),
+		"keyring on continue": addFlowBoard(menuJellyfin, noKeyring, func(r *rig.Rig) { r.Press(keymap.PrevFocus) }),
+		"theme read":          themeImportDialog(true),
+		"theme unread":        themeImportDialog(false),
+		"plex code":           addFlowBoard(menuPlex, holdPlex, nil),
+		"plex servers":        addFlowBoard(menuPlex, plexServers("Den", "Attic"), nil),
+		"plex many servers":   addFlowBoard(menuPlex, plexServers("1", "2", "3", "4", "5", "6"), nil),
+		"help":                pressedBoard(keymap.Help),
+		"remove":              sourcesTabBoard(keymap.Remove),
 	}
 }
 
-// TestDialogsKeepToTheCompactPanel covers every dialog, the remove dialog of the Sources view and
-// the help overlay at 80x24. Each shows inside the main panel, so the header, the tab strip and the
-// panel's corners stay as they are. Its own border stays whole, and its buttons, or the help's
-// footer, still show.
+// TestDialogsKeepToTheCompactPanel covers each dialog in the compact layout keeping to the main
+// panel's rows.
+//
+// Each dialog leaves the header and the tab strip alone, and its box spans the panel's rows whole,
+// with its buttons inside.
 func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
-	st := designtest.State()
-
-	// buttons names a text each dialog shows on its last rows.
 	buttons := map[string]string{
 		"welcome": welcomeStartCopy, "welcome with two folders": welcomeStartCopy, "welcome on skip": welcomeStartCopy,
 		"subsonic": "Add source", "subsonic with a warning": "Add source", "subsonic on the address": "Add source",
@@ -96,29 +99,23 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		"help": "esc close", "remove": " " + box.RemoveCopy + " ",
 	}
 
-	dialogs := gapDialogs(t)
+	dialogs := gapDialogs()
 
 	for name, want := range buttons {
-		vw := designBoard(t, "compact-albums")
+		var rows []string
 
-		switch shown := dialogs[name].(type) {
-		case *welcomedialog.Dialog:
-			showDialog(&vw, shown)
-		case dialog.Dialog:
-			showDialog(&vw, shown)
-		default:
-			if name == "remove" {
-				vw.tab, vw.views.Sources = panelview.TabSources, boardSources(t).view
-				_, _ = vw.views.Sources.Key("x", "")
-
-				break
+		synctest.Test(t, func(t *testing.T) {
+			build, ok := dialogs[name]
+			if !assert.True(t, ok, name) {
+				return
 			}
 
-			vw.help.Open = true
-		}
+			rows = strings.Split(build(t, "compact-albums-80x24", 80, 24).Canvas().Plain(), "\n")
+		})
 
-		shown := registered(t, vw)
-		rows := strings.Split(render(80, 24, &st, &shown, pal).Plain(), "\n")
+		if !assert.Len(t, rows, 24, name) {
+			continue
+		}
 
 		assert.False(t, strings.ContainsAny(rows[0]+rows[1], "╭╮╰╯│"), "%s: the header and the tab strip", name)
 		assert.True(t, strings.HasPrefix(rows[2], "╭─ "), "%s: %s", name, rows[2])
@@ -129,5 +126,55 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		inside := strings.Join(rows[3:18], "\n")
 		assert.Contains(t, inside, want, name)
 		assert.Equal(t, strings.Count(inside, "╭"), strings.Count(inside, "╰"), "%s: the box is whole", name)
+	}
+}
+
+// pressedBoard returns the build of the 80x24 Albums board over the design sources, after which
+// the keys are pressed.
+//
+// Parameters:
+//   - keys: the keys, such as ? to open the help overlay.
+//
+// Returns:
+//   - boardBuild: the build.
+func pressedBoard(keys ...string) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		r := shownBoard(t, board, width, height)
+		r.Press(keys...)
+
+		return r
+	}
+}
+
+// themeImportDialog returns the build of the Import theme dialog over the Settings view's
+// Appearance section, opened from its Import… button.
+//
+// A read dialog names the board's file and reads it.
+//
+// Parameters:
+//   - read: whether the dialog reads a file.
+//
+// Returns:
+//   - boardBuild: the build.
+func themeImportDialog(read bool) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		cfg := designConfig(t, designSources())
+		cfg.Themes = &rig.ThemeKeeper{Imported: settings.ThemeImport(t)}
+
+		r := openBoard(t, board, width, height, cfg)
+		r.Press(keymap.Settings)
+		r.Click(r.Cell("Appearance"))
+		r.Click(r.Cell("Import…"))
+
+		if read {
+			paste(r, settings.BoardThemeFile)
+			r.Press(keymap.Enter)
+		}
+
+		return r
 	}
 }

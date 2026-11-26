@@ -310,6 +310,28 @@ func TestHoldTimers(t *testing.T) {
 	})
 }
 
+// TestHoldTimersLater covers a rig that starts to hold timers once it runs.
+//
+// A toast shown before leaves as its timer ends, and one shown after stays up with no time passing.
+func TestHoldTimersLater(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{})
+		r.Size(120, 36)
+		r.Send(ask.ToastMsg{Err: nil, Title: "Before", Body: "the body", Kind: ask.Info})
+		require.Empty(t, r.Toasts())
+
+		r.HoldTimers()
+
+		start := time.Now()
+
+		r.Send(ask.ToastMsg{Err: nil, Title: "After", Body: "the body", Kind: ask.Info})
+		assert.Equal(t, []Toast{{Title: "After", Body: "the body"}}, r.Toasts())
+		assert.Zero(t, time.Since(start))
+	})
+}
+
 // TestStart covers the command the TUI starts with: it counts the local files from one row of
 // their albums and asks no server for anything.
 func TestStart(t *testing.T) {

@@ -6,6 +6,7 @@ package rig
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
 
@@ -38,11 +39,13 @@ func (r *Rig) Screen() *screen.Model {
 	return r.model.Model
 }
 
-// Redraw draws the frame anew, as the TUI shows it when no update kept a frame, for a test that
-// compares it with the frame the TUI shows.
+// Canvas draws the frame anew on a canvas, as the TUI shows it when no update kept a frame.
+//
+// A test reads the style of a cell from it. A test also compares its rows, rendered with their
+// escape sequences, with the frame the TUI shows.
 //
 // Returns:
-//   - string: the frame's rows with their escape sequences, as the terminal gets them.
-func (r *Rig) Redraw() string {
-	return r.model.Frame().Render()
+//   - *canvas.Canvas: the frame.
+func (r *Rig) Canvas() *canvas.Canvas {
+	return r.model.Frame()
 }

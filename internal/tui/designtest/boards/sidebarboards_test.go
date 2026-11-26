@@ -4,18 +4,13 @@
 package boards
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // The counts the boards' sidebars show beside the album counts of the source menu boards.
 const (
 	// boardServerArtists is how many artists Navidrome lists, once its Artists view was browsed.
 	boardServerArtists = 694
-	// boardLocalTracks is how many tracks the local files list.
-	boardLocalTracks = 8412
 	// boardServerTracks is how many tracks Navidrome lists, once its Tracks view was browsed.
 	boardServerTracks = 23565
 )
@@ -39,31 +34,4 @@ func withCounts(entries []sourcelist.Choice, counts map[string]int) []sourcelist
 	}
 
 	return shown
-}
-
-// artistsLineup returns the sidebar of the Artists board, which counts artists: the local files
-// from their index, and no count for Navidrome, whose Artists view was not browsed in this run.
-//
-// Returns:
-//   - []sourcelist.Choice: the sources.
-func artistsLineup() []sourcelist.Choice {
-	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount})
-}
-
-// browsedArtistsLineup returns the sidebar of the Artists favorites board, where Navidrome's
-// Artists view was browsed too, so it counts Navidrome's artists as well.
-//
-// Returns:
-//   - []sourcelist.Choice: the sources.
-func browsedArtistsLineup() []sourcelist.Choice {
-	return withCounts(designMenu(), map[string]int{source.LocalKey: library.ArtistsCount, designtest.ServerKey: boardServerArtists})
-}
-
-// tracksLineup returns the sidebar of the Tracks boards, which count tracks: the local files and
-// Navidrome, whose Tracks view was browsed to its end.
-//
-// Returns:
-//   - []sourcelist.Choice: the sources.
-func tracksLineup() []sourcelist.Choice {
-	return withCounts(designMenu(), map[string]int{source.LocalKey: boardLocalTracks, designtest.ServerKey: boardServerTracks})
 }

@@ -4,11 +4,13 @@
 package boards
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -40,14 +43,58 @@ const (
 	artWidth = 8
 )
 
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
+// templateData is the data directory of a session whose store is migrated, which each design
+// board's session starts as a copy of. [templateRunner] makes it before the tests run.
+var templateData string
+
+// templateRunner runs the tests after it makes the data directory every board's session copies,
+// so each board skips the migrations.
+type templateRunner struct {
+	// m runs the tests.
+	m *testing.M
 }
 
-// TestRenderMatchesDesign covers render reproducing each plain-text design board under
-// internal/tui/testdata/design at the board's own size. A flow board's dialog is drawn over the board it shows
-// over.
+// Run makes the template's data directory, runs the tests and removes the directory.
+//
+// Returns:
+//   - int: the tests' exit code, or 1 when the template cannot be made.
+func (r templateRunner) Run() int {
+	dir, err := os.MkdirTemp("", "gofi-boards-")
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	defer func() { _ = os.RemoveAll(dir) }()
+
+	sess, err := session.Open(context.Background(), dir)
+	if err == nil {
+		err = sess.Close()
+	}
+
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	templateData = dir
+
+	return r.m.Run()
+}
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus, over a
+// template session each board copies.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(templateRunner{m: m}))
+}
+
+// TestRenderMatchesDesign covers the TUI reproducing each plain-text design board under
+// internal/tui/testdata/design at the board's own size.
+//
+// The rig builds each board as the whole TUI over fakes and reads the frame it draws. A board that
+// no real input reaches is drawn from the screen's regions, as [designView] sets them up.
 func TestRenderMatchesDesign(t *testing.T) {
 	t.Parallel()
 
@@ -62,6 +109,21 @@ func TestRenderMatchesDesign(t *testing.T) {
 			want := designFrame(t, file)
 			lines := strings.Split(want, "\n")
 			width, height := len([]rune(lines[0])), len(lines)
+
+			board := strings.TrimSuffix(filepath.Base(file), ".txt")
+
+			build, ok := rigBoard(board)
+			if !ok {
+				build, ok = serviceBoards(t, board)
+			}
+
+			if ok {
+				synctest.Test(t, func(t *testing.T) {
+					assert.Equal(t, want, build(t, board, width, height).Canvas().Plain())
+				})
+
+				return
+			}
 
 			st := stateFor(file)
 			vw := designView(t, file)
@@ -202,14 +264,13 @@ func stateFor(file string) playback.State {
 	}
 }
 
-// boardRows renders the Albums board of the full layout at a size and returns its plain rows.
+// boardRows builds the Albums board of the full layout at a size and returns its plain rows.
+//
+// It is called inside a synctest bubble.
 func boardRows(t *testing.T, width, height int) []string {
 	t.Helper()
 
-	st := designtest.HistoryState()
-	vw := designView(t, "albums-120x36-playing.txt")
-
-	return strings.Split(render(width, height, &st, &vw, designtest.Palette(t)).Plain(), "\n")
+	return buildOf(t, "albums-120x36-playing")(t, "albums-120x36-playing", width, height).Lines()
 }
 
 // TestFullLayout covers the regions of the full layout at the narrowest and lowest window that gets
@@ -240,18 +301,20 @@ func TestFullLayout(t *testing.T) {
 		t.Run(fmt.Sprintf("%dx%d", tt.width, tt.height), func(t *testing.T) {
 			t.Parallel()
 
-			rows := boardRows(t, tt.width, tt.height)
-			top := []rune(rows[fullTop])
-			bottom := tt.height - nowPlayingRows
+			synctest.Test(t, func(t *testing.T) {
+				rows := boardRows(t, tt.width, tt.height)
+				top := []rune(rows[fullTop])
+				bottom := tt.height - nowPlayingRows
 
-			assert.Equal(t, '/', []rune(rows[0])[tt.slash])
-			assert.Equal(t, "╭─ Library ────────────╮╭─ Albums 1,046 ─", string(top[:41]))
-			assert.Equal(t, '╮', top[tt.panelRight])
-			assert.Equal(t, tt.upNext, strings.Contains(rows[fullTop], "Up next 12 · 65 min"))
-			assert.Equal(t, "│  ⚙ Settings          │", string([]rune(rows[bottom-2])[:layout.SidebarWidth]))
-			assert.True(t, strings.HasPrefix(rows[bottom], "╭─ Now playing ─"), "row %d", bottom)
-			assert.True(t, strings.HasSuffix(rows[bottom], " Next ─╮"), "row %d", bottom)
-			assert.True(t, strings.HasPrefix(rows[tt.height-1], "╰──"))
+				assert.Equal(t, '/', []rune(rows[0])[tt.slash])
+				assert.Equal(t, "╭─ Library ────────────╮╭─ Albums 1,046 ─", string(top[:41]))
+				assert.Equal(t, '╮', top[tt.panelRight])
+				assert.Equal(t, tt.upNext, strings.Contains(rows[fullTop], "Up next 12 · 65 min"))
+				assert.Equal(t, "│  ⚙ Settings          │", string([]rune(rows[bottom-2])[:layout.SidebarWidth]))
+				assert.True(t, strings.HasPrefix(rows[bottom], "╭─ Now playing ─"), "row %d", bottom)
+				assert.True(t, strings.HasSuffix(rows[bottom], " Next ─╮"), "row %d", bottom)
+				assert.True(t, strings.HasPrefix(rows[tt.height-1], "╰──"))
+			})
 		})
 	}
 }
@@ -262,17 +325,17 @@ func TestFullLayout(t *testing.T) {
 func TestFullColors(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
-	st := designtest.HistoryState()
-	vw := designView(t, "albums-120x36-playing.txt")
-	rows := strings.Split(render(120, 36, &st, &vw, pal).Render(), "\n")
+	synctest.Test(t, func(t *testing.T) {
+		pal := designtest.Palette(t)
+		rows := buildOf(t, "albums-120x36-playing")(t, "albums-120x36-playing", 120, 36).Rows()
 
-	surface := designtest.SGR(pal.Style(theme.Text, theme.Surface, false))
+		surface := designtest.SGR(pal.Style(theme.Text, theme.Surface, false))
 
-	assert.Contains(t, rows[0], surface+"  ", "the header")
-	assert.Contains(t, rows[20], surface+strings.Repeat(" ", layout.SidebarWidth-style.BorderCells), "inside the sidebar")
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Background, false)), designtest.StyleAt(t, rows[20], "Hounds of Love"),
-		"inside the main panel")
-	assert.Contains(t, rows[20], designtest.SGR(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[1], " Albums"))
+		assert.Contains(t, rows[0], surface+"  ", "the header")
+		assert.Contains(t, rows[20], surface+strings.Repeat(" ", layout.SidebarWidth-style.BorderCells), "inside the sidebar")
+		assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Background, false)), designtest.StyleAt(t, rows[20], "Hounds of Love"),
+			"inside the main panel")
+		assert.Contains(t, rows[20], designtest.SGR(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
+		assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[1], " Albums"))
+	})
 }

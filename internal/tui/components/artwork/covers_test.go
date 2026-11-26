@@ -966,7 +966,7 @@ func TestSixelAfterBlocks(t *testing.T) {
 
 		// The view comes first, since a redraw draws on the canvas a kept frame would share.
 		shown := r.View().Content
-		assert.Equal(t, r.Redraw(), shown, "the view shows the frame of now, not one the sixel frames kept")
+		assert.Equal(t, r.Canvas().Render(), shown, "the view shows the frame of now, not one the sixel frames kept")
 		assert.Contains(t, r.Send(artwork.ModeMsg{Mode: "sixel"}), at, "sixel paints the image again")
 	})
 }

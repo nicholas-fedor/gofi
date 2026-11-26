@@ -17,10 +17,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+)
+
+// Keys of the servers the search boards ask, as the boards name them.
+const (
+	// jellyfinKey is the key of the Jellyfin server.
+	jellyfinKey = accountstest.JellyfinKey
+	// navidromeKey is the key of the Navidrome server.
+	navidromeKey = library.SearchNavidromeKey
 )
 
 // menuEntry finds the source menu's entry for server 2.

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,26 +20,40 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// renderRows returns the rows of a plain render of st at the given size, listing the design
-// albums.
-func renderRows(t *testing.T, width, height int, st *playback.State) []string {
+// framesAt returns the plain rows of the frames one TUI over the design sources draws at a size,
+// one frame for each state it is handed in turn.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the window width.
+//   - height: the window height.
+//   - states: the playback states, each handed over as a snapshot.
+//
+// Returns:
+//   - [][]string: the rows of each state's frame, in the order of the states.
+func framesAt(t *testing.T, width, height int, states ...*playback.State) [][]string {
 	t.Helper()
 
-	vw := designView(t, "compact-albums")
+	frames := make([][]string, 0, len(states))
 
-	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
-}
+	synctest.Test(t, func(t *testing.T) {
+		r := shownBoard(t, "compact-albums-80x24", width, height)
 
-// line returns row y of a 37x7 render of st.
-func line(t *testing.T, st *playback.State, y int) string {
-	t.Helper()
+		for _, st := range states {
+			r.Send(live.StateMsg(*st))
+			frames = append(frames, r.Lines())
+		}
+	})
 
-	return renderRows(t, 37, 7, st)[y]
+	return frames
 }
 
 // TestPlayerStates covers the 37x7 player for paused playback and for repeat one with shuffle and
@@ -83,12 +98,19 @@ func TestPlayerStates(t *testing.T) {
 		},
 	}
 
+	states := make([]*playback.State, 0, len(tests))
 	for _, tt := range tests {
+		states = append(states, tt.st)
+	}
+
+	frames := framesAt(t, 37, 7, states...)
+
+	for i, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			for y, want := range tt.wants {
-				assert.Equal(t, want, line(t, tt.st, y), "row %d", y)
+				assert.Equal(t, want, frames[i][y], "row %d", y)
 			}
 		})
 	}
@@ -99,14 +121,16 @@ func TestPlayerStates(t *testing.T) {
 func TestLongTextIsTruncated(t *testing.T) {
 	t.Parallel()
 
-	st := designtest.State()
-	st.Queue[0].Item.Title = "Dissolved Girl (Extended Version Remastered)"
-	assert.Equal(t, "  Dissolved Girl (Extended Version…  ", line(t, &st, 1))
+	title := designtest.State()
+	title.Queue[0].Item.Title = "Dissolved Girl (Extended Version Remastered)"
 
-	st = designtest.State()
-	st.Queue[0].Item.Title = "Teardrop"
-	st.Queue[0].Item.Artist = "Massive Attack featuring Elizabeth Fraser"
-	assert.Equal(t, "  Teardrop · Massive Attack featur…  ", line(t, &st, 1))
+	artist := designtest.State()
+	artist.Queue[0].Item.Title = "Teardrop"
+	artist.Queue[0].Item.Artist = "Massive Attack featuring Elizabeth Fraser"
+
+	frames := framesAt(t, 37, 7, &title, &artist)
+	assert.Equal(t, "  Dissolved Girl (Extended Version…  ", frames[0][1])
+	assert.Equal(t, "  Teardrop · Massive Attack featur…  ", frames[1][1])
 }
 
 // TestNarrowControls covers the smallest windows dropping the times and the volume rather
@@ -116,16 +140,17 @@ func TestNarrowControls(t *testing.T) {
 
 	st := designtest.State()
 
-	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", renderRows(t, 30, 5, &st)[3], "30x5 has no room for the times")
-	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", renderRows(t, 30, 6, &st)[3], "30x6 has no room for the volume")
+	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", framesAt(t, 30, 5, &st)[0][3], "30x5 has no room for the times")
+	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", framesAt(t, 30, 6, &st)[0][3], "30x6 has no room for the volume")
 
 	long := designtest.State()
 	long.Position, long.Duration = designtest.MinSec(62, 3), designtest.MinSec(75, 0)
-	assert.Equal(t, "         ⇄   ▏◀  ▐ ▌  ▶▕   ↻         ", renderRows(t, 37, 5, &long)[3],
-		"times with hours do not fit beside the controls")
-
 	idle := playback.State{Volume: 1}
-	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕   ↻         ", renderRows(t, 37, 5, &idle)[3], "idle shows no times")
+
+	frames := framesAt(t, 37, 5, &long, &idle)
+	assert.Equal(t, "         ⇄   ▏◀  ▐ ▌  ▶▕   ↻         ", frames[0][3],
+		"times with hours do not fit beside the controls")
+	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕   ↻         ", frames[1][3], "idle shows no times")
 }
 
 // TestVolumeKeepsItsPlace covers the volume after the controls keeping its column and its text
@@ -136,16 +161,21 @@ func TestVolumeKeepsItsPlace(t *testing.T) {
 	modes := []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne}
 	volumes := []float64{0.72, 1}
 
+	states, shown := make([]*playback.State, 0, len(modes)*len(volumes)), make([]float64, 0, len(modes)*len(volumes))
+
+	for _, mode := range modes {
+		for _, volume := range volumes {
+			st := designtest.State()
+			st.Repeat, st.Volume = mode, volume
+			states, shown = append(states, &st), append(shown, volume)
+		}
+	}
+
 	for _, size := range [][2]int{{120, 36}, {80, 24}, {60, 12}, {44, 30}, {37, 7}, {37, 5}} {
-		rows := make([]string, 0, len(modes)*len(volumes))
+		rows := make([]string, 0, len(states))
 
-		for _, mode := range modes {
-			for _, volume := range volumes {
-				st := designtest.State()
-				st.Repeat, st.Volume = mode, volume
-
-				rows = append(rows, volumePlace(t, renderRows(t, size[0], size[1], &st), volume))
-			}
+		for i, frame := range framesAt(t, size[0], size[1], states...) {
+			rows = append(rows, volumePlace(t, frame, shown[i]))
 		}
 
 		for i := range rows[2:] {
@@ -216,7 +246,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rows := renderRows(t, tt.width, tt.height, &idle)
+			rows := framesAt(t, tt.width, tt.height, &idle)[0]
 			top := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, caption.IdleTitle) })
 			require.GreaterOrEqual(t, top, 0)
 
@@ -236,7 +266,7 @@ func TestQueueAreaRightEdge(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	got := renderRows(t, 100, 20, &st)
+	got := framesAt(t, 100, 20, &st)[0]
 
 	assert.Equal(t, "?   ", got[0][len(got[0])-4:])
 	assert.Equal(t, "12 · 65 min   ", string([]rune(got[1])[100-14:]))
@@ -257,18 +287,32 @@ func TestLiveEntryLength(t *testing.T) {
 	st.Queue = append(st.Queue[:st.Index()+1:st.Index()+1], station)
 	pal := designtest.Palette(t)
 
-	vw := designView(t, "compact-albums")
-	// The cursor sits past the one entry up next, so its row shows unhighlighted.
-	vw.upNext.SetCursor(1)
-	cv := render(60, 12, &st, &vw, pal)
-	rows := strings.Split(cv.Plain(), "\n")
+	rows := strings.Split(drawn(t, shownBoard, "compact-albums-80x24", 60, 12, &st).Plain(), "\n")
 
 	assert.Equal(t, "  UP NEXT                                         1 · live", strings.TrimRight(rows[1], " "))
 	assert.Equal(t, "   1 Dead Air                                         live", strings.TrimRight(rows[2], " "))
-	assert.Equal(t, pal.Dim, cv.StyleAt(strings.Index(rows[2], "live"), 2), "live is drawn as lengths are")
 
-	wide := designView(t, "compact-albums")
-	frame := render(200, 50, &st, &wide, pal).Plain()
+	// Every snapshot keeps the cursor on an entry up next, so the station's row is the cursor's
+	// while it is the only one. With a track after it and the cursor on the track, the station's
+	// row shows unhighlighted.
+	followed := st
+	followed.Queue = append(slices.Clone(st.Queue), designtest.State().Queue[2])
+	past := func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		r := shownBoard(t, board, width, height)
+		r.Press(keymap.Down)
+
+		return r
+	}
+
+	cv := drawn(t, past, "compact-albums-80x24", 60, 12, &followed)
+	shown := strings.Split(cv.Plain(), "\n")
+
+	require.True(t, strings.HasPrefix(shown[2], "   1 Dead Air "), shown[2])
+	assert.Equal(t, pal.Dim, cv.StyleAt(strings.Index(shown[2], "live"), 2), "live is drawn as lengths are")
+
+	frame := drawn(t, shownBoard, "compact-albums-80x24", 200, 50, &st).Plain()
 	assert.Contains(t, frame, "Up next 1 · live")
 	assert.Regexp(t, `Dead Air +live`, frame)
 }
@@ -333,11 +377,13 @@ func TestLoadingPlayerSizes(t *testing.T) {
 
 			track := designtest.State()
 			track.Loading = true
-			assert.Contains(t, renderRows(t, tt.width, tt.height, &track), tt.track)
 
 			station := radiotest.ScreenPlayback()
 			station.Loading = true
-			assert.Contains(t, liveRows(t, tt.width, tt.height, &station), tt.station)
+
+			frames := framesAt(t, tt.width, tt.height, &track, &station)
+			assert.Contains(t, frames[0], tt.track)
+			assert.Contains(t, frames[1], tt.station)
 		})
 	}
 }

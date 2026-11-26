@@ -4,7 +4,6 @@
 package boards
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,11 +21,9 @@ import (
 func TestSearchHeldBackRows(t *testing.T) {
 	t.Parallel()
 
-	file := filepath.Join(designtest.Dir(t), "search-120x36-soundcloud.txt")
-	st := stateFor(file)
-	vw := designView(t, file)
+	board := "search-120x36-soundcloud"
 	pal := designtest.Palette(t)
-	cv := render(120, 36, &st, &vw, pal)
+	cv := drawn(t, buildOf(t, board), board, 120, 36, nil)
 	rows := strings.Split(cv.Plain(), "\n")
 
 	dim := pal.Style(theme.TextDim, theme.Background, false)

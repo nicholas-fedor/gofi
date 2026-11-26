@@ -1,0 +1,172 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package boards
+
+import (
+	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
+	ownlists "github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+)
+
+// listsBoards returns how the rig builds the Playlists boards of the YouTube and Navidrome sources.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - boardBuild: the build, or nil.
+//   - bool: whether board is one of them.
+func listsBoards(board string) (boardBuild, bool) {
+	switch board {
+	case "playlists-120x36", "playlists-120x36-loading":
+		return youtubeListsBoard(), true
+	case "playlists-120x36-source-menu":
+		// The menu opens on YouTube over Late Night Trip Hop, the third playlist.
+		return youtubeListsBoard(keymap.Down, keymap.Down, keymap.SourceMenu), true
+	case "playlist-detail-120x36":
+		return youtubeListsBoard(keymap.Enter), true
+	case "playlists-120x36-navidrome":
+		// The board highlights Sunday Morning, the third playlist.
+		return listsBoard(playlistsSources, []string{"YouTube", boardServerName}, keymap.Down, keymap.Down), true
+	case "playlists-120x36-soundcloud":
+		// The board highlights Late Night Drive, the third playlist.
+		return listsBoard(soundcloudListsSources, []string{"SoundCloud", boardServerName, "SoundCloud"}, keymap.Down,
+			keymap.Down), true
+	case "playlists-80x24":
+		return youtubeListsBoard(keymap.Down, keymap.Down), true
+	default:
+		return nil, false
+	}
+}
+
+// youtubeListsBoard returns the build of a board of the YouTube source's playlists, listed after
+// Navidrome's, after which the keys are pressed.
+//
+// Parameters:
+//   - keys: the keys.
+//
+// Returns:
+//   - boardBuild: the build.
+func youtubeListsBoard(keys ...string) boardBuild {
+	return listsBoard(playlistsSources, []string{"YouTube", boardServerName, "YouTube"}, keys...)
+}
+
+// listsBoard returns the build of a board of a source's playlists.
+//
+// The Playlists view lists each of the named sources in turn, the last on the board. Then the keys
+// are pressed.
+//
+// Parameters:
+//   - srcs: returns the sources the TUI lists.
+//   - names: the sources' names, the first one that keeps playlists alone.
+//   - keys: the keys.
+//
+// Returns:
+//   - boardBuild: the build.
+func listsBoard(srcs func() []source.Connection, names []string, keys ...string) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		r := openBoard(t, board, width, height, listsConfig(t, srcs()))
+		countServer(r)
+		pickListed(r, width, height, names...)
+		r.Press(keys...)
+
+		return r
+	}
+}
+
+// listsConfig returns the design config with gofi's own playlists and plays, kept in the session's
+// store.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - srcs: the sources the TUI lists.
+//
+// Returns:
+//   - *rig.Config: the config.
+func listsConfig(t *testing.T, srcs []source.Connection) *rig.Config {
+	t.Helper()
+
+	cfg := designConfig(t, srcs)
+	cfg.Playlists, cfg.History = ownlists.NewLibrary(cfg.Session.Store), history.NewLog(cfg.Session.Store)
+
+	return cfg
+}
+
+// playlistsSources returns the design boards' sources with Navidrome keeping its 11 playlists.
+//
+// A connected YouTube source after them keeps its 14.
+//
+// Returns:
+//   - []source.Connection: the sources.
+func playlistsSources() []source.Connection {
+	youtube := designSource(&library.AlbumsBrowser{}, boardYouTubeKey, "YouTube", youtubeHost,
+		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
+	youtube.Lists, youtube.PlaylistsOnly = youtubeBoardLister(), true
+
+	return append(serverListsSources(), youtube)
+}
+
+// soundcloudListsSources returns the design boards' sources with Navidrome keeping its 11
+// playlists.
+//
+// A connected SoundCloud source after them keeps its 6.
+//
+// Returns:
+//   - []source.Connection: the sources.
+func soundcloudListsSources() []source.Connection {
+	soundcloud := designSource(&library.AlbumsBrowser{}, boardSoundCloudKey, "SoundCloud", soundcloudHost,
+		[]catalog.AlbumSort{catalog.SortAdded}, source.StatusConnected)
+	soundcloud.Lists = &playlists.PlaylistLister{Listing: soundcloudPlaylistRows()}
+	soundcloud.PlaylistsOnly = true
+
+	return append(serverListsSources(), soundcloud)
+}
+
+// serverListsSources returns the design boards' sources, each server keeping playlists.
+//
+// Navidrome keeps 11, and Jellyfin and Plex keep none.
+//
+// Returns:
+//   - []source.Connection: the sources.
+func serverListsSources() []source.Connection {
+	srcs := designSources()
+	srcs[1].Lists = &playlists.PlaylistLister{}
+	srcs[2].Lists = &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
+	srcs[3].Lists = &playlists.PlaylistLister{}
+
+	return srcs
+}
+
+// pickListed opens the Playlists view on each source in turn with a click on its row in the
+// sidebar, so the sidebar counts each one's playlists.
+//
+// The first source keeps playlists alone, so a click on it opens the view. A window too small for
+// the sidebar is made the 120x36 board's size for the clicks and then its own again.
+//
+// Parameters:
+//   - r: the TUI.
+//   - width: the window's width.
+//   - height: the window's height.
+//   - names: the sources' names, the one the view lists last.
+func pickListed(r *rig.Rig, width, height int, names ...string) {
+	if width < layout.FullMinWidth {
+		r.Size(layout.FullMinWidth, 36)
+	}
+
+	for _, name := range names {
+		r.Click(r.Cell("● " + name))
+	}
+
+	r.Size(width, height)
+}

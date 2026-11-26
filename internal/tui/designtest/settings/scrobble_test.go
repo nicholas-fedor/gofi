@@ -52,3 +52,25 @@ func TestLastfm(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, BoardUser, LastfmAccount().User)
 }
+
+// TestScrobbler covers the linker reporting the links it was given, unlinking a service and signing
+// in to Last.fm as the boards' account.
+func TestScrobbler(t *testing.T) {
+	t.Parallel()
+
+	linker := NewScrobbler(BoardLinks())
+
+	statuses, err := linker.ScrobbleStatuses(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, BoardLinks(), statuses)
+
+	require.NoError(t, linker.UnlinkScrobble(t.Context(), "listenbrainz"))
+	assert.Equal(t, []string{"listenbrainz"}, linker.Unlinked)
+
+	flow, err := linker.Begin(t.Context(), "lastfm", "api-account", nil)
+	require.NoError(t, err)
+
+	user, err := linker.Link(t.Context(), "lastfm", flow)
+	require.NoError(t, err)
+	assert.Equal(t, BoardUser, user)
+}

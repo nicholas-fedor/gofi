@@ -9,43 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
-
-// flowBoardDialog returns the flow dialog a flow board shows over the Sources or the Settings
-// board, or nil for those boards themselves.
-//
-// Parameters:
-//   - t: the test.
-//   - board: the board's name.
-//
-// Returns:
-//   - dialog.Dialog: the dialog, or nil.
-func flowBoardDialog(t *testing.T, board string) dialog.Dialog {
-	t.Helper()
-
-	switch board {
-	case "flow-add-navidrome-120x36":
-		return subsonicBoard(t)
-	case "flow-add-navidrome-120x36-api-key":
-		return subsonicKeyBoard(t)
-	case "flow-link-plex-120x36":
-		return plexBoard(t)
-	case "flow-jellyfin-quick-connect-120x36":
-		return jellyfinBoard(t)
-	case "flow-keyring-unavailable-120x36":
-		return keyringBoard()
-	case "flow-import-theme-120x36":
-		return themeImportBoard(t)
-	case "flow-add-youtube-120x36":
-		return youtubeFormBoard(t)
-	case "flow-add-youtube-120x36-google-code":
-		return youtubeCodeBoard(t)
-	default:
-		return nil
-	}
-}
 
 // designFrame returns the frame a design board expects the TUI to draw, one line per row. A flow
 // board draws its dialog over the board it shows over, as the TUI does.

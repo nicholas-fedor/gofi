@@ -52,7 +52,7 @@ func TestHostAttach(t *testing.T) {
 	require.True(t, ok)
 
 	r := New(t, &Config{})
-	host := tui.NewHost(t.Context(), r.Ctrl, r.options(), stateFeed{st: st})
+	host := tui.NewHost(t.Context(), r.Ctrl, r.options(&Config{}), stateFeed{st: st})
 
 	first := attachHost(t, host)
 	first.waitWritten(playing.Title)
@@ -116,7 +116,7 @@ func TestResumes(t *testing.T) {
 			var built atomic.Int32
 
 			r := New(t, &Config{})
-			opts := r.options()
+			opts := r.options(&Config{})
 			opts.Sources = countedSources{SourceList: opts.Sources, built: &built}
 			host := tui.NewHost(t.Context(), r.Ctrl, opts, stillPlayback{})
 
@@ -146,7 +146,7 @@ func TestHostAttachFails(t *testing.T) {
 	r := New(t, &Config{})
 	require.NoError(t, r.Session.Close())
 
-	host := tui.NewHost(t.Context(), r.Ctrl, r.options(), stillPlayback{})
+	host := tui.NewHost(t.Context(), r.Ctrl, r.options(&Config{}), stillPlayback{})
 
 	err := attachHost(t, host).Wait()
 	require.Error(t, err)

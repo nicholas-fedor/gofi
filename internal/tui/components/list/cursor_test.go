@@ -4,11 +4,14 @@
 package list
 
 import (
+	"context"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
@@ -72,4 +75,55 @@ func TestTrail(t *testing.T) {
 	l.Trail(0)
 	l.Move("G")
 	assert.Equal(t, 4, l.Cursor(), "without it the cursor stops on the last row")
+}
+
+// TestFailureRow covers the row where a page failed while the total is unknown. The cursor reaches
+// it after the rows that loaded and stops there, and the list scrolls to show it. Once the listing
+// starts over, the cursor reaches the rows that load again.
+func TestFailureRow(t *testing.T) {
+	t.Parallel()
+
+	// failing lists numbers without a total and fails every page from row 500 on.
+	failing := func(_ context.Context, offset, limit int) (catalog.Page[int], error) {
+		if offset >= 500 {
+			return catalog.Page[int]{Items: nil, Total: 0}, errPage
+		}
+
+		items := make([]int, 0, limit)
+		for i := offset; i < offset+limit; i++ {
+			items = append(items, i)
+		}
+
+		return catalog.Page[int]{Items: items, Total: catalog.TotalUnknown}, nil
+	}
+
+	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	l.Reset("a", 1, failing)
+	l.Resize(13)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	for range 5 {
+		l.Move("G")
+		landAll(t, l, 1, l.Load(t.Context(), 1))
+	}
+
+	require.ErrorIs(t, l.Err(), errPage)
+	assert.Equal(t, 499, l.Cursor(), "G stops on the last row that loaded")
+
+	l.Move("j")
+	assert.Equal(t, paging.Position{Cursor: 500, Offset: 488}, l.Position(), "the cursor reaches the failure row")
+
+	l.Move("j")
+	assert.Equal(t, 500, l.Cursor(), "and stops there")
+
+	_, ok := l.Row(500)
+	assert.False(t, ok, "the failure row holds no row")
+
+	l.Move("k")
+	assert.Equal(t, paging.Position{Cursor: 499, Offset: 488}, l.Position())
+
+	l.Reset("a", 1, failing)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.Move("G")
+	assert.Equal(t, 99, l.Cursor(), "a listing that starts over reaches the rows that loaded")
 }

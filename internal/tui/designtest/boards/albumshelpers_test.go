@@ -190,39 +190,6 @@ func settleAlbums(t *testing.T, s *albumsview.State, cmd tea.Cmd) {
 	}
 }
 
-// pageFailedAlbums returns the Albums view of the board whose sixth page failed:
-//   - the server's first five pages loaded, as the cursor going to their last row asks for each
-//     next one.
-//   - the cursor on Disintegration, the third row shown.
-//   - the failure on the last row shown.
-//
-// Parameters:
-//   - t: the test.
-//   - src: the board's source, whose browser the view's pages come from in place of its own.
-//   - width: the window width.
-//   - height: the window height.
-//
-// Returns:
-//   - *albumsview.State: the view.
-func pageFailedAlbums(t *testing.T, src *source.Connection, width, height int) *albumsview.State {
-	t.Helper()
-
-	files := &library.AlbumsBrowser{
-		Listing: library.PageFailedAlbums(), Total: catalog.TotalUnknown, FailFrom: library.PageFailedLoaded,
-	}
-	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
-
-	for range library.PageFailedLoaded / catalog.DefaultPageSize {
-		cmd, _ := s.Key("G", "")
-		settleAlbums(t, s, cmd)
-	}
-
-	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: library.PageFailedLoaded}))
-	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: 490}))
-
-	return s
-}
-
 // boardSize returns the window size a design board shows, from the size its name ends with, such
 // as 80x24, or 120x36 for a board whose name names none.
 //

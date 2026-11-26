@@ -9,10 +9,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// liveRows renders the Albums view at a size with st and returns its plain rows.
+// liveRows returns the plain rows of the TUI over the design sources at a size, showing st in the
+// Albums view.
 //
 // Parameters:
 //   - t: the test.
@@ -25,10 +25,7 @@ import (
 func liveRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 
-	vw := designView(t, "radio-120x36.txt")
-	vw.panel.Tabs().Select(panelview.TabAlbums)
-
-	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
+	return strings.Split(drawn(t, shownBoard, "radio-120x36", width, height, st).Plain(), "\n")
 }
 
 // withNext returns st with Man Next Door queued after the station.

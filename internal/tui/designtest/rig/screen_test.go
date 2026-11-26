@@ -39,8 +39,23 @@ func TestRedraw(t *testing.T) {
 			r := New(t, &Config{Settings: map[string]string{settings.MouseKey: mouse}, Options: nil, Sources: nil})
 			r.Size(120, 36)
 
-			assert.Equal(t, r.View().Content, r.Redraw(), "ui.mouse %s", mouse)
+			assert.Equal(t, r.View().Content, r.Canvas().Render(), "ui.mouse %s", mouse)
 		}
+	})
+}
+
+// TestCanvas covers the canvas drawn anew holding the frame the TUI shows, cell for cell.
+func TestCanvas(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := New(t, &Config{})
+		r.Size(120, 36)
+
+		cv := r.Canvas()
+
+		assert.Equal(t, r.Frame(), cv.Plain())
+		assert.Equal(t, r.View().Content, cv.Render())
 	})
 }
 

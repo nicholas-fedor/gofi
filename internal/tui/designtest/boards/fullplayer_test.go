@@ -86,8 +86,8 @@ func TestNowPlaying(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := designView(t, "albums-120x36-playing.txt")
-			rows := strings.Split(render(120, 36, tt.st, &vw, designtest.Palette(t)).Plain(), "\n")
+			board := "albums-120x36-playing"
+			rows := strings.Split(drawn(t, buildOf(t, board), board, 120, 36, tt.st).Plain(), "\n")
 
 			for row, want := range tt.wants {
 				assert.Equal(t, want, rows[row], "row %d", row)
@@ -104,8 +104,8 @@ func TestNowPlayingColors(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	st := designtest.HistoryState()
-	vw := designView(t, "albums-120x36-playing.txt")
-	rows := strings.Split(render(120, 36, &st, &vw, pal).Render(), "\n")
+	board := "albums-120x36-playing"
+	rows := strings.Split(drawn(t, buildOf(t, board), board, 120, 36, &st).Render(), "\n")
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), designtest.StyleAt(t, rows[30], "Now playing"))
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), designtest.StyleAt(t, rows[30], "Next"))
@@ -114,7 +114,7 @@ func TestNowPlayingColors(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextDim, theme.Surface, false)), designtest.StyleAt(t, rows[33], "Local"))
 	assert.Contains(t, rows[32], designtest.SGR(pal.Art)+strings.Repeat(" ", artWidth), "the art placeholder")
 
-	idle := strings.Split(render(120, 36, &playback.State{Volume: 1}, &vw, pal).Render(), "\n")
+	idle := strings.Split(drawn(t, buildOf(t, board), board, 120, 36, &playback.State{Volume: 1}).Render(), "\n")
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), designtest.StyleAt(t, idle[31], "Nothing playing"))
 }
 
@@ -158,8 +158,8 @@ func TestNowPlayingFormat(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := designView(t, "albums-200x50-playing.txt")
-			rows := strings.Split(render(tt.width, tt.height, tt.st, &vw, designtest.Palette(t)).Plain(), "\n")
+			board := "albums-200x50-playing"
+			rows := strings.Split(drawn(t, buildOf(t, board), board, tt.width, tt.height, tt.st).Plain(), "\n")
 			line := rows[tt.height-nowPlayingRows+3]
 
 			assert.True(t, strings.HasSuffix(line, tt.want), "%q", line)
@@ -168,8 +168,8 @@ func TestNowPlayingFormat(t *testing.T) {
 	}
 
 	pal := designtest.Palette(t)
-	vw := designView(t, "albums-200x50-playing.txt")
-	rows := strings.Split(render(200, 50, &flac, &vw, pal).Render(), "\n")
+	board := "albums-200x50-playing"
+	rows := strings.Split(drawn(t, buildOf(t, board), board, 200, 50, &flac).Render(), "\n")
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextDim, theme.Surface, false)), designtest.StyleAt(t, rows[47], "FLAC"))
 }

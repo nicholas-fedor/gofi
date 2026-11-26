@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
@@ -92,4 +93,17 @@ func TestWithCapabilities(t *testing.T) {
 	kept := WithCapabilities(&source.Connection{Browser: every, Searcher: searcher, Warm: held})
 	assert.Same(t, held, kept.Warm, "a warmer the connection holds stays")
 	assert.Same(t, searcher, kept.Avail)
+}
+
+// TestAvailabilities covers the availability the map holds for a track, and a track it holds none
+// for playing in full.
+func TestAvailabilities(t *testing.T) {
+	t.Parallel()
+
+	held := Availabilities{"preview": catalog.PreviewOnly, "blocked": catalog.Unavailable}
+
+	assert.Equal(t, catalog.PreviewOnly, held.Availability("preview"))
+	assert.Equal(t, catalog.Unavailable, held.Availability("blocked"))
+	assert.Equal(t, catalog.Available, held.Availability("other"))
+	assert.Equal(t, catalog.Available, Availabilities(nil).Availability("other"))
 }

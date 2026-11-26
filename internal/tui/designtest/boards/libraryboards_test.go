@@ -1,0 +1,174 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package boards
+
+import (
+	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+)
+
+// libraryBoards returns how the rig builds the album detail, Artists and Tracks boards:
+//   - the album detail boards, with Mezzanine's tracks or OK Computer OKNOTOK's two discs.
+//   - the Artists boards, with Massive Attack's albums.
+//   - the Tracks board, with the local files' tracks.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - boardBuild: the build, or nil.
+//   - bool: whether board is one of them.
+func libraryBoards(board string) (boardBuild, bool) {
+	switch board {
+	case "album-detail-120x36":
+		return albumDetailBoard, true
+	case "album-detail-120x36-discs":
+		return discsBoard, true
+	case "artists-120x36":
+		return artistsBoard, true
+	case "artists-120x36-adding":
+		return artistsAddingBoard, true
+	case "tracks-120x36":
+		return tracksBoard, true
+	default:
+		return nil, false
+	}
+}
+
+// albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks
+// landed and the cursor on Man Next Door.
+var albumDetailBoard = detailBuild(nil)
+
+// detailBuild returns the build of an album detail board whose config keep fills.
+//
+// Mezzanine's detail opens from its row, with its tracks landed and the cursor on Man Next Door.
+//
+// Parameters:
+//   - keep: changes the config, such as to keep favorites, or nil.
+//
+// Returns:
+//   - boardBuild: the build.
+func detailBuild(keep func(t *testing.T, cfg *rig.Config)) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		srcs := designSources()
+		srcs[0] = designSource(&library.AlbumsBrowser{
+			Listing: library.BoardAlbums(), Total: library.AlbumsCount, Tracks: library.DetailTracks(),
+		}, source.LocalKey, localName, "", srcs[0].Sorts, source.StatusConnected)
+
+		cfg := designConfig(t, srcs)
+		if keep != nil {
+			keep(t, cfg)
+		}
+
+		r := openBoard(t, board, width, height, cfg)
+		countServer(r)
+		r.Press(keymap.Enter)
+		r.Press(repeat(keymap.Down, library.DetailCursor)...)
+
+		return r
+	}
+}
+
+// artistsBoard builds the Artists board of the local files' artists, with the Albums column in
+// focus.
+//
+// Massive Attack is under the artist cursor and Mezzanine under the album cursor. The sidebar
+// counts the local files' artists, and none for Navidrome, whose artists were not listed.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func artistsBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	srcs := designSources()
+	srcs[0] = designSource(library.ArtistsBoard(), source.LocalKey, localName, "", srcs[0].Sorts, source.StatusConnected)
+
+	r := openBoard(t, board, width, height, designConfig(t, srcs))
+	r.Press("1")
+	r.Press(repeat(keymap.Down, library.ArtistsArtistRow)...)
+	r.Press(keymap.Right, keymap.ListDown, keymap.ListDown)
+
+	return r
+}
+
+// artistsAddingBoard builds the Artists board adding Massive Attack's albums.
+//
+// Pressing a on the artist lists its five albums. The first album's add is on its way while the
+// focus is back on the Albums column.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func artistsAddingBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := artistsBoard(t, board, width, height)
+	r.Press(keymap.Left)
+	r.Update(r.Pressed(keymap.Add))
+	r.Press(keymap.Right)
+
+	return r
+}
+
+// tracksBoard builds the Tracks board of the local files' 8,412 tracks, with the cursor on Reckoner.
+//
+// The sidebar counts the tracks of the local files and of Navidrome, whose tracks were listed to
+// their end before the local files were made active again.
+var tracksBoard = tracksBuild(nil)
+
+// tracksBuild returns the build of a Tracks board whose config keep fills.
+//
+// The Tracks view lists the local files' 8,412 tracks with the cursor on Reckoner. The sidebar
+// counts the tracks of the local files and of Navidrome, whose tracks were listed to their end
+// before the local files were made active again.
+//
+// Parameters:
+//   - keep: changes the config, such as to keep favorites, or nil.
+//
+// Returns:
+//   - boardBuild: the build.
+func tracksBuild(keep func(t *testing.T, cfg *rig.Config)) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		srcs := designSources()
+		srcs[0] = designSource(&library.TracksBrowser{
+			Browser: srcs[0].Browser, Err: nil, Listing: library.BoardTracks(), Queries: nil, Total: library.TracksTotal,
+		}, source.LocalKey, localName, "", srcs[0].Sorts, source.StatusConnected)
+		srcs[2] = designSource(&library.TracksBrowser{
+			Browser: srcs[2].Browser, Err: nil, Listing: library.TrackListing(designtest.ServerKey, boardServerTracks),
+			Queries: nil, Total: boardServerTracks,
+		}, designtest.ServerKey, boardServerName, boardServerHost, srcs[2].Sorts, srcs[2].Status)
+
+		cfg := designConfig(t, srcs)
+		if keep != nil {
+			keep(t, cfg)
+		}
+
+		r := openBoard(t, board, width, height, cfg)
+		r.Press("3")
+		countServer(r)
+		r.Press(repeat(keymap.Down, library.TracksCursor)...)
+
+		return r
+	}
+}

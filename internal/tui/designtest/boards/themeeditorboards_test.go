@@ -17,11 +17,9 @@ import (
 // boardSavedPath is the file the theme editor's saved board's toast names.
 const boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
 
-// themeEditorBoard sets up the TUI state of the theme editor boards over the Settings board. The
-// new theme board shows the editor of a copy of gofi Dark with its accent typed into the hex field,
-// which has focus. The contrast board shows an accent below the contrast policy. The discard board
-// shows Discard changes over the editor. The saved board shows the copy saved, in use and under the
-// cursor, with the toast that names its file.
+// themeSavedBoard sets up the TUI state of the saved theme board over the Settings board.
+//
+// The copy of gofi Dark is saved, in use and under the cursor, with the toast that names its file.
 //
 // Parameters:
 //   - t: the test.
@@ -29,31 +27,18 @@ const boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
 //   - board: the board's name.
 //
 // Returns:
-//   - bool: whether board is a theme editor board.
-func themeEditorBoard(t *testing.T, vw *boardState, board string) bool {
+//   - bool: whether board is the saved theme board.
+func themeSavedBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
-	switch board {
-	case "settings-appearance-120x36-new-theme":
-		showDialog(vw, editorBoard(t, settings.BoardAccent))
-	case "settings-appearance-120x36-theme-contrast":
-		showDialog(vw, editorBoard(t, settings.BoardHardAccent))
-	case "settings-appearance-120x36-theme-discard":
-		editor := editorBoard(t, settings.BoardAccent)
-		editor.Key(keymap.Esc, "")
-		showDialog(vw, editor)
-	case "settings-appearance-120x36-theme-saved":
-		state := boardSettings(t)
-		state.Appearance().Put(editorBoard(t, settings.BoardAccent).Draft())
-		vw.settings = state
-		vw.toasts = boardToast("Saved theme gofi Dark copy", boardSavedPath)
-
-		return true
-	default:
+	if board != "settings-appearance-120x36-theme-saved" {
 		return false
 	}
 
-	vw.settings = boardSettings(t)
+	state := boardSettings(t)
+	state.Appearance().Put(editorBoard(t, settings.BoardAccent).Draft())
+	vw.settings = state
+	vw.toasts = boardToast("Saved theme gofi Dark copy", boardSavedPath)
 
 	return true
 }

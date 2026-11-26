@@ -17,7 +17,6 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
@@ -148,26 +147,6 @@ func boardPlaylistSources(src playlistsview.Source) []playlistsview.Source {
 	}
 
 	return listed
-}
-
-// openBoardPlaylist opens the detail of the playlist under a Playlists view's cursor and lands its
-// tracks. Then it moves the detail's cursor down to a track.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the view.
-//   - cursor: the track under the detail's cursor.
-func openBoardPlaylist(t *testing.T, s *playlistsview.State, cursor int) {
-	t.Helper()
-
-	cmd, _ := s.Key(keymap.Enter, "")
-	settlePlaylists(t, s, cmd)
-	require.True(t, s.Loaded())
-
-	for range cursor {
-		cmd, _ = s.Key(keymap.Down, "")
-		settlePlaylists(t, s, cmd)
-	}
 }
 
 // settlePlaylists runs cmd and every command it leads to, handing each message to the Playlists

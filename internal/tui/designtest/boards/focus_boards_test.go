@@ -11,9 +11,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Cells of the full layout the focus tests read.
@@ -42,9 +44,8 @@ func TestSidebarFocusLook(t *testing.T) {
 			t.Parallel()
 
 			pal := designtest.Palette(t)
-			st := designtest.HistoryState()
-			vw := designView(t, "albums-120x36-sidebar-focus.txt")
-			cv := render(size[0], size[1], &st, &vw, pal)
+			board := "albums-120x36-sidebar-focus"
+			cv := drawn(t, buildOf(t, board), board, size[0], size[1], nil)
 			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
 			assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(0, fullTop))
@@ -72,13 +73,21 @@ func TestSidebarFocusLook(t *testing.T) {
 func TestUpNextFocusEmpty(t *testing.T) {
 	t.Parallel()
 
-	st := playback.State{}
 	pal := designtest.Palette(t)
-	vw := designView(t, "albums-200x50-playing.txt")
+	board := "albums-200x50-playing"
 
-	vw.focus = frame.FocusUpNext
+	// tab from the main panel hands the Up next panel the focus.
+	focused := func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
 
-	cv := render(200, 50, &st, &vw, pal)
+		r := buildOf(t, board)(t, board, width, height)
+		r.Send(live.StateMsg(playback.State{}))
+		r.Press(keymap.NextFocus)
+
+		return r
+	}
+
+	cv := drawn(t, focused, board, 200, 50, nil)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),
 		"an empty queue still shows the focus")
 }

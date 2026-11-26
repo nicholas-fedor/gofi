@@ -4,8 +4,16 @@
 package library
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
+
+// Availabilities tells from memory how much of each track a source lets gofi play, by the track's
+// Ref, as a streaming service's listings say it.
+type Availabilities map[string]catalog.Availability
+
+// Availabilities serve the boards as a source's availability.
+var _ source.AvailabilityChecker = Availabilities(nil)
 
 // WithCapabilities returns conn with the capabilities its parts implement, so a fake declares them
 // by its methods.
@@ -46,4 +54,21 @@ func WithCapabilities(conn *source.Connection) source.Connection {
 	}
 
 	return capable
+}
+
+// Availability returns how much of the track with ref the source lets gofi play.
+//
+// Parameters:
+//   - ref: the track's Ref.
+//
+// Returns:
+//   - catalog.Availability: the availability the map holds, or [catalog.Available] for a track it
+//     holds none for.
+func (a Availabilities) Availability(ref string) catalog.Availability {
+	held, ok := a[ref]
+	if !ok {
+		return catalog.Available
+	}
+
+	return held
 }

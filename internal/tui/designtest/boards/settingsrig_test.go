@@ -1,0 +1,301 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package boards
+
+import (
+	"io"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/adrg/xdg"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	designsettings "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
+)
+
+// The settings boards the builds name.
+const (
+	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
+	boardAPIKey = "0123456789abcdef0123456789abcdef"
+	// boardSignInAgain is the Scrobbling board of a ListenBrainz link that refused the sign-in,
+	// with its warning toast.
+	boardSignInAgain = "settings-scrobbling-120x36-sign-in-again"
+	// appearanceRow is the Appearance section's row in the section list, where the Settings view
+	// opens.
+	appearanceRow = 2
+	// desktopRow is the Desktop section's row in the section list.
+	desktopRow = 5
+	// terminalStop is the Terminal row's place among the Desktop section's lines.
+	terminalStop = 5
+)
+
+// settingsSection is where a settings section board's cursor rests.
+//
+// It names the section's row in the section list and the row of its controls the cursor is on.
+type settingsSection struct {
+	// row is the section's row in the section list, from the top.
+	row int
+	// stop is the row of the section's controls the cursor is on.
+	stop int
+}
+
+// settingsBoards returns how the rig builds the settings section boards, the Scrobbling link
+// boards and the theme editor boards that keep the theme list covered:
+//   - each section board opens its section with the cursor on the board's row. The Terminal and
+//     Sample rate boards open their picker.
+//   - each link board opens the Link dialog of its service from the Scrobbling section and types
+//     its account, and the Last.fm boards start the sign-in.
+//   - the theme editor boards edit a copy of gofi Dark with its accent typed over, and the discard
+//     board asks to discard the changes.
+//
+// The Appearance board and the saved theme board show the theme list, which lists every built-in
+// theme, so the rig builds neither.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - boardBuild: the build, or nil.
+//   - bool: whether board is one of them.
+func settingsBoards(board string) (boardBuild, bool) {
+	switch board {
+	case "settings-appearance-120x36-new-theme":
+		return themeEditorBoard(designsettings.BoardAccent), true
+	case "settings-appearance-120x36-theme-contrast":
+		return themeEditorBoard(designsettings.BoardHardAccent), true
+	case "settings-appearance-120x36-theme-discard":
+		return themeEditorBoard(designsettings.BoardAccent, keymap.Esc), true
+	default:
+	}
+
+	sections := map[string]settingsSection{
+		"playback": {row: 0, stop: 1}, "library": {row: 1, stop: 2}, "sources": {row: 3, stop: 4},
+		"scrobbling": {row: 4, stop: 2}, "desktop": {row: desktopRow, stop: 0}, "advanced": {row: 6, stop: 0},
+	}
+
+	name, settingsBoard := strings.CutPrefix(strings.SplitN(board, "-120x36", 2)[0], "settings-")
+
+	at, ok := sections[name]
+	if !settingsBoard || !ok {
+		return nil, false
+	}
+
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		links := designsettings.BoardLinks()
+
+		switch board {
+		case "settings-scrobbling-120x36-link-listenbrainz":
+			links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
+			at.stop = 0
+		case boardSignInAgain:
+			links[0].Queued, links[0].Refused = 3, true
+		default:
+		}
+
+		r := openSettings(t, board, width, height, links)
+		openSection(r, at)
+		settingsBoardKeys(r, board)
+
+		return r
+	}, true
+}
+
+// openSettings builds the TUI of a settings board and opens the Settings view over the Navidrome
+// player, on the Appearance section.
+//
+// The TUI reads the board's settings, links, desktop check, terminals, directories, log level and
+// audio output. The sources are the Sources board's, with Jellyfin not checked yet. Only Navidrome
+// was listed, so the sidebar counts its albums. The music folders are kept current as the Library
+// board says.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//   - links: how the scrobbling services are linked.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func openSettings(t *testing.T, board string, width, height int, links []scrobble.Status) *rig.Rig {
+	t.Helper()
+
+	dirs := designsettings.BoardDirs()
+	log := zerolog.New(io.Discard).Level(zerolog.InfoLevel)
+	music := filepath.Join(xdg.Home, "Music")
+
+	srcs := sourcesLineup()
+	srcs[1].Status = source.StatusUnchecked
+
+	cfg := designConfig(t, srcs)
+	cfg.Dirs, cfg.Log, cfg.Platform = &dirs, &log, boardPlatform(board)
+	cfg.Terminals, cfg.Desktop = &designsettings.BoardTerminals{}, designsettings.BoardProbe
+	cfg.Scrobble, cfg.Themes = designsettings.NewScrobbler(links), &rig.ThemeKeeper{}
+
+	r := openBoard(t, board, width, height, cfg)
+
+	_, err := r.Session.Settings.SetAll(t.Context(), map[string][]string{
+		"audio.replaygain": {"album"}, "audio.replaygain_fallback": {"-6"},
+		settings.LocalPathsKey: {music, designsettings.BoardNASFolder},
+	})
+	require.NoError(t, err)
+
+	countServer(r)
+	r.Send(ask.WatchMsg{Status: source.WatchStatus{
+		Folders: []source.WatchedFolder{
+			{Root: music, State: source.FolderWatched},
+			{Root: designsettings.BoardNASFolder, State: source.FolderPolled},
+		},
+		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
+	}})
+
+	st := designtest.ServerState()
+	st.Output = designsettings.BoardOutput()
+	r.Send(live.StateMsg(st))
+	r.Press(keymap.Settings)
+
+	return r
+}
+
+// openSection opens the board's section and moves its cursor to the board's row.
+//
+// It first gives the section list the focus and moves its cursor to the board's section, through
+// the Scrobbling and Desktop sections, which read the links and check the desktop as they show.
+//
+// Parameters:
+//   - r: the TUI, with the Settings view open on the Appearance section.
+//   - at: the board's section and row.
+func openSection(r *rig.Rig, at settingsSection) {
+	// Esc hands the section list the focus from the Appearance section's theme list.
+	r.Press(keymap.Esc)
+	r.Press(repeat(keymap.Down, desktopRow-appearanceRow)...)
+
+	if at.row < desktopRow {
+		r.Press(repeat(keymap.Up, desktopRow-at.row)...)
+	} else {
+		r.Press(repeat(keymap.Down, at.row-desktopRow)...)
+	}
+
+	r.Press(keymap.Enter)
+	r.Press(repeat(keymap.Down, at.stop)...)
+}
+
+// settingsBoardKeys gives a settings board's section the keys its board shows the outcome of:
+//   - the Terminal boards open the Terminal picker, the menu board moving its cursor to kitty and
+//     the custom board typing a command into the custom field.
+//   - the Sample rate board opens its picker and moves the cursor to 96 kHz.
+//   - the link boards open their Link dialog and type the account, and the Last.fm boards start
+//     the sign-in, whose wait the authorize board leaves on its way.
+//   - the sign-in again board hears the scrobbler's report of ListenBrainz refusing the sign-in
+//     with three plays queued, whose toast stays up.
+//
+// Parameters:
+//   - r: the TUI, with the board's section open.
+//   - board: the board's name.
+func settingsBoardKeys(r *rig.Rig, board string) {
+	switch board {
+	case "settings-desktop-120x36-terminal-menu":
+		r.Press(repeat(keymap.Down, terminalStop)...)
+		r.Press(keymap.Enter, keymap.Down, keymap.Down, keymap.Down)
+	case "settings-desktop-120x36-terminal-custom":
+		r.Press(repeat(keymap.Down, terminalStop)...)
+		r.Press(keymap.Enter)
+		r.Press(repeat(keymap.Down, 6)...)
+		r.Press(keymap.Enter)
+		paste(r, "foot --app-id gofi")
+	case "settings-playback-120x36-rate-menu":
+		r.Press(keymap.Up, keymap.Enter)
+		r.Press(repeat(keymap.Down, 4)...)
+	case "settings-scrobbling-120x36-link-listenbrainz":
+		r.Press(keymap.Enter)
+		paste(r, designsettings.BoardToken)
+	case "settings-scrobbling-120x36-link-lastfm":
+		lastfmAccount(r)
+	case "settings-scrobbling-120x36-lastfm-authorize":
+		lastfmAccount(r)
+		r.Update(r.Pressed(keymap.Enter))
+	case "settings-scrobbling-120x36-lastfm-linked":
+		lastfmAccount(r)
+		r.Press(keymap.Enter)
+	case boardSignInAgain:
+		r.HoldTimers()
+		r.Send(live.ScrobbleMsg(scrobble.Report{Stream: "", Entry: 0, Services: []scrobble.ServiceReport{{
+			Service: scrobble.ListenBrainz, Queued: 3, Play: scrobble.PlaySent, Linked: true, On: true, Failing: false,
+			Refused: true,
+		}}}))
+	default:
+	}
+}
+
+// lastfmAccount opens the Link Last.fm dialog from the Last.fm row and types the API account.
+//
+// Parameters:
+//   - r: the TUI, with the cursor on the Scrobbling section's Last.fm row.
+func lastfmAccount(r *rig.Rig) {
+	r.Press(keymap.Enter)
+	paste(r, boardAPIKey)
+	r.Press(keymap.NextFocus)
+	paste(r, boardAPIKey)
+}
+
+// themeEditorBoard returns the build of a theme editor board over the Appearance section.
+//
+// New theme… opens the editor on a copy of gofi Dark. The cursor goes down to the accent, and enter
+// edits it. Then accent is typed over its color, and the keys are pressed.
+//
+// Parameters:
+//   - accent: the color typed.
+//   - keys: the keys, such as esc to ask to discard the changes.
+//
+// Returns:
+//   - boardBuild: the build.
+func themeEditorBoard(accent string, keys ...string) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		r := openSettings(t, board, width, height, designsettings.BoardLinks())
+		r.Click(r.Cell("New theme…"))
+		r.Press(repeat(keymap.Down, designsettings.BoardAccentRow)...)
+		r.Press(keymap.Enter, keymap.ClearLine)
+		paste(r, accent)
+		r.Press(keys...)
+
+		return r
+	}
+}
+
+// boardPlatform returns what the system of a settings board supports.
+//
+// macOS opens the TUI of gofi serve but has no desktop integrations. Windows has neither. Every
+// other board is Linux's, with both.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - platform.Features: the system's features.
+func boardPlatform(board string) platform.Features {
+	switch {
+	case strings.HasSuffix(board, "-macos"):
+		return platform.Features{Integrations: false, Attach: true}
+	case strings.HasSuffix(board, "-windows"):
+		return platform.Features{Integrations: false, Attach: false}
+	default:
+		return platform.Features{Integrations: true, Attach: true}
+	}
+}

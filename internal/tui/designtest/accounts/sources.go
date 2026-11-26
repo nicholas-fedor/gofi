@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/adrg/xdg"
@@ -61,6 +62,19 @@ type SummarizingServer struct {
 	Account source.Tested
 	// Summaries counts the calls to Test.
 	Summaries int
+}
+
+// SecretsKeeper is a secrets store that fails every check and every keep of a file with Err, and
+// counts the calls, as the store a flow opens before it keeps credentials.
+type SecretsKeeper struct {
+	// Err is what every call returns, such as a keyring that cannot be reached.
+	Err error
+	// checks counts the calls to CheckSecrets.
+	checks int
+	// keeps counts the calls to KeepSecretsFile.
+	keeps int
+	// mu guards the counts, since the calls run outside the update loop.
+	mu sync.Mutex
 }
 
 // The Sources board's sources and what its cards show.
@@ -271,6 +285,46 @@ func (s *SummarizingServer) Test(context.Context) (source.Tested, error) {
 	s.Summaries++
 
 	return s.Account, s.Err
+}
+
+// Calls returns how many times the store was checked and asked to keep a file.
+//
+// Returns:
+//   - checks: the calls to CheckSecrets.
+//   - keeps: the calls to KeepSecretsFile.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (k *SecretsKeeper) Calls() (checks, keeps int) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	return k.checks, k.keeps
+}
+
+// CheckSecrets counts the call and returns Err.
+//
+// Returns:
+//   - error: Err.
+func (k *SecretsKeeper) CheckSecrets(context.Context) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	k.checks++
+
+	return k.Err
+}
+
+// KeepSecretsFile counts the call and returns Err.
+//
+// Returns:
+//   - error: Err.
+func (k *SecretsKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	k.keeps++
+
+	return k.Err
 }
 
 // boardAccount returns one source the boards list, under the board's user.

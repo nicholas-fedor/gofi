@@ -12,10 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	albumsview "github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -27,52 +26,43 @@ const (
 	boardDiscsRef = "al-oknotok"
 )
 
-// playlistsBoard sets up the TUI state of the Navidrome Playlists board, which lists the server's
-// 11 playlists with Navidrome marked in the sidebar. The two-disc album board shows OK Computer
-// OKNOTOK's detail over the Albums board.
+// discsBoard builds the two-disc album board, with OK Computer OKNOTOK's detail over the Albums
+// board.
+//
+// The detail opens as a search asks, with its tracks landed and the cursor on the first.
 //
 // Parameters:
-//   - t: the test.
-//   - vw: the state to set up.
+//   - t: the test of the bubble.
 //   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
 //
 // Returns:
-//   - bool: whether board is one of these boards.
-func playlistsBoard(t *testing.T, vw *boardState, board string) bool {
+//   - *rig.Rig: the TUI.
+func discsBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	t.Helper()
 
-	switch board {
-	case "playlists-120x36-navidrome":
-		width, height := boardSize(board)
-		server := playlistsview.Source{
-			Lists: &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}, Key: designtest.ServerKey,
-			Name: boardServerName,
-		}
+	album, tracks := discsAlbum()
 
-		// The board highlights Sunday Morning, the third playlist.
-		vw.views.Lists = boardPlaylistsView(t, width, height, server, nil, 2)
-		vw.active = 2
-	case "album-detail-120x36-discs":
-		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
-		vw.views.Albums = discsDetail(t)
+	srcs := designSources()
+	srcs[0] = designSource(&library.AlbumsBrowser{
+		Listing: library.BoardAlbums(), Total: library.AlbumsCount, Tracks: tracks,
+	}, source.LocalKey, localName, "", srcs[0].Sorts, source.StatusConnected)
 
-		return true
-	default:
-		return false
-	}
+	r := openBoard(t, board, width, height, designConfig(t, srcs))
+	countServer(r)
+	r.Send(panelview.OpenAlbumMsg{Album: album})
 
-	vw.lineup = playlistsLineup()
-	vw.tab = panelview.TabPlaylists
-
-	return true
+	return r
 }
 
-// discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board shows
-// it. The twelve tracks of its first disc and the eleven of its second are loaded, in FLAC at
-// 16 bits and 44.1 kHz. The cursor is on the first.
-func discsDetail(t *testing.T) *albumsview.State {
-	t.Helper()
-
+// discsAlbum returns OK Computer OKNOTOK 1997 2017 as the two-disc album board shows it, with the
+// twelve tracks of its first disc and the eleven of its second, in FLAC at 16 bits and 44.1 kHz.
+//
+// Returns:
+//   - catalog.Album: the album.
+//   - []catalog.Track: its tracks, in album order.
+func discsAlbum() (catalog.Album, []catalog.Track) {
 	// discs lists the album's tracks by disc, with their lengths.
 	discs := [][]struct {
 		title  string
@@ -130,5 +120,5 @@ func discsDetail(t *testing.T) *albumsview.State {
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 
-	return loadedAlbumDetail(t, &album, tracks, layout.PanelHeight(36))
+	return album, tracks
 }

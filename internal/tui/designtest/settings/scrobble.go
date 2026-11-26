@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
@@ -25,6 +26,15 @@ type Lastfm struct {
 	User string
 	// Hold makes Link wait until its context ends, as a user who never allows gofi does.
 	Hold bool
+}
+
+// Scrobbler links the scrobbling services as the Settings view's linker.
+//
+// It reports and unlinks the links its ScrobbleLinks holds, and signs in to Last.fm as its Lastfm
+// does.
+type Scrobbler struct {
+	*ScrobbleLinks
+	*Lastfm
 }
 
 // pageFlow is a sign-in whose one step shows a page, as a Last.fm sign-in's first step does.
@@ -51,6 +61,19 @@ var _ signin.Flow = (*pageFlow)(nil)
 //   - *Lastfm: the linker.
 func NewLastfm() *Lastfm {
 	return &Lastfm{StartErr: nil, WaitErr: nil, Page: BoardPage, User: BoardUser, Hold: false}
+}
+
+// NewScrobbler returns a linker that reports links and signs in to Last.fm as the boards' account.
+//
+// Parameters:
+//   - links: how the services are linked.
+//
+// Returns:
+//   - *Scrobbler: the linker.
+func NewScrobbler(links []scrobble.Status) *Scrobbler {
+	return &Scrobbler{
+		ScrobbleLinks: &ScrobbleLinks{Err: nil, UnlinkErr: nil, Statuses: links, Unlinked: nil}, Lastfm: NewLastfm(),
+	}
 }
 
 // LastfmAccount returns the API account the Link Last.fm tests type, for a fake Last.fm to answer

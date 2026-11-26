@@ -188,8 +188,7 @@ func TestLivePlayerNext(t *testing.T) {
 		"the block mini shows no next track, so the description keeps its place")
 
 	pal := style.On(designtest.Palette(t).Theme, theme.Surface)
-	vw := designView(t, "radio-120x36.txt")
-	rendered := strings.Split(render(120, 36, &st, &vw, designtest.Palette(t)).Render(), "\n")
+	rendered := strings.Split(drawn(t, shownBoard, "radio-120x36", 120, 36, &st).Render(), "\n")
 	controls := rendered[len(rendered)-nowPlayingRows+2]
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Dim), designtest.StyleAt(t, controls, style.GlyphPrevBar+style.GlyphPrev), "a stream cannot go back")
@@ -205,8 +204,7 @@ func TestLivePlayerStyles(t *testing.T) {
 
 	surface := style.On(designtest.Palette(t).Theme, theme.Surface)
 	st := radiotest.ScreenPlayback()
-	vw := designView(t, "radio-120x36.txt")
-	rows := strings.Split(render(120, 36, &st, &vw, designtest.Palette(t)).Render(), "\n")
+	rows := strings.Split(drawn(t, shownBoard, "radio-120x36", 120, 36, &st).Render(), "\n")
 	player := rows[len(rows)-nowPlayingRows:]
 
 	// tests lists a piece of text, its row in the panel and the style it starts with.

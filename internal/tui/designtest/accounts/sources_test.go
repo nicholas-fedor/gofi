@@ -111,3 +111,21 @@ func TestTestedServers(t *testing.T) {
 	assert.Equal(t, read, summary)
 	assert.Equal(t, 1, account.Summaries)
 }
+
+// TestSecretsKeeper covers the store failing each check and each keep with its error and counting
+// them apart.
+func TestSecretsKeeper(t *testing.T) {
+	t.Parallel()
+
+	keeper := &SecretsKeeper{Err: secrets.ErrUnavailable}
+
+	require.ErrorIs(t, keeper.CheckSecrets(t.Context()), secrets.ErrUnavailable)
+	require.ErrorIs(t, keeper.CheckSecrets(t.Context()), secrets.ErrUnavailable)
+	require.ErrorIs(t, keeper.KeepSecretsFile(t.Context(), nil), secrets.ErrUnavailable)
+
+	checks, keeps := keeper.Calls()
+	assert.Equal(t, 2, checks)
+	assert.Equal(t, 1, keeps)
+
+	assert.NoError(t, (&SecretsKeeper{}).CheckSecrets(t.Context()), "a store with no error opens")
+}

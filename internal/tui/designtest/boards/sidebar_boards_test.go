@@ -9,17 +9,34 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// sidebarOf returns the rows of the sidebar of a 120x36 frame, as plain text.
-func sidebarOf(t *testing.T, st *playback.State, vw *boardView) []string {
+// sidebarOf returns the rows of the sidebar of a 120x36 frame of the Albums board, as plain text,
+// after the keys are pressed.
+//
+// Parameters:
+//   - t: the test.
+//   - keys: the keys, such as 3 to open the Tracks view.
+//
+// Returns:
+//   - []string: the rows, each as wide as the sidebar.
+func sidebarOf(t *testing.T, keys ...string) []string {
 	t.Helper()
 
-	rows := strings.Split(render(120, 36, st, vw, designtest.Palette(t)).Plain(), "\n")
+	pressed := func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		r := buildOf(t, board)(t, board, width, height)
+		r.Press(keys...)
+
+		return r
+	}
+
+	rows := strings.Split(drawn(t, pressed, "albums-120x36-playing", 120, 36, nil).Plain(), "\n")
 
 	for i := range rows {
 		rows[i] = string([]rune(rows[i])[:layout.SidebarWidth])
@@ -35,16 +52,16 @@ func sidebarOf(t *testing.T, st *playback.State, vw *boardView) []string {
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 
-	// tests lists a change to the board's state with the rows the sidebar should draw, keyed by
-	// row.
+	// tests lists the keys that change the board's state with the rows the sidebar should draw,
+	// keyed by row.
 	tests := []struct {
-		change func(vw *boardState)
-		wants  map[int]string
-		name   string
+		wants map[int]string
+		name  string
+		keys  []string
 	}{
 		{
-			name:   "the boards",
-			change: func(*boardState) {},
+			name: "the boards",
+			keys: nil,
 			wants: map[int]string{
 				1:  "╭─ Library ────────────╮",
 				2:  "│  ♫ Artists         1 │",
@@ -61,29 +78,29 @@ func TestSidebarSelection(t *testing.T) {
 			},
 		},
 		{
-			name:   "another view",
-			change: func(vw *boardState) { vw.tab = panelview.TabTracks },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 4: "│▎ ♪ Tracks          3 │"},
+			name:  "another view",
+			keys:  []string{panelview.TabTracks.Key()},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 4: "│▎ ♪ Tracks          3 │"},
 		},
 		{
-			name:   "the Sources view selects the SOURCES header",
-			change: func(vw *boardState) { vw.tab = panelview.TabSources },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
+			name:  "the Sources view selects the SOURCES header",
+			keys:  []string{panelview.TabSources.Key()},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
 		},
 		{
-			name:   "the Playlists view",
-			change: func(vw *boardState) { vw.tab, vw.active = panelview.TabPlaylists, -1 },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local       1,046 │"},
+			name:  "the Playlists view",
+			keys:  []string{panelview.TabPlaylists.Key()},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local             │"},
 		},
 		{
-			name:   "the Search view selects no view",
-			change: func(vw *boardState) { vw.search = shownSearch(t) },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
+			name:  "the Search view selects no view",
+			keys:  []string{keymap.Search},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
 		},
 		{
-			name:   "another active source",
-			change: func(vw *boardState) { vw.active = 2 },
-			wants:  map[int]string{10: "│  ● Local       1,046 │", 12: "│▎ ● Navidrome   2,104 │"},
+			name:  "another active source",
+			keys:  []string{keymap.SourceMenu, keymap.Down, keymap.Down, keymap.Enter},
+			wants: map[int]string{10: "│  ● Local       1,046 │", 12: "│▎ ● Navidrome   2,104 │"},
 		},
 	}
 
@@ -91,13 +108,7 @@ func TestSidebarSelection(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			st := designtest.HistoryState()
-			b := designBoard(t, "albums-120x36-playing.txt")
-			tt.change(&b)
-
-			vw := registered(t, b)
-
-			rows := sidebarOf(t, &st, &vw)
+			rows := sidebarOf(t, tt.keys...)
 			for row, want := range tt.wants {
 				assert.Equal(t, want, rows[row], "row %d", row)
 			}

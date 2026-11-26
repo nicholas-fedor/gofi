@@ -278,11 +278,11 @@ func TestViewKeepsFrame(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
 		require.True(t, screen.KeptFrame(on.Screen()), "the update kept the frame it drew")
-		assert.Equal(t, on.Redraw(), on.View().Content, "the frame the update kept")
+		assert.Equal(t, on.Canvas().Render(), on.View().Content, "the frame the update kept")
 
 		on.Init()
 		assert.False(t, screen.KeptFrame(on.Screen()), "a model that opens again draws anew")
-		assert.Equal(t, on.Redraw(), on.View().Content, "a model that opens again draws anew")
+		assert.Equal(t, on.Canvas().Render(), on.View().Content, "a model that opens again draws anew")
 
 		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
 			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
@@ -290,7 +290,7 @@ func TestViewKeepsFrame(t *testing.T) {
 
 		off.Size(120, 36)
 		assert.False(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update draws no frame")
-		assert.Equal(t, off.Redraw(), off.View().Content, "with the mouse off and no sixel, the view draws")
+		assert.Equal(t, off.Canvas().Render(), off.View().Content, "with the mouse off and no sixel, the view draws")
 		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode, "the view leaves the mouse to the terminal")
 	})
 }
