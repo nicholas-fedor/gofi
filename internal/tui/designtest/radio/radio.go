@@ -50,12 +50,15 @@ const (
 	RadioBoard = "radio-120x36.txt"
 	// RadioStream is the stream of SomaFM Groove Salad, the station the board plays.
 	RadioStream = "https://ice.somafm.com/groovesalad-128-mp3"
+	// ntsStream is the stream of NTS Radio 1.
+	ntsStream = "https://stream-relay-geo.ntslive.net/stream"
 	// RadioOnAir is what the board's station says is on air.
 	RadioOnAir = "Bonobo - Kerala"
 	// RadioAge is how long ago the board's stream title changed.
 	RadioAge = 42 * time.Second
-	// RadioCursor is the station the board highlights, NTS Radio 1.
-	RadioCursor = 2
+	// RadioCursor is the row of NTS Radio 1, the station the board highlights, among the board's
+	// stations, counted from 0.
+	RadioCursor = 4
 	// RadioEntry is the queue entry ID of the board's station.
 	RadioEntry = 7
 	// radioCol is the frame column of the Radio panel's left border.
@@ -98,10 +101,11 @@ func Epoch() time.Time {
 	return time.Date(2026, time.October, 9, 20, 0, 0, 0, time.UTC)
 }
 
-// BoardStations returns the stations the Radio board lists, in its order, as the store keeps
-// them.
+// BoardStations returns the stations the Radio board lists, as the store keeps them. They are in
+// the order the user added them, which the stations library sorts by name.
 //
-// Groove Salad streams from [RadioStream], and Radio Paradise's bitrate varies.
+// Groove Salad streams from [RadioStream], and NTS Radio 1 from the stream the Edit station board
+// shows. Radio Paradise's bitrate varies.
 //
 // Returns:
 //   - []stations.Station: the stations.
@@ -116,7 +120,7 @@ func BoardStations() []stations.Station {
 		{"WFMU", "Freeform", codecMP3, "US", 128},
 		// The store labels codecs in upper case, and the list cases Vorbis as the board does.
 		{"SomaFM · Drone Zone", "Ambient", "VORBIS", "US", 128},
-		{"BBC Radio 6 Music", "Alternative", "HLS/AAC", "UK", 320},
+		{"BBC Radio 6 Music", "Alternative", codecAAC, "UK", 320},
 	}
 
 	all := make([]stations.Station, 0, len(rows))
@@ -130,14 +134,22 @@ func BoardStations() []stations.Station {
 
 	all[0].URL = RadioStream
 	all[1].Variable = true
+	all[2].URL = ntsStream
 
 	return all
 }
 
-// Decoder returns what the Radio board says decodes a stream of a codec.
+// BoardFFmpeg returns the ffmpeg of the Radio boards' machine, which decodes their AAC stations.
 //
-// The board has gofi decode MP3, FLAC and Vorbis itself and ffmpeg decode AAC. HLS needs the
-// ffmpeg the board's machine lacks.
+// Returns:
+//   - *ffmpeg.Decoder: a decoder that only stands for ffmpeg being installed, and runs nothing.
+func BoardFFmpeg() *ffmpeg.Decoder {
+	return &ffmpeg.Decoder{}
+}
+
+// Decoder returns what decodes a stream of a codec on the Radio boards' machine.
+//
+// gofi decodes MP3, FLAC and Vorbis itself, and ffmpeg decodes AAC.
 //
 // Parameters:
 //   - codec: the codec, as [BoardStations] labels it.
@@ -145,16 +157,7 @@ func BoardStations() []stations.Station {
 // Returns:
 //   - ffmpeg.Support: the decoder.
 func Decoder(codec string) ffmpeg.Support {
-	switch codec {
-	case codecAAC:
-		return ffmpeg.SupportFFmpeg
-	case "HLS/AAC":
-		return ffmpeg.SupportNeedsFFmpeg
-	case "":
-		return ffmpeg.SupportUnknown
-	default:
-		return ffmpeg.SupportNative
-	}
+	return ffmpeg.SupportFor(codec, BoardFFmpeg())
 }
 
 // Playback returns the playback state the Radio panel of the board shows: SomaFM Groove

@@ -16,12 +16,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
+// firstStationRow is the Radio panel's row of its first station, below its border, header and
+// rule.
+const firstStationRow = 3
+
 // errTest is a failure the tests hand the fakes.
 var errTest = errors.New("test failure")
 
 // TestRadioStations covers the Radio board's nine stations and the panel they show in.
 //
-// Groove Salad streams from the board's stream, and Radio Paradise's bitrate varies.
+// Groove Salad streams from the board's stream, and Radio Paradise's bitrate varies. The board
+// shows NTS Radio 1 on its cursor row.
 func TestRadioStations(t *testing.T) {
 	t.Parallel()
 
@@ -29,10 +34,11 @@ func TestRadioStations(t *testing.T) {
 	require.Len(t, all, 9)
 	assert.Equal(t, RadioStream, all[0].URL)
 	assert.True(t, all[1].Variable)
-	assert.Equal(t, "NTS Radio 1", all[RadioCursor].Name)
 
 	panel := Panel()
-	assert.Len(t, designtest.Region(t, RadioBoard, &panel), panel.Height)
+	region := designtest.Region(t, RadioBoard, &panel)
+	assert.Len(t, region, panel.Height)
+	assert.Contains(t, region[firstStationRow+RadioCursor], "NTS Radio 1")
 }
 
 // TestRadioDecoder covers the decoder the Radio board shows for each codec.
@@ -46,7 +52,7 @@ func TestRadioDecoder(t *testing.T) {
 	}{
 		{"MP3", ffmpeg.SupportNative},
 		{"AAC", ffmpeg.SupportFFmpeg},
-		{"HLS/AAC", ffmpeg.SupportNeedsFFmpeg},
+		{"FLAC", ffmpeg.SupportNative},
 		{"", ffmpeg.SupportUnknown},
 	}
 

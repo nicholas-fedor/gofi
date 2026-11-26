@@ -54,7 +54,7 @@ type boardBuild func(t *testing.T, board string, width, height int) *rig.Rig
 func rigBoard(board string) (boardBuild, bool) {
 	groups := []func(string) (boardBuild, bool){
 		albumsBoards, libraryBoards, searchBoards, sourcesBoards, viewBoards, flowBoards, settingsBoards,
-		listsBoards, ownBoards, favoredBoards, overlayBoards, streamingBoards, browseBoards,
+		listsBoards, ownBoards, favoredBoards, overlayBoards, streamingBoards, browseBoards, radioBoards,
 	}
 
 	for _, group := range groups {

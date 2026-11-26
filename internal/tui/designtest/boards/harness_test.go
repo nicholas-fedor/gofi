@@ -28,7 +28,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/tui/panel/search"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tablist"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
@@ -80,8 +79,6 @@ type boardState struct {
 	search *searchview.State
 	// nowPlaying is the Now playing view the board shows, or nil for none.
 	nowPlaying *nowplaying.State
-	// settings is the Settings view the board shows, or nil while it is closed.
-	settings *settingsview.State
 	// marks is which of the rows the board shows are favorites.
 	marks marks.Marks
 	// views are the views the board shows, or nil for those it leaves out.
@@ -146,8 +143,7 @@ func showDialog(vw *boardState, shown dialog.Dialog) {
 
 // registered hands a board's views to the main panel that holds them, as the model does.
 //
-// The tab the board opens is open, the board's marks are the panel's, and the Settings view opens
-// over the tab when the board shows it.
+// The tab the board opens is open, and the board's marks are the panel's.
 //
 // Parameters:
 //   - t: the test.
@@ -165,17 +161,13 @@ func registered(t *testing.T, b boardState) boardView {
 
 	vw.panel = panel.New(t.Context(), &panel.Deps{
 		Log: nil, Run: nil, Now: nil, Search: b.search, NowPlaying: b.nowPlaying,
-		NewSettings: func() panelview.Settings { return b.settings }, SettingsNoted: nil, Scanner: nil,
+		NewSettings: func() panelview.Settings { return nil }, SettingsNoted: nil, Scanner: nil,
 		Toasts: &vw.toasts, AddTo: b.views.AddTo, Lists: lists, Queue: nil, SourcesView: nil, Favorites: nil, Stations: nil,
 		Sources: sources, Kinds: nil, Follower: nil, Beneath: dialogs.BeneathOpen,
 		Control: func(key string) any { return transport.ControlZone{Key: key} }, Key: nil,
 		Entries: boardEntries(&b.views), Open: b.tab,
 	})
 	*vw.panel.Marks() = b.marks
-
-	if b.settings != nil {
-		vw.panel.Cover().OpenSettings(b.width, b.height)
-	}
 
 	vw.panel.Listed().ListSources()
 
@@ -318,10 +310,6 @@ func boardEntries(vw *tablist.Views) []tabs.Entry {
 
 	if vw.Queue != nil {
 		held[4] = vw.Queue
-	}
-
-	if vw.Radio != nil {
-		held[5] = vw.Radio
 	}
 
 	if vw.Sources != nil {

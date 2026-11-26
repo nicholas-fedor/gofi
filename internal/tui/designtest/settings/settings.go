@@ -69,6 +69,8 @@ const (
 	BoardLogLevel = "info"
 	// SettingsBoard is the plain-text frame of the Settings › Appearance board.
 	SettingsBoard = "settings-appearance-120x36.txt"
+	// boardThemes is how many themes the Settings › Appearance board lists.
+	boardThemes = 9
 	// boardSampleRate is the sample rate of the Playback board's output, in Hz.
 	boardSampleRate = 44100
 	// settingsCol is the frame column of the settings boards' main panel's left border.
@@ -116,8 +118,8 @@ func Values() []settings.Value {
 	return values
 }
 
-// Themes returns the themes the settings boards list, in their order: nine of the
-// built-in themes, with the Terminal theme third.
+// Themes returns the first nine built-in themes in the order gofi lists them, as the Settings ›
+// Appearance board shows them.
 //
 // Parameters:
 //   - t: the test.
@@ -127,24 +129,10 @@ func Values() []settings.Value {
 func Themes(t *testing.T) []*theme.Theme {
 	t.Helper()
 
-	byID := map[string]*theme.Theme{}
-	for _, each := range BuiltinThemes(t) {
-		byID[each.ID] = each
-	}
+	builtin := BuiltinThemes(t)
+	require.GreaterOrEqual(t, len(builtin), boardThemes)
 
-	ids := []string{
-		"gofi-dark", "gofi-light", theme.TerminalID, "catppuccin-mocha", "catppuccin-latte", "tokyo-night",
-		"gruvbox-dark", "nord", "dracula",
-	}
-	themes := make([]*theme.Theme, 0, len(ids))
-
-	for _, id := range ids {
-		require.Contains(t, byID, id)
-
-		themes = append(themes, byID[id])
-	}
-
-	return themes
+	return builtin[:boardThemes]
 }
 
 // Panel returns where the settings boards' main panel is in their frames, border

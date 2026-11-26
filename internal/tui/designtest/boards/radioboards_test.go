@@ -4,129 +4,196 @@
 package boards
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// radioBoard sets up the TUI state of the Radio boards that open a dialog over the Radio board.
+// The Radio boards' station the cursor rests on, and the playlist the Import board reads.
+const (
+	// radioCursorName is the station under the cursor on every Radio board.
+	radioCursorName = "NTS Radio 1"
+	// importFileMode is the mode of the playlist the Import board reads.
+	importFileMode = 0o600
+	// importDirMode is the mode of the folders that hold the playlist.
+	importDirMode = 0o700
+)
+
+// radioBoards returns how the rig builds the Radio boards that list the user's stations, each with
+// NTS Radio 1 under the cursor:
+//   - the Radio board.
+//   - the favorites board, with FIP, NTS Radio 1 and SomaFM Groove Salad as favorites.
+//   - the Add station board, with NTS Radio 2 typed in with its stream, genre and country.
+//   - the Edit station board, open on NTS Radio 1.
+//   - the Import board, with the playlist read and its six stations listed.
 //
 // Parameters:
-//   - t: the test.
-//   - vw: the state to set up.
 //   - board: the board's name.
 //
 // Returns:
-//   - bool: whether board is one of those boards.
-func radioBoard(t *testing.T, vw *boardState, board string) bool {
-	t.Helper()
-
-	if !strings.HasPrefix(board, "radio-120x36-") {
-		return false
-	}
-
-	st := radiotest.ScreenPlayback()
-	vw.tab = panelview.TabRadio
-	vw.views.Radio = radioBoardView(t, &st)
-
+//   - boardBuild: the build, or nil.
+//   - bool: whether board is one of them.
+func radioBoards(board string) (boardBuild, bool) {
 	switch board {
+	case "radio-120x36":
+		return radioBoard(nil, nil), true
+	case "radio-120x36-favorites":
+		return radioBoard([]string{"FIP", radioCursorName, "SomaFM · Groove Salad"}, nil), true
 	case "radio-120x36-add-station":
-		showDialog(vw, addStationBoard(t))
+		return radioBoard(nil, addStation), true
 	case "radio-120x36-edit-station":
-		showDialog(vw, editStationBoard(t, vw.views.Radio.Stations()[radiotest.RadioCursor]))
+		return radioBoard(nil, func(_ *testing.T, r *rig.Rig) { r.Press(keymap.Edit) }), true
 	case "radio-120x36-import":
-		showDialog(vw, importBoard(t, vw.views.Radio.Stations()))
+		return radioBoard(nil, importStations), true
 	default:
-		return false
+		return nil, false
+	}
+}
+
+// radioBoard returns the build of a Radio board.
+//
+// The user keeps the board's stations with the favorites given, and gofi has ffmpeg. The Radio
+// view opens, and a click puts the cursor on NTS Radio 1. Then open gives the keys of the board's
+// dialog. The board's playback snapshot comes again 42 seconds after the TUI first heard it, so the
+// stream title has been on air for 0:42.
+//
+// Parameters:
+//   - favored: the names of the favorite stations.
+//   - open: gives the keys that open the board's dialog, or is nil for none.
+//
+// Returns:
+//   - boardBuild: the build.
+func radioBoard(favored []string, open func(t *testing.T, r *rig.Rig)) boardBuild {
+	return func(t *testing.T, board string, width, height int) *rig.Rig {
+		t.Helper()
+
+		cfg := designConfig(t, designSources())
+		cfg.FFmpeg = radiotest.BoardFFmpeg()
+
+		keepStations(t, cfg, favored)
+
+		r := openBoard(t, board, width, height, cfg)
+		countServer(r)
+
+		r.Press(panelview.TabRadio.Key())
+		r.Click(r.Cell(radioCursorName))
+
+		if open != nil {
+			open(t, r)
+		}
+
+		time.Sleep(radiotest.RadioAge)
+
+		st := stateFor(board + ".txt")
+
+		r.Send(live.StateMsg(st))
+
+		return r
+	}
+}
+
+// keepStations adds the Radio board's stations to the user's stations before the TUI is built.
+//
+// It adds them in the order the user added them. Then it makes the favored ones favorites.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: what the TUI is built over, whose session keeps the stations and whose library the
+//     favorites.
+//   - favored: the names of the favorite stations.
+func keepStations(t *testing.T, cfg *rig.Config, favored []string) {
+	t.Helper()
+
+	lib := stations.NewLibrary(cfg.Session.Store)
+
+	for _, station := range radiotest.BoardStations() {
+		kept, err := lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
+			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", UUID: "",
+			Kbps: station.Kbps, Variable: station.Variable,
+		})
+		require.NoError(t, err)
+
+		if !slices.Contains(favored, kept.Name) {
+			continue
+		}
+
+		fav := favorites.Favorite{
+			Added: time.Time{}, Source: source.RadioKey, Ref: strconv.FormatInt(kept.ID, 10), Title: kept.Name,
+			Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: favorites.KindStation, Availability: 0,
+		}
+		_, err = cfg.Favorites.Add(t.Context(), &fav)
+		require.NoError(t, err)
+	}
+}
+
+// addStation opens the Add station dialog and types NTS Radio 2 in with its stream, the genre
+// and the country, which keeps the focus.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the TUI, on the Radio view.
+func addStation(t *testing.T, r *rig.Rig) {
+	t.Helper()
+
+	r.Press(keymap.New)
+	paste(r, "NTS Radio 2")
+	r.Press(keymap.NextFocus)
+	paste(r, "https://stream-relay-geo.ntslive.net/stream2")
+	r.Press(keymap.NextFocus)
+	paste(r, "Eclectic")
+	r.Press(keymap.NextFocus)
+	paste(r, "GB")
+}
+
+// importStations writes the Import board's playlist to the file the board names, then opens the
+// Import dialog, types the file in and reads it.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the TUI, on the Radio view.
+func importStations(t *testing.T, r *rig.Rig) {
+	t.Helper()
+
+	path := filepath.Join(xdg.Home, strings.TrimPrefix(radiotest.ImportPath, "~/"))
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), importDirMode))
+	require.NoError(t, os.WriteFile(path, []byte(importM3U(radiotest.ImportPlaylist())), importFileMode))
+
+	r.Press(keymap.Import)
+	paste(r, radiotest.ImportPath)
+	r.Press(keymap.Enter)
+}
+
+// importM3U returns an M3U playlist of entries, each named on its #EXTINF line.
+//
+// Parameters:
+//   - entries: the stations, in playlist order.
+//
+// Returns:
+//   - string: the playlist.
+func importM3U(entries []stations.Entry) string {
+	var m3u strings.Builder
+
+	m3u.WriteString("#EXTM3U\n")
+
+	for _, entry := range entries {
+		m3u.WriteString("#EXTINF:-1," + entry.Name + "\n" + entry.URL + "\n")
 	}
 
-	return true
-}
-
-// addStationBoard returns the Add station dialog the board shows, through the keys a user would
-// give it. NTS Radio 2 is typed in with its stream, the genre and the country. The focus is in the
-// Country field.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *stationdialog.Dialog: the dialog.
-func addStationBoard(t *testing.T) *stationdialog.Dialog {
-	t.Helper()
-
-	d := stationdialog.New(stationdialog.Deps{
-		Adder: radiotest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
-	})
-	d.Paste("NTS Radio 2")
-	d.Key(keymap.Enter, "")
-	d.Paste("https://stream-relay-geo.ntslive.net/stream2")
-	d.Key(keymap.NextFocus, "")
-	d.Paste("Eclectic")
-	d.Key(keymap.NextFocus, "")
-	d.Paste("GB")
-
-	return d
-}
-
-// editStationBoard returns the Edit station dialog the board shows. It holds NTS Radio 1 with its
-// stream, its genre and its country. The focus is in the Name field.
-//
-// Parameters:
-//   - t: the test.
-//   - listed: NTS Radio 1, as the Radio view lists it.
-//
-// Returns:
-//   - *stationdialog.Dialog: the dialog.
-func editStationBoard(t *testing.T, listed radio.Station) *stationdialog.Dialog {
-	t.Helper()
-
-	listed.URL = "https://stream-relay-geo.ntslive.net/stream"
-	station := stationdialog.Station{Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Country: listed.Country}
-	editor := radiotest.NewStations()
-
-	return stationdialog.NewEdit(stationdialog.Deps{Adder: nil, Editor: editor, Remover: editor, Run: testRun(t)},
-		&station)
-}
-
-// importBoard returns the Import dialog the board shows. The playlist is read, and its six stations
-// are listed. Groove Salad and KEXP 90.3, which the Radio board lists, are marked and unchecked.
-//
-// Parameters:
-//   - t: the test.
-//   - listed: the stations the Radio view lists.
-//
-// Returns:
-//   - *stationimport.Dialog: the dialog.
-func importBoard(t *testing.T, listed []radio.Station) *stationimport.Dialog {
-	t.Helper()
-
-	editor := radiotest.NewStations()
-	editor.Playlist = radiotest.ImportPlaylist()
-
-	known := make([]stations.Entry, 0, len(listed))
-	for i := range listed {
-		known = append(known, stations.Entry{Name: listed[i].Name, URL: listed[i].URL})
-	}
-
-	d := stationimport.New(stationimport.Deps{Importer: editor, Run: testRun(t)}, known)
-	d.Paste(radiotest.ImportPath)
-
-	cmd, closed := d.Key(keymap.Enter, "")
-	require.False(t, closed)
-	require.NotNil(t, cmd)
-
-	_, _, ok := d.Land(cmd())
-	require.True(t, ok)
-
-	return d
+	return m3u.String()
 }

@@ -5,6 +5,7 @@ package appearance
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -102,10 +103,16 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 	return cmd, handled
 }
 
-// TestNewSettingsState covers the cursor opening on the theme the kept pick paints with. The pick
-// names it by family and appearance or by theme ID. A name no theme has opens on the gofi family.
+// TestNewSettingsState covers the cursor opening on the theme the kept pick paints with, among
+// every built-in theme. The pick names it by family and appearance or by theme ID. A family with no
+// light theme, such as Nord, opens on its dark theme under Light. A name no theme has opens on the
+// gofi family.
 func TestNewSettingsState(t *testing.T) {
 	t.Parallel()
+
+	builtin := settingstest.BuiltinThemes(t)
+	nord := slices.IndexFunc(builtin, func(th *theme.Theme) bool { return th.ID == "nord" })
+	require.GreaterOrEqual(t, nord, 0)
 
 	// tests lists kept picks and the row the cursor opens on.
 	tests := []struct {
@@ -116,8 +123,9 @@ func TestNewSettingsState(t *testing.T) {
 	}{
 		{"family on a dark terminal", theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, theme.Dark, 0},
 		{"family on a light terminal", theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, theme.Light, 1},
-		{"family forced light", theme.Pick{Name: "catppuccin", Mode: theme.ModeLight}, theme.Dark, 4},
-		{"single theme", theme.Pick{Name: "nord", Mode: theme.ModeLight}, theme.Dark, 7},
+		{"family forced light", theme.Pick{Name: "catppuccin", Mode: theme.ModeLight}, theme.Dark, 6},
+		{"single theme", theme.Pick{Name: "tokyo-night-storm", Mode: theme.ModeLight}, theme.Dark, 8},
+		{"dark-only family under light", theme.Pick{Name: "nord", Mode: theme.ModeLight}, theme.Dark, nord},
 		{"unknown theme", theme.Pick{Name: "missing", Mode: theme.ModeDark}, theme.Dark, 0},
 	}
 
@@ -125,7 +133,7 @@ func TestNewSettingsState(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rig := newSettingsRig(t, settingstest.Themes(t), tt.kept)
+			rig := newSettingsRig(t, builtin, tt.kept)
 			rig.state.Detect(tt.detected)
 
 			assert.Equal(t, tt.cursor, rig.state.list.Cursor)
@@ -229,10 +237,10 @@ func TestSettingsStored(t *testing.T) {
 
 	rig := newBoardRig(t)
 
-	rig.state.Stored(theme.Pick{Name: "nord", Mode: theme.ModeDark})
+	rig.state.Stored(theme.Pick{Name: "tokyo-night-storm", Mode: theme.ModeDark})
 	require.True(t, rig.state.Revert())
-	assert.Equal(t, []string{"nord/" + theme.ModeDark}, rig.applied)
-	assert.Equal(t, "nord", rig.state.choices[rig.state.list.Cursor].theme.ID)
+	assert.Equal(t, []string{"tokyo-night-storm/" + theme.ModeDark}, rig.applied)
+	assert.Equal(t, "tokyo-night-storm", rig.state.choices[rig.state.list.Cursor].theme.ID)
 
 	rig.state.Stored(theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
 	rig.state.Revert()

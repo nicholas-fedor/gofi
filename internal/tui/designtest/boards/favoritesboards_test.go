@@ -11,19 +11,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
-	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// favoritesBoard sets up the TUI state of these boards, each of which plays a favorite that the
-// player marks:
-//   - the album detail board with the Add to playlist menu open under Man Next Door.
-//   - the Radio board with three favorite stations listed first and the cursor on NTS Radio 1.
+// favoritesBoard sets up the TUI state of the album detail board with the Add to playlist menu open
+// under Man Next Door, which plays a favorite that the player marks.
 //
 // Parameters:
 //   - t: the test.
@@ -31,7 +25,7 @@ import (
 //   - board: the board's name.
 //
 // Returns:
-//   - bool: whether board is one of them.
+//   - bool: whether board is the album detail board.
 func favoritesBoard(t *testing.T, vw *boardState, board string) bool {
 	t.Helper()
 
@@ -40,10 +34,6 @@ func favoritesBoard(t *testing.T, vw *boardState, board string) bool {
 		vw.views.Albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.views.Albums = detailBoardState(t)
 		detailFavoritesBoard(vw)
-	case "radio-120x36-favorites":
-		st := radiotest.ScreenPlayback()
-		vw.tab = panelview.TabRadio
-		vw.views.Radio = favoriteRadioView(t, &st)
 	default:
 		return false
 	}
@@ -85,22 +75,6 @@ func markPlaying(t *testing.T, vw *boardState, st playback.State) {
 	}
 }
 
-// boardToast returns the toasts of a board that shows one info toast.
-//
-// Parameters:
-//   - title: the toast's title.
-//   - body: the toast's body.
-//
-// Returns:
-//   - toast.Stack: the toasts.
-func boardToast(title, body string) toast.Stack {
-	var stack toast.Stack
-
-	stack.Push(ask.Info, title, body)
-
-	return stack
-}
-
 // boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest
 // first, each with its track count and length.
 func boardFavoriteAlbums() []catalog.Album {
@@ -118,27 +92,4 @@ func boardFavoriteAlbums() []catalog.Album {
 	}
 
 	return albums
-}
-
-// favoriteRadioView returns the Radio view the favorites board shows: the Radio board's stations,
-// with SomaFM Groove Salad, NTS Radio 1 and FIP as favorites listed first. The cursor is on NTS
-// Radio 1.
-//
-// Parameters:
-//   - t: the test.
-//   - st: the playback state the view observes.
-//
-// Returns:
-//   - *radio.State: the view.
-func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
-	t.Helper()
-
-	lister := radioBoardLister()
-	for i := range lister.stations {
-		if slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, lister.stations[i].Name) {
-			lister.favorites[lister.stations[i].ID] = true
-		}
-	}
-
-	return radioViewOf(t, st, lister, nil, 1)
 }

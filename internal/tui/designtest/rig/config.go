@@ -6,6 +6,7 @@ package rig
 import (
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
@@ -59,6 +60,11 @@ type Config struct {
 	//
 	// Options can still change it.
 	Directory *radiotest.Directory
+	// FFmpeg is the ffmpeg gofi found, which decides what the Radio view says decodes each station,
+	// or is nil for a gofi without ffmpeg.
+	//
+	// Options can still change it.
+	FFmpeg *ffmpeg.Decoder
 	// Accounts keeps the accounts whose details the Sources view shows, or is nil for no accounts.
 	//
 	// It lists and removes them and puts them in search. Options can still change it.
@@ -146,7 +152,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
 		SignIn: nil, YouTube: assembly.YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
-		ReadTheme: nil, Covers: nil, FFmpeg: nil, Settings: sess.Settings, Playlists: cfg.Playlists,
+		ReadTheme: nil, Covers: nil, FFmpeg: cfg.FFmpeg, Settings: sess.Settings, Playlists: cfg.Playlists,
 		Favorites: cfg.Favorites, History: cfg.History,
 	}
 

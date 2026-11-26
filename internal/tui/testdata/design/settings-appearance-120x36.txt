@@ -10,11 +10,11 @@
 │  SOURCES           7 ││  Advanced        │    gofi Light           light                                             │
 │▎ ● Local       1,046 ││                  │    Terminal (ANSI)      auto                                              │
 │  ● Jellyfin          ││                  │    Catppuccin Mocha     dark                                              │
-│  ● Navidrome   2,104 ││                  │    Catppuccin Latte     light                                             │
-│  ▲ Plex      sign in ││                  │    Tokyo Night          dark                                              │
-│  + Add source        ││                  │    Gruvbox Dark         dark                                              │
-│                      ││                  │    Nord                 dark                                              │
-│                      ││                  │    Dracula              dark                                              │
+│  ● Navidrome   2,104 ││                  │    Catppuccin Macchiato dark                                              │
+│  ▲ Plex      sign in ││                  │    Catppuccin Frappé    dark                                              │
+│  + Add source        ││                  │    Catppuccin Latte     light                                             │
+│                      ││                  │    Tokyo Night          dark                                              │
+│                      ││                  │    Tokyo Night Storm    dark                                              │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │ Preview applies instantly · enter keep · esc revert                       │
 │                      ││                  │                                                                           │

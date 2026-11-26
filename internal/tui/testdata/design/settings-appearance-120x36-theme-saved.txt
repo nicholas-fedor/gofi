@@ -6,14 +6,14 @@
 │  ◇ Playlists       4 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Desktop         │    gofi Light           light                                             │
-│  SOURCES           7 ││  Advanced        │    Terminal (ANSI)      auto                                              │
-│▎ ● Local       1,046 ││                  │    Catppuccin Mocha     dark                                              │
-│  ● Jellyfin          ││                  │    Catppuccin Latte     light                                             │
-│  ● Navidrome   2,104 ││                  │    Tokyo Night          dark                                              │
-│  ▲ Plex      sign in ││                  │    Gruvbox Dark         dark                                              │
-│  + Add source        ││                  │    Nord                 dark                                              │
-│                      ││                  │    Dracula              dark                                              │
+│                      ││  Desktop         │    Everforest Dark      dark                                              │
+│  SOURCES           7 ││  Advanced        │    Everforest Light     light                                             │
+│▎ ● Local       1,046 ││                  │    Kanagawa Wave        dark                                              │
+│  ● Jellyfin          ││                  │    Kanagawa Lotus       light                                             │
+│  ● Navidrome   2,104 ││                  │    Solarized Dark       dark                                              │
+│  ▲ Plex      sign in ││                  │    Solarized Light      light                                             │
+│  + Add source        ││                  │    One Dark             dark                                              │
+│                      ││                  │    One Light            light                                             │
 │                      ││                  │  ● gofi Dark copy       dark                                              │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │ Preview applies instantly · enter keep · esc revert                       │

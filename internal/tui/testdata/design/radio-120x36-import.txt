@@ -2,15 +2,15 @@
 ╭─ Library ────────────╮╭─ Radio 9 stations ───────────────────────────────  + Add station ─ Import M3U/PLS ─ Browse › ╮
 │  ♫ Artists         1 ││  Station                        Genre                    Codec    kbps  Ctry  Decoder        │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ♪ Tracks          3 ││▶ SomaFM · Groove Salad          Ambient / downtempo      MP3       128  US    ✓ native       │
+│  ♪ Tracks          3 ││  BBC Radio 6 Music              Alternative              AAC       320  UK    ▸ ffmpeg       │
 │  ◇ Playlists       4 │╭─ Import M3U/PLS ─────────────────────────────────────────────────────╮  US    ✓ native       │
-│  ≡ Queue 18        5 ││                                                                      │  UK    ▸ ffmpeg       │
+│  ≡ Queue 18        5 ││                                                                      │  FR    ✓ native       │
 │▎ ◎ Radio           6 ││  File                                                                │  US    ▸ ffmpeg       │
-│                      ││   ~/Music/radio/stations.m3u                                         │  FR    ✓ native       │
+│                      ││   ~/Music/radio/stations.m3u                                         │  UK    ▸ ffmpeg       │
 │  SOURCES           7 ││                                                                      │  US    ✓ native       │
 │▎ ● Local       1,046 ││                                                                      │  US    ✓ native       │
 │  ● Jellyfin          ││  ■ SomaFM · Secret Agent        https://ice1.somafm.com/secretagen…  │  US    ✓ native       │
-│  ● Navidrome   2,104 ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  UK    × needs ffmpeg │
+│  ● Navidrome   2,104 ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  US    ✓ native       │
 │  ▲ Plex      sign in ││  ■ Radio Paradise · Mellow Mix  https://stream.radioparadise.com/m…  │                       │
 │  + Add source        ││  ■ NTS Radio 2                  https://stream-relay-geo.ntslive.n…  │                       │
 │                      ││  □ SomaFM · Groove Salad        https://ice1.somafm.com/groovesala…  │                       │

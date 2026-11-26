@@ -41,9 +41,9 @@ func TestSettingsThemeKeys(t *testing.T) {
 			[]string{"gofi/light", theme.TerminalID + "/auto", "catppuccin/auto"},
 			true,
 		},
-		{"end", []string{"G"}, 8, []string{"dracula/auto"}, true},
+		{"end", []string{"G"}, 8, []string{"tokyo-night-storm/auto"}, true},
 		{"up at the top", []string{"up"}, 0, nil, true},
-		{"page down", []string{"pgdown"}, 8, []string{"dracula/auto"}, true},
+		{"page down", []string{"pgdown"}, 8, []string{"tokyo-night-storm/auto"}, true},
 		{"left, held from the seek", []string{"left"}, 0, nil, true},
 		{"play key", []string{"space"}, 0, nil, false},
 	}
@@ -95,7 +95,7 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 	assert.True(t, handled)
 	assert.Nil(t, cmd)
 	assert.Equal(t, theme.Pick{Name: "catppuccin", Mode: theme.ModeLight}, rig.state.pick)
-	assert.Equal(t, 4, rig.state.list.Cursor, "light moves to Catppuccin Latte")
+	assert.Equal(t, 6, rig.state.list.Cursor, "light moves to Catppuccin Latte")
 	assert.Equal(t, []string{"catppuccin/dark", "catppuccin/light"}, rig.applied)
 
 	cmd, handled = rig.pressAll("right")
@@ -108,7 +108,7 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 	assert.Equal(t, 3, rig.state.list.Cursor, "auto on a dark terminal is Catppuccin Mocha")
 
 	rig.state.Detect(theme.Light)
-	assert.Equal(t, 4, rig.state.list.Cursor, "a light terminal moves auto to Catppuccin Latte")
+	assert.Equal(t, 6, rig.state.list.Cursor, "a light terminal moves auto to Catppuccin Latte")
 
 	_, handled = rig.pressAll("space")
 	assert.False(t, handled)
@@ -153,7 +153,7 @@ func TestSettingsRevert(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	rig.pressAll("down", "down", "down", "down")
+	rig.pressAll("down", "down", "down", "down", "down", "down")
 
 	rig.state.focus = focusAppearance
 	rig.pressAll("left")

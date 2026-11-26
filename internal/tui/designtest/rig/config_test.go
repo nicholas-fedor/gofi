@@ -19,10 +19,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -331,6 +333,40 @@ func TestNewDirectory(t *testing.T) {
 				r.Press("6", "b")
 
 				assert.Equal(t, tt.directory, strings.Contains(r.Frame(), "NTS Radio 1"))
+			})
+		})
+	}
+}
+
+// TestNewFFmpeg covers the ffmpeg a rig hands the TUI, which the Radio view says decodes an AAC
+// station, and the station needing ffmpeg without it.
+func TestNewFFmpeg(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the ffmpeg the rig hands over and the decoder the station shows.
+	tests := []struct {
+		ff      *ffmpeg.Decoder
+		name    string
+		decoder string
+	}{
+		{name: "ffmpeg", ff: radiotest.BoardFFmpeg(), decoder: "▸ ffmpeg"},
+		{name: "none", ff: nil, decoder: "× needs ffmpeg"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				r := New(t, &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10)), FFmpeg: tt.ff})
+				_, err := stations.NewLibrary(r.Session.Store).AddStation(t.Context(), "KEXP 90.3",
+					"https://radio.example/kexp", stations.Details{Codec: "AAC"})
+				require.NoError(t, err)
+
+				r.Size(120, 36)
+				r.Press("6")
+
+				assert.Contains(t, r.Frame(), tt.decoder)
 			})
 		})
 	}

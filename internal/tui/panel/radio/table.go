@@ -54,7 +54,8 @@ const (
 	stationShare = 29
 	// genreShare is the genre column's share.
 	genreShare = 23
-	// codecWidth is the width of the codec column, which fits HLS/AAC.
+	// codecWidth is the width of the codec column, which fits a label of up to seven cells, such
+	// as Vorbis or FLAC. A longer label is cut to fit.
 	codecWidth = 7
 	// kbpsWidth is the width of the bitrate column, which fits ~900.
 	kbpsWidth = 4

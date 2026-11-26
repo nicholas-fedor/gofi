@@ -28,7 +28,7 @@ func TestClick(t *testing.T) {
 	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: panelWidth, Height: panelHeight})
 	rig.state.focus = focusAppearance
 
-	cmd, ok := rig.state.Click(ThemeRowZone{Index: 4})
+	cmd, ok := rig.state.Click(ThemeRowZone{Index: 6})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, focusThemes, rig.state.focus)
@@ -38,9 +38,9 @@ func TestClick(t *testing.T) {
 	rig.state.focus = focusAppearance
 	rig.state.Scroll(keymap.Up)
 	assert.Equal(t, focusThemes, rig.state.focus)
-	assert.Equal(t, "Catppuccin Mocha", rig.state.choices[rig.state.list.Cursor].theme.Name, "the wheel moves the cursor")
+	assert.Equal(t, "Catppuccin Frappé", rig.state.choices[rig.state.list.Cursor].theme.Name, "the wheel moves the cursor")
 
-	cmd, ok = rig.state.DoubleClick(ThemeRowZone{Index: 4})
+	cmd, ok = rig.state.DoubleClick(ThemeRowZone{Index: 6})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, rig.state.pick, rig.state.kept, "the double-click keeps the theme")

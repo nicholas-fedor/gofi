@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -201,8 +203,8 @@ func (c *clock) now() time.Time {
 	return c.at
 }
 
-// boardStations returns the stations the Radio board lists, in its order, with what the board
-// says decodes each.
+// boardStations returns the stations the Radio board lists, in the order the user added them,
+// with what the board says decodes each.
 //
 // Returns:
 //   - []Station: the stations.
@@ -437,8 +439,8 @@ func radioWith(t *testing.T, player view.Player, rows int) *State {
 	return s
 }
 
-// boardView returns the Radio view the board shows: the stations loaded, NTS Radio 1 under the
-// cursor, and the stream title on air for 0:42.
+// boardView returns the Radio view the board shows: the stations loaded in the order the stations
+// library lists them, NTS Radio 1 under the cursor, and the stream title on air for 0:42.
 //
 // Parameters:
 //   - t: the test.
@@ -450,7 +452,8 @@ func boardView(t *testing.T, st *playback.State) *State {
 	t.Helper()
 
 	at := &clock{at: radio.Epoch()}
-	s := newWith(t, &fakeLister{stations: boardStations(), err: nil}, &fakePlayer{}, at.now)
+	s := New(runtimeOf(t, &fakePlayer{}, at.now, &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}),
+		&Deps{Stations: boardLibrary(t), Favorites: nil, Decoder: radio.Decoder, Directory: nil, Noter: nil, Adder: nil})
 
 	s.Resize(radio.Panel())
 	loaded(t, s, s.Load())
@@ -464,7 +467,40 @@ func boardView(t *testing.T, st *playback.State) *State {
 		require.True(t, handled)
 	}
 
+	focused, ok := s.station()
+	require.True(t, ok)
+	require.Equal(t, "NTS Radio 1", focused.Name, "the board's row of NTS Radio 1")
+
 	return s
+}
+
+// boardLibrary returns a stations library over a store of the test's own, which keeps the Radio
+// board's stations as the user added them.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *stations.Library: the library.
+func boardLibrary(t *testing.T) *stations.Library {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	lib := stations.NewLibrary(db)
+
+	for _, station := range radio.BoardStations() {
+		_, err = lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
+			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", UUID: "",
+			Kbps: station.Kbps, Variable: station.Variable,
+		})
+		require.NoError(t, err)
+	}
+
+	return lib
 }
 
 // reportingPlayback returns the board's playback state with a stream that says what it plays.

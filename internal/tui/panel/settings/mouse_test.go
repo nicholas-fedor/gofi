@@ -129,7 +129,7 @@ func TestAppearanceZones(t *testing.T) {
 	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
 
 	rig.state.listFocus = true
-	cmd, ok := rig.state.Click(appearance.ThemeRowZone{Index: 4})
+	cmd, ok := rig.state.Click(appearance.ThemeRowZone{Index: 6})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, rig.state.listFocus)
@@ -137,13 +137,13 @@ func TestAppearanceZones(t *testing.T) {
 	assert.NotEmpty(t, rig.applied, "the click previews the theme")
 
 	rig.state.listFocus = true
-	_, ok = rig.state.Scroll(appearance.ThemeRowZone{Index: 4}, keymap.Up)
+	_, ok = rig.state.Scroll(appearance.ThemeRowZone{Index: 6}, keymap.Up)
 	require.True(t, ok)
 	assert.False(t, rig.state.listFocus)
-	assert.Equal(t, "Catppuccin Mocha", current(t, rig.state).Name, "the wheel moves the cursor")
+	assert.Equal(t, "Catppuccin Frappé", current(t, rig.state).Name, "the wheel moves the cursor")
 
 	rig.state.listFocus = true
-	cmd, ok = rig.state.DoubleClick(appearance.ThemeRowZone{Index: 4})
+	cmd, ok = rig.state.DoubleClick(appearance.ThemeRowZone{Index: 6})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.False(t, rig.state.listFocus)

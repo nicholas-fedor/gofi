@@ -28,6 +28,11 @@ import (
 
 // The settings boards the builds name.
 const (
+	// boardSavedFile is the file the theme editor saves the copy of gofi Dark to, in the themes
+	// directory.
+	boardSavedFile = "gofi-dark-copy.toml"
+	// boardThemeCursor is the row of Catppuccin Mocha, where the Appearance board's cursor rests.
+	boardThemeCursor = 3
 	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
 	boardAPIKey = "0123456789abcdef0123456789abcdef"
 	// boardSignInAgain is the Scrobbling board of a ListenBrainz link that refused the sign-in,
@@ -53,16 +58,14 @@ type settingsSection struct {
 }
 
 // settingsBoards returns how the rig builds the settings section boards, the Scrobbling link
-// boards and the theme editor boards that keep the theme list covered:
+// boards, the Appearance board and the theme editor boards:
+//   - the Appearance board lists the first nine themes with the cursor on Catppuccin Mocha.
 //   - each section board opens its section with the cursor on the board's row. The Terminal and
 //     Sample rate boards open their picker.
 //   - each link board opens the Link dialog of its service from the Scrobbling section and types
 //     its account, and the Last.fm boards start the sign-in.
-//   - the theme editor boards edit a copy of gofi Dark with its accent typed over, and the discard
-//     board asks to discard the changes.
-//
-// The Appearance board and the saved theme board show the theme list, which lists every built-in
-// theme, so the rig builds neither.
+//   - the theme editor boards edit a copy of gofi Dark with its accent typed over. The discard
+//     board asks to discard the changes, and the saved theme board saves the copy.
 //
 // Parameters:
 //   - board: the board's name.
@@ -72,6 +75,10 @@ type settingsSection struct {
 //   - bool: whether board is one of them.
 func settingsBoards(board string) (boardBuild, bool) {
 	switch board {
+	case "settings-appearance-120x36":
+		return appearanceBoard, true
+	case "settings-appearance-120x36-theme-saved":
+		return savedThemeBoard, true
 	case "settings-appearance-120x36-new-theme":
 		return themeEditorBoard(designsettings.BoardAccent), true
 	case "settings-appearance-120x36-theme-contrast":
@@ -118,10 +125,10 @@ func settingsBoards(board string) (boardBuild, bool) {
 // openSettings builds the TUI of a settings board and opens the Settings view over the Navidrome
 // player, on the Appearance section.
 //
-// The TUI reads the board's settings, links, desktop check, terminals, directories, log level and
-// audio output. The sources are the Sources board's, with Jellyfin not checked yet. Only Navidrome
-// was listed, so the sidebar counts its albums. The music folders are kept current as the Library
-// board says.
+// The TUI lists the built-in themes, and its theme editor saves to the themes directory. It reads
+// the board's settings, links, desktop check, terminals, directories, log level and audio output.
+// The sources are the Sources board's, with Jellyfin not checked yet. Only Navidrome was listed,
+// so the sidebar counts its albums. The music folders are kept current as the Library board says.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -145,7 +152,10 @@ func openSettings(t *testing.T, board string, width, height int, links []scrobbl
 	cfg := designConfig(t, srcs)
 	cfg.Dirs, cfg.Log, cfg.Platform = &dirs, &log, boardPlatform(board)
 	cfg.Terminals, cfg.Desktop = &designsettings.BoardTerminals{}, designsettings.BoardProbe
-	cfg.Scrobble, cfg.Themes = designsettings.NewScrobbler(links), &rig.ThemeKeeper{}
+	keeper := &rig.ThemeKeeper{}
+	keeper.SavePath = filepath.Join(dirs.Themes(), boardSavedFile)
+
+	cfg.Scrobble, cfg.Themes = designsettings.NewScrobbler(links), keeper
 
 	r := openBoard(t, board, width, height, cfg)
 
@@ -298,4 +308,47 @@ func boardPlatform(board string) platform.Features {
 	default:
 		return platform.Features{Integrations: true, Attach: true}
 	}
+}
+
+// appearanceBoard builds the Appearance board, with the Settings view open on the Appearance
+// section and the cursor moved down the theme list to Catppuccin Mocha.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func appearanceBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := openSettings(t, board, width, height, designsettings.BoardLinks())
+	r.Press(repeat(keymap.Down, boardThemeCursor)...)
+
+	return r
+}
+
+// savedThemeBoard builds the saved theme board, where ctrl+s saves the theme editor's copy of gofi
+// Dark with its accent typed over.
+//
+// The toast that names the saved file stays up.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func savedThemeBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := themeEditorBoard(designsettings.BoardAccent)(t, board, width, height)
+	r.HoldTimers()
+	r.Press(keymap.Save)
+
+	return r
 }

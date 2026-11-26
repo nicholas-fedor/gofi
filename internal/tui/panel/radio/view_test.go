@@ -64,7 +64,7 @@ func TestDrawRadioMatchesBoard(t *testing.T) {
 // TestDrawRadioStyles covers the colors of the Radio board:
 //   - the focused title and the buttons.
 //   - the playing and cursor rows.
-//   - the dimmer columns and each decoder.
+//   - the dimmer columns and the decoders the board shows.
 //   - the NOW STREAMING block.
 func TestDrawRadioStyles(t *testing.T) {
 	t.Parallel()
@@ -88,16 +88,15 @@ func TestDrawRadioStyles(t *testing.T) {
 		{"import", importButton, pal.Style(theme.Text, theme.SurfaceAlt, false), 0},
 		{"browse", browseButton, pal.Style(theme.Text, theme.SurfaceAlt, false), 0},
 		{"header", "Station", pal.Style(theme.TextMuted, theme.Background, true), 1},
-		{"marker", style.GlyphPlaying, pal.Style(theme.Playing, theme.Background, false), 3},
-		{"playing name", "SomaFM · Groove", pal.Style(theme.Playing, theme.Background, true), 3},
-		{"genre", "Ambient / downtempo", pal.Style(theme.TextMuted, theme.Background, false), 3},
-		{"country", "US", pal.Style(theme.TextDim, theme.Background, false), 3},
-		{"native", "✓ native", pal.Style(theme.Success, theme.Background, false), 3},
-		{"plain name", "Radio Paradise", pal.Style(theme.Text, theme.Background, false), 4},
-		{"cursor name", "NTS Radio 1", pal.CursorBold, 5},
-		{"cursor decoder", "▸ ffmpeg", pal.Cursor, 5},
+		{"marker", style.GlyphPlaying, pal.Style(theme.Playing, theme.Background, false), 10},
+		{"playing name", "SomaFM · Groove", pal.Style(theme.Playing, theme.Background, true), 10},
+		{"genre", "Ambient / downtempo", pal.Style(theme.TextMuted, theme.Background, false), 10},
+		{"country", "US", pal.Style(theme.TextDim, theme.Background, false), 10},
+		{"native", "✓ native", pal.Style(theme.Success, theme.Background, false), 10},
+		{"plain name", "Radio Paradise", pal.Style(theme.Text, theme.Background, false), 8},
+		{"cursor name", "NTS Radio 1", pal.CursorBold, 7},
+		{"cursor decoder", "▸ ffmpeg", pal.Cursor, 7},
 		{"ffmpeg", "▸ ffmpeg", pal.Style(theme.Warning, theme.Background, false), 6},
-		{"needs ffmpeg", "× needs ffmpeg", pal.Style(theme.Error, theme.Background, false), 11},
 		{"label", streamLabel, pal.Style(theme.TextDim, theme.Background, true), 14},
 		{"stream title", radio.RadioOnAir, pal.Style(theme.Text, theme.Background, true), 15},
 		{"station line", "SomaFM · Groove Salad · MP3", pal.Style(theme.TextMuted, theme.Background, false), 16},
@@ -110,6 +109,37 @@ func TestDrawRadioStyles(t *testing.T) {
 			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
+}
+
+// TestDrawRadioNeedsFFmpeg covers the decoder cell of an AAC station on a computer without
+// ffmpeg, which reads × needs ffmpeg in the error color.
+func TestDrawRadioNeedsFFmpeg(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	st := radio.Playback()
+	at := &clock{at: radio.Epoch()}
+	lineup := &fakeLineup{Catalog: nil, ctx: t.Context(), keys: nil, errs: nil}
+	s := New(runtimeOf(t, &fakePlayer{}, at.now, lineup), &Deps{
+		Stations: boardLibrary(t), Favorites: nil, Directory: nil, Noter: nil, Adder: nil,
+		Decoder: func(codec string) ffmpeg.Support { return ffmpeg.SupportFor(codec, nil) },
+	})
+
+	area := radio.Panel()
+	s.Resize(area)
+	loaded(t, s, s.Load())
+	s.observe(&st)
+
+	cv := drawnRadio(t, area.Width, area.Height, &st, s)
+	plain := strings.Split(cv.Plain(), "\n")
+	rows := strings.Split(cv.Render(), "\n")
+
+	// KEXP 90.3 streams AAC on the fourth row, away from the cursor on the first.
+	const kexpRow = 6
+
+	assert.Contains(t, plain[kexpRow], "KEXP 90.3")
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Error, theme.Background, false)),
+		designtest.StyleAt(t, rows[kexpRow], "× needs ffmpeg"))
 }
 
 // TestDrawRadioStates covers the panel:

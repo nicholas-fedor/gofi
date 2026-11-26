@@ -209,8 +209,8 @@ func TestSettingsShortPanel(t *testing.T) {
 
 	lines := strings.Split(cv.Plain(), "\n")
 
-	assert.Contains(t, lines[7], "Gruvbox Dark")
-	assert.Contains(t, lines[9], "Dracula")
+	assert.Contains(t, lines[7], "Catppuccin Latte")
+	assert.Contains(t, lines[9], "Tokyo Night Storm")
 	assert.Contains(t, lines[10], "│ "+strings.Repeat("─", 57)+" │")
 	assert.Contains(t, lines[11], "Preview applies instantly")
 	assert.Contains(t, lines[13], "Auto   Dark   Light")

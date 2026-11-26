@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/tui/panel/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/queue"
@@ -28,16 +27,9 @@ import (
 // designView returns the TUI state of a design board that waits on a change to its design.
 //
 // It draws the board from the screen's regions rather than the whole TUI, as the board shows a
-// state the TUI does not reach. Every other board runs the whole TUI through the rig. Each of
-// these boards waits on its own change:
-//   - the Appearance boards with the theme list wait on a redraw in Penpot. They list nine themes,
-//     and the TUI lists every built-in theme.
-//   - the Radio list boards wait on a redraw in Penpot. Their Decoder column plays AAC through
-//     ffmpeg and shows HLS/AAC as needing ffmpeg, while the Radio view reads both from whether gofi
-//     has ffmpeg and leaves the cell of a codec it does not know blank. They also keep an order of
-//     their own, and the stations library lists the stations by name.
-//   - the boards of gofi's own lists and the Add to playlist menu wait on a sort picker for gofi's
-//     own playlists. They list Late Night first, and the playlists library lists them by name.
+// state the TUI does not reach. Every other board runs the whole TUI through the rig. The boards of
+// gofi's own lists and the Add to playlist menu wait on a sort picker for gofi's own playlists.
+// They list Late Night first, and the playlists library lists them by name.
 func designView(t *testing.T, file string) boardView {
 	t.Helper()
 
@@ -75,7 +67,7 @@ func designBoard(t *testing.T, file string) boardState {
 		lineup: designMenu(),
 		active: 0,
 		upNext: upnext.New(table.NewQueueCursor(nil, nil, nil), nil, nil),
-		search: nil, nowPlaying: nil, settings: nil, tab: panelview.TabAlbums, width: width, height: height,
+		search: nil, nowPlaying: nil, tab: panelview.TabAlbums, width: width, height: height,
 	}
 	src := source.Connection{
 		Browser: &library.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: index.AlbumSorts(),
@@ -87,19 +79,7 @@ func designBoard(t *testing.T, file string) boardState {
 
 	vw.views.Albums = newBoardAlbums(t, &src, width, height)
 
-	if radioBoard(t, &vw, board) || favoritesBoard(t, &vw, board) || ownListsBoard(t, &vw, board) ||
-		themeSavedBoard(t, &vw, board) {
-		return vw
-	}
-
-	switch board {
-	case "settings-appearance-120x36":
-		vw.settings = boardSettings(t)
-	case "radio-120x36":
-		st := radiotest.ScreenPlayback()
-		vw.tab = panelview.TabRadio
-		vw.views.Radio = radioBoardView(t, &st)
-	default:
+	if !favoritesBoard(t, &vw, board) && !ownListsBoard(t, &vw, board) {
 		require.Failf(t, "the board is not built", "the rig builds %s, or the board is listed above", board)
 	}
 
