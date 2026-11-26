@@ -149,7 +149,22 @@ After you switch source or refresh, the first key only lists the new tracks, so 
 
 `4` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube or SoundCloud account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
 
-The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`. The sort picker reads **Recently added**: playlists list in the order their source keeps them, gofi's own with Favorites and Recently played first and the others by name, and have no sort menu.
+The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`. `ctrl+o`, or a click on the sort picker, opens the sort menu. It offers only the orders the open source can list in, and its first entry is the default:
+
+| Source                                         | Orders                                              |
+|------------------------------------------------|-----------------------------------------------------|
+| gofi, Navidrome, Subsonic, Plex and SoundCloud | Recently added, Name, Recently changed, Tracks      |
+| Jellyfin                                       | Recently added, Name, Tracks                        |
+| YouTube, signed in with Google                 | Source order, Name, Videos                          |
+| YouTube, with browser cookies only             | Source order, Name                                  |
+
+Recently added and Recently changed list the newest first, and Tracks and Videos list the playlists that hold the most first. **Source order** is the order the source keeps its playlists in. Some lists stay first in every order:
+
+- gofi's own: Favorites and Recently played
+- YouTube: Liked Music, Liked Videos, Watch later and History
+- SoundCloud: Likes and Reposts
+
+The choice lasts until gofi quits. When you switch to a source without the chosen order, the list falls back to that source's first order, and the order comes back on a source that has it.
 
 The source menu, `ctrl+s` or a click on the source picker, lists gofi first, then your servers by name, then YouTube and SoundCloud by name, each with its playlist count once listed. A SoundCloud account lists Likes, Reposts, then its playlists, and Reposts leaves its count and length blank, since SoundCloud does not say how many tracks it holds. Local keeps no playlists and is left out. `[` and `]` step through the same list.
 
@@ -163,6 +178,7 @@ The source menu, `ctrl+s` or a click on the source picker, lists gofi first, the
 | `f`      | Finds playlists in the source, except gofi's own                                       |
 | `v`      | Switches between the list and the grid                                                 |
 | `ctrl+r` | Lists the source's playlists again                                                     |
+| `ctrl+o` | Opens the sort menu                                                                    |
 
 | Row                                   | Means                                              |
 |---------------------------------------|----------------------------------------------------|
@@ -216,4 +232,4 @@ Recently played, the second of gofi's own lists, holds the [history](/playback/h
 
 ## Add to playlist
 
-`P` opens the Add to playlist menu under the row under the cursor: a track, or an album with all its tracks. It lists gofi's own playlists and, below a rule, `+ New playlist`. `enter` adds to the playlist under the cursor and says so, as in `Added to Late Night` over `Mezzanine · 11 tracks`, and on `+ New playlist` opens the New playlist dialog, which creates the playlist and adds to it. `esc` or `P` closes the menu. A station goes in no playlist: `P` on one says `Not added`.
+`P` opens the Add to playlist menu under the row under the cursor: a track, or an album with all its tracks. It lists gofi's own playlists, the newest first, and below a rule, `+ New playlist`. `enter` adds to the playlist under the cursor and says so, as in `Added to Late Night` over `Mezzanine · 11 tracks`, and on `+ New playlist` opens the New playlist dialog, which creates the playlist and adds to it. `esc` or `P` closes the menu. A station goes in no playlist: `P` on one says `Not added`.

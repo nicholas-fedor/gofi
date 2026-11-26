@@ -99,11 +99,12 @@ type TrackBrowser interface {
 	Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)
 }
 
-// PlaylistBrowser lists a source's playlists and their tracks live, read-only. A source that
-// keeps playlists implements it beside its [Browser]. YouTube does, since it is organized around
+// PlaylistBrowser lists a source's playlists and their tracks live, read-only.
+//
+// A source that keeps playlists implements it beside its [Browser]. YouTube does, since it is organized around
 // playlists rather than albums. The library servers do too, and list their playlists beside
 // their albums. A wrapper around a source's browser, such as a listing cache, implements it
-// exactly when the browser behind it does. Callers find it by type assertion on either.
+// exactly when the browser behind it does. A source hands it out as its [Connection]'s Lists.
 type PlaylistBrowser interface {
 	// Playlists returns one page of the playlists the source keeps for the user, in the order
 	// q.Sort names. A page shorter than q.Limit ends the listing, and an offset at or past the end
