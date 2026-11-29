@@ -46,7 +46,7 @@ func (s *State) openDetail() tea.Cmd {
 	}
 
 	s.detail = detail.New(&playlist, s.rt, &detail.Deps{
-		Library: s.deps.Library, Stations: s.deps.Stations, SourceName: s.deps.SourceName,
+		Library: s.deps.Library, Stations: s.deps.Stations, SourceName: s.deps.SourceName, Kinds: s.deps.Kinds,
 		AskDelete: s.askDelete, Edit: s.edit,
 	})
 	s.detail.Resize(s.height)

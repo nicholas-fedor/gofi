@@ -192,8 +192,8 @@ func (p *Parts) newScreen(ctx context.Context, ctrl Controls, first *Start) *scr
 
 	return screen.New(ctx, &screen.Deps{
 		Log: &opts.Log, Run: p.run, State: p.state, Toasts: p.toasts, Reports: p.reports, Follower: p.follower,
-		Sources: p.active, Panel: p.panel, Dialogs: p.dialogs, Themes: p.themes, Ctrl: ctrl, Covers: opts.Covers,
-		CoverArt: first.UI.CoverArt, Stop: opts.Stop, Quits: first.Quits, Mouse: first.UI.Mouse,
+		Kinds: opts.SignIn, Sources: p.active, Panel: p.panel, Dialogs: p.dialogs, Themes: p.themes, Ctrl: ctrl,
+		Covers: opts.Covers, CoverArt: first.UI.CoverArt, Stop: opts.Stop, Quits: first.Quits, Mouse: first.UI.Mouse,
 	})
 }
 

@@ -73,11 +73,12 @@ const (
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	bg := pal.Theme.Color(theme.Background)
+	order := caption.PlaylistSortName(s.inUse(), countTitle(s.key, s.deps.Kinds))
 	drawn := look{
 		cover: func(album *catalog.Album) *artwork.Tile {
 			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
 		},
-		menus: s.pickers.Segments(s.source, caption.PlaylistSortName(s.inUse(), countTitle(s.key)), area.Width, pal),
+		menus: s.pickers.Segments(s.source, order, area.Width, pal),
 	}
 
 	if spec, listed := s.panel(cv, area, frame, &drawn, pal); listed {
@@ -149,7 +150,7 @@ func drawList(
 	build := func(playlist *catalog.Album) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
-		Columns:   columnsOf(&inside, state.key),
+		Columns:   columnsOf(&inside, countTitle(state.key, state.deps.Kinds)),
 		Rows:      grid.Rows(state.playlists, pos.Offset, visible, build, ends(state), pal),
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
@@ -181,7 +182,7 @@ func drawGrid(
 	first, count := state.grid.Span(area.Width, area.Height, state.playlists.Cursor(), state.playlists.Bound())
 	spec := grid.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, playing) }
+	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, playing, state.deps.Kinds) }
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows:   state.playlists,
@@ -239,12 +240,11 @@ func ends(state *State) *grid.Ends {
 //
 // Parameters:
 //   - area: the inside of the panel.
-//   - key: the key of the source whose playlists the table lists, whose kind names the count
-//     column: Videos for YouTube, and Tracks for any other.
+//   - count: the title of the count column, Videos or Tracks.
 //
 // Returns:
 //   - []table.Column: the columns, in the order of a row's cells.
-func columnsOf(area *layout.Rect, key string) []table.Column {
+func columnsOf(area *layout.Rect, count string) []table.Column {
 	right := area.Col + area.Width - 1
 	lengthCol := right - lengthWidth
 	videosCol := lengthCol - table.LengthGap - videosWidth
@@ -257,7 +257,7 @@ func columnsOf(area *layout.Rect, key string) []table.Column {
 	return []table.Column{
 		{Title: "Playlist", Col: nameCol, Width: nameWidth, AlignRight: false},
 		{Title: "Owner", Col: ownerCol, Width: ownerWidth, AlignRight: false},
-		{Title: countTitle(key), Col: videosCol, Width: videosWidth, AlignRight: true},
+		{Title: count, Col: videosCol, Width: videosWidth, AlignRight: true},
 		{Title: table.LengthTitle, Col: lengthCol, Width: lengthWidth, AlignRight: true},
 	}
 }
@@ -293,12 +293,15 @@ func playlistRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 // Parameters:
 //   - playlist: the playlist's row.
 //   - playing: the current item, or the zero item.
+//   - kinds: declares which kinds of source play videos, or nil.
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
-func cardRow(playlist *catalog.Album, playing *queue.Item) table.Row {
+func cardRow(playlist *catalog.Album, playing *queue.Item, kinds accounts.Declarer) table.Row {
+	count := caption.PlaylistCount(playlist.Source, playlist.Tracks, kinds)
+
 	return table.Row{
-		Cells:    []string{playlist.Title, playlist.Artist, caption.PlaylistCount(playlist.Source, playlist.Tracks)},
+		Cells:    []string{playlist.Title, playlist.Artist, count},
 		Note:     nil,
 		Playing:  playing.IsFrom(library.OriginOf(playlist)),
 		Pending:  false,
@@ -310,11 +313,12 @@ func cardRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 //
 // Parameters:
 //   - key: the key of the source.
+//   - kinds: declares which kinds of source play videos, or nil.
 //
 // Returns:
-//   - string: Videos for YouTube, or Tracks.
-func countTitle(key string) string {
-	if accounts.PlaysVideos(key) {
+//   - string: Videos for a source whose kind plays videos, such as YouTube, or Tracks.
+func countTitle(key string, kinds accounts.Declarer) string {
+	if accounts.DeclarationOf(key, kinds).PlaysVideos {
 		return videosTitle
 	}
 

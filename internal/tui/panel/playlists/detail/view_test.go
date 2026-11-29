@@ -79,7 +79,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &Detail{album: catalog.Album{Source: accounts.YouTubeKey}}
+			s := &Detail{album: catalog.Album{Source: accounts.YouTubeKey}, kinds: &accounts.Accounts{}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -146,7 +146,8 @@ func TestDetailText(t *testing.T) {
 	assert.False(t, detailRow(s, playliststest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := New(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{}, &Deps{})
+	waiting := New(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{},
+		&Deps{Kinds: &accounts.Accounts{}})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))

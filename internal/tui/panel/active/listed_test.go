@@ -223,7 +223,7 @@ func TestSignInWarnsOnce(t *testing.T) {
 		srcs := rig.Over(rig.ListingBrowser(source.LocalKey, 0, 0), rig.ListingBrowser("server:1", 0, 0))
 		srcs[1].Kind, srcs[1].Status = accounts.KindSubsonic, source.StatusSignIn
 
-		title := toast.SignInTitle(srcs[1].Kind, srcs[1].Name)
+		title := toast.SignInTitle(srcs[1].Name)
 		r := rig.New(t, &rig.Config{Sources: srcs, HoldTimers: true})
 
 		r.Size(120, 36)

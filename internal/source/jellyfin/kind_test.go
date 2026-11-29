@@ -423,6 +423,7 @@ func TestKindDeclaration(t *testing.T) {
 
 	assert.Equal(t, accounts.KindJellyfin, decl.Name)
 	assert.Equal(t, "Jellyfin", decl.Label)
+	assert.False(t, decl.PlaysVideos || decl.UserPosted || decl.Links(), "a library of the user's own")
 	assert.True(t, decl.UserSignsIn)
 	assert.Equal(t, Kind{}.Methods(), decl.Methods)
 	assert.Contains(t, decl.EditFields, signin.MethodQuickConnect)

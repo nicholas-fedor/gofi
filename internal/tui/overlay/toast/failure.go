@@ -6,7 +6,6 @@ package toast
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -15,8 +14,10 @@ import (
 // Toast copy, from the notifications and toast component boards, for a server that needs signing
 // in to.
 const (
-	// PlexTitle reports a Plex server whose account is not linked.
-	PlexTitle = "Plex not linked"
+	// notLinkedSuffix follows the label of a kind that signs in by linking, such as Plex.
+	//
+	// It says a server of the kind is no longer linked.
+	notLinkedSuffix = " not linked"
 	// SignInSuffix follows the name of a server that needs signing in to.
 	SignInSuffix = " needs sign in"
 	// SignInBody says where to sign in.
@@ -81,19 +82,25 @@ func (s *Stack) PlayFailed(st *playback.State) tea.Cmd {
 	return s.Fail(st.Err, ask.PlayTitle)
 }
 
-// SignInTitle returns the title of the warning for a server that needs signing in to: Plex is
-// not linked, and any other server needs sign in.
+// NotLinkedTitle returns the title of the warning for a server that is no longer linked, as a
+// Plex server can be.
 //
 // Parameters:
-//   - kind: the kind of server, such as plex or subsonic.
+//   - label: the label of the server's kind, such as Plex.
+//
+// Returns:
+//   - string: the title, such as Plex not linked.
+func NotLinkedTitle(label string) string {
+	return label + notLinkedSuffix
+}
+
+// SignInTitle returns the title of the warning for a server that needs signing in to.
+//
+// Parameters:
 //   - name: what the sidebar calls the server.
 //
 // Returns:
-//   - string: the title.
-func SignInTitle(kind, name string) string {
-	if kind == accounts.KindPlex {
-		return PlexTitle
-	}
-
+//   - string: the title, such as attic needs sign in.
+func SignInTitle(name string) string {
 	return name + SignInSuffix
 }

@@ -38,6 +38,13 @@ type Accounts struct {
 	YouTube *YouTube
 }
 
+// Declared declares kinds of source by name, as the accounts manager hands them out, and no other
+// kind.
+//
+// A test declares a kind no driver declares with it, so the kind's declaration decides what the
+// frontends do and not its name.
+type Declared map[string]accounts.Declaration
+
 // NewAccounts returns a manager over a new fake of each kind.
 //
 // Parameters:
@@ -324,6 +331,23 @@ func Kinds() map[string]accounts.Kind {
 			Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false},
 		},
 	}
+}
+
+// Declaration returns the declaration of kind.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - accounts.Declaration: the declaration.
+//   - error: [manager.ErrUnknownKind] for a kind it does not declare.
+func (d Declared) Declaration(kind string) (accounts.Declaration, error) {
+	decl, ok := d[kind]
+	if !ok {
+		return accounts.Declaration{}, fmt.Errorf("%w: %q", manager.ErrUnknownKind, kind)
+	}
+
+	return decl, nil
 }
 
 // ofKind reports whether key is the key of a server of kind.

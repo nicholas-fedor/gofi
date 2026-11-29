@@ -180,7 +180,7 @@ func TestSourcesTestStatus(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				srcs := boardLineup(&accountstest.TestedServer{Err: tt.err, Tests: 0})
-				r := newSourcesRig(t, srcs, accountstest.NewSourceAdmin(), nil)
+				r := newSourcesRig(t, srcs, accountstest.NewSourceAdmin(), &accountstest.Accounts{})
 				r.Press(panelview.TabSources.Key())
 
 				server := sourceOf(t, srcs, tt.key)

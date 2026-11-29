@@ -13,7 +13,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -63,11 +62,11 @@ func TestFailBrief(t *testing.T) {
 	})
 }
 
-// TestSignInTitle covers the title of a sign in warning: Plex is not linked, and any other
-// server needs sign in by its name.
+// TestSignInTitle covers the titles of a sign in warning: a server of a kind that links is not
+// linked by its kind's label, and any other server needs sign in by its name.
 func TestSignInTitle(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, PlexTitle, SignInTitle(accounts.KindPlex, "Living room"))
-	assert.Equal(t, "attic needs sign in", SignInTitle(accounts.KindSubsonic, "attic"))
+	assert.Equal(t, "Plex not linked", NotLinkedTitle("Plex"))
+	assert.Equal(t, "attic needs sign in", SignInTitle("attic"))
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
 // TestTrackNumbers covers the numbers of an album's tracks: each track's number on its disc,
@@ -78,14 +79,18 @@ func TestTrackNumbers(t *testing.T) {
 	}
 }
 
-// TestPlaylistCount covers a playlist's count: videos for a YouTube source's playlist, tracks for
-// any other, separated thousands, and nothing for an unknown count.
+// TestPlaylistCount covers a playlist's count: videos for the playlist of a source whose kind
+// declares it plays videos, as YouTube does, tracks for any other, separated thousands, and
+// nothing for an unknown count. Without declarations every playlist counts tracks.
 func TestPlaylistCount(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "1 video", PlaylistCount("youtube:4", 1))
-	assert.Equal(t, "1,287 videos", PlaylistCount("youtube:4", 1287))
-	assert.Equal(t, "1 track", PlaylistCount("subsonic:1", 1))
-	assert.Equal(t, "42 tracks", PlaylistCount("gofi", 42))
-	assert.Empty(t, PlaylistCount("youtube:4", 0))
+	kinds := &accountstest.Accounts{}
+
+	assert.Equal(t, "1 video", PlaylistCount("youtube:4", 1, kinds))
+	assert.Equal(t, "1,287 videos", PlaylistCount("youtube:4", 1287, kinds))
+	assert.Equal(t, "1 track", PlaylistCount("subsonic:1", 1, kinds))
+	assert.Equal(t, "42 tracks", PlaylistCount("gofi", 42, kinds))
+	assert.Empty(t, PlaylistCount("youtube:4", 0, kinds))
+	assert.Equal(t, "4 tracks", PlaylistCount("youtube:4", 4, nil))
 }

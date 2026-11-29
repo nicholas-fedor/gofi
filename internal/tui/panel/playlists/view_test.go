@@ -157,7 +157,7 @@ func TestEnds(t *testing.T) {
 	pal := designtest.Palette(t)
 	r := newRig(t, nil)
 	r.s.source = "YouTube"
-	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &queue.Item{}) }
+	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &queue.Item{}, nil) }
 
 	listing := ends(r.s)
 	assert.Nil(t, listing.Last)
@@ -232,7 +232,7 @@ func TestColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			columns := columnsOf(&tt.area, accounts.YouTubeKey)
+			columns := columnsOf(&tt.area, videosTitle)
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range columns {
@@ -272,25 +272,30 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
 	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
-	card := cardRow(&liked, &queue.Item{})
+	kinds := &accounts.Accounts{}
+
+	card := cardRow(&liked, &queue.Item{}, kinds)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.Cells)
 	assert.False(t, card.Playing)
-	assert.True(t, cardRow(&liked, &playing).Playing)
+	assert.True(t, cardRow(&liked, &playing, kinds).Playing)
 
 	server := catalog.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
-	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}).Cells[2], "a server's playlist counts tracks")
+	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}, kinds).Cells[2], "a server's playlist counts tracks")
 }
 
 // TestCountsAndLengths covers the counts no board shows: an unknown count, and the count column's
-// title for each kind of source.
+// title for each kind of source, as the kind declares whether it plays videos.
 func TestCountsAndLengths(t *testing.T) {
 	t.Parallel()
 
+	kinds := &accounts.Accounts{}
+
 	assert.Empty(t, videosText(0))
 	assert.Equal(t, "1,287", videosText(1287))
-	assert.Equal(t, videosTitle, countTitle(accounts.YouTubeKey))
-	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey))
-	assert.Equal(t, tracksTitle, countTitle(accounts.SoundCloudKey), "SoundCloud counts tracks")
+	assert.Equal(t, videosTitle, countTitle(accounts.YouTubeKey, kinds))
+	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey, kinds))
+	assert.Equal(t, tracksTitle, countTitle(accounts.SoundCloudKey, kinds), "SoundCloud counts tracks")
+	assert.Equal(t, tracksTitle, countTitle(accounts.YouTubeKey, nil), "a kind that declares nothing counts tracks")
 }
 
 // TestSoundCloudRepostsRow covers the Reposts row of a SoundCloud account, whose track count and

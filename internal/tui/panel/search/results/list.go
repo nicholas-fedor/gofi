@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
 )
@@ -35,6 +36,9 @@ type Group struct {
 type List struct {
 	// avail returns how much of a track its source lets gofi play.
 	avail func(track *catalog.Track) catalog.Availability
+	// kinds declares which kinds of source play videos and which hold tracks their users post.
+	// It is nil to declare none.
+	kinds accounts.Declarer
 	// scope is the Key of the one source searched, or "" for every source in search. A scope
 	// that matches no source is kept as given.
 	scope string
@@ -67,12 +71,15 @@ const (
 // Parameters:
 //   - avail: how much of a track its source lets gofi play, which dims a track that does not
 //     play in full and keeps the cursor off it.
+//   - kinds: declares which kinds of source play videos and which hold tracks their users post.
+//     Nil declares none.
 //
 // Returns:
 //   - *List: the list.
-func New(avail func(track *catalog.Track) catalog.Availability) *List {
+func New(avail func(track *catalog.Track) catalog.Availability, kinds accounts.Declarer) *List {
 	return &List{
 		avail:  avail,
+		kinds:  kinds,
 		scope:  "",
 		groups: nil,
 		cursor: RowKey{Key: "", Kind: 0, Index: 0},

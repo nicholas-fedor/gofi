@@ -238,10 +238,10 @@ func methodNames(methods []signin.Method) []string {
 	return names
 }
 
-// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, the
-// redirect address to register, a check that renews the sign-in, an edit that renames or signs in
-// again, and the credential items a sign-in keeps, whose names must never change so the stored
-// credentials stay readable.
+// TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, tracks
+// its users post that are no videos, the redirect address to register, a check that renews the
+// sign-in, an edit that renames or signs in again, and the credential items a sign-in keeps, whose
+// names must never change so the stored credentials stay readable.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -250,6 +250,9 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, accounts.KindSoundCloud, decl.Name)
 	assert.Equal(t, "SoundCloud", decl.DefaultName)
 	assert.Equal(t, "https://soundcloud.com", decl.Home)
+	assert.True(t, decl.UserPosted)
+	assert.False(t, decl.PlaysVideos)
+	assert.False(t, decl.Links())
 	assert.True(t, decl.RenewsOnCheck)
 	assert.True(t, decl.Renames)
 	assert.False(t, decl.EditOpensStore(), "a rename reaches no store")

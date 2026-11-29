@@ -279,7 +279,7 @@ func keptGoogles(all []accounts.Account) map[string]bool {
 	kept := map[string]bool{}
 
 	for i := range all {
-		if all[i].Kind == accounts.KindYouTube && youtubelogin.KeepsGoogle(&all[i]) {
+		if youtubelogin.KeepsGoogle(&all[i]) {
 			kept[all[i].Key()] = true
 		}
 	}
@@ -339,10 +339,7 @@ func readLogins(all []accounts.Account) map[string]youtubelogin.Login {
 	logins := map[string]youtubelogin.Login{}
 
 	for i := range all {
-		if all[i].Kind != accounts.KindYouTube {
-			continue
-		}
-
+		// Of fails for an account of another kind, which has no YouTube sign-in.
 		login, err := youtubelogin.Of(&all[i])
 		if err == nil {
 			logins[all[i].Key()] = login

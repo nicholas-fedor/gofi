@@ -154,6 +154,7 @@ func boardLive(t *testing.T, deps *Deps, board string) {
 	admin := accountstest.NewSourceAdmin()
 	view := sourcesview.New(&panelview.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, sourcesview.Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: &log, Kinds: nil,
+		Declarer: &accountstest.Accounts{},
 	})
 	view.Watch(&source.WatchStatus{
 		Folders: []source.WatchedFolder{

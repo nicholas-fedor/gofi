@@ -52,7 +52,7 @@ func testSource(
 		opts := optsFor(sess)
 
 		acct, findErr := accounts.Find(cmd.Context(), sess.Store, name)
-		if findErr == nil && declarationOf(opts.Kinds, acct.Kind).RenewsOnCheck {
+		if findErr == nil && accounts.DeclarationOf(acct.Kind, opts.managerFor(sess)).RenewsOnCheck {
 			locks = true
 
 			return nil
@@ -73,9 +73,9 @@ func testSource(
 
 // testAccount logs in to a source with its stored credentials through the accounts manager. A
 // check that renews a credential writes nothing, unless the kind's check spends the credential it
-// signs in with. A Plex server whose sign-in plex.tv no longer accepts names the commands that
-// link it again. A YouTube or SoundCloud source that needs a new sign-in names the command that
-// signs it in again.
+// signs in with. A server of a kind that signs in by linking, such as Plex, whose sign-in is no
+// longer accepted names the commands that link it again. A YouTube or SoundCloud source that
+// needs a new sign-in names the command that signs it in again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -111,28 +111,32 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 	case accounts.KindSoundCloud:
 		return testedSoundCloud(out, &acct, &found, err)
 	default:
-		return testedServer(out, &acct, &found, err)
+		return testedServer(out, &acct, new(accounts.DeclarationOf(acct.Kind, accts)), &found, err)
 	}
 }
 
-// testedServer reports the check of a server, by the software it runs. A Plex server whose
-// sign-in plex.tv no longer accepts names the commands that link it again.
+// testedServer reports the check of a server, by the software it runs. A server of a kind that
+// signs in by linking, such as Plex, whose sign-in is no longer accepted names the commands that
+// link it again.
 //
 // Parameters:
 //   - out: where the result is reported.
 //   - acct: the source.
+//   - decl: the declaration of the source's kind.
 //   - found: what the check found.
 //   - err: the check's failure, or nil.
 //
 // Returns:
 //   - error: the check's failure as a failure to log in, or the write failure.
-func testedServer(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
+func testedServer(
+	out io.Writer, acct *accounts.Account, decl *accounts.Declaration, found *signin.Result, err error,
+) error {
 	switch {
 	case err == nil:
 		return output.Line(out, "%s works (%s).\n", acct.Name, cmp.Or(found.Software, acct.Kind))
-	case acct.Kind == accounts.KindPlex && errors.Is(err, source.ErrSignIn):
-		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add plex %s)", acct.Name,
-			err, acct.Name, acct.Name)
+	case decl.Links() && errors.Is(err, source.ErrSignIn):
+		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add %s %s)", acct.Name,
+			err, acct.Name, acct.Kind, acct.Name)
 	default:
 		return fmt.Errorf("log in to %s: %w", acct.Name, err)
 	}

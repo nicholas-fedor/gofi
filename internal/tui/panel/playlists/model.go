@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -73,6 +74,9 @@ type Deps struct {
 	Load view.Loader
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
+	// Kinds declares which kinds of source play videos, whose playlists count videos. It is nil to
+	// declare none.
+	Kinds accounts.Declarer
 	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
 	// while gofi keeps no stations here.
 	Stations detail.StationFinder

@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
@@ -221,6 +222,34 @@ func TestServerCard(t *testing.T) {
 				Stored: tt.stored, Buttons: []string{tt.button, editButtonCopy, box.RemoveCopy}, Focused: false,
 			}, s.serverCard(&src))
 		})
+	}
+}
+
+// TestServerCardLinks covers the card of a server that needs signing in again, as its kind's
+// declaration says it signs in. A kind that declares the link method reads not linked, whatever
+// its name. A kind named plex that declares no link method reads sign in.
+func TestServerCardLinks(t *testing.T) {
+	t.Parallel()
+
+	link := signin.Method{Name: signin.MethodLink, Label: "Link", Page: "", Redirect: "", Fields: nil}
+	s, _ := boardState(t)
+	s.deps.Declarer = accountstest.Declared{
+		"approves":        {Name: "approves", Methods: []signin.Method{link}},
+		accounts.KindPlex: {Name: accounts.KindPlex},
+	}
+
+	for kind, want := range map[string]sourcecard.Badge{
+		"approves":        {Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
+		accounts.KindPlex: {Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
+	} {
+		src := sourcecard.Source{
+			Test: nil, Err: source.ErrSignIn, Key: designtest.ServerKey, Name: boardServerName, Kind: kind,
+			Label: "", Host: "", Status: source.StatusSignIn, InSearch: true, Local: false,
+		}
+
+		shown := s.serverCard(&src)
+		assert.Equal(t, want, shown.Status, kind)
+		assert.Equal(t, want.Word == sourcecard.NotLinkedCopy, shown.Details == "Not linked · in search", kind)
 	}
 }
 

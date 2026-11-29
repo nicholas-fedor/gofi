@@ -90,6 +90,9 @@ type Deps struct {
 	Backend Backend
 	// Folders reads the music folders.
 	Folders Folders
+	// Declarer declares each kind of source, whose declaration says which servers sign in by
+	// linking. It is nil to declare none.
+	Declarer accounts.Declarer
 	// Log receives the failures of the calls that set no source's status.
 	Log *zerolog.Logger
 	// Kinds are the kinds of source the add source menu lists, in its order.

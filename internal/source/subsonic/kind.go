@@ -174,6 +174,7 @@ func (k Kind) Declaration() accounts.Declaration {
 		Name: accounts.KindSubsonic, Label: Name, Home: "", DefaultName: "", Methods: k.Methods(),
 		EditFields:    []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword},
 		StoreOnSignIn: false, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
+		PlaysVideos: false, UserPosted: false,
 	}
 }
 

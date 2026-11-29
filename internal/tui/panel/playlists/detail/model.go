@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -65,6 +66,9 @@ type Deps struct {
 	Stations StationFinder
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
+	// Kinds declares which kinds of source play videos, whose playlists show as videos. It is nil
+	// to declare none.
+	Kinds accounts.Declarer
 	// AskDelete asks before one of gofi's own playlists is deleted.
 	AskDelete func(playlist catalog.Album) tea.Cmd
 	// Edit runs a change to gofi's own playlists outside the update loop and delivers an
@@ -108,6 +112,8 @@ type Detail struct {
 	gone func(key, ref string) catalog.Availability
 	// sourceName names a source as the sidebar lists it.
 	sourceName func(key string) string
+	// kinds declares which kinds of source play videos. It is nil to declare none.
+	kinds accounts.Declarer
 	// askDelete asks before the playlist is deleted.
 	askDelete func(playlist catalog.Album) tea.Cmd
 	// edit runs a change to gofi's own playlists outside the update loop.
@@ -154,6 +160,7 @@ func New(playlist *catalog.Album, rt *view.Runtime, deps *Deps) *Detail {
 		now:        rt.Now,
 		gone:       rt.Gone,
 		sourceName: deps.SourceName,
+		kinds:      deps.Kinds,
 		askDelete:  deps.AskDelete,
 		edit:       deps.Edit,
 		album:      *playlist,

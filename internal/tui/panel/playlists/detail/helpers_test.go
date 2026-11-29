@@ -193,13 +193,13 @@ func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 }
 
 // testDeps returns what the tests' details edit, play and name: gofi's own playlists in lib, the
-// stations in kept, the sources' names, an ask before a delete that delivers a deleteAskedMsg,
-// and an edit that runs at once and delivers its EditedMsg.
+// stations in kept, the sources' names, the kinds of source the drivers declare, an ask before a
+// delete that delivers a deleteAskedMsg, and an edit that runs at once and delivers its EditedMsg.
 func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 	t.Helper()
 
 	return &Deps{
-		Library: lib, Stations: kept, SourceName: sourceName,
+		Library: lib, Stations: kept, SourceName: sourceName, Kinds: &accounts.Accounts{},
 		AskDelete: func(playlist catalog.Album) tea.Cmd {
 			return func() tea.Msg { return deleteAskedMsg{playlist: playlist} }
 		},

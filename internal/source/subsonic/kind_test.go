@@ -541,6 +541,7 @@ func TestKindDeclaration(t *testing.T) {
 
 	assert.Equal(t, accounts.KindSubsonic, decl.Name)
 	assert.Equal(t, "Subsonic", decl.Label)
+	assert.False(t, decl.PlaysVideos || decl.UserPosted || decl.Links(), "a library of the user's own")
 	assert.Empty(t, decl.DefaultName, "the user names every server")
 	assert.Equal(t, Kind{}.Methods(), decl.Methods)
 	assert.Equal(t, []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword}, decl.EditFields)

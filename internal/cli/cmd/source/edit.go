@@ -108,14 +108,14 @@ func editSource(
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	decl := declarationOf(opts.Kinds, acct.Kind)
+	accts := opts.managerFor(sess)
+	decl := accounts.DeclarationOf(acct.Kind, accts)
 
 	changes, err := checkEdit(ctx, sess, &acct, &decl, change)
 	if err != nil {
 		return err
 	}
 
-	accts := opts.managerFor(sess)
 	newName := cmp.Or(change.Name, acct.Name)
 
 	if !changes {

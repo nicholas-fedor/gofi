@@ -204,6 +204,7 @@ func (k Kind) Declaration() accounts.Declaration {
 		Name: accounts.KindSoundCloud, Label: name, Home: home,
 		DefaultName: name, Methods: k.Methods(), EditFields: []string{signin.MethodApp},
 		StoreOnSignIn: false, RenewsOnCheck: true, Renames: true, UserSignsIn: false, Relink: false,
+		PlaysVideos: false, UserPosted: true,
 	}
 }
 

@@ -28,6 +28,18 @@ const (
 	playsRef = "soundcloud:tracks:1"
 )
 
+var (
+	// drivers declares the kinds of source the drivers declare, as the accounts manager hands
+	// them out.
+	drivers = &accounts.Accounts{}
+	// clipKinds declares kinds no driver declares: clips, whose users post videos, and a youtube
+	// kind that declares neither, so a test shows a kind's declaration decides and not its name.
+	clipKinds = accounts.Declared{
+		"clips":   {Name: "clips", PlaysVideos: true, UserPosted: true},
+		"youtube": {Name: "youtube"},
+	}
+)
+
 // previewGone reports the preview as held back and every other track as playing in full.
 func previewGone(track *catalog.Track) catalog.Availability {
 	if track.Ref == previewRef {
@@ -77,29 +89,38 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 }
 
 // TestHeldBackText covers what a track's row shows at its right: its length alone for a track
-// that plays, unavailable in place of the length for a video, and the length beside why for any
-// other source's track.
+// that plays, unavailable in place of the length for a video of a kind that declares videos, and
+// the length beside why for any other source's track.
 func TestHeldBackText(t *testing.T) {
 	t.Parallel()
 
 	track := catalog.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
 
-	length, label, held := heldBackText(&track, catalog.Available)
+	length, label, held := heldBackText(&track, catalog.Available, drivers)
 	assert.Equal(t, "5:29", length)
 	assert.Empty(t, label)
 	assert.False(t, held)
 
-	length, label, held = heldBackText(&track, catalog.PreviewOnly)
+	length, label, held = heldBackText(&track, catalog.PreviewOnly, drivers)
 	assert.Equal(t, "5:29", length)
 	assert.Equal(t, catalog.PreviewOnly.String(), label)
 	assert.True(t, held)
 
 	video := catalog.Track{Source: accounts.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
 
-	length, label, held = heldBackText(&video, catalog.Unavailable)
+	length, label, held = heldBackText(&video, catalog.Unavailable, drivers)
 	assert.Equal(t, table.Unavailable, length)
 	assert.Empty(t, label)
 	assert.True(t, held)
+
+	clip := catalog.Track{Source: "clips:2", Ref: "c1", Duration: designtest.MinSec(5, 29)}
+
+	length, _, _ = heldBackText(&clip, catalog.Unavailable, clipKinds)
+	assert.Equal(t, table.Unavailable, length, "a kind that declares videos")
+
+	length, label, _ = heldBackText(&video, catalog.Unavailable, clipKinds)
+	assert.Equal(t, "5:29", length, "a kind named youtube that declares no videos")
+	assert.Equal(t, catalog.Unavailable.String(), label)
 }
 
 // TestSearchCounts covers the panel title's counts. Matches count only from finished sources. A
@@ -158,7 +179,7 @@ func TestSearchCounts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			l := New(available)
+			l := New(available, drivers)
 			l.groups = tt.groups
 
 			assert.Equal(t, tt.want, l.Counts())
@@ -222,7 +243,8 @@ func TestSearchFormats(t *testing.T) {
 
 // TestSearchVideoText covers what a search counts and shows of a source whose tracks are videos:
 // its playlists count among its results, and a video shows its channel where another source's
-// track shows its album.
+// track shows its album. The user who posted a track shows for each kind that declares its users
+// post its tracks, whatever its name.
 func TestSearchVideoText(t *testing.T) {
 	t.Parallel()
 
@@ -233,9 +255,16 @@ func TestSearchVideoText(t *testing.T) {
 	youtube := Group{Source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
 	navidrome := Group{Source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
 
-	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
-	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))
+	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video, drivers), "a video shows its channel")
+	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video, drivers))
 
 	soundcloud := Group{Source: search.Participant{Key: accounts.SoundCloudKey, Name: "SoundCloud"}}
-	assert.Equal(t, "Massive Attack - Topic", trackDetail(&soundcloud, &video), "a SoundCloud track shows its uploader")
+	assert.Equal(t, "Massive Attack - Topic", trackDetail(&soundcloud, &video, drivers),
+		"a SoundCloud track shows its uploader")
+
+	clips := Group{Source: search.Participant{Key: "clips:2", Name: "Clips"}}
+	assert.Equal(t, "Massive Attack - Topic", trackDetail(&clips, &video, clipKinds),
+		"a kind that declares user posts shows its uploader")
+	assert.Equal(t, "Mezzanine", trackDetail(&youtube, &video, clipKinds),
+		"a kind named youtube that declares no user posts shows the album")
 }

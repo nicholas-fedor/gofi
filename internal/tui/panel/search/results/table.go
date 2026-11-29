@@ -124,11 +124,11 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 	case KindTrack:
 		track := &results.Tracks[line.index]
 
-		title, detail = track.Title, trackDetail(&list.groups[line.group], track)
+		title, detail = track.Title, trackDetail(&list.groups[line.group], track, list.kinds)
 
 		var held bool
 
-		length, label, held = heldBackText(track, list.avail(track))
+		length, label, held = heldBackText(track, list.avail(track), list.kinds)
 		if held {
 			styles = &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim, mark: styles.mark}
 			detailStyle = styles.dim
@@ -136,7 +136,7 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 	case KindPlaylist:
 		playlist := &results.Playlists[line.index]
 
-		count := caption.PlaylistCount(playlist.Source, playlist.Count)
+		count := caption.PlaylistCount(playlist.Source, playlist.Count, list.kinds)
 
 		title, detail = playlist.Title, format.Join(playlist.Owner, count)
 	default:
@@ -161,6 +161,7 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 // Parameters:
 //   - track: the track.
 //   - access: how much of the track its source lets gofi play.
+//   - kinds: declares which kinds of source play videos, or nil.
 //
 // Returns:
 //   - length: the length, or unavailable.
@@ -168,13 +169,15 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 //   - held: whether the track does not play in full, which dims its row.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func heldBackText(track *catalog.Track, access catalog.Availability) (length, label string, held bool) {
+func heldBackText(
+	track *catalog.Track, access catalog.Availability, kinds accounts.Declarer,
+) (length, label string, held bool) {
 	length = format.Length(track.Duration)
 
 	switch {
 	case access == catalog.Available:
 		return length, "", false
-	case accounts.PlaysVideos(track.Source):
+	case accounts.DeclarationOf(track.Source, kinds).PlaysVideos:
 		return table.Unavailable, "", true
 	default:
 		return length, access.String(), true
@@ -193,17 +196,18 @@ func resultCount(results *catalog.Results) int {
 }
 
 // trackDetail returns the details a track's row shows after its title: its album, or the user who
-// posted it. The user shows for a source whose users post its tracks, such as a YouTube channel
-// or a SoundCloud uploader. The track holds that user as its artist.
+// posted it. The user shows for a source whose kind declares its users post its tracks, such as a
+// YouTube channel or a SoundCloud uploader. The track holds that user as its artist.
 //
 // Parameters:
 //   - group: the group the track belongs to.
 //   - track: the track.
+//   - kinds: declares which kinds of source hold tracks their users post, or nil.
 //
 // Returns:
 //   - string: the album or the channel, or "" when unknown.
-func trackDetail(group *Group, track *catalog.Track) string {
-	if accounts.UserPosted(group.Source.Key) {
+func trackDetail(group *Group, track *catalog.Track, kinds accounts.Declarer) string {
+	if accounts.DeclarationOf(group.Source.Key, kinds).UserPosted {
 		return track.Artist
 	}
 

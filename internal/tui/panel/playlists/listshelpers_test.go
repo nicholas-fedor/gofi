@@ -131,7 +131,7 @@ func playlistsRig(t *testing.T, lister *fakeLister) *rig.Rig {
 }
 
 // playlistsRigWith builds a 120x36 rig over the local files, more sources and gofi's own
-// playlists.
+// playlists, with the kinds of source the drivers declare.
 //
 // The local files are active, with their first page landed. It is called inside a synctest bubble.
 //
@@ -156,6 +156,7 @@ func playlistsRigWith(
 		Settings: nil,
 		Options:  func(opts *assembly.Options) { opts.Playlists = own },
 		Sources:  append([]source.Connection{local}, more...),
+		SignIn:   &accountstest.Accounts{},
 	})
 	r.Size(boardWidth, boardHeight)
 

@@ -201,6 +201,7 @@ func (k Kind) Declaration() accounts.Declaration {
 		Name: accounts.KindJellyfin, Label: name, Home: "", DefaultName: "", Methods: k.Methods(),
 		EditFields:    []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword, signin.MethodQuickConnect},
 		StoreOnSignIn: false, RenewsOnCheck: false, Renames: false, UserSignsIn: true, Relink: false,
+		PlaysVideos: false, UserPosted: false,
 	}
 }
 

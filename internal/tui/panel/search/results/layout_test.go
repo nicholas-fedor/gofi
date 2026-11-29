@@ -184,17 +184,22 @@ func TestShareOut(t *testing.T) {
 	}
 }
 
-// TestKindLabel covers the labels of the kinds of match. A YouTube group calls its tracks VIDEOS,
-// and any other group calls them TRACKS. Every group calls its playlists PLAYLISTS.
+// TestKindLabel covers the labels of the kinds of match. The group of a kind that declares videos,
+// such as YouTube, calls its tracks VIDEOS, and any other group calls them TRACKS. Every group
+// calls its playlists PLAYLISTS.
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 
 	youtube := Group{Source: search.Participant{Key: accounts.YouTubeKey, Name: "YouTube"}}
 	local := Group{Source: search.Participant{Key: "local", Name: "Local"}}
 
-	assert.Equal(t, "VIDEOS", kindLabel(&youtube, KindTrack))
-	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, KindPlaylist))
-	assert.Equal(t, "TRACKS", kindLabel(&local, KindTrack))
-	assert.Equal(t, "ALBUMS", kindLabel(&youtube, KindAlbum))
+	clips := Group{Source: search.Participant{Key: "clips:2", Name: "Clips"}}
+
+	assert.Equal(t, "VIDEOS", kindLabel(&youtube, KindTrack, drivers))
+	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, KindPlaylist, drivers))
+	assert.Equal(t, "TRACKS", kindLabel(&local, KindTrack, drivers))
+	assert.Equal(t, "ALBUMS", kindLabel(&youtube, KindAlbum, drivers))
+	assert.Equal(t, "VIDEOS", kindLabel(&clips, KindTrack, clipKinds), "a kind that declares videos")
+	assert.Equal(t, "TRACKS", kindLabel(&youtube, KindTrack, clipKinds), "a youtube kind that declares none")
 	assert.Empty(t, labelText(resultKind(0)))
 }

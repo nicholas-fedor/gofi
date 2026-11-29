@@ -155,16 +155,17 @@ func kindCount(results *catalog.Results, kind resultKind) int {
 }
 
 // kindLabel returns the label of a kind of match in a group: VIDEOS for the tracks of a source
-// whose tracks are videos, such as YouTube, and the kind's own label otherwise.
+// whose kind plays videos, such as YouTube, and the kind's own label otherwise.
 //
 // Parameters:
 //   - group: the group the matches belong to.
 //   - kind: the kind of match.
+//   - kinds: declares which kinds of source play videos, or nil.
 //
 // Returns:
 //   - string: the label.
-func kindLabel(group *Group, kind resultKind) string {
-	if kind == KindTrack && accounts.PlaysVideos(group.Source.Key) {
+func kindLabel(group *Group, kind resultKind, kinds accounts.Declarer) string {
+	if kind == KindTrack && accounts.DeclarationOf(group.Source.Key, kinds).PlaysVideos {
 		return "VIDEOS"
 	}
 

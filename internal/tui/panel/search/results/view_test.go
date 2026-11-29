@@ -213,7 +213,7 @@ func TestDrawSearchSingleSource(t *testing.T) {
 func TestDrawSearchEmpty(t *testing.T) {
 	t.Parallel()
 
-	l := New(available)
+	l := New(available, drivers)
 	plain := strings.Split(drawn(t, l, 80, 5).Plain(), "\n")
 
 	assert.Equal(t, "╭─ Search ─────────────────────────────────────────────────────────────────────╮", plain[0])

@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
@@ -96,8 +96,9 @@ type Deps struct {
 	Backend sourcesview.Backend
 	// Folders reads the music folders the Sources view names.
 	Folders sourcesview.Folders
-	// Kinds declares the kinds of source the add source menu lists, or is nil.
-	Kinds kind.Declarer
+	// Kinds declares the kinds of source the add source menu lists. The Playlists and Search views
+	// read what each declares of its tracks. It is nil to declare none.
+	Kinds accounts.Declarer
 	// Scrobble holds the scrobbler's latest report, which the Now playing view shows.
 	Scrobble *scrobble.Reports
 	// Toasts shows the toasts the Add to playlist menu reports its outcomes in.

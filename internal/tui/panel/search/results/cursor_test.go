@@ -99,7 +99,7 @@ func TestSearchNextGroup(t *testing.T) {
 	_, ok = l.FocusedArtist()
 	assert.True(t, ok, "tab wraps to the first group")
 
-	empty := New(available)
+	empty := New(available, drivers)
 	empty.NextGroup()
 	empty.Move("down")
 

@@ -136,7 +136,7 @@ func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
 		Name: accounts.KindPlex, Label: tv.Name, Home: "", DefaultName: "", Methods: k.Methods(),
 		EditFields: nil, StoreOnSignIn: false, RenewsOnCheck: false, Renames: true, UserSignsIn: false,
-		Relink: true,
+		Relink: true, PlaysVideos: false, UserPosted: false,
 	}
 }
 

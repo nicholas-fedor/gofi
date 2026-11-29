@@ -5,6 +5,7 @@ package accounts
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -48,6 +49,14 @@ type Declaration struct {
 	UserSignsIn bool
 	// Relink reports whether an edit that renames also offers to sign in to the source again.
 	Relink bool
+	// PlaysVideos reports whether the kind's tracks are videos, as YouTube's are.
+	PlaysVideos bool
+	// UserPosted reports whether the kind's tracks are posted by its users, as YouTube's videos
+	// and SoundCloud's tracks are.
+	//
+	// The user who posted a track is the track's artist, and can stand where another source's
+	// track names its album.
+	UserPosted bool
 }
 
 // EditPlan is how an edit changes a source, as its kind plans it.
@@ -81,31 +90,29 @@ type Names struct {
 	Kinds Declarer
 }
 
-// PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are. It tells
-// by the kind the key starts with, as [Account.Key] makes it.
+// DeclarationOf returns what the kind of a source declares of itself.
+//
+// The kind is the part of the key before its colon, as [Account.Key] makes it. A kind alone names
+// itself. A source whose kind no driver declares, such as the local files, gets the zero
+// declaration.
 //
 // Parameters:
-//   - key: the source's key, such as youtube:4.
+//   - key: the source's key, such as youtube:4, or its kind, such as youtube.
+//   - kinds: declares each kind of source, or nil to declare none.
 //
 // Returns:
-//   - bool: whether the source plays videos.
-func PlaysVideos(key string) bool {
-	return kindOf(key) == KindYouTube
-}
+//   - Declaration: the declaration, or the zero one.
+func DeclarationOf(key string, kinds Declarer) Declaration {
+	if kinds == nil {
+		return Declaration{}
+	}
 
-// UserPosted reports whether a source's tracks are posted by its users, as YouTube's videos and
-// SoundCloud's tracks are. It tells by the kind the key starts with. The user who posted a track
-// is the track's artist, and can stand where another source's track names its album.
-//
-// Parameters:
-//   - key: the source's key, such as soundcloud:4.
-//
-// Returns:
-//   - bool: whether users post the source's tracks.
-func UserPosted(key string) bool {
-	kind := kindOf(key)
+	decl, err := kinds.Declaration(kindOf(key))
+	if err != nil {
+		return Declaration{}
+	}
 
-	return kind == KindYouTube || kind == KindSoundCloud
+	return decl
 }
 
 // SourceLabel returns the display name of a source by its key: Local, Internet radio, or the
@@ -127,16 +134,7 @@ func SourceLabel(key string, kinds Declarer) string {
 	case "":
 		return "Unknown"
 	default:
-		if kinds == nil {
-			return labelOf(kind, "")
-		}
-
-		decl, err := kinds.Declaration(kind)
-		if err != nil {
-			return labelOf(kind, "")
-		}
-
-		return labelOf(kind, decl.Label)
+		return labelOf(kind, DeclarationOf(key, kinds).Label)
 	}
 }
 
@@ -174,6 +172,19 @@ func (d *Declaration) AddOpensStore() bool {
 //   - bool: whether the store opens first.
 func (d *Declaration) EditOpensStore() bool {
 	return !d.StoreOnSignIn && (!d.Renames || d.Relink)
+}
+
+// Links reports whether the kind signs in by linking, as Plex does.
+//
+// Such a kind declares the [signin.MethodLink] method, through which the user approves gofi. A
+// source of such a kind that needs signing in again is no longer linked.
+//
+// Returns:
+//   - bool: whether the kind links.
+func (d *Declaration) Links() bool {
+	return slices.ContainsFunc(d.Methods, func(method signin.Method) bool {
+		return method.Name == signin.MethodLink
+	})
 }
 
 // StoreClosed reports whether a failure is the secrets store's, which opening the store fixes: a

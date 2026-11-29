@@ -77,8 +77,12 @@ func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
+	kinds := manager.NewConnector(deps.Kinds)
+
 	for i := range additions {
-		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], deps))
+		decl := accounts.DeclarationOf(additions[i].kind, kinds)
+
+		cmd.AddCommand(addSubcommand(rootFlags, &additions[i], &decl, deps))
 	}
 
 	return cmd
@@ -90,14 +94,13 @@ func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 // Parameters:
 //   - rootFlags: the root flags.
 //   - add: the kind's addition.
+//   - decl: the declaration of the kind, or the zero one for a kind the commands were not given.
 //   - deps: the kinds the subcommand signs in with, and the yt-dlp it checks.
 //
 // Returns:
 //   - *cobra.Command: the subcommand.
-func addSubcommand(rootFlags *root.Flags, add *addition, deps Deps) *cobra.Command {
+func addSubcommand(rootFlags *root.Flags, add *addition, decl *accounts.Declaration, deps Deps) *cobra.Command {
 	var addFlags sourceflags.AddFlags
-
-	decl := declarationOf(deps.Kinds, add.kind)
 
 	args := cobra.ExactArgs(1 + len(add.args))
 	if decl.DefaultName != "" {
@@ -106,7 +109,7 @@ func addSubcommand(rootFlags *root.Flags, add *addition, deps Deps) *cobra.Comma
 
 	long := ""
 	if add.long != nil {
-		long = add.long(&decl)
+		long = add.long(decl)
 	}
 
 	cmd := &cobra.Command{

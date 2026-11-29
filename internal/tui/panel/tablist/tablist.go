@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
@@ -107,19 +108,20 @@ func New(ctx context.Context, deps *Deps) Views {
 	views.Lists = playlistsview.New(rts.For(tab.Count, tab.Title), playlistsview.Deps{
 		Library: ownLibrary(deps), Builtins: builtins, Sources: deps.Follower,
 		Load: active.LoadPlaylistItems(deps.Run), SourceName: deps.SourceName, Stations: deps.Radio.Stations,
+		Kinds: deps.Kinds,
 	})
 	views.Radio = radio.New(rts.For(radio.Tab().Count, radio.Tab().Title), radioDeps(deps))
 	views.Sources = sourcesview.New(rts.For(sourcesview.Tab().Count, sourcesview.Tab().Title), sourcesview.Deps{
 		Lineup:   deps.Sources.ForTab(sourcelist.CountAlbums, deps.Log, sourcesview.Title),
 		Accounts: deps.Accounts, Backend: deps.Backend, Folders: deps.Folders, Log: deps.Log,
-		Kinds: addKinds(deps.Kinds),
+		Kinds: addKinds(deps.Kinds), Declarer: deps.Kinds,
 	})
 	views.NowPlaying = nowplaying.New(rts.Plain(), nowplaying.Deps{
 		Reports: deps.Scrobble, ServiceName: scrobble.LabelOf, SourceName: deps.SourceTitle,
 	})
 	views.Search = searchview.New(rts.Plain(), searchview.Deps{
 		Lineup: deps.Sources.ForTab(sourcelist.CountAlbums, deps.Log, searchview.Title), Asker: nil,
-		LoadPlaylist: active.LoadPlaylistItems(deps.Run),
+		LoadPlaylist: active.LoadPlaylistItems(deps.Run), Kinds: deps.Kinds,
 	})
 	views.Queue = queue.New(rts.For(queue.Tab().Count, queue.Tab().Title))
 	views.Albums = albumsview.New(rts.For(albumsview.Tab().Count, albumsview.Tab().Title))
@@ -193,7 +195,7 @@ func ownLists(deps *Deps) *library.Lists {
 //
 // Returns:
 //   - []sourcesview.AddKind: each kind with its label.
-func addKinds(accts kind.Declarer) []sourcesview.AddKind {
+func addKinds(accts accounts.Declarer) []sourcesview.AddKind {
 	declared := kind.Declared(accts)
 	kinds := make([]sourcesview.AddKind, 0, len(declared))
 

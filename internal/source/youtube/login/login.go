@@ -94,8 +94,12 @@ const (
 	summaryJoin = " · "
 )
 
-// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
-var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
+var (
+	// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
+	ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
+	// errOtherKind is returned for an account of another kind, which records no YouTube sign-in.
+	errOtherKind = errors.New("the source is no YouTube source")
+)
 
 // Of reads how a YouTube account signs in from what the database records of it. The mode
 // detail holds cookies, google, or both joined by a plus sign, so an account that records one
@@ -106,9 +110,14 @@ var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not
 //
 // Returns:
 //   - Login: the sign-in.
-//   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile].
+//   - error: a failure for an account of another kind, [ErrBadLogin], [browsers.ErrUnknown] or
+//     [browsers.ErrBadProfile].
 func Of(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
+
+	if acct.Kind != accounts.KindYouTube {
+		return login, fmt.Errorf("%w: %s", errOtherKind, acct.Name)
+	}
 
 	mode := acct.Extra[extraMode]
 	if mode == "" {
@@ -229,12 +238,19 @@ func badLogin(acct *accounts.Account, mode string) error {
 // secret and refresh token for a YouTube source. The account's credential fields record that,
 // whether the source uses them now or not.
 //
+// An account of another kind keeps none, even one whose own credentials share the fields' names,
+// as a SoundCloud source's do.
+//
 // Parameters:
 //   - acct: the source.
 //
 // Returns:
 //   - bool: whether every Google credential is kept.
 func KeepsGoogle(acct *accounts.Account) bool {
+	if acct.Kind != accounts.KindYouTube {
+		return false
+	}
+
 	for _, field := range GoogleFields() {
 		if !slices.Contains(acct.Fields, field) {
 			return false

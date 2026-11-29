@@ -13,12 +13,27 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // errTest is a failure the tests hand the fakes.
 var errTest = errors.New("test failure")
+
+// TestDeclared covers handing out the declaration of a kind it declares, and refusing any other.
+func TestDeclared(t *testing.T) {
+	t.Parallel()
+
+	kinds := Declared{"clips": {Name: "clips", PlaysVideos: true}}
+
+	decl, err := kinds.Declaration("clips")
+	require.NoError(t, err)
+	assert.True(t, decl.PlaysVideos)
+
+	_, err = kinds.Declaration(accounts.KindYouTube)
+	require.ErrorIs(t, err, manager.ErrUnknownKind)
+}
 
 // TestAccounts covers each call reaching the fake of the server's kind: by the kind for a new
 // server and by the key for one added, renames included.

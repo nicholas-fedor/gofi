@@ -35,7 +35,7 @@ func restarted(t *testing.T, rows int, scope string, members []search.Participan
 		members = asked
 	}
 
-	l := New(available)
+	l := New(available, drivers)
 	l.Fit(rows)
 	l.Restart(scope, members, asked)
 

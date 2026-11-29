@@ -77,20 +77,21 @@ func numberDigits(tracks []catalog.Track) int {
 }
 
 // PlaylistCount describes how many tracks or videos a playlist holds. A playlist of a source
-// that plays videos reads such as 1 video or 412 videos. Any other reads such as 42 tracks.
+// whose kind plays videos reads such as 1 video or 412 videos. Any other reads such as 42 tracks.
 //
 // Parameters:
 //   - key: the key of the playlist's source.
 //   - count: the number of tracks or videos, or 0 or less when unknown.
+//   - kinds: declares which kinds of source play videos, or nil to declare none.
 //
 // Returns:
 //   - string: the count with its noun, or "" when the count is unknown.
-func PlaylistCount(key string, count int) string {
+func PlaylistCount(key string, count int, kinds accounts.Declarer) string {
 	if count <= 0 {
 		return ""
 	}
 
-	if accounts.PlaysVideos(key) {
+	if accounts.DeclarationOf(key, kinds).PlaysVideos {
 		return format.Plural(count, videoNoun)
 	}
 

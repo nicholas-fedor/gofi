@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -50,6 +51,9 @@ type Model struct {
 	reports *scrobble.Reports
 	// follower holds the sources and what the TUI learns of each.
 	follower *sourcelist.Follower
+	// kinds declares the kinds of source, which word the warning for a server that needs signing
+	// in to. It is nil to declare none.
+	kinds accounts.Declarer
 	// sources holds which source is active, and the generation of its requests.
 	sources *active.Sources
 	// panel is the main panel: the tabs with their views, what shows in the open tab's place, and
@@ -111,6 +115,9 @@ type Deps struct {
 	Reports *scrobble.Reports
 	// Follower holds the sources and what the TUI learns of each.
 	Follower *sourcelist.Follower
+	// Kinds declares the kinds of source, which word the warning for a server that needs signing
+	// in to. It is nil to declare none.
+	Kinds accounts.Declarer
 	// Sources holds which source is active.
 	Sources *active.Sources
 	// Panel is the main panel, whose Key is the screen's [Model.Key].
@@ -163,9 +170,10 @@ func New(ctx context.Context, deps *Deps) *Model {
 	call := ask.Calling(deps.Run)
 	model := &Model{
 		log: deps.Log, run: deps.Run, state: deps.State, toasts: deps.Toasts, reports: deps.Reports,
-		follower: deps.Follower, sources: deps.Sources, panel: deps.Panel, keys: transport.NewKeys(deps.Ctrl, call),
-		upNext: nil, dialogs: deps.Dialogs, art: artwork.New(ctx, deps.Covers, deps.CoverArt, deps.Log),
-		themes: deps.Themes, quit: terminal.NewQuit(deps.Stop, deps.Quits), mouse: nil, regions: nil,
+		follower: deps.Follower, kinds: deps.Kinds, sources: deps.Sources, panel: deps.Panel,
+		keys: transport.NewKeys(deps.Ctrl, call), upNext: nil, dialogs: deps.Dialogs, themes: deps.Themes,
+		art: artwork.New(ctx, deps.Covers, deps.CoverArt, deps.Log), quit: terminal.NewQuit(deps.Stop, deps.Quits),
+		mouse: nil, regions: nil,
 		drawn: nil, canvas: nil, opening: nil, side: sidebar.Cursor{}, help: help.State{Open: false},
 		width: 0, height: 0, started: false,
 	}
@@ -360,6 +368,9 @@ func (m *Model) Welcome() {
 // signInToasts pushes a warning for each server that needs signing in to and did not before, such
 // as one whose token was refused. It also warns of each server that needs it from the start.
 //
+// A server of a kind that signs in by linking, such as Plex, is warned of as no longer linked, and
+// any other by its name.
+//
 // Parameters:
 //   - before: the sources as they were listed before, or nil to warn of every server that
 //     needs signing in to.
@@ -371,7 +382,10 @@ func (m *Model) signInToasts(before []sourcelist.Choice) tea.Cmd {
 	cmds := make([]tea.Cmd, 0, len(signIns))
 
 	for i := range signIns {
-		title := toast.SignInTitle(signIns[i].Kind, signIns[i].Name)
+		title := toast.SignInTitle(signIns[i].Name)
+		if decl := accounts.DeclarationOf(signIns[i].Kind, m.kinds); decl.Links() {
+			title = toast.NotLinkedTitle(decl.Label)
+		}
 
 		cmds = append(cmds, m.toasts.Push(ask.Warning, title, toast.SignInBody))
 	}

@@ -216,7 +216,7 @@ func (o sorts) Names() []string {
 	names := make([]string, 0, len(offered))
 
 	for _, order := range offered {
-		names = append(names, caption.PlaylistSortName(order, countTitle(state.key)))
+		names = append(names, caption.PlaylistSortName(order, countTitle(state.key, state.deps.Kinds)))
 	}
 
 	return names

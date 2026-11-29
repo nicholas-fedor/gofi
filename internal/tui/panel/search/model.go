@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
@@ -52,6 +53,9 @@ type Deps struct {
 	// command reports how both went for the source with key in the lineup's generation gen, and
 	// names the playlist when its tracks do not load.
 	LoadPlaylist view.Loader
+	// Kinds declares which kinds of source play videos and which hold tracks their users post.
+	// It is nil to declare none.
+	Kinds accounts.Declarer
 }
 
 // State is the state of the Search view: the query, its scope, each source's answer, the cursor,
@@ -112,7 +116,8 @@ var _ Lineup = (*active.TabSources)(nil)
 // Parameters:
 //   - rt: the context every request derives from, the player a track's keys drive, how its
 //     calls and loads run, and which tracks do not play in full.
-//   - deps: the sources a search asks and reports to, the asker, and how a playlist loads.
+//   - deps: the sources a search asks and reports to, the asker, how a playlist loads and what
+//     each kind of source declares.
 //
 // Returns:
 //   - *State: the view, which asks nothing until a query is typed.
@@ -132,7 +137,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 		typing:  false,
 	}
 
-	state.list = results.New(state.availability)
+	state.list = results.New(state.availability, deps.Kinds)
 
 	return state
 }

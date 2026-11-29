@@ -5,6 +5,7 @@ package source
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -21,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestUnknownSource covers test and remove naming a source that does not exist, and the secrets
@@ -106,4 +109,26 @@ func TestTestYouTubeFails(t *testing.T) {
 	err := testAccount(t.Context(), &out, sess, "YouTube", gone)
 	require.ErrorIs(t, err, toolchain.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
+}
+
+// TestTestedServerLinks covers the hint for a server whose sign-in is refused. A server of a kind
+// that declares the link method names the commands that link it again, whatever the kind's name.
+// A kind named plex that declares no link method gets no hint.
+func TestTestedServerLinks(t *testing.T) {
+	t.Parallel()
+
+	link := signin.Method{Name: signin.MethodLink, Label: "Link", Page: "", Redirect: "", Fields: nil}
+	refused := fmt.Errorf("check: %w", source.ErrSignIn)
+
+	var out bytes.Buffer
+
+	linking := &accounts.Declaration{Name: "approves", Methods: []signin.Method{link}}
+	err := testedServer(&out, &accounts.Account{Kind: "approves", Name: "den"}, linking, &signin.Result{}, refused)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	assert.Contains(t, err.Error(), "(run gofi source remove den, then gofi source add approves den)")
+
+	coded := &accounts.Declaration{Name: accounts.KindPlex}
+	err = testedServer(&out, &accounts.Account{Kind: accounts.KindPlex, Name: "den"}, coded, &signin.Result{}, refused)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	assert.NotContains(t, err.Error(), "gofi source add")
 }

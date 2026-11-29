@@ -87,7 +87,8 @@ func TestLoginOf(t *testing.T) {
 }
 
 // TestLoginOfRefuses covers an account that records what gofi does not know: an unknown way, one
-// way twice, an empty way, and a browser gofi does not read.
+// way twice, an empty way, and a browser gofi does not read. An account of another kind records
+// no YouTube sign-in, even with a mode detail of its own.
 func TestLoginOfRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -109,13 +110,17 @@ func TestLoginOfRefuses(t *testing.T) {
 		require.ErrorIs(t, err, browsers.ErrUnknown, mode)
 	}
 
+	server := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", Extra: map[string]string{"mode": "google"}}
+	_, err := Of(&server)
+	require.ErrorIs(t, err, errOtherKind)
+
 	assert.Equal(t, "no account", Login{}.Summary())
 	assert.Empty(t, Login{}.Extra())
 	assert.Empty(t, browsers.Title(""))
 }
 
 // TestKeepsGoogle covers a source that keeps every Google credential, and one that keeps some or
-// none of them.
+// none of them. A source of another kind whose credentials share the fields' names keeps none.
 func TestKeepsGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -125,6 +130,9 @@ func TestKeepsGoogle(t *testing.T) {
 	partial := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Fields: []string{signin.FieldClientID}}
 	assert.False(t, KeepsGoogle(&partial))
 	assert.False(t, KeepsGoogle(&accounts.Account{Kind: accounts.KindYouTube, Name: "yt"}))
+
+	soundcloud := accounts.Account{Kind: accounts.KindSoundCloud, Name: "sc", Fields: GoogleFields()}
+	assert.False(t, KeepsGoogle(&soundcloud), "a SoundCloud source's app shares the fields' names")
 }
 
 // TestCookiesInputs covers the inputs that name a browser and its profile and the ones that read

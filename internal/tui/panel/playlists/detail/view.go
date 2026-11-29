@@ -65,7 +65,9 @@ const (
 // Returns:
 //   - bool: whether enter plays nothing.
 func (d *Detail) heldBack() bool {
-	return !accounts.PlaysVideos(d.album.Source) && d.list.Pos.Cursor < len(d.list.Tracks) &&
+	videos := accounts.DeclarationOf(d.album.Source, d.kinds).PlaysVideos
+
+	return !videos && d.list.Pos.Cursor < len(d.list.Tracks) &&
 		library.IsGone(d.gone, &d.list.Tracks[d.list.Pos.Cursor])
 }
 
@@ -130,7 +132,7 @@ func meta(open *Detail) string {
 	}
 
 	count, length := detail.Totals(&open.album, &open.list)
-	parts := []string{caption.PlaylistCount(open.album.Source, count), LengthText(length)}
+	parts := []string{caption.PlaylistCount(open.album.Source, count, open.kinds), LengthText(length)}
 
 	return strings.Join(
 		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator,
@@ -172,7 +174,7 @@ func trackTable(area *layout.Rect, numbers []string, open *Detail) table.Table {
 	}
 
 	artistName := artistTitle
-	if accounts.PlaysVideos(open.album.Source) {
+	if accounts.DeclarationOf(open.album.Source, open.kinds).PlaysVideos {
 		artistName = channelTitle
 	}
 
@@ -285,9 +287,10 @@ func footer(open *Detail, visible int) string {
 //   - open: the detail's state.
 //
 // Returns:
-//   - string: " loading videos" for a YouTube playlist, or [table.LoadingTracks].
+//   - string: " loading videos" for a playlist of videos, such as YouTube's, or
+//     [table.LoadingTracks].
 func loadingText(open *Detail) string {
-	if accounts.PlaysVideos(open.album.Source) {
+	if accounts.DeclarationOf(open.album.Source, open.kinds).PlaysVideos {
 		return loadingVideosCopy
 	}
 

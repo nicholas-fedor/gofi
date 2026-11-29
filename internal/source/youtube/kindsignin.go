@@ -62,6 +62,7 @@ func (k Kind) Declaration() accounts.Declaration {
 		Methods:       k.Methods(),
 		EditFields:    []string{youtubelogin.FieldBrowser, youtubelogin.FieldGoogle, signin.MethodGoogle},
 		StoreOnSignIn: true, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
+		PlaysVideos: true, UserPosted: true,
 	}
 }
 

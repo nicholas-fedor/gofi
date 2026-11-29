@@ -179,13 +179,6 @@ type Look struct {
 	Focus int
 }
 
-// Declarer hands out what each kind of source declares of itself, as the accounts manager does.
-type Declarer interface {
-	// Declaration returns what a kind of source declares of itself: its sign-in methods with
-	// their pages and edit rules, and the rules its add and edit follow.
-	Declaration(kind string) (accounts.Declaration, error)
-}
-
 // Kinds returns the declaration of every kind the account dialog serves, the one list of them,
 // in the order the add source menu lists them.
 //
@@ -205,7 +198,7 @@ func Kinds() []Kind {
 //
 // Returns:
 //   - Kind: the kind, declared.
-func Declare(by Declarer, kind Kind) Kind {
+func Declare(by accounts.Declarer, kind Kind) Kind {
 	if by == nil {
 		return kind
 	}
@@ -227,7 +220,7 @@ func Declare(by Declarer, kind Kind) Kind {
 //
 // Returns:
 //   - []Kind: the kinds, declared.
-func Declared(by Declarer) []Kind {
+func Declared(by accounts.Declarer) []Kind {
 	kinds := Kinds()
 	for i := range kinds {
 		kinds[i] = Declare(by, kinds[i])
@@ -391,6 +384,7 @@ func fieldPassword() Field {
 func undeclared(name string) *accounts.Declaration {
 	return &accounts.Declaration{
 		Name: name, Label: "", Home: "", DefaultName: "", Methods: nil, EditFields: nil, StoreOnSignIn: false,
-		RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
+		RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false, PlaysVideos: false,
+		UserPosted: false,
 	}
 }

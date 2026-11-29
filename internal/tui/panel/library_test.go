@@ -189,6 +189,6 @@ func TestSignInWarningShowsAtOnce(t *testing.T) {
 		r := rig.New(t, &rig.Config{Sources: rig.Over(files), HoldTimers: true})
 		r.Size(120, 36)
 
-		assert.Contains(t, r.Frame(), toast.SignInTitle(source.LocalKey, "Local"))
+		assert.Contains(t, r.Frame(), toast.SignInTitle("Local"))
 	})
 }

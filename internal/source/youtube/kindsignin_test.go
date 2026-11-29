@@ -33,9 +33,9 @@ import (
 )
 
 // TestKindDeclaration covers what a YouTube source tells the frontends: its own name, its home,
-// a store reached only for a Google sign-in, the page Google's code is entered at, the fields an
-// edit changes, and the credential items a Google sign-in keeps, whose names must never change so
-// the stored credentials stay readable.
+// videos its users post, a store reached only for a Google sign-in, the page Google's code is
+// entered at, the fields an edit changes, and the credential items a Google sign-in keeps, whose
+// names must never change so the stored credentials stay readable.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -44,6 +44,9 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, accounts.KindYouTube, decl.Name)
 	assert.Equal(t, "YouTube", decl.DefaultName)
 	assert.Equal(t, "https://www.youtube.com", decl.Home)
+	assert.True(t, decl.PlaysVideos)
+	assert.True(t, decl.UserPosted)
+	assert.False(t, decl.Links())
 	assert.True(t, decl.StoreOnSignIn)
 	assert.False(t, decl.AddOpensStore())
 	assert.False(t, decl.EditOpensStore())

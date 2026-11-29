@@ -207,6 +207,7 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin admin, log *zerolog.Logge
 
 	return New(&view.Runtime{Ctx: t.Context(), Run: designtest.Run(t)}, Deps{
 		Lineup: lineup, Accounts: admin, Backend: admin, Folders: admin, Log: log, Kinds: boardKinds(),
+		Declarer: &accountstest.Accounts{},
 	})
 }
 

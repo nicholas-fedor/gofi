@@ -843,7 +843,7 @@ func statusOf(t *testing.T, r *rig.Rig, name string) source.Status {
 }
 
 // playlistsRig builds a 120x36 rig over the board's local albums and more sources, with gofi's own
-// playlists from own.
+// playlists from own and the kinds of source the drivers declare.
 //
 // The local files are active and connected, with their first page landed. They search through a
 // searcher that finds nothing. The rig holds timers, so a toast stays on the frame. It is called
@@ -868,6 +868,7 @@ func playlistsRig(t *testing.T, own *playlists.Library, more ...source.Connectio
 		Options:    func(opts *assembly.Options) { opts.Playlists = own },
 		Sources:    srcs,
 		HoldTimers: true,
+		SignIn:     &accounts.Accounts{},
 	})
 	r.Size(120, 36)
 

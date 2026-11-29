@@ -178,26 +178,6 @@ var additions = []addition{
 	},
 }
 
-// declarationOf returns the declaration of a kind the commands sign in with.
-//
-// Parameters:
-//   - kinds: the kinds, by kind.
-//   - kind: the kind, such as [accounts.KindYouTube].
-//
-// Returns:
-//   - accounts.Declaration: the declaration, or the zero one for a kind the commands were not given.
-func declarationOf(kinds map[string]accounts.Kind, kind string) accounts.Declaration {
-	signer, ok := kinds[kind]
-	if !ok {
-		return accounts.Declaration{
-			Name: kind, Label: "", Home: "", DefaultName: "", Methods: nil, EditFields: nil, StoreOnSignIn: false,
-			RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
-		}
-	}
-
-	return signer.Declaration()
-}
-
 // youTubeHelp returns the full help of source add youtube.
 //
 // Parameters:

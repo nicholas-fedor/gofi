@@ -263,6 +263,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSo
 
 	deps := Deps{
 		Sources: listedSources(func() []listedSource { return r.listed }), Load: testLoad(t), SourceName: sourceName,
+		Kinds: &accounts.Accounts{},
 	}
 
 	if lib != nil {

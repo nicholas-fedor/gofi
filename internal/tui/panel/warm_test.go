@@ -203,7 +203,7 @@ func warmModel(t *testing.T, gone ...string) (*rig.Rig, *warmLister) {
 	youtube.Key, youtube.Name, youtube.Kind, youtube.Label = accountstest.YouTubeKey, "YouTube", accounts.KindYouTube, "YouTube"
 	youtube.Sorts, youtube.PlaylistsOnly = []catalog.AlbumSort{catalog.SortAdded}, true
 
-	r := rig.New(t, &rig.Config{Sources: srcs})
+	r := rig.New(t, &rig.Config{Sources: srcs, SignIn: &accountstest.Accounts{}})
 	r.Size(120, 36)
 	r.Press(panelview.TabPlaylists.Key(), keymap.Enter)
 	require.Contains(t, r.Lines()[0], "gofi › Playlists › "+lister.playlists[0].Title, "the detail shows")

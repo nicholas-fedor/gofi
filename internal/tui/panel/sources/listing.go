@@ -242,6 +242,19 @@ func (s *State) focusedSource() (sourcecard.Source, bool) {
 	return list[s.cursor], true
 }
 
+// links reports whether a server signs in by linking, as its kind declares, such as a Plex server.
+//
+// Parameters:
+//   - src: the server.
+//
+// Returns:
+//   - bool: whether it links.
+func (s *State) links(src *sourcecard.Source) bool {
+	decl := accounts.DeclarationOf(src.Kind, s.deps.Declarer)
+
+	return decl.Links()
+}
+
 // localBadge returns how the local files' card shows their status: the scan while it runs, and
 // ready otherwise.
 //
@@ -297,9 +310,9 @@ func (s *State) localCard(src *sourcecard.Source) card.Card {
 }
 
 // serverCard returns the card of a server: its address and user, its albums once a listing
-// has counted them, and whether it is in search. A Plex server that needs linking again says
-// so in place of its address. Its first button signs in again to a server that needs it and
-// tests any other. Edit and Remove follow it.
+// has counted them, and whether it is in search. A server of a kind that signs in by linking,
+// such as Plex, says it needs linking again in place of its address. Its first button signs in
+// again to a server that needs it and tests any other. Edit and Remove follow it.
 //
 // Parameters:
 //   - src: the server.
@@ -314,7 +327,7 @@ func (s *State) serverCard(src *sourcecard.Source) card.Card {
 	if src.Status == source.StatusSignIn {
 		button = caption.SignInCopy
 
-		if src.Kind == accounts.KindPlex {
+		if s.links(src) {
 			shown = format.Join(notLinkedLead, src.SearchWord())
 		}
 	}
@@ -348,7 +361,7 @@ func (s *State) statusOf(src *sourcecard.Source) sourcecard.Badge {
 		return sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success}
 	case source.StatusSignIn:
 		word := sourcecard.SignInCopy
-		if src.Kind == accounts.KindPlex {
+		if s.links(src) {
 			word = sourcecard.NotLinkedCopy
 		}
 

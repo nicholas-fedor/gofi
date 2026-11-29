@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -250,8 +251,8 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 }
 
 // TestSignInToasts covers the warnings for the servers that need signing in to. Init warns of those
-// that need it from the start, a Plex server as not linked and any other by its name. A server that
-// comes to need it later is warned of once.
+// that need it from the start, a Plex server as not linked, as its kind's declaration of linking
+// says, and any other by its name. A server that comes to need it later is warned of once.
 func TestSignInToasts(t *testing.T) {
 	t.Parallel()
 
@@ -261,17 +262,19 @@ func TestSignInToasts(t *testing.T) {
 		srcs[1].Status, srcs[1].Kind = source.StatusSignIn, accounts.KindPlex
 		srcs[2].Kind = accounts.KindSubsonic
 
-		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: srcs, HoldTimers: true})
+		r := rig.New(t, &rig.Config{
+			Settings: nil, Options: nil, Sources: srcs, HoldTimers: true, SignIn: &accountstest.Accounts{},
+		})
 		r.Size(120, 36)
 
 		require.NotNil(t, r.Init(), "the warnings have timers")
-		assert.Equal(t, []string{toast.PlexTitle}, titlesOf(r))
+		assert.Equal(t, []string{"Plex not linked"}, titlesOf(r))
 
 		r.Send(panelview.ActivateSourceMsg{Key: srcs[2].Key, Step: 0})
 
 		cmd := r.Update(r.Pressed(keymap.Add))
 		assert.NotNil(t, cmd, "the new warning has a timer")
-		assert.Equal(t, []string{toast.PlexTitle, ask.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(r))
+		assert.Equal(t, []string{"Plex not linked", ask.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(r))
 
 		cmd = r.Update(r.Pressed(keymap.Add))
 		assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")

@@ -308,7 +308,8 @@ func drawMark(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 func drawLabel(cv *canvas.Canvas, row int, cols *columns, list *List, line *resultLine,
 	pal *style.Palette,
 ) {
-	col := cols.first + cv.Text(cols.first, row, kindLabel(&list.groups[line.group], line.kind), pal.DimBold, -1)
+	label := kindLabel(&list.groups[line.group], line.kind, list.kinds)
+	col := cols.first + cv.Text(cols.first, row, label, pal.DimBold, -1)
 	count := kindCount(&list.groups[line.group].Results, line.kind)
 
 	cv.Text(col, row, " "+format.Thousands(count), pal.Dim, -1)
