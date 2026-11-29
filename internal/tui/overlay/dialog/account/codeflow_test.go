@@ -15,13 +15,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	signinmocks "github.com/nicholas-fedor/gofi/internal/signin/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -226,7 +228,7 @@ func TestSwitchMethod(t *testing.T) {
 	d := New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
 	d.Paste(accounts.BoardJellyfinURL)
 
-	d.Click(d.Control(SwitchControl))
+	d.Click(d.Control(switchControl))
 	assert.Equal(t, d.Control(signin.FieldUser), d.Focus())
 	assert.Equal(t, -1, d.Control(TestControl), "the switch stands where Test does")
 
@@ -240,10 +242,10 @@ func TestSwitchMethod(t *testing.T) {
 	assert.Equal(t, []string{"password nick secret", "add"}, adder.Calls)
 
 	d = New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
-	d.Click(d.Control(SwitchControl))
+	d.Click(d.Control(switchControl))
 	d.Click(d.Control(signin.FieldPassword))
 	d.Paste("secret")
-	d.Click(d.Control(SwitchControl))
+	d.Click(d.Control(switchControl))
 	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
 	assert.True(t, d.inputs.Input(signin.FieldPassword).Empty(), "Quick Connect asks no password")
 }
@@ -255,7 +257,7 @@ func TestJellyfinEdit(t *testing.T) {
 	t.Parallel()
 
 	editor := accounts.NewJellyfin(t)
-	d := NewEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
+	d := newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
 
 	save, closed := d.Click(d.Control(ActionControl))
 	assert.False(t, closed)
@@ -264,8 +266,8 @@ func TestJellyfinEdit(t *testing.T) {
 	assert.True(t, closed)
 	assert.Equal(t, []string{"edit " + accounts.JellyfinKey + " Jellyfin"}, editor.Calls)
 
-	d = NewEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
-	d.Click(d.Control(SwitchControl))
+	d = newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
+	d.Click(d.Control(switchControl))
 	d.Click(d.Control(signin.FieldUser))
 	d.Key("x", "x")
 
@@ -283,7 +285,7 @@ func TestJellyfinEdit(t *testing.T) {
 	assert.True(t, closed)
 	assert.Contains(t, editor.Calls, "edit-password "+accounts.JellyfinKey+" nickx secret")
 
-	d = NewEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
+	d = newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
 	d.Click(d.Control(signin.FieldURL))
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -308,4 +310,30 @@ func TestJellyfinSignIn(t *testing.T) {
 	_, closed := land(t, d, wait)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start-again " + accounts.JellyfinKey, "relink " + accounts.JellyfinKey}, adder.Calls)
+}
+
+// TestStartedWithoutPaste covers the start of a sign-in that waits for the browser whose first step
+// gives no paste to approve it with. Its sign-in closes, and the start fails as one that needs the
+// user, with the form kept.
+func TestStartedWithoutPaste(t *testing.T) {
+	t.Parallel()
+
+	d := soundcloudForm(t, newSoundCloud(t))
+
+	_, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+
+	flow := signinmocks.NewMockFlow(t)
+	flow.EXPECT().Close().Return(nil).Once()
+
+	_, closed, ok := d.Land(call.StartedMsg{
+		Err: nil, Flow: flow, Owner: d, Name: "SoundCloud 2", Prompt: signin.Prompt{URL: "https://soundcloud.example"},
+		Gen: d.gen,
+	})
+	require.True(t, ok)
+	assert.False(t, closed)
+	assert.Equal(t, d.kind.Failures.Word(signin.ErrNeedsUser), d.status)
+	assert.False(t, d.paste.Shown(), "the form stays")
+	assert.Nil(t, d.pending.Flow())
+	assert.Empty(t, d.added)
 }

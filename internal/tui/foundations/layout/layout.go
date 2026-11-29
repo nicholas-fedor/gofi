@@ -6,6 +6,18 @@ package layout
 // Mode is which of the design's layouts a window size gets.
 type Mode int
 
+// Rect is a rectangle of cells.
+type Rect struct {
+	// Col is the left column.
+	Col int
+	// Row is the top row.
+	Row int
+	// Width is the width in cells.
+	Width int
+	// Height is the height in cells.
+	Height int
+}
+
 // Layout modes, from the design's breakpoints.
 const (
 	// TooSmall shows the window too small message.

@@ -66,7 +66,7 @@ func (t *Themes) LandThemes(msg *ReadMsg) {
 		t.log.Warn().Err(msg.err).Msg("some imported themes did not load")
 	}
 
-	t.Know(msg.themes)
+	t.know(msg.themes)
 
 	if msg.pick == t.held {
 		t.takePick(msg.pick)
@@ -90,10 +90,10 @@ func (t *Themes) SettingsChanged(pick theme.Pick) tea.Cmd {
 
 	var read tea.Cmd
 
-	if t.Knows(pick.Name) || t.files == nil {
+	if t.knows(pick.Name) || t.files == nil {
 		t.takePick(pick)
 	} else {
-		read = t.Read(pick)
+		read = t.read(pick)
 	}
 
 	if settings := t.settings(); settings != nil {

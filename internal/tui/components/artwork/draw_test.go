@@ -9,11 +9,14 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // TestDrawTile covers drawing a tile:
@@ -78,4 +81,45 @@ func TestPlaceSixelCut(t *testing.T) {
 	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 4, Height: 2}, tile)
 	assert.Len(t, cv.Pictures(), 1)
 	assert.Equal(t, sixelBlank, textAt(t, cv, 4, 2))
+}
+
+// TestDrawCover covers a cover drawn over its placeholder:
+//   - the area fills with the placeholder.
+//   - the cover draws over it.
+//   - a nil cover leaves the placeholder.
+func TestDrawCover(t *testing.T) {
+	t.Parallel()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	pal := style.New(themes[0])
+	red := color.RGBA{R: 0xFF, A: 0xFF}
+	tile := cellTile([][]render.Cell{{{Top: red, Bottom: red}}})
+
+	cv := canvas.New(4, 3, canvas.Style{FG: nil, BG: ansi.BrightBlack})
+	DrawCover(cv, &layout.Rect{Col: 1, Row: 1, Width: 2, Height: 2}, tile, &pal)
+
+	assert.Equal(t, canvas.Style{FG: red, BG: red}, cv.StyleAt(1, 1), "the cover draws over the placeholder")
+	assert.Equal(t, pal.Art, cv.StyleAt(2, 2), "the placeholder fills the rest of the area")
+	assert.Equal(t, canvas.Style{FG: nil, BG: ansi.BrightBlack}, cv.StyleAt(3, 1), "the area bounds the placeholder")
+
+	DrawCover(cv, &layout.Rect{Col: 1, Row: 1, Width: 2, Height: 2}, nil, &pal)
+	assert.Equal(t, pal.Art, cv.StyleAt(1, 1), "a nil cover leaves the placeholder")
+}
+
+// TestDrawIdle covers the note glyph an empty placeholder shows in its middle.
+func TestDrawIdle(t *testing.T) {
+	t.Parallel()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	pal := style.New(themes[0])
+
+	cv := canvas.New(5, 3, canvas.Style{})
+	DrawIdle(cv, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, &pal)
+
+	assert.Equal(t, style.GlyphNote, textAt(t, cv, 2, 1))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.ArtPlaceholder, false), cv.StyleAt(2, 1))
 }

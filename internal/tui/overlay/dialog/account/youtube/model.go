@@ -351,19 +351,6 @@ func (f *Form) field() *form.Input {
 	}
 }
 
-// mode returns the ways to reach the account the form has checked.
-//
-// Returns:
-//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
-func (f *Form) mode() youtubelogin.Mode {
-	login := youtubelogin.Login{Cookies: nil, Channel: "", Google: f.google}
-	if f.cookies {
-		login.Cookies = &browsers.Cookies{Browser: browsers.FallbackBrowser, Profile: ""}
-	}
-
-	return login.Mode()
-}
-
 // toggle checks or unchecks the row of a control, the row itself or one of its fields, and
 // clears a refusal of the rows before.
 //

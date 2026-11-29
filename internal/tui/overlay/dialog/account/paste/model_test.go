@@ -49,10 +49,6 @@ func TestShow(t *testing.T) {
 	assert.False(t, wait.Shown())
 	assert.True(t, wait.Address().Empty())
 	assert.Equal(t, uint64(1), wait.Gen(), "a paste in flight is dropped")
-
-	wait.Address().Insert("x")
-	wait.Wipe()
-	assert.True(t, wait.Address().Empty())
 }
 
 // TestResting covers the wait's own status line: Connecting… while the sign-in starts, then Waiting

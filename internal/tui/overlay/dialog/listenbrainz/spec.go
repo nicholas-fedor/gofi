@@ -31,7 +31,7 @@ func Spec(linker link.Linker) dialog.Spec {
 			case linker == nil:
 				return nil, nil, true
 			default:
-				return New(Deps{Linker: linker, Run: rt.Run}), nil, true
+				return newDialog(Deps{Linker: linker, Run: rt.Run}), nil, true
 			}
 		},
 		Land:  nil,

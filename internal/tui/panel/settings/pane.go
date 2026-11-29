@@ -60,19 +60,19 @@ func (s *State) lines() []pane.Line {
 	var lines []pane.Line
 
 	switch s.section {
-	case SectionPlayback:
-		lines = s.playback.Lines(sectionNames()[SectionPlayback])
-	case SectionLibrary:
-		lines = s.library.Lines(sectionNames()[SectionLibrary])
-	case SectionSources:
-		lines = s.sources.Lines(sectionNames()[SectionSources])
-	case SectionScrobbling:
-		lines = s.scrobbling.Lines(sectionNames()[SectionScrobbling])
-	case SectionDesktop:
-		lines = s.desktop.Lines(sectionNames()[SectionDesktop])
-	case SectionAdvanced:
-		lines = s.advanced.Lines(sectionNames()[SectionAdvanced])
-	case SectionAppearance, sectionCount:
+	case sectionPlayback:
+		lines = s.playback.Lines(sectionNames()[sectionPlayback])
+	case sectionLibrary:
+		lines = s.library.Lines(sectionNames()[sectionLibrary])
+	case sectionSources:
+		lines = s.sources.Lines(sectionNames()[sectionSources])
+	case sectionScrobbling:
+		lines = s.scrobbling.Lines(sectionNames()[sectionScrobbling])
+	case sectionDesktop:
+		lines = s.desktop.Lines(sectionNames()[sectionDesktop])
+	case sectionAdvanced:
+		lines = s.advanced.Lines(sectionNames()[sectionAdvanced])
+	case sectionAppearance, sectionCount:
 		return nil
 	default:
 		return nil

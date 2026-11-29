@@ -91,7 +91,6 @@ func TestToastKey(t *testing.T) {
 // TestStackDismiss covers these cases:
 //   - dismissing one toast by its place, which leaves the others in order.
 //   - a place the stack does not hold, which changes nothing.
-//   - Shown handing out a copy.
 func TestStackDismiss(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +99,6 @@ func TestStackDismiss(t *testing.T) {
 	state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy")
 	state.Push(ask.Error, "ffmpeg not installed", "Install it, then run gofi doctor")
 	state.Push(ask.Error, "Could not play", "Details in gofi.log")
-
-	shown := state.Shown()
-	shown[0].Title = "changed"
 
 	state.Dismiss(1)
 	state.Dismiss(-1)

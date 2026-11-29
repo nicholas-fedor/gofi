@@ -124,7 +124,7 @@ func SaveDir(dir string, th *theme.Theme) (string, error) {
 	return path, errors.Join(wrapKeep(err), wrapKeep(out.Close()))
 }
 
-// ReplaceDir keeps a theme in dir as gofi TOML in a file named by its ID, in place of a file
+// replaceDir keeps a theme in dir as gofi TOML in a file named by its ID, in place of a file
 // there already. Only the user can read the file. The theme goes to a new file first, which
 // then takes the old one's place. A failed write leaves the old file as it was. The directory
 // is made when it is not there.
@@ -136,7 +136,7 @@ func SaveDir(dir string, th *theme.Theme) (string, error) {
 // Returns:
 //   - string: the file's path.
 //   - error: the write failure.
-func ReplaceDir(dir string, th *theme.Theme) (string, error) {
+func replaceDir(dir string, th *theme.Theme) (string, error) {
 	err := os.MkdirAll(dir, dirMode)
 	if err != nil {
 		return "", fmt.Errorf("keep theme: %w", err)

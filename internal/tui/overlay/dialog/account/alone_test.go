@@ -88,7 +88,7 @@ func TestOpen(t *testing.T) {
 
 	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Jellyfin()).Open(), "Quick Connect needs the address")
 	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Subsonic()).Open())
-	assert.Nil(t, NewEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex()).Open())
+	assert.Nil(t, newEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex()).Open())
 }
 
 // TestCountdown covers the status line counting down how long the code stays valid. It covers

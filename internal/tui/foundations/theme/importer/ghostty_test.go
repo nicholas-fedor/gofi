@@ -58,7 +58,7 @@ func hexOf(t *testing.T, th *theme.Theme, tok theme.Token) string {
 func TestParseGhostty(t *testing.T) {
 	t.Parallel()
 
-	th, err := ParseGhostty("rose", "Rose", fixture(t, "rose-pine-moon"))
+	th, err := parseGhostty("rose", "Rose", fixture(t, "rose-pine-moon"))
 	require.NoError(t, err)
 
 	for tok, want := range map[theme.Token]string{
@@ -89,7 +89,7 @@ func TestParseGhosttyFails(t *testing.T) {
 		"bad color":     "background = 00000g\nforeground = ffffff\n",
 		"no palette":    "background = 000000\nforeground = ffffff\n",
 	} {
-		_, err := ParseGhostty("bad", "Bad", []byte(data))
+		_, err := parseGhostty("bad", "Bad", []byte(data))
 		require.ErrorIs(t, err, theme.ErrInvalidTheme, name)
 	}
 
@@ -110,7 +110,7 @@ func TestParseGhosttyLight(t *testing.T) {
 
 	data := strings.Join(lines, "\n")
 
-	th, err := ParseGhostty("light", "Light", []byte(data))
+	th, err := parseGhostty("light", "Light", []byte(data))
 	require.NoError(t, err)
 	assert.Equal(t, theme.Light, th.Appearance)
 }

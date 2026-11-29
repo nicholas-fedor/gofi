@@ -44,12 +44,12 @@ func readBoardPlaylist(t *testing.T) (*Dialog, *radio.Stations) {
 	editor := radio.NewStations()
 	editor.Playlist = radio.ImportPlaylist()
 
-	d := New(deps(t, editor), radio.ImportPlaylist()[4:])
+	d := newDialog(deps(t, editor), radio.ImportPlaylist()[4:])
 	typeInto(d, radio.ImportPath)
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assert.Equal(t, form.Status{Text: readingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: readingCopy, Tone: form.ToneBusy}, d.status)
 
 	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
@@ -66,7 +66,7 @@ func readBoardPlaylist(t *testing.T) (*Dialog, *radio.Stations) {
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, radio.NewStations()), nil)
+	d := newDialog(deps(t, radio.NewStations()), nil)
 
 	typeInto(d, "~/radio")
 	d.Paste(".m3u")
@@ -74,16 +74,16 @@ func TestDialogKey(t *testing.T) {
 
 	d.status = form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}
 	d.Key(keymap.Backspace, "")
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
 	d.Key(keymap.Down, "")
-	assert.Equal(t, ListControl, d.focus.At)
+	assert.Equal(t, listControl, d.focus.At)
 	assert.Nil(t, d.Paste("x"), "a paste off the field lands nowhere")
 	assert.Equal(t, "~/radio.m3", d.path.Text())
 
 	d.Key(keymap.NextFocus, "")
 	d.Key("x", "x")
-	assert.Equal(t, CancelControl, d.focus.At, "a key no control takes does nothing")
+	assert.Equal(t, cancelControl, d.focus.At, "a key no control takes does nothing")
 
 	_, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
@@ -119,5 +119,5 @@ func TestDialogKeyToggles(t *testing.T) {
 	assert.Len(t, d.checked(), 4)
 
 	d.Key(keymap.NextFocus, "")
-	assert.Equal(t, CancelControl, d.focus.At)
+	assert.Equal(t, cancelControl, d.focus.At)
 }

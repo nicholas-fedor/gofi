@@ -30,7 +30,7 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case s.listFocus:
 		return s.listKey(key)
-	case s.section == SectionAppearance:
+	case s.section == sectionAppearance:
 		if cmd, ok := s.appearance.Key(key); ok {
 			return cmd, true
 		}
@@ -85,6 +85,6 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		return s.showSection(Section(paging.Moved(int(s.section), count, count, key))), true
+		return s.showSection(section(paging.Moved(int(s.section), count, count, key))), true
 	}
 }

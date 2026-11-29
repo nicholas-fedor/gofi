@@ -122,11 +122,6 @@ func (s *State) Traded() {
 	s.busy = false
 }
 
-// Wipe empties the field, as the dialog closes.
-func (s *State) Wipe() {
-	s.address.Wipe()
-}
-
 // redirectHost returns the host and port of a redirect address, as the wait names it.
 //
 // Parameters:

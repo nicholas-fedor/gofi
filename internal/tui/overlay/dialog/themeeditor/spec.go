@@ -35,10 +35,10 @@ func Spec(keeper Keeper, paint func(), themes func() []*theme.Theme) dialog.Spec
 
 			deps := Deps{Keeper: keeper, Run: rt.Run, Paint: paint}
 			if asked.InPlace {
-				return NewEdit(deps, asked.Theme, themes()), nil, true
+				return newEdit(deps, asked.Theme, themes()), nil, true
 			}
 
-			return New(deps, asked.Theme, themes()), nil, true
+			return newCopy(deps, asked.Theme, themes()), nil, true
 		},
 		Land:  nil,
 		Stray: nil,

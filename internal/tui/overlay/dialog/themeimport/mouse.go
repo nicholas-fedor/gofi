@@ -15,12 +15,12 @@ import tea "charm.land/bubbletea/v2"
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= Controls {
+	if at < 0 || at >= controls {
 		return nil, false
 	}
 
 	d.focus.At = at
-	if at == FileControl {
+	if at == fileControl {
 		return nil, false
 	}
 

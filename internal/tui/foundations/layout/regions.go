@@ -8,9 +8,9 @@ const (
 	// BlockRows is the height of the player's track info block and of the boxed controls beside
 	// it.
 	BlockRows = 3
-	// CompactTop is the compact layout's first row of the main panel, below the header and the
+	// compactTop is the compact layout's first row of the main panel, below the header and the
 	// tab strip.
-	CompactTop = 2
+	compactTop = 2
 	// CompactPlayerRows is the compact player: the divider, the info block and the progress row.
 	CompactPlayerRows = 1 + BlockRows + 1
 	// FullTop is the full layout's first row of the sidebar and the panels beside it, below the
@@ -24,9 +24,9 @@ const (
 
 // Player insets, from the design's layout spec.
 const (
-	// PlayerLabelInset is the column of the player divider's label text. Windows wide enough for
+	// playerLabelInset is the column of the player divider's label text. Windows wide enough for
 	// the label line the player up under it.
-	PlayerLabelInset = Margin + 1
+	playerLabelInset = Margin + 1
 	// LabelMinWidth is the narrowest window whose player divider is labeled "Now playing".
 	LabelMinWidth = 80
 )
@@ -42,7 +42,7 @@ const (
 // Returns:
 //   - int: the panel height.
 func PanelHeight(height int) int {
-	return height - CompactTop - CompactPlayerRows
+	return height - compactTop - CompactPlayerRows
 }
 
 // MainPanel returns where the main panel goes, border included: below the header and the tab
@@ -57,7 +57,7 @@ func PanelHeight(height int) int {
 //   - Rect: the main panel.
 func MainPanel(width, height int) Rect {
 	if For(width, height) != Full {
-		return Rect{Col: 0, Row: CompactTop, Width: width, Height: PanelHeight(height)}
+		return Rect{Col: 0, Row: compactTop, Width: width, Height: PanelHeight(height)}
 	}
 
 	main := width - SidebarWidth
@@ -77,7 +77,7 @@ func MainPanel(width, height int) Rect {
 //   - int: the label inset where the divider is labeled, or the margin.
 func PlayerInset(width int) int {
 	if width >= LabelMinWidth {
-		return PlayerLabelInset
+		return playerLabelInset
 	}
 
 	return Margin

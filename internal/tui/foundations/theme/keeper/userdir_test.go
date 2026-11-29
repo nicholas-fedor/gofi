@@ -84,13 +84,13 @@ func TestReplaceDir(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "themes")
 	th := userTheme(t, nil)
 
-	path, err := ReplaceDir(dir, th)
+	path, err := replaceDir(dir, th)
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(dir, "dusk.toml"), path)
 
 	again := userTheme(t, map[theme.Token]string{theme.Accent: "#7BD88F"})
 
-	_, err = ReplaceDir(dir, again)
+	_, err = replaceDir(dir, again)
 	require.NoError(t, err)
 
 	data, err := os.ReadFile(path)
@@ -108,7 +108,7 @@ func TestReplaceDir(t *testing.T) {
 	blocked := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocked, nil, fileMode))
 
-	_, err = ReplaceDir(filepath.Join(blocked, "themes"), th)
+	_, err = replaceDir(filepath.Join(blocked, "themes"), th)
 	require.Error(t, err)
 }
 

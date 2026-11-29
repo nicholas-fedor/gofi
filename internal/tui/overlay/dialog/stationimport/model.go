@@ -73,16 +73,16 @@ type row struct {
 // Controls of the Import dialog, in focus order. The clicks on the stations count from
 // Controls up.
 const (
-	// FileControl is the File field.
-	FileControl = iota
-	// ListControl is the list of stations.
-	ListControl
-	// CancelControl is the Cancel button.
-	CancelControl
-	// ImportControl is the Import button.
-	ImportControl
-	// Controls is how many controls take focus.
-	Controls
+	// fileControl is the File field.
+	fileControl = iota
+	// listControl is the list of stations.
+	listControl
+	// cancelControl is the Cancel button.
+	cancelControl
+	// importControl is the Import button.
+	importControl
+	// controls is how many controls take focus.
+	controls
 )
 
 // Keys and copy of the Import dialog, from the Import M3U/PLS board.
@@ -109,7 +109,7 @@ var (
 	_ box.GapLister = (*Dialog)(nil)
 )
 
-// New returns the Import dialog with an empty path in focus.
+// newDialog returns the Import dialog with an empty path in focus.
 //
 // Parameters:
 //   - deps: the importer that reads the playlist and adds the stations, and how its calls run.
@@ -117,7 +117,7 @@ var (
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(deps Deps, listed []stations.Entry) *Dialog {
+func newDialog(deps Deps, listed []stations.Entry) *Dialog {
 	known := make(map[string]bool, len(listed)+len(listed))
 	for _, each := range listed {
 		known[each.Name], known[each.URL] = true, true
@@ -126,27 +126,8 @@ func New(deps Deps, listed []stations.Entry) *Dialog {
 	return &Dialog{
 		deps: deps, known: known, status: form.Status{Text: "", Tone: form.ToneNone},
 		path: form.NewInput(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
-		focus: form.Focus{At: FileControl, Count: Controls}, gen: 0, busy: false,
+		focus: form.Focus{At: fileControl, Count: controls}, gen: 0, busy: false,
 	}
-}
-
-// Focus returns the control in focus.
-//
-// Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
-}
-
-// Known reports whether a station the Radio view lists has a name or a stream URL.
-//
-// Parameters:
-//   - text: the name or the stream URL.
-//
-// Returns:
-//   - bool: whether a station listed has it.
-func (d *Dialog) Known(text string) bool {
-	return d.known[text]
 }
 
 // Land takes in the outcome of the dialog's read or import. A read that found stations lists
@@ -198,11 +179,3 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 // Release drops nothing, since the dialog holds no secret.
 func (d *Dialog) Release() {}
-
-// Status returns the status line.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
-}

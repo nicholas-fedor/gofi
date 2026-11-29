@@ -10,10 +10,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
 
-// SectionZone is a section of the section list.
-type SectionZone struct {
-	// Section is the section.
-	Section Section
+// sectionZone is a section of the section list.
+type sectionZone struct {
+	// at is the section.
+	at section
 }
 
 // Click handles a click on one of the view's zones:
@@ -46,8 +46,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	s.menu = nil
 
 	switch zone := tag.(type) {
-	case SectionZone:
-		return s.openSection(zone.Section), true
+	case sectionZone:
+		return s.openSection(zone.at), true
 	case pane.LineZone:
 		s.pointLine(zone.Stop)
 
@@ -101,7 +101,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 	switch tag.(type) {
 	case pane.LineZone:
-		if s.section == SectionAppearance {
+		if s.section == sectionAppearance {
 			return nil, true
 		}
 

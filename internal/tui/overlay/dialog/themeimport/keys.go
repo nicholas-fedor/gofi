@@ -33,7 +33,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 		return d.press()
 	case d.focus.Move(key):
 		return nil, false
-	case d.focus.At == FileControl && !d.file.CursorKey(key) && d.file.Edit(key, text):
+	case d.focus.At == fileControl && !d.file.CursorKey(key) && d.file.Edit(key, text):
 		return d.edited(), false
 	default:
 		return nil, false
@@ -48,7 +48,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the pause, or nil.
 func (d *Dialog) Paste(text string) tea.Cmd {
-	if d.focus.At != FileControl {
+	if d.focus.At != fileControl {
 		return nil
 	}
 
@@ -67,11 +67,11 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
 	switch d.focus.At {
-	case FileControl:
+	case fileControl:
 		return d.read(), false
-	case CancelControl:
+	case cancelControl:
 		return nil, true
-	case OriginalControl, ImportControl:
+	case originalControl, importControl:
 		if d.imported == nil {
 			if d.status.Tone == form.ToneNone {
 				d.status = form.Status{Text: status.MissingCopy + "file", Tone: form.ToneFailed}
@@ -80,7 +80,7 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		if d.focus.At == OriginalControl {
+		if d.focus.At == originalControl {
 			return d.keep(d.imported.Original), false
 		}
 

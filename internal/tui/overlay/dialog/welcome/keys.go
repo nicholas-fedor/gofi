@@ -71,7 +71,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the pause before the count, or nil.
 func (d *Dialog) edit(key, text string) tea.Cmd {
-	if d.Focused() == Theme && (key == keymap.Left || key == keymap.Right) {
+	if d.focused() == themeControl && (key == keymap.Left || key == keymap.Right) {
 		d.cycleTheme(key)
 
 		return nil
@@ -97,25 +97,25 @@ func (d *Dialog) edit(key, text string) tea.Cmd {
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
-	control := d.Focused()
+	control := d.focused()
 
 	if cmd, ok := serverAsk(control); ok {
 		return cmd, false
 	}
 
 	switch control {
-	case Folder:
+	case folderControl:
 		d.focus.Next()
-	case AddFolder:
+	case addFolderControl:
 		d.folders = append(d.folders, form.NewInput(""))
 		d.focus = form.Focus{At: len(d.folders) - 1, Count: len(d.controls())}
-	case Theme:
+	case themeControl:
 		d.cycleTheme(keymap.Right)
-	case Auto, Dark, Light:
+	case autoControl, darkControl, lightControl:
 		d.repaint(theme.Pick{Name: d.pick.Name, Mode: d.appearanceOf(control)})
-	case Skip:
+	case skipControl:
 		return d.skip(), true
-	case Start:
+	case startControl:
 		return d.start(), true
 	default:
 		// The server buttons ask for their dialogs above.
@@ -133,15 +133,15 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the ask, or nil for a control that is no server button.
 //   - bool: whether the control is a server button.
-func serverAsk(control Control) (tea.Cmd, bool) {
+func serverAsk(control control) (tea.Cmd, bool) {
 	switch control {
-	case Jellyfin:
+	case jellyfinControl:
 		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindJellyfin}), true
-	case Navidrome:
+	case navidromeControl:
 		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindSubsonic}), true
-	case Plex:
+	case plexControl:
 		return ask.Ask(ask.AddSourceMsg{Kind: accounts.KindPlex}), true
-	case Radio:
+	case radioControl:
 		return ask.Ask(ask.AddStationMsg{}), true
 	default:
 		return nil, false
@@ -155,8 +155,8 @@ func serverAsk(control Control) (tea.Cmd, bool) {
 //
 // Returns:
 //   - string: the value, or the picked one for a control the appearance row does not hold.
-func (d *Dialog) appearanceOf(control Control) string {
-	at := int(control - Auto)
+func (d *Dialog) appearanceOf(control control) string {
+	at := int(control - autoControl)
 	if at < 0 || at >= len(d.appearances) {
 		return d.pick.Mode
 	}

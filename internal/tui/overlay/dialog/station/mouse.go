@@ -8,16 +8,16 @@ import tea "charm.land/bubbletea/v2"
 // Click presses Cancel or Remove.
 //
 // Parameters:
-//   - at: [RemoveCancelControl] or [RemoveConfirmControl].
+//   - at: 0 for Cancel or 1 for Remove.
 //
 // Returns:
 //   - tea.Cmd: the removal, or nil.
 //   - bool: whether the dialog closed, which a press of either button closes.
-func (d *RemoveDialog) Click(at int) (tea.Cmd, bool) {
+func (d *removeDialog) Click(at int) (tea.Cmd, bool) {
 	switch at {
-	case RemoveConfirmControl:
+	case removeConfirmControl:
 		return d.remove(), true
-	case RemoveCancelControl:
+	case removeCancelControl:
 		return nil, true
 	default:
 		return nil, false

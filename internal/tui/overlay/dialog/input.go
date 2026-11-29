@@ -202,7 +202,7 @@ func (h *Host) Draw(cv *canvas.Canvas, pal *style.Palette) {
 		return
 	}
 
-	if ShowsOverPanel(h.dialog, layout.For(cv.Width(), cv.Height())) {
+	if showsOverPanel(h.dialog, layout.For(cv.Width(), cv.Height())) {
 		area = layout.MainPanel(cv.Width(), cv.Height())
 	}
 
@@ -223,7 +223,7 @@ func (h *Host) shows(width, height int) bool {
 		return false
 	}
 
-	return Shows(h.dialog, layout.For(width, height))
+	return shows(h.dialog, layout.For(width, height))
 }
 
 // dialogClick hands a click to the dialog open over the screen when it hit one of the dialog's

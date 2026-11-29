@@ -155,46 +155,6 @@ func firstRow(playing, length, rows int) int {
 	return max(min(playing-panelHistory, length-rows), 0)
 }
 
-// Reveal scrolls the Up next panel as little as it takes to show the entry at a position, such
-// as the one under the panel's cursor.
-//
-// It anchors the scroll to the current entry.
-//
-// Parameters:
-//   - st: the playback state whose queue is shown.
-//   - rows: how many entries fit.
-//   - at: the position of the entry to show.
-func (s *Scroll) Reveal(st *playback.State, rows, at int) {
-	first := s.first(st, rows)
-	if shown := paging.Scrolled(first, at, rows, len(st.Queue)); shown != first {
-		s.hold(st, rows, shown)
-	}
-}
-
-// Scroll moves the Up next panel's entries one row for a step of the wheel.
-//
-// The entries go as far as the queue reaches. It anchors the scroll to the current entry.
-//
-// Parameters:
-//   - st: the playback state whose queue is shown.
-//   - rows: how many entries fit.
-//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the
-//     last.
-func (s *Scroll) Scroll(st *playback.State, rows int, key string) {
-	first := s.first(st, rows)
-
-	switch key {
-	case keymap.Up:
-		first--
-	case keymap.Down:
-		first++
-	default:
-		return
-	}
-
-	s.hold(st, rows, first)
-}
-
 // first returns the first entry the Up next panel shows.
 //
 // It is where the panel follows the current entry. While the entry the wheel was turned at stays
@@ -226,4 +186,44 @@ func (s *Scroll) first(st *playback.State, rows int) int {
 func (s *Scroll) hold(st *playback.State, rows, first int) {
 	first = max(min(first, len(st.Queue)-rows), 0)
 	s.anchor, s.shift = st.Current, first-firstRow(st.Index(), len(st.Queue), rows)
+}
+
+// reveal scrolls the Up next panel as little as it takes to show the entry at a position, such
+// as the one under the panel's cursor.
+//
+// It anchors the scroll to the current entry.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//   - at: the position of the entry to show.
+func (s *Scroll) reveal(st *playback.State, rows, at int) {
+	first := s.first(st, rows)
+	if shown := paging.Scrolled(first, at, rows, len(st.Queue)); shown != first {
+		s.hold(st, rows, shown)
+	}
+}
+
+// step moves the Up next panel's entries one row for a step of the wheel.
+//
+// The entries go as far as the queue reaches. It anchors the scroll to the current entry.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the
+//     last.
+func (s *Scroll) step(st *playback.State, rows int, key string) {
+	first := s.first(st, rows)
+
+	switch key {
+	case keymap.Up:
+		first--
+	case keymap.Down:
+		first++
+	default:
+		return
+	}
+
+	s.hold(st, rows, first)
 }

@@ -52,7 +52,7 @@ func (s *Stack) Push(kind ask.Kind, title, body string) tea.Cmd {
 // Parameters:
 //   - msg: the timer's message.
 func (s *Stack) Tick(msg TickMsg) {
-	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
+	s.shown = slices.DeleteFunc(s.shown, func(shown item) bool {
 		return !shown.Expires.IsZero() && !msg.At.Before(shown.Expires)
 	})
 }
@@ -73,13 +73,13 @@ func (s *Stack) Tick(msg TickMsg) {
 func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) tea.Cmd {
 	// The deadline is taken before the timer starts, so the timer never fires before it.
 	now := time.Now()
-	next := Item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
+	next := item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
 
 	if timeout > 0 {
 		next.Expires = now.Add(timeout)
 	}
 
-	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
+	s.shown = slices.DeleteFunc(s.shown, func(shown item) bool {
 		return shown.Kind == kind && shown.Title == title
 	})
 	s.shown = append(s.shown, next)
@@ -105,7 +105,7 @@ func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) t
 func (s *Stack) evictee() int {
 	older := s.shown[:len(s.shown)-1]
 
-	timed := slices.IndexFunc(older, func(shown Item) bool { return !shown.Expires.IsZero() })
+	timed := slices.IndexFunc(older, func(shown item) bool { return !shown.Expires.IsZero() })
 	if timed < 0 {
 		return 0
 	}

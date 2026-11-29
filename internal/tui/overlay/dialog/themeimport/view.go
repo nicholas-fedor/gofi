@@ -67,8 +67,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	cv.Text(col, rect.Row+form.Top, form.FileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
 	form.DrawField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
-		Tag: dialog.ControlZone{Index: FileControl}, Input: &d.file, Label: form.FileCopy,
-		Focused: at == FileControl, Width: 0, Beside: false,
+		Tag: dialog.ControlZone{Index: fileControl}, Input: &d.file, Label: form.FileCopy,
+		Focused: at == fileControl, Width: 0, Beside: false,
 	}, pal)
 
 	line := d.status
@@ -83,17 +83,17 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	buttons := layout.Rect{Col: col, Row: rect.Row + rect.Height - form.ButtonsToBottom - 1, Width: width, Height: 1}
 	form.DrawButtonRow(cv, &buttons,
 		[]form.Button{{
-			Tag: dialog.ControlZone{Index: OriginalControl}, Label: keepOriginalCopy, Kind: form.ButtonPlain,
-			Focused: at == OriginalControl,
+			Tag: dialog.ControlZone{Index: originalControl}, Label: keepOriginalCopy, Kind: form.ButtonPlain,
+			Focused: at == originalControl,
 		}},
 		[]form.Button{
 			{
-				Tag: dialog.ControlZone{Index: CancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
-				Focused: at == CancelControl,
+				Tag: dialog.ControlZone{Index: cancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
+				Focused: at == cancelControl,
 			},
 			{
-				Tag: dialog.ControlZone{Index: ImportControl}, Label: importApplyCopy, Kind: form.ButtonPrimary,
-				Focused: at == ImportControl,
+				Tag: dialog.ControlZone{Index: importControl}, Label: importApplyCopy, Kind: form.ButtonPrimary,
+				Focused: at == importControl,
 			},
 		}, pal)
 }

@@ -115,15 +115,15 @@ func TestUpNextScroll(t *testing.T) {
 
 	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
 
-	scroll.Scroll(&st, 10, keymap.Down)
+	scroll.step(&st, 10, keymap.Down)
 	assert.Equal(t, Scroll{anchor: st.Current, shift: 1}, scroll)
 	assert.Equal(t, 26, scroll.first(&st, 10))
 
-	scroll.Scroll(&st, 10, keymap.Up)
-	scroll.Scroll(&st, 10, keymap.Up)
+	scroll.step(&st, 10, keymap.Up)
+	scroll.step(&st, 10, keymap.Up)
 	assert.Equal(t, 24, scroll.first(&st, 10))
 
-	scroll.Scroll(&st, 10, "pgdown")
+	scroll.step(&st, 10, "pgdown")
 	assert.Equal(t, 24, scroll.first(&st, 10), "a key that is no step leaves the panel")
 
 	pal := designtest.Palette(t)
@@ -133,13 +133,13 @@ func TestUpNextScroll(t *testing.T) {
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
-		scroll.Scroll(&st, 10, keymap.Down)
+		scroll.step(&st, 10, keymap.Down)
 	}
 
 	assert.Equal(t, 50, scroll.first(&st, 10), "the last entry stays at the bottom")
 
 	for range 60 {
-		scroll.Scroll(&st, 10, keymap.Up)
+		scroll.step(&st, 10, keymap.Up)
 	}
 
 	assert.Equal(t, 0, scroll.first(&st, 10), "the first entry stays at the top")
@@ -149,7 +149,7 @@ func TestUpNextScroll(t *testing.T) {
 
 	short := longQueue(5, 2)
 	scroll = Scroll{anchor: 0, shift: 0}
-	scroll.Scroll(&short, 10, keymap.Down)
+	scroll.step(&short, 10, keymap.Down)
 	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
 }
 
@@ -257,13 +257,13 @@ func TestUpNextReveal(t *testing.T) {
 	scroll := Scroll{anchor: 0, shift: 0}
 	follow := scroll.first(&st, rows)
 
-	scroll.Reveal(&st, rows, follow+1)
+	scroll.reveal(&st, rows, follow+1)
 	assert.Equal(t, Scroll{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
 
-	scroll.Reveal(&st, rows, follow+rows+2)
+	scroll.reveal(&st, rows, follow+rows+2)
 	assert.Equal(t, follow+3, scroll.first(&st, rows), "an entry below shows on the last row")
 	assert.Equal(t, st.Current, scroll.anchor)
 
-	scroll.Reveal(&st, rows, 0)
+	scroll.reveal(&st, rows, 0)
 	assert.Equal(t, 0, scroll.first(&st, rows), "an entry above shows on the first row")
 }

@@ -171,8 +171,8 @@ func formatColor(value color.Color) string {
 	}
 }
 
-// Contrast returns the WCAG contrast ratio between two colors, from 1 to 21.
-func Contrast(a, b color.RGBA) float64 {
+// contrast returns the WCAG contrast ratio between two colors, from 1 to 21.
+func contrast(a, b color.RGBA) float64 {
 	la, lb := Luminance(a), Luminance(b)
 
 	return (max(la, lb) + flare) / (min(la, lb) + flare)

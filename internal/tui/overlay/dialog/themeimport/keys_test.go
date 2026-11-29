@@ -47,7 +47,7 @@ func TestDialogKey(t *testing.T) {
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.focus.At = CancelControl
+	d.focus.At = cancelControl
 	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 

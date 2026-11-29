@@ -201,13 +201,12 @@ func drawArt(
 		return
 	}
 
-	cv.Fill(col, row, width, height, pal.Art)
-	artwork.DrawTile(cv, &layout.Rect{Col: col, Row: row, Width: width, Height: height}, cover)
+	art := layout.Rect{Col: col, Row: row, Width: width, Height: height}
+
+	artwork.DrawCover(cv, &art, cover, pal)
 
 	if _, ok := st.NowPlaying(); !ok {
-		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
-
-		cv.Text(col+(width-1)/layout.Halves, row+(height-1)/layout.Halves, style.GlyphNote, note, 1)
+		artwork.DrawIdle(cv, &art, pal)
 	}
 }
 

@@ -17,42 +17,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Adder adds the stations the Add station dialog asks for: the first run's setup or the Radio
+// adder adds the stations the Add station dialog asks for: the first run's setup or the Radio
 // view's editor. Its calls run outside the update loop.
-type Adder interface {
+type adder interface {
 	// AddStation adds a station with the details known of it.
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
-// Editor saves the stations the Edit station dialog changes. Its calls run outside the update
+// editor saves the stations the Edit station dialog changes. Its calls run outside the update
 // loop.
-type Editor interface {
+type editor interface {
 	// UpdateStation changes the name, the stream URL, the genre and the country of the station
 	// with name.
 	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 }
 
-// Remover removes the stations the remove dialog confirms. Its calls run outside the update
+// remover removes the stations the remove dialog confirms. Its calls run outside the update
 // loop.
-type Remover interface {
+type remover interface {
 	// RemoveStation removes the station with name.
 	RemoveStation(ctx context.Context, name string) error
 }
 
-// Deps is what the station dialogs call outside themselves. A dialog uses only the one it needs.
-type Deps struct {
+// keepers is what the station dialogs call outside themselves. A dialog uses only the one it needs.
+type keepers struct {
 	// Adder adds the station of the Add station dialog.
-	Adder Adder
+	Adder adder
 	// Editor saves the station of the Edit station dialog.
-	Editor Editor
+	Editor editor
 	// Remover removes the station of the remove dialog.
-	Remover Remover
+	Remover remover
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Station is a station the dialogs edit or remove, as the Radio view lists it.
-type Station struct {
+// listedStation is a listedStation the dialogs edit or remove, as the Radio view lists it.
+type listedStation struct {
 	// Name is the station's name.
 	Name string
 	// URL is its stream address.
@@ -105,9 +105,9 @@ const (
 )
 
 // The remove dialog is an open dialog.
-var _ dialog.Dialog = (*RemoveDialog)(nil)
+var _ dialog.Dialog = (*removeDialog)(nil)
 
-// New returns the Add station dialog with empty fields and the focus on the name. Enter in the
+// newAdd returns the Add station dialog with empty fields and the focus on the name. Enter in the
 // Name field moves on to the Stream URL, and enter in a later field adds the station, as Add
 // station does.
 //
@@ -116,14 +116,14 @@ var _ dialog.Dialog = (*RemoveDialog)(nil)
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(deps Deps) *Dialog {
-	none := Station{Name: "", URL: "", Genre: "", Country: ""}
+func newAdd(deps keepers) *Dialog {
+	none := listedStation{Name: "", URL: "", Genre: "", Country: ""}
 
 	return account.New(dialogDeps(deps.Run, added(deps.Adder)),
 		declared(addStationCopy, addStationCopy, status.AddingCopy, &none))
 }
 
-// NewEdit returns the Edit station dialog of a station, its fields filled in and the focus on the
+// newEdit returns the Edit station dialog of a station, its fields filled in and the focus on the
 // name. Save changes the station under its old name, and Remove asks for the remove dialog.
 //
 // Parameters:
@@ -132,7 +132,7 @@ func New(deps Deps) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewEdit(deps Deps, station *Station) *Dialog {
+func newEdit(deps keepers, station *listedStation) *Dialog {
 	return account.New(dialogDeps(deps.Run, edited(deps.Editor, station)),
 		declared(editStationCopy, box.SaveCopy, status.SavingCopy, station))
 }
@@ -163,7 +163,7 @@ func dialogDeps(run func(fn func(ctx context.Context) tea.Msg) tea.Cmd, target *
 //
 // Returns:
 //   - kind.Kind: the declaration.
-func declared(title, action, busy string, station *Station) kind.Kind {
+func declared(title, action, busy string, station *listedStation) kind.Kind {
 	return kind.Kind{
 		Name: kindName, Label: "", Title: title, Action: action, Busy: busy, LinkedAs: "", Relink: "", Width: 0,
 		Rows: 0, TitlesSignIn: false, EnterActs: true, Intro: nil, Header: nil, Decl: nil, NewForm: nil,

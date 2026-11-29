@@ -34,28 +34,11 @@ type Deps struct {
 type Dialog struct {
 	// deps checks the path and keeps the folder.
 	deps Deps
-	// status is the status line.
-	status form.Status
-	// folder is the path.
-	folder form.Input
-	// focus is the control in focus.
-	focus form.Focus
+	// entry is the path, with the status line and the focus.
+	entry form.Entry
 	// gen numbers the checks, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 }
-
-// Controls of the Add folder dialog in focus order. [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in this order.
-const (
-	// FieldControl is the Folder field.
-	FieldControl = iota
-	// CancelControl is the Cancel button.
-	CancelControl
-	// AddControl is the Add button.
-	AddControl
-	// Controls is how many controls take focus.
-	Controls
-)
 
 // Copy of the Add folder dialog, in the voice of the flow dialogs.
 const (
@@ -75,26 +58,17 @@ var (
 	_ box.GapLister = (*Dialog)(nil)
 )
 
-// New returns the dialog with an empty path in focus.
+// newDialog returns the dialog with an empty path in focus.
 //
 // Parameters:
 //   - deps: what checks the path and keeps the folder, and how the check runs.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(deps Deps) *Dialog {
+func newDialog(deps Deps) *Dialog {
 	return &Dialog{
-		deps: deps, status: form.Status{Text: "", Tone: form.ToneNone}, folder: form.NewInput(""),
-		focus: form.Focus{At: FieldControl, Count: Controls}, gen: 0,
+		deps: deps, entry: form.NewEntry(title, labelCopy, addCopy, "", controlTag), gen: 0,
 	}
-}
-
-// Focus returns the control in focus.
-//
-// Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
 }
 
 // Land takes in the check of the path. A folder that is there joins the music folders, and the
@@ -121,7 +95,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 
 	if checked.err != nil {
-		d.status = form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}
+		d.entry.Status = form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}
 
 		return nil, false, true
 	}
@@ -132,10 +106,14 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 // Release drops nothing, since a path is no secret.
 func (d *Dialog) Release() {}
 
-// Status returns the status line.
+// controlTag tags the zone of the entry's control at a place in the focus order, which a click
+// hands back to the dialog's Click.
+//
+// Parameters:
+//   - control: the control's place.
 //
 // Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
+//   - any: the tag.
+func controlTag(control int) any {
+	return dialog.ControlZone{Index: control}
 }

@@ -136,10 +136,8 @@ func drawCard(
 	col, row := box.Col+1, box.Row+cardTitleRow
 	titleCol, titleWidth := col, cardWidth
 
-	cv.Fill(col, box.Row+1, cardWidth, cardArtRows, pal.Art)
-
 	art := layout.Rect{Col: col, Row: box.Row + 1, Width: cardWidth, Height: cardArtRows}
-	artwork.DrawTile(cv, &art, cover)
+	artwork.DrawCover(cv, &art, cover, pal)
 
 	if data.Playing {
 		cv.Text(col, row, style.GlyphPlaying+" ", styles.Marker, playingMarkCells)

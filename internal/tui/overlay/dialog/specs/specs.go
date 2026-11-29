@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -47,7 +48,7 @@ type Deps struct {
 	// Scrobble links ListenBrainz and Last.fm.
 	Scrobble link.Linker
 	// Accounts serves the add, sign-in and Edit dialogs.
-	Accounts accountdialog.Accounts
+	Accounts call.Accounts
 	// Logins returns the YouTube login of a source by key.
 	Logins func(key string) (youtubelogin.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube dialogs.

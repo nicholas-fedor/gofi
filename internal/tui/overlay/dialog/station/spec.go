@@ -13,9 +13,9 @@ import (
 
 // Stations adds, saves and removes the stations the dialogs change.
 type Stations interface {
-	Adder
-	Editor
-	Remover
+	adder
+	editor
+	remover
 }
 
 // removeFailedTitle reports a station that could not be removed. No board shows it.
@@ -40,7 +40,7 @@ func Spec(kept Stations) dialog.Spec {
 		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg.(type) {
-			case ask.AddStationMsg, ask.EditStationMsg, RemoveAskMsg:
+			case ask.AddStationMsg, ask.EditStationMsg, removeAskMsg:
 				if kept == nil {
 					return nil, nil, true
 				}
@@ -66,15 +66,15 @@ func Spec(kept Stations) dialog.Spec {
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
 func opened(kept Stations, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
-	deps := Deps{Adder: kept, Editor: kept, Remover: kept, Run: rt.Run}
+	deps := keepers{Adder: kept, Editor: kept, Remover: kept, Run: rt.Run}
 
 	switch msg := msg.(type) {
 	case ask.AddStationMsg:
-		return New(Deps{Adder: kept, Editor: nil, Remover: nil, Run: rt.Run})
+		return newAdd(keepers{Adder: kept, Editor: nil, Remover: nil, Run: rt.Run})
 	case ask.EditStationMsg:
-		return NewEdit(deps, &Station{Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country})
-	case RemoveAskMsg:
-		return NewRemove(deps, &msg.Station)
+		return newEdit(deps, &listedStation{Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country})
+	case removeAskMsg:
+		return newRemove(deps, &msg.station)
 	default:
 		return nil
 	}
@@ -95,7 +95,7 @@ func landed(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case AddedMsg:
 		return keptOr(msg.Err, "could not add the station", changed), true
-	case SavedMsg:
+	case savedMsg:
 		return keptOr(msg.Err, "could not save the station", changed), true
 	case RemovedMsg:
 		if msg.Err == nil {

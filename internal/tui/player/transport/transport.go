@@ -60,6 +60,14 @@ const (
 	percent = 100
 )
 
+// Loading copy, from the loading boards. It follows the reconnecting mark of the live player.
+const (
+	// loadingText takes the elapsed time's place while the current entry opens.
+	loadingText = style.GlyphLoading + " loading"
+	// loadingShort is the loading mark alone, where the full text does not fit.
+	loadingShort = style.GlyphLoading
+)
+
 // ButtonEnd returns the column just right of the play/pause button.
 //
 // Returns:
@@ -88,7 +96,7 @@ func (tr Transport) End(mode queue.Repeat) int {
 		return tr.iconsEnd()
 	}
 
-	return tr.repeatCol() + canvas.Width(repeatGlyph(mode))
+	return tr.repeatStart() + canvas.Width(repeatGlyph(mode))
 }
 
 // FollowCol returns the first column of what follows the controls on their row, such as the
@@ -102,15 +110,7 @@ func (tr Transport) FollowCol() int {
 		return tr.iconsEnd() + tr.Gap
 	}
 
-	return tr.repeatCol() + canvas.Width(style.GlyphRepeat) + tr.Gap
-}
-
-// ShuffleCol returns the column of the shuffle glyph, the leftmost control.
-//
-// Returns:
-//   - int: the column.
-func (tr Transport) ShuffleCol() int {
-	return tr.shuffleStart()
+	return tr.repeatStart() + canvas.Width(style.GlyphRepeat) + tr.Gap
 }
 
 // half returns how far the play/pause button reaches either side of its center.
@@ -141,21 +141,13 @@ func (tr Transport) prevCol() int {
 	return tr.ButtonStart() - skipGap - skipWidth
 }
 
-// repeatCol returns the first column of the repeat glyph, the rightmost control.
-//
-// Returns:
-//   - int: the column.
-func (tr Transport) repeatCol() int {
-	return tr.repeatStart()
-}
-
 // slotEnd returns the column just right of the repeat glyph's slot, or of the repeat icon, which
 // is as wide. The column is the same in every repeat mode.
 //
 // Returns:
 //   - int: the column after the slot.
 func (tr Transport) slotEnd() int {
-	return tr.repeatCol() + repeatSlot
+	return tr.repeatStart() + repeatSlot
 }
 
 // Draw draws the controls tr places, each of which a click works.
@@ -195,7 +187,7 @@ func Draw(
 	cv.Text(tr.prevCol(), tr.Row, style.GlyphPrevBar+style.GlyphPrev, prev, skipWidth)
 	cv.Text(tr.nextCol(), tr.Row, style.GlyphNext+style.GlyphNextBar, next, skipWidth)
 
-	cv.Text(tr.repeatCol(), tr.Row, repeatGlyph(st.Repeat), modes.repeat, -1)
+	cv.Text(tr.repeatStart(), tr.Row, repeatGlyph(st.Repeat), modes.repeat, -1)
 	markTransport(cv, tr, repeatGlyph(st.Repeat))
 
 	if tr.Icons {
@@ -367,4 +359,26 @@ func drawFrame(cv *canvas.Canvas, left, right, row int, paint canvas.Style) {
 	cv.Text(left, row, style.EdgeVertical, paint, 1)
 	cv.Text(right, row, style.EdgeVertical, paint, 1)
 	cv.Text(left, row+1, style.CornerBottomLeft+rule+style.CornerBottomRight, paint, -1)
+}
+
+// ElapsedTexts returns the texts that show how far the current entry has played, longest first,
+// with their style.
+//
+// While the entry opens, they are the loading mark in the accent. Otherwise they are the times,
+// muted.
+//
+// Parameters:
+//   - st: the playback state.
+//   - pal: the styles to draw with.
+//   - times: how far the entry has played, longest form first.
+//
+// Returns:
+//   - []string: the texts to try in turn.
+//   - canvas.Style: the style to draw them in.
+func ElapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
+	if st.Loading {
+		return []string{loadingText, loadingShort}, pal.Accent
+	}
+
+	return times, pal.Muted
 }

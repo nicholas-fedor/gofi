@@ -23,9 +23,9 @@ func TestWelcomeServerButtons(t *testing.T) {
 
 	r := newRig(t)
 
-	for control, want := range map[Control]tea.Msg{
-		Navidrome: ask.AddSourceMsg{Kind: accounts.KindSubsonic}, Radio: ask.AddStationMsg{},
-		Jellyfin: ask.AddSourceMsg{Kind: accounts.KindJellyfin}, Plex: ask.AddSourceMsg{Kind: accounts.KindPlex},
+	for control, want := range map[control]tea.Msg{
+		navidromeControl: ask.AddSourceMsg{Kind: accounts.KindSubsonic}, radioControl: ask.AddStationMsg{},
+		jellyfinControl: ask.AddSourceMsg{Kind: accounts.KindJellyfin}, plexControl: ask.AddSourceMsg{Kind: accounts.KindPlex},
 	} {
 		r.focusOn(t, control)
 
@@ -47,7 +47,7 @@ func TestWelcomePaste(t *testing.T) {
 	assert.NotNil(t, d.Paste("/sub"))
 	assert.Equal(t, "~/Music/sub", d.folders[0].Text())
 
-	r.focusOn(t, Skip)
+	r.focusOn(t, skipControl)
 	assert.Nil(t, d.Paste("/more"))
 	assert.Equal(t, "~/Music/sub", d.folders[0].Text())
 }
@@ -59,7 +59,7 @@ func TestWelcomeTheme(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.focusOn(t, Theme)
+	r.focusOn(t, themeControl)
 
 	r.dialog.Key(keymap.Right, "")
 	r.dialog.Key(keymap.Left, "")
@@ -71,15 +71,15 @@ func TestWelcomeTheme(t *testing.T) {
 
 	assert.Equal(t, []string{"catppuccin/auto", "gofi/auto", last + "/auto", "gofi/auto"}, r.applied)
 
-	r.focusOn(t, Light)
+	r.focusOn(t, lightControl)
 	r.dialog.Key(keymap.Enter, "")
-	r.focusOn(t, Dark)
+	r.focusOn(t, darkControl)
 	r.dialog.Key(keymap.Enter, "")
-	r.focusOn(t, Auto)
+	r.focusOn(t, autoControl)
 	r.dialog.Key(keymap.Enter, "")
 
 	assert.Equal(t, []string{"gofi/light", "gofi/dark", "gofi/auto"}, r.applied[4:])
-	assert.Equal(t, theme.ModeAuto, r.dialog.appearanceOf(Skip), "a control the row does not hold keeps the picked appearance")
+	assert.Equal(t, theme.ModeAuto, r.dialog.appearanceOf(skipControl), "a control the row does not hold keeps the picked appearance")
 }
 
 // TestWelcomeThemeFromSingle covers a kept theme that names one theme rather than a family: the
@@ -89,7 +89,7 @@ func TestWelcomeThemeFromSingle(t *testing.T) {
 
 	r := newRig(t)
 	r.dialog.pick = theme.Pick{Name: "catppuccin-latte", Mode: theme.ModeLight}
-	r.focusOn(t, Theme)
+	r.focusOn(t, themeControl)
 
 	r.dialog.Key(keymap.Right, "")
 	assert.Equal(t, []string{"tokyo-night/light"}, r.applied)

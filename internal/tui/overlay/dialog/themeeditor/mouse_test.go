@@ -32,34 +32,34 @@ func TestThemeEditorPress(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.deps.Keeper = keeper
 
-	editor.Press(ListControl, settings.BoardAccentRow)
+	editor.press(listControl, settings.BoardAccentRow)
 	assert.Equal(t, theme.Accent, editor.token())
-	assert.Equal(t, ListControl, editor.focus.At)
+	assert.Equal(t, listControl, editor.focus.At)
 
-	editor.Press(ModeControl, 1)
+	editor.press(modeControl, 1)
 	assert.Equal(t, theme.Light, editor.appearance)
 
-	editor.Press(BlueControl, -1)
+	editor.press(blueControl, -1)
 	assert.Equal(t, "#61E0ED", editor.values[theme.Accent])
-	assert.Equal(t, BlueControl, editor.focus.At)
+	assert.Equal(t, blueControl, editor.focus.At)
 
-	editor.Press(NameControl, 0)
-	assert.Equal(t, NameControl, editor.focus.At)
+	editor.press(nameControl, 0)
+	assert.Equal(t, nameControl, editor.focus.At)
 
-	cmd, closed := editor.Press(SaveControl, 0)
+	cmd, closed := editor.press(saveControl, 0)
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.IsType(t, ask.ThemeSavedMsg{}, cmd())
 	assert.Len(t, keeper.Created, 1)
 
 	asking := editorBoard(t, settings.BoardAccent)
-	asking.Press(CancelControl, 0)
+	asking.press(CancelControl, 0)
 	require.NotNil(t, asking.confirm)
 
-	asking.Press(ListControl, 0)
+	asking.press(listControl, 0)
 	assert.Equal(t, settings.BoardAccentRow, asking.cursor, "the confirm keeps clicks from the editor")
 
-	cmd, closed = newBoardEditor(t, "gofi-dark").Press(Controls, 0)
+	cmd, closed = newBoardEditor(t, "gofi-dark").press(controls, 0)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 }

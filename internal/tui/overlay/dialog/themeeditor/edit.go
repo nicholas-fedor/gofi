@@ -145,7 +145,7 @@ func (d *Dialog) choose(at int) {
 // Parameters:
 //   - control: the control's place in the focus order.
 func (d *Dialog) focusOn(control int) {
-	if d.focus.At == HexControl && control != HexControl {
+	if d.focus.At == hexControl && control != hexControl {
 		d.syncHex()
 	}
 

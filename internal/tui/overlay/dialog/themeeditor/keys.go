@@ -45,9 +45,9 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 	case keymap.Save:
 		return d.save(), false
 	case keymap.NextFocus:
-		d.focusOn((d.focus.At + 1) % Controls)
+		d.focusOn((d.focus.At + 1) % controls)
 	case keymap.PrevFocus:
-		d.focusOn((d.focus.At + Controls - 1) % Controls)
+		d.focusOn((d.focus.At + controls - 1) % controls)
 	default:
 		return d.controlKey(key, text)
 	}
@@ -66,10 +66,10 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 func (d *Dialog) Paste(text string) tea.Cmd {
 	switch {
 	case d.confirm != nil:
-	case d.focus.At == NameControl:
+	case d.focus.At == nameControl:
 		d.name.Insert(text)
 		d.renamed()
-	case d.focus.At == HexControl:
+	case d.focus.At == hexControl:
 		d.hex.Insert(text)
 		d.setValue(d.hex.Text())
 	default:
@@ -90,19 +90,19 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 //   - bool: whether the editor closed.
 func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
 	switch d.focus.At {
-	case NameControl:
+	case nameControl:
 		d.fieldKey(&d.name, key, text, d.renamed)
-	case HexControl:
+	case hexControl:
 		d.fieldKey(&d.hex, key, text, func() { d.setValue(d.hex.Text()) })
-	case ModeControl:
+	case modeControl:
 		d.modeKey(key)
-	case ListControl:
+	case listControl:
 		d.listKey(key)
-	case RedControl, GreenControl, BlueControl:
+	case redControl, greenControl, blueControl:
 		d.stepKey(key)
-	case CancelControl, SaveControl:
+	case CancelControl, saveControl:
 		if key == keymap.Enter {
-			return d.Press(d.focus.At, 0)
+			return d.press(d.focus.At, 0)
 		}
 	default:
 		// Every control is listed above.
@@ -122,7 +122,7 @@ func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
 func (d *Dialog) fieldKey(field *form.Input, key, text string, edited func()) {
 	switch {
 	case key == keymap.Enter:
-		d.focusOn(ListControl)
+		d.focusOn(listControl)
 	case field.CursorKey(key):
 	case field.Edit(key, text):
 		edited()
@@ -156,7 +156,7 @@ func (d *Dialog) listKey(key string) {
 			d.moveCursor(d.cursor + tokenColumnRows)
 		}
 	case keymap.Enter:
-		d.focusOn(HexControl)
+		d.focusOn(hexControl)
 	default:
 		// No other key moves in the list.
 	}
@@ -176,7 +176,7 @@ func (d *Dialog) modeKey(key string) {
 	case keymap.Right, keymap.ListRight:
 		d.choose(at + 1)
 	case keymap.Enter:
-		d.focusOn(ListControl)
+		d.focusOn(listControl)
 	default:
 		// No other key changes the choice.
 	}
@@ -188,7 +188,7 @@ func (d *Dialog) modeKey(key string) {
 // Parameters:
 //   - key: the key press.
 func (d *Dialog) stepKey(key string) {
-	channel := d.focus.At - RedControl
+	channel := d.focus.At - redControl
 
 	switch key {
 	case keymap.Left, keymap.ListLeft:
@@ -196,7 +196,7 @@ func (d *Dialog) stepKey(key string) {
 	case keymap.Right, keymap.ListRight:
 		d.nudge(channel, 1)
 	case keymap.Enter:
-		d.focusOn(ListControl)
+		d.focusOn(listControl)
 	default:
 		// No other key steps.
 	}

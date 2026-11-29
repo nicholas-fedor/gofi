@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Control is a control of the Welcome dialog that takes focus.
-type Control int
+// control is a control of the Welcome dialog that takes focus.
+type control int
 
 // appearance is one choice of the appearance row: a ui.appearance value and how the row names
 // it.
@@ -41,8 +41,8 @@ type Setup interface {
 	Scan(ctx context.Context) (source.ScanResult, error)
 }
 
-// Setter writes a setting, such as ui.first_run once the first run is dismissed.
-type Setter interface {
+// setter writes a setting, such as ui.first_run once the first run is dismissed.
+type setter interface {
 	// Set validates args for key and stores the result.
 	Set(ctx context.Context, key string, args []string) (settings.Value, error)
 }
@@ -53,7 +53,7 @@ type Deps struct {
 	Setup Setup
 	// Settings records that the first run was dismissed, or is nil to dismiss it for the session
 	// only.
-	Settings Setter
+	Settings setter
 	// Apply paints the screen with a theme and an appearance.
 	Apply func(name, mode string)
 	// Resolve finds the theme a pick paints with.
@@ -94,30 +94,30 @@ type Dialog struct {
 
 // Controls of the Welcome dialog.
 const (
-	// Folder is a Music folders field.
-	Folder Control = iota + 1
-	// AddFolder is the add folder button.
-	AddFolder
-	// Jellyfin is the Jellyfin button.
-	Jellyfin
-	// Navidrome is the Navidrome button.
-	Navidrome
-	// Plex is the Plex button.
-	Plex
-	// Radio is the Radio button.
-	Radio
-	// Theme is the theme picker.
-	Theme
-	// Auto is the Auto appearance.
-	Auto
-	// Dark is the Dark appearance.
-	Dark
-	// Light is the Light appearance.
-	Light
-	// Skip is the Skip button.
-	Skip
-	// Start is the Start button.
-	Start
+	// folderControl is a Music folders field.
+	folderControl control = iota + 1
+	// addFolderControl is the add folder button.
+	addFolderControl
+	// jellyfinControl is the jellyfinControl button.
+	jellyfinControl
+	// navidromeControl is the navidromeControl button.
+	navidromeControl
+	// plexControl is the plexControl button.
+	plexControl
+	// radioControl is the radioControl button.
+	radioControl
+	// themeControl is the theme picker.
+	themeControl
+	// autoControl is the autoControl appearance.
+	autoControl
+	// darkControl is the darkControl appearance.
+	darkControl
+	// lightControl is the lightControl appearance.
+	lightControl
+	// skipControl is the skipControl button.
+	skipControl
+	// startControl is the startControl button.
+	startControl
 )
 
 // The Welcome dialog is a dialog that names its blank rows, so a short area leaves those out first.
@@ -151,16 +151,6 @@ func New(rt *dialog.Runtime, deps *Deps) *Dialog {
 // dialogs, which open over it and close back to it. Its controls mark [dialog.BeneathZone] zones.
 func (*Dialog) Beneath() {}
 
-// Focused returns the control in focus.
-//
-// Returns:
-//   - Control: the control.
-func (d *Dialog) Focused() Control {
-	controls := d.controls()
-
-	return controls[min(max(d.focus.At, 0), len(controls)-1)]
-}
-
 // Release stops the count in flight, if any.
 func (d *Dialog) Release() {
 	d.stopCount()
@@ -170,11 +160,24 @@ func (d *Dialog) Release() {
 // theme picker and appearances, Skip and Start.
 //
 // Returns:
-//   - []Control: the controls.
-func (d *Dialog) controls() []Control {
-	controls := slices.Repeat([]Control{Folder}, len(d.folders))
+//   - []control: the controls.
+func (d *Dialog) controls() []control {
+	controls := slices.Repeat([]control{folderControl}, len(d.folders))
 
-	return append(controls, AddFolder, Jellyfin, Navidrome, Plex, Radio, Theme, Auto, Dark, Light, Skip, Start)
+	return append(
+		controls, addFolderControl, jellyfinControl, navidromeControl, plexControl, radioControl, themeControl,
+		autoControl, darkControl, lightControl, skipControl, startControl,
+	)
+}
+
+// focused returns the control in focus.
+//
+// Returns:
+//   - control: the control.
+func (d *Dialog) focused() control {
+	controls := d.controls()
+
+	return controls[min(max(d.focus.At, 0), len(controls)-1)]
 }
 
 // folder returns the folder field in focus.

@@ -62,6 +62,15 @@ const (
 	menuInset = 3
 )
 
+// Widths of the choices and swatches the Settings view and the theme editor draw, from their
+// boards.
+const (
+	// PillGap is the blank cells between two pills of a choice, such as Auto, Dark and Light.
+	PillGap = 1
+	// SwatchCells is the width of one swatch of a theme's color.
+	SwatchCells = 2
+)
+
 // DrawPanel draws a rounded panel with its title, toolbar and menus in the top border and its
 // footer in the bottom border. A focused panel draws its border in the focus color and its title
 // in the accent, unless the palette is blurred.
@@ -126,7 +135,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 	if len(spec.Toolbar) > 0 {
 		cv.Text(col-1, area.Row, " "+strings.Repeat(GlyphRule, toolbarDashes(spec))+" ", edge, -1)
 
-		col = ToolbarCol(area, spec)
+		col = toolbarCol(area, spec)
 
 		for _, seg := range spec.Toolbar {
 			col += cv.Text(col, area.Row, seg.Text, seg.Style, -1)
@@ -150,7 +159,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 	cv.Text(start, area.Row, " ", blank, 1)
 }
 
-// ToolbarCol returns the column where the toolbar of a panel starts: past the title, the count,
+// toolbarCol returns the column where the toolbar of a panel starts: past the title, the count,
 // the space after them and the rule that follows.
 //
 // Parameters:
@@ -159,7 +168,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 //
 // Returns:
 //   - int: the column of the toolbar's first segment.
-func ToolbarCol(area *layout.Rect, spec *Panel) int {
+func toolbarCol(area *layout.Rect, spec *Panel) int {
 	col := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
 	if spec.Count != "" {
 		col += canvas.Width(" " + spec.Count)
@@ -177,7 +186,7 @@ func ToolbarCol(area *layout.Rect, spec *Panel) int {
 //   - spec: what the borders show.
 //   - tags: the tag of each segment.
 func MarkToolbar(cv *canvas.Canvas, area *layout.Rect, spec *Panel, tags []any) {
-	col := ToolbarCol(area, spec)
+	col := toolbarCol(area, spec)
 
 	for i, seg := range spec.Toolbar {
 		width := canvas.Width(seg.Text)
@@ -237,7 +246,7 @@ func MenusFit(area *layout.Rect, spec *Panel) bool {
 	}
 
 	if len(spec.Toolbar) > 0 {
-		end = ToolbarCol(area, spec) + MenusWidth(spec.Toolbar) + 1
+		end = toolbarCol(area, spec) + MenusWidth(spec.Toolbar) + 1
 	}
 
 	// The menus follow a space, which follows at least one cell of the rule.
@@ -297,4 +306,52 @@ func MenusWidth(menus []Segment) int {
 	}
 
 	return width
+}
+
+// FirstFit returns the first of texts narrower than room, or the last of them when none is.
+//
+// Parameters:
+//   - texts: the candidates, widest first. There must be at least one.
+//   - room: the cells the text must stay under.
+//
+// Returns:
+//   - string: the text.
+func FirstFit(texts []string, room int) string {
+	for _, text := range texts {
+		if canvas.Width(text) < room {
+			return text
+		}
+	}
+
+	return texts[len(texts)-1]
+}
+
+// DrawRightAligned draws segments in a row that ends before a column, with gap blank cells
+// between them. The cells of the gaps keep the row's styles.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - end: the column after the last segment.
+//   - row: the row.
+//   - gap: the blank cells between two segments.
+//   - segments: the segments, from left to right.
+//
+// Returns:
+//   - []int: the first column of each segment.
+func DrawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []Segment) []int {
+	width := gap * (len(segments) - 1)
+	for _, seg := range segments {
+		width += canvas.Width(seg.Text)
+	}
+
+	col := end - width
+	cols := make([]int, 0, len(segments))
+
+	for _, seg := range segments {
+		cols = append(cols, col)
+
+		col += cv.Text(col, row, seg.Text, seg.Style, -1) + gap
+	}
+
+	return cols
 }

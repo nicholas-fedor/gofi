@@ -32,7 +32,7 @@ func TestSubmit(t *testing.T) {
 
 	assert.Nil(t, added(editor).Remove, "an add removes nothing")
 
-	d := New(deps(t, editor))
+	d := newAdd(deps(t, editor))
 	for _, typed := range []string{" FIP ", "https://fip.example/live", " Jazz ", " fr "} {
 		d.Paste(typed)
 		d.Key(keymap.NextFocus, "")
@@ -52,7 +52,7 @@ func TestSubmit(t *testing.T) {
 	msg := edit.Submit(t.Context(), call, &signin.Inputs{Text: map[string]string{
 		fieldName: "NTS Radio 1", fieldURL: station.URL, fieldGenre: "Eclectic", fieldCountry: "UK",
 	}, Secrets: nil, SignInAgain: false})
-	assert.Equal(t, SavedMsg{Err: nil, Owner: owner, Gen: 1}, msg)
+	assert.Equal(t, savedMsg{Err: nil, Owner: owner, Gen: 1}, msg)
 	assert.Equal(t, radio.StationUpdate{Was: "NTS Radio 1", Change: stations.Change{
 		Name: "NTS Radio 1", URL: station.URL, Genre: "Eclectic", Country: "UK",
 	}}, editor.Updates[0])
@@ -60,7 +60,7 @@ func TestSubmit(t *testing.T) {
 	station.Name = "renamed after the dialog opened"
 
 	require.NotNil(t, edit.Remove)
-	assert.Equal(t, RemoveAskMsg{Station: ntsRadio()}, edit.Remove())
+	assert.Equal(t, removeAskMsg{station: ntsRadio()}, edit.Remove())
 }
 
 // TestCalls covers the add and the save of a station naming the dialog that asked and the
@@ -75,7 +75,7 @@ func TestCalls(t *testing.T) {
 	assert.True(t, current)
 	assert.True(t, mine)
 
-	current, mine = dialog.Claim(d, 2, SavedMsg{Err: nil, Owner: d, Gen: 1})
+	current, mine = dialog.Claim(d, 2, savedMsg{Err: nil, Owner: d, Gen: 1})
 	assert.False(t, current, "an earlier save is dropped")
 	assert.True(t, mine)
 
@@ -83,7 +83,7 @@ func TestCalls(t *testing.T) {
 	assert.Empty(t, account)
 	require.ErrorIs(t, err, errSpec)
 
-	account, err = SavedMsg{Err: nil, Owner: d, Gen: 1}.End()
+	account, err = savedMsg{Err: nil, Owner: d, Gen: 1}.End()
 	assert.Empty(t, account)
 	assert.NoError(t, err)
 }

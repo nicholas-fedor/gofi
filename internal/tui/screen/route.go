@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -256,7 +257,14 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
 		m.log.Error().Err(st.Err).Msg("playback")
 
-		cmd = m.toasts.PlayFailed(st)
+		// The failure of stations alone clears after its timer, so switching through stations that
+		// would not play leaves no stack of errors. Any other failure stays until it is dismissed or
+		// replaced.
+		if _, alone := stations.Failed(st); alone {
+			cmd = m.toasts.FailBrief(st.Err, ask.PlayTitle)
+		} else {
+			cmd = m.toasts.Fail(st.Err, ask.PlayTitle)
+		}
 	}
 
 	*m.state = *st

@@ -36,7 +36,7 @@ func DrawLine(
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
 
-	DrawInfoLine(cv, inset, row, width-inset-inset, st, pal)
+	drawInfoLine(cv, inset, row, width-inset-inset, st, pal)
 	transport.Draw(cv, tr, st, icons, pal)
 	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
 	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
@@ -57,7 +57,7 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
 	// Row 0 is padding, and so is the last row.
 	const infoRow = 1
 
-	DrawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
+	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
 	tr := transport.Transport{
 		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Boxed: false, Icons: false,

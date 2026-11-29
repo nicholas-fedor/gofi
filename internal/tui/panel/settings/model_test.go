@@ -239,11 +239,11 @@ func TestSettingsSectionList(t *testing.T) {
 	assert.Equal(t, themesAway(t), keptRowStyle(t, rig), "no control of the section has focus")
 
 	rig.pressAll("up", "up")
-	assert.Equal(t, SectionPlayback, rig.state.section)
+	assert.Equal(t, sectionPlayback, rig.state.section)
 	assert.Equal(t, "Playback", rig.state.crumb())
 
 	rig.pressAll("up")
-	assert.Equal(t, SectionPlayback, rig.state.section, "the list stops at its first section")
+	assert.Equal(t, sectionPlayback, rig.state.section, "the list stops at its first section")
 
 	_, used = rig.pressAll("left")
 	assert.True(t, used, "left does nothing in the list")
@@ -251,13 +251,13 @@ func TestSettingsSectionList(t *testing.T) {
 
 	rig.pressAll("right")
 	assert.False(t, rig.state.listFocus)
-	assert.Equal(t, SectionPlayback, rig.state.section)
+	assert.Equal(t, sectionPlayback, rig.state.section)
 
 	rig.pressAll("esc", "G")
-	assert.Equal(t, SectionAdvanced, rig.state.section)
+	assert.Equal(t, sectionAdvanced, rig.state.section)
 
 	rig.pressAll("k", "k", "k", "k", "enter")
-	assert.Equal(t, SectionAppearance, rig.state.section)
+	assert.Equal(t, sectionAppearance, rig.state.section)
 	assert.False(t, rig.state.listFocus)
 	assert.Equal(t, themesFocused(t), keptRowStyle(t, rig), "enter focuses the theme list")
 
@@ -283,13 +283,13 @@ func TestSettingsShowSection(t *testing.T) {
 		deps.Probe = settings.BoardProbe
 	})
 
-	links, ok := rig.state.showSection(SectionScrobbling)().(scrobbling.LinksMsg)
+	links, ok := rig.state.showSection(sectionScrobbling)().(scrobbling.LinksMsg)
 	require.True(t, ok)
 	require.NoError(t, links.Err)
 
-	assert.Nil(t, rig.state.showSection(SectionScrobbling), "the shown section reads nothing again")
+	assert.Nil(t, rig.state.showSection(sectionScrobbling), "the shown section reads nothing again")
 
-	checked, ok := rig.state.showSection(SectionDesktop)().(tea.BatchMsg)
+	checked, ok := rig.state.showSection(sectionDesktop)().(tea.BatchMsg)
 	require.True(t, ok, "the check and the terminals")
 
 	for _, read := range checked {
@@ -299,9 +299,9 @@ func TestSettingsShowSection(t *testing.T) {
 
 	assert.Equal(t, settings.BoardDesktop, labelOf(rig.state.desktop.Lines(""), statusLabel).Value.Text)
 
-	rig.state.showSection(SectionAdvanced)
-	assert.Nil(t, rig.state.showSection(SectionDesktop), "the check runs once")
-	assert.NotNil(t, rig.state.showSection(SectionScrobbling), "the links are read each time")
+	rig.state.showSection(sectionAdvanced)
+	assert.Nil(t, rig.state.showSection(sectionDesktop), "the check runs once")
+	assert.NotNil(t, rig.state.showSection(sectionScrobbling), "the links are read each time")
 }
 
 // TestSettingsLinesKeepTheCursor covers the cursor of a section whose lines shrank, such as when a
@@ -311,12 +311,12 @@ func TestSettingsLinesKeepTheCursor(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-library-120x36")
-	rig.state.stops[SectionLibrary] = 40
+	rig.state.stops[sectionLibrary] = 40
 
 	lines := rig.state.lines()
 	assert.Equal(t, len(pane.Stops(lines))-1, rig.state.stop())
 
-	rig.state.section = SectionAppearance
+	rig.state.section = sectionAppearance
 	assert.Nil(t, rig.state.lines())
 }
 

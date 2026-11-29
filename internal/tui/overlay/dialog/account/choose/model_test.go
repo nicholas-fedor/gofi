@@ -71,14 +71,14 @@ func TestKey(t *testing.T) {
 	state, _ := offered("Den", "Attic")
 	focus := form.Focus{At: 0, Count: state.Count() + ChoiceButtons}
 
-	assert.Equal(t, Waits, state.Key(keymap.Down, &focus))
+	assert.Equal(t, waits, state.Key(keymap.Down, &focus))
 	assert.Equal(t, 1, state.Chosen())
 
-	assert.Equal(t, Waits, state.Key(keymap.Down, &focus))
+	assert.Equal(t, waits, state.Key(keymap.Down, &focus))
 	assert.Equal(t, 1, state.Chosen(), "Cancel chooses nothing")
 	assert.Equal(t, Closes, state.Key(keymap.Enter, &focus))
 
-	assert.Equal(t, Waits, state.Key(keymap.Down, &focus))
+	assert.Equal(t, waits, state.Key(keymap.Down, &focus))
 	assert.Equal(t, Picks, state.Key(keymap.Enter, &focus), "Add source picks the option chosen")
 
 	focus.At = 0
@@ -86,5 +86,5 @@ func TestKey(t *testing.T) {
 	assert.Equal(t, 0, state.Chosen())
 
 	assert.Equal(t, Closes, state.Key(keymap.Esc, &focus))
-	assert.Equal(t, Waits, state.Key("x", &focus))
+	assert.Equal(t, waits, state.Key("x", &focus))
 }

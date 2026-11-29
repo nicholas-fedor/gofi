@@ -63,13 +63,13 @@ func TestSpec(t *testing.T) {
 	require.True(t, ok)
 	created, isName := opened.(*Dialog)
 	require.True(t, isName)
-	assert.Equal(t, NewTitle, created.Title())
+	assert.Equal(t, NewTitle, created.entry.Title)
 
 	opened, _, ok = spec.Open(rt, ask.RenamePlaylistMsg{Name: "Late Night"})
 	require.True(t, ok)
 	renamed, isName := opened.(*Dialog)
 	require.True(t, isName)
-	assert.Equal(t, "Late Night", renamed.Name())
+	assert.Equal(t, "Late Night", renamed.entry.Input.Text())
 
 	opened, _, ok = spec.Open(rt, ask.DeletePlaylistMsg{Delete: nil, Title: "Late Night", Details: "3 tracks · 9 min"})
 	require.True(t, ok)

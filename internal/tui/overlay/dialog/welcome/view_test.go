@@ -69,15 +69,15 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
 	for _, tt := range []struct {
-		control Control
+		control control
 		col     int
 		row     int
 		want    canvas.Style
 	}{
-		{control: Theme, col: 29, row: 18, want: underlined(pal.Style(theme.Accent, theme.Surface, true))},
-		{control: Navidrome, col: 44, row: 15, want: underlined(pal.Style(theme.Text, theme.SurfaceAlt, false))},
-		{control: AddFolder, col: 75, row: 10, want: underlined(pal.Style(theme.Accent, theme.Surface, false))},
-		{control: Start, col: 83, row: 21, want: underlined(pal.Style(theme.AccentFg, theme.Accent, true))},
+		{control: themeControl, col: 29, row: 18, want: underlined(pal.Style(theme.Accent, theme.Surface, true))},
+		{control: navidromeControl, col: 44, row: 15, want: underlined(pal.Style(theme.Text, theme.SurfaceAlt, false))},
+		{control: addFolderControl, col: 75, row: 10, want: underlined(pal.Style(theme.Accent, theme.Surface, false))},
+		{control: startControl, col: 83, row: 21, want: underlined(pal.Style(theme.AccentFg, theme.Accent, true))},
 	} {
 		for i, each := range d.controls() {
 			if each == tt.control {

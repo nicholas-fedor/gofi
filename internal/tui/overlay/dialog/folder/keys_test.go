@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -22,13 +23,13 @@ func TestDialogKey(t *testing.T) {
 	assert.True(t, closed)
 
 	d.Key(keymap.NextFocus, "")
-	assert.Equal(t, CancelControl, d.Focus())
+	assert.Equal(t, form.EntryCancel, d.entry.Focus.At)
 
 	d.Paste("ignored")
-	assert.True(t, d.folder.Empty(), "the paste reaches no button")
+	assert.True(t, d.entry.Input.Empty(), "the paste reaches no button")
 
 	d.Key("x", "x")
-	assert.True(t, d.folder.Empty(), "keys on a button type nothing")
+	assert.True(t, d.entry.Input.Empty(), "keys on a button type nothing")
 
 	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")

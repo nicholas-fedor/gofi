@@ -8,11 +8,39 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern. Like a
 // space it shows nothing, but it differs from one.
 const sixelBlank = "\u2800"
+
+// DrawCover fills the area with the cover art placeholder and draws the cover over it.
+//
+// A nil cover leaves the placeholder, as one that has not loaded does.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the placeholder, where the cover goes.
+//   - tile: the cover, or nil.
+//   - pal: the styles to draw with.
+func DrawCover(cv *canvas.Canvas, area *layout.Rect, tile *Tile, pal *style.Palette) {
+	cv.Fill(area.Col, area.Row, area.Width, area.Height, pal.Art)
+	DrawTile(cv, area, tile)
+}
+
+// DrawIdle draws the note glyph in the middle of a cover art placeholder that shows no cover.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the placeholder.
+//   - pal: the styles to draw with.
+func DrawIdle(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
+
+	cv.Text(area.Col+(area.Width-1)/layout.Halves, area.Row+(area.Height-1)/layout.Halves, style.GlyphNote, note, 1)
+}
 
 // DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to
 // the area. Half-block cells draw the upper half block, its upper pixel's color as the

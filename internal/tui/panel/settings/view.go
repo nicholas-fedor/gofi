@@ -54,7 +54,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	paneEnd := inside.Col + inside.Width - paneGap
 	right := layout.Rect{Col: paneCol, Row: inside.Row, Width: paneEnd - paneCol, Height: inside.Height}
 
-	if state.section == SectionAppearance {
+	if state.section == sectionAppearance {
 		focus := appearance.FocusSection
 		if state.listFocus {
 			focus = appearance.FocusList
@@ -106,7 +106,7 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 		row := inside.Row + 1 + i
 		paint := pal.Muted
 
-		if Section(i) == state.section {
+		if section(i) == state.section {
 			cv.Fill(inside.Col, row, sectionsWidth, 1, fill)
 			cv.Text(inside.Col, row, style.GlyphSelected, mark, 1)
 
@@ -114,6 +114,6 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 		}
 
 		cv.Text(inside.Col+sectionNameInset, row, name, paint, sectionsWidth-sectionNameInset)
-		cv.Mark(inside.Col, row, sectionsWidth, 1, SectionZone{Section: Section(i)})
+		cv.Mark(inside.Col, row, sectionsWidth, 1, sectionZone{at: section(i)})
 	}
 }

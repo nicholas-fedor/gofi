@@ -48,3 +48,14 @@ func TestFailed(t *testing.T) {
 		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, Failed(tt.err), "%v", tt.err)
 	}
 }
+
+// TestHardToRead covers the status line of a theme with one pair and with several pairs below
+// the contrast policy.
+func TestHardToRead(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, form.Status{Text: "Hard to read · 1 pair below the contrast policy", Tone: form.ToneFailed},
+		HardToRead(1))
+	assert.Equal(t, form.Status{Text: "Hard to read · 3 pairs below the contrast policy", Tone: form.ToneFailed},
+		HardToRead(3))
+}

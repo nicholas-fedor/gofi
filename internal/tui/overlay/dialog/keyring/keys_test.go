@@ -30,16 +30,16 @@ func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
 	d := board()
-	assert.Equal(t, FileControl, d.Choice())
+	assert.Equal(t, FileControl, d.choice)
 
 	_, closed := d.Key(keymap.Down, "")
 	assert.False(t, closed)
-	assert.Equal(t, RetryControl, d.Choice())
+	assert.Equal(t, RetryControl, d.choice)
 
 	d.Key(keymap.Down, "")
 	d.Key(keymap.Down, "")
 	assert.Equal(t, doctorControl, d.focus.At)
-	assert.Equal(t, SkipControl, d.Choice(), "the buttons pick nothing")
+	assert.Equal(t, SkipControl, d.choice, "the buttons pick nothing")
 
 	d.Key(keymap.Down, "")
 

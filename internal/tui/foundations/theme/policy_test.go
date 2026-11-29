@@ -17,7 +17,7 @@ import (
 func TestPolicy(t *testing.T) {
 	t.Parallel()
 
-	rules := Policy()
+	rules := policy()
 	assert.Len(t, rules, 20)
 	assert.Equal(t, len(rules), cap(rules), "the slice is sized for the rules")
 }

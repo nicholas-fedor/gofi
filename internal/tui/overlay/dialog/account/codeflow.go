@@ -4,15 +4,12 @@
 package account
 
 import (
-	"cmp"
-	"context"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -25,7 +22,7 @@ import (
 // that waits for the user on a page hands its secrets over as the sign-in starts, which wipes them.
 //
 // Returns:
-//   - tea.Cmd: the start, which delivers a startedMsg, or nil.
+//   - tea.Cmd: the start, which delivers a [call.StartedMsg], or nil.
 func (d *Dialog) start() tea.Cmd {
 	page := d.shown().Page != nil
 	if page && d.busy {
@@ -53,7 +50,7 @@ func (d *Dialog) start() tea.Cmd {
 //   - in: what the dialog gives the sign-in.
 //
 // Returns:
-//   - tea.Cmd: the start, which delivers a startedMsg, or nil.
+//   - tea.Cmd: the start, which delivers a [call.StartedMsg], or nil.
 func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	if _, named := d.editName(); d.busy || !named {
 		return nil
@@ -64,40 +61,7 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.startStatus()
 
-	paste := d.shown().Paste != nil
-	accts, gen, key, kindName, target := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.deps.Target
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		var (
-			flow signin.Flow
-			name string
-			err  error
-		)
-
-		if target != nil {
-			flow, err = target.Begin(ctx, method, in)
-		} else {
-			flow, name, err = begin(ctx, accts, key, kindName, method, in)
-		}
-
-		if err != nil {
-			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, name: "", owner: d, gen: gen}
-		}
-
-		step, err := flow.Next(ctx)
-		prompt, ok := step.(signin.Prompt)
-
-		if err != nil || !ok || (paste && prompt.Paste == nil) {
-			_ = flow.Close()
-
-			return startedMsg{
-				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, prompt: signin.Prompt{}, name: "", owner: d,
-				gen: gen,
-			}
-		}
-
-		return startedMsg{err: nil, flow: flow, prompt: prompt, name: name, owner: d, gen: gen}
-	})
+	return d.account().Start(d.gen, method, in)
 }
 
 // startStatus puts in the status line what a start reads: the wait for the browser's own line,
@@ -126,29 +90,31 @@ func (d *Dialog) startStatus() {
 // Returns:
 //   - tea.Cmd: the wait, with the countdown's first tick for a code that expires, the ask for the
 //     secrets store, or nil when the start failed.
-func (d *Dialog) started(msg *startedMsg) tea.Cmd {
-	d.busy, d.added = false, msg.name
+func (d *Dialog) started(msg *call.StartedMsg) tea.Cmd {
+	d.needsPaste(msg)
+
+	d.busy, d.added = false, msg.Name
 
 	switch {
-	case msg.err != nil && d.deps.Target == nil && accounts.StoreClosed(msg.err):
-		return d.handOver(msg.err)
-	case msg.err != nil:
-		d.status = d.kind.Failures.Word(msg.err)
+	case msg.Err != nil && d.deps.Target == nil && accounts.StoreClosed(msg.Err):
+		return d.handOver(msg.Err)
+	case msg.Err != nil:
+		d.status = d.kind.Failures.Word(msg.Err)
 		d.ownFailed()
 		d.pageFailed()
 
 		return nil
 	case d.shown().Paste != nil, d.shown().Page != nil:
-		return d.prompted(msg.flow, &msg.prompt)
+		return d.prompted(msg.Flow, &msg.Prompt)
 	default:
 	}
 
-	wait := d.wait(msg.flow, &msg.prompt)
+	wait := d.wait(msg.Flow, &msg.Prompt)
 	if d.own != nil {
 		d.focus = form.Focus{At: 0, Count: d.controls()}
 	}
 
-	if msg.prompt.Expires <= 0 {
+	if msg.Prompt.Expires <= 0 {
 		return wait
 	}
 
@@ -190,109 +156,19 @@ func (d *Dialog) pageFailed() {
 	}
 }
 
-// dropStart closes the sign-in of a start the dialog stopped waiting for, so the code it gave
-// waits on nothing and no listener for the browser outlives it.
+// needsPaste refuses the start of a method that waits for the browser when its first step gives no
+// paste to approve it with.
+//
+// The start's sign-in closes, and the start fails as one that needs the user.
 //
 // Parameters:
-//   - msg: the outcome the dialog dropped.
-func dropStart(msg tea.Msg) {
-	if started, ok := msg.(startedMsg); ok && started.flow != nil {
-		_ = started.flow.Close()
-	}
-}
-
-// add checks that a source of kind may be added, signs in to it and adds it under the name the
-// check gives.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - accts: signs in and adds the source.
-//   - kindName: the kind.
-//   - method: the sign-in method.
-//   - in: the fields.
-//
-// Returns:
-//   - source.Connection: the source's connection.
-//   - signin.Result: what the sign-in found.
-//   - error: the check's, the start's or the add's failure.
-func add(
-	ctx context.Context, accts Accounts, kindName, method string, in *signin.Inputs,
-) (source.Connection, signin.Result, error) {
-	name, err := accts.CheckNew(ctx, kindName, "")
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+//   - msg: the outcome of the start.
+func (d *Dialog) needsPaste(msg *call.StartedMsg) {
+	if msg.Err != nil || d.shown().Paste == nil || msg.Prompt.Paste != nil {
+		return
 	}
 
-	flow, err := accts.Begin(ctx, kindName, method, in)
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
-	}
+	_ = msg.Flow.Close()
 
-	return accts.Add(ctx, kindName, name, flow) //nolint:wrapcheck // The status line says what failed.
-}
-
-// signInAgain signs in to the source with key again.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - accts: signs in and stores the new credentials.
-//   - key: the source's key.
-//   - method: the sign-in method.
-//   - in: the fields.
-//
-// Returns:
-//   - source.Connection: the source's new connection.
-//   - error: the start's or the sign-in's failure.
-func signInAgain(
-	ctx context.Context, accts Accounts, key, method string, in *signin.Inputs,
-) (source.Connection, error) {
-	flow, err := accts.BeginAgain(ctx, key, method, in)
-	if err != nil {
-		return source.Connection{}, err //nolint:wrapcheck // The status line says what failed.
-	}
-
-	return accts.SignInAgain(ctx, key, flow) //nolint:wrapcheck // The status line says what failed.
-}
-
-// begin starts a sign-in with method: to the source with key again, or to a new source of kind
-// when key is "", once the accounts manager checked that one may be added.
-//
-// Parameters:
-//   - ctx: bounds the start.
-//   - accts: starts the sign-in.
-//   - key: the source's key, or "".
-//   - kindName: the kind.
-//   - method: the sign-in method.
-//   - in: what the dialog gives.
-//
-// Returns:
-//   - signin.Flow: the sign-in.
-//   - string: the name a new source takes, or "" for one named after its sign-in, or a source
-//     signed in to again.
-//   - error: the check's or the start's failure.
-//
-//nolint:ireturn // The accounts manager hands out the flow of a sign-in.
-func begin(
-	ctx context.Context, accts Accounts, key, kindName, method string, in *signin.Inputs,
-) (signin.Flow, string, error) {
-	if key != "" {
-		flow, err := accts.BeginAgain(ctx, key, method, in)
-		if err != nil {
-			return nil, "", err //nolint:wrapcheck // The status line says what failed.
-		}
-
-		return flow, "", nil
-	}
-
-	name, err := accts.CheckNew(ctx, kindName, "")
-	if err != nil {
-		return nil, "", err //nolint:wrapcheck // The status line says what failed.
-	}
-
-	flow, err := accts.Begin(ctx, kindName, method, in)
-	if err != nil {
-		return nil, "", err //nolint:wrapcheck // The status line says what failed.
-	}
-
-	return flow, name, nil
+	msg.Err, msg.Flow, msg.Prompt, msg.Name = signin.ErrNeedsUser, nil, signin.Prompt{}, ""
 }

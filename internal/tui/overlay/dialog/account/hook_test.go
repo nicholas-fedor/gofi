@@ -58,15 +58,15 @@ func TestServes(t *testing.T) {
 	none.Accounts = nil
 	accts := deps(t, accounts.NewAccounts(t))
 
-	assert.False(t, none.Serves(&subsonic))
-	assert.True(t, accts.Serves(&subsonic))
-	assert.False(t, accts.Serves(&youTube), "no tools to check yt-dlp with")
+	assert.False(t, none.serves(&subsonic))
+	assert.True(t, accts.serves(&subsonic))
+	assert.False(t, accts.serves(&youTube), "no tools to check yt-dlp with")
 
 	accts.Tools = &youtube.Tools{
 		Probe:    func(context.Context) toolchain.Toolchain { return accounts.BoardToolchain() },
 		Browsers: func(context.Context) ([]browsers.Found, error) { return nil, nil },
 	}
-	assert.True(t, accts.Serves(&youTube))
+	assert.True(t, accts.serves(&youTube))
 }
 
 // TestHandOver covers a call of a kind with no form of its own whose secrets store is closed: the
@@ -93,7 +93,7 @@ func TestHandOver(t *testing.T) {
 	assert.Empty(t, msg.Key)
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
-	again := Reopen(deps(t, subsonicOver(t, fake)), &msg, nil)
+	again := reopened(deps(t, subsonicOver(t, fake)), &msg, nil)
 	assert.Equal(t, modeAdd, again.mode)
 	assert.True(t, again.inputs.Input(signin.FieldPassword).Empty(), "no secret comes back")
 }
@@ -146,7 +146,7 @@ func TestYouTubeEditAlone(t *testing.T) {
 	require.True(t, d.alone())
 
 	assert.Equal(t, 0, d.offset(), "the name hides while the code shows")
-	assert.Equal(t, -1, d.Control(NameControl))
+	assert.Equal(t, -1, d.Control(nameControl))
 	assert.Nil(t, d.field())
 	assert.Equal(t, []string{CopyControl, CancelControl}, d.buttons())
 
@@ -290,7 +290,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			assert.Equal(t, accounts.YouTubeKey, msg.Key)
 			assert.Equal(t, modeEdit, msg.mode)
 
-			again := Reopen(dep, &msg, boardYouTube())
+			again := reopened(dep, &msg, boardYouTube())
 			t.Cleanup(again.Release)
 			assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, again), "the edit opens again on the Google account")
 
@@ -299,7 +299,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			ytClick(t, off, googleLabel)
 
 			msg = handedOver(t, off)
-			again = Reopen(dep, &msg, boardYouTube())
+			again = reopened(dep, &msg, boardYouTube())
 			t.Cleanup(again.Release)
 			assert.Equal(t, youtubelogin.ModeCookies, ytMode(t, again), "the edit opens again as the source is")
 		})

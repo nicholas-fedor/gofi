@@ -134,14 +134,14 @@ func TestGateOpen(t *testing.T) {
 
 	keyring, isKeyring := opened.(*Dialog[tea.Msg])
 	require.True(t, isKeyring)
-	assert.Equal(t, RetryControl, keyring.Choice())
-	assert.Equal(t, tea.Msg(waitingMsg{}), keyring.Flow())
+	assert.Equal(t, RetryControl, keyring.choice)
+	assert.Equal(t, tea.Msg(waitingMsg{}), keyring.flow)
 
 	opened, _, _ = spec.Open(rt, askMsg{err: secrets.ErrPassphraseMismatch, then: waitingMsg{}, choice: FileControl})
 
 	failed, isKeyring := opened.(*Dialog[tea.Msg])
 	require.True(t, isKeyring)
-	assert.Equal(t, "The passphrases do not match", failed.Status().Text)
+	assert.Equal(t, "The passphrases do not match", failed.status.Text)
 
 	_, _, ok = spec.Open(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)

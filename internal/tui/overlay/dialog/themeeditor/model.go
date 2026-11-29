@@ -98,29 +98,29 @@ type Dialog struct {
 // editorName names the editor in the toast that says how large the window must be.
 const editorName = "Theme editor"
 
-// Controls of the theme editor, in focus order, which [Dialog.Press] and the editor's
+// Controls of the theme editor, in focus order, which its presses and the editor's
 // [dialog.EditorZone] tags count in.
 const (
-	// NameControl is the Name field.
-	NameControl = iota
-	// ModeControl is the Dark and Light choice.
-	ModeControl
-	// ListControl is the token list.
-	ListControl
-	// HexControl is the hex field of the token under the cursor.
-	HexControl
-	// RedControl is the R stepper.
-	RedControl
-	// GreenControl is the G stepper.
-	GreenControl
-	// BlueControl is the B stepper.
-	BlueControl
+	// nameControl is the Name field.
+	nameControl = iota
+	// modeControl is the Dark and Light choice.
+	modeControl
+	// listControl is the token list.
+	listControl
+	// hexControl is the hex field of the token under the cursor.
+	hexControl
+	// redControl is the R stepper.
+	redControl
+	// greenControl is the G stepper.
+	greenControl
+	// blueControl is the B stepper.
+	blueControl
 	// CancelControl is Cancel.
 	CancelControl
-	// SaveControl is Save.
-	SaveControl
-	// Controls is how many controls take focus.
-	Controls
+	// saveControl is Save.
+	saveControl
+	// controls is how many controls take focus.
+	controls
 )
 
 // The editor's copy, from its boards.
@@ -163,7 +163,7 @@ var (
 	_ dialog.Tagged   = (*Dialog)(nil)
 )
 
-// New returns the editor of a copy of a theme, named after it with copy. The token list has
+// newCopy returns the editor of a copy of a theme, named after it with copy. The token list has
 // focus with the cursor on the first token.
 //
 // Parameters:
@@ -173,11 +173,11 @@ var (
 //
 // Returns:
 //   - *Dialog: the editor.
-func New(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
+func newCopy(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 	return newDialog(deps, from, slices.Clone(themes), newThemeTitle, "", from.Name+copySuffix)
 }
 
-// NewEdit returns the editor of a theme the user saved, as it is. A save writes over the theme
+// newEdit returns the editor of a theme the user saved, as it is. A save writes over the theme
 // in its own file. The token list has focus with the cursor on the first token.
 //
 // Parameters:
@@ -188,7 +188,7 @@ func New(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 //
 // Returns:
 //   - *Dialog: the editor.
-func NewEdit(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
+func newEdit(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 	taken := slices.DeleteFunc(slices.Clone(themes), func(th *theme.Theme) bool { return th.ID == from.ID })
 
 	return newDialog(deps, from, taken, editThemeTitle, from.ID, from.Name)
@@ -296,7 +296,7 @@ func newDialog(deps Deps, from *theme.Theme, taken []*theme.Theme, title, id, na
 		modes:           []theme.Appearance{theme.Dark, theme.Light},
 		name:            form.NewInput(name),
 		hex:             form.Input{},
-		focus:           form.Focus{At: ListControl, Count: Controls},
+		focus:           form.Focus{At: listControl, Count: controls},
 		cursor:          0,
 		appearance:      from.Appearance,
 		startAppearance: from.Appearance,

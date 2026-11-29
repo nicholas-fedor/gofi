@@ -33,15 +33,15 @@ var _ dialog.Outcome = checkedMsg{}
 // Returns:
 //   - tea.Cmd: the check, which delivers a checkedMsg, or nil.
 func (d *Dialog) add() tea.Cmd {
-	if d.folder.Empty() {
-		d.status = form.Status{Text: status.MissingCopy + whatCopy, Tone: form.ToneFailed}
+	if d.entry.Input.Empty() {
+		d.entry.Status = form.Status{Text: status.MissingCopy + whatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
 
 	d.gen++
 
-	path, gen, check := d.folder.Text(), d.gen, d.deps.Check
+	path, gen, check := d.entry.Input.Text(), d.gen, d.deps.Check
 
 	return d.deps.Run(func(context.Context) tea.Msg {
 		root, err := check(path)

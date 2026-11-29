@@ -31,10 +31,10 @@ func TestWelcomeClick(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindSubsonic}, cmd())
-	assert.Equal(t, Navidrome, d.Focused())
+	assert.Equal(t, navidromeControl, d.focused())
 
 	cmd, closed = d.Click(0)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on a folder focuses it")
-	assert.Equal(t, Folder, d.Focused())
+	assert.Equal(t, folderControl, d.focused())
 }

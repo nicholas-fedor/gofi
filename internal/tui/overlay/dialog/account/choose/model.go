@@ -27,8 +27,8 @@ type Answer int
 
 // The answers.
 const (
-	// Waits asks nothing.
-	Waits Answer = iota + 1
+	// waits asks nothing.
+	waits Answer = iota + 1
 	// Picks asks for the add of the option chosen.
 	Picks
 	// Closes closes the dialog.
@@ -81,9 +81,9 @@ func (s *State) Key(key string, focus *form.Focus) Answer {
 			s.chosen = focus.At
 		}
 
-		return Waits
+		return waits
 	default:
-		return Waits
+		return waits
 	}
 }
 

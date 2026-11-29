@@ -16,11 +16,11 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Check: nil, Keep: nil, Run: nil})
+	d := newDialog(Deps{Check: nil, Keep: nil, Run: nil})
 
-	assert.True(t, d.folder.Empty())
-	assert.Equal(t, FieldControl, d.Focus())
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.True(t, d.entry.Input.Empty())
+	assert.Equal(t, form.EntryField, d.entry.Focus.At)
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.entry.Status)
 
 	d.Release()
 }

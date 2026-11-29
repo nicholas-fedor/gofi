@@ -4,13 +4,18 @@
 package station
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
 // TestRemoveKey covers the remove dialog's keys:
@@ -24,7 +29,7 @@ func TestRemoveKey(t *testing.T) {
 
 	for _, key := range []string{keymap.Confirm, keymap.Enter} {
 		editor := radio.NewStations()
-		d := NewRemove(deps(t, editor), &station)
+		d := newRemove(deps(t, editor), &station)
 
 		cmd, closed := d.Key(key, "")
 		require.True(t, closed, key)
@@ -33,7 +38,7 @@ func TestRemoveKey(t *testing.T) {
 	}
 
 	editor := radio.NewStations()
-	d := NewRemove(deps(t, editor), &station)
+	d := newRemove(deps(t, editor), &station)
 
 	for _, key := range []string{keymap.Cancel, keymap.Esc} {
 		cmd, closed := d.Key(key, "")
@@ -50,4 +55,30 @@ func TestRemoveKey(t *testing.T) {
 	assert.False(t, ok, "the dialog waits for no outcome")
 	assert.Nil(t, d.Paste("x"))
 	d.Release()
+}
+
+// TestRemoveDraw covers the dialog drawn as the Sources view's remove dialog is: the station's
+// name in its title, its stream URL, and Cancel beside Remove. Clicks on the buttons reach the
+// dialog as a flow dialog's controls do.
+func TestRemoveDraw(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	station := ntsRadio()
+	d := newRemove(deps(t, radio.NewStations()), &station)
+
+	area := designtest.DialogArea()
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	d.Draw(cv, &area, pal)
+
+	text := cv.Plain()
+	assert.Contains(t, text, "╭─ Remove NTS Radio 1 ─")
+	assert.Contains(t, text, station.URL)
+	assert.Contains(t, text, " Cancel    Remove ")
+
+	tags := zoneTags(cv)
+	assert.Contains(t, tags, dialog.ControlZone{Index: removeCancelControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: removeConfirmControl})
+	assert.Contains(t, tags, box.Zone{})
+	assert.Equal(t, 1, strings.Count(text, "Remove NTS Radio 1"))
 }

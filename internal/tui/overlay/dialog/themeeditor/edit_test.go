@@ -49,7 +49,7 @@ func TestThemeEditorHex(t *testing.T) {
 	editor.Key(keymap.NextFocus, "")
 	assert.Equal(t, "#7BD88F", editor.hex.Text(), "leaving the field drops what is no color")
 
-	editor.focusOn(HexControl)
+	editor.focusOn(hexControl)
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste("bright-black")
 	assert.Equal(t, "bright-black", editor.values[theme.Accent])
@@ -68,13 +68,13 @@ func TestThemeEditorSteppers(t *testing.T) {
 
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.moveCursor(settings.BoardAccentRow)
-	editor.focusOn(RedControl)
+	editor.focusOn(redControl)
 
 	editor.Key(keymap.Right, "")
 	assert.Equal(t, "#62E0EE", editor.values[theme.Accent])
 	assert.Equal(t, "#62E0EE", editor.hex.Text())
 
-	editor.focusOn(GreenControl)
+	editor.focusOn(greenControl)
 
 	for range 40 {
 		editor.Key("l", "l")
@@ -82,12 +82,12 @@ func TestThemeEditorSteppers(t *testing.T) {
 
 	assert.Equal(t, "#62FFEE", editor.values[theme.Accent], "a channel stops at 255")
 
-	editor.focusOn(BlueControl)
+	editor.focusOn(blueControl)
 	editor.Key("h", "h")
 	assert.Equal(t, "#62FFED", editor.values[theme.Accent])
 
 	terminal := newBoardEditor(t, theme.TerminalID)
-	terminal.focusOn(RedControl)
+	terminal.focusOn(redControl)
 	terminal.Key(keymap.Right, "")
 	assert.Equal(t, "default", terminal.values[theme.Background])
 }
@@ -98,7 +98,7 @@ func TestThemeEditorAppearance(t *testing.T) {
 	t.Parallel()
 
 	editor := newBoardEditor(t, "gofi-dark")
-	editor.focusOn(ModeControl)
+	editor.focusOn(modeControl)
 
 	editor.Key(keymap.Left, "")
 	assert.Equal(t, theme.Dark, editor.appearance)
@@ -139,7 +139,7 @@ func TestThemeEditorContrast(t *testing.T) {
 	assert.Equal(t, status.NameTakenCopy, line.Text)
 	assert.Empty(t, pairs)
 
-	hard.focusOn(NameControl)
+	hard.focusOn(nameControl)
 	hard.Key("a", "a")
 	line, _ = hard.contrastStatus()
 	assert.Equal(t, form.ToneFailed, line.Tone)

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -126,10 +127,10 @@ func TestEditClick(t *testing.T) {
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
-	d := NewEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex())
+	d := newEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex())
 	assert.Equal(t, "Edit Plex", d.title)
-	assert.Equal(t, d.Control(NameControl), d.focus.At)
-	assert.Equal(t, 1, d.Control(RelinkControl), "Link again follows the name")
+	assert.Equal(t, d.Control(nameControl), d.focus.At)
+	assert.Equal(t, 1, d.Control(relinkControl), "Link again follows the name")
 
 	frame := drawn(t, d).Plain()
 	for _, want := range []string{"╭─ Edit Plex ─", form.NameCopy, "Link again", "Cancel    Save"} {
@@ -141,7 +142,7 @@ func TestRelink(t *testing.T) {
 	designtest.Keys(t, d, "-", "2")
 	assert.Equal(t, "Plex-2", d.name.Text())
 
-	cmd, closed := d.Click(d.Control(RelinkControl))
+	cmd, closed := d.Click(d.Control(relinkControl))
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, ask.AgainMsg{Key: accounts.PlexKey}, cmd())
@@ -241,7 +242,9 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.True(t, ok)
 
 	other, _ := soundcloudStarted(t, newSoundCloud(t))
-	stale := startedMsg{err: nil, flow: other.pending.Flow(), prompt: other.paste.Prompt(), owner: d, gen: d.gen - 1}
+	stale := call.StartedMsg{
+		Err: nil, Flow: other.pending.Flow(), Owner: d, Name: "", Prompt: other.paste.Prompt(), Gen: d.gen - 1,
+	}
 	redirect := other.paste.Prompt().Redirect
 
 	d.Land(stale)
@@ -257,7 +260,7 @@ func TestRenameKeys(t *testing.T) {
 	t.Parallel()
 
 	adder := newSoundCloud(t)
-	d := NewEdit(deps(t, soundcloudOver(t, adder)), kind.SoundCloud(), boardSoundCloud())
+	d := newEdit(deps(t, soundcloudOver(t, adder)), kind.SoundCloud(), boardSoundCloud())
 
 	assert.Equal(t, []string{CancelControl, ActionControl}, d.buttons())
 	assert.Equal(t, 1, d.fields())

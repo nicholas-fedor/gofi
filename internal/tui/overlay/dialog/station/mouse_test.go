@@ -19,13 +19,13 @@ func TestRemoveDialogClick(t *testing.T) {
 
 	station := ntsRadio()
 	editor := radio.NewStations()
-	d := NewRemove(deps(t, editor), &station)
+	d := newRemove(deps(t, editor), &station)
 
-	cmd, closed := d.Click(RemoveCancelControl)
+	cmd, closed := d.Click(removeCancelControl)
 	assert.True(t, closed)
 	assert.Nil(t, cmd)
 
-	cmd, closed = d.Click(RemoveConfirmControl)
+	cmd, closed = d.Click(removeConfirmControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 	cmd()

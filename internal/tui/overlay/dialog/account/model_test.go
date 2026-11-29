@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -21,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 )
 
 // TestMain points the home and XDG directories at a temporary directory.
@@ -79,6 +80,21 @@ func TestDialogLand(t *testing.T) {
 	assert.True(t, d.inputs.Input(passwordField).Empty())
 }
 
+// TestReleasePaste covers the wait for the browser as the dialog closes. The address pasted into
+// its field can carry the sign-in's code, so the field is wiped.
+func TestReleasePaste(t *testing.T) {
+	t.Parallel()
+
+	d, _ := soundcloudStarted(t, newSoundCloud(t))
+	require.Equal(t, 0, d.Focus(), "the address field has focus")
+
+	d.Paste("http://127.0.0.1:8765/callback?code=secret")
+	require.False(t, d.paste.Address().Empty())
+
+	d.Release()
+	assert.True(t, d.paste.Address().Empty(), "the pasted address is wiped")
+}
+
 // TestNewEdit covers the dialog as it opens. It is titled Edit and the server's name, with its
 // name, address and user filled in. The password is empty and the focus is on the name.
 func TestNewEdit(t *testing.T) {
@@ -129,17 +145,17 @@ func TestControlPlaces(t *testing.T) {
 
 	assert.Equal(t, []int{0, 1, 2, 3, 4, 5, 6}, []int{
 		add.Control(signin.FieldURL), add.Control(signin.FieldUser), add.Control(signin.FieldPassword),
-		add.Control(TestControl), add.Control(SwitchControl), add.Control(CancelControl),
+		add.Control(TestControl), add.Control(switchControl), add.Control(CancelControl),
 		add.Control(ActionControl),
 	})
-	assert.Equal(t, -1, add.Control(NameControl), "an add has no name field")
+	assert.Equal(t, -1, add.Control(nameControl), "an add has no name field")
 	assert.Equal(t, -1, add.Control("server"))
 
 	edit := editDialog(t, nil)
 
 	assert.Equal(t, []int{0, 1, 4, 5, 7}, []int{
-		edit.Control(NameControl), edit.Control(signin.FieldURL), edit.Control(TestControl),
-		edit.Control(SwitchControl), edit.Control(ActionControl),
+		edit.Control(nameControl), edit.Control(signin.FieldURL), edit.Control(TestControl),
+		edit.Control(switchControl), edit.Control(ActionControl),
 	})
 }
 

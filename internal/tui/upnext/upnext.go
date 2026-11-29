@@ -116,7 +116,7 @@ func (p *Panel) FocusKey(key string, height int, st *playback.State) (tea.Cmd, b
 
 	cmd, ok := p.list.Key(key)
 	if ok {
-		p.Reveal(height, st)
+		p.reveal(height, st)
 	}
 
 	return cmd, ok
@@ -182,16 +182,7 @@ func (p *Panel) MiniKey(key string, st *playback.State) tea.Cmd {
 //   - st: the playback state whose queue is shown.
 func (p *Panel) OpenFocus(height int, st *playback.State) {
 	p.list.Open()
-	p.Reveal(height, st)
-}
-
-// Reveal scrolls the Up next panel so the entry under its cursor shows.
-//
-// Parameters:
-//   - height: the window height.
-//   - st: the playback state whose queue is shown.
-func (p *Panel) Reveal(height int, st *playback.State) {
-	p.scroll.Reveal(st, Rows(height), p.list.Position(st))
+	p.reveal(height, st)
 }
 
 // SetCursor highlights a row of the Mini player's queue, as a click on it does.
@@ -209,7 +200,7 @@ func (p *Panel) SetCursor(at int) {
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //   - st: the playback state whose queue is shown.
 func (p *Panel) Wheel(rows int, key string, st *playback.State) {
-	p.scroll.Scroll(st, rows, key)
+	p.scroll.step(st, rows, key)
 }
 
 // jump plays the entry under the Mini player's cursor.
@@ -226,4 +217,13 @@ func (p *Panel) jump(st *playback.State) tea.Cmd {
 	}
 
 	return p.JumpTo(next[p.cursor].ID)
+}
+
+// reveal scrolls the Up next panel so the entry under its cursor shows.
+//
+// Parameters:
+//   - height: the window height.
+//   - st: the playback state whose queue is shown.
+func (p *Panel) reveal(height int, st *playback.State) {
+	p.scroll.reveal(st, Rows(height), p.list.Position(st))
 }

@@ -145,7 +145,7 @@ func (d *Dialog) read(found []stations.Entry) {
 
 	d.status = form.Status{Text: text, Tone: form.ToneDone}
 	d.pos = paging.Position{Cursor: 0, Offset: 0}
-	d.focus.At = ListControl
+	d.focus.At = listControl
 }
 
 // readCmd starts reading the playlist the File field names, unless a call is in flight or the

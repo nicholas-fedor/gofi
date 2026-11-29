@@ -52,7 +52,7 @@ func drawn(t *testing.T, d *Dialog) []string {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 
 	assert.Equal(t, 0, d.Control(scrobble.FieldToken))
 	assert.Equal(t, d.Control(scrobble.FieldToken), d.Focus())
@@ -74,7 +74,7 @@ func TestLink(t *testing.T) {
 		})).Return(flow, nil).Once()
 	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return(settings.BoardUser, nil).Once()
 
-	d := New(deps(t, linker))
+	d := newDialog(deps(t, linker))
 	for _, r := range settings.BoardToken {
 		d.Key(string(r), string(r))
 	}
@@ -114,7 +114,7 @@ func TestLinkFails(t *testing.T) {
 		Return(flow, nil).Twice()
 	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return("", listenbrainz.ErrBadToken).Twice()
 
-	d := New(deps(t, linker))
+	d := newDialog(deps(t, linker))
 
 	cmd, _ := d.Click(d.Control(account.ActionControl))
 	assert.Nil(t, cmd)
@@ -148,7 +148,7 @@ func TestLinkFails(t *testing.T) {
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 	d.Click(d.Control(account.ActionControl))
 	require.Equal(t, form.ToneFailed, d.Status().Tone)
 
@@ -185,7 +185,7 @@ func TestDialogLand(t *testing.T) {
 		Return(flow, nil).Once()
 	linker.EXPECT().Link(mock.Anything, scrobble.ListenBrainz, flow).Return("", listenbrainz.ErrBadToken).Once()
 
-	d := New(deps(t, linker))
+	d := newDialog(deps(t, linker))
 	d.Paste("token")
 
 	first, _ := d.Key(keymap.Enter, "")
@@ -216,7 +216,7 @@ func TestDialogLand(t *testing.T) {
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 	d.Paste(settings.BoardToken)
 
 	rows := drawn(t, d)
@@ -235,7 +235,7 @@ func TestDialogDraw(t *testing.T) {
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 	d.Key(keymap.NextFocus, "")
 	d.Key(keymap.NextFocus, "")
 	require.Equal(t, d.Control(account.ActionControl), d.Focus())

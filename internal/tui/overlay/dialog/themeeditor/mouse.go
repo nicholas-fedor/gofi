@@ -31,8 +31,7 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	return cmd, d.closeConfirm()
 }
 
-// ClickTag takes a click on a control of the editor, which focuses the control and presses it, as
-// [Dialog.Press] does.
+// ClickTag takes a click on a control of the editor, which focuses the control and presses it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -49,12 +48,12 @@ func (d *Dialog) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 		return nil, false, false
 	}
 
-	cmd, closed = d.Press(zone.Control, zone.Item)
+	cmd, closed = d.press(zone.Control, zone.Item)
 
 	return cmd, closed, true
 }
 
-// Press focuses a control of the editor and presses it, as a click does:
+// press focuses a control of the editor and presses it, as a click does:
 //   - a token of the list moves the cursor to it.
 //   - an appearance is chosen.
 //   - a stepper's arrow steps it.
@@ -69,23 +68,23 @@ func (d *Dialog) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the editor closed.
-func (d *Dialog) Press(control, item int) (tea.Cmd, bool) {
-	if d.confirm != nil || control < 0 || control >= Controls {
+func (d *Dialog) press(control, item int) (tea.Cmd, bool) {
+	if d.confirm != nil || control < 0 || control >= controls {
 		return nil, false
 	}
 
 	d.focusOn(control)
 
 	switch control {
-	case ListControl:
+	case listControl:
 		d.moveCursor(item)
-	case ModeControl:
+	case modeControl:
 		d.choose(item)
-	case RedControl, GreenControl, BlueControl:
-		d.nudge(control-RedControl, item)
+	case redControl, greenControl, blueControl:
+		d.nudge(control-redControl, item)
 	case CancelControl:
 		return d.cancel()
-	case SaveControl:
+	case saveControl:
 		return d.save(), false
 	default:
 		// A click on a field only focuses it.

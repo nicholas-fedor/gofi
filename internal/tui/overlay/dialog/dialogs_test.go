@@ -113,14 +113,30 @@ func gapDialogs(t *testing.T) map[string]box.Drawer {
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
 		"subsonic":                subsonicWith(t, "https://music.home.lan", signin.FieldPassword),
 		"subsonic with a warning": plain, "subsonic on the address": onURL,
-		"station": stationdialog.New(stationdialog.Deps{
-			Adder: radiotest.NewStations(), Editor: nil, Remover: nil, Run: designtest.Run(t),
-		}),
+		"station":       addStation(t),
 		"quick connect": jellyfinBoard(t), "jellyfin password": password,
 		"keyring": keyringBoard(), "keyring on continue": onContinue,
 		"theme read": themeImportBoard(t), "theme unread": unread,
 		"plex code": plexBoard(t), "plex servers": choosing, "plex many servers": many,
 	}
+}
+
+// addStation returns the Add station dialog, as its spec opens it for the Radio view's ask.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - box.Drawer: the dialog.
+func addStation(t *testing.T) box.Drawer {
+	t.Helper()
+
+	opened, _, ok := stationdialog.Spec(radiotest.NewStations()).Open(
+		&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}, ask.AddStationMsg{},
+	)
+	require.True(t, ok)
+
+	return opened
 }
 
 // welcomeBoard returns the Welcome dialog the first run board shows:

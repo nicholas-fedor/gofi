@@ -34,34 +34,14 @@ type Deps struct {
 type Dialog struct {
 	// deps keeps the name and says what follows.
 	deps Deps
-	// status is the status line.
-	status form.Status
-	// title is the dialog's title, such as New playlist.
-	title string
-	// action names the button that saves, such as Create.
-	action string
 	// busy is the status line while the save runs, such as Creating….
 	busy string
-	// name is the field.
-	name form.Input
-	// focus is the control in focus.
-	focus form.Focus
+	// entry is the name, with the dialog's title, the button that saves, such as Create, the status
+	// line and the focus.
+	entry form.Entry
 	// gen numbers the saves, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 }
-
-// Controls of a name dialog in focus order. [Dialog.Click] and the dialog's
-// [dialog.ControlZone] tags count in this order.
-const (
-	// FieldControl is the Name field.
-	FieldControl = iota
-	// CancelControl is the Cancel button.
-	CancelControl
-	// SaveControl is the button that saves.
-	SaveControl
-	// Controls is how many controls take focus.
-	Controls
-)
 
 // Copy of the name dialogs, from the New playlist and Rename playlist boards. The status lines
 // show on no board.
@@ -85,18 +65,18 @@ var (
 	_ dialog.OverPanel = (*Dialog)(nil)
 )
 
-// NewCreate returns the New playlist dialog, its field empty and in focus.
+// newCreate returns the New playlist dialog, its field empty and in focus.
 //
 // Parameters:
 //   - deps: what creates the playlist and says what follows, and how its call runs.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewCreate(deps Deps) *Dialog {
+func newCreate(deps Deps) *Dialog {
 	return newDialog(deps, NewTitle, createCopy, creatingCopy, "")
 }
 
-// NewRename returns the Rename playlist dialog of a playlist, its name in the field and in
+// newRename returns the Rename playlist dialog of a playlist, its name in the field and in
 // focus.
 //
 // Parameters:
@@ -105,16 +85,8 @@ func NewCreate(deps Deps) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewRename(deps Deps, name string) *Dialog {
+func newRename(deps Deps, name string) *Dialog {
 	return newDialog(deps, RenameTitle, box.SaveCopy, status.SavingCopy, name)
-}
-
-// Focus returns the control in focus.
-//
-// Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
 }
 
 // Land takes in the save. A name kept closes the dialog and starts what follows it. A name
@@ -141,7 +113,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 
 	if saved.err != nil {
-		d.status = nameStatus(saved.err)
+		d.entry.Status = nameStatus(saved.err)
 
 		return nil, false, true
 	}
@@ -149,35 +121,11 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return d.deps.Done(saved.name), true, true
 }
 
-// Name returns the name in the field.
-//
-// Returns:
-//   - string: the name.
-func (d *Dialog) Name() string {
-	return d.name.Text()
-}
-
 // OverPanel marks the dialog as one that shows over the main panel.
 func (d *Dialog) OverPanel() {}
 
 // Release drops nothing, since a name is no secret.
 func (d *Dialog) Release() {}
-
-// Status returns the status line.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
-}
-
-// Title returns the dialog's title.
-//
-// Returns:
-//   - string: New playlist, or Rename playlist.
-func (d *Dialog) Title() string {
-	return d.title
-}
 
 // newDialog returns a name dialog with the focus on its field.
 //
@@ -192,7 +140,18 @@ func (d *Dialog) Title() string {
 //   - *Dialog: the dialog.
 func newDialog(deps Deps, title, action, busy, name string) *Dialog {
 	return &Dialog{
-		deps: deps, status: form.Status{Text: "", Tone: form.ToneNone}, title: title, action: action, busy: busy,
-		name: form.NewInput(name), focus: form.Focus{At: FieldControl, Count: Controls}, gen: 0,
+		deps: deps, entry: form.NewEntry(title, form.NameCopy, action, name, controlTag), busy: busy, gen: 0,
 	}
+}
+
+// controlTag tags the zone of the entry's control at a place in the focus order, which a click
+// hands back to the dialog's Click.
+//
+// Parameters:
+//   - control: the control's place.
+//
+// Returns:
+//   - any: the tag.
+func controlTag(control int) any {
+	return dialog.ControlZone{Index: control}
 }

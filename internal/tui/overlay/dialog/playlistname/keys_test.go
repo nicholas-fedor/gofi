@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -22,7 +23,7 @@ func testDialog(t *testing.T, err error) (*Dialog, *[]string) {
 
 	var saved []string
 
-	return NewCreate(Deps{
+	return newCreate(Deps{
 		Save: func(_ context.Context, name string) error {
 			saved = append(saved, name)
 
@@ -53,22 +54,22 @@ func TestDialogKey(t *testing.T) {
 	}
 
 	assert.Nil(t, d.Paste(" Hop"))
-	assert.Equal(t, "Trip Hop", d.Name())
+	assert.Equal(t, "Trip Hop", d.entry.Input.Text())
 
 	_, closed := d.Key(keymap.NextFocus, "")
 	assert.False(t, closed)
-	assert.Equal(t, CancelControl, d.Focus())
+	assert.Equal(t, form.EntryCancel, d.entry.Focus.At)
 
 	_, closed = d.Key(keymap.NextFocus, "")
 	assert.False(t, closed)
 
 	assert.Nil(t, d.Paste("ignored"), "a paste with the field out of focus types nothing")
-	assert.Equal(t, "Trip Hop", d.Name())
+	assert.Equal(t, "Trip Hop", d.entry.Input.Text())
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, creatingCopy, d.Status().Text)
+	assert.Equal(t, creatingCopy, d.entry.Status.Text)
 
 	cmd, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
@@ -77,7 +78,7 @@ func TestDialogKey(t *testing.T) {
 	assert.Equal(t, []string{"Trip Hop", "done Trip Hop"}, *saved)
 
 	d.Key("x", "x")
-	assert.Equal(t, "Trip Hop", d.Name(), "keys on a button type nothing")
+	assert.Equal(t, "Trip Hop", d.entry.Input.Text(), "keys on a button type nothing")
 
 	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed)

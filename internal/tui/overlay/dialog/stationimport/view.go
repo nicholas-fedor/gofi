@@ -49,8 +49,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	col, width := rect.Col+box.Inset, rect.Width-box.Insets
 
 	form.DrawLabeledField(cv, &layout.Rect{Col: col, Row: rect.Row + form.Top, Width: width, Height: 1}, &form.Field{
-		Tag: dialog.ControlZone{Index: FileControl}, Input: &d.path, Label: form.FileCopy,
-		Focused: d.focus.At == FileControl, Width: 0, Beside: false,
+		Tag: dialog.ControlZone{Index: fileControl}, Input: &d.path, Label: form.FileCopy,
+		Focused: d.focus.At == fileControl, Width: 0, Beside: false,
 	}, pal)
 
 	d.drawEntries(cv, &layout.Rect{Col: col, Row: rect.Row + listTop, Width: width, Height: listRows}, pal)
@@ -62,12 +62,12 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	buttons := layout.Rect{Col: col, Row: status + form.StatusToButtons, Width: width, Height: 1}
 	form.DrawButtonRow(cv, &buttons, nil, []form.Button{
 		{
-			Tag: dialog.ControlZone{Index: CancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
-			Focused: d.focus.At == CancelControl,
+			Tag: dialog.ControlZone{Index: cancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus.At == cancelControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: ImportControl}, Label: importCopy, Kind: form.ButtonPrimary,
-			Focused: d.focus.At == ImportControl,
+			Tag: dialog.ControlZone{Index: importControl}, Label: importCopy, Kind: form.ButtonPrimary,
+			Focused: d.focus.At == importControl,
 		},
 	}, pal)
 }
@@ -112,7 +112,7 @@ func (d *Dialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *style.P
 			text, link = pal.Style(theme.TextDim, theme.Surface, false), pal.Style(theme.TextDim, theme.Surface, false)
 		}
 
-		if index == d.pos.Cursor && d.focus.At == ListControl {
+		if index == d.pos.Cursor && d.focus.At == listControl {
 			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
 			markStyle, text, link = selected, pal.Style(theme.SelectionFg, theme.SelectionBg, true), selected
@@ -122,6 +122,6 @@ func (d *Dialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *style.P
 		cv.Text(place.Col, row, mark, markStyle, 1)
 		cv.Text(place.Col+nameInset, row, canvas.Fit(shown.entry.Name, nameWidth), text, nameWidth)
 		cv.Text(place.Col+urlInset, row, canvas.Fit(shown.entry.URL, urlWidth), link, urlWidth)
-		cv.Mark(place.Col, row, place.Width, 1, dialog.ControlZone{Index: Controls + index})
+		cv.Mark(place.Col, row, place.Width, 1, dialog.ControlZone{Index: controls + index})
 	}
 }

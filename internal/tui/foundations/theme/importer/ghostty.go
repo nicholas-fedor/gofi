@@ -36,7 +36,7 @@ const (
 // errNotGhostty is returned for a Ghostty theme without the colors gofi maps.
 var errNotGhostty = errors.New("not a Ghostty theme")
 
-// ParseGhostty reads a Ghostty theme of "key = value" lines. It reads the default background
+// parseGhostty reads a Ghostty theme of "key = value" lines. It reads the default background
 // and foreground and the palette, "palette = N=#RRGGBB". It skips the other keys and "#"
 // comments. Colors may leave out the "#". The tokens take their colors as the Terminal theme
 // maps them, from the palette, the background and the foreground in place of the terminal's.
@@ -53,7 +53,7 @@ var errNotGhostty = errors.New("not a Ghostty theme")
 //   - *theme.Theme: the theme.
 //   - error: an error wrapping ErrInvalidTheme for a bad color, or for a file without the
 //     background, the foreground or a palette entry the mapping needs.
-func ParseGhostty(id, name string, data []byte) (*theme.Theme, error) {
+func parseGhostty(id, name string, data []byte) (*theme.Theme, error) {
 	palette, bg, fg, err := readGhostty(data)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %s: %w", theme.ErrInvalidTheme, id, err)

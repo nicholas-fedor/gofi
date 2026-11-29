@@ -85,7 +85,7 @@ const (
 func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, title, boxWidth, chrome+folderStride*len(d.folders), pal)
 	col := rect.Col + indent
-	focus := d.Focused()
+	focus := d.focused()
 
 	cv.Text(rect.Col+box.Inset, rect.Row+introRow, intro, pal.Style(theme.Text, theme.Surface, false),
 		rect.Width-box.Insets)
@@ -99,30 +99,30 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	paint := pal.Style(theme.Accent, theme.Surface, false)
 
-	paint.Underline = focus == AddFolder
+	paint.Underline = focus == addFolderControl
 
 	added := cv.Text(col+folderWidth+addFolderGap, row-folderStride, addFolderCopy, paint, -1)
-	cv.Mark(col+folderWidth+addFolderGap, row-folderStride, added, 1, d.ZoneOf(AddFolder))
+	cv.Mark(col+folderWidth+addFolderGap, row-folderStride, added, 1, d.zoneOf(addFolderControl))
 	cv.Text(col, row, d.count.countText(), pal.Style(theme.TextMuted, theme.Surface, false), -1)
 
 	row += stepGap
 	drawStep(cv, rect.Col+box.Inset, row, stepServers, serversStep, pal)
 	form.DrawButtons(cv, col, row+1, buttonGap, []form.Button{
 		{
-			Tag: d.ZoneOf(Jellyfin), Label: style.GlyphAdd + " " + jellyfinName,
-			Kind: form.ButtonSecondary, Focused: focus == Jellyfin,
+			Tag: d.zoneOf(jellyfinControl), Label: style.GlyphAdd + " " + jellyfinName,
+			Kind: form.ButtonSecondary, Focused: focus == jellyfinControl,
 		},
 		{
-			Tag: d.ZoneOf(Navidrome), Label: style.GlyphAdd + " " + navidromeName, Kind: form.ButtonSecondary,
-			Focused: focus == Navidrome,
+			Tag: d.zoneOf(navidromeControl), Label: style.GlyphAdd + " " + navidromeName, Kind: form.ButtonSecondary,
+			Focused: focus == navidromeControl,
 		},
 		{
-			Tag: d.ZoneOf(Plex), Label: style.GlyphAdd + " " + plexName, Kind: form.ButtonSecondary,
-			Focused: focus == Plex,
+			Tag: d.zoneOf(plexControl), Label: style.GlyphAdd + " " + plexName, Kind: form.ButtonSecondary,
+			Focused: focus == plexControl,
 		},
 		{
-			Tag: d.ZoneOf(Radio), Label: style.GlyphAdd + " " + radioName, Kind: form.ButtonSecondary,
-			Focused: focus == Radio,
+			Tag: d.zoneOf(radioControl), Label: style.GlyphAdd + " " + radioName, Kind: form.ButtonSecondary,
+			Focused: focus == radioControl,
 		},
 	}, pal)
 
@@ -135,8 +135,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	skip := start - box.ButtonGap - form.ButtonWidth(skipCopy)
 
 	form.DrawButtons(cv, skip, rect.Row+rect.Height-1-box.ButtonsUp, box.ButtonGap, []form.Button{
-		{Tag: d.ZoneOf(Skip), Label: skipCopy, Kind: form.ButtonPlain, Focused: focus == Skip},
-		{Tag: d.ZoneOf(Start), Label: startCopy, Kind: form.ButtonPrimary, Focused: focus == Start},
+		{Tag: d.zoneOf(skipControl), Label: skipCopy, Kind: form.ButtonPlain, Focused: focus == skipControl},
+		{Tag: d.zoneOf(startControl), Label: startCopy, Kind: form.ButtonPrimary, Focused: focus == startControl},
 	}, pal)
 }
 
@@ -160,7 +160,7 @@ func (d *Dialog) Gaps() []int {
 	return []int{buttons - 1, 1, introRow + 1, count + 1, servers + 1, themes + 1, buttons + 1}
 }
 
-// ZoneOf returns the zone of a control that is not a folder, where a click focuses and presses
+// zoneOf returns the zone of a control that is not a folder, where a click focuses and presses
 // it.
 //
 // Parameters:
@@ -168,7 +168,7 @@ func (d *Dialog) Gaps() []int {
 //
 // Returns:
 //   - dialog.BeneathZone: the zone, at the control's place in the focus order.
-func (d *Dialog) ZoneOf(control Control) dialog.BeneathZone {
+func (d *Dialog) zoneOf(control control) dialog.BeneathZone {
 	return dialog.BeneathZone{Index: slices.Index(d.controls(), control)}
 }
 
@@ -198,7 +198,7 @@ func (d *Dialog) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palette
 //   - row: the row.
 //   - focus: the control in focus.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus Control, pal *style.Palette) {
+func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal *style.Palette) {
 	name := d.pick.Name
 	if chosen, ok := d.deps.Resolve(d.pick); ok {
 		name = chosen.Name
@@ -206,10 +206,10 @@ func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus Control, pal *
 
 	paint := pal.Style(theme.Accent, theme.Surface, true)
 
-	paint.Underline = focus == Theme
+	paint.Underline = focus == themeControl
 
 	picker := cv.Text(col, row, name+style.MenuArrow, paint, -1)
-	cv.Mark(col, row, picker, 1, d.ZoneOf(Theme))
+	cv.Mark(col, row, picker, 1, d.zoneOf(themeControl))
 
 	col += picker + pickerGap
 
@@ -221,10 +221,10 @@ func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus Control, pal *
 			kind = form.ButtonPrimary
 		}
 
-		control := Auto + Control(i)
+		at := autoControl + control(i)
 
 		segments = append(segments, form.Button{
-			Tag: d.ZoneOf(control), Label: each.label, Kind: kind, Focused: focus == control,
+			Tag: d.zoneOf(at), Label: each.label, Kind: kind, Focused: focus == at,
 		})
 	}
 

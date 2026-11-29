@@ -4,18 +4,59 @@
 package account
 
 import (
+	"context"
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 )
+
+// Deps is what the dialog calls outside itself.
+type Deps struct {
+	// Parent is the context the waits for a code's approval derive from.
+	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
+	// Accounts signs in to the sources the dialog adds, and to the ones it signs in to again or
+	// edits.
+	Accounts call.Accounts
+	// Logins reads how a YouTube source reaches its account, as its card says, and whether it
+	// keeps a Google sign-in. The YouTube form an edit shows reads them. Logins is nil to read
+	// none.
+	Logins func(key string) (youtubelogin.Login, bool)
+	// Tools checks yt-dlp and finds the browsers for the YouTube form, or is nil for a dialog that
+	// shows no YouTube form.
+	Tools *youtube.Tools
+	// Target is what the dialog's calls reach for a kind that is no source, or nil for a source,
+	// whose calls reach Accounts.
+	Target *kind.Target
+	// Listed reports whether gofi still lists the source with key, which a dialog that handed
+	// over to the secrets store needs to open again. Listed is nil to list every source.
+	Listed func(key string) bool
+	// Run turns work into a command that runs outside the update loop.
+	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
+	// Now reads the clock a code's countdown counts with. Only a code the service says expires
+	// reads it.
+	Now func() time.Time
+}
+
+// Ended is the end of a call the dialog's [kind.Target] made, which names the dialog that made it.
+type Ended interface {
+	dialog.Outcome
+	// End returns the account the call linked, or "" for a call that links none, and the call's
+	// failure, or nil.
+	End() (string, error)
+}
 
 // SecretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
 // answer or is locked.
 //
-// Once the store opens, it asks for the dialog to open again with what its own form held, as
-// [Reopen] opens it.
+// Once the store opens, it asks for the dialog to open again for its mode, with what its own form
+// held.
 type SecretsMsg struct {
 	// Err is why the store did not open.
 	Err error
@@ -65,7 +106,7 @@ type reopensMsg struct {
 //   - dialog.Spec: the spec.
 func Spec(base Deps) dialog.Spec {
 	return dialog.Spec{
-		Stray: stopStrayStart,
+		Stray: call.Stray,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			deps := base
 
@@ -84,7 +125,7 @@ func Spec(base Deps) dialog.Spec {
 	}
 }
 
-// Reopen returns the dialog a [SecretsMsg] asks for once the secrets store opens: the dialog that
+// reopened returns the dialog a [SecretsMsg] asks for once the secrets store opens: the dialog that
 // asked, as it opens for its mode, with what its own form held.
 //
 // Parameters:
@@ -95,12 +136,12 @@ func Spec(base Deps) dialog.Spec {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func Reopen(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
+func reopened(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
 	var dlg *Dialog
 
 	switch msg.mode {
 	case modeEdit:
-		dlg = NewEdit(deps, msg.kind, src)
+		dlg = newEdit(deps, msg.kind, src)
 	case modeSignIn:
 		dlg = NewSignIn(deps, msg.kind, src)
 	default:
@@ -112,35 +153,6 @@ func Reopen(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
 	}
 
 	return dlg
-}
-
-// opened answers a view's ask for an account dialog, as [Spec] describes.
-//
-// Parameters:
-//   - deps: what the dialog calls.
-//   - msg: the message.
-//
-// Returns:
-//   - dialog.Dialog: the dialog, or nil.
-//   - tea.Cmd: what the dialog starts as it opens, or the secrets gate's ask, or nil.
-//   - bool: whether the message was such an ask.
-//
-//nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case ask.AddSourceMsg:
-		return deps.asked(msg.Kind, nil, modeAdd)
-	case ask.EditSourceMsg:
-		return deps.asked(msg.Kind, &msg.Source, modeEdit)
-	case ask.SignInSourceMsg:
-		return deps.asked(msg.Kind, &msg.Source, modeSignIn)
-	case opensMsg:
-		return deps.open(&msg)
-	case reopensMsg:
-		return deps.reopen(&msg.ask)
-	default:
-		return nil, nil, false
-	}
 }
 
 // asked answers an ask for an account dialog of a kind: at once, or once the secrets store is open
@@ -193,10 +205,10 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 	switch {
 	case msg.mode == modeSignIn && d.Accounts != nil:
 		dlg = NewSignIn(*d, msg.kind, msg.src)
-	case msg.mode == modeSignIn, !d.Serves(&msg.kind):
+	case msg.mode == modeSignIn, !d.serves(&msg.kind):
 		return nil, nil, true
 	case msg.mode == modeEdit:
-		dlg = NewEdit(*d, msg.kind, msg.src)
+		dlg = newEdit(*d, msg.kind, msg.src)
 	default:
 		dlg = New(*d, msg.kind)
 	}
@@ -224,8 +236,52 @@ func (d *Deps) reopen(handOff *SecretsMsg) (dialog.Dialog, tea.Cmd, bool) {
 		return nil, nil, true
 	}
 
-	dlg := Reopen(*d, handOff, handOff.src)
+	dlg := reopened(*d, handOff, handOff.src)
 	opening := dlg.Open()
 
 	return dlg, opening, true
+}
+
+// serves reports whether the dialogs that add and edit a source of kind can open. They need the
+// accounts. A kind with a form of its own, as YouTube has, also needs the tools its form checks
+// yt-dlp and finds the browsers with.
+//
+// Parameters:
+//   - k: the kind.
+//
+// Returns:
+//   - bool: whether the dialogs open.
+func (d *Deps) serves(k *kind.Kind) bool {
+	tooled := d.Tools != nil && d.Tools.Probe != nil && d.Tools.Browsers != nil
+
+	return d.Accounts != nil && (k.NewForm == nil || tooled)
+}
+
+// opened answers a view's ask for an account dialog, as [Spec] describes.
+//
+// Parameters:
+//   - deps: what the dialog calls.
+//   - msg: the message.
+//
+// Returns:
+//   - dialog.Dialog: the dialog, or nil.
+//   - tea.Cmd: what the dialog starts as it opens, or the secrets gate's ask, or nil.
+//   - bool: whether the message was such an ask.
+//
+//nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
+func opened(deps *Deps, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case ask.AddSourceMsg:
+		return deps.asked(msg.Kind, nil, modeAdd)
+	case ask.EditSourceMsg:
+		return deps.asked(msg.Kind, &msg.Source, modeEdit)
+	case ask.SignInSourceMsg:
+		return deps.asked(msg.Kind, &msg.Source, modeSignIn)
+	case opensMsg:
+		return deps.open(&msg)
+	case reopensMsg:
+		return deps.reopen(&msg.ask)
+	default:
+		return nil, nil, false
+	}
 }

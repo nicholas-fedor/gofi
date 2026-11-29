@@ -19,22 +19,22 @@ func TestDialogClick(t *testing.T) {
 
 	d, _ := readBoardPlaylist(t)
 
-	_, closed := d.Click(Controls + 2)
+	_, closed := d.Click(controls + 2)
 	assert.False(t, closed)
 	assert.Equal(t, 2, d.pos.Cursor)
 	assert.False(t, d.entries[2].checked)
 
-	d.Click(FileControl)
-	assert.Equal(t, FileControl, d.focus.At)
+	d.Click(fileControl)
+	assert.Equal(t, fileControl, d.focus.At)
 
-	cmd, closed := d.Click(ImportControl)
+	cmd, closed := d.Click(importControl)
 	assert.False(t, closed)
 	assert.NotNil(t, cmd)
 
-	cmd, closed = d.Click(Controls + len(d.entries))
+	cmd, closed = d.Click(controls + len(d.entries))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.Click(CancelControl)
+	_, closed = d.Click(cancelControl)
 	assert.True(t, closed)
 }

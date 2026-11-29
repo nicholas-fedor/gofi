@@ -28,11 +28,11 @@ type modeStyle struct {
 // design's player boards. The block mini players below it keep the plain glyphs.
 const ModeIconMinWidth = 80
 
-// shuffleStart returns the first column of the shuffle control.
+// ShuffleCol returns the first column of the shuffle control.
 //
 // Returns:
 //   - int: the column of the shuffle icon, or of the plain glyph.
-func (tr Transport) shuffleStart() int {
+func (tr Transport) ShuffleCol() int {
 	if tr.Icons {
 		return tr.prevCol() - skipGap - artwork.ModeIconWidth
 	}
@@ -113,7 +113,7 @@ func drawModeIcons(
 		shape icon.Shape
 		col   int
 	}{
-		{ink: shuffle, shape: icon.Shuffle, col: tr.shuffleStart()},
+		{ink: shuffle, shape: icon.Shuffle, col: tr.ShuffleCol()},
 		{ink: repeat, shape: shape, col: tr.repeatStart()},
 	} {
 		area := layout.Rect{Col: each.col, Row: tr.Row, Width: artwork.ModeIconWidth, Height: 1}
@@ -131,14 +131,14 @@ func drawModeIcons(
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
 func markModes(cv *canvas.Canvas, tr Transport, repeat string) {
 	if tr.Icons {
-		cv.Mark(tr.shuffleStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
+		cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
 		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Repeat})
 
 		return
 	}
 
 	padded(cv, tr, tr.ShuffleCol(), 1, ControlZone{Key: keymap.Shuffle})
-	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), ControlZone{Key: keymap.Repeat})
+	padded(cv, tr, tr.repeatStart(), canvas.Width(repeat), ControlZone{Key: keymap.Repeat})
 }
 
 // padded marks a control on the controls' row: its glyphs and a cell either side.

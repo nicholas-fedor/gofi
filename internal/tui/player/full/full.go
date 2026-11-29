@@ -105,13 +105,12 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile, pal *style.Palette) {
-	cv.Fill(artCol, row, artWidth, artRows, pal.Art)
-	artwork.DrawTile(cv, &layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}, cover)
+	art := layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}
+
+	artwork.DrawCover(cv, &art, cover, pal)
 
 	if _, ok := st.NowPlaying(); !ok {
-		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
-
-		cv.Text(artCol+(artWidth-1)/layout.Halves, row+(artRows-1)/layout.Halves, style.GlyphNote, note, 1)
+		artwork.DrawIdle(cv, &art, pal)
 	}
 }
 

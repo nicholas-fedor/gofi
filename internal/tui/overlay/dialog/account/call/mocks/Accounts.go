@@ -370,8 +370,8 @@ func (_c *MockAccounts_CheckNew_Call) RunAndReturn(run func(ctx context.Context,
 }
 
 // Declaration provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) Declaration(kindName string) (accounts.Declaration, error) {
-	ret := _mock.Called(kindName)
+func (_mock *MockAccounts) Declaration(kind string) (accounts.Declaration, error) {
+	ret := _mock.Called(kind)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Declaration")
@@ -380,15 +380,15 @@ func (_mock *MockAccounts) Declaration(kindName string) (accounts.Declaration, e
 	var r0 accounts.Declaration
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(string) (accounts.Declaration, error)); ok {
-		return returnFunc(kindName)
+		return returnFunc(kind)
 	}
 	if returnFunc, ok := ret.Get(0).(func(string) accounts.Declaration); ok {
-		r0 = returnFunc(kindName)
+		r0 = returnFunc(kind)
 	} else {
 		r0 = ret.Get(0).(accounts.Declaration)
 	}
 	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(kindName)
+		r1 = returnFunc(kind)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -401,12 +401,12 @@ type MockAccounts_Declaration_Call struct {
 }
 
 // Declaration is a helper method to define mock.On call
-//   - kindName string
-func (_e *MockAccounts_Expecter) Declaration(kindName any) *MockAccounts_Declaration_Call {
-	return &MockAccounts_Declaration_Call{Call: _e.mock.On("Declaration", kindName)}
+//   - kind string
+func (_e *MockAccounts_Expecter) Declaration(kind any) *MockAccounts_Declaration_Call {
+	return &MockAccounts_Declaration_Call{Call: _e.mock.On("Declaration", kind)}
 }
 
-func (_c *MockAccounts_Declaration_Call) Run(run func(kindName string)) *MockAccounts_Declaration_Call {
+func (_c *MockAccounts_Declaration_Call) Run(run func(kind string)) *MockAccounts_Declaration_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 string
 		if args[0] != nil {
@@ -424,7 +424,7 @@ func (_c *MockAccounts_Declaration_Call) Return(declaration accounts.Declaration
 	return _c
 }
 
-func (_c *MockAccounts_Declaration_Call) RunAndReturn(run func(kindName string) (accounts.Declaration, error)) *MockAccounts_Declaration_Call {
+func (_c *MockAccounts_Declaration_Call) RunAndReturn(run func(kind string) (accounts.Declaration, error)) *MockAccounts_Declaration_Call {
 	_c.Call.Return(run)
 	return _c
 }

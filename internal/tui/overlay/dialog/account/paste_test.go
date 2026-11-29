@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -44,7 +45,7 @@ func TestPasteStart(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, wait)
 	assert.True(t, d.paste.Shown())
-	assert.Equal(t, d.Control(PasteControl), d.focus.At)
+	assert.Equal(t, d.Control(pasteControl), d.focus.At)
 	assert.Equal(t, soundcloudtest.ClientSecret, d.inputs.Input(signin.FieldClientSecret).Text(),
 		"the fields keep what was typed")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID}, adder.Called())
@@ -181,26 +182,26 @@ func TestPasteCancelCloses(t *testing.T) {
 
 	d.Release()
 
-	started, ok := start().(startedMsg)
+	started, ok := start().(call.StartedMsg)
 	require.True(t, ok)
-	require.NotNil(t, started.flow)
-	assert.True(t, stopStrayStart(started, nil), "the start is an account dialog's")
-	assert.False(t, accounts.Listening(t, started.prompt.Redirect), "a start for a closed dialog stops listening")
+	require.NotNil(t, started.Flow)
+	assert.True(t, call.Stray(started, nil), "the start is an account dialog's")
+	assert.False(t, accounts.Listening(t, started.Prompt.Redirect), "a start for a closed dialog stops listening")
 }
 
-// TestStopStrayStart covers the starts stopStrayStart takes: one whose dialog still shows is
-// left to it, and any other message is not a start.
+// TestStopStrayStart covers the starts [call.Stray] takes. One whose dialog still shows is left to
+// it, and any other message is not a start.
 func TestStopStrayStart(t *testing.T) {
 	t.Parallel()
 
 	d, _ := soundcloudStarted(t, newSoundCloud(t))
 	redirect := d.paste.Prompt().Redirect
 
-	assert.True(t, stopStrayStart(startedMsg{
-		err: nil, flow: d.pending.Flow(), owner: d, prompt: d.paste.Prompt(), gen: d.gen,
+	assert.True(t, call.Stray(call.StartedMsg{
+		Err: nil, Flow: d.pending.Flow(), Owner: d, Name: "", Prompt: d.paste.Prompt(), Gen: d.gen,
 	}, d))
 	assert.True(t, accounts.Listening(t, redirect), "the dialog that shows takes its own start")
-	assert.False(t, stopStrayStart(tea.QuitMsg{}, d))
+	assert.False(t, call.Stray(tea.QuitMsg{}, d))
 }
 
 // TestPasteRefused covers the pastes the wait refuses in place: an empty field, an address that

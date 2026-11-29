@@ -29,10 +29,10 @@ func TestFail(t *testing.T) {
 	var stack Stack
 
 	assert.Nil(t, stack.Fail(fmt.Errorf("seek: %w", queue.ErrNothingPlaying), ask.PlayTitle))
-	assert.Empty(t, stack.Shown())
+	assert.Empty(t, stack.shown)
 
 	assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", output.ErrDevice), ask.PlayTitle))
-	assert.Equal(t, []Item{{Title: "Audio device unavailable", Body: "Run gofi doctor", Kind: ask.Error}}, stack.Shown())
+	assert.Equal(t, []item{{Title: "Audio device unavailable", Body: "Run gofi doctor", Kind: ask.Error}}, stack.shown)
 }
 
 // TestFailBrief covers the toast of a failure the user moves past at once, such as a station that
@@ -45,20 +45,20 @@ func TestFailBrief(t *testing.T) {
 		var stack Stack
 
 		assert.Nil(t, stack.FailBrief(context.Canceled, ask.PlayTitle))
-		assert.Empty(t, stack.Shown())
+		assert.Empty(t, stack.shown)
 
 		start := time.Now()
 		failed := &queue.PlayError{Err: errRefused, Op: "open", Title: "Talk Radio Europe", ID: 1}
 		timer := stack.FailBrief(failed, ask.PlayTitle)
-		assert.Equal(t, []Item{{
+		assert.Equal(t, []item{{
 			Expires: start.Add(warningTimeout), Title: "Could not play Talk Radio Europe", Body: ask.LogBody, Kind: ask.Error,
-		}}, stack.Shown())
+		}}, stack.shown)
 
 		tick := runTick(t, timer)
 		assert.Equal(t, warningTimeout, tick.At.Sub(start))
 
 		stack.Tick(tick)
-		assert.Empty(t, stack.Shown(), "the error leaves with its timer")
+		assert.Empty(t, stack.shown, "the error leaves with its timer")
 	})
 }
 

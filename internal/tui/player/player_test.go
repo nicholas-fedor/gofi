@@ -226,7 +226,7 @@ func TestDrawInfoLine(t *testing.T) {
 	st := designState()
 	cv := canvas.New(30, 1, pal.Base)
 
-	DrawInfoLine(cv, 0, 0, 30, &st, pal)
+	drawInfoLine(cv, 0, 0, 30, &st, pal)
 	assert.Equal(t, "Dissolved Girl · Massive Atta…", cv.Plain())
 	assert.Equal(t, pal.Title, cv.StyleAt(0, 0))
 }
@@ -321,4 +321,69 @@ func TestMarkInfoBlock(t *testing.T) {
 	for i, end := range infoEnds(tr) {
 		assert.Equal(t, canvas.Zone{Tag: NowViewZone{}, Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])
 	}
+}
+
+// TestDrawDivider covers the rule above the player. It is labeled "Now playing" from 80 columns
+// and bare below that.
+func TestDrawDivider(t *testing.T) {
+	t.Parallel()
+
+	// labelRule is the rule's length after the label in the narrowest labeled window.
+	labelRule := layout.LabelMinWidth - layout.Margin - canvas.Width(NowPlayingLabel)
+
+	// tests covers the narrowest labeled window and one column narrower.
+	tests := []struct {
+		name  string
+		want  string
+		width int
+	}{
+		{
+			name:  "labeled",
+			width: layout.LabelMinWidth,
+			want:  strings.Repeat("─", layout.Margin) + NowPlayingLabel + strings.Repeat("─", labelRule),
+		},
+		{
+			name:  "bare",
+			width: layout.LabelMinWidth - 1,
+			want:  strings.Repeat("─", layout.LabelMinWidth-1),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			pal := gofiPalette(t)
+			cv := canvas.New(tt.width, 1, pal.Base)
+
+			DrawDivider(cv, 0, pal)
+
+			assert.Equal(t, tt.want, cv.Plain())
+			assert.Equal(t, pal.Border, cv.StyleAt(0, 0), "the rule")
+		})
+	}
+}
+
+// TestDrawNextLabel covers the "Next" label at the right of the divider, mirroring "Now playing"
+// at the left. The label's cells take the zone that opens the Queue view.
+func TestDrawNextLabel(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(100, 14, pal.Base)
+
+	DrawDivider(cv, 10, pal)
+	DrawNextLabel(cv, 10, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, "── Now playing ───────────────────────────────────────────────────────────────────────────── Next ──", rows[10])
+
+	zones := cv.Zones()
+
+	zone, found := zones.At(94, 10)
+	require.True(t, found)
+	assert.Equal(t, QueueViewZone{}, zone.Tag)
+
+	_, found = zones.At(98, 10)
+	assert.False(t, found, "the rule past the label")
 }

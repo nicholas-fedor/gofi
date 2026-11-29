@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
@@ -37,7 +38,7 @@ const (
 // declaring is the accounts a dialog test gives, which declare each kind as its driver does. Every
 // other call reaches the test's accounts, which a test that calls none may leave nil.
 type declaring struct {
-	Accounts
+	call.Accounts
 }
 
 // Declaration returns what the driver of kind declares of it.
@@ -54,7 +55,7 @@ func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
 
 // deps returns the dialogs' dependencies over accts, with their calls run at once. The kinds the
 // dialogs open on declare themselves as their drivers do, whether or not the test gives accounts.
-func deps(t *testing.T, accts Accounts) Deps {
+func deps(t *testing.T, accts call.Accounts) Deps {
 	t.Helper()
 
 	return Deps{
@@ -172,7 +173,7 @@ func typeInto(d *Dialog, text string) {
 
 // filledDialog returns the dialog with the board's address, user and password typed in, over
 // adder, with the focus on the password.
-func filledDialog(t *testing.T, adder Accounts) *Dialog {
+func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	t.Helper()
 
 	d := New(deps(t, adder), kind.Subsonic())
@@ -190,8 +191,8 @@ func filledDialog(t *testing.T, adder Accounts) *Dialog {
 
 // editDialog returns the Edit dialog of the board's Navidrome server with editor, its address
 // and user filled in.
-func editDialog(t *testing.T, editor Accounts) *Dialog {
+func editDialog(t *testing.T, editor call.Accounts) *Dialog {
 	t.Helper()
 
-	return NewEdit(deps(t, editor), kind.Subsonic(), boardServer())
+	return newEdit(deps(t, editor), kind.Subsonic(), boardServer())
 }

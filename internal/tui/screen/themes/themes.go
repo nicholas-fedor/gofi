@@ -176,46 +176,6 @@ func (t *Themes) Kept() theme.Pick {
 	return theme.Pick{Name: t.name, Mode: t.mode}
 }
 
-// Know adds the themes the TUI does not have yet, by ID, to the themes it paints with and to the
-// Settings view's list while it shows.
-//
-// Parameters:
-//   - read: the themes the themes directory keeps.
-func (t *Themes) Know(read []*theme.Theme) {
-	var added []*theme.Theme
-
-	for _, th := range read {
-		known := slices.ContainsFunc(t.themes, func(have *theme.Theme) bool { return have.ID == th.ID })
-		if !known {
-			added = append(added, th)
-		}
-	}
-
-	if len(added) == 0 {
-		return
-	}
-
-	t.themes = append(slices.Clone(t.themes), added...)
-
-	if shown := t.settings(); shown != nil {
-		shown.Appearance().Offer(added)
-		shown.Resize(t.area())
-	}
-}
-
-// Knows reports whether a ui.theme value names a theme or a family the TUI has.
-//
-// Parameters:
-//   - name: the ui.theme value.
-//
-// Returns:
-//   - bool: whether the value resolves to a theme.
-func (t *Themes) Knows(name string) bool {
-	_, err := theme.Resolve(t.themes, name, theme.Dark)
-
-	return err == nil
-}
-
 // List returns the themes to choose from.
 //
 // Returns:
@@ -230,24 +190,6 @@ func (t *Themes) List() []*theme.Theme {
 //   - *style.Palette: the styles.
 func (t *Themes) Palette() *style.Palette {
 	return &t.palette
-}
-
-// Read reads the themes directory again, outside the update loop, for a pick whose theme the TUI
-// does not know.
-//
-// Parameters:
-//   - pick: the pick the settings hold.
-//
-// Returns:
-//   - tea.Cmd: the read, which delivers a [ReadMsg].
-func (t *Themes) Read(pick theme.Pick) tea.Cmd {
-	files := t.files
-
-	return t.run(func(ctx context.Context) tea.Msg {
-		read, err := files.LoadThemes(ctx)
-
-		return ReadMsg{err: err, themes: read, pick: pick}
-	})
 }
 
 // Repaint picks the theme for the setting and appearance. While the theme editor is open, the
@@ -281,6 +223,64 @@ func (t *Themes) Repaint() {
 	}
 
 	t.palette = style.New(chosen)
+}
+
+// know adds the themes the TUI does not have yet, by ID, to the themes it paints with and to the
+// Settings view's list while it shows.
+//
+// Parameters:
+//   - read: the themes the themes directory keeps.
+func (t *Themes) know(read []*theme.Theme) {
+	var added []*theme.Theme
+
+	for _, th := range read {
+		known := slices.ContainsFunc(t.themes, func(have *theme.Theme) bool { return have.ID == th.ID })
+		if !known {
+			added = append(added, th)
+		}
+	}
+
+	if len(added) == 0 {
+		return
+	}
+
+	t.themes = append(slices.Clone(t.themes), added...)
+
+	if shown := t.settings(); shown != nil {
+		shown.Appearance().Offer(added)
+		shown.Resize(t.area())
+	}
+}
+
+// knows reports whether a ui.theme value names a theme or a family the TUI has.
+//
+// Parameters:
+//   - name: the ui.theme value.
+//
+// Returns:
+//   - bool: whether the value resolves to a theme.
+func (t *Themes) knows(name string) bool {
+	_, err := theme.Resolve(t.themes, name, theme.Dark)
+
+	return err == nil
+}
+
+// read reads the themes directory again, outside the update loop, for a pick whose theme the TUI
+// does not know.
+//
+// Parameters:
+//   - pick: the pick the settings hold.
+//
+// Returns:
+//   - tea.Cmd: the read, which delivers a [ReadMsg].
+func (t *Themes) read(pick theme.Pick) tea.Cmd {
+	files := t.files
+
+	return t.run(func(ctx context.Context) tea.Msg {
+		read, err := files.LoadThemes(ctx)
+
+		return ReadMsg{err: err, themes: read, pick: pick}
+	})
 }
 
 // savePick writes a pick to the settings.

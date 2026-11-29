@@ -39,19 +39,19 @@ func TestReadCmdFails(t *testing.T) {
 	editor := radio.NewStations()
 	editor.ReadErr = fs.ErrNotExist
 
-	d := New(deps(t, editor), nil)
+	d := newDialog(deps(t, editor), nil)
 	d.path = form.NewInput("~/missing.m3u")
 
-	cmd, _ := d.Click(ImportControl)
+	cmd, _ := d.Click(importControl)
 	assert.NotNil(t, cmd, "Import before a read reads the playlist")
 
-	again, _ := d.Click(ImportControl)
+	again, _ := d.Click(importControl)
 	assert.Nil(t, again, "a read in flight is not started twice")
 
 	_, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}, d.status)
 	assert.Nil(t, d.entries)
 
 	_, _, ok = d.Land(tea.KeyPressMsg{})
@@ -69,8 +69,8 @@ func TestReadCmd(t *testing.T) {
 	d, editor := readBoardPlaylist(t)
 
 	assert.Equal(t, []string{radio.ImportPath}, editor.Reads)
-	assert.Equal(t, form.Status{Text: "6 stations · 2 already added", Tone: form.ToneDone}, d.Status())
-	assert.Equal(t, ListControl, d.focus.At)
+	assert.Equal(t, form.Status{Text: "6 stations · 2 already added", Tone: form.ToneDone}, d.status)
+	assert.Equal(t, listControl, d.focus.At)
 	require.Len(t, d.entries, 6)
 
 	for i, want := range []bool{true, true, true, true, false, false} {
@@ -92,7 +92,7 @@ func TestImportCmd(t *testing.T) {
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, form.Status{Text: importingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: importingCopy, Tone: form.ToneBusy}, d.status)
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an import in flight is not started twice")
@@ -117,18 +117,18 @@ func TestImportCmdFails(t *testing.T) {
 	t.Parallel()
 
 	editor := radio.NewStations()
-	d := New(deps(t, editor), nil)
+	d := newDialog(deps(t, editor), nil)
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, d.status)
 
 	d, editor = readBoardPlaylist(t)
 	d.Key(keymap.ToggleAll, "a")
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}, d.status)
 
 	d.Key(keymap.ToggleAll, "a")
 
@@ -136,7 +136,7 @@ func TestImportCmdFails(t *testing.T) {
 	cmd, _ = d.Key(keymap.Enter, "")
 	_, closed, _ := d.Land(cmd())
 	assert.False(t, closed)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 }
 
 // TestCalls covers the read's and the import's outcomes naming the dialog that asked and the
@@ -144,7 +144,7 @@ func TestImportCmdFails(t *testing.T) {
 func TestCalls(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Importer: nil, Run: nil}, nil)
+	d := newDialog(Deps{Importer: nil, Run: nil}, nil)
 
 	owner, gen := readMsg{err: nil, owner: d, entries: nil, gen: 3}.Call()
 	assert.Same(t, d, owner)

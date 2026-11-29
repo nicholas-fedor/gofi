@@ -14,11 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/fields"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -34,7 +36,7 @@ type Dialog struct {
 	// deps signs in, adds and edits.
 	deps Deps
 	// own is the kind's own form, which an add or an edit shows in place of the fields, or nil.
-	own formHook
+	own *youtube.Form
 	// src is the source the dialog signs in to again or edits, as it opened on it, or nil for an
 	// add.
 	src *ask.Source
@@ -119,7 +121,7 @@ func New(deps Deps, sourceKind kind.Kind) *Dialog {
 	return dlg
 }
 
-// NewEdit returns the dialog that edits a source of kind. It opens on the method the source signs
+// newEdit returns the dialog that edits a source of kind. It opens on the method the source signs
 // in with, when the kind has it. Its name, address and user are filled in, and its secrets are
 // empty to keep the stored ones. The focus is on the name. A kind with a form of its own shows
 // that form instead, filled in from the source.
@@ -131,7 +133,7 @@ func New(deps Deps, sourceKind kind.Kind) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
+func newEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	dlg := newDialog(deps, sourceKind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, box.SaveCopy
@@ -247,23 +249,25 @@ func (d *Dialog) Focus() int {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	if d.ownLanded(msg) {
+	// The kind's own form takes the outcome of a call it started itself, such as its lookups as
+	// it opened.
+	if d.own != nil && d.own.Land(msg) {
 		return nil, false, true
 	}
 
 	current, mine := dialog.Claim(d, d.callGen(msg), msg)
 	if !current {
-		dropStart(msg)
+		call.Drop(msg)
 
 		return nil, false, mine
 	}
 
 	switch msg := msg.(type) {
-	case testedMsg:
-		d.status = loginStatus(msg.err, &msg.found)
+	case call.TestedMsg:
+		d.status = loginStatus(msg.Err, &msg.Found)
 
 		return nil, false, true
-	case startedMsg:
+	case call.StartedMsg:
 		return d.started(&msg), false, true
 	case choose.ApprovedMsg:
 		return d.approved(&msg), false, true
@@ -284,7 +288,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //     source keeps.
 //
 // Returns:
-//   - tea.Cmd: the own form's lookups, or the start, which delivers a startedMsg, or nil for a
+//   - tea.Cmd: the own form's lookups, or the start, which delivers a [call.StartedMsg], or nil for a
 //     dialog that starts nothing.
 func (d *Dialog) Open() tea.Cmd {
 	if d.own != nil {
@@ -305,7 +309,7 @@ func (d *Dialog) Release() {
 	d.closeFlow()
 	d.pending.Stop()
 	d.inputs.Wipe()
-	d.paste.Wipe()
+	d.paste.Address().Wipe()
 
 	if d.own != nil {
 		d.own.Release()
@@ -318,6 +322,18 @@ func (d *Dialog) Release() {
 //   - form.Status: the status line.
 func (d *Dialog) Status() form.Status {
 	return d.status
+}
+
+// account returns what the dialog's calls reach: the source it signs in to again or edits, a new
+// source of its kind, or its target.
+//
+// Returns:
+//   - *call.Account: the account, as the dialog shows now.
+func (d *Dialog) account() *call.Account {
+	return &call.Account{
+		Accounts: d.deps.Accounts, Target: d.deps.Target, Run: d.deps.Run, Owner: d, Key: d.key, Kind: d.kind.Name,
+		Edits: d.mode == modeEdit,
+	}
 }
 
 // callGen returns the number of the call the dialog waits for that an outcome would answer: the
@@ -334,4 +350,41 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 	}
 
 	return d.gen
+}
+
+// ownFailed moves the focus of the kind's own form to its action once a call failed.
+func (d *Dialog) ownFailed() {
+	if d.own != nil {
+		d.own.Failed()
+	}
+}
+
+// ownShows reports whether the kind's own form shows: in an add or an edit of a kind that has
+// one, until the code it asked for shows alone.
+//
+// Returns:
+//   - bool: whether it shows.
+func (d *Dialog) ownShows() bool {
+	return d.own != nil && !d.alone()
+}
+
+// useForm gives the dialog the kind's own form, when the kind has one, for an add or for the edit
+// of src.
+//
+// Parameters:
+//   - src: the source an edit edits, or nil for an add.
+func (d *Dialog) useForm(src *ask.Source) {
+	if d.kind.NewForm == nil {
+		return
+	}
+
+	tools := youtube.Tools{Probe: nil, Browsers: nil}
+	if d.deps.Tools != nil {
+		tools = *d.deps.Tools
+	}
+
+	d.own = d.kind.NewForm(&youtube.Host{
+		Status: &d.status, Src: src, Word: d.kind.Failures.Word,
+		Deps: youtube.Deps{Accounts: d.deps.Accounts, Logins: d.deps.Logins, Run: d.deps.Run, Tools: tools},
+	})
 }

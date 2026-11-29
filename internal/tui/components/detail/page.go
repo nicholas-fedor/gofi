@@ -121,8 +121,7 @@ func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palet
 		Height: artRows,
 	}
 
-	cv.Fill(art.Col, art.Row, art.Width, art.Height, pal.Art)
-	artwork.DrawTile(cv, &art, page.Cover)
+	artwork.DrawCover(cv, &art, page.Cover, pal)
 	drawHead(cv, &inner, page, pal)
 
 	if inner.Height <= headRows+table.HeaderRows {

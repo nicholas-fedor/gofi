@@ -60,7 +60,7 @@ func TestDialogReads(t *testing.T) {
 	read, _ = d.Key(keymap.Enter, "")
 	d.Land(read())
 	assert.Nil(t, d.imported)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 
 	empty := New(deps(t, keeper), nil)
 	cmd, _ = empty.Key(keymap.Enter, "")
@@ -79,7 +79,7 @@ func TestDialogKeeps(t *testing.T) {
 	d := board(t)
 	d.deps.Keeper = keeper
 
-	d.focus.At = ImportControl
+	d.focus.At = importControl
 	cmd, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
@@ -95,7 +95,7 @@ func TestDialogKeeps(t *testing.T) {
 	original := board(t)
 	original.deps.Keeper = keeper
 	original.imported.Original = settings.BuiltinThemes(t)[0]
-	original.focus.At = OriginalControl
+	original.focus.At = originalControl
 
 	cmd, _ = original.press()
 	original.Land(cmd())
@@ -103,19 +103,19 @@ func TestDialogKeeps(t *testing.T) {
 
 	failing := board(t)
 	failing.deps.Keeper = &settings.ThemeKeeper{KeepErr: themekeeper.ErrThemeTaken}
-	failing.focus.At = ImportControl
+	failing.focus.At = importControl
 
 	cmd, _ = failing.press()
 	_, closed, _ = failing.Land(cmd())
 	assert.False(t, closed)
-	assert.Equal(t, form.ToneFailed, failing.Status().Tone)
+	assert.Equal(t, form.ToneFailed, failing.status.Tone)
 
 	unread := New(deps(t, keeper), nil)
-	unread.focus.At = ImportControl
+	unread.focus.At = importControl
 
 	cmd, _ = unread.press()
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, unread.Status())
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, unread.status)
 }
 
 // TestCalls covers each of the import's calls naming the dialog that asked and the call's

@@ -179,12 +179,12 @@ type Look struct {
 	Focus int
 }
 
-// Kinds returns the declaration of every kind the account dialog serves, the one list of them,
+// served returns the declaration of every kind the account dialog serves, the one list of them,
 // in the order the add source menu lists them.
 //
 // Returns:
 //   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
-func Kinds() []Kind {
+func served() []Kind {
 	return []Kind{Jellyfin(), Subsonic(), Plex(), SoundCloud(), YouTube()}
 }
 
@@ -211,9 +211,10 @@ func Declare(by accounts.Declarer, kind Kind) Kind {
 	return kind
 }
 
-// Declared returns every kind the account dialog serves, as [Kinds] lists them, each with what by
-// declares of it, such as its label. A kind by does not declare, or every kind with no by, stays
-// as [Kinds] lists it.
+// Declared returns every kind the account dialog serves, in the order the add source menu lists
+// them, each with what by declares of it, such as its label.
+//
+// A kind by does not declare, or every kind with no by, stays as the dialog declares it.
 //
 // Parameters:
 //   - by: hands out what each kind declares, or nil.
@@ -221,7 +222,7 @@ func Declare(by accounts.Declarer, kind Kind) Kind {
 // Returns:
 //   - []Kind: the kinds, declared.
 func Declared(by accounts.Declarer) []Kind {
-	kinds := Kinds()
+	kinds := served()
 	for i := range kinds {
 		kinds[i] = Declare(by, kinds[i])
 	}
@@ -229,7 +230,8 @@ func Declared(by accounts.Declarer) []Kind {
 	return kinds
 }
 
-// Named returns the declaration of the kind the accounts manager names name, from [Kinds].
+// Named returns the declaration of the kind the accounts manager names name, among the kinds the
+// account dialog serves.
 //
 // Parameters:
 //   - name: the kind, such as [accounts.KindJellyfin].
@@ -238,7 +240,7 @@ func Declared(by accounts.Declarer) []Kind {
 //   - Kind: the declaration.
 //   - bool: whether the account dialog declares the kind.
 func Named(name string) (Kind, bool) {
-	for _, kind := range Kinds() {
+	for _, kind := range served() {
 		if kind.Name == name {
 			return kind, true
 		}

@@ -36,7 +36,7 @@ func Spec(deps Deps) dialog.Spec {
 			case askMsg:
 				words := WordsFor(runtime.GOOS)
 				if msg.err != nil {
-					return NewFailed(msg.then, words, msg.err), nil, true
+					return newFailed(msg.then, words, msg.err), nil, true
 				}
 
 				return New(msg.then, msg.choice, words), nil, true

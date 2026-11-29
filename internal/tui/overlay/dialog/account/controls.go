@@ -13,20 +13,20 @@ import (
 // The controls besides the fields, by the names [Dialog.Control] takes, and the name field of an
 // edit.
 const (
-	// NameControl is an edit's Name field.
-	NameControl = "name"
-	// PasteControl is the field the browser's address is pasted in, which the wait for the
+	// nameControl is an edit's Name field.
+	nameControl = "name"
+	// pasteControl is the field the browser's address is pasted in, which the wait for the
 	// browser shows.
-	PasteControl = "paste"
+	pasteControl = "paste"
 	// TestControl is the Test button, which a method shows at the left unless its switch takes its
 	// place.
 	TestControl = "test"
 	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
 	CopyControl = "copy"
-	// RelinkControl is the button at the left of the edit of a kind that relinks.
-	RelinkControl = "relink"
-	// SwitchControl is the button at the left that switches to the next method.
-	SwitchControl = "switch"
+	// relinkControl is the button at the left of the edit of a kind that relinks.
+	relinkControl = "relink"
+	// switchControl is the button at the left that switches to the next method.
+	switchControl = "switch"
 	// CancelControl is the Cancel button.
 	CancelControl = "cancel"
 	// ActionControl is the button that adds, signs in or saves.
@@ -44,10 +44,10 @@ const (
 const actionButtons = 4
 
 // Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
-// dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, [NameControl] or
-// [PasteControl]. The buttons at the left go by [TestControl], [SwitchControl], [CopyControl],
-// [RelinkControl] or [RemoveControl], whichever the dialog shows. The others go by
-// [CancelControl], [ActionControl] and [DoneControl].
+// dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, by "name" for an
+// edit's Name or by "paste" for the address the browser ended on. The buttons at the left go by
+// [TestControl], "switch", [CopyControl], "relink" or [RemoveControl], whichever the dialog shows.
+// The others go by [CancelControl], [ActionControl] and [DoneControl].
 //
 // Parameters:
 //   - name: the field or the button.
@@ -55,7 +55,7 @@ const actionButtons = 4
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
 func (d *Dialog) Control(name string) int {
-	if (name == NameControl && d.offset() == 1) || (name == PasteControl && d.pastes()) {
+	if (name == nameControl && d.offset() == 1) || (name == pasteControl && d.pastes()) {
 		return 0
 	}
 
@@ -137,7 +137,7 @@ func (d *Dialog) leftNames() []string {
 	case d.paste.Shown(), d.alone():
 		return []string{CopyControl}
 	case d.renames() && d.kind.Decl.Relink:
-		return []string{RelinkControl}
+		return []string{relinkControl}
 	case d.deps.Target != nil && d.deps.Target.Remove != nil:
 		return []string{RemoveControl}
 	case d.renames(), d.deps.Target != nil:
@@ -299,9 +299,9 @@ func leftNames(method *kind.Method) []string {
 	case method.Paste != nil, method.Page != nil:
 		return nil
 	case method.Switch != "" && method.BesideTest:
-		return []string{TestControl, SwitchControl}
+		return []string{TestControl, switchControl}
 	case method.Switch != "":
-		return []string{SwitchControl}
+		return []string{switchControl}
 	default:
 		return []string{TestControl}
 	}

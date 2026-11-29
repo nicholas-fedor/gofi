@@ -157,54 +157,6 @@ func TestRenderColors(t *testing.T) {
 	}
 }
 
-// TestFitAndWidth covers Fit truncating with an ellipsis and Width counting display columns.
-// It also covers the canvas dimensions, with negative sizes clamped to zero.
-func TestFitAndWidth(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "Massi…", Fit("Massive Attack", 6))
-	assert.Equal(t, "Air", Fit("Air", 6))
-	assert.Empty(t, Fit("Air", 0))
-	assert.Equal(t, 4, Width("夜に"))
-	assert.Equal(t, 8, New(8, 3, Style{}).Width())
-	assert.Equal(t, 3, New(8, 3, Style{}).Height())
-	assert.Equal(t, 0, New(-1, -1, Style{}).Width())
-}
-
-// TestFitTail covers FitTail keeping the end of text that is too wide behind an ellipsis. Text
-// that fits is kept whole.
-func TestFitTail(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each text and width with the text FitTail keeps.
-	tests := []struct {
-		// name names the case.
-		name string
-		// text is the text to fit.
-		text string
-		// want is the fitted text.
-		want string
-		// width is how many cells the text may take.
-		width int
-	}{
-		{name: "fits", text: "boards", want: "boards", width: 6},
-		{name: "cut", text: "boards of canada", want: "…canada", width: 7},
-		{name: "wide graphemes", text: "夜に駆ける", want: "…ける", width: 5},
-		{name: "no room", text: "boards", want: "", width: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := FitTail(tt.text, tt.width)
-
-			assert.Equal(t, tt.want, got)
-			assert.LessOrEqual(t, Width(got), tt.width)
-		})
-	}
-}
-
 // TestReset covers a canvas drawn again. It takes its new size and style and keeps no text, zone
 // or picture of the frame before. It reuses its cells when they are enough.
 func TestReset(t *testing.T) {
@@ -229,18 +181,6 @@ func TestReset(t *testing.T) {
 	assert.Equal(t, 10, c.Height())
 }
 
-// TestRenderCachesStyles covers the escape sequences a canvas renders being kept by style.
-func TestRenderCachesStyles(t *testing.T) {
-	t.Parallel()
-
-	red := color.RGBA{R: 0xFF, A: 0xFF}
-
-	c := New(2, 1, Style{FG: red})
-	first := c.Render()
-	assert.Equal(t, first, c.Render())
-	assert.Len(t, c.sgrs, 1)
-}
-
 // TestTextClusters covers three kinds of text:
 //   - ASCII text, written a byte a cell.
 //   - an ASCII letter that a combining mark follows, which stays one cell with its mark.
@@ -258,4 +198,51 @@ func TestTextClusters(t *testing.T) {
 	c = New(5, 1, Style{})
 	c.Text(0, 0, "caf\xe9", Style{}, -1)
 	assert.Equal(t, "caf\ufffd ", c.Plain(), "a byte that is not UTF-8 shows as U+FFFD")
+}
+
+// TestRestyle covers Restyle changing the style of every cell, wide ones included, while the
+// text stays as it was.
+func TestRestyle(t *testing.T) {
+	t.Parallel()
+
+	red := color.RGBA{R: 255, G: 0, B: 0, A: 255}
+	gray := color.RGBA{R: 128, G: 128, B: 128, A: 255}
+
+	c := New(5, 2, Style{FG: red})
+	c.Text(0, 1, "夜a", Style{FG: red, Bold: true}, -1)
+
+	c.Restyle(func(style Style) Style {
+		style.FG = gray
+
+		return style
+	})
+
+	assert.Equal(t, "     \n夜a  ", c.Plain())
+
+	for row := range 2 {
+		for col := range 5 {
+			assert.Equal(t, gray, c.StyleAt(col, row).FG, "cell %d,%d", col, row)
+		}
+	}
+
+	assert.True(t, c.StyleAt(2, 1).Bold, "the rest of the style stays")
+}
+
+// TestStyleAt covers StyleAt returning a cell's style, and the zero style outside the canvas.
+func TestStyleAt(t *testing.T) {
+	t.Parallel()
+
+	blue := color.RGBA{R: 0, G: 0, B: 255, A: 255}
+
+	c := New(3, 2, Style{})
+	c.Text(1, 1, "x", Style{BG: blue, Underline: true}, -1)
+
+	assert.Equal(t, Style{BG: blue, Underline: true}, c.StyleAt(1, 1))
+	assert.Equal(t, Style{}, c.StyleAt(0, 0))
+
+	// outside lists cells off each edge of the canvas.
+	outside := [][2]int{{-1, 0}, {3, 0}, {0, -1}, {0, 2}}
+	for _, at := range outside {
+		assert.Equal(t, Style{}, c.StyleAt(at[0], at[1]), "cell %v", at)
+	}
 }

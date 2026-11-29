@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -21,18 +22,18 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	created := NewCreate(Deps{Save: nil, Done: nil, Run: nil})
-	assert.Equal(t, NewTitle, created.Title())
-	assert.Equal(t, createCopy, created.action)
-	assert.Empty(t, created.Name())
-	assert.Equal(t, FieldControl, created.Focus())
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, created.Status())
+	created := newCreate(Deps{Save: nil, Done: nil, Run: nil})
+	assert.Equal(t, NewTitle, created.entry.Title)
+	assert.Equal(t, createCopy, created.entry.Action)
+	assert.Empty(t, created.entry.Input.Text())
+	assert.Equal(t, form.EntryField, created.entry.Focus.At)
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, created.entry.Status)
 
-	renamed := NewRename(Deps{Save: nil, Done: nil, Run: nil}, "Late Night")
-	assert.Equal(t, RenameTitle, renamed.Title())
-	assert.Equal(t, box.SaveCopy, renamed.action)
+	renamed := newRename(Deps{Save: nil, Done: nil, Run: nil}, "Late Night")
+	assert.Equal(t, RenameTitle, renamed.entry.Title)
+	assert.Equal(t, box.SaveCopy, renamed.entry.Action)
 	assert.Equal(t, status.SavingCopy, renamed.busy)
-	assert.Equal(t, "Late Night", renamed.Name())
+	assert.Equal(t, "Late Night", renamed.entry.Input.Text())
 
 	renamed.Release()
 	renamed.OverPanel()
@@ -47,13 +48,13 @@ func TestDialogLand(t *testing.T) {
 	d, _ := testDialog(t, playlists.ErrExists)
 	d.Paste("Late Night")
 
-	cmd, _ := d.press()
+	cmd, _ := d.Key(keymap.Enter, "")
 	msg := cmd()
 
 	_, closed, ok := d.Land(msg)
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, status.NameTakenCopy, d.Status().Text)
+	assert.Equal(t, status.NameTakenCopy, d.entry.Status.Text)
 
 	_, _, ok = d.Land(msg)
 	assert.True(t, ok, "an old save is still the dialog's")

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/mocks"
 )
 
 // keyServer returns the Navidrome server of the API key boards, which signs in with an API key
@@ -34,16 +34,16 @@ func TestSubsonicSwitch(t *testing.T) {
 	t.Parallel()
 
 	subsonic := kind.Subsonic()
-	assert.Equal(t, []string{TestControl, SwitchControl}, leftNames(&subsonic.Methods[0]))
-	assert.Equal(t, []string{TestControl, SwitchControl}, leftNames(&subsonic.Methods[1]))
+	assert.Equal(t, []string{TestControl, switchControl}, leftNames(&subsonic.Methods[0]))
+	assert.Equal(t, []string{TestControl, switchControl}, leftNames(&subsonic.Methods[1]))
 
 	d := New(deps(t, nil), subsonic)
 	typeInto(d, "https://music.home.lan")
 
-	assert.Equal(t, []string{TestControl, SwitchControl}, d.leftNames())
+	assert.Equal(t, []string{TestControl, switchControl}, d.leftNames())
 	assert.Equal(t, subsonic.Methods[0].Switch, d.shown().Switch)
 
-	_, closed := d.pressLeft(SwitchControl)
+	_, closed := d.pressLeft(switchControl)
 	require.False(t, closed)
 
 	assert.Equal(t, signin.MethodAPIKey, d.shown().Name)
@@ -52,7 +52,7 @@ func TestSubsonicSwitch(t *testing.T) {
 	assert.Equal(t, -1, d.Control(signin.FieldUser), "the key has no user")
 	assert.Equal(t, subsonic.Methods[1].Switch, d.shown().Switch)
 
-	d.pressLeft(SwitchControl)
+	d.pressLeft(switchControl)
 	assert.Equal(t, signin.MethodPassword, d.shown().Name)
 }
 
@@ -62,7 +62,7 @@ func TestSubsonicSwitch(t *testing.T) {
 func TestOpenOnMethod(t *testing.T) {
 	t.Parallel()
 
-	edit := NewEdit(deps(t, nil), kind.Subsonic(), keyServer())
+	edit := newEdit(deps(t, nil), kind.Subsonic(), keyServer())
 	assert.Equal(t, signin.MethodAPIKey, edit.shown().Name)
 	assert.Equal(t, 0, edit.Focus(), "an edit starts on the name")
 	assert.Equal(t, edit.controls(), edit.focus.Count)
@@ -76,7 +76,7 @@ func TestOpenOnMethod(t *testing.T) {
 		src := keyServer()
 		src.Method = method
 
-		d := NewEdit(deps(t, nil), kind.Subsonic(), src)
+		d := newEdit(deps(t, nil), kind.Subsonic(), src)
 		assert.Equal(t, signin.MethodPassword, d.shown().Name, method)
 		assert.True(t, d.keepsStored(), "a method not known keeps the stored secrets, %q", method)
 	}
@@ -93,12 +93,12 @@ func TestEditKeepsOwnSecret(t *testing.T) {
 		mock.MatchedBy(func(in *signin.Inputs) bool { return len(in.Secrets) == 1 })).
 		Return(source.Connection{}, nil).Once()
 
-	d := NewEdit(deps(t, editor), kind.Subsonic(), keyServer())
+	d := newEdit(deps(t, editor), kind.Subsonic(), keyServer())
 	assert.True(t, d.keepsStored())
 	assert.True(t, designtest.Landed(t, d, d.submit()), "the edit saves with the key kept")
 
-	switched := NewEdit(deps(t, editor), kind.Subsonic(), keyServer())
-	switched.pressLeft(SwitchControl)
+	switched := newEdit(deps(t, editor), kind.Subsonic(), keyServer())
+	switched.pressLeft(switchControl)
 	typeInto(switched, "nick")
 
 	assert.False(t, switched.keepsStored())

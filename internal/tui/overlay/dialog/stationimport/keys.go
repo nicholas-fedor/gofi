@@ -33,13 +33,13 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.At == ListControl:
+	case d.focus.At == listControl:
 		d.listKey(key)
 
 		return nil, false
 	case d.focus.Move(key):
 		return nil, false
-	case d.focus.At == FileControl:
+	case d.focus.At == fileControl:
 		if !d.path.CursorKey(key) && d.path.Edit(key, text) {
 			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
@@ -58,7 +58,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: nil.
 func (d *Dialog) Paste(text string) tea.Cmd {
-	if d.focus.At == FileControl {
+	if d.focus.At == fileControl {
 		d.path.Insert(text)
 	}
 
@@ -97,11 +97,11 @@ func (d *Dialog) listKey(key string) {
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
 	switch d.focus.At {
-	case FileControl:
+	case fileControl:
 		return d.readCmd(), false
-	case ListControl, ImportControl:
+	case listControl, importControl:
 		return d.importCmd(), false
-	case CancelControl:
+	case cancelControl:
 		return nil, true
 	default:
 		return nil, false

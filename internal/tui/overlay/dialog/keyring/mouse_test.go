@@ -22,7 +22,7 @@ func TestDialogClick(t *testing.T) {
 	cmd, closed := d.Click(SkipControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, SkipControl, d.Choice())
+	assert.Equal(t, SkipControl, d.choice)
 
 	cmd, closed = d.Click(continueControl)
 	assert.True(t, closed)

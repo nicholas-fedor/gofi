@@ -14,11 +14,5 @@ import tea "charm.land/bubbletea/v2"
 //   - tea.Cmd: the save, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= Controls {
-		return nil, false
-	}
-
-	d.focus.At = at
-
-	return d.press()
+	return d.answer(d.entry.Click(at))
 }

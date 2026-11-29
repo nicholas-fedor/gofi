@@ -97,9 +97,9 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 			continue
 		}
 
-		for _, rule := range Policy() {
+		for _, rule := range policy() {
 			fg, bg := fixed(t, th, rule.FG), fixed(t, th, rule.BG)
-			ratio := Contrast(fg, bg)
+			ratio := contrast(fg, bg)
 			assert.GreaterOrEqual(t, ratio, rule.Min,
 				"%s: %s on %s is %.2f:1", th.ID, rule.FG, rule.BG, ratio)
 		}
@@ -115,7 +115,7 @@ func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	t.Parallel()
 
 	rule := Rule{FG: AccentFg, BG: Accent, Min: dimMin}
-	require.Contains(t, Policy(), rule)
+	require.Contains(t, policy(), rule)
 
 	checked, lowest, closest := 0, math.Inf(1), ""
 
@@ -126,7 +126,7 @@ func TestBuiltinAccentFgOnAccent(t *testing.T) {
 
 		checked++
 
-		ratio := Contrast(fixed(t, th, rule.FG), fixed(t, th, rule.BG))
+		ratio := contrast(fixed(t, th, rule.FG), fixed(t, th, rule.BG))
 		assert.GreaterOrEqual(t, ratio, rule.Min, "%s: accent-fg on accent is %.2f:1", th.ID, ratio)
 
 		if ratio < lowest {
@@ -150,13 +150,13 @@ func TestContrast(t *testing.T) {
 	black := color.RGBA{A: 0xFF}
 	white := color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}
 
-	assert.InDelta(t, 21.0, Contrast(black, white), 1e-9)
-	assert.InDelta(t, 21.0, Contrast(white, black), 1e-9, "order does not matter")
-	assert.InDelta(t, 1.0, Contrast(white, white), 1e-9)
+	assert.InDelta(t, 21.0, contrast(black, white), 1e-9)
+	assert.InDelta(t, 21.0, contrast(white, black), 1e-9, "order does not matter")
+	assert.InDelta(t, 1.0, contrast(white, white), 1e-9)
 
 	gray, err := ParseHex("#767676")
 	require.NoError(t, err)
-	assert.InDelta(t, 4.54, Contrast(gray, white), 0.01, "the classic AA gray")
+	assert.InDelta(t, 4.54, contrast(gray, white), 0.01, "the classic AA gray")
 }
 
 // fixed returns the fixed color of tok in th, failing the test when tok takes a color of the

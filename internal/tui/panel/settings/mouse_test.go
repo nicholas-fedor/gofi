@@ -79,8 +79,8 @@ func TestSettingsZoneClicks(t *testing.T) {
 	assert.Equal(t, "48000", rig.state.values.Text(settings.SampleRateKey), "the sample rate's menu chooses a rate")
 
 	rig.state.listFocus = true
-	rig.click(t, SectionZone{Section: SectionLibrary})
-	assert.Equal(t, SectionLibrary, rig.state.section)
+	rig.click(t, sectionZone{at: sectionLibrary})
+	assert.Equal(t, sectionLibrary, rig.state.section)
 	assert.False(t, rig.state.listFocus)
 
 	msgs := rig.click(t, pane.ButtonZone{Stop: 0, Button: rescanButton})
@@ -105,7 +105,7 @@ func TestSettingsZoneScroll(t *testing.T) {
 	assert.Equal(t, 2, rig.state.stop())
 	assert.False(t, rig.state.listFocus)
 
-	rig.state.section = SectionAppearance
+	rig.state.section = sectionAppearance
 	cmd, ok = rig.state.Scroll(pane.LineZone{Stop: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)

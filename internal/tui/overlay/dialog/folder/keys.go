@@ -7,14 +7,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press:
-//   - tab, shift+tab and the up and down arrows move the focus.
-//   - enter in the field or on Add adds the folder.
-//   - enter on Cancel and esc close the dialog.
-//   - every other key edits the path.
+// Key handles a key press, as the dialog's [form.Entry] takes it.
 //
 // Parameters:
 //   - key: the key press.
@@ -24,25 +19,10 @@ import (
 //   - tea.Cmd: the check, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
-	switch {
-	case key == keymap.Esc:
-		return nil, true
-	case key == keymap.Enter:
-		return d.press()
-	case d.focus.Move(key):
-		return nil, false
-	case d.focus.At == FieldControl:
-		if !d.folder.CursorKey(key) && d.folder.Edit(key, text) {
-			d.status = form.Status{Text: "", Tone: form.ToneNone}
-		}
-
-		return nil, false
-	default:
-		return nil, false
-	}
+	return d.answer(d.entry.Key(key, text))
 }
 
-// Paste puts pasted text into the path while it has focus.
+// Paste puts pasted text into the field while it has focus.
 //
 // Parameters:
 //   - text: the text.
@@ -50,25 +30,28 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: nil.
 func (d *Dialog) Paste(text string) tea.Cmd {
-	if d.focus.At == FieldControl {
-		d.folder.Insert(text)
-
-		d.status = form.Status{Text: "", Tone: form.ToneNone}
-	}
+	d.entry.Paste(text)
 
 	return nil
 }
 
-// press presses the control in focus: the field and Add add the folder, and Cancel closes the
-// dialog.
+// answer does what a key or a click on the entry asks.
+//
+// The field and Add add the folder. Cancel closes the dialog.
+//
+// Parameters:
+//   - asked: what the key or the click asks.
 //
 // Returns:
 //   - tea.Cmd: the check, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) press() (tea.Cmd, bool) {
-	if d.focus.At == CancelControl {
+func (d *Dialog) answer(asked form.Press) (tea.Cmd, bool) {
+	switch asked {
+	case form.PressCancel:
 		return nil, true
+	case form.PressAction:
+		return d.add(), false
+	default:
+		return nil, false
 	}
-
-	return d.add(), false
 }

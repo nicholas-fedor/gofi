@@ -57,7 +57,7 @@ const (
 	halves = 2
 )
 
-// Policy returns the design's contrast policy:
+// policy returns the design's contrast policy:
 //   - text, text-muted and text-dim on each of the backgrounds text is drawn on.
 //   - the accents and status colors on the background.
 //   - accent-fg on the accent, as the primary buttons and the chosen pills draw it.
@@ -68,7 +68,7 @@ const (
 // Returns:
 //   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before
 //     accent-fg's, and selection-bg's before selection-fg's.
-func Policy() []Rule {
+func policy() []Rule {
 	tiers := []Rule{
 		{FG: Text, BG: "", Min: textMin},
 		{FG: TextMuted, BG: "", Min: mutedMin},
@@ -155,7 +155,7 @@ func Adjust(t *Theme) (*Theme, []Adjustment) {
 func Unmet(t *Theme) []Rule {
 	var unmet []Rule
 
-	for _, rule := range Policy() {
+	for _, rule := range policy() {
 		ratio, ok := t.ratio(rule)
 		if ok && ratio < rule.Min {
 			unmet = append(unmet, rule)
@@ -293,7 +293,7 @@ func (t *Theme) ratio(rule Rule) (float64, bool) {
 		return 0, false
 	}
 
-	return Contrast(fg, bg), true
+	return contrast(fg, bg), true
 }
 
 // checkable returns the pairs that draw tok with both colors fixed.
@@ -307,7 +307,7 @@ func (t *Theme) ratio(rule Rule) (float64, bool) {
 func checkable(t *Theme, tok Token) []Rule {
 	var rules []Rule
 
-	for _, rule := range Policy() {
+	for _, rule := range policy() {
 		if _, ok := t.ratio(rule); ok && rule.FG == tok {
 			rules = append(rules, rule)
 		}
@@ -338,7 +338,7 @@ func extremeFor(t *Theme, rule Rule, from color.RGBA) color.RGBA {
 		toward, away = white, black
 	}
 
-	if Contrast(toward, bg) < rule.Min && Contrast(away, bg) >= rule.Min {
+	if contrast(toward, bg) < rule.Min && contrast(away, bg) >= rule.Min {
 		return away
 	}
 
@@ -381,7 +381,7 @@ func Mix(from, to color.RGBA, fraction float64) color.RGBA {
 func ruleTokens() []Token {
 	var tokens []Token
 
-	for _, rule := range Policy() {
+	for _, rule := range policy() {
 		if !slices.Contains(tokens, rule.FG) {
 			tokens = append(tokens, rule.FG)
 		}

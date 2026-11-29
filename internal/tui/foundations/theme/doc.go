@@ -11,8 +11,8 @@
 //
 // # Contrast
 //
-// [Policy] is the design's contrast policy, the least ratio of each pair of tokens drawn one on
-// the other. [Unmet] lists the pairs a theme falls short on. [Adjust] moves each color that
+// The design's contrast policy sets the least ratio of each pair of tokens drawn one on the
+// other. [Unmet] lists the pairs a theme falls short on. [Adjust] moves each color that
 // falls short the least it must toward white or black, as the built-in themes' adjustments did.
 //
 // # Picks

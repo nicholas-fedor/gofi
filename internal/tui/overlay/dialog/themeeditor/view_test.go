@@ -131,19 +131,19 @@ func TestThemeEditorStyles(t *testing.T) {
 	assert.Equal(t, pal.Theme.Color(theme.ProgressTrack), swatch.BG, "the swatch shows the accent typed")
 
 	listed := editorBoard(t, settings.BoardAccent)
-	listed.focusOn(ListControl)
+	listed.focusOn(listControl)
 
 	cv := drawnEditor(t, listed, editorBoardHeight)
 	assert.Equal(t, pal.CursorBold, cv.StyleAt(nameCol, row))
 	assert.Equal(t, pal.Cursor, cv.StyleAt(editorBoardCol+box.Inset+editorValueInset, row))
 
-	listed.focusOn(ModeControl)
+	listed.focusOn(modeControl)
 	cv = drawnEditor(t, listed, editorBoardHeight)
 	dark := pal.Style(theme.AccentFg, theme.Accent, true)
 	dark.Underline = true
 	assert.Equal(t, dark, cv.StyleAt(86, editorBoardRow+editorNameRow))
 
-	listed.focusOn(GreenControl)
+	listed.focusOn(greenControl)
 	cv = drawnEditor(t, listed, editorBoardHeight)
 	value := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	value.Underline = true

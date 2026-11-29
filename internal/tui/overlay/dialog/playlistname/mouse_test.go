@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
 
 // TestDialogClick covers clicks on the controls:
@@ -20,17 +22,17 @@ func TestDialogClick(t *testing.T) {
 	d, _ := testDialog(t, nil)
 	d.Paste("Trip Hop")
 
-	_, closed := d.Click(CancelControl)
+	_, closed := d.Click(form.EntryCancel)
 	assert.True(t, closed)
 
-	_, closed = d.Click(Controls)
+	_, closed = d.Click(form.EntryAction + 1)
 	assert.False(t, closed)
 
-	cmd, closed := d.Click(SaveControl)
+	cmd, closed := d.Click(form.EntryAction)
 	assert.NotNil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.Click(FieldControl)
+	_, closed = d.Click(form.EntryField)
 	assert.False(t, closed)
-	assert.Equal(t, FieldControl, d.Focus())
+	assert.Equal(t, form.EntryField, d.entry.Focus.At)
 }

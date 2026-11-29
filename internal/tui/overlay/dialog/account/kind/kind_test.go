@@ -29,7 +29,7 @@ func TestNamed(t *testing.T) {
 		assert.Equal(t, name, kind.Name)
 	}
 
-	labels := make([]string, 0, len(Kinds()))
+	labels := make([]string, 0, len(served()))
 	for _, kind := range Declared(accountstest.NewAccounts(t)) {
 		labels = append(labels, kind.Label)
 	}
@@ -37,7 +37,7 @@ func TestNamed(t *testing.T) {
 	assert.Equal(t, []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "SoundCloud", "YouTube"}, labels,
 		"the add source menu's names, in its board's order")
 
-	own := make([]string, 0, len(Kinds()))
+	own := make([]string, 0, len(served()))
 	for _, kind := range Declared(nil) {
 		own = append(own, kind.Label)
 	}
@@ -58,7 +58,7 @@ func TestOpensStore(t *testing.T) {
 
 	accts := accountstest.NewAccounts(t)
 
-	for _, kind := range Kinds() {
+	for _, kind := range served() {
 		youTube := kind.Name == accounts.KindYouTube
 		declared := Declare(accts, kind)
 

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Item is one notification in the stack.
-type Item struct {
+// item is one notification in the stack.
+type item struct {
 	// Expires is when the toast leaves the stack, or the zero time for a toast that stays until
 	// it is dismissed or replaced.
 	Expires time.Time
@@ -31,7 +31,7 @@ type Item struct {
 // holds no lock, so only the update loop may use it.
 type Stack struct {
 	// shown holds the toasts on screen, oldest first.
-	shown []Item
+	shown []item
 }
 
 // glyphInfo marks an info toast.
@@ -66,14 +66,6 @@ func (s *Stack) Key(key string) bool {
 	s.shown = nil
 
 	return true
-}
-
-// Shown returns the toasts on screen, oldest first.
-//
-// Returns:
-//   - []Item: a copy of the toasts, or nil for an empty stack.
-func (s *Stack) Shown() []Item {
-	return slices.Clone(s.shown)
 }
 
 // lookOf returns how a kind of toast shows: a cross in the error color, a triangle in the warning

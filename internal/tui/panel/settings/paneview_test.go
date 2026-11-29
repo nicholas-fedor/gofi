@@ -130,8 +130,8 @@ func TestSettingsSectionZones(t *testing.T) {
 		pane.PillZone{Stop: 1, Pill: 3},
 		pane.StepZone{Stop: 2, By: -1},
 		pane.StepZone{Stop: 4, By: 1},
-		SectionZone{Section: SectionPlayback},
-		SectionZone{Section: SectionAdvanced},
+		sectionZone{at: sectionPlayback},
+		sectionZone{at: sectionAdvanced},
 	} {
 		assert.True(t, tags[tag], "%#v", tag)
 	}

@@ -62,8 +62,8 @@ func TestModeIconColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := []int{tt.tr.shuffleStart(), tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.repeatCol(), tt.tr.iconsEnd()}
-			assert.Equal(t, []int{tt.shuffle, tt.shuffle, tt.repeat, tt.repeat, tt.end}, got)
+			got := []int{tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.iconsEnd()}
+			assert.Equal(t, []int{tt.shuffle, tt.repeat, tt.end}, got)
 			assert.Equal(t, tt.tr.prevCol()-skipGap, tt.shuffle+artwork.ModeIconWidth, "two cells part the icon from previous")
 			assert.Equal(t, tt.tr.nextCol()+skipWidth+skipGap, tt.repeat, "two cells part next from the icon")
 			assert.Equal(t, tt.follow, tt.tr.FollowCol())
@@ -131,7 +131,7 @@ func TestModeIconGlyphs(t *testing.T) {
 			cv := canvas.New(120, 5, canvas.Style{})
 			Draw(cv, tr, &st, nil, pal)
 
-			left := tr.shuffleStart()
+			left := tr.ShuffleCol()
 			if tt.repeatBox {
 				left = tr.repeatStart()
 			}
@@ -168,7 +168,7 @@ func TestModeZones(t *testing.T) {
 			}
 		}
 
-		for key, left := range map[string]int{keymap.Shuffle: tr.shuffleStart(), keymap.Repeat: tr.repeatStart()} {
+		for key, left := range map[string]int{keymap.Shuffle: tr.ShuffleCol(), keymap.Repeat: tr.repeatStart()} {
 			for _, col := range []int{left, left + 1} {
 				zone, ok := zones.At(col, modeRow)
 				require.True(t, ok, "%s at %d", key, col)

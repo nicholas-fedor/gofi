@@ -28,7 +28,7 @@ func newBoardEditor(t *testing.T, id string) *Dialog {
 	from, err := theme.Resolve(settings.BuiltinThemes(t), id, theme.Dark)
 	require.NoError(t, err)
 
-	return New(boardDeps(t), from, settings.BuiltinThemes(t))
+	return newCopy(boardDeps(t), from, settings.BuiltinThemes(t))
 }
 
 // boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
@@ -72,7 +72,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, newThemeTitle, editor.title)
 	assert.Equal(t, "gofi Dark copy", editor.name.Text())
 	assert.Equal(t, "gofi-dark-copy", editor.draft.ID)
-	assert.Equal(t, ListControl, editor.focus.At)
+	assert.Equal(t, listControl, editor.focus.At)
 	assert.Equal(t, theme.Background, editor.token())
 	assert.Equal(t, "#0E1416", editor.hex.Text())
 	assert.Equal(t, []theme.Appearance{theme.Dark, theme.Light}, editor.modes)
@@ -83,7 +83,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, "default", terminal.hex.Text())
 
 	own := settings.UserTheme(t)
-	inPlace := NewEdit(boardDeps(t), own, append(settings.BuiltinThemes(t), own))
+	inPlace := newEdit(boardDeps(t), own, append(settings.BuiltinThemes(t), own))
 	assert.Equal(t, editThemeTitle, inPlace.title)
 	assert.Equal(t, "Dusk", inPlace.name.Text())
 	assert.Equal(t, "dusk", inPlace.draft.ID)

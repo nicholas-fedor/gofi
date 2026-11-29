@@ -40,8 +40,8 @@ type cell struct {
 
 // Canvas is a grid of cells.
 type Canvas struct {
-	// sgrs holds the escape sequence of each style Render has switched to, by style.
-	sgrs map[Style]string
+	// escapes holds the escape sequence of each style Render has switched to.
+	escapes escapes
 	// cells holds the grid row by row.
 	cells []cell
 	// zones are the zones the pointer can hit, in the order they were marked.
@@ -56,14 +56,6 @@ type Canvas struct {
 	rendered int
 }
 
-// Canvas text and rendering.
-const (
-	// ellipsis marks truncated text.
-	ellipsis = "…"
-	// maxSGRs is how many escape sequences a canvas keeps before it starts over.
-	maxSGRs = 1024
-)
-
 // New returns a canvas of spaces in style.
 //
 // Parameters:
@@ -74,7 +66,9 @@ const (
 // Returns:
 //   - *Canvas: the new canvas.
 func New(width, height int, style Style) *Canvas {
-	c := &Canvas{cells: nil, zones: nil, pictures: nil, sgrs: nil, width: 0, height: 0, rendered: 0}
+	c := &Canvas{
+		cells: nil, zones: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0, height: 0, rendered: 0,
+	}
 	c.Reset(width, height, style)
 
 	return c
@@ -147,7 +141,7 @@ func (c *Canvas) Plain() string {
 }
 
 // Render returns the canvas as ANSI text, emitting a new style only where it changes. Each
-// style resets the previous one and sets both colors, in the codes sgr describes.
+// style resets the previous one and sets both colors.
 //
 // Returns:
 //   - string: the rows joined by newlines, each ending with a style reset.
@@ -167,7 +161,7 @@ func (c *Canvas) Render() string {
 			}
 
 			if active == nil || *active != current.style {
-				out = append(out, c.sgrOf(current.style)...)
+				out = append(out, c.escapes.of(current.style)...)
 
 				style := current.style
 
@@ -204,6 +198,33 @@ func (c *Canvas) Reset(width, height int, style Style) {
 	c.cells = c.cells[:width*height]
 	c.width, c.height, c.zones, c.pictures = width, height, nil, nil
 	c.Fill(0, 0, width, height, style)
+}
+
+// Restyle replaces the style of every cell with what restyle returns for it and keeps the text.
+// It can dim the screen behind an overlay, for example.
+//
+// Parameters:
+//   - restyle: the new style of a cell, given its current one.
+func (c *Canvas) Restyle(restyle func(Style) Style) {
+	for i := range c.cells {
+		c.cells[i].style = restyle(c.cells[i].style)
+	}
+}
+
+// StyleAt returns the style of one cell.
+//
+// Parameters:
+//   - col: the column of the cell.
+//   - row: the row of the cell.
+//
+// Returns:
+//   - Style: the style of the cell, or the zero style for a cell outside the canvas.
+func (c *Canvas) StyleAt(col, row int) Style {
+	if col < 0 || col >= c.width || row < 0 || row >= c.height {
+		return Style{FG: nil, BG: nil, Bold: false, Italic: false, Underline: false}
+	}
+
+	return c.cells[row*c.width+col].style
 }
 
 // Text writes text at col, row without wrapping and returns the width written. Text past
@@ -313,149 +334,4 @@ func (c *Canvas) putCluster(col, row int, cluster string, width int, style Style
 	for i := 1; i < width; i++ {
 		c.put(col+i, row, cell{text: "", style: style})
 	}
-}
-
-// sgrOf returns the escape sequence that switches to style, as sgr does. It keeps the sequence
-// from the last time the canvas rendered the style. Render compares styles by value, so each one
-// can be a key.
-//
-// Parameters:
-//   - style: the style.
-//
-// Returns:
-//   - string: the SGR escape sequence.
-func (c *Canvas) sgrOf(style Style) string {
-	if seq, ok := c.sgrs[style]; ok {
-		return seq
-	}
-
-	// A theme has a few dozen styles, but cover art can bring many more. The cache starts over
-	// at 1,024 sequences so it never grows without end.
-	if c.sgrs == nil || len(c.sgrs) >= maxSGRs {
-		c.sgrs = make(map[Style]string)
-	}
-
-	seq := sgr(style)
-
-	c.sgrs[style] = seq
-
-	return seq
-}
-
-// sgr returns the escape sequence that switches to style from any previous style. It always
-// sets both colors. The terminal's own colors take the basic codes. A basic foreground takes
-// 30 to 37 and 90 to 97. A basic background takes 40 to 47 and 100 to 107. The default
-// foreground and background take 39 and 49. A color of the xterm palette, an
-// [ansi.IndexedColor], takes the 256-color codes 38;5 and 48;5. Any other color takes the
-// 24-bit codes 38;2 and 48;2.
-//
-// Parameters:
-//   - style: the style to switch to.
-//
-// Returns:
-//   - string: the SGR escape sequence.
-func sgr(style Style) string {
-	seq := ansi.NewStyle().Reset().ForegroundColor(style.FG).BackgroundColor(style.BG)
-
-	if style.Bold {
-		seq = seq.Bold()
-	}
-
-	if style.Italic {
-		seq = seq.Italic(true)
-	}
-
-	if style.Underline {
-		seq = seq.Underline(true)
-	}
-
-	return seq.String()
-}
-
-// Fit truncates s to width cells, ending with an ellipsis when it was cut.
-func Fit(s string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-
-	return ansi.Truncate(s, width, ellipsis)
-}
-
-// FitTail truncates text to its last width cells, starting with an ellipsis when it was cut. The
-// end of the text stays in view, as the end of a long query does next to its caret.
-//
-// Parameters:
-//   - text: the text to fit.
-//   - width: the most cells the result may take.
-//
-// Returns:
-//   - string: text when it fits, else its end behind an ellipsis. "" when width is not
-//     positive.
-func FitTail(text string, width int) string {
-	if width <= 0 {
-		return ""
-	}
-
-	over := Width(text) - width
-	if over <= 0 {
-		return text
-	}
-
-	return ansi.TruncateLeft(text, over+Width(ellipsis), ellipsis)
-}
-
-// Width returns the display width of s in cells.
-func Width(s string) int {
-	if printableASCII(s) {
-		return len(s)
-	}
-
-	return ansi.StringWidth(s)
-}
-
-// firstCluster returns the first grapheme cluster of text and its width. A printable ASCII
-// character followed by another ASCII byte or by nothing is a cluster of one cell alone. That
-// saves segmenting most text.
-//
-// Parameters:
-//   - text: the text, not empty.
-//
-// Returns:
-//   - string: the cluster.
-//   - int: its width in cells.
-func firstCluster(text string) (string, int) {
-	if isPrintableASCII(text[0]) && (len(text) == 1 || text[1] < utf8.RuneSelf) {
-		return text[:1], 1
-	}
-
-	return ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
-}
-
-// printableASCII reports whether s holds only printable ASCII characters, each one cell wide.
-//
-// Parameters:
-//   - s: the text.
-//
-// Returns:
-//   - bool: true when every byte is printable ASCII.
-func printableASCII(s string) bool {
-	for i := range len(s) {
-		if !isPrintableASCII(s[i]) {
-			return false
-		}
-	}
-
-	return true
-}
-
-// isPrintableASCII reports whether b is a printable ASCII character: neither a control character
-// nor a byte of a longer UTF-8 sequence.
-//
-// Parameters:
-//   - b: the byte.
-//
-// Returns:
-//   - bool: true for a space up to a tilde.
-func isPrintableASCII(b byte) bool {
-	return b >= ' ' && b <= '~'
 }

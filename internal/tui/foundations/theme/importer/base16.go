@@ -46,9 +46,9 @@ type base16File struct {
 // Scheme systems.
 const (
 	// systemBase16 is a scheme of 16 slots.
-	systemBase16 = FormatBase16
+	systemBase16 = formatBase16
 	// systemBase24 is a scheme of 24 slots, base16's and eight more.
-	systemBase24 = FormatBase24
+	systemBase24 = formatBase24
 	// slotPrefix starts every slot's name.
 	slotPrefix = "base"
 )
@@ -62,7 +62,7 @@ var (
 	errMoreDocuments = errors.New("more than one YAML document")
 )
 
-// ParseBase16 reads a base16 or base24 scheme, decoded strictly: a key the scheme format does not
+// parseBase16 reads a base16 or base24 scheme, decoded strictly: a key the scheme format does not
 // have, a key twice, a value of the wrong type, or a second document is an error. The tokens
 // take the slots the scheme format gives each use, which base24 shares with base16:
 //
@@ -95,7 +95,7 @@ var (
 //     or a bad color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func ParseBase16(id string, data []byte) (th *theme.Theme, name, system string, err error) {
+func parseBase16(id string, data []byte) (th *theme.Theme, name, system string, err error) {
 	file, err := decodeBase16(data)
 	if err != nil {
 		return nil, "", "", fmt.Errorf("%w: %s: %w", theme.ErrInvalidTheme, id, err)

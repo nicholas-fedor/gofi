@@ -62,7 +62,7 @@ func TestUpdate(t *testing.T) {
 		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
 	}).state
 
-	for _, msg := range designtest.RunCmds(checks.showSection(SectionDesktop)) {
+	for _, msg := range designtest.RunCmds(checks.showSection(sectionDesktop)) {
 		_, ok = checks.Update(msg)
 		assert.True(t, ok, "%T", msg)
 	}
@@ -96,7 +96,7 @@ func TestNoted(t *testing.T) {
 		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}
 	}).state
 
-	for _, msg := range designtest.RunCmds(checks.showSection(SectionDesktop)) {
+	for _, msg := range designtest.RunCmds(checks.showSection(sectionDesktop)) {
 		assert.True(t, Noted(msg, &log), "%T", msg)
 	}
 

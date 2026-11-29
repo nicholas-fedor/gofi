@@ -65,16 +65,16 @@ type Dialog struct {
 // Controls of the Import theme dialog in focus order. [Dialog.Click] and the dialog's
 // [dialog.ControlZone] tags count in this order.
 const (
-	// FileControl is the File field.
-	FileControl = 0
-	// OriginalControl is Keep original.
-	OriginalControl = 1
-	// CancelControl is Cancel.
-	CancelControl = 2
-	// ImportControl is Import & apply.
-	ImportControl = 3
-	// Controls is how many controls take focus.
-	Controls = 4
+	// fileControl is the File field.
+	fileControl = 0
+	// originalControl is Keep original.
+	originalControl = 1
+	// cancelControl is Cancel.
+	cancelControl = 2
+	// importControl is Import & apply.
+	importControl = 3
+	// controls is how many controls take focus.
+	controls = 4
 )
 
 // The dialog's copy, from its board.
@@ -108,16 +108,8 @@ var (
 func New(deps Deps, taken []*theme.Theme) *Dialog {
 	return &Dialog{
 		deps: deps, imported: nil, taken: taken, status: form.Status{Text: "", Tone: form.ToneNone},
-		file: form.NewInput(""), focus: form.Focus{At: FileControl, Count: Controls}, gen: 0, busy: false,
+		file: form.NewInput(""), focus: form.Focus{At: fileControl, Count: controls}, gen: 0, busy: false,
 	}
-}
-
-// Focus returns the control in focus.
-//
-// Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
 }
 
 // Land takes in the outcome of the dialog's calls:
@@ -170,11 +162,3 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 // Release drops nothing, since the dialog holds no credentials.
 func (d *Dialog) Release() {}
-
-// Status returns the status line, which shows while no file has been read.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
-}

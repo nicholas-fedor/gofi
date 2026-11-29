@@ -109,12 +109,12 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
 
 	sections := map[string]struct {
-		section Section
+		section section
 		stop    int
 	}{
-		"playback": {SectionPlayback, 1}, "library": {SectionLibrary, 2}, "sources": {SectionSources, 4},
-		"scrobbling": {SectionScrobbling, 2}, "desktop": {SectionDesktop, 0},
-		"advanced": {SectionAdvanced, 0},
+		"playback": {sectionPlayback, 1}, "library": {sectionLibrary, 2}, "sources": {sectionSources, 4},
+		"scrobbling": {sectionScrobbling, 2}, "desktop": {sectionDesktop, 0},
+		"advanced": {sectionAdvanced, 0},
 	}
 
 	name := strings.TrimPrefix(strings.SplitN(board, "-120x36", 2)[0], "settings-")
@@ -128,7 +128,7 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 	state.Update(state.scrobbling.LoadLinks()())
 
 	if board == "settings-scrobbling-120x36-link-listenbrainz" {
-		state.stops[SectionScrobbling] = 0
+		state.stops[sectionScrobbling] = 0
 	}
 
 	for _, msg := range designtest.RunCmds(state.desktop.Show()) {
@@ -237,7 +237,7 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	mac := settingsBoardState(t, "settings-desktop-120x36", func(deps *Deps) {
 		deps.Platform = platform.Features{Integrations: false, Attach: true}
 	})
-	mac.stops[SectionDesktop] = 5
+	mac.stops[sectionDesktop] = 5
 
 	assert.Equal(t, []string{"Close with q", "Reopen where you left off"}, settingstest.Labels(mac.lines()))
 
@@ -254,9 +254,9 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	windows := settingsBoardState(t, "settings-desktop-120x36", func(deps *Deps) {
 		deps.Platform = platform.Features{Integrations: false, Attach: false}
 	})
-	windows.section = SectionPlayback
+	windows.section = sectionPlayback
 
-	assert.Nil(t, windows.openSection(SectionDesktop), "nothing to read on Windows")
+	assert.Nil(t, windows.openSection(sectionDesktop), "nothing to read on Windows")
 
 	lines := windows.lines()
 	require.Empty(t, pane.Stops(lines))

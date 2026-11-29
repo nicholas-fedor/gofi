@@ -6,72 +6,18 @@ package account
 import (
 	"cmp"
 	"context"
+	"errors"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
-
-// testedMsg delivers the outcome of testing a login.
-type testedMsg struct {
-	// err is the failure, or nil.
-	err error
-	// owner is the dialog that asked, which alone takes the outcome.
-	owner any
-	// found is what the login found.
-	found signin.Result
-	// gen is the call's number.
-	gen uint64
-}
-
-// startedMsg delivers the outcome of starting a sign-in that waits on a code or for the browser.
-type startedMsg struct {
-	// err is the failure, or nil.
-	err error
-	// flow is the sign-in, waiting for approval, or nil.
-	flow signin.Flow
-	// owner is the dialog that asked, which alone takes the outcome.
-	owner any
-	// name is the name the new source takes, or "" for one named after its sign-in, or a source
-	// signed in to again.
-	name string
-	// prompt is the sign-in's first step: the code the user approves and how long it stays
-	// valid, or the page the browser opens and the paste that approves it too.
-	prompt signin.Prompt
-	// gen is the call's number.
-	gen uint64
-}
-
-// The outcomes name the dialog that asked.
-var (
-	_ dialog.Outcome = (*testedMsg)(nil)
-	_ dialog.Outcome = (*startedMsg)(nil)
-)
-
-// Call returns the dialog that asked for a test of a login, and the call's number.
-//
-// Returns:
-//   - any: the dialog.
-//   - uint64: the call's number.
-func (m testedMsg) Call() (any, uint64) {
-	return m.owner, m.gen
-}
-
-// Call returns the dialog that asked for a start of a sign-in that waits on a code, and the
-// call's number.
-//
-// Returns:
-//   - any: the dialog.
-//   - uint64: the call's number.
-func (m startedMsg) Call() (any, uint64) {
-	return m.owner, m.gen
-}
 
 // submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight
 // or a field it needs is empty. A call in flight leaves the status line as it reads, since the
@@ -100,7 +46,7 @@ func (d *Dialog) submit() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	accts, gen, key, method := d.deps.Accounts, d.gen, d.key, d.shown().Name
+	method := d.shown().Name
 
 	switch d.mode {
 	case modeEdit:
@@ -110,21 +56,15 @@ func (d *Dialog) submit() tea.Cmd {
 			d.status.Text = status.ConnectingCopy
 		}
 
-		return d.runEdit(strings.TrimSpace(d.name.Text()), method, in)
+		return d.account().Edit(d.gen, strings.TrimSpace(d.name.Text()), method, in)
 	case modeSignIn:
 		d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			conn, err := signInAgain(ctx, accts, key, method, in)
-
-			return ask.ServerAddedMsg{
-				Err: err, Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: true,
-			}
-		})
+		return d.account().SignInAgain(d.gen, method, in)
 	default:
 		d.status = form.Status{Text: cmp.Or(d.kind.Busy, status.ConnectingCopy), Tone: form.ToneBusy}
 
-		return d.runAdd(method, in)
+		return d.account().Add(d.gen, method, in)
 	}
 }
 
@@ -152,16 +92,7 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, label := d.deps.Accounts, d.gen, d.key, d.kind.Decl.Label
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		acct, err := accts.Rename(ctx, key, name)
-		if err != nil {
-			return ask.SourceRenamedMsg{Err: err, Owner: d, Key: key, Name: "", Gen: gen}
-		}
-
-		return ask.SourceRenamedMsg{Err: nil, Owner: d, Key: key, Name: acct.DisplayName(label), Gen: gen}
-	}), false
+	return d.account().Rename(d.gen, name, d.kind.Decl.Label), false
 }
 
 // save saves an edit's name and addresses, keeping the stored credentials.
@@ -205,14 +136,14 @@ func (d *Dialog) save() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	return d.runEdit(name, d.shown().Name, in)
+	return d.account().Edit(d.gen, name, d.shown().Name, in)
 }
 
 // test starts testing the login the dialog would make, unless a field it needs is empty or a
 // call is in flight. In an edit, empty secrets test the stored ones.
 //
 // Returns:
-//   - tea.Cmd: the test, which delivers a testedMsg, or nil.
+//   - tea.Cmd: the test, which delivers a [call.TestedMsg], or nil.
 func (d *Dialog) test() tea.Cmd {
 	in, ok := d.filled()
 	if !ok || d.busy {
@@ -223,71 +154,7 @@ func (d *Dialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, kindName, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name,
-		d.mode == modeEdit
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		var (
-			found signin.Result
-			err   error
-		)
-
-		if edit {
-			found, err = accts.TestEdit(ctx, key, method, in)
-		} else {
-			found, err = accts.Test(ctx, kindName, method, in)
-		}
-
-		return testedMsg{err: err, owner: d, found: found, gen: gen}
-	})
-}
-
-// runEdit runs the edit of the source the dialog edits under the call's number, which gives the
-// source name and signs in again when in gives a secret.
-//
-// Parameters:
-//   - name: the source's new name.
-//   - method: the sign-in method.
-//   - in: what the edit gives.
-//
-// Returns:
-//   - tea.Cmd: the edit, which delivers an [ask.SourceEditedMsg].
-func (d *Dialog) runEdit(name, method string, in *signin.Inputs) tea.Cmd {
-	accts, gen, key := d.deps.Accounts, d.gen, d.key
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := accts.Edit(ctx, key, name, method, in)
-
-		return ask.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
-	})
-}
-
-// runAdd runs the sign-in to a new source of the dialog's kind under the call's number, and its
-// add. A dialog over a target makes the target's call instead.
-//
-// Parameters:
-//   - method: the sign-in method.
-//   - in: what the sign-in takes.
-//
-// Returns:
-//   - tea.Cmd: the add, which delivers an [ask.ServerAddedMsg], or the target's call, which
-//     delivers an [Ended].
-func (d *Dialog) runAdd(method string, in *signin.Inputs) tea.Cmd {
-	accts, gen, kindName, target := d.deps.Accounts, d.gen, d.kind.Name, d.deps.Target
-
-	if target != nil {
-		call := kind.Call{Owner: d, Method: method, Gen: gen}
-
-		return d.deps.Run(func(ctx context.Context) tea.Msg { return target.Submit(ctx, call, in) })
-	}
-
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, found, err := add(ctx, accts, kindName, method, in)
-
-		return ask.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
-		}
-	})
+	return d.account().Test(d.gen, d.shown().Name, in)
 }
 
 // filled returns what the shown method's fields hold as the sign-in takes them. Or it puts in the
@@ -339,4 +206,156 @@ func (d *Dialog) editName() (string, bool) {
 	}
 
 	return name, true
+}
+
+// ends takes in the end of the dialog's add, sign-in, save or rename, or of its target's call.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - cmd: the ask for the secrets store, the ask the target makes of a success, or nil.
+//   - closed: whether the dialog closes, because the call succeeded.
+//   - ok: whether the message ends one of the dialog's calls.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) ends(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	switch msg := msg.(type) {
+	case ask.ServerAddedMsg, ask.SourceEditedMsg, ask.SourceRenamedMsg:
+		return d.landed(msg)
+	case Ended:
+		return d.ended(msg)
+	default:
+		return nil, false, false
+	}
+}
+
+// landed takes in the end of an add or a sign-in outside an edit, or of a save or a rename in an
+// edit. A success closes the dialog. A wait the dialog stopped itself changes nothing. A closed
+// secrets store hands over to the flow that opens it. Any other failure says why and stops the
+// sign-in. A new source that waits for the browser, or the kind's own form, goes back to its form.
+//
+// Parameters:
+//   - msg: the end, an [ask.ServerAddedMsg], an [ask.SourceEditedMsg] or an
+//     [ask.SourceRenamedMsg].
+//
+// Returns:
+//   - cmd: the ask for the secrets store, or nil.
+//   - closed: whether the dialog closes, because the call succeeded.
+//   - ok: whether the end was of the dialog's mode's call.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) landed(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	edit, known, err := endOf(msg)
+	if !known || edit != (d.mode == modeEdit) {
+		return nil, false, false
+	}
+
+	d.busy = false
+
+	switch {
+	case err == nil:
+		return nil, true, true
+	case errors.Is(err, context.Canceled):
+		return nil, false, true
+	case accounts.StoreClosed(err):
+		return d.handOver(err), false, true
+	default:
+		d.failed(d.kind.Failures.Word(err))
+
+		return nil, false, true
+	}
+}
+
+// ended takes in the end of a call the dialog's target made. A success makes the target's ask and
+// closes the dialog, or names the account it linked with Done when the kind says so. A wait the
+// dialog stopped itself changes nothing. Any other failure says why, in the kind's words or in
+// those of the wait for the user on a page, and stops the call.
+//
+// Parameters:
+//   - msg: the end.
+//
+// Returns:
+//   - cmd: the ask the target makes of a success, or nil.
+//   - closed: whether the dialog closes, because the call succeeded and names no account.
+//   - ok: always true, since the end is the dialog's.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) ended(msg Ended) (cmd tea.Cmd, closed, ok bool) {
+	account, err := msg.End()
+
+	d.busy = false
+
+	switch {
+	case err == nil && d.kind.LinkedAs != "":
+		d.showLinked(account)
+
+		return d.told(), false, true
+	case err == nil:
+		return d.told(), true, true
+	case errors.Is(err, context.Canceled):
+		return nil, false, true
+	case d.shown().Page != nil:
+		d.failed(d.shown().Page.Failures.Word(err))
+
+		return nil, false, true
+	default:
+		d.failed(d.kind.Failures.Word(err))
+
+		return nil, false, true
+	}
+}
+
+// showLinked names the account a link linked, with Done in focus, in place of the wait. The wait
+// stops, and the sign-in is dropped.
+//
+// Parameters:
+//   - account: the account linked.
+func (d *Dialog) showLinked(account string) {
+	d.closeFlow()
+	d.pending.Stop()
+	d.paste.Hide()
+
+	d.linked = true
+	d.status = form.Status{Text: d.kind.LinkedAs + account, Tone: form.ToneDone}
+	d.focus = form.Focus{At: 0, Count: d.controls()}
+}
+
+// told returns the ask the dialog's target makes of a call that succeeded.
+//
+// Returns:
+//   - tea.Cmd: the ask, or nil for a target that makes none.
+func (d *Dialog) told() tea.Cmd {
+	if d.deps.Target == nil || d.deps.Target.Done == nil {
+		return nil
+	}
+
+	done := d.deps.Target.Done
+
+	return func() tea.Msg { return done }
+}
+
+// endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
+// was an edit's, and the failure it carries.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - edit: whether the call was an edit's, a save or a rename.
+//   - known: whether the message ends such a call.
+//   - err: the call's failure, or nil.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func endOf(msg tea.Msg) (edit, known bool, err error) {
+	switch msg := msg.(type) {
+	case ask.ServerAddedMsg:
+		return false, true, msg.Err
+	case ask.SourceEditedMsg:
+		return true, true, msg.Err
+	case ask.SourceRenamedMsg:
+		return true, true, msg.Err
+	default:
+		return false, false, nil
+	}
 }

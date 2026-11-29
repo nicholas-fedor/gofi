@@ -32,6 +32,14 @@ type Dialog[F any] struct {
 	choice int
 }
 
+// Words are the No keyring available dialog's Words for the OS's own keyring.
+type Words struct {
+	// Status is the dialog's first line, which says no keyring answers.
+	Status string
+	// RetryNote names the keyrings the retry choice asks the user to unlock.
+	RetryNote string
+}
+
 // Controls of the No keyring available dialog in focus order. [Dialog.Click] and the dialog's
 // [dialog.ControlZone] tags count in this order. The choices come first.
 const (
@@ -71,6 +79,22 @@ const (
 	doctorCopy = "gofi doctor"
 )
 
+// The OSes whose keyrings have words of their own, as [runtime.GOOS] names them.
+const (
+	// goosMac is macOS.
+	goosMac = "darwin"
+	// goosWindows is Windows.
+	goosWindows = "windows"
+)
+
+// The board's words, for Linux and the other Unix systems.
+const (
+	// noSecretServiceCopy is the status line when no keyring answers.
+	noSecretServiceCopy = "No Secret Service on this session."
+	// retryKeyringNote describes the retry choice.
+	retryKeyringNote = "gnome-keyring, KWallet or KeePassXC"
+)
+
 // The dialog is an open dialog that names its blank rows.
 var (
 	_ dialog.Dialog = (*Dialog[any])(nil)
@@ -96,7 +120,7 @@ func New[F any](flow F, choice int, words Words) *Dialog[F] {
 	}
 }
 
-// NewFailed returns the dialog for a flow whose secrets file did not open, with the encrypted
+// newFailed returns the dialog for a flow whose secrets file did not open, with the encrypted
 // file picked and its status line saying why the file did not open.
 //
 // Parameters:
@@ -106,30 +130,12 @@ func New[F any](flow F, choice int, words Words) *Dialog[F] {
 //
 // Returns:
 //   - *Dialog[F]: the dialog.
-func NewFailed[F any](flow F, words Words, err error) *Dialog[F] {
+func newFailed[F any](flow F, words Words, err error) *Dialog[F] {
 	failed := New(flow, FileControl, words)
 
 	failed.status = status.Failed(err)
 
 	return failed
-}
-
-// Choice returns the control of the choice picked.
-//
-// Returns:
-//   - int: [FileControl], [RetryControl] or [SkipControl].
-func (d *Dialog[F]) Choice() int {
-	return d.choice
-}
-
-// Flow returns the flow that opens once credentials have somewhere to go.
-//
-// Returns:
-//   - F: the flow.
-//
-//nolint:ireturn // F is the TUI's own flow, handed back as it was given.
-func (d *Dialog[F]) Flow() F {
-	return d.flow
 }
 
 // Land takes in nothing, since the dialog makes no calls of its own.
@@ -147,10 +153,24 @@ func (d *Dialog[F]) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 // Release drops nothing, since the dialog holds no credentials.
 func (d *Dialog[F]) Release() {}
 
-// Status returns the first line.
+// WordsFor returns the dialog's words for an OS:
+//   - the Secret Service and the keyrings that offer it on Linux and the other Unix systems, as
+//     the board says.
+//   - the Keychain on macOS.
+//   - the Credential Manager on Windows.
+//
+// Parameters:
+//   - goos: the OS, as [runtime.GOOS] names it.
 //
 // Returns:
-//   - form.Status: why the dialog shows, or why the secrets file did not open.
-func (d *Dialog[F]) Status() form.Status {
-	return d.status
+//   - Words: the words.
+func WordsFor(goos string) Words {
+	switch goos {
+	case goosMac:
+		return Words{Status: "No Keychain on this session.", RetryNote: "Keychain Access"}
+	case goosWindows:
+		return Words{Status: "No Credential Manager on this session.", RetryNote: "Windows Credential Manager"}
+	default:
+		return Words{Status: noSecretServiceCopy, RetryNote: retryKeyringNote}
+	}
 }

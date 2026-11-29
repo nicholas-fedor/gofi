@@ -36,10 +36,10 @@ func TestWelcomeSkip(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.focusOn(t, Dark)
+	r.focusOn(t, darkControl)
 	r.dialog.Key(keymap.Enter, "")
 
-	r.focusOn(t, Skip)
+	r.focusOn(t, skipControl)
 	cmd, closed := r.dialog.Key(keymap.Enter, "")
 	assert.True(t, closed)
 	assert.Equal(t, []tea.Msg{dismissedMsg{err: nil}}, designtest.RunCmds(cmd))
@@ -63,16 +63,16 @@ func TestWelcomeStart(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.focusOn(t, AddFolder)
+	r.focusOn(t, addFolderControl)
 	r.dialog.Key(keymap.Enter, "")
 	r.dialog.Paste("/mnt/nas/music")
-	r.focusOn(t, AddFolder)
+	r.focusOn(t, addFolderControl)
 	r.dialog.Key(keymap.Enter, "")
 
-	r.focusOn(t, Light)
+	r.focusOn(t, lightControl)
 	r.dialog.Key(keymap.Enter, "")
 
-	r.focusOn(t, Start)
+	r.focusOn(t, startControl)
 	cmd, closed := r.dialog.Key(keymap.Enter, "")
 	require.True(t, closed)
 
@@ -95,7 +95,7 @@ func TestWelcomeStartEmpty(t *testing.T) {
 	empty := newRig(t)
 	empty.dialog.deps.KeepTheme, empty.dialog.deps.Settings = nil, nil
 	empty.dialog.folders = []form.Input{form.NewInput("")}
-	empty.focusOn(t, Start)
+	empty.focusOn(t, startControl)
 
 	cmd, _ := empty.dialog.Key(keymap.Enter, "")
 	assert.Empty(t, designtest.RunCmds(cmd))
@@ -110,7 +110,7 @@ func TestWelcomeStartFails(t *testing.T) {
 
 	r := newRig(t)
 	r.keepErr, r.setErr = errFake, errFake
-	r.focusOn(t, Start)
+	r.focusOn(t, startControl)
 
 	cmd, _ := r.dialog.Key(keymap.Enter, "")
 	msgs := designtest.RunCmds(cmd)

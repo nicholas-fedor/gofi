@@ -108,7 +108,7 @@ func tag(index int) any {
 //   - box: where the toast goes, including its border.
 //   - item: the toast.
 //   - pal: the styles to draw with.
-func drawToast(cv *canvas.Canvas, box *layout.Rect, item *Item, pal *style.Palette) {
+func drawToast(cv *canvas.Canvas, box *layout.Rect, item *item, pal *style.Palette) {
 	mark, tone := lookOf(item.Kind)
 	edge := pal.Style(tone, theme.Surface, false)
 	fill := pal.Style(theme.Text, theme.Surface, false)

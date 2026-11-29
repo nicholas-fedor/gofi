@@ -47,7 +47,7 @@ func gofiPalette(t *testing.T) *style.Palette {
 // Returns:
 //   - Stack: the stack.
 func boardToasts() Stack {
-	return Stack{shown: []Item{
+	return Stack{shown: []item{
 		{
 			Expires: time.Time{}, Title: "Audio device unavailable",
 			Body: "ALSA: device busy · run gofi doctor", Kind: ask.Error,
@@ -159,7 +159,7 @@ func TestDrawZones(t *testing.T) {
 func TestDrawToastsFit(t *testing.T) {
 	t.Parallel()
 
-	device := Stack{shown: []Item{{
+	device := Stack{shown: []item{{
 		Expires: time.Time{}, Title: "Audio device unavailable", Body: "ALSA: device busy", Kind: ask.Error,
 	}}}
 
@@ -261,7 +261,7 @@ func TestToastColors(t *testing.T) {
 			pal := gofiPalette(t)
 			cv := canvas.New(boardPanelWidth, 6, pal.Cursor)
 			panel := layout.Rect{Col: 0, Row: 0, Width: boardPanelWidth, Height: 6}
-			stack := Stack{shown: []Item{{Expires: time.Time{}, Title: tt.title, Body: "Body", Kind: tt.kind}}}
+			stack := Stack{shown: []item{{Expires: time.Time{}, Title: tt.title, Body: "Body", Kind: tt.kind}}}
 
 			stack.Draw(cv, &panel, pal)
 

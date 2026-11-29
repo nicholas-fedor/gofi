@@ -35,17 +35,17 @@ var _ dialog.Outcome = savedMsg{}
 // Returns:
 //   - tea.Cmd: the save, which delivers a savedMsg, or nil.
 func (d *Dialog) keep() tea.Cmd {
-	if d.name.Empty() {
-		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
+	if d.entry.Input.Empty() {
+		d.entry.Status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
 
 	d.gen++
 
-	d.status = form.Status{Text: d.busy, Tone: form.ToneBusy}
+	d.entry.Status = form.Status{Text: d.busy, Tone: form.ToneBusy}
 
-	name, gen, save := d.name.Text(), d.gen, d.deps.Save
+	name, gen, save := d.entry.Input.Text(), d.gen, d.deps.Save
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		return savedMsg{err: save(ctx, name), owner: d, name: name, gen: gen}

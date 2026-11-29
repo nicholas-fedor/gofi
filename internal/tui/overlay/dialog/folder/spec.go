@@ -53,7 +53,7 @@ func Spec() dialog.Spec {
 func open(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case ask.AddFolderMsg:
-		return New(Deps{Check: settings.ExpandFolder, Keep: msg.Keep, Run: rt.Run}), nil, true
+		return newDialog(Deps{Check: settings.ExpandFolder, Keep: msg.Keep, Run: rt.Run}), nil, true
 	case ask.RemoveFolderMsg:
 		note := keptTracksCopy
 		if msg.Others {

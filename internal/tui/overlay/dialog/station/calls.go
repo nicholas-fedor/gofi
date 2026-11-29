@@ -25,9 +25,9 @@ type AddedMsg struct {
 	Gen uint64
 }
 
-// SavedMsg delivers the outcome of saving a station the Edit station dialog changed. A station
+// savedMsg delivers the outcome of saving a station the Edit station dialog changed. A station
 // that was saved shows in the Radio view whether its dialog still shows or not.
-type SavedMsg struct {
+type savedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Owner is the dialog that asked, which alone takes the outcome.
@@ -36,11 +36,11 @@ type SavedMsg struct {
 	Gen uint64
 }
 
-// RemoveAskMsg asks for the dialog that confirms the removal of a station, which the Edit
+// removeAskMsg asks for the dialog that confirms the removal of a station, which the Edit
 // station dialog's Remove button opens in its place.
-type RemoveAskMsg struct {
-	// Station is the station to remove.
-	Station Station
+type removeAskMsg struct {
+	// station is the station to remove.
+	station listedStation
 }
 
 // RemovedMsg delivers the outcome of removing a station. The Radio view lists the stations again
@@ -55,7 +55,7 @@ type RemovedMsg struct {
 // The outcomes of an add and of a save end the call of the dialog that asked.
 var (
 	_ account.Ended = AddedMsg{}
-	_ account.Ended = SavedMsg{}
+	_ account.Ended = savedMsg{}
 )
 
 // added returns what the Add station dialog's calls reach. The adder adds the station the fields
@@ -66,7 +66,7 @@ var (
 //
 // Returns:
 //   - *kind.Target: the target, whose add delivers an [AddedMsg].
-func added(adder Adder) *kind.Target {
+func added(adder adder) *kind.Target {
 	return &kind.Target{
 		Done: nil,
 		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
@@ -92,8 +92,8 @@ func added(adder Adder) *kind.Target {
 //   - station: the station, as the dialog opens on it.
 //
 // Returns:
-//   - *kind.Target: the target, whose save delivers a [SavedMsg].
-func edited(editor Editor, station *Station) *kind.Target {
+//   - *kind.Target: the target, whose save delivers the saved station.
+func edited(editor editor, station *listedStation) *kind.Target {
 	was := *station
 
 	return &kind.Target{
@@ -106,10 +106,10 @@ func edited(editor Editor, station *Station) *kind.Target {
 
 			_, err := editor.UpdateStation(ctx, was.Name, change)
 
-			return SavedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
+			return savedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
 		},
 		Begin: nil, Finish: nil, Methods: rules(),
-		Remove: func() tea.Msg { return RemoveAskMsg{Station: was} },
+		Remove: func() tea.Msg { return removeAskMsg{station: was} },
 	}
 }
 
@@ -144,7 +144,7 @@ func (m AddedMsg) Call() (any, uint64) {
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m SavedMsg) Call() (any, uint64) {
+func (m savedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
@@ -162,6 +162,6 @@ func (m AddedMsg) End() (string, error) {
 // Returns:
 //   - string: always "".
 //   - error: the failure, or nil.
-func (m SavedMsg) End() (string, error) {
+func (m savedMsg) End() (string, error) {
 	return "", m.Err
 }

@@ -83,24 +83,6 @@ func With(themes []*Theme, th *Theme) []*Theme {
 	return out
 }
 
-// Effective returns the appearance a ui.appearance value paints with.
-//
-// Parameters:
-//   - mode: the ui.appearance value.
-//
-// Returns:
-//   - Appearance: dark or light, or the terminal's appearance for auto.
-func (r *Resolver) Effective(mode string) Appearance {
-	switch mode {
-	case ModeDark:
-		return Dark
-	case ModeLight:
-		return Light
-	default:
-		return r.Detected
-	}
-}
-
 // PickFor returns the pick that paints with a theme, given the appearance chosen with the
 // appearance choice. A variant of a family is picked by the family, so the appearance keeps
 // choosing between its variants. The pick is under the chosen appearance when the family paints
@@ -121,7 +103,7 @@ func (r *Resolver) PickFor(chosen *Theme, mode string) Pick {
 		return Pick{Name: chosen.ID, Mode: mode}
 	}
 
-	resolved, err := Resolve(r.Themes, family.ID, r.Effective(mode))
+	resolved, err := Resolve(r.Themes, family.ID, r.effective(mode))
 	if err == nil && resolved == chosen {
 		return Pick{Name: family.ID, Mode: mode}
 	}
@@ -143,7 +125,7 @@ func (r *Resolver) PickFor(chosen *Theme, mode string) Pick {
 //   - *Theme: the theme.
 //   - bool: false when not even [FallbackFamily] has a theme.
 func (r *Resolver) Resolve(pick Pick) (*Theme, bool) {
-	appearance := r.Effective(pick.Mode)
+	appearance := r.effective(pick.Mode)
 
 	chosen, err := Resolve(r.Themes, pick.Name, appearance)
 	if err == nil {
@@ -153,4 +135,22 @@ func (r *Resolver) Resolve(pick Pick) (*Theme, bool) {
 	chosen, err = Resolve(r.Themes, FallbackFamily, appearance)
 
 	return chosen, err == nil
+}
+
+// effective returns the appearance a ui.appearance value paints with.
+//
+// Parameters:
+//   - mode: the ui.appearance value.
+//
+// Returns:
+//   - Appearance: dark or light, or the terminal's appearance for auto.
+func (r *Resolver) effective(mode string) Appearance {
+	switch mode {
+	case ModeDark:
+		return Dark
+	case ModeLight:
+		return Light
+	default:
+		return r.Detected
+	}
 }

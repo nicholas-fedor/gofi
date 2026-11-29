@@ -64,7 +64,7 @@ func TestYouTubeCheckKeys(t *testing.T) {
 	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 
 	youtubeKeys(t, f, keymap.Space)
-	assert.Equal(t, youtubelogin.ModeCookies, f.mode())
+	assert.Equal(t, youtubelogin.ModeCookies, checkedMode(f))
 	assert.Equal(t, cookiesControl, f.focus)
 
 	youtubeKeys(t, f, keymap.Down)
@@ -72,7 +72,7 @@ func TestYouTubeCheckKeys(t *testing.T) {
 
 	f.focus = googleControl
 	youtubeKeys(t, f, keymap.Enter)
-	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, checkedMode(f))
 	assert.Equal(t, googleControl, f.focus)
 
 	youtubeKeys(t, f, keymap.Down, keymap.Enter)
@@ -80,11 +80,11 @@ func TestYouTubeCheckKeys(t *testing.T) {
 
 	f.focus = cookiesControl
 	youtubeKeys(t, f, keymap.Enter)
-	assert.Equal(t, youtubelogin.ModeGoogle, f.mode())
+	assert.Equal(t, youtubelogin.ModeGoogle, checkedMode(f))
 
 	f.focus = googleControl
 	youtubeKeys(t, f, keymap.Space)
-	assert.Equal(t, youtubelogin.ModeNone, f.mode(), "both unchecked is no account")
+	assert.Equal(t, youtubelogin.ModeNone, checkedMode(f), "both unchecked is no account")
 	assert.Equal(t, googleControl, f.focus)
 }
 
@@ -162,18 +162,18 @@ func TestYouTubeClicks(t *testing.T) {
 	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
 
 	assert.Equal(t, Press{Submit: false, Closed: false}, f.Click(cookiesControl))
-	assert.Equal(t, youtubelogin.ModeCookies, f.mode())
+	assert.Equal(t, youtubelogin.ModeCookies, checkedMode(f))
 	assert.Equal(t, cookiesControl, f.focus)
 
 	assert.Equal(t, Press{Submit: false, Closed: false}, f.Click(secretControl))
-	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, checkedMode(f))
 	assert.Equal(t, secretControl, f.focus)
 
 	assert.Equal(t, Press{Submit: false, Closed: false}, f.Click(cookiesControl))
-	assert.Equal(t, youtubelogin.ModeGoogle, f.mode(), "a second click unchecks the row")
+	assert.Equal(t, youtubelogin.ModeGoogle, checkedMode(f), "a second click unchecks the row")
 
 	assert.Equal(t, Press{Submit: false, Closed: false}, f.Click(profileControl))
-	assert.Equal(t, youtubelogin.ModeBoth, f.mode())
+	assert.Equal(t, youtubelogin.ModeBoth, checkedMode(f))
 	assert.Equal(t, profileControl, f.focus)
 	assert.True(t, f.menu.open)
 
@@ -184,7 +184,7 @@ func TestYouTubeClicks(t *testing.T) {
 	assert.Equal(t, nameControl, f.focus)
 
 	assert.Equal(t, Press{Submit: false, Closed: false}, f.Click(googleControl))
-	assert.Equal(t, youtubelogin.ModeCookies, f.mode())
+	assert.Equal(t, youtubelogin.ModeCookies, checkedMode(f))
 
 	assert.Equal(t, Press{Submit: true, Closed: false}, f.Click(addControl), "Add source asks for the add")
 	assert.Equal(t, Press{Submit: false, Closed: true}, f.Click(cancelControl))

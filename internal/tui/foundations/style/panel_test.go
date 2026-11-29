@@ -37,7 +37,7 @@ func TestToolbarCol(t *testing.T) {
 
 		top := []rune(strings.Split(cv.Plain(), "\n")[0])
 		assert.Equal(t, toolbar[0].Text+toolbar[1].Text,
-			string(top[ToolbarCol(&area, &spec):ToolbarCol(&area, &spec)+16]), "count %q", count)
+			string(top[toolbarCol(&area, &spec):toolbarCol(&area, &spec)+16]), "count %q", count)
 	}
 }
 
@@ -62,7 +62,7 @@ func TestMarkToolbar(t *testing.T) {
 	zones := cv.Zones()
 	require.Len(t, zones, 1)
 	assert.Equal(t, "list", zones[0].Tag)
-	assert.Equal(t, ToolbarCol(&area, &spec), zones[0].Col)
+	assert.Equal(t, toolbarCol(&area, &spec), zones[0].Col)
 	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Width)
 }
 
@@ -186,4 +186,32 @@ func TestDrawRule(t *testing.T) {
 
 	assert.Equal(t, " ───", strings.TrimRight(cv.Plain(), " "))
 	assert.Equal(t, pal.Border, cv.StyleAt(1, 0))
+}
+
+// TestFirstFit covers the first text that leaves a cell to spare, and the last text when none
+// fits.
+func TestFirstFit(t *testing.T) {
+	t.Parallel()
+
+	texts := []string{"1:12:04 listening", "1:12:04", "1:12"}
+
+	assert.Equal(t, "1:12:04 listening", FirstFit(texts, 18))
+	assert.Equal(t, "1:12:04", FirstFit(texts, 17), "the text must leave a cell")
+	assert.Equal(t, "1:12", FirstFit(texts, 0), "the last text when none fits")
+}
+
+// TestDrawRightAligned covers segments ending before the column given, with the gap between
+// them. It also covers the first column of each.
+func TestDrawRightAligned(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(20, 1, pal.Base)
+
+	cols := DrawRightAligned(cv, 18, 0, PillGap, []Segment{
+		{Style: pal.Text, Text: " Auto "}, {Style: pal.Text, Text: " Dark "},
+	})
+
+	assert.Equal(t, []int{5, 12}, cols)
+	assert.Equal(t, "      Auto   Dark   ", strings.Split(cv.Plain(), "\n")[0])
 }

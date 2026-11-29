@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
@@ -76,12 +76,6 @@ type SourceList interface {
 	Subscribe(ctx context.Context) <-chan source.Listing
 }
 
-// ChangeSubscriber follows the changes made outside the TUI, as [changes.Bus] does.
-type ChangeSubscriber interface {
-	// Subscribe delivers the changes until ctx ends, then closes the channel.
-	Subscribe(ctx context.Context) <-chan changes.Change
-}
-
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions = tablist.RadioOptions
 
@@ -113,7 +107,7 @@ type Options struct {
 	Library MusicLibrary
 	// SignIn serves the add, sign-in and Edit dialogs. It signs in to the sources they ask for and
 	// adds them. It also signs in to them again and edits them.
-	SignIn accountdialog.Accounts
+	SignIn call.Accounts
 	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs.
 	YouTube YouTubeTools
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
@@ -129,7 +123,7 @@ type Options struct {
 	Sources SourceList
 	// Events are the changes made outside the TUI, which the TUI follows for its lifetime, or
 	// nil to follow none.
-	Events ChangeSubscriber
+	Events *changes.Bus
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *ffmpeg.Decoder
@@ -149,9 +143,5 @@ type Options struct {
 	Hooks SettingsHooks
 }
 
-// The themes directory keeps the imported themes, and the changes bus delivers the changes made
-// outside the TUI.
-var (
-	_ ThemeKeeper      = keeper.Keeper{}
-	_ ChangeSubscriber = (*changes.Bus)(nil)
-)
+// The themes directory keeps the imported themes.
+var _ ThemeKeeper = keeper.Keeper{}

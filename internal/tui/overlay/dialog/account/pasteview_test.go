@@ -108,7 +108,7 @@ func TestDrawPaste(t *testing.T) {
 	assert.NotNil(t, cmd, "a click on Copy link copies")
 	assert.False(t, closed)
 
-	cmd, closed = d.Click(d.Control(PasteControl))
+	cmd, closed = d.Click(d.Control(pasteControl))
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on the field focuses it")
 	assert.Equal(t, 0, d.focus.At)

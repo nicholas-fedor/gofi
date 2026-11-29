@@ -79,11 +79,11 @@ func TestDrawAPIKey(t *testing.T) {
 	adder := accounts.NewSubsonic()
 	add := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
 	*add.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
-	add.pressLeft(SwitchControl)
+	add.pressLeft(switchControl)
 	add.inputs.Input(signin.FieldAPIKey).Insert(strings.Repeat("k", 20))
 	add.status = loginStatus(nil, &adder.Found)
 
-	edit := NewEdit(deps(t, nil), kind.Subsonic(), keyServer())
+	edit := newEdit(deps(t, nil), kind.Subsonic(), keyServer())
 
 	for _, tt := range []struct {
 		d     *Dialog
@@ -207,7 +207,7 @@ func TestEditDrawUnchanged(t *testing.T) {
 func TestRenameDraw(t *testing.T) {
 	t.Parallel()
 
-	d := NewEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud(), boardSoundCloud())
+	d := newEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud(), boardSoundCloud())
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)

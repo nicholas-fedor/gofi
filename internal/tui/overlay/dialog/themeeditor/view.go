@@ -156,8 +156,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 				Kind: form.ButtonPlain, Focused: d.focus.At == CancelControl,
 			},
 			{
-				Tag: dialog.EditorZone{Control: SaveControl, Item: 0}, Label: box.SaveCopy,
-				Kind: form.ButtonPrimary, Focused: d.focus.At == SaveControl,
+				Tag: dialog.EditorZone{Control: saveControl, Item: 0}, Label: box.SaveCopy,
+				Kind: form.ButtonPrimary, Focused: d.focus.At == saveControl,
 			},
 		}, pal)
 }
@@ -200,8 +200,8 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cv.Text(inside.Col, row, form.NameCopy, label, -1)
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
 		&form.Field{
-			Tag: dialog.EditorZone{Control: NameControl, Item: 0}, Input: &d.name, Label: form.NameCopy,
-			Focused: d.focus.At == NameControl, Width: 0, Beside: false,
+			Tag: dialog.EditorZone{Control: nameControl, Item: 0}, Input: &d.name, Label: form.NameCopy,
+			Focused: d.focus.At == nameControl, Width: 0, Beside: false,
 		}, pal)
 
 	pills := make([]style.Segment, 0, len(d.modes))
@@ -219,10 +219,10 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cols := style.DrawRightAligned(cv, inside.Col+inside.Width, row, style.PillGap, pills)
 
 	for i := range pills {
-		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, dialog.EditorZone{Control: ModeControl, Item: i})
+		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, dialog.EditorZone{Control: modeControl, Item: i})
 	}
 
-	if d.focus.At == ModeControl {
+	if d.focus.At == modeControl {
 		focused := pills[chosen].Style
 
 		focused.Underline = true
@@ -265,7 +265,7 @@ func (d *Dialog) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *
 		cv.Text(col+editorFailInset, row, style.GlyphFailed, look.fail, 1)
 	}
 
-	cv.Mark(col, row, editorRowCells, 1, dialog.EditorZone{Control: ListControl, Item: at})
+	cv.Mark(col, row, editorRowCells, 1, dialog.EditorZone{Control: listControl, Item: at})
 }
 
 // tokenLook returns how a token row is drawn.
@@ -283,7 +283,7 @@ func (d *Dialog) tokenLook(at int, pal *style.Palette) tokenLook {
 			fill: nil, name: pal.Style(theme.Text, theme.Surface, false),
 			value: pal.Style(theme.TextMuted, theme.Surface, false), fail: pal.Style(theme.Error, theme.Surface, false),
 		}
-	case d.focus.At == ListControl:
+	case d.focus.At == listControl:
 		return tokenLook{
 			fill: &pal.Cursor, name: pal.CursorBold, value: pal.Cursor,
 			fail: pal.Style(theme.Error, theme.SelectionBg, false),
@@ -314,8 +314,8 @@ func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 	cv.Text(inside.Col, row, string(d.token()), label, editorHexField-1)
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorHexField, Row: row, Width: editorHexCells, Height: 1},
 		&form.Field{
-			Tag: dialog.EditorZone{Control: HexControl, Item: 0}, Input: &d.hex, Label: string(d.token()),
-			Focused: d.focus.At == HexControl, Width: 0, Beside: false,
+			Tag: dialog.EditorZone{Control: hexControl, Item: 0}, Input: &d.hex, Label: string(d.token()),
+			Focused: d.focus.At == hexControl, Width: 0, Beside: false,
 		}, pal)
 
 	rgb, fixed := d.rgb()
@@ -330,7 +330,7 @@ func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.P
 
 		cv.Text(col, row, name, label, -1)
 		drawChannel(cv, col+editorStepperGap, row, &channelSpot{
-			value: value, control: RedControl + i, focused: d.focus.At == RedControl+i,
+			value: value, control: redControl + i, focused: d.focus.At == redControl+i,
 		}, pal)
 	}
 }

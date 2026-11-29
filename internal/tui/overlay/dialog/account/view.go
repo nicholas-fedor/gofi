@@ -203,11 +203,11 @@ func (d *Dialog) leftButtons() []form.Button {
 		var label string
 
 		switch name {
-		case RelinkControl:
+		case relinkControl:
 			label = d.kind.Relink
 		case CopyControl:
 			label = signindialog.CopyLinkCopy
-		case SwitchControl:
+		case switchControl:
 			label = d.shown().Switch
 		case RemoveControl:
 			label = box.RemoveCopy

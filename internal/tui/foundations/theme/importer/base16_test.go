@@ -40,7 +40,7 @@ func flatScheme(head string) []byte {
 func TestParseBase16Flat(t *testing.T) {
 	t.Parallel()
 
-	th, name, system, err := ParseBase16("tomorrow", fixture(t, "tomorrow-night.yaml"))
+	th, name, system, err := parseBase16("tomorrow", fixture(t, "tomorrow-night.yaml"))
 	require.NoError(t, err)
 	assert.Equal(t, "Tomorrow Night", name)
 	assert.Equal(t, systemBase16, system)
@@ -61,7 +61,7 @@ func TestParseBase16Flat(t *testing.T) {
 func TestParseBase24Palette(t *testing.T) {
 	t.Parallel()
 
-	th, name, system, err := ParseBase16("paper", fixture(t, "paper-light.yaml"))
+	th, name, system, err := parseBase16("paper", fixture(t, "paper-light.yaml"))
 	require.NoError(t, err)
 	assert.Equal(t, "Paper Light", name)
 	assert.Equal(t, systemBase24, system)
@@ -92,17 +92,17 @@ func TestParseBase16Strict(t *testing.T) {
 		"missing slot":  []byte("scheme: x\nbase00: \"000000\"\n"),
 		"bad color":     []byte(strings.Replace(string(flatScheme("")), "555555", "55555g", 1)),
 	} {
-		_, _, _, err := ParseBase16("bad", data)
+		_, _, _, err := parseBase16("bad", data)
 		require.ErrorIs(t, err, theme.ErrInvalidTheme, name)
 	}
 
 	lower := []byte(strings.ReplaceAll(string(flatScheme("scheme: Gray\n")), "base0A", "base0a"))
 
-	th, _, _, err := ParseBase16("gray", lower)
+	th, _, _, err := parseBase16("gray", lower)
 	require.NoError(t, err)
 	assert.Equal(t, theme.Dark, th.Appearance, "a background darker than the text")
 
-	th, _, _, err = ParseBase16("white", []byte(strings.Replace(string(lower), "000000", "ffffff", 1)))
+	th, _, _, err = parseBase16("white", []byte(strings.Replace(string(lower), "000000", "ffffff", 1)))
 	require.NoError(t, err)
 	assert.Equal(t, theme.Light, th.Appearance, "a background lighter than the text")
 
@@ -118,7 +118,7 @@ func TestParseBase16Unquoted(t *testing.T) {
 	unquoted := strings.NewReplacer(`"`, "", "000000", "282828", "555555", "7e5000", "dddddd", "0d0d0d").
 		Replace(string(flatScheme("scheme: Gray\n")))
 
-	th, _, _, err := ParseBase16("gray", []byte(unquoted))
+	th, _, _, err := parseBase16("gray", []byte(unquoted))
 	require.NoError(t, err)
 	assert.Equal(t, "#282828", hexOf(t, th, theme.Background))
 	assert.Equal(t, "#7E5000", hexOf(t, th, theme.Text))

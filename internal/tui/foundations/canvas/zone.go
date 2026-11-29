@@ -35,7 +35,7 @@ type Zones []Zone
 //   - bool: false when no zone holds the cell.
 func (z Zones) At(col, row int) (Zone, bool) {
 	for i := len(z) - 1; i >= 0; i-- {
-		if z[i].Holds(col, row) {
+		if z[i].holds(col, row) {
 			return z[i], true
 		}
 	}
@@ -43,7 +43,7 @@ func (z Zones) At(col, row int) (Zone, bool) {
 	return Zone{Tag: nil, Col: 0, Row: 0, Width: 0, Height: 0}, false
 }
 
-// Holds reports whether the zone covers a cell.
+// holds reports whether the zone covers a cell.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -51,7 +51,7 @@ func (z Zones) At(col, row int) (Zone, bool) {
 //
 // Returns:
 //   - bool: whether the cell is inside the zone.
-func (z *Zone) Holds(col, row int) bool {
+func (z *Zone) holds(col, row int) bool {
 	return col >= z.Col && col < z.Col+z.Width && row >= z.Row && row < z.Row+z.Height
 }
 

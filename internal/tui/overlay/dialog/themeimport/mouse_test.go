@@ -19,21 +19,21 @@ func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
 	d := board(t)
-	d.focus.At = CancelControl
+	d.focus.At = cancelControl
 
-	cmd, closed := d.Click(FileControl)
+	cmd, closed := d.Click(fileControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, FileControl, d.Focus())
+	assert.Equal(t, fileControl, d.focus.At)
 
-	_, closed = d.Click(CancelControl)
+	_, closed = d.Click(cancelControl)
 	assert.True(t, closed)
 
-	cmd, closed = d.Click(ImportControl)
+	cmd, closed = d.Click(importControl)
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 
-	cmd, closed = d.Click(Controls)
+	cmd, closed = d.Click(controls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 }

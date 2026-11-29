@@ -4,9 +4,13 @@
 package dialog
 
 import (
+	"context"
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -67,7 +71,69 @@ type Tagged interface {
 	ClickTag(tag any) (cmd tea.Cmd, closed, ok bool)
 }
 
-// Shows reports whether a dialog shows in a layout: in the compact and full layouts, or only in
+// Outcome is the outcome of one of a dialog's calls, which names the dialog and the call.
+type Outcome interface {
+	// Call returns the dialog that asked and the call's number in it.
+	Call() (any, uint64)
+}
+
+// Spec is how the TUI opens a dialog package's dialogs and takes in their outcomes.
+//
+// Each dialog package owns the specs of its dialogs, and the TUI lists them.
+type Spec struct {
+	// Open opens the dialog a view's ask names, over the runtime. It reports false for a message
+	// that is no ask of it, and may answer an ask with no dialog, such as one for a library gofi
+	// does not keep here.
+	Open func(rt *Runtime, msg tea.Msg) (Dialog, tea.Cmd, bool)
+	// Land takes in an outcome of the dialogs, whether the dialog still shows or not, such as a
+	// station added, or is nil for dialogs whose outcomes the dialog alone takes. It reports false
+	// for a message that is no outcome of them.
+	Land func(rt *Runtime, msg tea.Msg) (tea.Cmd, bool)
+	// Stray takes in an outcome of the dialogs that landed once the dialog that asked for it was
+	// no longer open, given the dialog open now, or is nil for dialogs whose outcomes never stray.
+	//
+	// It reports false for a message that is no such outcome.
+	Stray func(msg tea.Msg, open Dialog) bool
+}
+
+// Runtime is what the TUI hands each dialog to run its work outside the update loop.
+type Runtime struct {
+	// Ctx is the context the dialog's work derives from, which ends as the TUI stops.
+	Ctx context.Context //nolint:containedctx // The dialogs start their work from the TUI's own context.
+	// Run turns work into a command that runs outside the update loop and delivers its message.
+	Run ask.Run
+	// Now returns the time, which a dialog's countdowns count from.
+	Now func() time.Time
+}
+
+// ControlZone is a control of the open dialog, such as a field or a button of Add Navidrome /
+// Subsonic. A click on it reaches the dialog's [Dialog.Click].
+type ControlZone struct {
+	// Index is the control's place in the dialog's focus order.
+	Index int
+}
+
+// BeneathZone is a control of the dialog that shows beneath the others, such as a button of the
+// first run's Welcome dialog. A click on it reaches that dialog's [Dialog.Click] while no other
+// dialog shows over it.
+type BeneathZone struct {
+	// Index is the control's place in the dialog's focus order.
+	Index int
+}
+
+// EditorZone is a control of the theme editor, such as a field, the appearance choice or a token
+// of the list.
+//
+// A stepper's arrow and a button are zones too. A click on it goes to the theme editor.
+type EditorZone struct {
+	// Control is the control's place in the editor's focus order.
+	Control int
+	// Item is the token's place in design order for the list, or the appearance's place in the
+	// choice. It is -1 or 1 for a stepper's arrows, and 0 for any other control.
+	Item int
+}
+
+// shows reports whether a dialog shows in a layout: in the compact and full layouts, or only in
 // the full layout for a [FullOnly] dialog.
 //
 // Parameters:
@@ -76,7 +142,7 @@ type Tagged interface {
 //
 // Returns:
 //   - bool: whether the dialog shows.
-func Shows(open Dialog, mode layout.Mode) bool {
+func shows(open Dialog, mode layout.Mode) bool {
 	if _, full := open.(FullOnly); full {
 		return mode == layout.Full
 	}
@@ -84,7 +150,7 @@ func Shows(open Dialog, mode layout.Mode) bool {
 	return layout.Browses(mode)
 }
 
-// ShowsOverPanel reports whether a dialog shows over the main panel in a layout: an
+// showsOverPanel reports whether a dialog shows over the main panel in a layout: an
 // [OverPanel] dialog does in the full layout.
 //
 // Parameters:
@@ -93,8 +159,38 @@ func Shows(open Dialog, mode layout.Mode) bool {
 //
 // Returns:
 //   - bool: whether the dialog shows over the main panel.
-func ShowsOverPanel(open Dialog, mode layout.Mode) bool {
+func showsOverPanel(open Dialog, mode layout.Mode) bool {
 	_, over := open.(OverPanel)
 
 	return over && mode == layout.Full
+}
+
+// Claim reports how a dialog takes a message:
+//   - as the outcome of the call it waits for.
+//   - as an outcome of its own that it does not wait for, which it drops.
+//   - as no outcome of its own.
+//
+// Every [Outcome] names the dialog that asked and the call's number in it.
+//
+// Parameters:
+//   - owner: the dialog.
+//   - gen: the number of the call the dialog waits for.
+//   - msg: the message.
+//
+// Returns:
+//   - current: whether the message is the outcome of the call the dialog waits for.
+//   - mine: whether the message is an outcome of one of the dialog's calls.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func Claim(owner any, gen uint64, msg tea.Msg) (current, mine bool) {
+	result, ok := msg.(Outcome)
+	if !ok {
+		return false, false
+	}
+
+	asked, of := result.Call()
+
+	mine = asked != nil && asked == owner
+
+	return mine && of == gen, mine
 }

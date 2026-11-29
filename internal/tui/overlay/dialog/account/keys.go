@@ -175,12 +175,12 @@ func (d *Dialog) ownPress(press youtube.Press) (tea.Cmd, bool) {
 	if d.mode == modeEdit {
 		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-		return d.runEdit(req.Name, req.Method, req.In), closed
+		return d.account().Edit(d.gen, req.Name, req.Method, req.In), closed
 	}
 
 	d.status = form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}
 
-	return d.runAdd(req.Method, req.In), closed
+	return d.account().Add(d.gen, req.Method, req.In), closed
 }
 
 // press presses the control in focus. Enter in a field moves to the next control, but the last
@@ -279,13 +279,13 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 //   - bool: whether the dialog closed.
 func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 	switch name {
-	case RelinkControl:
+	case relinkControl:
 		key := d.key
 
 		return func() tea.Msg { return ask.AgainMsg{Key: key} }, true
 	case CopyControl:
 		return d.copyLink(), false
-	case SwitchControl:
+	case switchControl:
 		d.switchMethod()
 
 		return nil, false

@@ -50,14 +50,14 @@ func TestImportFormats(t *testing.T) {
 			id: "rose-pine-moon-2", name: "Rose Pine Moon 2",
 		},
 		{
-			data: fixture(t, "tomorrow-night.yaml"), file: "tomorrow-night.yaml", format: FormatBase16,
+			data: fixture(t, "tomorrow-night.yaml"), file: "tomorrow-night.yaml", format: formatBase16,
 			id: "tomorrow-night", name: "Tomorrow Night",
 		},
 		{
-			data: fixture(t, "paper-light.yaml"), file: "paper.yaml", format: FormatBase24, id: "paper-light",
+			data: fixture(t, "paper-light.yaml"), file: "paper.yaml", format: formatBase24, id: "paper-light",
 			name: "Paper Light",
 		},
-		{data: gofiDark.Encode(), file: "mine.toml", format: FormatGofi, id: "gofi-dark-2", name: "gofi Dark 2"},
+		{data: gofiDark.Encode(), file: "mine.toml", format: formatGofi, id: "gofi-dark-2", name: "gofi Dark 2"},
 	}
 
 	for _, tt := range tests {
@@ -241,7 +241,7 @@ func TestReadTheme(t *testing.T) {
 
 	imported, err := ReadTheme(t.Context(), "~/theme-files-test/mine.toml", themes)
 	require.NoError(t, err)
-	assert.Equal(t, FormatGofi, imported.Format)
+	assert.Equal(t, formatGofi, imported.Format)
 	assert.Equal(t, "rose-pine-moon-2", imported.Original.ID, "the built-in theme has its ID")
 	assert.Equal(t, "Rosé Pine Moon 2", imported.Original.Name)
 

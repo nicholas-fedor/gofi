@@ -14,7 +14,7 @@ import (
 func TestPanelHeight(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, CompactTop+CompactPlayerRows, FullTop+NowPlayingRows,
+	assert.Equal(t, compactTop+CompactPlayerRows, FullTop+NowPlayingRows,
 		"the full layout keeps as many rows above and below the panel as the compact one")
 	assert.Equal(t, 17, PanelHeight(24))
 	assert.Equal(t, 29, PanelHeight(36))
@@ -37,5 +37,5 @@ func TestPlayerInset(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, Margin, PlayerInset(LabelMinWidth-1))
-	assert.Equal(t, PlayerLabelInset, PlayerInset(LabelMinWidth))
+	assert.Equal(t, playerLabelInset, PlayerInset(LabelMinWidth))
 }

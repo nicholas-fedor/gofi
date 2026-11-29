@@ -4,8 +4,10 @@
 package assembly
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,10 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -102,10 +104,13 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 		m.Screen.Update(msg)
 	}
 
+	section := tagAt(t, m.Screen.Frame(), "Playback")
+	require.Equal(t, "settings.sectionZone", fmt.Sprintf("%T", section), "the section list names Playback")
+
 	m.panel.Cover().CloseSettings()
 
 	for _, zone := range []any{
-		settingsview.SectionZone{Section: settingsview.SectionPlayback},
+		section,
 		pane.LineZone{Stop: 0},
 		pane.PillZone{Stop: 0, Pill: 0},
 		pane.StepZone{Stop: 0, By: 1},
@@ -188,6 +193,32 @@ func pointClick(parts *Parts, tag any) (tea.Cmd, bool) {
 	}
 
 	return nil, false
+}
+
+// tagAt returns the tag of the zone under the first cell of text on a frame.
+//
+// Parameters:
+//   - t: the test.
+//   - frame: the frame.
+//   - text: the text.
+//
+// Returns:
+//   - any: the zone's tag.
+func tagAt(t *testing.T, frame *canvas.Canvas, text string) any {
+	t.Helper()
+
+	for row, line := range strings.Split(frame.Plain(), "\n") {
+		if before, _, ok := strings.Cut(line, text); ok {
+			zone, marked := frame.Zones().At(canvas.Width(before), row)
+			require.True(t, marked, "%q is in no zone", text)
+
+			return zone.Tag
+		}
+	}
+
+	require.Failf(t, "text not on the frame", "%q", text)
+
+	return nil
 }
 
 // pointDoubleClick offers a double-click of a zone to the views the pointer acts on, in their

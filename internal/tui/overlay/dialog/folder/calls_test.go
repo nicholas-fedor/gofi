@@ -26,7 +26,7 @@ func folderRig(t *testing.T) (*Dialog, *[]string) {
 
 	var kept []string
 
-	d := New(Deps{
+	d := newDialog(Deps{
 		Check: settings.ExpandFolder,
 		Keep: func(root string) tea.Cmd {
 			kept = append(kept, root)
@@ -71,34 +71,34 @@ func TestAddRefuses(t *testing.T) {
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the folder", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Enter the folder", Tone: form.ToneFailed}, d.entry.Status)
 
 	for _, path := range []string{"/no/such/folder", file} {
-		d.folder.Wipe()
-		d.focus.At = FieldControl
+		d.entry.Input.Wipe()
+		d.entry.Focus.At = form.EntryField
 		d.Paste(path)
 
-		cmd, _ = d.Click(AddControl)
+		cmd, _ = d.Click(form.EntryAction)
 		require.NotNil(t, cmd, path)
 
 		_, closed, ok := d.Land(cmd())
 		assert.True(t, ok)
 		assert.False(t, closed, path)
-		assert.Equal(t, form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}, d.Status(), path)
+		assert.Equal(t, form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}, d.entry.Status, path)
 	}
 
 	assert.Empty(t, *kept)
 
-	d.focus.At = FieldControl
+	d.entry.Focus.At = form.EntryField
 	d.Key("a", "a")
-	assert.Equal(t, form.ToneNone, d.Status().Tone, "an edit clears the status")
+	assert.Equal(t, form.ToneNone, d.entry.Status.Tone, "an edit clears the status")
 }
 
 // TestCheckedCall covers a check's outcome naming the dialog that asked and the check's number.
 func TestCheckedCall(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Check: nil, Keep: nil, Run: nil})
+	d := newDialog(Deps{Check: nil, Keep: nil, Run: nil})
 
 	owner, gen := checkedMsg{err: nil, owner: d, root: "", gen: 3}.Call()
 	assert.Same(t, d, owner)

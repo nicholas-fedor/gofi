@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // Status lines the dialogs share.
@@ -55,6 +56,17 @@ const (
 	// keyNoUserCopy is the status line of a user name given to a Subsonic source that logs in
 	// with an API key, without a password.
 	keyNoUserCopy = "A source with an API key takes no username"
+)
+
+// Status lines of a theme's contrast check, which the Import theme dialog and the theme editor
+// share.
+const (
+	// ReadableCopy starts the status line of a theme that meets the contrast policy.
+	ReadableCopy = "Readable"
+	// hardToReadCopy starts the status line of a theme with pairs below the contrast policy.
+	hardToReadCopy = "Hard to read"
+	// belowPolicyCopy follows the count of the pairs below the policy.
+	belowPolicyCopy = " below the contrast policy"
 )
 
 // Failed returns the status line of a failed call. The failures gofi knows show in the dialogs'
@@ -122,4 +134,18 @@ func editFailure(err error) (string, bool) {
 	default:
 		return "", false
 	}
+}
+
+// HardToRead returns the status line of a theme with pairs below the contrast policy, such as
+// "Hard to read · 2 pairs below the contrast policy".
+//
+// Parameters:
+//   - pairs: how many pairs fall short of the policy.
+//
+// Returns:
+//   - form.Status: the status line.
+func HardToRead(pairs int) form.Status {
+	text := hardToReadCopy + style.Separator + format.Count(pairs, "pair", "pairs") + belowPolicyCopy
+
+	return form.Status{Text: text, Tone: form.ToneFailed}
 }

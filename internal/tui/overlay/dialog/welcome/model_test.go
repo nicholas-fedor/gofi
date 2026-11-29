@@ -61,7 +61,7 @@ type themeKeptMsg struct {
 // The rig counts, keeps and scans the folders and records the dismissal.
 var (
 	_ Setup  = (*rig)(nil)
-	_ Setter = (*rig)(nil)
+	_ setter = (*rig)(nil)
 )
 
 // errFake is the failure the rig's calls return when a test asks them to fail.
@@ -138,7 +138,7 @@ func (r *rig) Set(_ context.Context, key string, args []string) (settings.Value,
 }
 
 // focusOn moves the focus to the first control of a kind.
-func (r *rig) focusOn(t *testing.T, control Control) {
+func (r *rig) focusOn(t *testing.T, control control) {
 	t.Helper()
 
 	for i, each := range r.dialog.controls() {
@@ -166,14 +166,14 @@ func TestWelcomeControls(t *testing.T) {
 	r := newRig(t)
 	d := r.dialog
 
-	assert.Equal(t, []Control{
-		Folder, AddFolder, Jellyfin, Navidrome, Plex, Radio, Theme, Auto, Dark, Light, Skip, Start,
+	assert.Equal(t, []control{
+		folderControl, addFolderControl, jellyfinControl, navidromeControl, plexControl, radioControl, themeControl, autoControl, darkControl, lightControl, skipControl, startControl,
 	}, d.controls())
-	assert.Equal(t, Folder, d.Focused())
+	assert.Equal(t, folderControl, d.focused())
 
 	_, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
-	assert.Equal(t, AddFolder, d.Focused())
+	assert.Equal(t, addFolderControl, d.focused())
 
 	d.Key(keymap.Enter, "")
 	require.Len(t, d.folders, 2)
@@ -182,7 +182,7 @@ func TestWelcomeControls(t *testing.T) {
 
 	d.Key(keymap.PrevFocus, "")
 	d.Key(keymap.PrevFocus, "")
-	assert.Equal(t, Start, d.Focused(), "the focus goes round to Start")
+	assert.Equal(t, startControl, d.focused(), "the focus goes round to Start")
 }
 
 // TestWelcomeKept covers the dialog opening on the pick the settings hold, and Skip putting back

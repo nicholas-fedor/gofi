@@ -41,7 +41,7 @@ func TestMarkTransport(t *testing.T) {
 
 		for col, key := range map[int]string{
 			tr.ShuffleCol() - 1: "s", tr.ShuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
-			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatCol(): "r", tr.repeatCol() + 2: "r",
+			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatStart(): "r", tr.repeatStart() + 2: "r",
 			tr.Center: keymap.Space,
 		} {
 			zone, ok := zones.At(col, tr.Row)

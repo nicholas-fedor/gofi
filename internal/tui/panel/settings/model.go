@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Section is a section of the Settings view, by its place in the section list.
-type Section int
+// section is a section of the Settings view, by its place in the section list.
+type section int
 
 // Lister reads every setting, as [settings.Settings] does.
 type Lister interface {
@@ -163,28 +163,28 @@ type State struct {
 	// button is the button in focus on the cursor's line, among several.
 	button int
 	// section is the section the list's cursor is on, which shows at the right.
-	section Section
+	section section
 	// listFocus reports whether the section list has focus, rather than the section's controls.
 	listFocus bool
 }
 
 // Sections of the Settings view, in the order the list shows them, from 0.
 const (
-	// SectionPlayback is the sample rate, the output and ReplayGain.
-	SectionPlayback Section = iota
-	// SectionLibrary is the music folders and their upkeep.
-	SectionLibrary
-	// SectionAppearance is the theme and the appearance.
-	SectionAppearance
-	// SectionSources is which sources a search asks.
-	SectionSources
-	// SectionScrobbling is ListenBrainz, Last.fm and the music servers.
-	SectionScrobbling
-	// SectionDesktop is the desktop notifications.
-	SectionDesktop
-	// SectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
+	// sectionPlayback is the sample rate, the output and ReplayGain.
+	sectionPlayback section = iota
+	// sectionLibrary is the music folders and their upkeep.
+	sectionLibrary
+	// sectionAppearance is the theme and the appearance.
+	sectionAppearance
+	// sectionSources is which sources a search asks.
+	sectionSources
+	// sectionScrobbling is ListenBrainz, Last.fm and the music servers.
+	sectionScrobbling
+	// sectionDesktop is the desktop notifications.
+	sectionDesktop
+	// sectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
 	// directories.
-	SectionAdvanced
+	sectionAdvanced
 	// sectionCount is how many sections there are.
 	sectionCount
 )
@@ -219,7 +219,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 		rt: rt, store: deps.Store, lister: deps.Lister, values: settings.DefaultValues(),
 		writes:   settings.NewWriteQueue(),
 		playback: nil, appearance: nil, library: nil, sources: nil, advanced: nil, desktop: nil, scrobbling: nil,
-		edit: nil, menu: nil, stops: [sectionCount]int{}, button: 0, section: SectionAppearance, listFocus: false,
+		edit: nil, menu: nil, stops: [sectionCount]int{}, button: 0, section: sectionAppearance, listFocus: false,
 	}
 
 	state.playback = playback.New(state, deps.Output)
@@ -302,7 +302,7 @@ func (s *State) Menu() bool {
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
 func (s *State) OpenLibrary() tea.Cmd {
-	return s.openSection(SectionLibrary)
+	return s.openSection(sectionLibrary)
 }
 
 // Resize fits the theme list to the main panel.
@@ -331,15 +331,15 @@ func (s *State) crumb() string {
 // of the others.
 //
 // Parameters:
-//   - section: the section.
+//   - at: the section.
 //
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) openSection(section Section) tea.Cmd {
-	cmd := s.showSection(section)
+func (s *State) openSection(at section) tea.Cmd {
+	cmd := s.showSection(at)
 
 	s.listFocus = false
-	if section == SectionAppearance {
+	if at == sectionAppearance {
 		s.appearance.FocusThemes()
 	}
 
@@ -352,23 +352,23 @@ func (s *State) openSection(section Section) tea.Cmd {
 // section reads what it shows the first time.
 //
 // Parameters:
-//   - section: the section.
+//   - at: the section.
 //
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) showSection(section Section) tea.Cmd {
-	if section == s.section {
+func (s *State) showSection(at section) tea.Cmd {
+	if at == s.section {
 		return nil
 	}
 
-	s.section, s.button = section, 0
+	s.section, s.button = at, 0
 
-	switch section {
-	case SectionScrobbling:
+	switch at {
+	case sectionScrobbling:
 		return s.scrobbling.LoadLinks()
-	case SectionDesktop:
+	case sectionDesktop:
 		return s.desktop.Show()
-	case SectionPlayback, SectionLibrary, SectionAppearance, SectionSources, SectionAdvanced, sectionCount:
+	case sectionPlayback, sectionLibrary, sectionAppearance, sectionSources, sectionAdvanced, sectionCount:
 		return nil
 	default:
 		return nil

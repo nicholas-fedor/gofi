@@ -68,7 +68,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(rect+nameInset, first+4))
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(rect+nameInset, first+1))
 
-	d.focus.At = FileControl
+	d.focus.At = fileControl
 	cv, _ = drawnImport(t, d)
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(rect+nameInset, first+1),
 		"the cursor shows only while the stations have focus")
@@ -79,7 +79,7 @@ func TestDialogDraw(t *testing.T) {
 func TestDialogDrawScrolls(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, radio.NewStations()), nil)
+	d := newDialog(deps(t, radio.NewStations()), nil)
 
 	long := make([]stations.Entry, 0, 10)
 	for i := range 10 {
@@ -87,7 +87,7 @@ func TestDialogDrawScrolls(t *testing.T) {
 	}
 
 	d.read(long)
-	assert.Equal(t, form.Status{Text: "10 stations", Tone: form.ToneDone}, d.Status())
+	assert.Equal(t, form.Status{Text: "10 stations", Tone: form.ToneDone}, d.status)
 
 	d.Key("G", "G")
 

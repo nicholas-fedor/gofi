@@ -58,7 +58,7 @@ func TestThemeEditorList(t *testing.T) {
 	assert.Equal(t, theme.ArtPlaceholder, editor.token(), "down from the last token stays")
 
 	editor.Key(keymap.Enter, "")
-	assert.Equal(t, HexControl, editor.focus.At)
+	assert.Equal(t, hexControl, editor.focus.At)
 }
 
 // TestThemeEditorFocus covers tab moving through every control in focus order and round to the
@@ -69,23 +69,23 @@ func TestThemeEditorFocus(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 
 	for _, want := range []int{
-		HexControl, RedControl, GreenControl, BlueControl, CancelControl,
-		SaveControl, NameControl, ModeControl, ListControl,
+		hexControl, redControl, greenControl, blueControl, CancelControl,
+		saveControl, nameControl, modeControl, listControl,
 	} {
 		editor.Key(keymap.NextFocus, "")
 		assert.Equal(t, want, editor.focus.At)
 	}
 
 	editor.Key(keymap.PrevFocus, "")
-	assert.Equal(t, ModeControl, editor.focus.At)
+	assert.Equal(t, modeControl, editor.focus.At)
 
 	editor.Key(keymap.Enter, "")
-	assert.Equal(t, ListControl, editor.focus.At)
+	assert.Equal(t, listControl, editor.focus.At)
 
-	for _, control := range []int{NameControl, HexControl, RedControl} {
+	for _, control := range []int{nameControl, hexControl, redControl} {
 		editor.focusOn(control)
 		editor.Key(keymap.Enter, "")
-		assert.Equal(t, ListControl, editor.focus.At, "enter goes back to the list from %d", control)
+		assert.Equal(t, listControl, editor.focus.At, "enter goes back to the list from %d", control)
 	}
 }
 
@@ -99,12 +99,12 @@ func TestThemeEditorPaste(t *testing.T) {
 	editor.Paste("#FFFFFF")
 	assert.Equal(t, "#0E1416", editor.values[theme.Background], "the list takes no paste")
 
-	editor.focusOn(NameControl)
+	editor.focusOn(nameControl)
 	editor.Paste(" 2")
 	assert.Equal(t, "gofi Dark copy 2", editor.draft.Name)
 	assert.Equal(t, "gofi-dark-copy-2", editor.draft.ID)
 
-	editor.focusOn(HexControl)
+	editor.focusOn(hexControl)
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste("#FFFFFF")
 	assert.Equal(t, "#FFFFFF", editor.values[theme.Background])

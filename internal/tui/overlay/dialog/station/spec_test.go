@@ -42,9 +42,9 @@ func TestSpecOpen(t *testing.T) {
 	_, rows := drawnStation(t, edited)
 	assert.Contains(t, strings.Join(rows, "\n"), "FIP", "the dialog edits the station asked for")
 
-	opened, _, ok = spec.Open(rt, RemoveAskMsg{Station: Station{Name: "FIP"}})
+	opened, _, ok = spec.Open(rt, removeAskMsg{station: listedStation{Name: "FIP"}})
 	require.True(t, ok)
-	assert.IsType(t, &RemoveDialog{}, opened)
+	assert.IsType(t, &removeDialog{}, opened)
 
 	opened, _, ok = Spec(nil).Open(rt, ask.AddStationMsg{})
 	assert.True(t, ok)
@@ -63,7 +63,7 @@ func TestSpecLand(t *testing.T) {
 	land := Spec(nil).Land
 	changed := ask.ChangedMsg{Kind: changes.KindStations}
 
-	for _, done := range []tea.Msg{AddedMsg{}, SavedMsg{}, RemovedMsg{}} {
+	for _, done := range []tea.Msg{AddedMsg{}, savedMsg{}, RemovedMsg{}} {
 		cmd, ok := land(nil, done)
 		require.True(t, ok, "%T", done)
 		assert.Equal(t, changed, cmd(), "%T", done)
@@ -73,7 +73,7 @@ func TestSpecLand(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not add the station"}, cmd())
 
-	cmd, ok = land(nil, SavedMsg{Err: errSpec})
+	cmd, ok = land(nil, savedMsg{Err: errSpec})
 	require.True(t, ok)
 	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not save the station"}, cmd())
 

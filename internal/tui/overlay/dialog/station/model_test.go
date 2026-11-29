@@ -25,15 +25,15 @@ import (
 
 // deps returns the dialogs' dependencies over editor, with their calls run at once. The editor
 // adds, saves and removes stations.
-func deps(t *testing.T, editor *radio.Stations) Deps {
+func deps(t *testing.T, editor *radio.Stations) keepers {
 	t.Helper()
 
-	return Deps{Adder: editor, Editor: editor, Remover: editor, Run: designtest.Run(t)}
+	return keepers{Adder: editor, Editor: editor, Remover: editor, Run: designtest.Run(t)}
 }
 
 // ntsRadio returns NTS Radio 1, which the Radio board lists under the cursor.
-func ntsRadio() Station {
-	return Station{Name: "NTS Radio 1", URL: "https://radio.example/NTS-Radio-1", Genre: "Eclectic", Country: "UK"}
+func ntsRadio() listedStation {
+	return listedStation{Name: "NTS Radio 1", URL: "https://radio.example/NTS-Radio-1", Genre: "Eclectic", Country: "UK"}
 }
 
 // typeInto types text into a dialog's control in focus, one key press per character.
@@ -82,7 +82,7 @@ func drawnStation(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	add := New(deps(t, radio.NewStations()))
+	add := newAdd(deps(t, radio.NewStations()))
 	_, rows := drawnStation(t, add)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+addStationCopy)
 	assert.Equal(t, add.Control(fieldName), add.Focus())
@@ -90,7 +90,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, add.Status())
 
 	station := ntsRadio()
-	edit := NewEdit(deps(t, radio.NewStations()), &station)
+	edit := newEdit(deps(t, radio.NewStations()), &station)
 	_, rows = drawnStation(t, edit)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+editStationCopy)
 	assert.Contains(t, strings.Join(rows, "\n"), "NTS Radio 1")
@@ -110,7 +110,7 @@ func TestDialogKeyAdd(t *testing.T) {
 	t.Parallel()
 
 	setup := radio.NewStations()
-	d := New(deps(t, setup))
+	d := newAdd(deps(t, setup))
 
 	typeInto(d, "FIP")
 	d.Key(keymap.Enter, "")
@@ -141,7 +141,7 @@ func TestDialogKeyURLEnter(t *testing.T) {
 	t.Parallel()
 
 	setup := radio.NewStations()
-	d := New(deps(t, setup))
+	d := newAdd(deps(t, setup))
 
 	typeInto(d, "FIP")
 	d.Key(keymap.Enter, "")
@@ -164,7 +164,7 @@ func TestDialogKeyFailures(t *testing.T) {
 	t.Parallel()
 
 	setup := radio.NewStations()
-	d := New(deps(t, setup))
+	d := newAdd(deps(t, setup))
 
 	cmd, _ := d.Click(d.Control(account.ActionControl))
 	assert.Nil(t, cmd)
@@ -203,7 +203,7 @@ func TestDialogKeyFailures(t *testing.T) {
 
 	d.Land(second())
 
-	d = New(deps(t, setup))
+	d = newAdd(deps(t, setup))
 	d.Click(d.Control(account.ActionControl))
 	d.Click(d.Control(fieldURL))
 	typeInto(d, "x")
@@ -231,7 +231,7 @@ func TestEditKey(t *testing.T) {
 
 	editor := radio.NewStations()
 	station := ntsRadio()
-	d := NewEdit(deps(t, editor), &station)
+	d := newEdit(deps(t, editor), &station)
 
 	text := strings.Join(func() []string { _, rows := drawnStation(t, d); return rows }(), "\n")
 	for _, want := range []string{"NTS Radio 1", "Eclectic", "UK", editStationCopy} {
@@ -271,7 +271,7 @@ func TestEditKey(t *testing.T) {
 	cmd, closed = d.Click(d.Control(account.RemoveControl))
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, RemoveAskMsg{Station: station}, cmd())
+	assert.Equal(t, removeAskMsg{station: station}, cmd())
 
 	cmd, closed = d.Click(d.Control(account.CancelControl))
 	assert.Nil(t, cmd)
@@ -294,7 +294,7 @@ func TestEditKey(t *testing.T) {
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, radio.NewStations()))
+	d := newAdd(deps(t, radio.NewStations()))
 
 	cmd, closed := d.Click(d.Control(fieldURL))
 	assert.Nil(t, cmd)
@@ -323,7 +323,7 @@ func TestDialogClick(t *testing.T) {
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, radio.NewStations()))
+	d := newAdd(deps(t, radio.NewStations()))
 	cv, rows := drawnStation(t, d)
 	text := strings.Join(rows, "\n")
 
@@ -353,7 +353,7 @@ func TestEditDraw(t *testing.T) {
 	station := ntsRadio()
 	station.URL = "https://stream-relay-geo.ntslive.net/stream"
 
-	_, rows := drawnStation(t, NewEdit(deps(t, radio.NewStations()), &station))
+	_, rows := drawnStation(t, newEdit(deps(t, radio.NewStations()), &station))
 	text := strings.Join(rows, "\n")
 
 	assert.Contains(t, text, "╭─ Edit station ─")

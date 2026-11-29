@@ -28,7 +28,7 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.deps.Keeper = keeper
 
-	editor.focusOn(NameControl)
+	editor.focusOn(nameControl)
 	editor.Key(keymap.ClearLine, "")
 	assert.Nil(t, editor.save())
 	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, editor.status)
@@ -74,7 +74,7 @@ func TestThemeEditorSave(t *testing.T) {
 	deps := boardDeps(t)
 	deps.Keeper = keeper
 
-	replaced := NewEdit(deps, own, append(settings.BuiltinThemes(t), own))
+	replaced := newEdit(deps, own, append(settings.BuiltinThemes(t), own))
 	replaced.save()()
 	assert.Equal(t, []*theme.Theme{replaced.draft}, keeper.Replaced)
 	assert.Len(t, keeper.Created, 1)

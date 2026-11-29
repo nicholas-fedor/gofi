@@ -32,14 +32,14 @@ type Imported struct {
 
 // The formats Import reads.
 const (
-	// FormatGofi is gofi's own TOML.
-	FormatGofi = "gofi"
+	// formatGofi is gofi's own TOML.
+	formatGofi = "gofi"
 	// FormatGhostty is a Ghostty theme.
 	FormatGhostty = "Ghostty"
-	// FormatBase16 is a base16 scheme.
-	FormatBase16 = "base16"
-	// FormatBase24 is a base24 scheme.
-	FormatBase24 = "base24"
+	// formatBase16 is a base16 scheme.
+	formatBase16 = "base16"
+	// formatBase24 is a base24 scheme.
+	formatBase24 = "base24"
 	// firstSuffix is the number a theme whose ID or name is taken first tries.
 	firstSuffix = 2
 )
@@ -144,26 +144,26 @@ func parseAny(data []byte) (*theme.Theme, string, error) {
 			return nil, "", err //nolint:wrapcheck // Parse's errors wrap ErrInvalidTheme and say what is wrong.
 		}
 
-		return th, FormatGofi, nil
+		return th, formatGofi, nil
 	}
 
 	switch {
 	case looksBase16(data):
-		th, name, system, err := ParseBase16(theme.FallbackID, data)
+		th, name, system, err := parseBase16(theme.FallbackID, data)
 		if err != nil {
 			return nil, "", err
 		}
 
 		th.Name = name
 
-		format := FormatBase16
+		format := formatBase16
 		if system == systemBase24 {
-			format = FormatBase24
+			format = formatBase24
 		}
 
 		return th, format, nil
 	case looksGhostty(data):
-		th, err := ParseGhostty(theme.FallbackID, "", data)
+		th, err := parseGhostty(theme.FallbackID, "", data)
 		if err != nil {
 			return nil, "", err
 		}

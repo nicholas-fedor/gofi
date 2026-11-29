@@ -125,7 +125,7 @@ func ytChecked(t *testing.T, d *Dialog, mode youtubelogin.Mode) *Dialog {
 func ytEdit(t *testing.T, dep Deps) *Dialog {
 	t.Helper()
 
-	d := NewEdit(dep, kind.YouTube(), boardYouTube())
+	d := newEdit(dep, kind.YouTube(), boardYouTube())
 	t.Cleanup(d.Release)
 
 	landOpen(t, d)
@@ -349,7 +349,7 @@ func TestYouTubeRelease(t *testing.T) {
 	assert.NotContains(t, frame, clientShown, "the client ID is wiped")
 	assert.NotContains(t, frame, style.GlyphMask, "the client secret is wiped")
 
-	again := Reopen(ytDeps(t, newFakeYouTube(t), youtubelogin.Login{}), &SecretsMsg{
+	again := reopened(ytDeps(t, newFakeYouTube(t), youtubelogin.Login{}), &SecretsMsg{
 		Err: nil, held: d.own.Held(), src: nil, Key: "", kind: kind.YouTube(), mode: modeAdd,
 	}, nil)
 	t.Cleanup(again.Release)
@@ -377,13 +377,13 @@ func TestYouTubeReopen(t *testing.T) {
 
 	held := signing.own.Held()
 
-	add := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: "", kind: kind.YouTube(), mode: modeAdd}, nil)
+	add := reopened(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: "", kind: kind.YouTube(), mode: modeAdd}, nil)
 	t.Cleanup(add.Release)
 
 	assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, add))
 	assert.Contains(t, drawn(t, add).Plain(), clientShown)
 
-	edit := Reopen(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: kind.YouTube(), mode: modeEdit},
+	edit := reopened(dep, &SecretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: kind.YouTube(), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(edit.Release)
 
@@ -393,7 +393,7 @@ func TestYouTubeReopen(t *testing.T) {
 
 	cookies := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
 
-	plain := Reopen(dep, &SecretsMsg{
+	plain := reopened(dep, &SecretsMsg{
 		Err: nil, held: cookies.own.Held(), src: nil, Key: accounts.YouTubeKey, kind: kind.YouTube(), mode: modeEdit,
 	}, boardYouTube())
 	t.Cleanup(plain.Release)
@@ -401,7 +401,7 @@ func TestYouTubeReopen(t *testing.T) {
 	assert.Equal(t, youtubelogin.ModeCookies, ytMode(t, plain))
 	assert.Equal(t, ytControl(t, plain, form.NameCopy), plain.Focus())
 
-	again := Reopen(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: accounts.YouTubeKey, kind: kind.YouTube(), mode: modeSignIn},
+	again := reopened(dep, &SecretsMsg{Err: nil, held: nil, src: nil, Key: accounts.YouTubeKey, kind: kind.YouTube(), mode: modeSignIn},
 		boardYouTube())
 	t.Cleanup(again.Release)
 	assert.Nil(t, again.own, "signing in again shows no form")

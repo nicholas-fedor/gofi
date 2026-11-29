@@ -47,7 +47,7 @@ const (
 	badTokenCopy = "ListenBrainz refused the token"
 )
 
-// New returns the dialog with an empty token in focus. Its Link links ListenBrainz with the token,
+// newDialog returns the dialog with an empty token in focus. Its Link links ListenBrainz with the token,
 // which the linker checks and stores. A linked service closes the dialog, and the Settings view
 // reads the links again. A refused token says so in the dialog's own words.
 //
@@ -56,7 +56,7 @@ const (
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New(deps Deps) *Dialog {
+func newDialog(deps Deps) *Dialog {
 	return account.New(account.Deps{
 		Parent: nil, Accounts: nil, Logins: nil, Tools: nil,
 		Target: link.Target(deps.Linker, listenbrainz.NewService(listenbrainz.DefaultURL)), Listed: nil,

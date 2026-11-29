@@ -15,10 +15,54 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// DrawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
+// Playing is what the players show beside the playback state: the marks and pictures the TUI
+// keeps, and how the current item's source is named.
+type Playing struct {
+	// State is the playback state to show.
+	State *playback.State
+	// Icons are the pictures of the mode icons, or nil to keep the glyphs.
+	Icons *artwork.ModeIcons
+	// Cover is the current track's cover, or nil while the placeholder shows.
+	Cover *artwork.Tile
+	// Source names the current item's source, with its status mark.
+	Source SourceName
+	// Mark follows the current item's title, such as the favorite mark, or is "".
+	Mark string
+	// Cursor is the entry under the mini player's up next cursor.
+	Cursor int
+}
+
+// SourceName is how the Now playing panel names the current item's source: its name, and its
+// status mark in the status color.
+type SourceName struct {
+	// Name is the source's name, such as Navidrome.
+	Name string
+	// Mark is the status mark, such as a filled dot for a connected source.
+	Mark string
+	// Tone colors the mark.
+	Tone theme.Token
+}
+
+// NowViewZone is the cover art and the track's info block, which open the Now playing view.
+type NowViewZone struct{}
+
+// QueueViewZone is the next track at the right of a player and the Next label above it, which
+// open the Queue view.
+type QueueViewZone struct{}
+
+// Divider labels.
+const (
+	// NowPlayingLabel names the player at the left of the divider.
+	NowPlayingLabel = " Now playing "
+	// nextLabel names the next track at the right of the divider.
+	nextLabel = " Next "
+)
+
+// drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
 // space runs out.
 //
 // Parameters:
@@ -28,7 +72,7 @@ import (
 //   - width: the width of the span in cells.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
+func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	item, ok := st.NowPlaying()
 	if !ok {
 		text := canvas.Fit(caption.IdleTitle, width)
@@ -306,4 +350,34 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - int: the offset of the text from the start of the span.
 func centered(span, width int) int {
 	return max((span-width+1)/layout.Halves, 0)
+}
+
+// DrawDivider draws the rule above the player, labeled "Now playing" when the window is wide.
+//
+// Parameters:
+//   - cv: the canvas to draw on, sized to the window.
+//   - row: the row of the rule.
+//   - pal: the styles to draw with.
+func DrawDivider(cv *canvas.Canvas, row int, pal *style.Palette) {
+	width := cv.Width()
+
+	style.DrawRule(cv, 0, row, width, pal.Border)
+
+	if width >= layout.LabelMinWidth {
+		cv.Text(layout.Margin, row, NowPlayingLabel, pal.MutedBold, -1)
+	}
+}
+
+// DrawNextLabel labels the divider "Next" at the right, mirroring "Now playing" at the left. The
+// label opens the Queue view, as the next track below it does.
+//
+// Parameters:
+//   - cv: the canvas to draw on, sized to the window.
+//   - row: the row of the divider.
+//   - pal: the styles to draw with.
+func DrawNextLabel(cv *canvas.Canvas, row int, pal *style.Palette) {
+	col := cv.Width() - layout.Margin - canvas.Width(nextLabel)
+
+	cv.Text(col, row, nextLabel, pal.MutedBold, -1)
+	cv.Mark(col, row, canvas.Width(nextLabel), 1, QueueViewZone{})
 }

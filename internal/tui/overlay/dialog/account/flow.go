@@ -11,40 +11,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/choose"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/paste"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
-
-// stopStrayStart closes the sign-in of a start whose dialog closed before it landed, so no code
-// waits on nothing and no listener for the browser outlives its dialog.
-//
-// The dialog that started it, while it still shows, takes it in itself.
-//
-// Parameters:
-//   - msg: the message.
-//   - open: the dialog that shows, or nil.
-//
-// Returns:
-//   - bool: whether the message was the start of an account dialog.
-func stopStrayStart(msg tea.Msg, open dialog.Dialog) bool {
-	started, ok := msg.(startedMsg)
-	if !ok {
-		return false
-	}
-
-	if started.flow != nil && (started.owner == nil || open == nil || started.owner != any(open)) {
-		_ = started.flow.Close()
-	}
-
-	return true
-}
 
 // alone reports whether the shown method's code shows alone, under the line that names the page to
 // enter it on.
@@ -105,35 +77,12 @@ func (d *Dialog) wait(flow signin.Flow, prompt *signin.Prompt) tea.Cmd {
 //     [ask.ServerAddedMsg], the edit, which delivers an [ask.SourceEditedMsg], or the target's
 //     finish, which delivers an [Ended].
 func (d *Dialog) finish(ctx context.Context, flow signin.Flow) tea.Cmd {
-	accts, gen, key, kindName, edit, added := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit, d.added
-	name := strings.TrimSpace(d.name.Text())
-
-	if target := d.deps.Target; target != nil {
-		call := kind.Call{Owner: d, Method: d.shown().Name, Gen: gen}
-
-		return func() tea.Msg { return target.Finish(ctx, call, flow) }
+	name := d.added
+	if d.mode == modeEdit {
+		name = strings.TrimSpace(d.name.Text())
 	}
 
-	return func() tea.Msg {
-		switch {
-		case edit:
-			conn, err := accts.EditSignIn(ctx, key, name, flow)
-
-			return ask.SourceEditedMsg{Err: signin.Expired(ctx, err), Owner: d, Conn: conn, Gen: gen}
-		case key != "":
-			conn, err := accts.SignInAgain(ctx, key, flow)
-
-			return ask.ServerAddedMsg{
-				Err: signin.Expired(ctx, err), Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: true,
-			}
-		default:
-			conn, found, err := accts.Add(ctx, kindName, added, flow)
-
-			return ask.ServerAddedMsg{
-				Err: signin.Expired(ctx, err), Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
-			}
-		}
-	}
+	return d.account().Finish(ctx, d.gen, flow, d.shown().Name, name)
 }
 
 // tick moves the countdown on while the code waits for approval, and stops the wait once the
@@ -203,29 +152,14 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 	}
 
 	// The add finishes the sign-in and closes it, so the dialog lets go of it.
-	accts, flow, gen, key, kindName, added := d.deps.Accounts, d.pending.Take(), d.gen+1, d.key, d.kind.Name, d.added
+	flow := d.pending.Take()
 
 	d.options.Clear()
 
-	d.busy, d.gen = true, gen
+	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		var (
-			conn source.Connection
-			err  error
-		)
-
-		if key != "" {
-			conn, err = accts.SignInAgain(ctx, key, flow)
-		} else {
-			conn, _, err = accts.Add(ctx, kindName, added, flow)
-		}
-
-		return ask.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: ask.NoCount, Gen: gen, Relinked: key != "",
-		}
-	})
+	return d.account().Choose(d.gen, flow, d.added)
 }
 
 // prompted takes in a started sign-in that waits for the browser: the wait shows with the focus

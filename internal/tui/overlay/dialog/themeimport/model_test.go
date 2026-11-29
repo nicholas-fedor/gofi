@@ -31,8 +31,8 @@ func TestNew(t *testing.T) {
 
 	assert.True(t, d.file.Empty())
 	assert.Nil(t, d.imported)
-	assert.Equal(t, FileControl, d.Focus())
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.Equal(t, fileControl, d.focus.At)
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
 	_, _, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)

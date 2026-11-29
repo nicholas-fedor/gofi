@@ -126,5 +126,5 @@ func (k Keeper) LoadThemes(_ context.Context) ([]*theme.Theme, error) {
 //   - string: the file's path.
 //   - error: the write failure.
 func (k Keeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
-	return ReplaceDir(k.dir, th)
+	return replaceDir(k.dir, th)
 }

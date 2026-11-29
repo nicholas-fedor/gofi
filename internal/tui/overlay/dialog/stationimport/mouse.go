@@ -17,17 +17,17 @@ import tea "charm.land/bubbletea/v2"
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	switch {
-	case at >= Controls && at-Controls < len(d.entries):
-		d.focus.At = ListControl
-		d.pos.Point(at-Controls, listRows, len(d.entries))
+	case at >= controls && at-controls < len(d.entries):
+		d.focus.At = listControl
+		d.pos.Point(at-controls, listRows, len(d.entries))
 		d.toggle()
 
 		return nil, false
-	case at == FileControl || at == ListControl:
+	case at == fileControl || at == listControl:
 		d.focus.At = at
 
 		return nil, false
-	case at == CancelControl || at == ImportControl:
+	case at == cancelControl || at == importControl:
 		d.focus.At = at
 
 		return d.press()
