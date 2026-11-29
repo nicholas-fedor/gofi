@@ -48,10 +48,10 @@ const (
 	terminalCategory = "TerminalEmulator"
 )
 
-// ErrNoExec is returned for an entry without a command line.
-var ErrNoExec = errors.New("desktop entry has no Exec")
+// errNoExec is returned for an entry without a command line.
+var errNoExec = errors.New("desktop entry has no Exec")
 
-// ParseEntry reads a desktop entry's [Desktop Entry] group.
+// parseEntry reads a desktop entry's [Desktop Entry] group.
 //
 // Parameters:
 //   - id: the entry's desktop file ID.
@@ -59,8 +59,8 @@ var ErrNoExec = errors.New("desktop entry has no Exec")
 //
 // Returns:
 //   - Entry: the entry.
-//   - error: a read failure, a command line that does not parse, or [ErrNoExec].
-func ParseEntry(id string, r io.Reader) (Entry, error) {
+//   - error: a read failure, a command line that does not parse, or a refusal of an entry without one.
+func parseEntry(id string, r io.Reader) (Entry, error) {
 	keys, err := readGroup(r)
 	if err != nil {
 		return Entry{}, fmt.Errorf("read %s: %w", id, err)
@@ -68,7 +68,7 @@ func ParseEntry(id string, r io.Reader) (Entry, error) {
 
 	execLine, ok := keys["Exec"]
 	if !ok {
-		return Entry{}, fmt.Errorf("%s: %w", id, ErrNoExec)
+		return Entry{}, fmt.Errorf("%s: %w", id, errNoExec)
 	}
 
 	argv, err := splitExec(unescape(execLine))
@@ -77,7 +77,7 @@ func ParseEntry(id string, r io.Reader) (Entry, error) {
 	}
 
 	if len(argv) == 0 {
-		return Entry{}, fmt.Errorf("%s: %w", id, ErrNoExec)
+		return Entry{}, fmt.Errorf("%s: %w", id, errNoExec)
 	}
 
 	entry := Entry{
@@ -95,23 +95,23 @@ func ParseEntry(id string, r io.Reader) (Entry, error) {
 	return entry, nil
 }
 
-// IsTerminal reports whether the entry is an application of the TerminalEmulator category that
+// isTerminal reports whether the entry is an application of the TerminalEmulator category that
 // is not deleted.
 //
 // Returns:
 //   - bool: whether it is a terminal.
-func (e *Entry) IsTerminal() bool {
+func (e *Entry) isTerminal() bool {
 	return e.application && !e.Hidden && slices.Contains(e.Categories, terminalCategory)
 }
 
-// ShowsIn reports whether the entry is for one of the desktops, as OnlyShowIn and NotShowIn say.
+// showsIn reports whether the entry is for one of the desktops, as OnlyShowIn and NotShowIn say.
 //
 // Parameters:
 //   - desktops: the current desktops, as XDG_CURRENT_DESKTOP lists them.
 //
 // Returns:
 //   - bool: whether it is for them.
-func (e *Entry) ShowsIn(desktops []string) bool {
+func (e *Entry) showsIn(desktops []string) bool {
 	for _, desktop := range desktops {
 		if containsFold(e.NotShowIn, desktop) {
 			return false

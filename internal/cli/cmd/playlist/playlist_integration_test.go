@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/playlist"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -136,7 +135,7 @@ func TestPlaylistCommands(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 
 	_, err = gofi(t, data, "playlist", "delete", "Night", "Drive")
-	require.ErrorIs(t, err, playlist.ErrNeedsYes)
+	require.EqualError(t, err, "deleting a playlist asks first: pass --yes when no terminal can answer")
 
 	out, err = gofi(t, data, "playlist", "delete", "Night", "Drive", "--yes")
 	require.NoError(t, err)

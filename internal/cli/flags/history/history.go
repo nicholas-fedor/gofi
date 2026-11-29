@@ -21,8 +21,8 @@ type ClearFlags struct {
 	confirm.Flags
 }
 
-// DefaultLimit is how many plays history lists without --limit.
-const DefaultLimit = 50
+// defaultLimit is how many plays history lists without --limit.
+const defaultLimit = 50
 
 // Bind attaches the history flags to the provided flag set.
 //
@@ -30,7 +30,7 @@ const DefaultLimit = 50
 //   - flags: the flag set of history.
 func (f *Flags) Bind(flags *pflag.FlagSet) {
 	// --limit, -n: The most plays to list.
-	flags.IntVarP(&f.Limit, "limit", "n", DefaultLimit, "The most plays to list, newest first, or 0 for every play")
+	flags.IntVarP(&f.Limit, "limit", "n", defaultLimit, "The most plays to list, newest first, or 0 for every play")
 }
 
 // Bind attaches the history clear flags to the provided flag set.

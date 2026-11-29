@@ -14,8 +14,7 @@ The bootstrap flags `--data-dir` and `--log-level` take `GOFI_DATA_DIR` and `GOF
 tools/docgen/
     doc.go            Package comment
     main.go           Flags and the entry point
-    models.go         Page data for the templates
-    extractor.go      Walks the command tree into page data
+    extractor.go      Page data for the templates, and the walk of the command tree into it
     markdown.go       Turns help text into Markdown
     generator.go      Writes every page and removes stale ones
     renderer.go       Renders the embedded templates

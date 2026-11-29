@@ -1,17 +1,18 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build linux
-
 package bus
 
 import (
+	"bytes"
 	"encoding/xml"
+	"errors"
 	"testing"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/introspect"
 	"github.com/godbus/dbus/v5/prop"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -146,4 +147,71 @@ func TestExportRefused(t *testing.T) {
 	}})
 	require.Error(t, err)
 	assert.Nil(t, undo)
+}
+
+// TestEmit covers a signal reaching a listener on the bus, and one a closed connection cannot
+// send, which is logged and dropped.
+func TestEmit(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	sender, listener := bustest.Dial(t, address), bustest.Dial(t, address)
+
+	var logged bytes.Buffer
+
+	log := zerolog.New(&logged).Level(zerolog.DebugLevel)
+
+	require.NoError(t, listener.AddMatchSignal(dbus.WithMatchInterface(testIface)))
+
+	signals := make(chan *dbus.Signal, 1)
+	listener.Signal(signals)
+
+	Emit(sender, testPath, testIface+".Changed", &log, "now")
+
+	got := <-signals
+	assert.Equal(t, testIface+".Changed", got.Name)
+	assert.Equal(t, []any{"now"}, got.Body)
+	assert.Empty(t, logged.String())
+
+	require.NoError(t, sender.Close())
+	Emit(sender, testPath, testIface+".Changed", &log, "later")
+	assert.Contains(t, logged.String(), "could not send a bus signal")
+}
+
+// TestUnexport covers an interface taken off the connection, after which a call to it fails.
+func TestUnexport(t *testing.T) {
+	t.Parallel()
+
+	address := bustest.Start(t)
+	server, client := bustest.Dial(t, address), bustest.Dial(t, address)
+
+	ping := map[string]any{"Ping": func() (string, *dbus.Error) { return "pong", nil }}
+	require.NoError(t, server.ExportMethodTable(ping, testPath, testIface))
+
+	var reply string
+
+	obj := client.Object(server.Names()[0], testPath)
+	require.NoError(t, obj.CallWithContext(t.Context(), testIface+".Ping", 0).Store(&reply))
+	assert.Equal(t, "pong", reply)
+
+	unexport(server, testPath, testIface)
+
+	assert.Error(t, obj.CallWithContext(t.Context(), testIface+".Ping", 0).Err, "the interface is gone")
+}
+
+// TestFailed covers the answer to a failed method: the client reads that gofi could not do it,
+// with none of the failure's detail, and the log keeps the detail and the method.
+func TestFailed(t *testing.T) {
+	t.Parallel()
+
+	var logged bytes.Buffer
+
+	log := zerolog.New(&logged)
+	answer := Failed(errors.New("open /home/someone/secret.flac: broken"), "Next", &log)
+
+	assert.Equal(t, failedName, answer.Name)
+	assert.Equal(t, []any{failedCopy}, answer.Body)
+	assert.NotContains(t, answer.Error(), "secret")
+	assert.Contains(t, logged.String(), "secret.flac")
+	assert.Contains(t, logged.String(), `"method":"Next"`)
 }

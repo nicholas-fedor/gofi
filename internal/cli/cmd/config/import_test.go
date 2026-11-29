@@ -32,7 +32,7 @@ func TestImportRefuses(t *testing.T) {
 		name    string
 		content string
 	}{
-		{name: "too large", content: "# " + strings.Repeat("x", maxImport) + "\n", want: ErrImportTooLarge},
+		{name: "too large", content: "# " + strings.Repeat("x", maxImport) + "\n", want: errImportTooLarge},
 		{name: "not toml", content: "theme = = nord"},
 		{name: "unknown setting", content: "[ui]\ntheme = \"nord\"\n[no]\nsuch = 1\n", want: settings.ErrUnknownKey},
 	}

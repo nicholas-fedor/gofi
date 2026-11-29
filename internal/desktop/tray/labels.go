@@ -6,7 +6,6 @@ package tray
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
@@ -95,8 +94,6 @@ const (
 
 // Copy of the tray menu and tooltip, from their boards.
 const (
-	// appCopy is the tooltip's title.
-	appCopy = build.Name
 	// nothingCopy stands in for what plays while nothing does.
 	nothingCopy = "Nothing playing"
 	// pausedCopy starts the tooltip's first line while paused.

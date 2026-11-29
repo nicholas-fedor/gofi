@@ -10,8 +10,6 @@ import (
 	"io"
 	"slices"
 
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -24,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
 // preparer checks and fills what a kind takes beyond its flags, such as the browser a YouTube
@@ -332,70 +329,4 @@ func warnPlain(out io.Writer, rawURL string) error {
 	}
 
 	return output.Line(out, plainWarning)
-}
-
-// addedSummary reports a server added, with what the sign-in found, such as its software.
-//
-// Parameters:
-//   - out: where the report goes.
-//   - added: the source added.
-//
-// Returns:
-//   - error: the write failure.
-func addedSummary(out io.Writer, added *addedSource) error {
-	return output.Line(out, "Added %s (%s).\n", added.name, added.found.Summary)
-}
-
-// addedPlex reports a Plex server added, with the address gofi reaches it at.
-//
-// Parameters:
-//   - out: where the report goes.
-//   - added: the source added.
-//
-// Returns:
-//   - error: the write failure.
-func addedPlex(out io.Writer, added *addedSource) error {
-	return output.Line(out, "Added %s (%s at %s).\n", added.name, added.found.Summary, added.account.URL)
-}
-
-// addedSoundCloud reports a SoundCloud account added, with its user. The account shows in gofi
-// from its next start.
-//
-// Parameters:
-//   - out: where the report goes.
-//   - added: the source added.
-//
-// Returns:
-//   - error: the write failure.
-func addedSoundCloud(out io.Writer, added *addedSource) error {
-	return output.Line(out, "Added %s (SoundCloud · %s). It shows in gofi from its next start.\n", added.name,
-		added.account.User)
-}
-
-// addedYouTube reports a YouTube source added, with how it reaches the account. The source plays
-// through yt-dlp and shows in gofi from its next start.
-//
-// Parameters:
-//   - out: where the report goes.
-//   - added: the source added, whose note is yt-dlp's version.
-//
-// Returns:
-//   - error: the source's sign-in gofi cannot read, or the write failure.
-func addedYouTube(out io.Writer, added *addedSource) error {
-	login, err := youtubelogin.Of(added.account)
-	if err != nil {
-		return fmt.Errorf("add %s: %w", added.name, err)
-	}
-
-	switch {
-	case login.Google:
-		return output.Line(out, "Added %s (%s), which plays YouTube through yt-dlp %s. It shows in gofi from its "+
-			"next start.\n", added.name, login.Summary(), added.note)
-	case login.Cookies != nil:
-		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s with cookies from %s. It shows "+
-			"in gofi from its next start.\n", added.name, added.note, browsers.Title(login.Cookies.Browser))
-	default:
-		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s. It shows in gofi from its next "+
-			"start.\n", added.name, added.note)
-	}
 }

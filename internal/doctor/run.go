@@ -74,16 +74,16 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 	checks = append(checks, devices(ctx, probes, current.rate)...)
 	checks = append(checks,
 		CheckDesktop(ctx, probes.Desktop),
-		CheckKeyring(ctx, probes.Keyring, current.backend),
+		checkKeyring(ctx, probes.Keyring, current.backend),
 	)
 
 	if probes.YouTube != nil {
 		tools := probes.YouTube(ctx)
 
-		checks = append(checks, CheckYouTube(&tools)...)
+		checks = append(checks, checkYouTube(&tools)...)
 	}
 
-	return Report(out, checks)
+	return report(out, checks)
 }
 
 // readPrefs reads the settings the checks follow. A setting it cannot read keeps its default.
@@ -149,5 +149,5 @@ func devices(ctx context.Context, probes *Probes, rate int) []Check {
 		}
 	}
 
-	return []Check{CheckAudio(ctx, probes.Audio, rate), CheckFFmpeg(ctx)}
+	return []Check{checkAudio(ctx, probes.Audio, rate), checkFFmpeg(ctx)}
 }

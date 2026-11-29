@@ -46,7 +46,7 @@ func listPlaylists(ctx context.Context, out io.Writer, sess *session.Session, or
 	table := output.NewTable(out)
 
 	for i := range all {
-		table.Row(all[i].Name, tracks(all[i].Count), format.ListLength(all[i].Duration),
+		table.Row(all[i].Name, format.Tracks(all[i].Count), format.ListLength(all[i].Duration),
 			"updated "+all[i].Updated.Format(time.DateOnly))
 	}
 

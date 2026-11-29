@@ -21,7 +21,7 @@ type KeyringProbe func(ctx context.Context) error
 // may be showing an unlock prompt.
 const keyringTimeout = secrets.DefaultTimeout
 
-// CheckKeyring reports whether the OS keyring answers: Secret Service on the session bus on
+// checkKeyring reports whether the OS keyring answers: Secret Service on the session bus on
 // Linux, the Keychain on macOS, and Credential Manager on Windows. While secrets.backend names
 // the encrypted file, the keyring holds nothing of gofi's. The probe does not run then.
 //
@@ -32,7 +32,7 @@ const keyringTimeout = secrets.DefaultTimeout
 //
 // Returns:
 //   - Check: the result, failed when the keyring that holds gofi's credentials does not answer.
-func CheckKeyring(ctx context.Context, probe KeyringProbe, backend string) Check {
+func checkKeyring(ctx context.Context, probe KeyringProbe, backend string) Check {
 	check := Check{Err: nil, Name: "keyring", Detail: "", Warn: ""}
 
 	switch backend {

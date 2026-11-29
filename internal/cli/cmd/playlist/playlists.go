@@ -6,7 +6,6 @@ package playlist
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -38,15 +37,4 @@ func withPlaylists(
 		},
 		fn,
 	)
-}
-
-// tracks counts a playlist's entries in words.
-//
-// Parameters:
-//   - n: how many.
-//
-// Returns:
-//   - string: such as 1 track or 12 tracks.
-func tracks(n int) string {
-	return format.Count(n, "track", "tracks")
 }

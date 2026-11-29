@@ -102,7 +102,12 @@ func Self() string {
 	return self
 }
 
-// OpenTUI opens a terminal running gofi, which opens the TUI of gofi serve. desktop.terminal
+// Quit stops gofi serve.
+func (l *Launcher) Quit() {
+	l.stop()
+}
+
+// Raise opens a terminal running gofi, which opens the TUI of gofi serve. desktop.terminal
 // chooses the terminal:
 //   - left empty, the terminal the user prefers, as the Default Terminal Execution
 //     Specification has it.
@@ -114,7 +119,7 @@ func Self() string {
 //
 // Returns:
 //   - error: [terminal.ErrNotFound], or the read or start failure.
-func (l *Launcher) OpenTUI(ctx context.Context) error {
+func (l *Launcher) Raise(ctx context.Context) error {
 	choice, err := settings.Get(ctx, l.cfg, settings.Terminal)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", settings.Terminal.Name(), err)
@@ -133,22 +138,6 @@ func (l *Launcher) OpenTUI(ctx context.Context) error {
 	}
 
 	return nil
-}
-
-// Quit stops gofi serve.
-func (l *Launcher) Quit() {
-	l.stop()
-}
-
-// Raise opens the TUI of gofi serve, as OpenTUI does.
-//
-// Parameters:
-//   - ctx: bounds the read and the start.
-//
-// Returns:
-//   - error: the failure OpenTUI returns.
-func (l *Launcher) Raise(ctx context.Context) error {
-	return l.OpenTUI(ctx)
 }
 
 // command returns the command line that opens gofi in the terminal a desktop.terminal value

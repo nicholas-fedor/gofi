@@ -105,7 +105,7 @@ func (f *Finder) Default() (Entry, error) {
 
 	for _, id := range prefs.explicit {
 		entry, ok := entries[id]
-		if ok && entry.IsTerminal() && f.installed(&entry) {
+		if ok && entry.isTerminal() && f.installed(&entry) {
 			entry.execArg = execArgOf(&entry, &prefs)
 
 			return entry, nil
@@ -113,7 +113,7 @@ func (f *Finder) Default() (Entry, error) {
 	}
 
 	for _, entry := range f.nativeFirst(f.fallback(entries, &prefs)) {
-		if entry.ShowsIn(f.dirs.Desktops) {
+		if entry.showsIn(f.dirs.Desktops) {
 			return entry, nil
 		}
 	}
@@ -131,7 +131,7 @@ func (f *Finder) Default() (Entry, error) {
 //   - error: [ErrNotFound] when no installed terminal has the ID.
 func (f *Finder) Find(id string) (Entry, error) {
 	entry, ok := f.entries()[id]
-	if !ok || !entry.IsTerminal() || !f.installed(&entry) {
+	if !ok || !entry.isTerminal() || !f.installed(&entry) {
 		return Entry{}, fmt.Errorf("%w: %s", ErrNotFound, id)
 	}
 
@@ -218,7 +218,7 @@ func (f *Finder) fallback(entries map[string]Entry, prefs *preferences) []Entry 
 	terminals := []Entry{}
 
 	for id, entry := range entries {
-		if !prefs.excluded[id] && entry.IsTerminal() && f.installed(&entry) {
+		if !prefs.excluded[id] && entry.isTerminal() && f.installed(&entry) {
 			entry.execArg = execArgOf(&entry, prefs)
 			terminals = append(terminals, entry)
 		}
@@ -337,7 +337,7 @@ func readEntry(id, path string) (Entry, error) {
 
 	defer func() { _ = file.Close() }()
 
-	return ParseEntry(id, file)
+	return parseEntry(id, file)
 }
 
 // runnable reports whether path is a regular file anyone may run.

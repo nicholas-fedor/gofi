@@ -30,18 +30,18 @@ func (f *Finder) Command(entry *Entry, appID, title string, argv []string) ([]st
 	cmd = appendOption(cmd, entry.appIDArg, appID)
 	cmd = appendOption(cmd, entry.titleArg, title)
 
-	if arg := entry.ExecArg(); arg != "" {
+	if arg := entry.commandArg(); arg != "" {
 		cmd = append(cmd, arg)
 	}
 
 	return append(cmd, argv...), nil
 }
 
-// ExecArg returns the argument the terminal takes before a command.
+// commandArg returns the argument the terminal takes before a command.
 //
 // Returns:
 //   - string: the argument, or "" when the terminal takes the command as it is.
-func (e *Entry) ExecArg() string {
+func (e *Entry) commandArg() string {
 	if e.execArg == nil {
 		return defaultExecArg
 	}

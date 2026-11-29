@@ -5,12 +5,17 @@ package favorite
 
 import (
 	"context"
+	"errors"
 
+	"github.com/nicholas-fedor/gofi/internal/cli/flags/favorite"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
+
+// errBadTarget is returned for --album or --artist with --station, and for an empty --station.
+var errBadTarget = errors.New("--album and --artist go with --current, and --station takes a name")
 
 // withFavorites runs fn with the favorites of a data directory. While gofi runs, they are the
 // running gofi's. Otherwise they are a session's of the command's own, whose current item is
@@ -52,4 +57,31 @@ func describe(fav *favorites.Favorite) string {
 	}
 
 	return fav.Title + " by " + fav.Artist
+}
+
+// targetOf returns what the flags of favorite add or remove name.
+//
+// Parameters:
+//   - flags: the flags.
+//
+// Returns:
+//   - favorites.Target: the target.
+//   - error: a refusal of --album or --artist with --station.
+func targetOf(flags *favorite.TargetFlags) (favorites.Target, error) {
+	if flags.Station != "" {
+		if flags.Album || flags.Artist {
+			return favorites.Target{}, errBadTarget
+		}
+
+		return favorites.Target{Station: flags.Station, Kind: favorites.KindStation}, nil
+	}
+
+	switch {
+	case flags.Album:
+		return favorites.Target{Station: "", Kind: favorites.KindAlbum}, nil
+	case flags.Artist:
+		return favorites.Target{Station: "", Kind: favorites.KindArtist}, nil
+	default:
+		return favorites.Target{Station: "", Kind: favorites.KindTrack}, nil
+	}
 }

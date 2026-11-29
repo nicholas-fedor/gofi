@@ -65,19 +65,19 @@ func TestDelete(t *testing.T) {
 	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", changing), playlists.ErrChanged)
 
 	out.Reset()
-	require.NoError(t, deletePlaylist(ctx, &out, data, "mix", confirm.Yes))
+	require.NoError(t, deletePlaylist(ctx, &out, data, "mix", answer(true, &asked)))
 	assert.Equal(t, "Deleted Mix.\n", out.String())
 
-	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", confirm.Yes), playlists.ErrNoPlaylist)
+	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", answer(true, &asked)), playlists.ErrNoPlaylist)
 
 	ipctest.ServePlaylists(t, data, remotemocks.NewMockController(t))
 
 	out.Reset()
-	require.NoError(t, deletePlaylist(ctx, &out, data, "Other", confirm.Yes))
+	require.NoError(t, deletePlaylist(ctx, &out, data, "Other", answer(true, &asked)))
 	assert.Equal(t, "Deleted Other.\n", out.String())
 }
 
-// TestDeleteWithoutTerminal covers asking without a terminal, which refuses with [ErrNeedsYes]
+// TestDeleteWithoutTerminal covers asking without a terminal, which refuses and names --yes
 // rather than read an answer. It refuses the delete before anything is deleted.
 func TestDeleteWithoutTerminal(t *testing.T) {
 	t.Parallel()
@@ -95,8 +95,8 @@ func TestDeleteWithoutTerminal(t *testing.T) {
 
 	var asked bytes.Buffer
 
-	err = deletePlaylist(ctx, &out, data, "Mix", confirm.Terminal(piped, &asked, ErrNeedsYes))
-	require.ErrorIs(t, err, ErrNeedsYes)
+	err = deletePlaylist(ctx, &out, data, "Mix", (&confirm.Flags{Yes: false}).Func(piped, &asked, errNeedsYes))
+	require.ErrorIs(t, err, errNeedsYes)
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
 
 	_, err = playlists.NewLibrary(readOnly(t, data).Store).Find(ctx, "Mix")

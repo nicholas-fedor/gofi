@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// ErrNeedsYes is returned for a clear with no terminal to ask on and no --yes.
-var ErrNeedsYes = errors.New("clearing the history asks first: pass --yes when no terminal can answer")
+// errNeedsYes is returned for a clear with no terminal to ask on and no --yes.
+var errNeedsYes = errors.New("clearing the history asks first: pass --yes when no terminal can answer")
 
 // clearHistory deletes every play, once ask says yes. While gofi runs, the running gofi clears
 // them.
@@ -30,7 +30,7 @@ var ErrNeedsYes = errors.New("clearing the history asks first: pass --yes when n
 //   - ask: asks whether to clear the plays.
 //
 // Returns:
-//   - error: [ErrNeedsYes] from ask, or the read, connect or write failure.
+//   - error: the refusal of ask with no terminal, or the read, connect or write failure.
 func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confirm.Func) error {
 	total, err := countPlays(ctx, dataDir)
 	if err != nil {

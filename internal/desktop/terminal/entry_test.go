@@ -18,7 +18,7 @@ import (
 func TestParseEntry(t *testing.T) {
 	t.Parallel()
 
-	entry, err := ParseEntry("kitty.desktop", strings.NewReader(`# a comment
+	entry, err := parseEntry("kitty.desktop", strings.NewReader(`# a comment
 [Desktop Entry]
 Type=Application
 Name=kitty
@@ -41,12 +41,12 @@ Name=Other
 	assert.Equal(t, "kitty", entry.Name)
 	assert.Equal(t, "kitty", entry.TryExec)
 	assert.Equal(t, []string{"kitty", "--single-instance"}, entry.Exec)
-	assert.Equal(t, "--", entry.ExecArg())
+	assert.Equal(t, "--", entry.commandArg())
 	assert.Equal(t, "--title=", entry.titleArg)
 	assert.Equal(t, "--class", entry.appIDArg)
-	assert.True(t, entry.IsTerminal())
-	assert.False(t, entry.ShowsIn([]string{"GNOME"}))
-	assert.True(t, entry.ShowsIn([]string{"KDE"}))
+	assert.True(t, entry.isTerminal())
+	assert.False(t, entry.showsIn([]string{"GNOME"}))
+	assert.True(t, entry.showsIn([]string{"KDE"}))
 }
 
 // TestParseEntryDefaults covers:
@@ -57,27 +57,27 @@ Name=Other
 func TestParseEntryDefaults(t *testing.T) {
 	t.Parallel()
 
-	entry, err := ParseEntry("xterm.desktop", strings.NewReader("[Desktop Entry]\nType=Application\nExec=xterm\n"+
+	entry, err := parseEntry("xterm.desktop", strings.NewReader("[Desktop Entry]\nType=Application\nExec=xterm\n"+
 		"Categories=TerminalEmulator;\nOnlyShowIn=XFCE;\n"))
 	require.NoError(t, err)
-	assert.Equal(t, "-e", entry.ExecArg())
+	assert.Equal(t, "-e", entry.commandArg())
 	assert.Equal(t, "xterm", entry.Name, "an entry without a name is called by its ID")
-	assert.False(t, entry.ShowsIn([]string{"KDE"}))
-	assert.True(t, entry.ShowsIn([]string{"xfce"}))
+	assert.False(t, entry.showsIn([]string{"KDE"}))
+	assert.True(t, entry.showsIn([]string{"xfce"}))
 
-	empty, err := ParseEntry("foot.desktop", strings.NewReader("[Desktop Entry]\nType=Application\nExec=foot\n"+
+	empty, err := parseEntry("foot.desktop", strings.NewReader("[Desktop Entry]\nType=Application\nExec=foot\n"+
 		"X-TerminalArgExec=\nCategories=TerminalEmulator;\n"))
 	require.NoError(t, err)
-	assert.Empty(t, empty.ExecArg())
+	assert.Empty(t, empty.commandArg())
 
 	for _, text := range []string{
 		"[Desktop Entry]\nType=Application\nExec=gedit\nCategories=Utility;\n",
 		"[Desktop Entry]\nType=Link\nExec=x\nCategories=TerminalEmulator;\n",
 		"[Desktop Entry]\nType=Application\nExec=x\nHidden=true\nCategories=TerminalEmulator;\n",
 	} {
-		other, parseErr := ParseEntry("other.desktop", strings.NewReader(text))
+		other, parseErr := parseEntry("other.desktop", strings.NewReader(text))
 		require.NoError(t, parseErr)
-		assert.False(t, other.IsTerminal(), text)
+		assert.False(t, other.isTerminal(), text)
 	}
 }
 
@@ -91,7 +91,7 @@ func TestParseEntryFails(t *testing.T) {
 		"[Desktop Entry]\nExec= %U\n",
 		"[Desktop Entry]\nExec=sh -c \"echo\n",
 	} {
-		_, err := ParseEntry("bad.desktop", strings.NewReader(text))
+		_, err := parseEntry("bad.desktop", strings.NewReader(text))
 		require.Error(t, err, text)
 	}
 }
@@ -124,8 +124,8 @@ func TestSplitExec(t *testing.T) {
 	}
 
 	_, err := splitExec(`"open`)
-	require.ErrorIs(t, err, ErrBadExec)
+	require.ErrorIs(t, err, errBadExec)
 
 	_, err = splitExec(`"ends\`)
-	require.ErrorIs(t, err, ErrBadExec)
+	require.ErrorIs(t, err, errBadExec)
 }

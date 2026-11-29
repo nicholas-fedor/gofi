@@ -117,7 +117,7 @@ func TestOpenTUI(t *testing.T) {
 
 	for _, choice := range []string{"", "kitty.desktop", "foot --app-id gofi"} {
 		l := New(newSettings(t, choice), units, fakeTerminals{none: false}, "/opt/gofi", nil)
-		require.NoError(t, l.OpenTUI(t.Context()), choice)
+		require.NoError(t, l.Raise(t.Context()), choice)
 	}
 
 	assert.Equal(t, [][]string{
@@ -128,8 +128,8 @@ func TestOpenTUI(t *testing.T) {
 
 	again := &fakeStarter{err: nil, started: nil, names: nil}
 	l := New(newSettings(t, ""), again, fakeTerminals{none: false}, "/opt/gofi", nil)
-	require.NoError(t, l.OpenTUI(t.Context()))
-	require.NoError(t, l.OpenTUI(t.Context()))
+	require.NoError(t, l.Raise(t.Context()))
+	require.NoError(t, l.Raise(t.Context()))
 	require.Len(t, again.names, 2)
 	assert.NotEqual(t, again.names[0], again.names[1], "each terminal has a unit of its own")
 }
@@ -145,7 +145,7 @@ func TestOpenTUIFails(t *testing.T) {
 	units := &fakeStarter{err: nil, started: nil, names: nil}
 
 	open := func(choice string, terminals Terminals, starter Starter) error {
-		return New(newSettings(t, choice), starter, terminals, "/opt/gofi", nil).OpenTUI(t.Context())
+		return New(newSettings(t, choice), starter, terminals, "/opt/gofi", nil).Raise(t.Context())
 	}
 
 	require.ErrorIs(t, open("", fakeTerminals{none: true}, units), terminal.ErrNotFound)
@@ -158,7 +158,7 @@ func TestOpenTUIFails(t *testing.T) {
 	cancel()
 
 	l := New(newSettings(t, ""), units, fakeTerminals{none: false}, "/opt/gofi", nil)
-	require.Error(t, l.OpenTUI(ctx), "a setting that cannot be read")
+	require.Error(t, l.Raise(ctx), "a setting that cannot be read")
 }
 
 // TestRaiseQuit covers the media controls raising gofi serve, which opens the TUI. It also

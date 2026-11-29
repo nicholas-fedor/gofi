@@ -101,7 +101,7 @@ func TestSourceCommands(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	_, err = gofi(t, data, "source", "add", "subsonic", "home", "https://music.example")
-	require.ErrorIs(t, err, source.ErrNoUser)
+	require.EqualError(t, err, "a user name is needed (pass --user, or --api-key to log in with a key)")
 
 	_, err = gofi(t, data, "source", "add", "jellyfin", "Local", "https://jellyfin.example", "--user", "nick")
 	require.ErrorIs(t, err, accounts.ErrReservedName)
@@ -124,6 +124,8 @@ func TestSourceSearchCommand(t *testing.T) {
 	tests := []struct {
 		// wantErr is the error the command wraps, or nil.
 		wantErr error
+		// message is the whole message of a refusal with no sentinel, or "".
+		message string
 		// name names the case.
 		name string
 		// want is what the command writes.
@@ -138,7 +140,7 @@ func TestSourceSearchCommand(t *testing.T) {
 		{name: "local off", args: []string{"local", "off"}, want: "local: not in search\n", setting: "false"},
 		{name: "local on", args: []string{"Local", "ON"}, want: "local: in search\n", setting: "true"},
 		{name: "unknown source", args: []string{"plex", "off"}, wantErr: accounts.ErrNoAccount, setting: "true"},
-		{name: "bad value", args: []string{"local", "maybe"}, wantErr: source.ErrNotOnOff, setting: "true"},
+		{name: "bad value", args: []string{"local", "maybe"}, message: `the value is on or off: "maybe"`, setting: "true"},
 		{name: "missing value", args: []string{"local"}, fails: true, setting: "true"},
 	}
 
@@ -150,6 +152,8 @@ func TestSourceSearchCommand(t *testing.T) {
 		switch {
 		case tt.wantErr != nil:
 			require.ErrorIs(t, err, tt.wantErr, tt.name)
+		case tt.message != "":
+			require.EqualError(t, err, tt.message, tt.name)
 		case tt.fails:
 			require.Error(t, err, tt.name)
 		default:
@@ -206,30 +210,29 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 
 	// tests lists each command line that handles credentials with the refusal it gets.
 	tests := []struct {
-		// want is the refusal.
-		want error
+		// want is the refusal's whole message.
+		want string
 		// args is the command line.
 		args []string
 	}{
 		{
-			want: source.ErrAddWhileRunning,
+			want: "already running: add sources from its Sources view, or quit it first",
 			args: []string{"add", "subsonic", "home", "https://music.example", "--user", "nick"},
 		},
 		{
-			want: source.ErrAddWhileRunning,
+			want: "already running: add sources from its Sources view, or quit it first",
 			args: []string{"add", "jellyfin", "den", "https://jellyfin.example", "--quick-connect"},
 		},
-		{want: source.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
-		{want: source.ErrAddYouTubeWhileRunning, args: []string{"add", "youtube"}},
-		{want: source.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
-		{want: source.ErrEditWhileRunning, args: []string{"edit", "home", "--password"}},
-		{want: source.ErrEditWhileRunning, args: []string{"edit", "home", "--name", "den"}},
+		{want: "already running: add sources from its Sources view, or quit it first", args: []string{"add", "plex", "den"}},
+		{want: "already running: add YouTube from its Sources view, or quit it first", args: []string{"add", "youtube"}},
+		{want: "already running: remove sources from its Sources view, or quit it first", args: []string{"remove", "home"}},
+		{want: "already running: edit sources from its Sources view, or quit it first", args: []string{"edit", "home", "--password"}},
+		{want: "already running: edit sources from its Sources view, or quit it first", args: []string{"edit", "home", "--name", "den"}},
 	}
 
 	for _, tt := range tests {
 		_, err = gofi(t, data, append([]string{"source"}, tt.args...)...)
-		require.ErrorIs(t, err, tt.want, strings.Join(tt.args, " "))
-		assert.Equal(t, tt.want.Error(), err.Error(), "the refusal is the whole message")
+		require.EqualError(t, err, tt.want, "the refusal is the whole message: "+strings.Join(tt.args, " "))
 	}
 }
 
@@ -336,7 +339,7 @@ func TestSourceEditCommand(t *testing.T) {
 	assert.Equal(t, "Updated yt (no account).\n", out)
 
 	_, err = gofi(t, data, "source", "edit", "yt")
-	require.ErrorIs(t, err, source.ErrNothingToEdit)
+	require.EqualError(t, err, "nothing to change: pass --name, or a flag for what the source signs in with")
 
 	out, err = gofi(t, data, "source", "list")
 	require.NoError(t, err)

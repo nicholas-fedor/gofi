@@ -23,7 +23,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/podcast"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -68,8 +67,13 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// privateToken is the token of the private feed addresses the tests give.
-const privateToken = "tok-6a2f0e9b14"
+// The private feeds the tests give.
+const (
+	// privateToken is the token of the private feed addresses.
+	privateToken = "tok-6a2f0e9b14"
+	// privateArg is the refusal of a private feed address as an argument.
+	privateArg = "private feed: add it with gofi podcast add -, which asks for its URL"
+)
 
 // newHost starts a fake podcast host whose feed is at /feed.xml, sent with an entity tag so a
 // refresh asks for it only when it changed. The test closes it.
@@ -121,7 +125,7 @@ func TestPodcastAddRefusesPrivate(t *testing.T) {
 		{"podcast", "add", address, "--private"},
 	} {
 		_, err := gofi(t, data, args...)
-		require.ErrorIs(t, err, podcast.ErrPrivateArg, "%+v", args)
+		require.ErrorContains(t, err, privateArg, "%+v", args)
 		assert.NotContains(t, err.Error(), privateToken, "%+v", args)
 	}
 
@@ -244,7 +248,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	assert.Equal(t, "Playing Hyperballad from Song Exploder.\n", out)
 
 	_, err = gofi(t, data, "podcast", "add", address+"?token="+privateToken)
-	require.ErrorIs(t, err, podcast.ErrPrivateArg, "a private URL is refused before it could reach the socket")
+	require.ErrorContains(t, err, privateArg, "a private URL is refused before it could reach the socket")
 
 	_, err = gofi(t, data, "podcast", "play", "Nothing")
 	require.ErrorContains(t, err, "no podcast matches")

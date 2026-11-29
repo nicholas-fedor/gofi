@@ -24,10 +24,10 @@ const (
 	othersMode = 0o077
 )
 
-// ErrUnsafeDir is returned by [Dirs.Ensure] when the socket's directory in the temporary
+// errUnsafeDir is returned by [Dirs.Ensure] when the socket's directory in the temporary
 // directory is not a private directory of this user's own, such as one another user created
 // first or a symbolic link.
-var ErrUnsafeDir = errors.New("the socket directory is not a private directory of this user")
+var errUnsafeDir = errors.New("the socket directory is not a private directory of this user")
 
 // Socket returns the control socket path of the data directory. Each data directory gets its
 // own socket named after a hash of its path, so instances with different data directories do
@@ -54,7 +54,8 @@ func (d *Dirs) Socket() string {
 // directory is shared with every user.
 //
 // Returns:
-//   - error: [ErrUnsafeDir], or the failure to create, check or protect the directory.
+//   - error: a refusal of a directory that is not private, or the failure to create, check or
+//     protect it.
 func (d *Dirs) ensureSocketDir() error {
 	dir := filepath.Dir(d.Socket())
 	if dir == d.Runtime {
@@ -73,7 +74,8 @@ func (d *Dirs) ensureSocketDir() error {
 //   - uid: the user who must own it.
 //
 // Returns:
-//   - error: [ErrUnsafeDir], or the failure to create, check or protect it.
+//   - error: a refusal of a directory that is not private, or the failure to create, check or
+//     protect it.
 func privateDir(dir string, uid int) error {
 	err := os.Mkdir(dir, privateMode)
 	if err != nil && !errors.Is(err, fs.ErrExist) {
@@ -86,11 +88,11 @@ func privateDir(dir string, uid int) error {
 	}
 
 	if !info.IsDir() {
-		return fmt.Errorf("%w: %s is not a directory", ErrUnsafeDir, dir)
+		return fmt.Errorf("%w: %s is not a directory", errUnsafeDir, dir)
 	}
 
 	if owner, known := ownerOf(info); known && owner != uid {
-		return fmt.Errorf("%w: %s belongs to uid %d", ErrUnsafeDir, dir, owner)
+		return fmt.Errorf("%w: %s belongs to uid %d", errUnsafeDir, dir, owner)
 	}
 
 	if info.Mode().Perm()&othersMode == 0 {

@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/radio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -100,17 +99,22 @@ func TestRadioBrowserRefusals(t *testing.T) {
 
 	data := t.TempDir()
 
+	// badLimit is the refusal of a limit out of range.
+	const badLimit = "limits must be from 1 to 1000"
+
 	tests := map[string]struct {
 		// args is the command line after radio.
 		args []string
-		// want is the failure, or nil for a usage error of cobra's own.
+		// want is the failure, or nil for a usage error of cobra's own or a refusal.
 		want error
+		// refusal is what a refusal with no sentinel says, or "".
+		refusal string
 	}{
-		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: radio.ErrBadOrder},
-		"no limit":        {args: []string{"search", "--limit", "0"}, want: radio.ErrBadLimit},
+		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: nil, refusal: "stations sort by votes, clicks or name"},
+		"no limit":        {args: []string{"search", "--limit", "0"}, want: nil, refusal: badLimit},
 		"bad browse":      {args: []string{"browse", "genres"}, want: nil},
 		"browse two":      {args: []string{"browse", "tags", "countries"}, want: nil},
-		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: radio.ErrBadLimit},
+		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: nil, refusal: badLimit},
 		"pick with a url": {args: []string{"add", "--from-browser", "56f6bfc1", "FIP", "https://fip.example"}, want: nil},
 		"add without url": {args: []string{"add", "FIP"}, want: nil},
 		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: directory.ErrUnknownID},
@@ -125,6 +129,10 @@ func TestRadioBrowserRefusals(t *testing.T) {
 
 			if tc.want != nil {
 				require.ErrorIs(t, err, tc.want)
+			}
+
+			if tc.refusal != "" {
+				require.ErrorContains(t, err, tc.refusal)
 			}
 		})
 	}

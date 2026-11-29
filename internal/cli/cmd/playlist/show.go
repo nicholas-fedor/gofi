@@ -57,7 +57,7 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 		note = fmt.Sprintf(", %d unavailable", unavailable)
 	}
 
-	err = output.Line(out, "%s: %s, %s%s\n", playlist.Name, tracks(playlist.Count),
+	err = output.Line(out, "%s: %s, %s%s\n", playlist.Name, format.Tracks(playlist.Count),
 		format.ListLength(playlist.Duration), note)
 	if err != nil || len(page.Items) == 0 {
 		return err

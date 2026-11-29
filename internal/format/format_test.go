@@ -4,9 +4,11 @@
 package format
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -122,4 +124,69 @@ func TestListLength(t *testing.T) {
 	assert.Equal(t, "0:09", ListLength(9*time.Second))
 	assert.Equal(t, "3:05", ListLength(3*time.Minute+5*time.Second))
 	assert.Equal(t, "1:02:03", ListLength(time.Hour+2*time.Minute+3*time.Second))
+}
+
+// TestDecibels covers a gain written to one decimal place with the board's minus sign, a plus
+// sign above zero, and no sign for a gain that rounds to zero.
+func TestDecibels(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each gain with the text it reads.
+	tests := []struct {
+		name string
+		want string
+		db   float64
+	}{
+		{name: "below zero", db: -7.1, want: "−7.1 dB"},
+		{name: "rounded", db: -12.06, want: "−12.1 dB"},
+		{name: "above zero", db: 3.25, want: "+3.3 dB"},
+		{name: "just above zero", db: 0.04, want: "0.0 dB"},
+		{name: "just below zero", db: -0.04, want: "0.0 dB"},
+		{name: "zero", db: 0, want: "0.0 dB"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, Decibels(tt.db))
+		})
+	}
+}
+
+// TestHomePath covers folders in the home directory gaining a tilde. Other folders stay as they
+// are, and so do folders that only start with the home directory's name.
+func TestHomePath(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each path with how the TUI shows it.
+	tests := []struct {
+		// path is the folder.
+		path string
+		// want is how the TUI shows it.
+		want string
+	}{
+		{path: xdg.Home, want: "~"},
+		{path: filepath.Join(xdg.Home, "Music", "Jazz"), want: "~/Music/Jazz"},
+		{path: xdg.Home + "-music", want: xdg.Home + "-music"},
+		{path: "/mnt/nas/music", want: "/mnt/nas/music"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, HomePath(tt.path))
+		})
+	}
+}
+
+// TestTracks covers a track count with its noun, an empty count included. A playlist's delete
+// dialog names that count.
+func TestTracks(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "0 tracks", Tracks(0))
+	assert.Equal(t, "1 track", Tracks(1))
+	assert.Equal(t, "1,287 tracks", Tracks(1287))
 }

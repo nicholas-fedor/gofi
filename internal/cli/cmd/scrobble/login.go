@@ -16,8 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// errUnexpectedStep is returned for a sign-in step the terminal cannot take, such as a choice.
-var errUnexpectedStep = errors.New("the sign-in asks for a step the terminal cannot take")
+var (
+	// errUnexpectedStep is returned for a sign-in step the terminal cannot take, such as a choice.
+	errUnexpectedStep = errors.New("the sign-in asks for a step the terminal cannot take")
+	// errNoAnswer is returned when a credential the user gave is empty.
+	errNoAnswer = errors.New("nothing was entered")
+)
 
 // login links a service, as gofi scrobble <service> login does. It opens the secrets store first,
 // then asks for each field of the service's usual sign-in method. It prints the page a sign-in
@@ -130,4 +134,27 @@ func linked(
 	}
 
 	return output.Line(out, "Linked %s as %s.\n", service.Label(), result.User)
+}
+
+// askCredential asks for one credential and refuses an empty answer.
+//
+// Parameters:
+//   - ctx: bounds the question.
+//   - asker: asks it.
+//   - label: the question.
+//
+// Returns:
+//   - secrets.Secret: the answer.
+//   - error: a refusal of an empty answer, or the prompt failure.
+func askCredential(ctx context.Context, asker secrets.Asker, label string) (secrets.Secret, error) {
+	answer, err := asker(label)(ctx)
+	if err != nil {
+		return secrets.Secret{}, fmt.Errorf("ask %s%w", label, err)
+	}
+
+	if answer.Empty() {
+		return secrets.Secret{}, fmt.Errorf("%s%w", label, errNoAnswer)
+	}
+
+	return answer, nil
 }

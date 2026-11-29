@@ -137,7 +137,7 @@ func (m menu) EventGroup(events []menuEvent) ([]int32, *dbus.Error) {
 //   - []menuProperties: the properties of the items the menu has.
 //   - *dbus.Error: always nil.
 func (m menu) GetGroupProperties(ids []int32, _ []string) ([]menuProperties, *dbus.Error) {
-	items := m.t.menu()
+	_, items := m.t.layout()
 	found := []menuProperties{}
 
 	walk(items, func(it *menuItem) {

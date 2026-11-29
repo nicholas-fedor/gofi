@@ -48,8 +48,8 @@ func TestBrowseListRefusals(t *testing.T) {
 	var out bytes.Buffer
 
 	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, "genres", 0), errBadList)
-	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listTags, -1), ErrBadLimit)
-	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listTags, 1001), ErrBadLimit)
+	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listTags, -1), errBadLimit)
+	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listTags, 1001), errBadLimit)
 	assert.Empty(t, fake.Requests())
 
 	fake.Fail(http.StatusInternalServerError)

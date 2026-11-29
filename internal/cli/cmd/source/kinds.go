@@ -48,6 +48,9 @@ type addition struct {
 	again func(err error) error
 	// added reports the source added.
 	added reporter
+	// signInAgain says how to sign a source in again once its sign-in is refused, with %s for the
+	// source's name. It is "" for a kind that says it with gofi source edit NAME --sign-in alone.
+	signInAgain string
 	// long returns the subcommand's full help from the kind's declaration, or is nil for the short
 	// one alone.
 	long func(decl *accounts.Declaration) string
@@ -82,14 +85,14 @@ var (
 	// errSeveralServers is returned for a Plex account with several servers, when --server names
 	// none of them.
 	errSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
-	// ErrAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
+	// errAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
 	// socket, so the running gofi's Sources view adds its sources.
-	ErrAddWhileRunning = errors.New("already running: add sources from its Sources view, or quit it first")
-	// ErrAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources
+	errAddWhileRunning = errors.New("already running: add sources from its Sources view, or quit it first")
+	// errAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources
 	// view adds YouTube.
-	ErrAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
-	// ErrNoUser is returned when a password login to a Subsonic server has no user name.
-	ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
+	errAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
+	// errNoUser is returned when a password login to a Subsonic server has no user name.
+	errNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
 	// errNoJellyfinUser is returned when a password login to Jellyfin has no user name.
 	errNoJellyfinUser = errors.New(
 		"a user name is needed (pass --user, or --quick-connect to approve gofi in Jellyfin)",
@@ -105,21 +108,21 @@ var additions = []addition{
 		kind: accounts.KindSubsonic, use: "subsonic NAME URL",
 		short: "Add a Navidrome or other Subsonic-compatible server", long: nil,
 		example: "  gofi source add subsonic home https://music.example.com --user nick",
-		args:    []string{signin.FieldURL}, running: ErrAddWhileRunning,
+		args:    []string{signin.FieldURL}, running: errAddWhileRunning,
 		bind: (*sourceflags.AddFlags).BindSubsonic, method: subsonicMethod,
 		questions: map[string]steps.Question{
 			signin.FieldPassword: passwordQuestion,
 			signin.FieldAPIKey:   {Prompt: "API key: ", Failure: "ask for API key"},
 		},
 		steps: steps.Stepper{Prompt: nil, Several: nil}, prepare: nil, note: nil,
-		failed: addFailed, again: keptFailure, added: addedSummary,
+		failed: addFailed, again: keptFailure, added: addedSummary, signInAgain: "",
 	},
 	{
 		kind: accounts.KindJellyfin, use: "jellyfin NAME URL",
 		short: "Add a Jellyfin server, with a password or a Quick Connect code", long: nil,
 		example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick\n" +
 			"  gofi source add jellyfin den https://jellyfin.example.com --quick-connect",
-		args: []string{signin.FieldURL}, running: ErrAddWhileRunning,
+		args: []string{signin.FieldURL}, running: errAddWhileRunning,
 		bind: (*sourceflags.AddFlags).BindJellyfin, method: jellyfinMethod,
 		questions: map[string]steps.Question{signin.FieldPassword: passwordQuestion},
 		steps: steps.Stepper{
@@ -127,19 +130,20 @@ var additions = []addition{
 			Several: nil,
 		},
 		prepare: nil, note: nil, failed: logInFailed, again: logInAgainFailed, added: addedSummary,
+		signInAgain: "",
 	},
 	{
 		kind: accounts.KindPlex, use: "plex NAME", short: "Add a Plex Media Server, approving gofi on plex.tv",
 		long:    nil,
 		example: "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
-		args:    nil, running: ErrAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
+		args:    nil, running: errAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
 		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodLink, nil },
 		questions: nil,
 		steps: steps.Stepper{
 			Prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
 			Several: errSeveralServers,
 		},
-		prepare: nil, note: nil, failed: plexFailed, again: keptFailure, added: addedPlex,
+		prepare: nil, note: nil, failed: plexFailed, again: keptFailure, added: addedPlex, signInAgain: "",
 	},
 	{
 		kind: accounts.KindYouTube, use: "youtube [NAME]",
@@ -147,7 +151,7 @@ var additions = []addition{
 		long:  youTubeHelp,
 		example: "  gofi source add youtube\n  gofi source add youtube --cookies-from-browser firefox\n" +
 			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
-		args: nil, running: ErrAddYouTubeWhileRunning,
+		args: nil, running: errAddYouTubeWhileRunning,
 		bind: (*sourceflags.AddFlags).BindYouTube, method: youTubeMethod,
 		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
 		steps: steps.Stepper{
@@ -157,14 +161,15 @@ var additions = []addition{
 			Several: nil,
 		},
 		prepare: prepareYouTube, note: ytdlpVersion, failed: youTubeFailed, again: googleAgainFailed,
-		added: addedYouTube,
+		added:       addedYouTube,
+		signInAgain: "sign in again on its card in gofi's Sources view, or run gofi source edit %s --sign-in",
 	},
 	{
 		kind: accounts.KindSoundCloud, use: "soundcloud [NAME]",
 		short:   "Add your SoundCloud account, through your own SoundCloud app",
 		long:    soundCloudHelp,
 		example: "  gofi source add soundcloud\n  gofi source add soundcloud work",
-		args:    nil, running: ErrAddWhileRunning, bind: nil,
+		args:    nil, running: errAddWhileRunning, bind: nil,
 		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodApp, nil },
 		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
 		steps: steps.Stepper{
@@ -174,55 +179,8 @@ var additions = []addition{
 			Several: nil,
 		},
 		prepare: nil, note: nil, failed: addFailed, again: soundCloudAgainFailed,
-		added: addedSoundCloud,
+		added: addedSoundCloud, signInAgain: "",
 	},
-}
-
-// youTubeHelp returns the full help of source add youtube.
-//
-// Parameters:
-//   - decl: YouTube's declaration, whose name a source gets unless the user names it.
-//
-// Returns:
-//   - string: the help.
-func youTubeHelp(decl *accounts.Declaration) string {
-	return "Turn on YouTube and YouTube Music, played through the yt-dlp you install, which needs a " +
-		"JavaScript runtime such as Deno. gofi doctor checks both. The source is called " + decl.DefaultName +
-		" unless you name it, and shows in gofi from its next start. gofi source remove " + decl.DefaultName +
-		" turns it off.\n\n" +
-		"With no flag, gofi reads YouTube as an anonymous viewer and keeps no credentials. " +
-		"--cookies-from-browser has yt-dlp read your YouTube session from a browser for your playlists, " +
-		"searches and playback, and gofi keeps only the browser and profile names. --google lists your " +
-		"playlists through the YouTube Data API with your own Google Cloud OAuth client of the TVs and " +
-		"Limited Input devices type: gofi asks for its client ID and secret on the terminal, shows a code to " +
-		"enter at google.com/device, and keeps the client and the refresh token in the secrets store. " +
-		"Search and playback stay anonymous with a Google account alone. With both, your playlists list " +
-		"through the API, and Watch later, History, search and playback read the browser's session."
-}
-
-// soundCloudHelp returns the full help of source add soundcloud.
-//
-// Parameters:
-//   - decl: SoundCloud's declaration, whose app method names the redirect address to register and
-//     whose name a source gets unless the user names it.
-//
-// Returns:
-//   - string: the help.
-func soundCloudHelp(decl *accounts.Declaration) string {
-	redirect := ""
-
-	app, err := signin.MethodNamed(decl.Methods, signin.MethodApp)
-	if err == nil {
-		redirect = app.Redirect
-	}
-
-	return "Add your SoundCloud account through SoundCloud's API, with your own app, which you register at " +
-		"soundcloud.com/you/apps and SoundCloud reviews. Register " + redirect + " as its " +
-		"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags, prints a " +
-		"link to sign in, and keeps the client and the account's refresh token in the secrets store. When the " +
-		"browser runs on this machine, gofi finishes the sign-in once it reaches " + redirect +
-		". When it runs on another machine, such as over SSH, paste the address it ended on. The source is " +
-		"called " + decl.DefaultName + " unless you name it, and shows in gofi from its next start."
 }
 
 // clientQuestions returns how the terminal asks for the client ID and the client secret of the
@@ -266,13 +224,13 @@ func additionOf(kind string) *addition {
 //
 // Returns:
 //   - string: [signin.MethodAPIKey] or [signin.MethodPassword].
-//   - error: [ErrNoUser] for a password with no user.
+//   - error: a refusal of a password with no user.
 func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.APIKey:
 		return signin.MethodAPIKey, nil
 	case af.User == "":
-		return "", ErrNoUser
+		return "", errNoUser
 	default:
 		return signin.MethodPassword, nil
 	}

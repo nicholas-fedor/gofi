@@ -28,12 +28,12 @@ func TestCheckKeyring(t *testing.T) {
 		return fmt.Errorf("%w: no session bus", secrets.ErrUnavailable)
 	}
 
-	check := CheckKeyring(t.Context(), answers, secrets.BackendKeyring)
+	check := checkKeyring(t.Context(), answers, secrets.BackendKeyring)
 	require.NoError(t, check.Err)
 	assert.Equal(t, "keyring", check.Name)
 	assert.Equal(t, keyringName(runtime.GOOS), check.Detail)
 
-	check = CheckKeyring(t.Context(), down, secrets.BackendKeyring)
+	check = checkKeyring(t.Context(), down, secrets.BackendKeyring)
 	require.ErrorIs(t, check.Err, secrets.ErrUnavailable)
 	assert.Contains(t, check.Err.Error(), keyringName(runtime.GOOS))
 	assert.Contains(t, check.Err.Error(), "gofi auth init --backend file")
@@ -44,7 +44,7 @@ func TestCheckKeyring(t *testing.T) {
 		return nil
 	}
 
-	check = CheckKeyring(t.Context(), untouched, secrets.BackendFile)
+	check = checkKeyring(t.Context(), untouched, secrets.BackendFile)
 	require.NoError(t, check.Err)
 	assert.Empty(t, check.Warn)
 	assert.Contains(t, check.Detail, "encrypted file")
@@ -62,7 +62,7 @@ func TestCheckKeyringTimeout(t *testing.T) {
 			return fmt.Errorf("%w: keyring did not answer: %w", secrets.ErrUnavailable, context.Cause(ctx))
 		}
 
-		check := CheckKeyring(t.Context(), hangs, secrets.BackendKeyring)
+		check := checkKeyring(t.Context(), hangs, secrets.BackendKeyring)
 		require.ErrorIs(t, check.Err, context.DeadlineExceeded)
 	})
 }

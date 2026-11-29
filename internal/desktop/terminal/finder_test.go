@@ -153,7 +153,7 @@ func TestDefaultLists(t *testing.T) {
 	def, err = w.finder().Default()
 	require.NoError(t, err)
 	assert.Equal(t, "d.desktop", def.ID)
-	assert.Equal(t, "-x", def.ExecArg())
+	assert.Equal(t, "-x", def.commandArg())
 
 	assert.Equal(t, []string{"b.desktop", "c.desktop", "d.desktop", "kitty-open.desktop"}, ids(w.finder().Terminals()))
 }

@@ -163,7 +163,7 @@ func deleteCommand(rootFlags *root.Flags) *cobra.Command {
   gofi playlist delete Road Trip --yes`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ask := deleteFlags.Func(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
+			ask := deleteFlags.Func(os.Stdin, cmd.ErrOrStderr(), errNeedsYes)
 
 			return deletePlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "), ask)
 		},
@@ -281,12 +281,8 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
   gofi playlist play Road Trip --shuffle`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name := strings.Join(args, " ")
-			if playFlags.Shuffle {
-				return shufflePlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, name)
-			}
-
-			return playPlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, name)
+			return playPlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "),
+				playFlags.Shuffle)
 		},
 	}
 

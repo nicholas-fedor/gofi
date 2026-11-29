@@ -74,8 +74,9 @@ func (f *scriptedFlow) Close() error {
 //   - a prompt shows as the kind words it before the result.
 //   - the only option of a choice is taken.
 //   - several options fail with the kind's failure naming them.
-//   - a code that expired and a wait that ran out read as not approved.
-//   - a failure passes through.
+//   - a code that expired and a wait that ran out read as not approved, whichever deadline the
+//     wait ran out at.
+//   - a failure passes through, and so does a canceled sign-in.
 //
 // The flow is closed each time, and the result goes on as a flow of its own.
 func TestStepperTake(t *testing.T) {
@@ -118,6 +119,20 @@ func TestStepperTake(t *testing.T) {
 	errRefused := errors.New("refused")
 	_, err = steps.Take(t.Context(), &out, &scriptedFlow{err: errRefused}, opts)
 	require.ErrorIs(t, err, errRefused)
+	require.NotErrorIs(t, err, ErrNotApproved)
+
+	bounded, cancel := context.WithTimeout(t.Context(), time.Millisecond)
+	defer cancel()
+
+	_, err = steps.Take(bounded, &out, &scriptedFlow{}, opts)
+	require.ErrorIs(t, err, ErrNotApproved, "a deadline the caller set ends the wait as well")
+
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+
+	_, err = steps.Take(stopped, &out, &scriptedFlow{}, opts)
+	require.ErrorIs(t, err, context.Canceled)
+	require.NotErrorIs(t, err, ErrNotApproved, "a canceled sign-in did not run out of time")
 
 	unasked := Stepper{Prompt: nil, Several: nil}
 	_, err = unasked.Take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)

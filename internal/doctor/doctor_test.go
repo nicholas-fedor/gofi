@@ -7,7 +7,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -58,7 +62,7 @@ func TestCheckAudioAuto(t *testing.T) {
 		return followingSink{Sink: audiotest.NewSink(src, output.DefaultSampleRate, 10)}, nil
 	}
 
-	check := CheckAudio(t.Context(), open, 0)
+	check := checkAudio(t.Context(), open, 0)
 	require.NoError(t, check.Err)
 	assert.Zero(t, asked, "the opener decides the rate for auto")
 	assert.Equal(t, "PipeWire, each track at its own rate, stereo, float32", check.Detail)
@@ -111,7 +115,7 @@ func TestCheckAudio(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			check := CheckAudio(t.Context(), tt.open, 48000)
+			check := checkAudio(t.Context(), tt.open, 48000)
 			assert.Equal(t, "audio output", check.Name)
 
 			if tt.wantErr != nil {
@@ -133,13 +137,13 @@ func TestReport(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	err := Report(&buf, []Check{{Name: "audio output", Detail: "44100 Hz"}})
+	err := report(&buf, []Check{{Name: "audio output", Detail: "44100 Hz"}})
 	require.NoError(t, err)
 	assert.Equal(t, "ok  audio output  44100 Hz\n", buf.String())
 
 	buf.Reset()
 
-	err = Report(&buf, []Check{
+	err = report(&buf, []Check{
 		{Name: "audio output", Detail: "44100 Hz"},
 		{Name: "keyring", Err: errBusy},
 	})
@@ -148,7 +152,7 @@ func TestReport(t *testing.T) {
 
 	buf.Reset()
 
-	err = Report(&buf, []Check{{Name: "desktop", Detail: "notifications by dunst\x1b]52;c;x\a"}})
+	err = report(&buf, []Check{{Name: "desktop", Detail: "notifications by dunst\x1b]52;c;x\a"}})
 	require.NoError(t, err)
 	assert.Equal(t, "ok  desktop  notifications by dunst ]52;c;x \n", buf.String(), "another program's text is made safe")
 }
@@ -159,7 +163,7 @@ func TestReportWarn(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	err := Report(&buf, []Check{{Name: "ffmpeg", Warn: "not installed"}})
+	err := report(&buf, []Check{{Name: "ffmpeg", Warn: "not installed"}})
 	require.NoError(t, err)
 	assert.Equal(t, "warn  ffmpeg  not installed\n", buf.String())
 }
@@ -168,7 +172,7 @@ func TestReportWarn(t *testing.T) {
 // environment, so it does not run in parallel.
 func TestCheckFFmpeg(t *testing.T) {
 	if _, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate); err == nil {
-		check := CheckFFmpeg(t.Context())
+		check := checkFFmpeg(t.Context())
 		require.NoError(t, check.Err)
 		assert.NotEmpty(t, check.Detail)
 		assert.Empty(t, check.Warn)
@@ -176,7 +180,7 @@ func TestCheckFFmpeg(t *testing.T) {
 
 	t.Setenv("PATH", t.TempDir())
 
-	check := CheckFFmpeg(t.Context())
+	check := checkFFmpeg(t.Context())
 	require.NoError(t, check.Err)
 	assert.Contains(t, check.Warn, "not installed")
 }
@@ -197,4 +201,49 @@ func TestFFmpegCheck(t *testing.T) {
 
 	assert.Equal(t, "/usr/bin/ffmpeg", ffmpegCheck("/usr/bin/ffmpeg").Detail)
 	assert.Empty(t, ffmpegDetail(nil))
+}
+
+// TestCheckDesktop covers the desktop check for each probe result. Only a working bus and
+// service pass with a detail. The rest warn without failing the report, because gofi plays
+// without them.
+func TestCheckDesktop(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each probe result with the detail or warning it gives.
+	tests := []struct {
+		err        error
+		name       string
+		server     string
+		wantDetail string
+		wantWarn   string
+	}{
+		{name: "both", server: "dunst 1.11.0", wantDetail: "session bus, notifications by dunst 1.11.0"},
+		{
+			name: "no service", err: fmt.Errorf("probe: %w", notify.ErrNoService),
+			wantWarn: "session bus, but no notification service",
+		},
+		{
+			name: "no bus", err: fmt.Errorf("probe: %w", bus.ErrUnreachable),
+			wantWarn: "no session bus, so no media controls or notifications",
+		},
+		{name: "other system", err: notify.ErrUnsupported, wantDetail: "not used on this system"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			check := CheckDesktop(t.Context(), func(ctx context.Context) (string, error) {
+				_, ok := ctx.Deadline()
+				assert.True(t, ok, "the check is bounded")
+
+				return tt.server, tt.err
+			})
+
+			require.NoError(t, check.Err)
+			assert.Equal(t, "desktop", check.Name)
+			assert.Equal(t, tt.wantDetail, check.Detail)
+			assert.Equal(t, tt.wantWarn, check.Warn)
+		})
+	}
 }

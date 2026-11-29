@@ -24,8 +24,8 @@ const (
 	notInSearch = "not in search"
 )
 
-// ErrNotOnOff is returned by source search for a value other than on or off.
-var ErrNotOnOff = errors.New("the value is on or off")
+// errNotOnOff is returned by source search for a value other than on or off.
+var errNotOnOff = errors.New("the value is on or off")
 
 // setSearch puts a source in search of every source, or leaves it out. The name local, in any
 // case, means the music folders. Any other name is a source the user added. While gofi runs, the
@@ -41,7 +41,8 @@ var ErrNotOnOff = errors.New("the value is on or off")
 //   - value: on or off, in any case.
 //
 // Returns:
-//   - error: [ErrNotOnOff], [accounts.ErrNoAccount], or the connect, open or database failure.
+//   - error: a refusal of a value other than on or off, [accounts.ErrNoAccount], or the
+//     connect, open or database failure.
 func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) error {
 	on, err := parseOnOff(value)
 	if err != nil {
@@ -84,7 +85,7 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 //
 // Returns:
 //   - bool: true for on.
-//   - error: [ErrNotOnOff] for any other value.
+//   - error: a refusal of any other value.
 func parseOnOff(value string) (bool, error) {
 	switch strings.ToLower(value) {
 	case "on":
@@ -92,6 +93,6 @@ func parseOnOff(value string) (bool, error) {
 	case "off":
 		return false, nil
 	default:
-		return false, fmt.Errorf("%w: %q", ErrNotOnOff, value)
+		return false, fmt.Errorf("%w: %q", errNotOnOff, value)
 	}
 }

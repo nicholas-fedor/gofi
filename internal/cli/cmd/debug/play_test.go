@@ -5,15 +5,11 @@ package debug
 
 import (
 	"bytes"
-	"context"
 	"errors"
-	"os"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -74,35 +70,4 @@ func TestPlayFilesWithoutFiles(t *testing.T) {
 
 	err := playFiles(t.Context(), playOptions{Out: &bytes.Buffer{}})
 	require.ErrorIs(t, err, errNoFiles)
-}
-
-// TestWithFDKeepsDeadlines guards against File.Fd, which switches a descriptor to blocking mode
-// and leaves the key reader stuck in read until the next key press.
-func TestWithFDKeepsDeadlines(t *testing.T) {
-	t.Parallel()
-
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-
-	defer r.Close()
-	defer w.Close()
-
-	_, err = withFD(r, func(int) (*term.State, error) { return &term.State{}, nil })
-	require.NoError(t, err)
-
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
-
-	go func() { done <- readKeys(ctx, r, make(chan key)) }()
-
-	// Let the reader block in Read before canceling.
-	time.Sleep(3 * pollInterval)
-	cancel()
-
-	select {
-	case err := <-done:
-		require.NoError(t, err)
-	case <-time.After(time.Second):
-		t.Fatal("the reader is blocked in read")
-	}
 }

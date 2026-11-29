@@ -24,10 +24,10 @@ type Flags struct {
 }
 
 const (
-	// DataDirEnv overrides the data directory when --data-dir is not given.
-	DataDirEnv = "GOFI_DATA_DIR"
-	// LogLevelEnv sets the log level when --log-level is not given.
-	LogLevelEnv = "GOFI_LOG_LEVEL"
+	// dataDirEnv overrides the data directory when --data-dir is not given.
+	dataDirEnv = "GOFI_DATA_DIR"
+	// logLevelEnv sets the log level when --log-level is not given.
+	logLevelEnv = "GOFI_LOG_LEVEL"
 	// defaultLogLevel is the log level when neither the flag nor the variable is set.
 	defaultLogLevel = "info"
 	// debugLogLevel is the log level --debug stands for.
@@ -50,7 +50,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		&rf.DataDir,
 		dataDirName,
 		"",
-		"Directory for the database and other data (env "+DataDirEnv+")",
+		"Directory for the database and other data (env "+dataDirEnv+")",
 	)
 
 	// --log-level: Lowest level written to the log file
@@ -58,7 +58,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		&rf.LogLevel,
 		logLevelName,
 		defaultLogLevel,
-		"Log level: debug, info, warn or error (env "+LogLevelEnv+")",
+		"Log level: debug, info, warn or error (env "+logLevelEnv+")",
 	)
 
 	// --debug: Shorthand for --log-level debug
@@ -80,11 +80,11 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - getenv: reads an environment variable, such as [os.Getenv].
 func (rf *Flags) FromEnv(getenv func(key string) string) {
-	if dir := getenv(DataDirEnv); dir != "" && !given(rf.dataDirFlag) {
+	if dir := getenv(dataDirEnv); dir != "" && !given(rf.dataDirFlag) {
 		rf.DataDir = dir
 	}
 
-	if level := getenv(LogLevelEnv); level != "" && !given(rf.logLevelFlag) {
+	if level := getenv(logLevelEnv); level != "" && !given(rf.logLevelFlag) {
 		rf.LogLevel = level
 	}
 }

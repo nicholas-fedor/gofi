@@ -32,9 +32,9 @@ const (
 	urlLabel = "Feed URL: "
 )
 
-// ErrPrivateArg is returned for a private feed's URL given on the command line, where shell
+// errPrivateArg is returned for a private feed's URL given on the command line, where shell
 // history and other users' process lists see it. The error does not repeat it.
-var ErrPrivateArg = errors.New("private feed: add it with gofi podcast add -, which asks for its URL")
+var errPrivateArg = errors.New("private feed: add it with gofi podcast add -, which asks for its URL")
 
 // addPodcast subscribes to a podcast. While gofi runs, the running gofi fetches a public feed
 // and adds it. Otherwise the command does, under the instance lock. A private feed is one whose
@@ -51,7 +51,7 @@ var ErrPrivateArg = errors.New("private feed: add it with gofi podcast add -, wh
 //   - opts: asks for the URL and opens the secrets store.
 //
 // Returns:
-//   - error: [ErrPrivateArg], [private.ErrPrivateFeed], a podcasts error such as
+//   - error: a refusal of a private feed's URL, [private.ErrPrivateFeed], a podcasts error such as
 //     [podcasts.ErrExists] or [private.ErrNoSecrets], or the connect, fetch or write failure.
 func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg, opts *options) error {
 	rawURL, marked, err := feedURL(ctx, feed, opts.ask)
@@ -85,11 +85,11 @@ func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg
 // Returns:
 //   - string: the feed's URL.
 //   - bool: whether the feed is private.
-//   - error: [ErrPrivateArg], or the failure to ask.
+//   - error: a refusal of a private feed's URL, or the failure to ask.
 func feedURL(ctx context.Context, feed feedArg, ask secrets.Asker) (string, bool, error) {
 	if feed.url != askURL {
 		if feed.private || private.Is(feed.url) {
-			return "", false, ErrPrivateArg
+			return "", false, errPrivateArg
 		}
 
 		return feed.url, false, nil

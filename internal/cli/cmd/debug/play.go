@@ -8,12 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
-
-	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
@@ -193,6 +190,26 @@ func (p *player) linef(layout string, args ...any) {
 	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(fmt.Sprintf(layout, args...), "")+"\r\n")
 }
 
+// listen reads the controls from the terminal and shows them. Without a usable terminal, playback
+// runs without keys.
+//
+// Parameters:
+//   - ctx: stops the key reader when it ends.
+//   - keys: receives the controls.
+//
+// Returns:
+//   - func(): stops reading and restores the terminal.
+func (p *player) listen(ctx context.Context, keys chan<- key) func() {
+	board, err := openKeyboard(ctx, keys)
+	if err != nil {
+		return func() {}
+	}
+
+	p.linef("%s", keyHelp)
+
+	return board.close
+}
+
 // loop plays items and handles state changes and keys until playback ends.
 func (p *player) loop(ctx context.Context, items []queue.Item) error {
 	states, err := p.ctrl.Subscribe(ctx)
@@ -202,8 +219,8 @@ func (p *player) loop(ctx context.Context, items []queue.Item) error {
 
 	keys := make(chan key)
 
-	restore := p.startKeys(ctx, keys)
-	defer restore()
+	stop := p.listen(ctx, keys)
+	defer stop()
 
 	err = p.start(ctx, items)
 	if err != nil {
@@ -305,78 +322,6 @@ func (p *player) start(ctx context.Context, items []queue.Item) error {
 	}
 
 	return nil
-}
-
-// startKeys puts the terminal in raw mode and starts reading controls from it. It returns a
-// function that restores the terminal. Without a usable terminal, playback runs without keys.
-func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
-	tty, err := os.Open("/dev/tty")
-	if err != nil {
-		return func() {}
-	}
-
-	// Read deadlines let the key reader stop on cancellation.
-	if tty.SetReadDeadline(time.Time{}) != nil {
-		_ = tty.Close()
-
-		return func() {}
-	}
-
-	saved, err := withFD(tty, term.MakeRaw)
-	if err != nil {
-		_ = tty.Close()
-
-		return func() {}
-	}
-
-	readerCtx, stopReader := context.WithCancel(ctx)
-
-	var readers sync.WaitGroup
-
-	readers.Go(func() {
-		//nolint:errcheck // A failed tty only disables the keys.
-		_ = readKeys(readerCtx, tty, keys)
-	})
-
-	p.linef("%s", keyHelp)
-
-	return func() {
-		stopReader()
-		readers.Wait()
-
-		//nolint:errcheck // Restoring the terminal is best effort while playback ends.
-		_, _ = withFD(tty, func(fd int) (*term.State, error) {
-			return nil, term.Restore(fd, saved)
-		})
-		_ = tty.Close()
-	}
-}
-
-// withFD runs apply with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
-// non-blocking mode, which read deadlines depend on.
-func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, error) {
-	conn, err := f.SyscallConn()
-	if err != nil {
-		return nil, fmt.Errorf("terminal: %w", err)
-	}
-
-	var (
-		state    *term.State
-		applyErr error
-	)
-
-	err = conn.Control(func(fd uintptr) {
-		state, applyErr = apply(int(fd))
-	})
-	if err != nil {
-		return nil, fmt.Errorf("terminal: %w", err)
-	}
-
-	if applyErr != nil {
-		return nil, fmt.Errorf("terminal: %w", applyErr)
-	}
-
-	return state, nil
 }
 
 // resolveItems makes a playback item for each path, with the path made absolute.

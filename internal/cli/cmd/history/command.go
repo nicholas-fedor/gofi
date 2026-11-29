@@ -64,7 +64,7 @@ func clearCommand(rootFlags *root.Flags) *cobra.Command {
 		Example: "  gofi history clear\n  gofi history clear --yes",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			ask := flags.Func(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
+			ask := flags.Func(os.Stdin, cmd.ErrOrStderr(), errNeedsYes)
 
 			return clearHistory(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, ask)
 		},

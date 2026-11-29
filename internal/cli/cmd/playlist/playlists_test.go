@@ -193,11 +193,3 @@ func TestEditRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, playlist.Count)
 }
-
-// TestTracks covers the counts of tracks the lists show.
-func TestTracks(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "1 track", tracks(1))
-	assert.Equal(t, "1,046 tracks", tracks(1046))
-}

@@ -11,12 +11,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// ErrNeedsYes is returned for a delete with no terminal to ask on and no --yes.
-var ErrNeedsYes = errors.New("deleting a playlist asks first: pass --yes when no terminal can answer")
+// errNeedsYes is returned for a delete with no terminal to ask on and no --yes.
+var errNeedsYes = errors.New("deleting a playlist asks first: pass --yes when no terminal can answer")
 
 // deletePlaylist deletes a playlist with its entries, once ask says yes. While gofi runs, the
 // running gofi deletes it.
@@ -29,15 +30,15 @@ var ErrNeedsYes = errors.New("deleting a playlist asks first: pass --yes when no
 //   - ask: asks whether to delete it.
 //
 // Returns:
-//   - error: a playlists error such as [playlists.ErrChanged], [ErrNeedsYes] from ask, or the
-//     read, connect or write failure.
+//   - error: a playlists error such as [playlists.ErrChanged], the refusal of ask with no
+//     terminal, or the read, connect or write failure.
 func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, ask confirm.Func) error {
 	playlist, err := find(ctx, dataDir, name)
 	if err != nil {
 		return err
 	}
 
-	yes, err := ask(fmt.Sprintf("Delete %s and its %s? [y/N] ", playlist.Name, tracks(playlist.Count)))
+	yes, err := ask(fmt.Sprintf("Delete %s and its %s? [y/N] ", playlist.Name, format.Tracks(playlist.Count)))
 	if err != nil {
 		return err
 	}

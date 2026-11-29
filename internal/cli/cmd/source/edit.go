@@ -47,7 +47,8 @@ type edit struct {
 	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
 	NoAccount bool
-	// SignIn signs a SoundCloud source in again.
+	// SignIn signs a source in again with the sign-in method it keeps, such as a SoundCloud
+	// source's app.
 	SignIn bool
 }
 
@@ -63,13 +64,16 @@ type editFlag struct {
 }
 
 var (
-	// ErrEditWhileRunning is returned by source edit while gofi runs, whose Sources view edits
+	// errEditWhileRunning is returned by source edit while gofi runs, whose Sources view edits
 	// its sources.
-	ErrEditWhileRunning = errors.New("already running: edit sources from its Sources view, or quit it first")
-	// ErrNothingToEdit is returned by source edit when no flag asks for a change.
-	ErrNothingToEdit = errors.New("nothing to change: pass --name, or a flag for what the source signs in with")
+	errEditWhileRunning = errors.New("already running: edit sources from its Sources view, or quit it first")
+	// errNothingToEdit is returned by source edit when no flag asks for a change.
+	errNothingToEdit = errors.New("nothing to change: pass --name, or a flag for what the source signs in with")
 	// errEditFlag is returned for a flag that does not apply to the source's kind.
 	errEditFlag = errors.New("the flag does not apply to the source")
+	// signInMethods are the sign-in methods --sign-in signs a source in again with. The edit
+	// fields of a kind that takes the flag name one of them.
+	signInMethods = []string{signin.MethodApp, signin.MethodGoogle}
 	// errYouTubeEditModes is returned when source edit is asked to both set and clear a way to
 	// reach a YouTube account, or for --no-account with another way.
 	errYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cookies, --google or --no-google " +
@@ -96,10 +100,10 @@ var (
 //   - opts: opens the secrets store, asks for passwords and signs in.
 //
 // Returns:
-//   - error: [accounts.ErrNoAccount], [ErrNothingToEdit], a refusal of a flag that does not apply
-//     or of a new Jellyfin user without a new sign-in, [accounts.ErrBadName],
-//     [accounts.ErrReservedName] or [accounts.ErrExists] before anything is asked, a sign-in
-//     failure, or the database or secrets failure.
+//   - error: [accounts.ErrNoAccount], a refusal when no flag asks for a change, a refusal of a
+//     flag that does not apply or of a new Jellyfin user without a new sign-in,
+//     [accounts.ErrBadName], [accounts.ErrReservedName] or [accounts.ErrExists] before anything
+//     is asked, a sign-in failure, or the database or secrets failure.
 func editSource(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, change *edit, opts *options,
 ) error {
@@ -157,9 +161,9 @@ func editSource(
 //
 // Returns:
 //   - bool: whether a flag other than --name asks for a change.
-//   - error: [ErrNothingToEdit], a refusal naming a flag that does not apply, a refusal of the
-//     YouTube ways and browser, the failure of [accounts.CheckRename] for the new name, or the
-//     query failure.
+//   - error: a refusal when no flag asks for a change, a refusal naming a flag that does not
+//     apply, a refusal of the YouTube ways and browser, the failure of [accounts.CheckRename] for
+//     the new name, or the query failure.
 func checkEdit(
 	ctx context.Context, sess *session.Session, acct *accounts.Account, decl *accounts.Declaration, change *edit,
 ) (bool, error) {
@@ -170,7 +174,7 @@ func checkEdit(
 
 	rename := change.Name != "" && change.Name != acct.Name
 	if !changes && !rename {
-		return false, ErrNothingToEdit
+		return false, errNothingToEdit
 	}
 
 	if youTubeEditClashes(change) {
@@ -214,7 +218,7 @@ func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit
 		{name: "forget-google", changes: google, set: change.ForgetGoogle},
 		{name: "no-cookies", changes: browser, set: change.NoCookies},
 		{name: "no-account", changes: browser, set: change.NoAccount},
-		{name: "sign-in", changes: []string{signin.MethodApp, signin.MethodGoogle}, set: change.SignIn},
+		{name: "sign-in", changes: signInMethods, set: change.SignIn},
 	}
 
 	changes := false
@@ -224,8 +228,7 @@ func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit
 			continue
 		}
 
-		takes := func(field string) bool { return slices.Contains(decl.EditFields, field) }
-		if !slices.ContainsFunc(flag.changes, takes) {
+		if !takesAny(decl, flag.changes) {
 			return false, fmt.Errorf("%w: --%s for the %s source %s", errEditFlag, flag.name, acct.Kind, acct.Name)
 		}
 
@@ -233,6 +236,18 @@ func checkFlags(acct *accounts.Account, decl *accounts.Declaration, change *edit
 	}
 
 	return changes, nil
+}
+
+// takesAny reports whether a kind's edit changes any of fields, as its declaration names them.
+//
+// Parameters:
+//   - decl: the kind's declaration.
+//   - fields: the edit fields, such as url, or the sign-in methods, such as app.
+//
+// Returns:
+//   - bool: whether the declaration's edit fields name one of fields.
+func takesAny(decl *accounts.Declaration, fields []string) bool {
+	return slices.ContainsFunc(fields, func(field string) bool { return slices.Contains(decl.EditFields, field) })
 }
 
 // editKind makes the change the flags ask of the source beside its name, as the kind plans it,

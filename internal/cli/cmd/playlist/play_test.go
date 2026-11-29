@@ -28,8 +28,8 @@ func TestPlayNotRunning(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.ErrorIs(t, playPlaylist(t.Context(), &out, t.TempDir(), "Mix"), ipc.ErrNotRunning)
-	require.ErrorIs(t, shufflePlaylist(t.Context(), &out, t.TempDir(), "Mix"), ipc.ErrNotRunning)
+	require.ErrorIs(t, playPlaylist(t.Context(), &out, t.TempDir(), "Mix", false), ipc.ErrNotRunning)
+	require.ErrorIs(t, playPlaylist(t.Context(), &out, t.TempDir(), "Mix", true), ipc.ErrNotRunning)
 }
 
 // TestPlayRunning covers playing a playlist in the running gofi. The entries that can play
@@ -67,11 +67,11 @@ func TestPlayRunning(t *testing.T) {
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 
 	out.Reset()
-	require.NoError(t, playPlaylist(ctx, &out, data, "mix"))
-	require.NoError(t, shufflePlaylist(ctx, &out, data, "mix"))
+	require.NoError(t, playPlaylist(ctx, &out, data, "mix", false))
+	require.NoError(t, playPlaylist(ctx, &out, data, "mix", true))
 	assert.Equal(t, "Playing Mix, 1 track, leaving out 1 unavailable.\n"+
 		"Playing Mix, 1 track, leaving out 1 unavailable.\n", out.String())
 
-	require.ErrorContains(t, playPlaylist(ctx, &out, data, "Empty"), "nothing in the playlist can play")
-	require.ErrorContains(t, playPlaylist(ctx, &out, data, "Other"), "no playlist with that name")
+	require.ErrorContains(t, playPlaylist(ctx, &out, data, "Empty", false), "nothing in the playlist can play")
+	require.ErrorContains(t, playPlaylist(ctx, &out, data, "Other", false), "no playlist with that name")
 }

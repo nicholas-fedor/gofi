@@ -13,8 +13,13 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// nameTimeout bounds owning a name, and releasing it.
-const nameTimeout = 2 * time.Second
+// How gofi owns a bus name.
+const (
+	// nameTimeout bounds owning a name, and releasing it.
+	nameTimeout = 2 * time.Second
+	// logName is the key of a bus name.
+	logName = "name"
+)
 
 // ErrNameTaken is returned when other processes own every name an integration asks for.
 var ErrNameTaken = errors.New("the bus name is taken")
@@ -68,34 +73,5 @@ func Release(ctx context.Context, conn *dbus.Conn, name string, log *zerolog.Log
 	err := conn.BusObject().CallWithContext(ctx, "org.freedesktop.DBus.ReleaseName", 0, name).Err
 	if err != nil {
 		log.Debug().Err(err).Str(logName, name).Msg("could not release the bus name")
-	}
-}
-
-// Emit sends a signal from an object. A signal that cannot be sent is logged at debug level and
-// dropped, because clients read the object's state again when they need it.
-//
-// Parameters:
-//   - conn: the bus connection.
-//   - path: the object's path.
-//   - signal: the interface and member, such as org.mpris.MediaPlayer2.Player.Seeked.
-//   - log: receives a failure.
-//   - values: the signal's arguments.
-func Emit(conn *dbus.Conn, path dbus.ObjectPath, signal string, log *zerolog.Logger, values ...any) {
-	err := conn.Emit(path, signal, values...)
-	if err != nil {
-		log.Debug().Err(err).Str(logSignal, signal).Msg("could not send a bus signal")
-	}
-}
-
-// Unexport takes an object's interfaces off the connection, so the connection can outlive the
-// integration that exported them.
-//
-// Parameters:
-//   - conn: the bus connection.
-//   - path: the object's path.
-//   - ifaces: the interfaces exported there.
-func Unexport(conn *dbus.Conn, path dbus.ObjectPath, ifaces ...string) {
-	for _, iface := range ifaces {
-		_ = conn.Export(nil, path, iface) //nolint:errcheck // godbus refuses only an invalid path.
 	}
 }

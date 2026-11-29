@@ -14,6 +14,8 @@ import (
 
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/prop"
+
+	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
 // item is the StatusNotifierItem's methods, which the tray exports.
@@ -56,6 +58,8 @@ const (
 	itemPath dbus.ObjectPath = "/StatusNotifierItem"
 	// itemInterface is the item's interface.
 	itemInterface = "org.kde.StatusNotifierItem"
+	// appCopy is the tooltip's title.
+	appCopy = build.Name
 	// iconName names gofi's icon in the icon theme, which is gofi's own name.
 	iconName = appCopy
 	// wheelStep is how far one notch of the wheel turns, in the units the host reports.

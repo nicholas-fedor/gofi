@@ -103,12 +103,12 @@ func TestCheckYouTube(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			checks := CheckYouTube(&tc.tools)
+			checks := checkYouTube(&tc.tools)
 			assert.Equal(t, tc.want, checks)
 
 			var out bytes.Buffer
 
-			require.NoError(t, Report(&out, checks), "a missing tool never fails the report")
+			require.NoError(t, report(&out, checks), "a missing tool never fails the report")
 		})
 	}
 }

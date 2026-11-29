@@ -42,12 +42,12 @@ type EditFlags struct {
 
 // The flags of source edit.
 const (
-	// NameFlag names the flag that renames the source.
-	NameFlag = "name"
-	// URLFlag names the flag that changes the server's address.
-	URLFlag = "url"
-	// UserFlag names the flag that changes the account name.
-	UserFlag = "user"
+	// nameFlag names the flag that renames the source.
+	nameFlag = "name"
+	// urlFlag names the flag that changes the server's address.
+	urlFlag = "url"
+	// userFlag names the flag that changes the account name.
+	userFlag = "user"
 	// PasswordFlag names the flag that asks for a new password.
 	PasswordFlag = "password"
 	// QuickConnectFlag names the flag that signs in to Jellyfin with a Quick Connect code.
@@ -61,8 +61,8 @@ const (
 	ForgetGoogleFlag = "forget-google"
 	// NoCookiesFlag names the flag that has a YouTube source stop reading a browser's cookies.
 	NoCookiesFlag = "no-cookies"
-	// SignInFlag names the flag that signs a YouTube or SoundCloud source in again.
-	SignInFlag = "sign-in"
+	// signInFlag names the flag that signs a YouTube or SoundCloud source in again.
+	signInFlag = "sign-in"
 )
 
 // Bind registers the source edit flags.
@@ -70,9 +70,9 @@ const (
 // Parameters:
 //   - flags: the command's flag set.
 func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
-	flags.StringVarP(&ef.Name, NameFlag, "", "", "New name for the source")
-	flags.StringVarP(&ef.URL, URLFlag, "", "", "New server address, for Subsonic and Jellyfin servers")
-	flags.StringVarP(&ef.User, UserFlag, "u", "", "New account name on the server, for Subsonic and Jellyfin servers")
+	flags.StringVarP(&ef.Name, nameFlag, "", "", "New name for the source")
+	flags.StringVarP(&ef.URL, urlFlag, "", "", "New server address, for Subsonic and Jellyfin servers")
+	flags.StringVarP(&ef.User, userFlag, "u", "", "New account name on the server, for Subsonic and Jellyfin servers")
 	flags.BoolVarP(&ef.Password, PasswordFlag, "", false,
 		"Ask for a new password on the terminal, for Subsonic and Jellyfin servers")
 	flags.BoolVarP(&ef.QuickConnect, QuickConnectFlag, "", false,
@@ -90,6 +90,6 @@ func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
 		"Have a YouTube source leave its Google account, deleting its client and refresh token")
 	flags.BoolVarP(&ef.NoAccount, NoAccountFlag, "", false,
 		"Have a YouTube source read YouTube as an anonymous viewer, keeping a Google sign-in unless --forget-google")
-	flags.BoolVarP(&ef.SignIn, SignInFlag, "", false,
+	flags.BoolVarP(&ef.SignIn, signInFlag, "", false,
 		"Sign a YouTube source in to Google again, or a SoundCloud source in again, with the client or app it keeps")
 }

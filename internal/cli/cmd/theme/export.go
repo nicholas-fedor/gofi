@@ -15,8 +15,8 @@ import (
 // exportMode is the mode of an exported theme file.
 const exportMode = 0o600
 
-// ErrUnknownTheme is returned for a theme name that no theme has.
-var ErrUnknownTheme = errors.New("no theme has that name (gofi config get ui.theme names the one in use)")
+// errUnknownTheme is returned for a theme name that no theme has.
+var errUnknownTheme = errors.New("no theme has that name (gofi config get ui.theme names the one in use)")
 
 // exportTheme writes a theme as gofi TOML to path, which only the user can read. When path is
 // empty, it writes to out. A family's name exports its dark theme.
@@ -29,7 +29,7 @@ var ErrUnknownTheme = errors.New("no theme has that name (gofi config get ui.the
 //   - path: the file to write, or "".
 //
 // Returns:
-//   - error: [ErrUnknownTheme], or the write failure.
+//   - error: a refusal of a name no theme has, or the write failure.
 func exportTheme(out, errOut io.Writer, themesDir, name, path string) error {
 	themes, err := loadThemes(errOut, themesDir)
 	if err != nil {
@@ -38,7 +38,7 @@ func exportTheme(out, errOut io.Writer, themesDir, name, path string) error {
 
 	chosen, err := theme.Resolve(themes, name, theme.Dark)
 	if err != nil {
-		return fmt.Errorf("export %s: %w", name, ErrUnknownTheme)
+		return fmt.Errorf("export %s: %w", name, errUnknownTheme)
 	}
 
 	if path == "" {

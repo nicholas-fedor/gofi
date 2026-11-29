@@ -86,7 +86,7 @@ func (f *fakeManager) EnableUnitFiles(files []string, runtime, force bool) (bool
 
 	f.record(fmt.Sprintf("EnableUnitFiles %v %t %t", files, runtime, force))
 
-	return true, []unitChange{{Kind: "symlink", File: "/wants/" + Unit, Target: "/" + Unit}}, nil
+	return true, []unitChange{{Kind: "symlink", File: "/wants/" + unit, Target: "/" + unit}}, nil
 }
 
 // DisableUnitFiles disables the unit and records the call.
@@ -97,7 +97,7 @@ func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChan
 
 	f.record(fmt.Sprintf("DisableUnitFiles %v %t", files, runtime))
 
-	return []unitChange{{Kind: "unlink", File: "/wants/" + Unit, Target: ""}}, nil
+	return []unitChange{{Kind: "unlink", File: "/wants/" + unit, Target: ""}}, nil
 }
 
 // StartTransientUnit records the unit's name, its command and its other properties.
@@ -241,7 +241,7 @@ func TestStartTransient(t *testing.T) {
 			"CollectMode=inactive-or-failed",
 	}, fake.made())
 
-	require.ErrorIs(t, startTransient(t.Context(), conn, "app-gofi-2.service", "gofi", nil), ErrNoCommand)
+	require.ErrorIs(t, startTransient(t.Context(), conn, "app-gofi-2.service", "gofi", nil), errNoCommand)
 	require.Error(t, startTransient(
 		t.Context(), bustest.Dial(t, bustest.Start(t)), "app-gofi-3.service", "gofi", []string{"/bin/true"},
 	))

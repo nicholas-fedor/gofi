@@ -8,11 +8,26 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"time"
+
+	"golang.org/x/term"
 )
 
 // key is a player control decoded from terminal input.
 type key int
+
+// keyboard is the terminal in raw mode, read for the player's controls until it is closed.
+type keyboard struct {
+	// tty is the terminal.
+	tty *os.File
+	// saved is the terminal's state before raw mode, which close restores.
+	saved *term.State
+	// stop stops the key reader.
+	stop context.CancelFunc
+	// readers tracks the key reader.
+	readers sync.WaitGroup
+}
 
 // Player controls.
 const (
@@ -38,6 +53,59 @@ const (
 	// readSize is the most input read at once. Keys arrive a few bytes at a time.
 	readSize = 32
 )
+
+// openKeyboard puts the terminal in raw mode and starts sending the controls read from it on keys.
+//
+// Parameters:
+//   - ctx: stops the key reader when it ends.
+//   - keys: receives the controls.
+//
+// Returns:
+//   - *keyboard: the keyboard, whose close restores the terminal.
+//   - error: a failure to open the terminal, to set its read deadlines or to put it in raw mode.
+func openKeyboard(ctx context.Context, keys chan<- key) (*keyboard, error) {
+	tty, err := os.Open("/dev/tty")
+	if err != nil {
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	// Read deadlines let the key reader stop on cancellation.
+	err = tty.SetReadDeadline(time.Time{})
+	if err != nil {
+		_ = tty.Close()
+
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	saved, err := withFD(tty, term.MakeRaw)
+	if err != nil {
+		_ = tty.Close()
+
+		return nil, err
+	}
+
+	readerCtx, stop := context.WithCancel(ctx)
+	board := &keyboard{tty: tty, saved: saved, stop: stop, readers: sync.WaitGroup{}}
+
+	board.readers.Go(func() {
+		//nolint:errcheck // A failed tty only disables the keys.
+		_ = readKeys(readerCtx, tty, keys)
+	})
+
+	return board, nil
+}
+
+// close stops reading keys and restores the terminal.
+func (b *keyboard) close() {
+	b.stop()
+	b.readers.Wait()
+
+	//nolint:errcheck // Restoring the terminal is best effort while playback ends.
+	_, _ = withFD(b.tty, func(fd int) (*term.State, error) {
+		return nil, term.Restore(fd, b.saved)
+	})
+	_ = b.tty.Close()
+}
 
 // parseKeys decodes the controls in one read of raw terminal input. Unknown bytes are ignored.
 func parseKeys(input []byte) []key {
@@ -130,4 +198,31 @@ func readKeys(ctx context.Context, tty *os.File, out chan<- key) error {
 	}
 
 	return nil
+}
+
+// withFD runs apply with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
+// non-blocking mode, which read deadlines depend on.
+func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, error) {
+	conn, err := f.SyscallConn()
+	if err != nil {
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	var (
+		state    *term.State
+		applyErr error
+	)
+
+	err = conn.Control(func(fd uintptr) {
+		state, applyErr = apply(int(fd))
+	})
+	if err != nil {
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	if applyErr != nil {
+		return nil, fmt.Errorf("terminal: %w", applyErr)
+	}
+
+	return state, nil
 }

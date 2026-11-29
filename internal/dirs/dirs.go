@@ -40,14 +40,14 @@ const (
 	privateMode = 0o700
 )
 
-// ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
-var ErrNoBaseDir = errors.New("no base directory")
+// errNoBaseDir is returned when the OS reports no base directory for gofi's files.
+var errNoBaseDir = errors.New("no base directory")
 
 // Resolve returns gofi's directories. A dataOverride that is not empty replaces the data directory.
 // The directories are not created. Call [Dirs.Ensure] for that.
 func Resolve(dataOverride string) (Dirs, error) {
 	if slices.Contains([]string{xdg.DataHome, xdg.ConfigHome, xdg.CacheHome, xdg.StateHome, xdg.RuntimeDir}, "") {
-		return Dirs{}, ErrNoBaseDir
+		return Dirs{}, errNoBaseDir
 	}
 
 	resolved := Dirs{
@@ -92,7 +92,8 @@ func (d *Dirs) Database() string {
 // a private directory of this user's own.
 //
 // Returns:
-//   - error: [ErrUnsafeDir], or the failure to create a directory.
+//   - error: a refusal of a socket directory that is not private, or the failure to create a
+//     directory.
 func (d *Dirs) Ensure() error {
 	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State, d.Runtime} {
 		err := os.MkdirAll(dir, privateMode)

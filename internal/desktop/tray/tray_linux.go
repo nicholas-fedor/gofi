@@ -212,7 +212,9 @@ func (t *tray) find(id int32) (menuItem, bool) {
 		ok    bool
 	)
 
-	walk(t.menu(), func(it *menuItem) {
+	_, items := t.layout()
+
+	walk(items, func(it *menuItem) {
 		if it.id == id {
 			found, ok = *it, true
 		}
@@ -262,16 +264,6 @@ func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-
 			t.rejoin(ctx, signal)
 		}
 	}
-}
-
-// menu returns the menu.
-//
-// Returns:
-//   - []menuItem: the menu.
-func (t *tray) menu() []menuItem {
-	_, items := t.layout()
-
-	return items
 }
 
 // toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip that holds a tag

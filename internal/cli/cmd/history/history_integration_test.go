@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	historycmd "github.com/nicholas-fedor/gofi/internal/cli/cmd/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -112,7 +111,7 @@ func TestHistoryCommands(t *testing.T) {
 	assert.Equal(t, at(1)+"  Groove Salad  Air - Alone in Kyoto    -\nThe 1 newest of 2 plays.\n", out)
 
 	_, err = gofi(t, data, "history", "clear")
-	require.ErrorIs(t, err, historycmd.ErrNeedsYes)
+	require.EqualError(t, err, "clearing the history asks first: pass --yes when no terminal can answer")
 
 	out, err = gofi(t, data, "history", "clear", "--yes")
 	require.NoError(t, err)

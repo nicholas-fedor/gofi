@@ -49,6 +49,6 @@ func TestExport(t *testing.T) {
 	assert.Contains(t, out.String(), "name = \"Tomorrow Night\"")
 	assert.Contains(t, errOut.String(), "some kept themes did not load")
 
-	require.ErrorIs(t, exportTheme(&out, &errOut, dir, "nowhere", ""), ErrUnknownTheme)
+	require.ErrorIs(t, exportTheme(&out, &errOut, dir, "nowhere", ""), errUnknownTheme)
 	require.Error(t, exportTheme(&out, &errOut, dir, "nord", filepath.Join(t.TempDir(), "no", "dir.toml")))
 }

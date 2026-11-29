@@ -247,5 +247,5 @@ func TestWaitForService(t *testing.T) {
 	t.Parallel()
 
 	_, err := waitForService(t.Context(), t.TempDir(), 3*startPoll)
-	require.ErrorIs(t, err, ErrNoStart)
+	require.ErrorIs(t, err, errNoStart)
 }

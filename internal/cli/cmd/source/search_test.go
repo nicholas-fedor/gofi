@@ -76,11 +76,11 @@ func TestSearch(t *testing.T) {
 		},
 		{
 			name: "bad value", source: "attic", value: "maybe", start: true,
-			wantErr: ErrNotOnOff, wantServer: true, wantLocal: true,
+			wantErr: errNotOnOff, wantServer: true, wantLocal: true,
 		},
 		{
 			name: "bad value for local", source: "local", value: "false", start: true,
-			wantErr: ErrNotOnOff, wantServer: true, wantLocal: true,
+			wantErr: errNotOnOff, wantServer: true, wantLocal: true,
 		},
 	}
 
@@ -152,7 +152,7 @@ func TestSearchWithInstance(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, "no source with that name: nope", err.Error())
 
-	require.ErrorIs(t, setSearch(t.Context(), &out, data, "attic", "maybe"), ErrNotOnOff)
+	require.ErrorIs(t, setSearch(t.Context(), &out, data, "attic", "maybe"), errNotOnOff)
 }
 
 // TestSearchWithoutInstance covers source search without a running gofi, which opens the data
@@ -203,7 +203,7 @@ func TestParseOnOff(t *testing.T) {
 
 			got, err := parseOnOff(tt.value)
 			if !tt.ok {
-				require.ErrorIs(t, err, ErrNotOnOff)
+				require.ErrorIs(t, err, errNotOnOff)
 
 				return
 			}

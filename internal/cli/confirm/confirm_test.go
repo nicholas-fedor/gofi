@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -42,7 +43,7 @@ func (failingWriter) Write([]byte) (int, error) {
 func TestYes(t *testing.T) {
 	t.Parallel()
 
-	yes, err := Yes("Delete? ")
+	yes, err := answerYes("Delete? ")
 	require.NoError(t, err)
 	assert.True(t, yes)
 }
@@ -57,7 +58,7 @@ func TestTerminal(t *testing.T) {
 
 	var asked bytes.Buffer
 
-	_, err = Terminal(piped, &asked, errNeedsYes)("Delete? ")
+	_, err = terminal(piped, &asked, errNeedsYes)("Delete? ")
 	require.ErrorIs(t, err, errNeedsYes)
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
 }
@@ -72,12 +73,50 @@ func TestAsk(t *testing.T) {
 	} {
 		var out bytes.Buffer
 
-		got, err := Ask(strings.NewReader(input), &out, "Delete? ")
+		got, err := ask(strings.NewReader(input), &out, "Delete? ")
 		require.NoError(t, err)
 		assert.Equal(t, want, got, "%q", input)
 		assert.Equal(t, "Delete? ", out.String())
 	}
 
-	_, err := Ask(strings.NewReader("y\n"), failingWriter{}, "Delete? ")
+	_, err := ask(strings.NewReader("y\n"), failingWriter{}, "Delete? ")
 	require.ErrorIs(t, err, errFull)
+}
+
+// TestFlagsBind covers --yes and its shorthand -y, off by default, with help that starts with
+// what the command does.
+func TestFlagsBind(t *testing.T) {
+	t.Parallel()
+
+	var flags Flags
+
+	set := pflag.NewFlagSet("delete", pflag.ContinueOnError)
+	flags.Bind(set, "Delete")
+
+	yes := set.Lookup("yes")
+	require.NotNil(t, yes)
+	assert.Equal(t, "y", yes.Shorthand)
+	assert.Equal(t, "false", yes.DefValue)
+	assert.Equal(t, "Delete without asking", yes.Usage)
+
+	require.NoError(t, set.Parse([]string{"-y"}))
+	assert.True(t, flags.Yes)
+}
+
+// TestFlagsFunc covers the confirmation --yes picks: yes to every question with it, and the
+// terminal's without it, which refuses where no terminal answers.
+func TestFlagsFunc(t *testing.T) {
+	t.Parallel()
+
+	in, err := os.Create(filepath.Join(t.TempDir(), "answers"))
+	require.NoError(t, err)
+
+	defer in.Close()
+
+	yes, err := (&Flags{Yes: true}).Func(in, &bytes.Buffer{}, errNeedsYes)("Delete?")
+	require.NoError(t, err)
+	assert.True(t, yes)
+
+	_, err = (&Flags{Yes: false}).Func(in, &bytes.Buffer{}, errNeedsYes)("Delete?")
+	require.ErrorIs(t, err, errNeedsYes)
 }

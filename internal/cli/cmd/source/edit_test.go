@@ -51,8 +51,8 @@ func TestEditRefusals(t *testing.T) {
 		want   error
 	}{
 		{name: "unknown", source: "nowhere", edit: edit{Name: "x"}, want: accounts.ErrNoAccount},
-		{name: "nothing", source: "home", edit: edit{}, want: ErrNothingToEdit},
-		{name: "same name", source: "home", edit: edit{Name: "home"}, want: ErrNothingToEdit},
+		{name: "nothing", source: "home", edit: edit{}, want: errNothingToEdit},
+		{name: "same name", source: "home", edit: edit{Name: "home"}, want: errNothingToEdit},
 		{name: "name taken", source: "home", edit: edit{Name: "DEN", Password: true}, want: accounts.ErrExists},
 		{name: "reserved", source: "home", edit: edit{Name: "local"}, want: accounts.ErrReservedName},
 		{name: "quick connect for subsonic", source: "home", edit: edit{QuickConnect: true}, want: errEditFlag},

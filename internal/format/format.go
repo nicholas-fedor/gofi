@@ -5,9 +5,13 @@ package format
 
 import (
 	"fmt"
+	"math"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/adrg/xdg"
 )
 
 // Numbers the TUI and the command line write.
@@ -17,6 +21,21 @@ const (
 	// firstYear is the earliest year shown. Earlier years come from broken tags.
 	firstYear = 1000
 )
+
+// Gains in dB, as the Now playing board writes a ReplayGain of −7.1 dB.
+const (
+	// Minus comes before a gain below zero. It is the minus sign U+2212, as the board writes it.
+	Minus = "−"
+	// Plus comes before a gain above zero.
+	Plus = "+"
+	// DecibelUnit follows a gain.
+	DecibelUnit = " dB"
+	// decibelTenths is how many steps a dB of gain shows in: one decimal place.
+	decibelTenths = 10
+)
+
+// trackNoun counts tracks, as in 18 tracks.
+const trackNoun = "track"
 
 // Thousands formats n with commas between groups of three digits, such as 1,046.
 //
@@ -197,4 +216,59 @@ func Year(year int) string {
 	}
 
 	return strconv.Itoa(year)
+}
+
+// Decibels formats a gain to one decimal place with the minus sign the board writes, such as
+// −7.1 dB or +3.2 dB. A gain that rounds to zero reads 0.0 dB, with no sign.
+//
+// Parameters:
+//   - db: the gain in dB.
+//
+// Returns:
+//   - string: the gain.
+func Decibels(db float64) string {
+	tenths := math.Round(db * decibelTenths)
+	text := strconv.FormatFloat(math.Abs(tenths)/decibelTenths, 'f', 1, 64) + DecibelUnit
+
+	switch {
+	case tenths < 0:
+		return Minus + text
+	case tenths > 0:
+		return Plus + text
+	default:
+		return text
+	}
+}
+
+// HomePath writes a path in the home directory with a tilde, as the TUI shows folders.
+//
+// Parameters:
+//   - path: the absolute path.
+//
+// Returns:
+//   - string: the path with the home directory replaced by ~, or the path as it is.
+func HomePath(path string) string {
+	home := xdg.Home
+
+	switch {
+	case home == "":
+		return path
+	case path == home:
+		return "~"
+	case strings.HasPrefix(path, home+string(filepath.Separator)):
+		return "~" + path[len(home):]
+	default:
+		return path
+	}
+}
+
+// Tracks counts tracks with their noun, such as 0 tracks, 1 track or 1,287 tracks.
+//
+// Parameters:
+//   - count: the number of tracks.
+//
+// Returns:
+//   - string: the count with its noun.
+func Tracks(count int) string {
+	return Plural(count, trackNoun)
 }

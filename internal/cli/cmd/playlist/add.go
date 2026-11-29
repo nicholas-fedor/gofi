@@ -39,7 +39,7 @@ func addToPlaylist(ctx context.Context, out io.Writer, dataDir, name string, pic
 			left = ", leaving out " + format.Count(added.Skipped, "radio station", "radio stations")
 		}
 
-		return output.Line(out, "Added %s to %s%s. It holds %s.\n", tracks(added.Added), added.Playlist.Name, left,
-			tracks(added.Playlist.Count))
+		return output.Line(out, "Added %s to %s%s. It holds %s.\n", format.Tracks(added.Added),
+			added.Playlist.Name, left, format.Tracks(added.Playlist.Count))
 	})
 }

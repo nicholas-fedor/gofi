@@ -13,13 +13,13 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// stdWriter hands what the standard logger prints to [CaptureStd]'s goroutine.
+// stdWriter hands what the standard logger prints to the goroutine that writes it to the log.
 type stdWriter struct {
 	// lines carries one line at a time.
 	lines chan string
 }
 
-// maxStdLines is how many distinct lines of the standard logger [CaptureStd] writes. A library
+// maxStdLines is how many distinct lines of the standard logger the log takes. A library
 // that prints a new line each time then stops reaching the log, such as one with a counter in
 // it.
 const maxStdLines = 64
@@ -27,8 +27,8 @@ const maxStdLines = 64
 // QuietStd keeps what libraries print with the standard library's log package off the
 // terminal for a command. When level is debug, it prints those lines to stderr instead. The
 // FLAC decoder prints a warning for each frame of a track at 176.4 kHz or 24 kHz, which a scan
-// or a probe would otherwise show once per file. [CaptureStd] takes the standard logger over
-// while the TUI runs, and gives it back as QuietStd left it.
+// or a probe would otherwise show once per file. [Start] takes the standard logger over while
+// the TUI runs, and gives it back as QuietStd left it.
 //
 // Parameters:
 //   - level: the log level, such as info or debug.
@@ -43,7 +43,7 @@ func QuietStd(level string, stderr io.Writer) {
 	log.SetOutput(io.Discard)
 }
 
-// CaptureStd sends what the standard library's log package prints to logger until the returned
+// captureStd sends what the standard library's log package prints to logger until the returned
 // stop runs. That keeps it off stderr, which the TUI draws on. Some libraries print with it. The
 // FLAC decoder warns with it once per frame of a track at 176.4 kHz or 24 kHz.
 //
@@ -58,7 +58,7 @@ func QuietStd(level string, stderr io.Writer) {
 //
 // Returns:
 //   - func(): puts the standard logger's output and flags back and waits for the goroutine.
-func CaptureStd(ctx context.Context, logger *zerolog.Logger) func() {
+func captureStd(ctx context.Context, logger *zerolog.Logger) func() {
 	ctx, cancel := context.WithCancel(ctx)
 
 	out, flags := log.Writer(), log.Flags()

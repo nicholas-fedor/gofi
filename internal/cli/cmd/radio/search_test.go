@@ -129,9 +129,9 @@ func TestSearchRefusals(t *testing.T) {
 		return searchStations(t.Context(), &out, finder, name, flags)
 	}
 
-	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "random", Limit: 5}), ErrBadOrder)
-	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "votes", Limit: 0}), ErrBadLimit)
-	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "votes", Limit: 1001}), ErrBadLimit)
+	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "random", Limit: 5}), errBadOrder)
+	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "votes", Limit: 0}), errBadLimit)
+	require.ErrorIs(t, search("", &radioflags.SearchFlags{Order: "votes", Limit: 1001}), errBadLimit)
 	assert.Empty(t, fake.Requests(), "a refused search asks nothing")
 
 	require.NoError(t, search("no such station", searchDefaults()))

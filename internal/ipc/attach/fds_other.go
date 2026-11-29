@@ -31,9 +31,11 @@ func sendTerminal(*net.UnixConn, *os.File, *os.File) error {
 // receiveTerminal fails, since only Unix systems pass descriptors over a socket.
 //
 // Returns:
-//   - *os.File: always nil.
-//   - *os.File: always nil.
+//   - in: always nil.
+//   - out: always nil.
 //   - error: always a failure saying no terminal is attached.
-func receiveTerminal(*net.UnixConn) (*os.File, *os.File, error) {
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func receiveTerminal(*net.UnixConn) (in, out *os.File, err error) {
 	return nil, nil, errNoTerminal
 }

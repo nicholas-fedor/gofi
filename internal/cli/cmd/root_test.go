@@ -10,7 +10,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/spf13/cobra"
+
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
+	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,4 +142,24 @@ func TestRootStartsPlayer(t *testing.T) {
 	require.NoError(t, root.ExecuteContext(t.Context()))
 	assert.Equal(t, "/srv/gofi", dataDir)
 	assert.Equal(t, "debug", logLevel)
+}
+
+// TestRegisterCmds covers registering every subcommand on the root command.
+func TestRegisterCmds(t *testing.T) {
+	t.Parallel()
+
+	rootCmd := &cobra.Command{Use: "gofi"}
+	registerCmds(rootCmd, &root.Flags{}, source.Deps{}, nil, nil)
+
+	names := make([]string, 0, len(rootCmd.Commands()))
+	for _, sub := range rootCmd.Commands() {
+		names = append(names, sub.Name())
+	}
+
+	assert.ElementsMatch(t, []string{
+		"auth", "config", "debug", "doctor", "favorite", "history", "local", "playlist", "podcast", "radio",
+		"scrobble", "serve", "source", "theme", "version",
+		"play", "pause", "resume", "toggle", "stop", "next", "prev", "seek", "volume", "repeat",
+		"shuffle", "status", "queue", "quit",
+	}, names)
 }

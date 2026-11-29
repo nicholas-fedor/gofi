@@ -41,6 +41,6 @@ func removeFromPlaylist(ctx context.Context, out io.Writer, dataDir, name string
 		}
 
 		return output.Line(out, "Removed %s from %s. It holds %s.\n", format.Count(len(positions), "entry", "entries"),
-			playlist.Name, tracks(playlist.Count))
+			playlist.Name, format.Tracks(playlist.Count))
 	})
 }

@@ -12,8 +12,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 )
 
 // TestRun covers the exit codes of a run: success, a generation failure and bad flags.
@@ -67,8 +65,8 @@ func TestRun(t *testing.T) {
 // shows up here. The bootstrap flags' environment variables are set to prove the pages show the
 // built-in defaults instead, so the test does not run in parallel.
 func TestDocument(t *testing.T) {
-	t.Setenv(root.DataDirEnv, "/elsewhere/data")
-	t.Setenv(root.LogLevelEnv, "debug")
+	t.Setenv("GOFI_DATA_DIR", "/elsewhere/data")
+	t.Setenv("GOFI_LOG_LEVEL", "debug")
 
 	out := t.TempDir()
 	require.NoError(t, document(out))
@@ -104,8 +102,8 @@ func TestDocument(t *testing.T) {
 // docs to bring the pages up to date. The bootstrap flags' environment variables are set to
 // prove they never reach the pages, so the test does not run in parallel.
 func TestReferenceIsCurrent(t *testing.T) {
-	t.Setenv(root.DataDirEnv, "/elsewhere/data")
-	t.Setenv(root.LogLevelEnv, "debug")
+	t.Setenv("GOFI_DATA_DIR", "/elsewhere/data")
+	t.Setenv("GOFI_LOG_LEVEL", "debug")
 
 	out := t.TempDir()
 	require.NoError(t, document(out))

@@ -74,8 +74,9 @@ func testSource(
 // testAccount logs in to a source with its stored credentials through the accounts manager. A
 // check that renews a credential writes nothing, unless the kind's check spends the credential it
 // signs in with. A server of a kind that signs in by linking, such as Plex, whose sign-in is no
-// longer accepted names the commands that link it again. A YouTube or SoundCloud source that
-// needs a new sign-in names the command that signs it in again.
+// longer accepted names the commands that link it again. A source of a kind that signs in again
+// with --sign-in, such as YouTube or SoundCloud, that needs a new sign-in names the command that
+// signs it in again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -105,14 +106,30 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 
 	found, err := accts.Check(ctx, acct.Key())
 
-	switch acct.Kind {
-	case accounts.KindYouTube:
-		return testedYouTube(out, &acct, &found, err)
-	case accounts.KindSoundCloud:
-		return testedSoundCloud(out, &acct, &found, err)
-	default:
-		return testedServer(out, &acct, new(accounts.DeclarationOf(acct.Kind, accts)), &found, err)
+	return tested(out, &acct, new(accounts.DeclarationOf(acct.Kind, accts)), &found, err)
+}
+
+// tested reports the check of a source, as its kind's declaration words it. A kind whose edit
+// takes --sign-in reports what the check read of the account. Any other kind reports the
+// server's software.
+//
+// Parameters:
+//   - out: where the result is reported.
+//   - acct: the source.
+//   - decl: the declaration of the source's kind.
+//   - found: what the check found.
+//   - err: the check's failure, or nil.
+//
+// Returns:
+//   - error: the check's failure, worded for the source's kind, or the write failure.
+func tested(
+	out io.Writer, acct *accounts.Account, decl *accounts.Declaration, found *signin.Result, err error,
+) error {
+	if takesAny(decl, signInMethods) {
+		return testedSignIn(out, acct, found, err)
 	}
+
+	return testedServer(out, acct, decl, found, err)
 }
 
 // testedServer reports the check of a server, by the software it runs. A server of a kind that
@@ -142,8 +159,9 @@ func testedServer(
 	}
 }
 
-// testedYouTube reports the check of a YouTube source: yt-dlp runs, and with an account, the
-// account's playlists list.
+// testedSignIn reports the check of a source of a kind that signs in again with --sign-in, such
+// as YouTube, whose yt-dlp runs, or SoundCloud, which renewed its sign-in. It names what the
+// check read of the account.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -153,41 +171,34 @@ func testedServer(
 //
 // Returns:
 //   - error: [toolchain.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
-//     names the commands that sign in again, the check's failure, or the write failure.
-func testedYouTube(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
+//     says how to sign in again, the check's failure, or the write failure.
+func testedSignIn(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
 	switch {
 	case err == nil:
 		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
 	case errors.Is(err, toolchain.ErrNoYtdlp):
 		return fmt.Errorf("test %s: %w (install yt-dlp, then try again)", acct.Name, err)
 	case errors.Is(err, source.ErrSignIn):
-		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
-			"source edit %s --sign-in)", acct.Name, err, acct.Name)
+		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, signInAgainHint(acct))
 	default:
 		return fmt.Errorf("test %s: %w", acct.Name, err)
 	}
 }
 
-// testedSoundCloud reports the check of a SoundCloud source, which renewed its sign-in and read
-// the account's username and how many playlists it lists.
+// signInAgainHint says how to sign a source in again once its sign-in is refused, as its kind's
+// addition words it, or with gofi source edit NAME --sign-in for a kind that words none.
 //
 // Parameters:
-//   - out: where the result is reported.
 //   - acct: the source.
-//   - found: what the check found.
-//   - err: the check's failure, or nil.
 //
 // Returns:
-//   - error: the check's failure, which names the command that signs in again, or the write
-//     failure.
-func testedSoundCloud(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
-	switch {
-	case err == nil:
-		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
-	case errors.Is(err, source.ErrSignIn):
-		return fmt.Errorf("test %s: %w (sign in again with gofi source edit %s --sign-in)", acct.Name, err,
-			acct.Name)
-	default:
-		return fmt.Errorf("test %s: %w", acct.Name, err)
+//   - string: the hint, naming the source.
+func signInAgainHint(acct *accounts.Account) string {
+	hint := "sign in again with gofi source edit %s --sign-in"
+
+	if add := additionOf(acct.Kind); add != nil && add.signInAgain != "" {
+		hint = add.signInAgain
 	}
+
+	return fmt.Sprintf(hint, acct.Name)
 }

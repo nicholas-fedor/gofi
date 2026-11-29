@@ -31,6 +31,12 @@ const (
 	collectMode = "inactive-or-failed"
 )
 
+// unit is the name of gofi's systemd user unit, which runs gofi serve.
+const unit = "gofi.service"
+
+// errNoCommand is returned for a transient unit with nothing to run.
+var errNoCommand = errors.New("no command to run")
+
 // Installed reports whether gofi's user unit is installed, as task install installs it.
 //
 // Parameters:
@@ -128,9 +134,9 @@ func disable(ctx context.Context, conn *dbus.Conn) error {
 	var changes []unitChange
 
 	err := conn.Object(managerName, managerPath).
-		CallWithContext(ctx, managerInterface+".DisableUnitFiles", 0, []string{Unit}, false).Store(&changes)
+		CallWithContext(ctx, managerInterface+".DisableUnitFiles", 0, []string{unit}, false).Store(&changes)
 	if err != nil {
-		return fmt.Errorf("disable %s: %w", Unit, err)
+		return fmt.Errorf("disable %s: %w", unit, err)
 	}
 
 	return reload(ctx, conn)
@@ -151,10 +157,10 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 	)
 
 	err := conn.Object(managerName, managerPath).
-		CallWithContext(ctx, managerInterface+".EnableUnitFiles", 0, []string{Unit}, false, true).
+		CallWithContext(ctx, managerInterface+".EnableUnitFiles", 0, []string{unit}, false, true).
 		Store(&installInfo, &changes)
 	if err != nil {
-		return fmt.Errorf("enable %s: %w", Unit, err)
+		return fmt.Errorf("enable %s: %w", unit, err)
 	}
 
 	return reload(ctx, conn)
@@ -211,7 +217,7 @@ func (u User) conn(ctx context.Context) (*dbus.Conn, error) {
 //   - error: the manager's failure.
 func startTransient(ctx context.Context, conn *dbus.Conn, name, description string, argv []string) error {
 	if len(argv) == 0 {
-		return fmt.Errorf("start %s: %w", name, ErrNoCommand)
+		return fmt.Errorf("start %s: %w", name, errNoCommand)
 	}
 
 	properties := []unitProperty{
@@ -286,9 +292,9 @@ func unitFileState(ctx context.Context, conn *dbus.Conn) (string, error) {
 	var state string
 
 	err := conn.Object(managerName, managerPath).
-		CallWithContext(ctx, managerInterface+".GetUnitFileState", 0, Unit).Store(&state)
+		CallWithContext(ctx, managerInterface+".GetUnitFileState", 0, unit).Store(&state)
 	if err != nil {
-		return "", fmt.Errorf("ask systemd for %s: %w", Unit, err)
+		return "", fmt.Errorf("ask systemd for %s: %w", unit, err)
 	}
 
 	return state, nil
@@ -306,9 +312,9 @@ func start(ctx context.Context, conn *dbus.Conn) error {
 	var job dbus.ObjectPath
 
 	err := conn.Object(managerName, managerPath).
-		CallWithContext(ctx, managerInterface+".StartUnit", 0, Unit, replaceMode).Store(&job)
+		CallWithContext(ctx, managerInterface+".StartUnit", 0, unit, replaceMode).Store(&job)
 	if err != nil {
-		return fmt.Errorf("start %s: %w", Unit, err)
+		return fmt.Errorf("start %s: %w", unit, err)
 	}
 
 	return nil

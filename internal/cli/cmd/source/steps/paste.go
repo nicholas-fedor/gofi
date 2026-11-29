@@ -6,7 +6,6 @@ package steps
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"io"
 	"strings"
 	"sync"
@@ -17,7 +16,7 @@ import (
 
 // approval is the outcome of the wait for a sign-in's approval.
 type approval struct {
-	// err is the wait's failure, or nil.
+	// err is the wait's failure, [ErrNotApproved] when the wait ran out, or nil.
 	err error
 	// found is what the sign-in found.
 	found signin.Result
@@ -51,8 +50,8 @@ const (
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: the failure of a sign-in not approved in time when the input ends or the wait runs out
-//     first, or the write failure.
+//   - error: [ErrNotApproved] when the wait runs out first, the browser's failure, or the write
+//     failure.
 func approvePasted(
 	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, shown string, opts *Options,
 ) (signin.Result, error) {
@@ -79,7 +78,7 @@ func approvePasted(
 
 	wg.Go(func() {
 		found, waitErr := signin.Finish(waitCtx, flow)
-		waited <- approval{found: found, err: waitErr}
+		waited <- approval{found: found, err: failure(waitCtx, waitErr)}
 	})
 
 	defer func() {
@@ -102,8 +101,8 @@ func approvePasted(
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: the failure of a sign-in not approved in time when the input ends or the wait fails
-//     first, or the write failure.
+//   - error: [ErrNotApproved] when the wait runs out first, the browser's failure, or the write
+//     failure.
 func readAddresses(
 	ctx context.Context, out io.Writer, prompt *signin.Prompt, waited <-chan approval, opts *Options,
 ) (signin.Result, error) {
@@ -111,7 +110,9 @@ func readAddresses(
 		answer, err := opts.Ask(addressPrompt)(ctx)
 		if err != nil {
 			// The input ended, so only the browser can finish the sign-in.
-			return (<-waited).outcome()
+			done := <-waited
+
+			return done.found, done.err
 		}
 
 		done, found, err := takeAnswer(ctx, out, prompt, waited, strings.TrimSpace(answer.Reveal()))
@@ -135,16 +136,14 @@ func readAddresses(
 // Returns:
 //   - bool: whether the sign-in is over, approved or not.
 //   - signin.Result: what the sign-in found, once over.
-//   - error: as the wait's outcome returns, or the write failure.
+//   - error: the wait's failure, or the write failure.
 func takeAnswer(
 	ctx context.Context, out io.Writer, prompt *signin.Prompt, waited <-chan approval, pasted string,
 ) (bool, signin.Result, error) {
 	if pasted == "" {
 		select {
 		case done := <-waited:
-			found, err := done.outcome()
-
-			return true, found, err
+			return true, done.found, done.err
 		default:
 			return false, signin.Result{}, output.Line(out, "Still waiting for the browser.\n")
 		}
@@ -152,23 +151,10 @@ func takeAnswer(
 
 	err := prompt.Paste(ctx, pasted)
 	if err == nil {
-		found, waitErr := (<-waited).outcome()
+		done := <-waited
 
-		return true, found, waitErr
+		return true, done.found, done.err
 	}
 
 	return false, signin.Result{}, output.Line(out, "That address does not finish the sign-in: %v\n", err)
-}
-
-// outcome returns the wait's outcome as the sign-in's.
-//
-// Returns:
-//   - signin.Result: what the sign-in found.
-//   - error: the failure of a sign-in not approved in time, wrapping the wait's failure, or nil.
-func (a approval) outcome() (signin.Result, error) {
-	if a.err != nil {
-		return signin.Result{}, fmt.Errorf("%w: %w", ErrNotApproved, a.err)
-	}
-
-	return a.found, nil
 }

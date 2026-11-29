@@ -32,10 +32,10 @@ const (
 )
 
 var (
-	// ErrBadOrder is returned for a sort that is not votes, clicks or name.
-	ErrBadOrder = errors.New("stations sort by votes, clicks or name")
-	// ErrBadLimit is returned for a limit out of range.
-	ErrBadLimit = errors.New("limits must be from 1 to 1000")
+	// errBadOrder is returned for a sort that is not votes, clicks or name.
+	errBadOrder = errors.New("stations sort by votes, clicks or name")
+	// errBadLimit is returned for a limit out of range.
+	errBadLimit = errors.New("limits must be from 1 to 1000")
 )
 
 // searchStations finds the working stations radio-browser.info lists that match a search. It
@@ -52,7 +52,7 @@ var (
 //   - searchFlags: the criteria, the sort and the limit.
 //
 // Returns:
-//   - error: [ErrBadOrder], [ErrBadLimit], the directory's failure, or the write or remember
+//   - error: a refusal of the order or the limit, the directory's failure, or the write or remember
 //     failure.
 func searchStations(
 	ctx context.Context, out io.Writer, finder directory.Finder, name string, searchFlags *radioflags.SearchFlags,
@@ -88,7 +88,7 @@ func searchStations(
 //
 // Returns:
 //   - *directory.Query: the query.
-//   - error: [ErrBadOrder] or [ErrBadLimit].
+//   - error: a refusal of an order gofi does not sort by, or of a limit out of range.
 func queryOf(name string, searchFlags *radioflags.SearchFlags) (*directory.Query, error) {
 	query := &directory.Query{
 		Name: strings.TrimSpace(name), Tag: strings.TrimSpace(searchFlags.Tag), Country: "", CountryCode: "",
@@ -104,11 +104,11 @@ func queryOf(name string, searchFlags *radioflags.SearchFlags) (*directory.Query
 	case "name":
 		query.Order = directory.OrderName
 	default:
-		return nil, fmt.Errorf("%w: %q", ErrBadOrder, searchFlags.Order)
+		return nil, fmt.Errorf("%w: %q", errBadOrder, searchFlags.Order)
 	}
 
 	if searchFlags.Limit < 1 || searchFlags.Limit > maxLimit {
-		return nil, fmt.Errorf("%w: %d", ErrBadLimit, searchFlags.Limit)
+		return nil, fmt.Errorf("%w: %d", errBadLimit, searchFlags.Limit)
 	}
 
 	country := strings.TrimSpace(searchFlags.Country)

@@ -108,7 +108,7 @@ func TestPrivateDir(t *testing.T) {
 
 		dir := filepath.Join(t.TempDir(), "gofi")
 		require.NoError(t, os.WriteFile(dir, nil, 0o600))
-		require.ErrorIs(t, privateDir(dir, uid), ErrUnsafeDir)
+		require.ErrorIs(t, privateDir(dir, uid), errUnsafeDir)
 	})
 
 	t.Run("symbolic link", func(t *testing.T) {
@@ -122,7 +122,7 @@ func TestPrivateDir(t *testing.T) {
 			t.Skipf("symbolic links are not available: %v", err)
 		}
 
-		require.ErrorIs(t, privateDir(dir, uid), ErrUnsafeDir)
+		require.ErrorIs(t, privateDir(dir, uid), errUnsafeDir)
 	})
 
 	t.Run("another user", func(t *testing.T) {
@@ -138,7 +138,7 @@ func TestPrivateDir(t *testing.T) {
 			t.Skip("this system reports no owners")
 		}
 
-		require.ErrorIs(t, privateDir(dir, uid+1), ErrUnsafeDir)
+		require.ErrorIs(t, privateDir(dir, uid+1), errUnsafeDir)
 	})
 
 	t.Run("no parent", func(t *testing.T) {
@@ -146,7 +146,7 @@ func TestPrivateDir(t *testing.T) {
 
 		err := privateDir(filepath.Join(t.TempDir(), "missing", "gofi"), uid)
 		require.Error(t, err)
-		require.NotErrorIs(t, err, ErrUnsafeDir)
+		require.NotErrorIs(t, err, errUnsafeDir)
 	})
 }
 

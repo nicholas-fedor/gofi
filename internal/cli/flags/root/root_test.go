@@ -39,20 +39,20 @@ func TestBind(t *testing.T) {
 	}{
 		{
 			name:         "defaults",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: ""},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: ""},
 			wantLogLevel: "info",
 			wantLevel:    "info",
 		},
 		{
 			name:         "environment",
-			env:          map[string]string{DataDirEnv: "/env/data", LogLevelEnv: "debug"},
+			env:          map[string]string{dataDirEnv: "/env/data", logLevelEnv: "debug"},
 			wantDataDir:  "/env/data",
 			wantLogLevel: "debug",
 			wantLevel:    "debug",
 		},
 		{
 			name:         "flags win",
-			env:          map[string]string{DataDirEnv: "/env/data", LogLevelEnv: "debug"},
+			env:          map[string]string{dataDirEnv: "/env/data", logLevelEnv: "debug"},
 			args:         []string{"--data-dir", "/flag/data", "--log-level", "warn"},
 			wantDataDir:  "/flag/data",
 			wantLogLevel: "warn",
@@ -60,7 +60,7 @@ func TestBind(t *testing.T) {
 		},
 		{
 			name:         "debug alone",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: ""},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: ""},
 			args:         []string{"--debug"},
 			wantLogLevel: "info",
 			wantLevel:    "debug",
@@ -68,7 +68,7 @@ func TestBind(t *testing.T) {
 		},
 		{
 			name:         "log level wins over debug",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: ""},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: ""},
 			args:         []string{"--debug", "--log-level", "warn"},
 			wantLogLevel: "warn",
 			wantLevel:    "warn",
@@ -76,7 +76,7 @@ func TestBind(t *testing.T) {
 		},
 		{
 			name:         "log level wins in either order",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: ""},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: ""},
 			args:         []string{"--log-level", "error", "--debug"},
 			wantLogLevel: "error",
 			wantLevel:    "error",
@@ -84,7 +84,7 @@ func TestBind(t *testing.T) {
 		},
 		{
 			name:         "debug wins over the environment",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: "warn"},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: "warn"},
 			args:         []string{"--debug"},
 			wantLogLevel: "warn",
 			wantLevel:    "debug",
@@ -92,7 +92,7 @@ func TestBind(t *testing.T) {
 		},
 		{
 			name:         "debug turned off",
-			env:          map[string]string{DataDirEnv: "", LogLevelEnv: "warn"},
+			env:          map[string]string{dataDirEnv: "", logLevelEnv: "warn"},
 			args:         []string{"--debug=false"},
 			wantLogLevel: "warn",
 			wantLevel:    "warn",

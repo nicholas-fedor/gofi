@@ -10,8 +10,16 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/spf13/pflag"
+
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
+
+// Flags holds --json, which has a command print its result as JSON.
+type Flags struct {
+	// JSON prints the result as JSON.
+	JSON bool
+}
 
 // Table writes rows whose columns line up, two spaces apart.
 type Table struct {
@@ -83,4 +91,14 @@ func (t *Table) Row(cells ...string) {
 	}
 
 	_, t.err = io.WriteString(t.writer, strings.Join(safe, "\t")+"\n")
+}
+
+// Bind registers --json.
+//
+// Parameters:
+//   - flags: the command's flag set.
+//   - usage: the flag's help, which says what the command prints as JSON.
+func (f *Flags) Bind(flags *pflag.FlagSet, usage string) {
+	// --json: Print the result as JSON.
+	flags.BoolVarP(&f.JSON, "json", "", false, usage)
 }

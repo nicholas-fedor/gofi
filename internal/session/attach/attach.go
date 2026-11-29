@@ -35,8 +35,8 @@ const (
 	startPoll = 100 * time.Millisecond
 )
 
-// ErrNoStart is returned when the service started but gofi serve never answered.
-var ErrNoStart = errors.New("the gofi service did not start, see journalctl --user -u gofi")
+// errNoStart is returned when the service started but gofi serve never answered.
+var errNoStart = errors.New("the gofi service did not start, see journalctl --user -u gofi")
 
 // Open opens the TUI of gofi serve on the terminal of in and out, and returns once the TUI
 // closes. When gofi serve does not run on the default data directory but service is installed,
@@ -128,8 +128,8 @@ func attach(ctx context.Context, client *ipc.Client, in, out *os.File) error {
 //
 // Returns:
 //   - *ipc.Client: the greeted client.
-//   - error: [ipc.ErrNotRunning] when nothing runs or can be started, [ErrNoStart], or the
-//     connection failure.
+//   - error: [ipc.ErrNotRunning] when nothing runs or can be started, a failure when the started
+//     service does not answer, or the connection failure.
 func reach(ctx context.Context, dataDir string, service Service) (*ipc.Client, error) {
 	client, err := session.Dial(ctx, dataDir)
 
@@ -163,7 +163,7 @@ func reach(ctx context.Context, dataDir string, service Service) (*ipc.Client, e
 //
 // Returns:
 //   - *ipc.Client: the greeted client.
-//   - error: [ErrNoStart] when gofi serve does not answer in time, or the connection failure.
+//   - error: a failure when gofi serve does not answer in time, or the connection failure.
 func waitForService(ctx context.Context, dataDir string, timeout time.Duration) (*ipc.Client, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -179,7 +179,7 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 			return client, nil
 		case ctx.Err() != nil, timedOut(err):
 			// The dial can meet the wait's deadline before ctx reports it.
-			return nil, ErrNoStart
+			return nil, errNoStart
 		case !errors.Is(err, ipc.ErrNotRunning):
 			return nil, err //nolint:wrapcheck // session says what failed.
 		default:
@@ -187,7 +187,7 @@ func waitForService(ctx context.Context, dataDir string, timeout time.Duration) 
 
 		select {
 		case <-ctx.Done():
-			return nil, ErrNoStart
+			return nil, errNoStart
 		case <-ticker.C:
 		}
 	}

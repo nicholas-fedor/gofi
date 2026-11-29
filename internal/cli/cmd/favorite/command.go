@@ -35,33 +35,15 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args: cobra.NoArgs,
 	}
 
-	cmd.AddCommand(addCommand(rootFlags), removeCommand(rootFlags), listCommand(rootFlags))
+	cmd.AddCommand(
+		changeCommand(rootFlags, "add",
+			"Mark the track playing, its album or artist, or a station as a favorite", addFavorite),
+		changeCommand(rootFlags, "remove", "Unmark the track playing, its album or artist, or a station",
+			removeFavorite),
+		listCommand(rootFlags),
+	)
 
 	return cmd
-}
-
-// addCommand returns favorite add.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func addCommand(rootFlags *root.Flags) *cobra.Command {
-	return changeCommand(rootFlags, "add",
-		"Mark the track playing, its album or artist, or a station as a favorite", addFavorite)
-}
-
-// removeCommand returns favorite remove.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func removeCommand(rootFlags *root.Flags) *cobra.Command {
-	return changeCommand(rootFlags, "remove",
-		"Unmark the track playing, its album or artist, or a station", removeFavorite)
 }
 
 // changeCommand returns favorite add or favorite remove, which take the same flags.
@@ -92,7 +74,7 @@ func changeCommand(
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if cmd.Flags().Changed(favorite.StationFlag) && flags.Station == "" {
-				return fmt.Errorf("favorite %s: %w", name, ErrBadTarget)
+				return fmt.Errorf("favorite %s: %w", name, errBadTarget)
 			}
 
 			target, err := targetOf(&flags)

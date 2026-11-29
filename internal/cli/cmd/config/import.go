@@ -18,8 +18,8 @@ import (
 // maxImport is the largest settings file import reads, far above any file export writes.
 const maxImport = 256 << 10
 
-// ErrImportTooLarge is returned for a settings file larger than any export.
-var ErrImportTooLarge = errors.New("settings file is too large")
+// errImportTooLarge is returned for a settings file larger than any export.
+var errImportTooLarge = errors.New("settings file is too large")
 
 // importSettings applies the TOML settings file at path in one write. It reports how many
 // settings it set, then each changed setting that takes effect only after a restart. A file from
@@ -33,7 +33,7 @@ var ErrImportTooLarge = errors.New("settings file is too large")
 //   - path: the settings file.
 //
 // Returns:
-//   - error: the file, read, write or print failure, or [ErrImportTooLarge] for a file larger
+//   - error: the file, read, write or print failure, or a refusal of a file larger
 //     than any export. For a failure wrapping [settings.ErrUnknownKey] or
 //     [settings.ErrInvalidValue], nothing was written.
 func importSettings(ctx context.Context, out io.Writer, cfg settings.Service, path string) error {
@@ -80,7 +80,7 @@ func importSettings(ctx context.Context, out io.Writer, cfg settings.Service, pa
 //
 // Returns:
 //   - map[string][]string: the arguments of each setting, by key.
-//   - error: the file failure, [ErrImportTooLarge], or the TOML failure.
+//   - error: the file failure, a refusal of a file too large, or the TOML failure.
 func readImport(path string) (map[string][]string, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -95,7 +95,7 @@ func readImport(path string) (map[string][]string, error) {
 	}
 
 	if len(data) > maxImport {
-		return nil, fmt.Errorf("import settings: %w: %s", ErrImportTooLarge, path)
+		return nil, fmt.Errorf("import settings: %w: %s", errImportTooLarge, path)
 	}
 
 	values, err := settings.ReadTOML(bytes.NewReader(data))

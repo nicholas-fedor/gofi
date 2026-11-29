@@ -5,7 +5,13 @@
 
 package systemd
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+// errUnsupported is returned on systems without systemd user services.
+var errUnsupported = errors.New("no systemd user services on this system")
 
 // Installed reports that this system has no gofi user service.
 //
@@ -25,9 +31,9 @@ func (User) Installed(context.Context) (bool, error) {
 //   - _: the context, unused.
 //
 // Returns:
-//   - error: always [ErrUnsupported].
+//   - error: always a refusal, since the system has no systemd user services.
 func (User) Start(context.Context) error {
-	return ErrUnsupported
+	return errUnsupported
 }
 
 // Enabled reports that this system has no gofi user service to enable.
@@ -37,9 +43,9 @@ func (User) Start(context.Context) error {
 //
 // Returns:
 //   - bool: always false.
-//   - error: always [ErrUnsupported].
+//   - error: always a refusal, since the system has no systemd user services.
 func (User) Enabled(context.Context) (bool, error) {
-	return false, ErrUnsupported
+	return false, errUnsupported
 }
 
 // Enable fails, since this system has no systemd user services.
@@ -48,9 +54,9 @@ func (User) Enabled(context.Context) (bool, error) {
 //   - _: the context, unused.
 //
 // Returns:
-//   - error: always [ErrUnsupported].
+//   - error: always a refusal, since the system has no systemd user services.
 func (User) Enable(context.Context) error {
-	return ErrUnsupported
+	return errUnsupported
 }
 
 // Disable fails, since this system has no systemd user services.
@@ -59,9 +65,9 @@ func (User) Enable(context.Context) error {
 //   - _: the context, unused.
 //
 // Returns:
-//   - error: always [ErrUnsupported].
+//   - error: always a refusal, since the system has no systemd user services.
 func (User) Disable(context.Context) error {
-	return ErrUnsupported
+	return errUnsupported
 }
 
 // StartTransient fails, since this system has no systemd user services.
@@ -73,7 +79,7 @@ func (User) Disable(context.Context) error {
 //   - _: the command line, unused.
 //
 // Returns:
-//   - error: always [ErrUnsupported].
+//   - error: always a refusal, since the system has no systemd user services.
 func (User) StartTransient(context.Context, string, string, []string) error {
-	return ErrUnsupported
+	return errUnsupported
 }

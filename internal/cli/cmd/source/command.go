@@ -77,7 +77,7 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 			"  gofi source edit YouTube --sign-in\n" +
 			"  gofi source edit SoundCloud --sign-in",
 		Args: cobra.ExactArgs(1),
-		RunE: owner.Locking(rootFlags, ErrEditWhileRunning,
+		RunE: owner.Locking(rootFlags, errEditWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				change := edit{
 					Name: editFlags.Name, URL: editFlags.URL, User: editFlags.User, Cookies: editFlags.Cookies,
@@ -162,7 +162,7 @@ func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "Remove a music server, its credentials and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
-		RunE: owner.Locking(rootFlags, ErrRemoveWhileRunning,
+		RunE: owner.Locking(rootFlags, errRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, deps))
 			},

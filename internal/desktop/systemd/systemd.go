@@ -4,8 +4,6 @@
 package systemd
 
 import (
-	"errors"
-
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 )
 
@@ -15,16 +13,6 @@ type User struct {
 	// session is the session bus connection the calls share.
 	session *bus.Session
 }
-
-// Unit is the name of gofi's systemd user unit, which runs gofi serve.
-const Unit = "gofi.service"
-
-var (
-	// ErrUnsupported is returned on systems without systemd user services.
-	ErrUnsupported = errors.New("no systemd user services on this system")
-	// ErrNoCommand is returned for a transient unit with nothing to run.
-	ErrNoCommand = errors.New("no command to run")
-)
 
 // NewUser returns gofi's user service, reached through session.
 //

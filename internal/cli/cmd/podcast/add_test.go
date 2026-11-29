@@ -184,7 +184,7 @@ func TestAddRefusesPrivateURL(t *testing.T) {
 		used := newOptions(t)
 
 		err := addPodcast(t.Context(), &bytes.Buffer{}, data, feed, used.opts)
-		require.ErrorIs(t, err, ErrPrivateArg)
+		require.ErrorIs(t, err, errPrivateArg)
 		assert.Contains(t, err.Error(), "gofi podcast add -")
 		assert.NotContains(t, err.Error(), testToken)
 		assert.Zero(t, used.asked.Load())

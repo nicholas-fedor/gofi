@@ -20,8 +20,8 @@ type execSplitter struct {
 	started bool
 }
 
-// ErrBadExec is returned for an Exec line whose quoting does not parse.
-var ErrBadExec = errors.New("desktop entry Exec does not parse")
+// errBadExec is returned for an Exec line whose quoting does not parse.
+var errBadExec = errors.New("desktop entry Exec does not parse")
 
 // splitExec splits an Exec value, its string escapes already expanded, into its arguments, as
 // the Desktop Entry Specification quotes them. A double-quoted argument takes \", \`, \$ and \\
@@ -33,7 +33,7 @@ var ErrBadExec = errors.New("desktop entry Exec does not parse")
 //
 // Returns:
 //   - []string: the arguments.
-//   - error: [ErrBadExec] for an unterminated quote or a trailing backslash in quotes.
+//   - error: a refusal of an unterminated quote or a trailing backslash in quotes.
 func splitExec(line string) ([]string, error) {
 	var split execSplitter
 
@@ -47,7 +47,7 @@ func splitExec(line string) ([]string, error) {
 	}
 
 	if split.quoted {
-		return nil, ErrBadExec
+		return nil, errBadExec
 	}
 
 	split.flush()
@@ -73,14 +73,14 @@ func (s *execSplitter) flush() {
 //
 // Returns:
 //   - int: the place of the last byte read, past i after an escape.
-//   - error: [ErrBadExec] for a backslash that ends the line inside quotes.
+//   - error: a refusal of a backslash that ends the line inside quotes.
 func (s *execSplitter) take(line string, i int) (int, error) {
 	char := line[i]
 
 	switch {
 	case s.quoted && char == '\\':
 		if i+1 == len(line) {
-			return i, ErrBadExec
+			return i, errBadExec
 		}
 
 		s.current.WriteByte(line[i+1])

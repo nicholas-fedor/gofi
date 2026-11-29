@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
@@ -96,6 +98,19 @@ func (s *Session) Close() error {
 	}
 
 	return err
+}
+
+// LogStart logs where the session keeps gofi's data, and the database files whose group or
+// other permissions opening it took away.
+//
+// Parameters:
+//   - log: the logger.
+func (s *Session) LogStart(log *zerolog.Logger) {
+	log.Info().Str("data", s.Dirs.Data).Msg("starting")
+
+	if tightened := s.Store.Tightened(); len(tightened) > 0 {
+		log.Info().Strs("files", tightened).Msg("made the database files readable by the owner only")
+	}
 }
 
 // SetBackend records where credentials are kept in the secrets.backend setting.

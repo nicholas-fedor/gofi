@@ -136,18 +136,17 @@ func (s *Stepper) choose(choice *signin.Choose) error {
 	}
 }
 
-// failure reads a failure of the sign-in: a code that expired ([signin.ErrCodeExpired]) and a
-// wait that ran out mean the user did not approve it in time.
+// failure reads the failure of a wait for the user. A failure that [signin.Expired] reads as an
+// expired code means the user did not approve the sign-in in time.
 //
 // Parameters:
-//   - ctx: the steps' own context.
 //   - waitCtx: the wait's context.
 //   - err: the failure.
 //
 // Returns:
 //   - error: [ErrNotApproved], or err as it is.
-func (*Stepper) failure(ctx, waitCtx context.Context, err error) error {
-	if ctx.Err() == nil && waitCtx.Err() != nil || errors.Is(err, signin.ErrCodeExpired) {
+func failure(waitCtx context.Context, err error) error {
+	if errors.Is(signin.Expired(waitCtx, err), signin.ErrCodeExpired) {
 		return ErrNotApproved
 	}
 
@@ -176,7 +175,7 @@ func (s *Stepper) next(
 
 	step, err := flow.Next(waitCtx)
 	if err != nil {
-		return signin.Result{}, false, s.failure(ctx, waitCtx, err)
+		return signin.Result{}, false, failure(waitCtx, err)
 	}
 
 	if prompt, ok := step.(signin.Prompt); ok && opts.Wait <= 0 {

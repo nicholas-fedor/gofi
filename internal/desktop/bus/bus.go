@@ -10,16 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// Log keys.
-const (
-	// logName is the key of a bus name.
-	logName = "name"
-	// logSignal is the key of a signal, by its interface and member.
-	logSignal = "signal"
-	// logMethod is the key of a method a client called.
-	logMethod = "method"
-)
-
 var (
 	// ErrUnreachable is returned when the session has no bus, or its bus does not answer. gofi
 	// runs on without the desktop integrations then, so it wraps [followers.ErrUnavailable].

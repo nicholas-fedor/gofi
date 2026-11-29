@@ -27,7 +27,7 @@ func TestBind(t *testing.T) {
 		// yes is whether it sets --yes.
 		yes bool
 	}{
-		{name: "none", args: nil, limit: DefaultLimit, yes: false},
+		{name: "none", args: nil, limit: defaultLimit, yes: false},
 		{name: "long", args: []string{"--limit", "5", "--yes"}, limit: 5, yes: true},
 		{name: "short", args: []string{"-n", "0", "-y"}, limit: 0, yes: true},
 	}

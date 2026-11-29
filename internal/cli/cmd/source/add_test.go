@@ -320,7 +320,7 @@ func TestAddSubsonicRefusals(t *testing.T) {
 	var out bytes.Buffer
 
 	sess, store, opts := fixture(t, "wrong", password)
-	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{}, opts), ErrNoUser)
+	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{}, opts), errNoUser)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), api.ErrBadCredentials)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", "music.example", user, opts), api.ErrBadURL)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), errNoAnswer)

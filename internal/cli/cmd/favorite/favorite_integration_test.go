@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/cli/cmd/favorite"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -183,7 +182,7 @@ func TestFavoriteArgs(t *testing.T) {
 		{"favorite", "add", "--station", ""},
 	} {
 		_, err := gofi(t, data, args...)
-		require.ErrorIs(t, err, favorite.ErrBadTarget, "%v", args)
+		require.ErrorContains(t, err, "--album and --artist go with --current, and --station takes a name", "%v", args)
 	}
 
 	_, err := gofi(t, data, "favorite", "list", "--kind", "playlist")

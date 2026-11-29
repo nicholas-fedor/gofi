@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
@@ -21,6 +22,10 @@ import (
 type AudioOpener func(ctx context.Context, opts output.Options, src output.FrameSource) (
 	output.Sink, error,
 )
+
+// DesktopProbe checks the session bus and its notification service, and names the service.
+// [notify.Probe] is the production implementation.
+type DesktopProbe func(ctx context.Context) (string, error)
 
 // follower is an output that says whether it plays each track at its own rate and what it plays
 // through. [output.Following] is one.
@@ -54,9 +59,11 @@ const (
 	audioProbe = 200 * time.Millisecond
 	// columnGap is the space between report columns.
 	columnGap = 2
+	// desktopTimeout bounds the desktop check.
+	desktopTimeout = 5 * time.Second
 )
 
-// ErrChecksFailed is returned by [Report] when any check failed.
+// ErrChecksFailed is returned by [Run] when any check failed.
 var ErrChecksFailed = errors.New("some checks failed")
 
 // Stream fills dst with silence.
@@ -64,7 +71,38 @@ func (silence) Stream(dst [][2]float64) {
 	clear(dst)
 }
 
-// CheckAudio opens the audio device and plays a moment of silence. It reports any device error.
+// CheckDesktop reports whether the session bus and the notification service answer. The media
+// controls use the bus. Without them gofi still plays, so their absence is a warning.
+//
+// Parameters:
+//   - ctx: bounds the check.
+//   - probe: checks the bus and the service.
+//
+// Returns:
+//   - Check: the result.
+func CheckDesktop(ctx context.Context, probe DesktopProbe) Check {
+	ctx, cancel := context.WithTimeout(ctx, desktopTimeout)
+	defer cancel()
+
+	check := Check{Err: nil, Name: "desktop", Detail: "", Warn: ""}
+
+	server, err := probe(ctx)
+
+	switch {
+	case err == nil:
+		check.Detail = "session bus, notifications by " + server
+	case errors.Is(err, notify.ErrUnsupported):
+		check.Detail = "not used on this system"
+	case errors.Is(err, notify.ErrNoService):
+		check.Warn = "session bus, but no notification service"
+	default:
+		check.Warn = "no session bus, so no media controls or notifications"
+	}
+
+	return check
+}
+
+// checkAudio opens the audio device and plays a moment of silence. It reports any device error.
 // For auto, the opener opens an output that follows each track's rate where the system has one.
 // The detail names that output.
 //
@@ -75,7 +113,7 @@ func (silence) Stream(dst [][2]float64) {
 //
 // Returns:
 //   - The check result.
-func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
+func checkAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	check := Check{Err: nil, Name: "audio output", Detail: "", Warn: ""}
 
 	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
@@ -115,7 +153,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	return check
 }
 
-// CheckFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder
+// checkFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder
 // for, and whether it converts rates with the SoX resampler. Without it gofi still plays MP3,
 // FLAC, Vorbis and WAV, so its absence is a warning.
 //
@@ -124,7 +162,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 //
 // Returns:
 //   - Check: the result.
-func CheckFFmpeg(ctx context.Context) Check {
+func checkFFmpeg(ctx context.Context) Check {
 	ff, err := ffmpeg.Find(ctx, output.DefaultSampleRate)
 	if err != nil {
 		return ffmpegCheck("")
@@ -133,10 +171,10 @@ func CheckFFmpeg(ctx context.Context) Check {
 	return ffmpegCheck(ffmpegDetail(ff))
 }
 
-// Report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
-// hold what another program said, such as the notification service's name. Report replaces its
+// report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
+// hold what another program said, such as the notification service's name. report replaces its
 // control characters before it reaches the terminal.
-func Report(w io.Writer, checks []Check) error {
+func report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false
 

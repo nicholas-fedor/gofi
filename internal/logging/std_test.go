@@ -61,7 +61,7 @@ func TestCaptureStd(t *testing.T) {
 	var buf lockedBuffer
 
 	logger := zerolog.New(&buf)
-	stop := CaptureStd(t.Context(), &logger)
+	stop := captureStd(t.Context(), &logger)
 
 	log.Printf("frame.Frame.parseHeader: sample rate %d", 176400)
 	require.Eventually(t, func() bool {
