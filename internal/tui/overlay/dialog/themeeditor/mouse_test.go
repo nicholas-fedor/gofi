@@ -28,7 +28,7 @@ import (
 func TestThemeEditorPress(t *testing.T) {
 	t.Parallel()
 
-	keeper := settings.NewThemeKeeper(nil)
+	keeper := settings.NewThemeFiles(nil)
 	keeper.SavePath = "/themes/gofi-dark-copy.toml"
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.deps.Keeper = keeper

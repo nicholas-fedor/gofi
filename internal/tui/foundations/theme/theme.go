@@ -81,8 +81,8 @@ const (
 var (
 	// ErrInvalidTheme is returned for a theme file that is missing tokens or has bad values.
 	ErrInvalidTheme = errors.New("invalid theme")
-	// ErrUnknownTheme is returned for a theme name that is not built in.
-	ErrUnknownTheme = errors.New("unknown theme")
+	// errUnknownTheme is returned for a theme name that is not built in.
+	errUnknownTheme = errors.New("unknown theme")
 )
 
 // swatchTokens returns the tokens whose colors the theme picker shows a theme by, from left to

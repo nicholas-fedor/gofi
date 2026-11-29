@@ -22,7 +22,7 @@ import (
 
 // newBoardEditor returns the editor of a copy of one of the built-in themes, which saves with a
 // fake keeper and paints nothing.
-func newBoardEditor(t *testing.T, id string) *Dialog {
+func newBoardEditor(t *testing.T, id string) *editor {
 	t.Helper()
 
 	from, err := theme.Resolve(settings.BuiltinThemes(t), id, theme.Dark)
@@ -33,16 +33,16 @@ func newBoardEditor(t *testing.T, id string) *Dialog {
 
 // boardDeps returns what the boards' editors call: a fake keeper and a paint that does nothing.
 // The calls run at once.
-func boardDeps(t *testing.T) Deps {
+func boardDeps(t *testing.T) editorDeps {
 	t.Helper()
 
-	return Deps{Keeper: settings.NewThemeKeeper(nil), Run: designtest.Run(t), Paint: func() {}}
+	return editorDeps{Keeper: settings.NewThemeFiles(nil), Run: designtest.Run(t), Paint: func() {}}
 }
 
 // editorBoard returns the theme editor as the boards show it. It is a copy of gofi Dark with the
 // cursor moved down to the accent. Enter is pressed to edit it, and accent is typed over its
 // color.
-func editorBoard(t *testing.T, accent string) *Dialog {
+func editorBoard(t *testing.T, accent string) *editor {
 	t.Helper()
 
 	editor := newBoardEditor(t, "gofi-dark")

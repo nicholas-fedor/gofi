@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // errTest is a failure the tests hand the fakes.
@@ -91,5 +92,16 @@ func TestSettingsBoardData(t *testing.T) {
 
 	server, err := BoardProbe(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, BoardNotifier, server)
+	assert.Equal(t, boardNotifier, server)
+}
+
+// TestUserTheme covers the user's theme taking its own ID and name with gofi Dark's colors.
+func TestUserTheme(t *testing.T) {
+	t.Parallel()
+
+	th := UserTheme(t)
+	assert.Equal(t, "dusk", th.ID)
+	assert.Equal(t, "Dusk", th.Name)
+	assert.Equal(t, "#0E1416", th.Value(theme.Background))
+	assert.Equal(t, "#61E0EE", th.Value(theme.Accent))
 }

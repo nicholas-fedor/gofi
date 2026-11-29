@@ -51,7 +51,7 @@ type flowRig struct {
 	// adder records the Subsonic servers added.
 	adder *accountstest.Subsonic
 	// setup counts, keeps and scans the music folders the first run picks.
-	setup *mocks.MockMusicLibrary
+	setup *mocks.MockFolderScanner
 	// stations records the stations added.
 	stations *radiotest.Stations
 	// admin answers the Sources view's reads and records its changes.
@@ -218,11 +218,11 @@ func newFlowRig(
 //   - t: the test.
 //
 // Returns:
-//   - *mocks.MockMusicLibrary: the library, which records each call.
-func newSetup(t *testing.T) *mocks.MockMusicLibrary {
+//   - *mocks.MockFolderScanner: the library, which records each call.
+func newSetup(t *testing.T) *mocks.MockFolderScanner {
 	t.Helper()
 
-	lib := mocks.NewMockMusicLibrary(t)
+	lib := mocks.NewMockFolderScanner(t)
 	lib.EXPECT().CountFiles(mock.Anything, mock.Anything).Return(source.FileCount{Missing: nil, Files: 8412}, nil).Maybe()
 	lib.EXPECT().Folders(mock.Anything).Return(nil, nil).Maybe()
 	lib.EXPECT().KeepFolders(mock.Anything, mock.Anything).Return(nil).Maybe()
@@ -789,8 +789,8 @@ func withYouTube(adder *accountstest.YouTube) flowOption {
 //   - shown: the text the dialog shows, one line per row.
 //
 // Returns:
-//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
-func youTubeMode(shown string) youtubelogin.Mode {
+//   - accountstest.Ways: the ways, none for neither.
+func youTubeMode(shown string) accountstest.Ways {
 	var login youtubelogin.Login
 
 	for line := range strings.SplitSeq(shown, "\n") {
@@ -806,7 +806,7 @@ func youTubeMode(shown string) youtubelogin.Mode {
 		}
 	}
 
-	return login.Mode()
+	return accountstest.WaysOf(login)
 }
 
 // TestYouTubeFitsCompact covers the dialog in the compact layout at 80x24, whose 15 rows are
@@ -868,7 +868,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 		shown := fr.Frame()
 		require.Contains(t, shown, "╭─ Add YouTube")
-		assert.Equal(t, youtubelogin.ModeBoth, youTubeMode(shown))
+		assert.Equal(t, accountstest.Ways{Cookies: true, Google: true}, youTubeMode(shown))
 		assert.Contains(t, shown, accountstest.BoardClientID[:20], "the client ID it had")
 		assert.Contains(t, shown, status.MissingCopy+signindialog.ClientSecretWhat)
 	})
@@ -1036,7 +1036,7 @@ func TestReopenAccount(t *testing.T) {
 		again := fr.Frame()
 		assert.Contains(t, again, "╭─ Edit YouTube")
 		assert.NotEqual(t, typed, fieldRow(t, fr.Rig, "Client secret"), "the flow opens a dialog anew")
-		assert.Equal(t, youtubelogin.ModeBoth, youTubeMode(again))
+		assert.Equal(t, accountstest.Ways{Cookies: true, Google: true}, youTubeMode(again))
 
 		fr.Remove(accountstest.YouTubeKey)
 		gone := fr.Frame()
@@ -1224,6 +1224,6 @@ func TestOpenYouTubeEdit(t *testing.T) {
 
 		shown := fr.Frame()
 		assert.Contains(t, shown, "╭─ Edit YouTube")
-		assert.Equal(t, youtubelogin.ModeCookies, youTubeMode(shown))
+		assert.Equal(t, accountstest.Ways{Cookies: true}, youTubeMode(shown))
 	})
 }

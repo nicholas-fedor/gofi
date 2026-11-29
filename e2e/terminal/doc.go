@@ -9,8 +9,7 @@
 // and [Term.Cell] reads colors and attributes. [Term.Press], [Term.Type], [Term.Resize] and the
 // mouse calls [Term.Click], [Term.DoubleClick], [Term.Drag], [Term.WheelUp] and [Term.WheelDown]
 // act on it, sending the mouse as an xterm does in SGR mode. [Term.Wait] and [Term.WaitFor] wait
-// for the screen, and [Locate] finds the cell to click from the screen's text. [Term.Close] quits
-// with ctrl+c and reports a panic or an exit with an error.
+// for the screen. [Term.Close] quits with ctrl+c and reports a panic or an exit with an error.
 //
 // Every file but this one is behind the e2e build tag.
 package terminal

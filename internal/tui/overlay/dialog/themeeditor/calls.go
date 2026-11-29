@@ -27,7 +27,7 @@ var _ dialog.Outcome = ask.ThemeSavedMsg{}
 //
 // Returns:
 //   - tea.Cmd: the save, which delivers an [ask.ThemeSavedMsg], or nil.
-func (d *Dialog) save() tea.Cmd {
+func (d *editor) save() tea.Cmd {
 	if d.busy {
 		return nil
 	}

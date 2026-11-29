@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -185,7 +186,7 @@ func TestHostEditorZoneOnceClosed(t *testing.T) {
 		Runtime: &dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}, Toasts: nil,
 		CloseSettings: func() {}, Repaint: func() {},
 		Specs: func() []dialog.Spec {
-			return []dialog.Spec{themeeditordialog.Spec(&rig.ThemeKeeper{}, func() {}, themes)}
+			return []dialog.Spec{themeeditordialog.Spec(&settingstest.ThemeFiles{}, func() {}, themes)}
 		},
 	})
 

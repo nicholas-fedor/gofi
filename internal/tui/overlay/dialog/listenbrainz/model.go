@@ -16,18 +16,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Deps is what the dialog calls outside itself.
-type Deps struct {
+// listenBrainzDeps is what the dialog calls outside itself.
+type listenBrainzDeps struct {
 	// Linker checks the token and stores it.
 	Linker link.Linker
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Link ListenBrainz dialog, which the account dialog runs. It holds the user token,
-// masked, and the outcome of the last link. It also holds the control in focus. The token stays
-// in its field only until the link takes it.
-type Dialog = account.Dialog
+// listenBrainzDialog is the Link ListenBrainz dialog, which the account dialog runs.
+//
+// It holds the user token, masked, and the outcome of the last link. It also holds the control in
+// focus. The token stays in its field only until the link takes it.
+type listenBrainzDialog = account.Dialog
 
 // Copy of the Link ListenBrainz dialog, from its board.
 const (
@@ -55,8 +56,8 @@ const (
 //   - deps: the linker that checks the token and stores it, and how its calls run.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newDialog(deps Deps) *Dialog {
+//   - *listenBrainzDialog: the dialog.
+func newDialog(deps listenBrainzDeps) *listenBrainzDialog {
 	return account.New(account.Deps{
 		Parent: nil, Accounts: nil, Logins: nil, Tools: nil,
 		Target: link.Target(deps.Linker, listenbrainz.NewService(listenbrainz.DefaultURL)), Listed: nil,

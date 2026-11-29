@@ -68,19 +68,14 @@ func NewPlex(t *testing.T) *Plex {
 	den.Name = plextest.ServerName
 
 	return &Plex{
-		Err: nil, Conn: PlexConn(), Choices: []tv.Resource{den}, Calls: nil, Hold: false, mu: sync.Mutex{},
+		Err: nil, Conn: ServerConn(accounts.KindPlex+":6", "Plex", accounts.KindPlex), Choices: []tv.Resource{den},
+		Calls: nil, Hold: false, mu: sync.Mutex{},
 	}
 }
 
-// PlexConn returns the connection of the Plex server the fakes add.
+// add finishes the sign-in and records the server chosen.
 //
-// Returns:
-//   - source.Connection: the connection.
-func PlexConn() source.Connection {
-	return ServerConn(accounts.KindPlex+":6", "Plex", accounts.KindPlex)
-}
-
-// Add finishes the sign-in and records the server chosen. It returns Conn.
+// It returns Conn.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.
@@ -90,7 +85,7 @@ func PlexConn() source.Connection {
 //   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: the flow's failure.
-func (f *Plex) Add(
+func (f *Plex) add(
 	ctx context.Context, _, _ string, flow signin.Flow,
 ) (source.Connection, signin.Result, error) {
 	_, err := signin.Finish(ctx, flow)
@@ -105,70 +100,34 @@ func (f *Plex) Add(
 	return f.Conn, signin.Result{}, nil
 }
 
-// Begin records the start and starts a sign-in.
+// begin records the start and starts a sign-in.
 //
 // Returns:
 //   - signin.Flow: the sign-in.
 //   - error: nil.
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *Plex) Begin(context.Context, string, string, *signin.Inputs) (signin.Flow, error) {
+func (f *Plex) begin(context.Context, string, string, *signin.Inputs) (signin.Flow, error) {
 	f.record("start")
 
 	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
 }
 
-// BeginAgain records the start and starts a sign-in.
+// beginAgain starts a sign-in again as an add's starts, since a Plex sign-in names no server until
+// the user picks one.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - method: the sign-in method.
+//   - in: the form.
 //
 // Returns:
 //   - signin.Flow: the sign-in.
 //   - error: nil.
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *Plex) BeginAgain(context.Context, string, string, *signin.Inputs) (signin.Flow, error) {
-	f.record("start")
-
-	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
-}
-
-// Rename records the key and the name and hands back the account under its new name.
-//
-// Parameters:
-//   - key: the source's key.
-//   - name: the new name.
-//
-// Returns:
-//   - accounts.Account: the account under name.
-//   - error: nil.
-func (f *Plex) Rename(_ context.Context, key, name string) (accounts.Account, error) {
-	f.record("rename " + key + " " + name)
-
-	var acct accounts.Account
-
-	acct.Kind, acct.Name, acct.InSearch = accounts.KindPlex, name, true
-
-	return acct, nil
-}
-
-// SignInAgain finishes the sign-in and records the key. It returns Conn.
-//
-// Parameters:
-//   - ctx: bounds the sign-in.
-//   - key: the source's key.
-//   - flow: the sign-in BeginAgain started.
-//
-// Returns:
-//   - source.Connection: Conn.
-//   - error: the flow's failure.
-func (f *Plex) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
-	_, err := signin.Finish(ctx, flow)
-	if err != nil {
-		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
-	}
-
-	f.record("relink " + key)
-
-	return f.Conn, nil
+func (f *Plex) beginAgain(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
+	return f.begin(ctx, accounts.KindPlex, method, in)
 }
 
 // record records a call.
@@ -180,6 +139,48 @@ func (f *Plex) record(call string) {
 	defer f.mu.Unlock()
 
 	f.Calls = append(f.Calls, call)
+}
+
+// rename records the key and the name and hands back the account under its new name.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Account: the account under name.
+//   - error: nil.
+func (f *Plex) rename(_ context.Context, key, name string) (accounts.Account, error) {
+	f.record("rename " + key + " " + name)
+
+	var acct accounts.Account
+
+	acct.Kind, acct.Name, acct.InSearch = accounts.KindPlex, name, true
+
+	return acct, nil
+}
+
+// signInAgain finishes the sign-in and records the key.
+//
+// It returns Conn.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//   - key: the source's key.
+//   - flow: the sign-in BeginAgain started.
+//
+// Returns:
+//   - source.Connection: Conn.
+//   - error: the flow's failure.
+func (f *Plex) signInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+	}
+
+	f.record("relink " + key)
+
+	return f.Conn, nil
 }
 
 // Close does nothing.

@@ -33,22 +33,3 @@ func TestMouseSequence(t *testing.T) {
 		assert.Equal(t, tt.want, mouseSequence(tt.button, tt.x, tt.y, tt.final))
 	}
 }
-
-// TestLocate covers finding text on a screen: the first row that holds it, the column after a
-// wide character counted as two, and text that shows nowhere.
-func TestLocate(t *testing.T) {
-	t.Parallel()
-
-	screen := []string{"gofi › Albums", "│ 夜 Dummy", "Dummy"}
-
-	x, y, ok := Locate(screen, "Dummy")
-	assert.True(t, ok)
-	assert.Equal(t, [2]int{5, 1}, [2]int{x, y})
-
-	x, y, ok = Locate(screen, "Albums")
-	assert.True(t, ok)
-	assert.Equal(t, [2]int{7, 0}, [2]int{x, y})
-
-	_, _, ok = Locate(screen, "Mezzanine")
-	assert.False(t, ok)
-}

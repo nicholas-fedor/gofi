@@ -61,10 +61,10 @@ type BoardTerminals struct{}
 const (
 	// BoardNASFolder is the music folder on a network share the Library board lists.
 	BoardNASFolder = "/mnt/nas/music"
-	// BoardNotifier is the notification service the Notifications board's desktop check finds.
-	BoardNotifier = "dunst 1.12.2"
+	// boardNotifier is the notification service the Notifications board's desktop check finds.
+	boardNotifier = "dunst 1.12.2"
 	// BoardDesktop is what the desktop check reports on the Notifications board.
-	BoardDesktop = "session bus, notifications by " + BoardNotifier
+	BoardDesktop = "session bus, notifications by " + boardNotifier
 	// BoardLogLevel is the log level the Advanced board shows.
 	BoardLogLevel = "info"
 	// SettingsBoard is the plain-text frame of the Settings › Appearance board.
@@ -81,6 +81,16 @@ const (
 	settingsWidth = 96
 	// settingsHeight is the height of the settings boards' main panel, border included.
 	settingsHeight = 29
+)
+
+// Sample data of the theme editor boards.
+const (
+	// BoardAccent is the accent the boards give the copy of gofi Dark.
+	BoardAccent = "#7BD88F"
+	// BoardHardAccent is the accent of the contrast board, which falls short on the background.
+	BoardHardAccent = "#33464D"
+	// BoardAccentRow is the accent's place in design order, where the boards' cursor rests.
+	BoardAccentRow = 8
 )
 
 // NewSettingsStore returns a store that has recorded no write and fails none.
@@ -181,13 +191,13 @@ func BoardOutput() output.Device {
 }
 
 // BoardProbe checks the desktop as the Notifications board shows it: the session bus answers,
-// and [BoardNotifier] shows the notifications.
+// and the boards' notifier shows the notifications.
 //
 // Returns:
-//   - string: [BoardNotifier].
+//   - string: the boards' notifier, dunst 1.12.2.
 //   - error: nil.
 func BoardProbe(context.Context) (string, error) {
-	return BoardNotifier, nil
+	return boardNotifier, nil
 }
 
 // List returns Values, or Err.
@@ -303,4 +313,29 @@ func boardTerminal(id, name string) terminal.Entry {
 		ID: id, Name: name, TryExec: "", Exec: []string{strings.ToLower(name)},
 		Categories: []string{"TerminalEmulator"}, OnlyShowIn: nil, NotShowIn: nil, Hidden: false,
 	}
+}
+
+// UserTheme returns a theme the user saved. It is a copy of gofi Dark under an ID and a name of
+// its own: dusk, named Dusk.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *theme.Theme: the theme.
+func UserTheme(t *testing.T) *theme.Theme {
+	t.Helper()
+
+	dark, err := theme.Resolve(BuiltinThemes(t), "gofi-dark", theme.Dark)
+	require.NoError(t, err)
+
+	values := make(map[theme.Token]string, len(theme.Tokens()))
+	for _, tok := range theme.Tokens() {
+		values[tok] = dark.Value(tok)
+	}
+
+	th, err := theme.New("dusk", "Dusk", theme.Dark, values)
+	require.NoError(t, err)
+
+	return th
 }

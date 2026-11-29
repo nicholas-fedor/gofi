@@ -161,6 +161,22 @@ func Hangs(ctx context.Context) (catalog.Results, error) {
 	return catalog.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 }
 
+// TimedOut returns the answer of a source that did not answer a search within its timeout, as
+// [search.Ask] gives it.
+//
+// The source waits for its context to end, and the search allows it a nanosecond.
+//
+// Parameters:
+//   - ctx: bounds the search.
+//
+// Returns:
+//   - search.Answer: the answer, whose status is [search.StatusTimedOut].
+func TimedOut(ctx context.Context) search.Answer {
+	hung := &Searcher{Reply: Hangs, queries: nil, limits: nil, mu: sync.Mutex{}}
+
+	return search.Ask(ctx, hung, "timed out", catalog.KindAll, 1, time.Nanosecond)
+}
+
 // SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin and
 // Navidrome in search, and Plex out of it.
 //

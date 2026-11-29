@@ -59,18 +59,15 @@ const (
 func NewJellyfin(t *testing.T) *Jellyfin {
 	t.Helper()
 
-	return &Jellyfin{Err: nil, Conn: JellyfinConn(), Calls: nil, Hold: false, mu: sync.Mutex{}}
+	return &Jellyfin{
+		Err: nil, Conn: ServerConn(accounts.KindJellyfin+":5", "Jellyfin", accounts.KindJellyfin), Calls: nil,
+		Hold: false, mu: sync.Mutex{},
+	}
 }
 
-// JellyfinConn returns the connection of the Jellyfin server the fakes add.
+// add records the call and finishes the sign-in.
 //
-// Returns:
-//   - source.Connection: the connection.
-func JellyfinConn() source.Connection {
-	return ServerConn(accounts.KindJellyfin+":5", "Jellyfin", accounts.KindJellyfin)
-}
-
-// Add records the call and finishes the sign-in. It returns Conn, or Err.
+// It returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
@@ -80,7 +77,7 @@ func JellyfinConn() source.Connection {
 //   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) Add(
+func (f *Jellyfin) add(
 	ctx context.Context, _, _ string, flow signin.Flow,
 ) (source.Connection, signin.Result, error) {
 	conn, err := f.finish(ctx, "add", flow)
@@ -88,8 +85,9 @@ func (f *Jellyfin) Add(
 	return conn, signin.Result{}, err
 }
 
-// Begin records the start and starts a sign-in. It records the start as start for Quick Connect,
-// or as the user and password.
+// begin records the start and starts a sign-in.
+//
+// It records the start as start for Quick Connect, or as the user and password.
 //
 // Parameters:
 //   - method: the sign-in method.
@@ -100,7 +98,7 @@ func (f *Jellyfin) Add(
 //   - error: nil.
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
+func (f *Jellyfin) begin(_ context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
 	if method == signin.MethodQuickConnect {
 		f.record("start")
 	} else {
@@ -110,7 +108,7 @@ func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs)
 	return &jellyfinFlow{fake: f, prompted: false, quick: method == signin.MethodQuickConnect}, nil
 }
 
-// BeginAgain records the start with the server's key, and starts a sign-in.
+// beginAgain records the start with the server's key, and starts a sign-in.
 //
 // Parameters:
 //   - key: the server's key.
@@ -122,7 +120,7 @@ func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs)
 //   - error: nil.
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
+func (f *Jellyfin) beginAgain(_ context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
 	if method == signin.MethodQuickConnect {
 		f.record("start-again " + key)
 	} else {
@@ -133,7 +131,9 @@ func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.
 	return &jellyfinFlow{fake: f, prompted: false, quick: method == signin.MethodQuickConnect}, nil
 }
 
-// Edit records the edit, with the user and password when it gives one. It returns Conn, or Err.
+// edit records the edit, with the user and password when it gives one.
+//
+// It returns Conn, or Err.
 //
 // Parameters:
 //   - key: the server's key.
@@ -143,7 +143,7 @@ func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.
 // Returns:
 //   - source.Connection: Conn.
 //   - error: Err.
-func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (source.Connection, error) {
+func (f *Jellyfin) edit(_ context.Context, key, name, _ string, in *signin.Inputs) (source.Connection, error) {
 	if in.HasSecret() {
 		f.record("edit-password " + key + " " + in.Text[signin.FieldUser] + " " +
 			in.Secrets[signin.FieldPassword].Reveal())
@@ -154,7 +154,9 @@ func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Input
 	return f.Conn, f.Err
 }
 
-// EditSignIn records the call and finishes the sign-in. It returns Conn, or Err.
+// editSignIn records the call and finishes the sign-in.
+//
+// It returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
@@ -164,22 +166,8 @@ func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Input
 // Returns:
 //   - source.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) EditSignIn(ctx context.Context, key, _ string, flow signin.Flow) (source.Connection, error) {
+func (f *Jellyfin) editSignIn(ctx context.Context, key, _ string, flow signin.Flow) (source.Connection, error) {
 	return f.finish(ctx, "edit-quick "+key, flow)
-}
-
-// SignInAgain records the call and finishes the sign-in. It returns Conn, or Err.
-//
-// Parameters:
-//   - ctx: ends a held wait.
-//   - key: the server's key.
-//   - flow: the sign-in.
-//
-// Returns:
-//   - source.Connection: Conn.
-//   - error: Err, or the end of a held wait.
-func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
-	return f.finish(ctx, "relink "+key, flow)
 }
 
 // finish records a call and finishes the sign-in, which waits while held. It returns Conn, or Err.
@@ -212,6 +200,22 @@ func (f *Jellyfin) record(call string) {
 	defer f.mu.Unlock()
 
 	f.Calls = append(f.Calls, strings.TrimSpace(call))
+}
+
+// signInAgain records the call and finishes the sign-in.
+//
+// It returns Conn, or Err.
+//
+// Parameters:
+//   - ctx: ends a held wait.
+//   - key: the server's key.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - source.Connection: Conn.
+//   - error: Err, or the end of a held wait.
+func (f *Jellyfin) signInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
+	return f.finish(ctx, "relink "+key, flow)
 }
 
 // Close does nothing.

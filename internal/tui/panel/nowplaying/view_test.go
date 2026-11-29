@@ -107,7 +107,7 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
-	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(designtest.NowPlayingOutput, designtest.Scrobbled(st)))
+	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(designtest.NowPlayingOutput, designtest.ScrobbleReport(st, scrobble.PlaySent, scrobble.PlaySent)))
 }
 
 // nowViewCanvasOn draws the view alone on a canvas the size of its panel, with the panel at the

@@ -8,9 +8,12 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -101,4 +104,71 @@ func TestZoneAt(t *testing.T) {
 	tag, ok = ZoneAt(t, cv, "Cancel")
 	assert.False(t, ok)
 	assert.Nil(t, tag)
+}
+
+// TestRunCmds covers RunCmds returning the message of a command, and the messages of a nested batch
+// in order without the nil ones. A nil command delivers nothing.
+func TestRunCmds(t *testing.T) {
+	t.Parallel()
+
+	// deliver returns a command that delivers msg.
+	deliver := func(msg tea.Msg) tea.Cmd {
+		return func() tea.Msg { return msg }
+	}
+
+	// tests lists a command with the messages it delivers.
+	tests := []struct {
+		name string
+		cmd  tea.Cmd
+		want []tea.Msg
+	}{
+		{name: "nil command", cmd: nil, want: nil},
+		{name: "nil message", cmd: deliver(nil), want: nil},
+		{name: "one message", cmd: deliver("one"), want: []tea.Msg{"one"}},
+		{
+			name: "nested batch",
+			cmd:  tea.Batch(deliver("one"), deliver(nil), tea.Batch(deliver("two"), deliver("three"))),
+			want: []tea.Msg{"one", "two", "three"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, RunCmds(tt.cmd))
+		})
+	}
+}
+
+// TestVolumeNear covers the volume matcher.
+//
+// It takes the volume a step down from the boards' volume, which misses 0.67 by a rounding, and
+// the exact volume. It refuses a volume just past the rounding it allows and one a step away.
+func TestVolumeNear(t *testing.T) {
+	t.Parallel()
+
+	near := VolumeNear(0.67)
+	stepDown := playback.VolumeTarget(BoardVolume, -0.05)
+	require.NotEqual(t, 0.67, stepDown, "the step down misses 0.67 by a rounding")
+
+	tests := []struct {
+		name string
+		got  float64
+		want bool
+	}{
+		{name: "rounded", got: stepDown, want: true},
+		{name: "exact", got: 0.67, want: true},
+		{name: "past the rounding", got: 0.67 + 2*volumeRounding, want: false},
+		{name: "a step away", got: BoardVolume, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, diffs := mock.Arguments{near}.Diff([]any{tt.got})
+			assert.Equal(t, tt.want, diffs == 0)
+		})
+	}
 }

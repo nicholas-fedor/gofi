@@ -28,8 +28,8 @@ type Keeper interface {
 	ReplaceTheme(ctx context.Context, th *theme.Theme) (string, error)
 }
 
-// Deps is what the editor calls outside itself.
-type Deps struct {
+// editorDeps is what the editor calls outside itself.
+type editorDeps struct {
 	// Keeper keeps the theme saved.
 	Keeper Keeper
 	// Run turns work into a command that runs outside the update loop.
@@ -38,21 +38,22 @@ type Deps struct {
 	Paint func()
 }
 
-// Dialog is the theme editor, a dialog over the Settings view. It makes a new theme from a copy
-// of another, or changes a theme the user saved. It edits the theme's name, Dark or Light, and
-// the color of each of the 20 tokens. A hex field and R, G and B steppers set each color. The
-// whole screen paints in the theme as it is edited, and the contrast policy is checked as it
-// changes. Save keeps the theme in the themes directory. Cancel asks first when anything
+// editor is the theme editor, a dialog over the Settings view.
+//
+// It makes a new theme from a copy of another, or changes a theme the user saved. It edits the theme's
+// name, Dark or Light, and the color of each of the 20 tokens. A hex field and R, G and B steppers set
+// each color. The whole screen paints in the theme as it is edited, and the contrast policy is checked
+// as it changes. Save keeps the theme in the themes directory. Cancel asks first when anything
 // changed, then puts back the theme that painted the screen before.
 //
 // The editor is wider than the compact layout, so it shows only in the full layout. In a smaller
 // window it keeps its edits and shows them again once the window grows back.
 //
-// A Dialog holds no lock, so only the update loop may use it. Its save runs outside the loop and
+// A editor holds no lock, so only the update loop may use it. Its save runs outside the loop and
 // hands its outcome back as a message for Land.
-type Dialog struct {
+type editor struct {
 	// deps keeps the theme saved, runs the save and repaints the screen.
-	deps Deps
+	deps editorDeps
 	// draft is the theme as edited.
 	draft *theme.Theme
 	// confirm is the Discard changes dialog over the editor, or nil.
@@ -155,12 +156,12 @@ const (
 // and shows only in the full layout. The screen paints in its draft, and it takes the clicks on
 // its own zones.
 var (
-	_ dialog.Dialog   = (*Dialog)(nil)
-	_ box.GapLister   = (*Dialog)(nil)
-	_ box.OverDrawer  = (*Dialog)(nil)
-	_ dialog.FullOnly = (*Dialog)(nil)
-	_ dialog.Drafter  = (*Dialog)(nil)
-	_ dialog.Tagged   = (*Dialog)(nil)
+	_ dialog.Dialog   = (*editor)(nil)
+	_ box.GapLister   = (*editor)(nil)
+	_ box.OverDrawer  = (*editor)(nil)
+	_ dialog.FullOnly = (*editor)(nil)
+	_ dialog.Drafter  = (*editor)(nil)
+	_ dialog.Tagged   = (*editor)(nil)
 )
 
 // newCopy returns the editor of a copy of a theme, named after it with copy. The token list has
@@ -172,8 +173,8 @@ var (
 //   - themes: the themes there are, whose IDs and names the copy must not take.
 //
 // Returns:
-//   - *Dialog: the editor.
-func newCopy(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
+//   - *editor: the editor.
+func newCopy(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor {
 	return newDialog(deps, from, slices.Clone(themes), newThemeTitle, "", from.Name+copySuffix)
 }
 
@@ -187,8 +188,8 @@ func newCopy(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 //     it.
 //
 // Returns:
-//   - *Dialog: the editor.
-func newEdit(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
+//   - *editor: the editor.
+func newEdit(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor {
 	taken := slices.DeleteFunc(slices.Clone(themes), func(th *theme.Theme) bool { return th.ID == from.ID })
 
 	return newDialog(deps, from, taken, editThemeTitle, from.ID, from.Name)
@@ -199,7 +200,7 @@ func newEdit(deps Deps, from *theme.Theme, themes []*theme.Theme) *Dialog {
 //
 // Returns:
 //   - bool: whether the theme changed.
-func (d *Dialog) Changed() bool {
+func (d *editor) Changed() bool {
 	return d.changes() > 0 || d.name.Text() != d.startName || d.appearance != d.startAppearance
 }
 
@@ -207,7 +208,7 @@ func (d *Dialog) Changed() bool {
 //
 // Returns:
 //   - *theme.Theme: the draft.
-func (d *Dialog) Draft() *theme.Theme {
+func (d *editor) Draft() *theme.Theme {
 	return d.draft
 }
 
@@ -215,7 +216,7 @@ func (d *Dialog) Draft() *theme.Theme {
 //
 // Returns:
 //   - string: the editor's name, Theme editor.
-func (d *Dialog) FullOnly() string {
+func (d *editor) FullOnly() string {
 	return editorName
 }
 
@@ -233,7 +234,7 @@ func (d *Dialog) FullOnly() string {
 //   - bool: whether the message was the editor's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *editor) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -258,7 +259,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 // Release repaints the screen. It paints again in the theme it painted in before the editor
 // opened, unless a save put another in use.
-func (d *Dialog) Release() {
+func (d *editor) Release() {
 	d.deps.Paint()
 }
 
@@ -274,15 +275,15 @@ func (d *Dialog) Release() {
 //   - name: the name the Name field starts with.
 //
 // Returns:
-//   - *Dialog: the editor.
-func newDialog(deps Deps, from *theme.Theme, taken []*theme.Theme, title, id, name string) *Dialog {
+//   - *editor: the editor.
+func newDialog(deps editorDeps, from *theme.Theme, taken []*theme.Theme, title, id, name string) *editor {
 	values := make(map[theme.Token]string, len(theme.Tokens()))
 
 	for _, tok := range theme.Tokens() {
 		values[tok] = from.Value(tok)
 	}
 
-	editor := &Dialog{
+	editor := &editor{
 		deps:            deps,
 		draft:           from,
 		confirm:         nil,

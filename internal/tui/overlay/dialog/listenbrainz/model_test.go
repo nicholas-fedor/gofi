@@ -31,14 +31,14 @@ import (
 )
 
 // deps returns the dialog's dependencies over linker, with its calls run at once.
-func deps(t *testing.T, linker link.Linker) Deps {
+func deps(t *testing.T, linker link.Linker) listenBrainzDeps {
 	t.Helper()
 
-	return Deps{Linker: linker, Run: designtest.Run(t)}
+	return listenBrainzDeps{Linker: linker, Run: designtest.Run(t)}
 }
 
 // drawn returns the rows of the dialog as it draws over the board's dialog area.
-func drawn(t *testing.T, d *Dialog) []string {
+func drawn(t *testing.T, d *listenBrainzDialog) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)

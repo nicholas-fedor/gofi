@@ -4,12 +4,15 @@
 package designtest
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -20,6 +23,9 @@ import (
 
 // boardsDir is where the board exports sit under the module's root.
 const boardsDir = "internal/tui/testdata/design"
+
+// volumeRounding is how far a volume [VolumeNear] matches may lie from the one it wants.
+const volumeRounding = 1e-9
 
 // Dir returns the directory the design boards are exported to, internal/tui/testdata/design
 // under the module's root. It finds the root by walking up from the test's working directory to
@@ -129,7 +135,7 @@ func Region(t *testing.T, file string, area *layout.Rect) []string {
 // row left to right.
 //
 // Parameters:
-//   - rows: the rows, such as a frame's lines.
+//   - rows: the rows, such as a frame's lines or a terminal's screen.
 //   - text: the text.
 //
 // Returns:
@@ -172,4 +178,51 @@ func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 	zone, marked := cv.Zones().At(col, row)
 
 	return zone.Tag, marked
+}
+
+// RunCmds runs a command and each command of a batch, and returns the messages they deliver.
+//
+// It leaves out nil messages. It runs no command a message leads to, so a test hands each message
+// to the part under test itself.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages, in the order the batch holds their commands.
+func RunCmds(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+
+	msg := cmd()
+	if batch, ok := msg.(tea.BatchMsg); ok {
+		var msgs []tea.Msg
+
+		for _, each := range batch {
+			msgs = append(msgs, RunCmds(each)...)
+		}
+
+		return msgs
+	}
+
+	if msg == nil {
+		return nil
+	}
+
+	return []tea.Msg{msg}
+}
+
+// VolumeNear matches a volume argument of a mock call within 1e-9 of want.
+//
+// The TUI adds and subtracts volume steps, so a volume it sets can miss the exact value by a
+// floating-point rounding.
+//
+// Parameters:
+//   - want: the expected volume.
+//
+// Returns:
+//   - any: a mock argument matcher.
+func VolumeNear(want float64) any {
+	return mock.MatchedBy(func(v float64) bool { return math.Abs(v-want) < volumeRounding })
 }

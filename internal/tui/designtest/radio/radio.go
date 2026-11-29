@@ -59,8 +59,8 @@ const (
 	// RadioCursor is the row of NTS Radio 1, the station the board highlights, among the board's
 	// stations, counted from 0.
 	RadioCursor = 4
-	// RadioEntry is the queue entry ID of the board's station.
-	RadioEntry = 7
+	// radioEntry is the queue entry ID of the board's station.
+	radioEntry = 7
 	// radioCol is the frame column of the Radio panel's left border.
 	radioCol = 24
 	// radioTop is the frame row of the Radio panel's top border.
@@ -173,8 +173,8 @@ func Playback() playback.State {
 			AlbumRef: "", Genre: "", From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{},
 			Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
-		}, ID: RadioEntry}},
-		Stream: audio.Live{}, Gain: replaygain.Applied{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: RadioEntry,
+		}, ID: radioEntry}},
+		Stream: audio.Live{}, Gain: replaygain.Applied{}, Version: 1, QueueVersion: 0, Seeks: 0, Current: radioEntry,
 		Position: 0, Duration: 0, Volume: designtest.BoardVolume, Status: playback.StatusPlaying,
 		Repeat: queue.RepeatOff, Shuffle: false, Loading: false, Reconnecting: false,
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},

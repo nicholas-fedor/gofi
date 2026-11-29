@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
 // TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
@@ -127,7 +128,7 @@ func TestDetailZones(t *testing.T) {
 	assert.False(t, second(r.s.DoubleClick(widget.AddZone{})), "a button plays nothing on a double-click")
 	assert.False(t, second(r.s.Scroll(widget.AddZone{}, keymap.Down)))
 
-	r.s.reloadDetail()
+	r.s.askDetail((*detail.Detail).Reload)
 
 	cmd, ok = r.s.Click(widget.PlayZone{Shuffle: false})
 	assert.True(t, ok)

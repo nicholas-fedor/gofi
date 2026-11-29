@@ -37,19 +37,23 @@ type Controls interface {
 	transport.Controls
 }
 
-// MusicLibrary keeps the music folders. It reads them for the Sources view. It keeps, counts and
-// scans the folders the first run picks. Its calls run outside the update loop.
-type MusicLibrary interface {
+// FolderScanner reads, keeps, counts and scans the music folders.
+//
+// It reads them for the Sources view, and keeps, counts and scans the folders the first run picks.
+// Its calls run outside the update loop.
+type FolderScanner interface {
 	welcomedialog.Setup
 
 	// Folders reads the music folders.
 	Folders(ctx context.Context) ([]string, error)
 }
 
-// ThemeKeeper keeps the themes the Import theme dialog imports and the themes the theme editor
-// saves, and writes the themes the Settings view exports. It reads the themes directory again for
-// a ui.theme the TUI does not know. Its calls run outside the update loop.
-type ThemeKeeper interface {
+// ThemeStorer stores the user's theme files in the themes directory, as [keeper.Keeper] does.
+//
+// It keeps the themes the Import theme dialog imports and the themes the theme editor saves, and
+// writes the themes the Settings view exports. The TUI reads the files again for a ui.theme it does
+// not know. Its calls run outside the update loop.
+type ThemeStorer interface {
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
@@ -66,9 +70,9 @@ type ThemeKeeper interface {
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
-// SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes
+// SourceLister lists the sources gofi plays from, kept current as the user adds, edits and removes
 // them, as [source.Registry] does.
-type SourceList interface {
+type SourceLister interface {
 	// All returns the sources: the local files first, then the others by name.
 	All() []source.Connection
 	// Subscribe follows the sources: the channel receives what the registry lists now, then
@@ -104,7 +108,7 @@ type Options struct {
 	Backend sourcesview.Backend
 	// Library reads the music folders the Sources view names, and keeps, counts and scans the
 	// folders the first run picks.
-	Library MusicLibrary
+	Library FolderScanner
 	// SignIn serves the add, sign-in and Edit dialogs. It signs in to the sources they ask for and
 	// adds them. It also signs in to them again and edits them.
 	SignIn call.Accounts
@@ -113,14 +117,14 @@ type Options struct {
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets keyringdialog.Keeper
 	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves.
-	ThemeFiles ThemeKeeper
+	ThemeFiles ThemeStorer
 	// ReadTheme reads the theme files the Import theme dialog names, as [importer.ReadTheme]
 	// does. Without it, or without ThemeFiles, the dialog does not open.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
-	Sources SourceList
+	Sources SourceLister
 	// Events are the changes made outside the TUI, which the TUI follows for its lifetime, or
 	// nil to follow none.
 	Events *changes.Bus
@@ -144,4 +148,4 @@ type Options struct {
 }
 
 // The themes directory keeps the imported themes.
-var _ ThemeKeeper = keeper.Keeper{}
+var _ ThemeStorer = keeper.Keeper{}

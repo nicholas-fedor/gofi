@@ -210,7 +210,7 @@ func TestReadImport(t *testing.T) {
 	require.NoError(t, os.WriteFile(large, make([]byte, oversized), 0o600))
 
 	_, err = ReadImport(large, nil)
-	require.ErrorIs(t, err, theme.ErrTooLarge)
+	require.ErrorContains(t, err, "theme file is too large")
 
 	_, err = ReadImport(filepath.Join(dir, "missing"), nil)
 	require.ErrorIs(t, err, os.ErrNotExist)

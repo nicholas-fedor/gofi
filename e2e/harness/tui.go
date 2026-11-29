@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // TUI is a [terminal.Term] bound to a test, which it fails instead of returning errors.
@@ -119,8 +120,9 @@ func (u *TUI) DoubleClick(col, row int) {
 	}
 }
 
-// Locate returns the cell where text first shows on the screen, as [terminal.Locate] finds it. It fails
-// the test with the screen when the text shows nowhere.
+// Locate returns the cell where text first shows on the screen, as [designtest.Locate] finds it.
+//
+// It fails the test with the screen when the text shows nowhere.
 //
 // Parameters:
 //   - text: the text to find.
@@ -133,7 +135,7 @@ func (u *TUI) DoubleClick(col, row int) {
 func (u *TUI) Locate(text string) (col, row int) {
 	u.tb.Helper()
 
-	col, row, ok := terminal.Locate(u.term.Screen(), text)
+	col, row, ok := designtest.Locate(u.term.Screen(), text)
 	if !ok {
 		u.tb.Fatalf("locate %q: not on the screen\n%s", text, u.term.Text())
 	}

@@ -16,7 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 	"github.com/nicholas-fedor/gofi/e2e/suite"
-	"github.com/nicholas-fedor/gofi/e2e/terminal"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // Mouse test timing and texts.
@@ -85,7 +85,7 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	suite.PlayMezzanine(t, tui)
 
 	y := lastRow(t, tui.Term().Screen(), "%")
-	x, _, ok := terminal.Locate([]string{tui.Term().Screen()[y]}, "♪ ")
+	x, _, ok := designtest.Locate([]string{tui.Term().Screen()[y]}, "♪ ")
 	require.True(t, ok, "the volume shows on the player's middle row")
 
 	_, after, _ := strings.Cut(tui.Term().Screen()[y], "♪ ")
@@ -96,10 +96,10 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", suite.ScreenTimeout)
 
 	row := lastRow(t, tui.Term().Screen(), angelLength)
-	knob, _, ok := terminal.Locate([]string{tui.Term().Screen()[row]}, "●")
+	knob, _, ok := designtest.Locate([]string{tui.Term().Screen()[row]}, "●")
 	require.True(t, ok, "the knob shows on the progress row")
 
-	end, _, _ := terminal.Locate([]string{tui.Term().Screen()[row]}, angelLength)
+	end, _, _ := designtest.Locate([]string{tui.Term().Screen()[row]}, angelLength)
 
 	require.NoError(t, tui.Term().Drag(knob, row, (knob+end)/2, row))
 	tui.WaitForFunc(t, "the seek to the middle of Angel", func(screen []string) bool {

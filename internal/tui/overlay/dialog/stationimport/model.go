@@ -25,23 +25,24 @@ type Importer interface {
 	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
 }
 
-// Deps is what the dialog calls outside itself.
-type Deps struct {
+// importDeps is what the dialog calls outside itself.
+type importDeps struct {
 	// Importer reads the playlist and adds the stations.
 	Importer Importer
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Import M3U/PLS dialog, which the Radio view's i opens. It shows the playlist's
-// path, then the stations it holds, each with a check box. Cancel and Import follow. The stations
-// the Radio view lists already are marked and left unchecked.
+// importDialog is the Import M3U/PLS dialog, which the Radio view's i opens.
 //
-// A Dialog holds no lock, so only the update loop may use it. Its calls run outside the
+// It shows the playlist's path, then the stations it holds, each with a check box. Cancel and Import
+// follow. The stations the Radio view lists already are marked and left unchecked.
+//
+// An importDialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcomes back as messages for land.
-type Dialog struct {
+type importDialog struct {
 	// deps reads the playlist and adds the stations.
-	deps Deps
+	deps importDeps
 	// known holds the names and stream URLs of the stations added already.
 	known map[string]bool
 	// status is the status line.
@@ -105,8 +106,8 @@ const (
 
 // The Import dialog is an open dialog that names its blank rows.
 var (
-	_ dialog.Dialog = (*Dialog)(nil)
-	_ box.GapLister = (*Dialog)(nil)
+	_ dialog.Dialog = (*importDialog)(nil)
+	_ box.GapLister = (*importDialog)(nil)
 )
 
 // newDialog returns the Import dialog with an empty path in focus.
@@ -116,14 +117,14 @@ var (
 //   - listed: the stations the Radio view lists, by name and stream URL.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newDialog(deps Deps, listed []stations.Entry) *Dialog {
+//   - *importDialog: the dialog.
+func newDialog(deps importDeps, listed []stations.Entry) *importDialog {
 	known := make(map[string]bool, len(listed)+len(listed))
 	for _, each := range listed {
 		known[each.Name], known[each.URL] = true, true
 	}
 
-	return &Dialog{
+	return &importDialog{
 		deps: deps, known: known, status: form.Status{Text: "", Tone: form.ToneNone},
 		path: form.NewInput(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
 		focus: form.Focus{At: fileControl, Count: controls}, gen: 0, busy: false,
@@ -143,7 +144,7 @@ func newDialog(deps Deps, listed []stations.Entry) *Dialog {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -178,4 +179,4 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // Release drops nothing, since the dialog holds no secret.
-func (d *Dialog) Release() {}
+func (d *importDialog) Release() {}

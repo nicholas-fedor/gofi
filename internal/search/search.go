@@ -17,8 +17,8 @@ import (
 
 // Answer is one source's reply to a search.
 type Answer struct {
-	// Err is why the source gave no matches, or nil. It wraps [ErrTimedOut] when the source did
-	// not answer within its timeout, and the error of the caller's context when that context
+	// Err is why the source gave no matches, or nil. [Answer.Status] tells a source that did not
+	// answer within its timeout. Err wraps the error of the caller's context when that context
 	// ended first. Any other error is the source's own.
 	Err error
 	// Results are the matches by kind. They are empty when Err is set.
@@ -67,30 +67,31 @@ const (
 // own.
 const DefaultTimeout = 5 * time.Second
 
-// ErrTimedOut is wrapped by the error of a source that did not answer a search within its
+// errTimedOut is wrapped by the error of a source that did not answer a search within its
 // timeout.
-var ErrTimedOut = errors.New("search timed out")
+var errTimedOut = errors.New("search timed out")
 
 // ReportsStatus reports whether the answer tells whether its source is up. A canceled search
 // says nothing about the source. Neither does one that ran out of time, because a slow source
 // may still be up.
 //
 // Returns:
-//   - bool: false when the error wraps [context.Canceled] or [ErrTimedOut], and true otherwise.
+//   - bool: false when the error wraps [context.Canceled] or the source did not answer within its
+//     timeout, and true otherwise.
 func (a *Answer) ReportsStatus() bool {
-	return !errors.Is(a.Err, context.Canceled) && !errors.Is(a.Err, ErrTimedOut)
+	return !errors.Is(a.Err, context.Canceled) && !errors.Is(a.Err, errTimedOut)
 }
 
 // Status returns how the source answered.
 //
 // Returns:
 //   - Status: [StatusFound] without an error, [StatusTimedOut] for an error that wraps
-//     [ErrTimedOut], and [StatusFailed] for any other error.
+//     a timeout's, and [StatusFailed] for any other error.
 func (a *Answer) Status() Status {
 	switch {
 	case a.Err == nil:
 		return StatusFound
-	case errors.Is(a.Err, ErrTimedOut):
+	case errors.Is(a.Err, errTimedOut):
 		return StatusTimedOut
 	default:
 		return StatusFailed
@@ -133,7 +134,7 @@ func Ask(
 
 	// timedOut is the cause of this call's own deadline. Each call makes its own, so the cause
 	// of callCtx tells this deadline apart from the end of ctx.
-	timedOut := fmt.Errorf("%w after %s", ErrTimedOut, timeout)
+	timedOut := fmt.Errorf("%w after %s", errTimedOut, timeout)
 
 	callCtx, cancel := context.WithTimeoutCause(ctx, timeout, timedOut)
 	defer cancel()

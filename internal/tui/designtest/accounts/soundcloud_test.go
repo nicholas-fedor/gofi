@@ -30,7 +30,7 @@ func TestSoundCloud(t *testing.T) {
 		signin.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 	}}
 
-	flow, err := adder.Begin(ctx, accounts.KindSoundCloud, signin.MethodApp, app)
+	flow, err := adder.begin(ctx, accounts.KindSoundCloud, signin.MethodApp, app)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -42,14 +42,14 @@ func TestSoundCloud(t *testing.T) {
 	assert.Contains(t, adder.Fake.Approve(t, prompt.URL), "code=")
 
 	added := ApprovedWait(t, adder.Fake, prompt.URL, func() tea.Msg {
-		src, _, addErr := adder.Add(ctx, accounts.KindSoundCloud, "", flow)
+		src, _, addErr := adder.add(ctx, accounts.KindSoundCloud, "", flow)
 		require.NoError(t, addErr)
 
 		return src
 	})
 	assert.Equal(t, adder.Source, added)
 
-	again, err := adder.BeginAgain(ctx, "soundcloud:6", signin.MethodApp, nil)
+	again, err := adder.beginAgain(ctx, "soundcloud:6", signin.MethodApp, nil)
 	require.NoError(t, err)
 
 	_, err = again.Next(ctx)
@@ -58,17 +58,17 @@ func TestSoundCloud(t *testing.T) {
 	stopped, stop := context.WithCancel(ctx)
 	stop()
 
-	_, err = adder.SignInAgain(stopped, "soundcloud:6", again)
+	_, err = adder.signInAgain(stopped, "soundcloud:6", again)
 	require.Error(t, err, "a wait whose context ended fails")
 
-	acct, err := adder.Rename(ctx, "soundcloud:6", "work")
+	acct, err := adder.rename(ctx, "soundcloud:6", "work")
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindSoundCloud, acct.Kind)
 	assert.Equal(t, "work", acct.Name)
 
 	adder.StartErr = errTest
 
-	_, err = adder.Begin(ctx, accounts.KindSoundCloud, signin.MethodApp, app)
+	_, err = adder.begin(ctx, accounts.KindSoundCloud, signin.MethodApp, app)
 	require.ErrorIs(t, err, errTest)
 
 	require.NoError(t, again.Close())

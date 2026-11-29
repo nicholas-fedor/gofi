@@ -643,7 +643,7 @@ func TestWelcomeHidden(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		// The library expects no call, so a count of the folder's audio files fails the test.
-		uncounted := mocks.NewMockMusicLibrary(t)
+		uncounted := mocks.NewMockFolderScanner(t)
 		fr := newFlowRig(t, nil, false, nil, func(_ *flowRig, opts *assembly.Options) { opts.Library = uncounted })
 		fr.Start()
 		assert.NotContains(t, fr.Frame(), welcomeTitle)

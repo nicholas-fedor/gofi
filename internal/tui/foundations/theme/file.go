@@ -22,8 +22,8 @@ const (
 	homePrefix = "~/"
 )
 
-// ErrTooLarge is returned for a theme file larger than gofi reads.
-var ErrTooLarge = errors.New("theme file is too large")
+// errTooLarge is returned for a theme file larger than gofi reads.
+var errTooLarge = errors.New("theme file is too large")
 
 // ReadCapped reads a theme file of at most 1 MiB.
 //
@@ -32,7 +32,7 @@ var ErrTooLarge = errors.New("theme file is too large")
 //
 // Returns:
 //   - []byte: the file.
-//   - error: [ErrTooLarge], or the read failure.
+//   - error: a failure for a file larger than 1 MiB, or the read failure.
 func ReadCapped(path string) ([]byte, error) {
 	in, err := os.Open(path)
 	if err != nil {
@@ -47,7 +47,7 @@ func ReadCapped(path string) ([]byte, error) {
 	}
 
 	if len(data) > maxFileSize {
-		return nil, fmt.Errorf("read theme %s: %w", filepath.Base(path), ErrTooLarge)
+		return nil, fmt.Errorf("read theme %s: %w", filepath.Base(path), errTooLarge)
 	}
 
 	return data, nil

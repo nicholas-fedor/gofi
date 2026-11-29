@@ -69,7 +69,7 @@ func TestSubmit(t *testing.T) {
 func TestCalls(t *testing.T) {
 	t.Parallel()
 
-	d := &Dialog{}
+	d := &stationDialog{}
 
 	current, mine := dialog.Claim(d, 2, addedMsg{Err: nil, Owner: d, Gen: 2})
 	assert.True(t, current)

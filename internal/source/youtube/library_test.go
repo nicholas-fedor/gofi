@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -417,7 +416,8 @@ func TestBothDescribe(t *testing.T) {
 	described, err := src.describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists", described)
-	assert.Equal(t, youtubelogin.ModeBoth, src.currentLogin().Mode())
+	assert.NotNil(t, src.currentLogin().Cookies)
+	assert.True(t, src.currentLogin().Google)
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 }
 

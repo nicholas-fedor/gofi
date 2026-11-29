@@ -32,7 +32,7 @@ func TestPlaylistsBoards(t *testing.T) {
 
 	server := ServerPlaylistRows()
 	require.Len(t, server, ServerPlaylists)
-	assert.Equal(t, TripHopRef, server[0].Ref)
+	assert.Equal(t, tripHopRef, server[0].Ref)
 
 	st := YouTubePlayback()
 	item, ok := st.CurrentItem()
@@ -41,6 +41,6 @@ func TestPlaylistsBoards(t *testing.T) {
 	assert.Equal(t, LikedRef, item.From.Ref)
 
 	for _, entry := range ServerPlaylistPlayback().Queue {
-		assert.Equal(t, TripHopRef, entry.Item.From.Ref)
+		assert.Equal(t, tripHopRef, entry.Item.From.Ref)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -97,7 +98,7 @@ func nowPlayingBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	st.Output = designtest.NowPlayingOutput
 
 	r.Send(live.StateMsg(st))
-	r.Send(live.ScrobbleMsg(*designtest.Scrobbled(&st)))
+	r.Send(live.ScrobbleMsg(*designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent)))
 	r.Press(keymap.NowPlaying)
 
 	return r

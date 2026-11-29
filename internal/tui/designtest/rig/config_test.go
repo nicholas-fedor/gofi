@@ -53,7 +53,7 @@ func TestNewOptions(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &ThemeKeeper{}
+		keeper := &designsettings.ThemeFiles{}
 
 		r := New(t, &Config{
 			Settings: map[string]string{"ui.mouse": "false"},
@@ -61,8 +61,8 @@ func TestNewOptions(t *testing.T) {
 		})
 		r.Size(37, 12)
 
-		assert.Equal(t, tea.MouseModeNone, r.View().MouseMode)
-		assert.Equal(t, "gofi", r.View().WindowTitle)
+		assert.Equal(t, tea.MouseModeNone, r.Screen().View().MouseMode)
+		assert.Equal(t, "gofi", r.Screen().View().WindowTitle)
 
 		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: "unknown", Mode: theme.ModeDark}})
 		assert.Equal(t, 1, keeper.Loads)
@@ -187,7 +187,7 @@ func TestNewThemes(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &ThemeKeeper{Imported: designsettings.ThemeImport(t)}
+		keeper := &designsettings.ThemeFiles{Imported: designsettings.ThemeImport(t)}
 
 		r := New(t, &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10)), Themes: keeper})
 		r.Size(120, 36)

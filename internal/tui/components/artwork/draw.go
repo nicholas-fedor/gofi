@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -30,13 +31,25 @@ func DrawCover(cv *canvas.Canvas, area *layout.Rect, tile *Tile, pal *style.Pale
 	DrawTile(cv, area, tile)
 }
 
-// DrawIdle draws the note glyph in the middle of a cover art placeholder that shows no cover.
+// DrawNowPlaying draws the art of the track st plays, as the players and the Now playing view
+// show it.
+//
+// It fills the cover art placeholder and draws the cover over it once it has loaded. While no
+// track is current the placeholder shows the note glyph in its middle.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - area: the placeholder.
+//   - area: the placeholder, where the cover goes.
+//   - st: the playback state, which names the current track.
+//   - tile: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func DrawIdle(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, tile *Tile, pal *style.Palette) {
+	DrawCover(cv, area, tile, pal)
+
+	if _, ok := st.NowPlaying(); ok {
+		return
+	}
+
 	note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
 
 	cv.Text(area.Col+(area.Width-1)/layout.Halves, area.Row+(area.Height-1)/layout.Halves, style.GlyphNote, note, 1)

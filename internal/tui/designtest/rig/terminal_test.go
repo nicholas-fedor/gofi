@@ -85,7 +85,7 @@ func TestAttach(t *testing.T) {
 		stops int
 	}{
 		{name: "ctrl+c", end: func(attached *Attached) { attached.Type("\x03") }, stops: 2},
-		{name: "detach", end: (*Attached).Detach, stops: 0},
+		{name: "detach", end: func(attached *Attached) { attached.cancel() }, stops: 0},
 	}
 
 	for _, tt := range tests {
@@ -98,7 +98,7 @@ func TestAttach(t *testing.T) {
 			})
 
 			for range 2 {
-				attached := r.Attach()
+				attached := r.Attach(t.Context())
 				tt.end(attached)
 				require.NoError(t, attached.Wait())
 			}
@@ -180,9 +180,9 @@ func TestProgramFollows(t *testing.T) {
 	playing, ok := st.NowPlaying()
 	require.True(t, ok)
 
-	attached := r.Attach()
+	attached := r.Attach(t.Context())
 	attached.waitWritten(playing.Title)
-	attached.Detach()
+	attached.cancel()
 	require.NoError(t, attached.Wait())
 }
 

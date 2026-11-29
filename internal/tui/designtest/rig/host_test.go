@@ -25,7 +25,7 @@ import (
 // countedSources are the sources of the TUIs a host builds, which count the TUIs built over them.
 // Each TUI lists them once as it starts.
 type countedSources struct {
-	assembly.SourceList
+	assembly.SourceLister
 
 	// built counts the TUIs that listed them.
 	built *atomic.Int32
@@ -38,7 +38,7 @@ type countedSources struct {
 func (c countedSources) All() []source.Connection {
 	c.built.Add(1)
 
-	return c.SourceList.All()
+	return c.SourceLister.All()
 }
 
 // TestHostAttach covers a TUI on an attached terminal. It starts there and shows the track that
@@ -62,7 +62,7 @@ func TestHostAttach(t *testing.T) {
 	require.ErrorIs(t, first.Wait(), tty.ErrReplaced)
 	second.waitWritten(playing.Title)
 
-	second.Detach()
+	second.cancel()
 	require.NoError(t, second.Wait())
 }
 
@@ -117,12 +117,12 @@ func TestResumes(t *testing.T) {
 
 			r := New(t, &Config{})
 			opts := r.options(&Config{})
-			opts.Sources = countedSources{SourceList: opts.Sources, built: &built}
+			opts.Sources = countedSources{SourceLister: opts.Sources, built: &built}
 			host := tui.NewHost(t.Context(), r.Ctrl, opts, stillPlayback{})
 
 			first := attachHost(t, host)
 			first.waitWritten(altScreen)
-			first.Detach()
+			first.cancel()
 			require.NoError(t, first.Wait())
 
 			if tt.between != nil {
@@ -131,7 +131,7 @@ func TestResumes(t *testing.T) {
 
 			second := attachHost(t, host)
 			second.waitWritten(altScreen)
-			second.Detach()
+			second.cancel()
 			require.NoError(t, second.Wait())
 
 			assert.Equal(t, tt.built, built.Load())
@@ -164,5 +164,5 @@ func TestHostAttachFails(t *testing.T) {
 func attachHost(t *testing.T, host *terminal.Host) *Attached {
 	t.Helper()
 
-	return attach(t, func(ctx context.Context, term *tty.Terminal) error { return host.Attach(ctx, term) })
+	return attach(t.Context(), t, func(ctx context.Context, term *tty.Terminal) error { return host.Attach(ctx, term) })
 }

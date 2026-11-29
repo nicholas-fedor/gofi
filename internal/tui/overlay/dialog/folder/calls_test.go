@@ -21,12 +21,12 @@ import (
 
 // folderRig returns the Add folder dialog over the music folders setting's own check, with the
 // folders it adds recorded and its checks run at once.
-func folderRig(t *testing.T) (*Dialog, *[]string) {
+func folderRig(t *testing.T) (*folderDialog, *[]string) {
 	t.Helper()
 
 	var kept []string
 
-	d := newDialog(Deps{
+	d := newDialog(folderDeps{
 		Check: settings.ExpandFolder,
 		Keep: func(root string) tea.Cmd {
 			kept = append(kept, root)
@@ -71,11 +71,11 @@ func TestAddRefuses(t *testing.T) {
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the folder", Tone: form.ToneFailed}, d.entry.Status)
+	assert.Equal(t, form.Status{Text: "Enter the folder", Tone: form.ToneFailed}, d.Status)
 
 	for _, path := range []string{"/no/such/folder", file} {
-		d.entry.Input.Wipe()
-		d.entry.Focus.At = designtest.Control(t, d, labelCopy)
+		d.Input.Wipe()
+		d.Focus.At = designtest.Control(t, d, labelCopy)
 		d.Paste(path)
 
 		cmd, _ = d.Click(designtest.Control(t, d, addCopy))
@@ -84,21 +84,21 @@ func TestAddRefuses(t *testing.T) {
 		_, closed, ok := d.Land(cmd())
 		assert.True(t, ok)
 		assert.False(t, closed, path)
-		assert.Equal(t, form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}, d.entry.Status, path)
+		assert.Equal(t, form.Status{Text: status.FolderMissingCopy, Tone: form.ToneFailed}, d.Status, path)
 	}
 
 	assert.Empty(t, *kept)
 
-	d.entry.Focus.At = designtest.Control(t, d, labelCopy)
+	d.Focus.At = designtest.Control(t, d, labelCopy)
 	d.Key("a", "a")
-	assert.Equal(t, form.ToneNone, d.entry.Status.Tone, "an edit clears the status")
+	assert.Equal(t, form.ToneNone, d.Status.Tone, "an edit clears the status")
 }
 
 // TestCheckedCall covers a check's outcome naming the dialog that asked and the check's number.
 func TestCheckedCall(t *testing.T) {
 	t.Parallel()
 
-	d := newDialog(Deps{Check: nil, Keep: nil, Run: nil})
+	d := newDialog(folderDeps{Check: nil, Keep: nil, Run: nil})
 
 	owner, gen := checkedMsg{err: nil, owner: d, root: "", gen: 3}.Call()
 	assert.Same(t, d, owner)

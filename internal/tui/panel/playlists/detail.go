@@ -4,6 +4,7 @@
 package playlists
 
 import (
+	"context"
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
@@ -51,38 +52,23 @@ func (s *State) openDetail() tea.Cmd {
 	})
 	s.detail.Resize(s.height)
 
-	return s.reloadDetail()
+	return s.askDetail((*detail.Detail).Reload)
 }
 
-// refreshDetail asks again for the rows of the open detail of one of gofi's own lists, under the
-// view's generation.
-//
-// It keeps the rows it shows until the answer lands, which keeps the cursor in range.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers a [detail.TracksMsg], or nil while no such detail
-//     shows.
-func (s *State) refreshDetail() tea.Cmd {
-	open := s.detail
-
-	src, ok := s.sourceOf(s.key)
-	if open == nil || !ok {
-		return nil
-	}
-
-	ctx, gen := s.generation()
-
-	return open.Refresh(ctx, gen, s.rows(&src))
-}
-
-// reloadDetail asks the view's source for the tracks of its open playlist detail, under the view's
+// askDetail asks the view's source for the tracks of its open playlist detail, under the view's
 // generation.
 //
-// The detail shows its loading row until they land.
+// [detail.Detail.Reload] shows the detail's loading row until the tracks land.
+// [detail.Detail.Refresh] keeps the rows it shows, which keeps the cursor in range, and asks only
+// for a detail of one of gofi's own lists.
+//
+// Parameters:
+//   - ask: the detail's ask, such as [detail.Detail.Reload], which reads where the source keeps
+//     its rows.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers a [detail.TracksMsg], or nil while no detail shows.
-func (s *State) reloadDetail() tea.Cmd {
+//   - tea.Cmd: the command ask returns, or nil while no detail shows.
+func (s *State) askDetail(ask func(*detail.Detail, context.Context, uint64, *detail.Rows) tea.Cmd) tea.Cmd {
 	open := s.detail
 
 	src, ok := s.sourceOf(s.key)
@@ -92,7 +78,7 @@ func (s *State) reloadDetail() tea.Cmd {
 
 	ctx, gen := s.generation()
 
-	return open.Reload(ctx, gen, s.rows(&src))
+	return ask(open, ctx, gen, s.rows(&src))
 }
 
 // rows returns where a source keeps the rows of its playlist details: gofi's built-in lists and

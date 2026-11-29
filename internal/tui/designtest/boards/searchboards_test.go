@@ -5,7 +5,6 @@ package boards
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -35,6 +34,19 @@ import (
 //   - error: the failure, or nil.
 type reply func(ctx context.Context) (catalog.Results, error)
 
+// timesOut is the reply of a server that did not answer within its timeout, as the boards' timed out
+// Navidrome shows.
+//
+// Parameters:
+//   - ctx: bounds the reply.
+//
+// Returns:
+//   - catalog.Results: no matches.
+//   - error: the timed-out search's error.
+func timesOut(ctx context.Context) (catalog.Results, error) {
+	return catalog.Results{}, library.TimedOut(ctx).Err
+}
+
 // searchBoards returns how the rig builds the Search boards and the find board, each searching
 // "boards" or finding "blue" as a user types it:
 //   - the 80x24 board. Local answered in 18 ms, and Jellyfin failed with HTTP 500. Navidrome is
@@ -62,7 +74,7 @@ func searchBoards(board string) (boardBuild, bool) {
 			library.Hangs), true
 	case "search-120x36":
 		return searchingBoard(local, library.Hangs,
-			library.AnswerWith(0, catalog.Results{}, fmt.Errorf("navidrome: %w", search.ErrTimedOut))), true
+			timesOut), true
 	case "search-120x36-single-source":
 		return scopedSearchBoard, true
 	case "albums-120x36-filter":

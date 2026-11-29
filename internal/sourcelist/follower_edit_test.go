@@ -283,3 +283,15 @@ func TestApplyLocalSearch(t *testing.T) {
 	ApplyLocalSearch(on, true)
 	assert.True(t, on[0].InSearch)
 }
+
+// TestLineupIndexOf covers where each source sits in display order, and a key the follower does not
+// hold sitting nowhere.
+func TestLineupIndexOf(t *testing.T) {
+	t.Parallel()
+
+	set := NewFollower(mockSources(t, 3))
+
+	assert.Equal(t, 0, set.IndexOf("s0"))
+	assert.Equal(t, 2, set.IndexOf("s2"))
+	assert.Equal(t, -1, set.IndexOf("s9"))
+}

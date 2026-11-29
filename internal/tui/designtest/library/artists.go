@@ -124,18 +124,7 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (
 func (b *ArtistsBrowser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	b.ArtistQueries = append(b.ArtistQueries, query)
 
-	if ctx.Err() != nil {
-		return catalog.Page[catalog.Artist]{Items: nil, Total: 0}, fmt.Errorf("list artists: %w", ctx.Err())
-	}
-
-	if b.Err != nil {
-		return catalog.Page[catalog.Artist]{Items: nil, Total: 0}, b.Err
-	}
-
-	first := min(query.Offset, len(b.ArtistList))
-	last := min(first+query.Limit, len(b.ArtistList))
-
-	return catalog.Page[catalog.Artist]{Items: b.ArtistList[first:last], Total: b.Total}, nil
+	return pageOf(ctx, b.Err, b.ArtistList, query, b.Total, "list artists")
 }
 
 // ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded

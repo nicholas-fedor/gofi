@@ -4,148 +4,17 @@
 package rig
 
 import (
-	"context"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
 
-// RefreshingBrowser is a source's browser that keeps answers as a cache does, so ctrl+r has
-// something to empty. It counts the calls to Refresh and serves its calls from the albums browser.
-type RefreshingBrowser struct {
-	*library.AlbumsBrowser
-
-	// Refreshes counts the calls to Refresh.
-	Refreshes int
-}
-
-// ThemeKeeper reads every file as imported and records the themes kept, saved and exported.
-type ThemeKeeper struct {
-	// ReadErr is what every read returns.
-	ReadErr error
-	// SaveErr is what every save of the theme editor returns.
-	SaveErr error
-	// KeepErr is what every keep returns.
-	KeepErr error
-	// ExportErr is what every export returns.
-	ExportErr error
-	// LoadErr is what every load of the themes directory returns.
-	LoadErr error
-	// Imported is what every read gives.
-	Imported *importer.Imported
-	// ExportPath is the path every export gives.
-	ExportPath string
-	// SavePath is the path every save of the theme editor gives.
-	SavePath string
-	// Created are the themes the theme editor saved as new.
-	Created []*theme.Theme
-	// Replaced are the themes the theme editor saved over their own files.
-	Replaced []*theme.Theme
-	// Reads are the paths read.
-	Reads []string
-	// Kept are the themes kept.
-	Kept []*theme.Theme
-	// Exported are the themes exported.
-	Exported []*theme.Theme
-	// Loaded is what every load of the themes directory gives.
-	Loaded []*theme.Theme
-	// Loads is how many times the themes directory was loaded.
-	Loads int
-}
-
-// The fakes serve the TUI as a source's browser and as the keeper of the themes.
-var (
-	_ source.Browser       = (*RefreshingBrowser)(nil)
-	_ assembly.ThemeKeeper = (*ThemeKeeper)(nil)
-)
-
-// Refresh counts the call.
-func (r *RefreshingBrowser) Refresh() {
-	r.Refreshes++
-}
-
-// CreateTheme records the theme and returns SavePath, or SaveErr.
-//
-// Parameters:
-//   - th: the theme, which is recorded.
-//
-// Returns:
-//   - string: SavePath.
-//   - error: SaveErr.
-func (f *ThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
-	return recorded(&f.Created, th, f.SavePath, f.SaveErr)
-}
-
-// ExportTheme records the theme and returns ExportPath, or ExportErr.
-//
-// Parameters:
-//   - th: the theme, which is recorded.
-//
-// Returns:
-//   - string: ExportPath.
-//   - error: ExportErr.
-func (f *ThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
-	return recorded(&f.Exported, th, f.ExportPath, f.ExportErr)
-}
-
-// KeepTheme records the theme and returns KeepErr.
-//
-// Parameters:
-//   - th: the theme, which is recorded.
-//
-// Returns:
-//   - error: KeepErr.
-func (f *ThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
-	f.Kept = append(f.Kept, th)
-
-	return f.KeepErr
-}
-
-// LoadThemes counts the load and returns Loaded, with LoadErr.
-//
-// Returns:
-//   - []*theme.Theme: Loaded.
-//   - error: LoadErr.
-func (f *ThemeKeeper) LoadThemes(context.Context) ([]*theme.Theme, error) {
-	f.Loads++
-
-	return f.Loaded, f.LoadErr
-}
-
-// ReadTheme records the path and returns Imported, or ReadErr.
-//
-// Parameters:
-//   - path: the path, which is recorded.
-//
-// Returns:
-//   - *importer.Imported: Imported.
-//   - error: ReadErr.
-func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
-	f.Reads = append(f.Reads, path)
-
-	if f.ReadErr != nil {
-		return nil, f.ReadErr
-	}
-
-	return f.Imported, nil
-}
-
-// ReplaceTheme records the theme and returns SavePath, or SaveErr.
-//
-// Parameters:
-//   - th: the theme, which is recorded.
-//
-// Returns:
-//   - string: SavePath.
-//   - error: SaveErr.
-func (f *ThemeKeeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
-	return recorded(&f.Replaced, th, f.SavePath, f.SaveErr)
-}
+// The boards' theme files serve the TUI as its theme files.
+var _ assembly.ThemeStorer = (*settingstest.ThemeFiles)(nil)
 
 // ListingBrowser returns a browser of length filler albums of the source with key, which reports
 // total.
@@ -202,26 +71,4 @@ func Over(browsers ...source.Browser) []source.Connection {
 	}
 
 	return srcs
-}
-
-// recorded appends a theme to the themes a call recorded, and answers the call with a path or a
-// failure.
-//
-// Parameters:
-//   - kept: the themes the call recorded so far.
-//   - th: the theme.
-//   - path: the path the call gives.
-//   - err: the failure the call returns, or nil.
-//
-// Returns:
-//   - string: path, or "" with a failure.
-//   - error: err.
-func recorded(kept *[]*theme.Theme, th *theme.Theme, path string, err error) (string, error) {
-	*kept = append(*kept, th)
-
-	if err != nil {
-		return "", err
-	}
-
-	return path, nil
 }

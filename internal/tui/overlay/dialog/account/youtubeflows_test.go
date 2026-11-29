@@ -73,7 +73,7 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := ytAdd(t, adder, youtubelogin.ModeNone)
+	d := ytAdd(t, adder, accounts.Ways{})
 	ytClick(t, d, googleLabel)
 	ytClick(t, d, googleLabel)
 	designtest.Keys(t, d, keymap.NextFocus, keymap.NextFocus)
@@ -99,7 +99,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 
 	adder := newFakeYouTube(t)
 	d := ytChecked(t, New(withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "firefox", "-work", "work"), named(t, gofiaccounts.KindYouTube)),
-		youtubelogin.ModeNone)
+		accounts.Ways{})
 	landOpen(t, d)
 	ytClick(t, d, cookiesLabel)
 
@@ -127,7 +127,7 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := ytAdd(t, adder, youtubelogin.ModeGoogle)
+	d := ytAdd(t, adder, accounts.Ways{Google: true})
 
 	assert.Nil(t, ytSubmit(d))
 	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
@@ -175,7 +175,7 @@ func TestYouTubeAddBoth(t *testing.T) {
 	dep := withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "brave", "-work")
 	dep.Tools.Probe = adder.Probe
 
-	d := ytChecked(t, New(dep, named(t, gofiaccounts.KindYouTube)), youtubelogin.ModeNone)
+	d := ytChecked(t, New(dep, named(t, gofiaccounts.KindYouTube)), accounts.Ways{})
 	landOpen(t, d)
 	ytClick(t, d, cookiesLabel)
 	ytClient(t, d)
@@ -281,7 +281,7 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 	adder := newFakeYouTube(t)
 
 	kept := ytEdit(t, ytDeps(t, adder, both))
-	assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, kept), "a source with both shows both rows checked")
+	assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, ytMode(t, kept), "a source with both shows both rows checked")
 	assert.Contains(t, drawn(t, kept).Plain(), "Brave", "the browser stays once the browsers are found")
 
 	ytClick(t, kept, "Brave")

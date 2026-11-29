@@ -25,33 +25,34 @@ func TestLoginOf(t *testing.T) {
 		name    string
 		extra   map[string]string
 		user    string
-		mode    Mode
 		summary string
+		cookies bool
+		google  bool
 	}{
-		{name: "none", extra: map[string]string{}, mode: ModeNone, summary: "no account"},
-		{name: "nil details", extra: nil, mode: ModeNone, summary: "no account"},
+		{name: "none", extra: map[string]string{}, summary: "no account"},
+		{name: "nil details", extra: nil, summary: "no account"},
 		{
-			name: "cookies", extra: map[string]string{"mode": "cookies", "browser": "firefox"}, mode: ModeCookies,
+			name: "cookies", extra: map[string]string{"mode": "cookies", "browser": "firefox"}, cookies: true,
 			summary: "cookies from Firefox",
 		},
 		{
-			name: "cookies with a profile", mode: ModeCookies, summary: "cookies from Chrome (Profile 1)",
+			name: "cookies with a profile", cookies: true, summary: "cookies from Chrome (Profile 1)",
 			extra: map[string]string{"mode": "cookies", "browser": "chrome", "profile": "Profile 1"},
 		},
 		{
-			name: "google", extra: map[string]string{"mode": "google"}, user: "nick", mode: ModeGoogle,
+			name: "google", extra: map[string]string{"mode": "google"}, user: "nick", google: true,
 			summary: "Google account · nick",
 		},
 		{
-			name: "google without a channel", extra: map[string]string{"mode": "google"}, mode: ModeGoogle,
+			name: "google without a channel", extra: map[string]string{"mode": "google"}, google: true,
 			summary: "Google account",
 		},
 		{
 			name: "both", extra: map[string]string{"mode": "cookies+google", "browser": "brave"}, user: "nick",
-			mode: ModeBoth, summary: "cookies from Brave · Google account · nick",
+			cookies: true, google: true, summary: "cookies from Brave · Google account · nick",
 		},
 		{
-			name: "both with a profile", mode: ModeBoth, summary: "cookies from Brave (Work) · Google account",
+			name: "both with a profile", cookies: true, google: true, summary: "cookies from Brave (Work) · Google account",
 			extra: map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Work"},
 		},
 	}
@@ -64,10 +65,10 @@ func TestLoginOf(t *testing.T) {
 
 			login, err := Of(&acct)
 			require.NoError(t, err)
-			assert.Equal(t, tc.mode, login.Mode())
 			assert.Equal(t, tc.summary, login.Summary())
-			assert.Equal(t, tc.mode == ModeGoogle || tc.mode == ModeBoth, login.Google)
-			assert.Equal(t, tc.mode == ModeCookies || tc.mode == ModeBoth, login.Cookies != nil)
+			assert.Equal(t, tc.google, login.Google)
+			assert.Equal(t, tc.cookies, login.Cookies != nil)
+			assert.Equal(t, !tc.cookies && !tc.google, login.Anonymous())
 
 			if len(tc.extra) > 0 {
 				assert.Equal(t, tc.extra, login.Extra(), "the details round-trip")
@@ -82,7 +83,8 @@ func TestLoginOf(t *testing.T) {
 
 	login, err := Of(&reversed)
 	require.NoError(t, err)
-	assert.Equal(t, ModeBoth, login.Mode())
+	assert.NotNil(t, login.Cookies)
+	assert.True(t, login.Google)
 	assert.Equal(t, "cookies+google", login.Extra()["mode"], "the ways are written in one order")
 }
 

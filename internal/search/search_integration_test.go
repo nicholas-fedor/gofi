@@ -73,7 +73,7 @@ func TestSearchEverySource(t *testing.T) {
 
 		assert.Equal(t, "subsonic:3", got[1].key)
 		assert.Equal(t, search.DefaultTimeout, got[1].at)
-		require.ErrorIs(t, got[1].answer.Err, search.ErrTimedOut)
+		assert.Equal(t, search.StatusTimedOut, got[1].answer.Status())
 		assert.Equal(t, catalog.Results{}, got[1].answer.Results)
 		assert.Equal(t, search.DefaultTimeout, got[1].answer.Took)
 

@@ -116,7 +116,7 @@ func TestDrawOverWithoutForm(t *testing.T) {
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	code := ytAdd(t, adder, youtubelogin.ModeBoth)
+	code := ytAdd(t, adder, accounts.Ways{Cookies: true, Google: true})
 	ytClient(t, code)
 	ytClick(t, code, profileLabel)
 
@@ -190,7 +190,7 @@ func TestYouTubeGoogleFails(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr, adder.Err = tt.start, tt.wait
 
-			d := ytAdd(t, adder, youtubelogin.ModeGoogle)
+			d := ytAdd(t, adder, accounts.Ways{Google: true})
 			ytClient(t, d)
 
 			wait, _ := land(t, d, ytSubmit(d))
@@ -232,7 +232,7 @@ func TestYouTubeCountdown(t *testing.T) {
 		clocked := ytDeps(t, adder, youtubelogin.Login{})
 		clocked.Now = func() time.Time { return now }
 
-		d := ytChecked(t, New(clocked, named(t, gofiaccounts.KindYouTube)), youtubelogin.ModeGoogle)
+		d := ytChecked(t, New(clocked, named(t, gofiaccounts.KindYouTube)), accounts.Ways{Google: true})
 		ytClient(t, d)
 
 		_, _ = land(t, d, ytSubmit(d))
@@ -284,10 +284,10 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			adder := newFakeYouTube(t)
 			adder.StartErr = fmt.Errorf("open secrets: %w", cause)
 
-			d := ytAdd(t, adder, youtubelogin.ModeGoogle)
+			d := ytAdd(t, adder, accounts.Ways{Google: true})
 			ytClient(t, d)
 
-			want := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+			want := ytAdd(t, newFakeYouTube(t), accounts.Ways{Google: true})
 			ytType(t, want, signindialog.ClientIDCopy, accounts.BoardClientID)
 
 			msg := handedOver(t, d)
@@ -308,7 +308,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 
 			again := reopened(dep, &msg, boardYouTube())
 			t.Cleanup(again.Release)
-			assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, again), "the edit opens again on the Google account")
+			assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, ytMode(t, again), "the edit opens again on the Google account")
 
 			adder.Err = adder.StartErr
 			off := ytEdit(t, ytDeps(t, adder, youtubelogin.Login{Cookies: nil, Channel: "nick", Google: true}))
@@ -317,7 +317,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			msg = handedOver(t, off)
 			again = reopened(dep, &msg, boardYouTube())
 			t.Cleanup(again.Release)
-			assert.Equal(t, youtubelogin.ModeCookies, ytMode(t, again), "the edit opens again as the source is")
+			assert.Equal(t, accounts.Ways{Cookies: true}, ytMode(t, again), "the edit opens again as the source is")
 		})
 	}
 }
@@ -328,7 +328,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 func TestYouTubeCodeKeys(t *testing.T) {
 	t.Parallel()
 
-	add := ytControl(t, ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle), addLabel)
+	add := ytControl(t, ytAdd(t, newFakeYouTube(t), accounts.Ways{Google: true}), addLabel)
 	d := youtubeCodeBoard(t)
 
 	cmd, closed := d.Key(keymap.Enter, "")
@@ -360,8 +360,8 @@ func TestYouTubeCodeKeys(t *testing.T) {
 func TestYouTubeStaleOutcomes(t *testing.T) {
 	t.Parallel()
 
-	d := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
-	other := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	d := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
+	other := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
 
 	probed := openOutcomes(t, other)[0]
 

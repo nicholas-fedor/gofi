@@ -29,7 +29,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the editor closed.
-func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+func (d *editor) Key(key, text string) (tea.Cmd, bool) {
 	if d.confirm != nil {
 		cmd, closed := d.confirm.Key(key, text)
 		if !closed {
@@ -63,7 +63,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog) Paste(text string) tea.Cmd {
+func (d *editor) Paste(text string) tea.Cmd {
 	switch {
 	case d.confirm != nil:
 	case d.focus.At == nameControl:
@@ -88,7 +88,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the editor closed.
-func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
+func (d *editor) controlKey(key, text string) (tea.Cmd, bool) {
 	switch d.focus.At {
 	case nameControl:
 		d.fieldKey(&d.name, key, text, d.renamed)
@@ -119,7 +119,7 @@ func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
 //   - key: the key press.
 //   - text: the text the key types, or "".
 //   - edited: takes in a change of the text.
-func (d *Dialog) fieldKey(field *form.Input, key, text string, edited func()) {
+func (d *editor) fieldKey(field *form.Input, key, text string, edited func()) {
 	switch {
 	case key == keymap.Enter:
 		d.focusOn(listControl)
@@ -139,7 +139,7 @@ func (d *Dialog) fieldKey(field *form.Input, key, text string, edited func()) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) listKey(key string) {
+func (d *editor) listKey(key string) {
 	count := len(theme.Tokens())
 
 	switch key {
@@ -167,7 +167,7 @@ func (d *Dialog) listKey(key string) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) modeKey(key string) {
+func (d *editor) modeKey(key string) {
 	at := max(slices.Index(d.modes, d.appearance), 0)
 
 	switch key {
@@ -187,7 +187,7 @@ func (d *Dialog) modeKey(key string) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) stepKey(key string) {
+func (d *editor) stepKey(key string) {
 	channel := d.focus.At - redControl
 
 	switch key {
@@ -207,7 +207,7 @@ func (d *Dialog) stepKey(key string) {
 // Returns:
 //   - tea.Cmd: nil.
 //   - bool: whether the editor closed.
-func (d *Dialog) cancel() (tea.Cmd, bool) {
+func (d *editor) cancel() (tea.Cmd, bool) {
 	if !d.Changed() {
 		return nil, true
 	}
@@ -234,7 +234,7 @@ func (d *Dialog) cancel() (tea.Cmd, bool) {
 //
 // Returns:
 //   - bool: whether the editor closed.
-func (d *Dialog) closeConfirm() bool {
+func (d *editor) closeConfirm() bool {
 	d.confirm = nil
 
 	return d.discarded

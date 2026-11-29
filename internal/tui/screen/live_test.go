@@ -116,7 +116,7 @@ func TestThemesReadKeepTheSettingsFitted(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		dusk := settingstest.BuiltinThemes(t)[0]
 		dusk.ID, dusk.Name = "dusk", "Dusk"
-		keeper := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}}
+		keeper := &settingstest.ThemeFiles{Loaded: []*theme.Theme{dusk}}
 
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Options: func(opts *assembly.Options) { opts.ThemeFiles = keeper }, Sources: nil,

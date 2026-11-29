@@ -127,7 +127,7 @@ func (t *TabSources) Connection(key string) (source.Connection, bool) {
 // Returns:
 //   - bool: whether the active source changed.
 func (t *TabSources) Drop(key string) bool {
-	return t.sources.Drop(key)
+	return t.sources.drop(key)
 }
 
 // Generation returns the context and number of the current generation.
@@ -198,7 +198,7 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 }
 
 // Replace puts a source signed in to again or edited in its old connection's place, as
-// [Sources.Replace] does.
+// [Sources.replace] does.
 //
 // Parameters:
 //   - src: the source.
@@ -206,7 +206,7 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 // Returns:
 //   - bool: whether the source is the active one.
 func (t *TabSources) Replace(src *source.Connection) bool {
-	return t.sources.Replace(src)
+	return t.sources.replace(src)
 }
 
 // Report sets the status of the source with key from the outcome of a call made for it in

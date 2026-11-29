@@ -21,8 +21,8 @@ const (
 	BoardClientSecret = "GOCSPX-boardSecret01"
 	// BoardGoogleLeft is how long the code of the Google code board has left.
 	BoardGoogleLeft = 29*time.Minute + 41*time.Second
-	// BoardYtdlpVersion is the version of yt-dlp the boards name.
-	BoardYtdlpVersion = "2026.08.19"
+	// boardYtdlpVersion is the version of yt-dlp the boards name.
+	boardYtdlpVersion = "2026.08.19"
 	// BoardBraveProfile is the profile the boards find in Brave.
 	BoardBraveProfile = "Default"
 	// BoardZenProfile is the profile the boards find in Zen.
@@ -40,7 +40,7 @@ func BoardToolchain() toolchain.Toolchain {
 	deno := toolchain.Runtime{Err: nil, Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0", Max: ""}
 
 	return toolchain.Toolchain{
-		Ytdlp: toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: BoardYtdlpVersion}, EJS: "0.3.1",
+		Ytdlp: toolchain.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: boardYtdlpVersion}, EJS: "0.3.1",
 		Runtimes: []toolchain.Runtime{deno},
 	}
 }

@@ -65,7 +65,7 @@ func TestImportThemeOpens(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &rig.ThemeKeeper{
+		keeper := &settings.ThemeFiles{
 			ReadErr: nil, SaveErr: nil, KeepErr: nil, ExportErr: nil, LoadErr: nil,
 			Imported: settings.ThemeImport(t), ExportPath: "", SavePath: "", Created: nil, Replaced: nil,
 			Reads: nil, Kept: nil, Exported: nil, Loaded: nil, Loads: 0,

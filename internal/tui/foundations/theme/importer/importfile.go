@@ -96,8 +96,8 @@ func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, 
 //
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: [theme.ErrTooLarge], [ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme],
-//     or the read failure.
+//   - error: a failure for a file over 1 MiB, [ErrUnknownFormat], an error wrapping
+//     [theme.ErrInvalidTheme], or the read failure.
 func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 	data, err := theme.ReadCapped(path)
 	if err != nil {

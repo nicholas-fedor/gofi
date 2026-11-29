@@ -85,70 +85,6 @@ func NewSoundCloud(t *testing.T, src *source.Connection) *SoundCloud {
 	return fake
 }
 
-// Add finishes the sign-in and hands back Source, or AddErr.
-//
-// Parameters:
-//   - ctx: bounds the wait.
-//   - flow: the sign-in.
-//
-// Returns:
-//   - source.Connection: Source.
-//   - signin.Result: what the sign-in found.
-//   - error: the wait's failure, or AddErr.
-func (f *SoundCloud) Add(
-	ctx context.Context, _, _ string, flow signin.Flow,
-) (source.Connection, signin.Result, error) {
-	found, err := signin.Finish(ctx, flow)
-	if err != nil {
-		//nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
-		return source.Connection{}, signin.Result{}, err
-	}
-
-	f.record("add " + found.User)
-
-	return f.Source, found, f.AddErr
-}
-
-// Begin records the start. It starts a sign-in against the fake on Listen, with the app in gives.
-//
-// Parameters:
-//   - ctx: bounds the start.
-//   - method: the sign-in method.
-//   - in: the app.
-//
-// Returns:
-//   - signin.Flow: the sign-in.
-//   - error: StartErr, or the start's failure.
-//
-//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *SoundCloud) Begin(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
-	f.record("start " + in.Secrets[signin.FieldClientID].Reveal())
-
-	return f.started(ctx, method, in)
-}
-
-// BeginAgain records the start and starts a sign-in with the fake's own app, as a source keeps
-// it.
-//
-// Parameters:
-//   - ctx: bounds the start.
-//   - key: the source's key.
-//   - method: the sign-in method.
-//
-// Returns:
-//   - signin.Flow: the sign-in.
-//   - error: StartErr, or the start's failure.
-//
-//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
-func (f *SoundCloud) BeginAgain(ctx context.Context, key, method string, _ *signin.Inputs) (signin.Flow, error) {
-	f.record("start again " + key)
-
-	return f.started(ctx, method, &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
-		signin.FieldClientID:     secrets.New(soundcloudtest.ClientID),
-		signin.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
-	}, SignInAgain: false})
-}
-
 // Called returns the calls so far.
 //
 // Returns:
@@ -171,45 +107,70 @@ func (f *SoundCloud) Prompts() []signin.Prompt {
 	return append([]signin.Prompt(nil), f.prompts...)
 }
 
-// Rename records the rename and hands back the account under its new name.
-//
-// Parameters:
-//   - key: the source's key.
-//   - name: the new name.
-//
-// Returns:
-//   - accounts.Account: the account under name.
-//   - error: AddErr.
-func (f *SoundCloud) Rename(_ context.Context, key, name string) (accounts.Account, error) {
-	f.record("rename " + key + " " + name)
-
-	var acct accounts.Account
-
-	acct.Kind, acct.Name, acct.InSearch = accounts.KindSoundCloud, name, true
-
-	return acct, f.AddErr
-}
-
-// SignInAgain finishes the sign-in and hands back Source, or AddErr.
+// add finishes the sign-in and hands back Source, or AddErr.
 //
 // Parameters:
 //   - ctx: bounds the wait.
-//   - key: the source's key.
 //   - flow: the sign-in.
 //
 // Returns:
 //   - source.Connection: Source.
+//   - signin.Result: what the sign-in found.
 //   - error: the wait's failure, or AddErr.
-func (f *SoundCloud) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
-	_, err := signin.Finish(ctx, flow)
+func (f *SoundCloud) add(
+	ctx context.Context, _, _ string, flow signin.Flow,
+) (source.Connection, signin.Result, error) {
+	found, err := signin.Finish(ctx, flow)
 	if err != nil {
 		//nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
-		return source.Connection{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
-	f.record("relink " + key)
+	f.record("add " + found.User)
 
-	return f.Source, f.AddErr
+	return f.Source, found, f.AddErr
+}
+
+// begin records the start.
+//
+// It starts a sign-in against the fake on Listen, with the app in gives.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - method: the sign-in method.
+//   - in: the app.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: StartErr, or the start's failure.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *SoundCloud) begin(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
+	f.record("start " + in.Secrets[signin.FieldClientID].Reveal())
+
+	return f.started(ctx, method, in)
+}
+
+// beginAgain records the start and starts a sign-in with the fake's own app, as a source keeps
+// it.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - key: the source's key.
+//   - method: the sign-in method.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: StartErr, or the start's failure.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *SoundCloud) beginAgain(ctx context.Context, key, method string, _ *signin.Inputs) (signin.Flow, error) {
+	f.record("start again " + key)
+
+	return f.started(ctx, method, &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
+		signin.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		signin.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+	}, SignInAgain: false})
 }
 
 // record keeps a call.
@@ -221,6 +182,143 @@ func (f *SoundCloud) record(call string) {
 	defer f.mu.Unlock()
 
 	f.calls = append(f.calls, call)
+}
+
+// Next takes the sign-in's next step, and records it when it is the first.
+//
+// Parameters:
+//   - ctx: bounds the step.
+//
+// Returns:
+//   - signin.Step: the step.
+//   - error: the step's failure.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (r recordedFlow) Next(ctx context.Context) (signin.Step, error) {
+	step, err := r.Flow.Next(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The fake hands back the flow's failure.
+	}
+
+	if prompt, ok := step.(signin.Prompt); ok {
+		r.fake.mu.Lock()
+		defer r.fake.mu.Unlock()
+
+		r.fake.prompts = append(r.fake.prompts, prompt)
+	}
+
+	return step, nil
+}
+
+// approveInBrowser opens a sign-in's page and follows its redirect to gofi's listener, as the
+// browser does on the same computer.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake SoundCloud.
+//   - page: the sign-in's page, from its first step.
+func approveInBrowser(t *testing.T, fake *soundcloudtest.Fake, page string) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fake.Approve(t, page), http.NoBody)
+	require.NoError(t, err)
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+}
+
+// ApprovedWait runs a sign-in's wait while the browser opens its link and follows its redirect
+// to gofi's listener. The listener serves the browser only while the wait runs. ApprovedWait
+// returns what the wait delivers.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake SoundCloud.
+//   - page: the sign-in's page, from its first step.
+//   - wait: the wait's command.
+//
+// Returns:
+//   - tea.Msg: the wait's outcome.
+//
+//nolint:ireturn // The wait delivers a message, of whatever type its outcome is.
+func ApprovedWait(t *testing.T, fake *soundcloudtest.Fake, page string, wait tea.Cmd) tea.Msg {
+	t.Helper()
+
+	waited := make(chan tea.Msg, 1)
+
+	go func() { waited <- wait() }()
+
+	approveInBrowser(t, fake, page)
+
+	return <-waited
+}
+
+// Listening reports whether something accepts connections on a redirect address's port.
+//
+// Parameters:
+//   - t: the test.
+//   - redirect: the redirect address.
+//
+// Returns:
+//   - bool: whether a connection opens.
+func Listening(t *testing.T, redirect string) bool {
+	t.Helper()
+
+	parsed, err := url.Parse(redirect)
+	require.NoError(t, err)
+
+	var dialer net.Dialer
+
+	conn, err := dialer.DialContext(t.Context(), "tcp", parsed.Host)
+	if err != nil {
+		return false
+	}
+
+	_ = conn.Close()
+
+	return true
+}
+
+// rename records the rename and hands back the account under its new name.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Account: the account under name.
+//   - error: AddErr.
+func (f *SoundCloud) rename(_ context.Context, key, name string) (accounts.Account, error) {
+	f.record("rename " + key + " " + name)
+
+	var acct accounts.Account
+
+	acct.Kind, acct.Name, acct.InSearch = accounts.KindSoundCloud, name, true
+
+	return acct, f.AddErr
+}
+
+// signInAgain finishes the sign-in and hands back Source, or AddErr.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - key: the source's key.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - source.Connection: Source.
+//   - error: the wait's failure, or AddErr.
+func (f *SoundCloud) signInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		//nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
+		return source.Connection{}, err
+	}
+
+	f.record("relink " + key)
+
+	return f.Source, f.AddErr
 }
 
 // started starts a sign-in on Listen against the fake and keeps it.
@@ -261,100 +359,4 @@ func (f *SoundCloud) started(ctx context.Context, method string, in *signin.Inpu
 	f.flows = append(f.flows, flow)
 
 	return recordedFlow{Flow: flow, fake: f}, nil
-}
-
-// Next takes the sign-in's next step, and records it when it is the first.
-//
-// Parameters:
-//   - ctx: bounds the step.
-//
-// Returns:
-//   - signin.Step: the step.
-//   - error: the step's failure.
-//
-//nolint:ireturn // A flow hands out the steps of every type.
-func (r recordedFlow) Next(ctx context.Context) (signin.Step, error) {
-	step, err := r.Flow.Next(ctx)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The fake hands back the flow's failure.
-	}
-
-	if prompt, ok := step.(signin.Prompt); ok {
-		r.fake.mu.Lock()
-		defer r.fake.mu.Unlock()
-
-		r.fake.prompts = append(r.fake.prompts, prompt)
-	}
-
-	return step, nil
-}
-
-// ApproveInBrowser opens a sign-in's page and follows its redirect to gofi's listener, as the
-// browser does on the same computer.
-//
-// Parameters:
-//   - t: the test.
-//   - fake: the fake SoundCloud.
-//   - page: the sign-in's page, from its first step.
-func ApproveInBrowser(t *testing.T, fake *soundcloudtest.Fake, page string) {
-	t.Helper()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fake.Approve(t, page), http.NoBody)
-	require.NoError(t, err)
-
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	require.NoError(t, resp.Body.Close())
-}
-
-// ApprovedWait runs a sign-in's wait while the browser opens its link and follows its redirect
-// to gofi's listener. The listener serves the browser only while the wait runs. ApprovedWait
-// returns what the wait delivers.
-//
-// Parameters:
-//   - t: the test.
-//   - fake: the fake SoundCloud.
-//   - page: the sign-in's page, from its first step.
-//   - wait: the wait's command.
-//
-// Returns:
-//   - tea.Msg: the wait's outcome.
-//
-//nolint:ireturn // The wait delivers a message, of whatever type its outcome is.
-func ApprovedWait(t *testing.T, fake *soundcloudtest.Fake, page string, wait tea.Cmd) tea.Msg {
-	t.Helper()
-
-	waited := make(chan tea.Msg, 1)
-
-	go func() { waited <- wait() }()
-
-	ApproveInBrowser(t, fake, page)
-
-	return <-waited
-}
-
-// Listening reports whether something accepts connections on a redirect address's port.
-//
-// Parameters:
-//   - t: the test.
-//   - redirect: the redirect address.
-//
-// Returns:
-//   - bool: whether a connection opens.
-func Listening(t *testing.T, redirect string) bool {
-	t.Helper()
-
-	parsed, err := url.Parse(redirect)
-	require.NoError(t, err)
-
-	var dialer net.Dialer
-
-	conn, err := dialer.DialContext(t.Context(), "tcp", parsed.Host)
-	if err != nil {
-		return false
-	}
-
-	_ = conn.Close()
-
-	return true
 }

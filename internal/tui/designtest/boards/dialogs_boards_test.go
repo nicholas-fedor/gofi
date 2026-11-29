@@ -163,7 +163,7 @@ func themeImportDialog(read bool) boardBuild {
 		t.Helper()
 
 		cfg := designConfig(t, designSources())
-		cfg.Themes = &rig.ThemeKeeper{Imported: settings.ThemeImport(t)}
+		cfg.Themes = &settings.ThemeFiles{Imported: settings.ThemeImport(t)}
 
 		r := openBoard(t, board, width, height, cfg)
 		r.Press(keymap.Settings)

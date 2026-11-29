@@ -144,18 +144,18 @@ func TestThemeEditorCancel(t *testing.T) {
 		assert.Equal(t, settings.BoardAccent, editor.values[theme.Accent], "going back keeps the edits")
 	}
 
-	for name, discard := range map[string]func(*Dialog) bool{
-		"y": func(editor *Dialog) bool {
+	for name, discard := range map[string]func(*editor) bool{
+		"y": func(editor *editor) bool {
 			_, shut := editor.Key(keymap.Confirm, "y")
 
 			return shut
 		},
-		"enter": func(editor *Dialog) bool {
+		"enter": func(editor *editor) bool {
 			_, shut := editor.Key(keymap.Enter, "")
 
 			return shut
 		},
-		"click": func(editor *Dialog) bool {
+		"click": func(editor *editor) bool {
 			_, shut := editor.Click(designtest.Control(t, editor.confirm, discardCopy))
 
 			return shut

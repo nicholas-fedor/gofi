@@ -128,7 +128,7 @@ func (r *Rig) Lines() []string {
 // Returns:
 //   - []string: the rows.
 func (r *Rig) Rows() []string {
-	return strings.Split(r.View().Content, "\n")
+	return strings.Split(r.Screen().View().Content, "\n")
 }
 
 // Toasts returns the toasts the frame shows, top down.

@@ -15,7 +15,7 @@ import tea "charm.land/bubbletea/v2"
 // Returns:
 //   - tea.Cmd: the call the button starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+func (d *importDialog) Click(at int) (tea.Cmd, bool) {
 	switch {
 	case at >= controls && at-controls < len(d.entries):
 		d.focus.At = listControl

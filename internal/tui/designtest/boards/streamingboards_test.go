@@ -4,7 +4,6 @@
 package boards
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -77,7 +75,7 @@ func serviceSearchBoard(srcs func() []source.Connection, name string, answer rep
 		listed := srcs()
 		for i, answered := range []reply{
 			library.AnswerWith(18*time.Millisecond, teardrop, nil), library.Hangs,
-			library.AnswerWith(0, catalog.Results{}, fmt.Errorf("navidrome: %w", search.ErrTimedOut)),
+			timesOut,
 		} {
 			listed[i].Searcher = &library.Searcher{Reply: answered}
 		}

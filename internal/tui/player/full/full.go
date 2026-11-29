@@ -70,7 +70,9 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	box := layout.Rect{Col: 0, Row: row, Width: width, Height: layout.NowPlayingRows}
 	style.DrawRoundBox(cv, &box, surface.Border, surface.Base)
 	cv.Text(layout.Margin, row, player.NowPlayingLabel, surface.MutedBold, -1)
-	drawArt(cv, row+1, st, playing.Cover, pal)
+
+	art := layout.Rect{Col: artCol, Row: row + 1, Width: artWidth, Height: artRows}
+	artwork.DrawNowPlaying(cv, &art, st, playing.Cover, pal)
 
 	end := width - nowPlayingEndInset
 	area := layout.Rect{Col: nowPlayingInfoCol, Row: row + 1, Width: end - nowPlayingInfoCol, Height: artRows}
@@ -92,26 +94,6 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	}
 
 	drawSourceLine(cv, free[layout.BlockRows-1], end, row+layout.BlockRows, playing, &surface)
-}
-
-// drawArt draws the current track's cover over the cover art placeholder once it has loaded.
-//
-// Without a current track the placeholder shows the note glyph in its middle.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - row: the first row of the art.
-//   - st: the playback state.
-//   - cover: the current track's cover, or nil while the placeholder shows.
-//   - pal: the styles to draw with.
-func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile, pal *style.Palette) {
-	art := layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}
-
-	artwork.DrawCover(cv, &art, cover, pal)
-
-	if _, ok := st.NowPlaying(); !ok {
-		artwork.DrawIdle(cv, &art, pal)
-	}
 }
 
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the

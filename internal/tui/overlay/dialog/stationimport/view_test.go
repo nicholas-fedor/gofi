@@ -31,7 +31,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnImport(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
+func drawnImport(t *testing.T, d *importDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := designtest.Palette(t)

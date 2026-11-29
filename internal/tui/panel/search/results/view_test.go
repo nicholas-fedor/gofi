@@ -291,7 +291,7 @@ func TestStatusSegments(t *testing.T) {
 			want: []style.Segment{{Style: pal.Dim, Text: "41 ms"}},
 		},
 		{
-			name: "timed out", group: Group{status: statusTimedOut, Err: search.ErrTimedOut}, room: 40,
+			name: "timed out", group: Group{status: statusTimedOut, Err: library.TimedOut(t.Context()).Err}, room: 40,
 			want: []style.Segment{{Style: warning, Text: "timed out"}},
 		},
 		{

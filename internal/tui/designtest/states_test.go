@@ -69,7 +69,7 @@ func TestQueueState(t *testing.T) {
 	assert.Equal(t, QueuePlaying, st.Index())
 	assert.Equal(t, "Dissolved Girl", st.Queue[QueuePlaying].Item.Title)
 	assert.Equal(t, "Black Milk", st.Queue[QueueCursor].Item.Title)
-	assert.Equal(t, uint64(QueueFirstID), st.Queue[0].ID)
+	assert.Equal(t, uint64(queueFirstID), st.Queue[0].ID)
 	assert.Equal(t, ServerKey, st.Queue[0].Item.Source)
 
 	titles := make([]string, 0, len(st.Queue))
@@ -113,7 +113,7 @@ func TestScrobbleReport(t *testing.T) {
 	assert.Equal(t, scrobble.PlayCounted, report.Services[1].Play)
 	assert.True(t, report.Services[1].Linked && report.Services[1].On)
 
-	for _, service := range Scrobbled(&st).Services {
+	for _, service := range ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent).Services {
 		assert.Equal(t, scrobble.PlaySent, service.Play)
 	}
 }

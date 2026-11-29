@@ -41,7 +41,7 @@ func Spec(importer Importer) dialog.Spec {
 			case importer == nil:
 				return nil, nil, true
 			default:
-				return newDialog(Deps{Importer: importer, Run: rt.Run}, asked.Known), nil, true
+				return newDialog(importDeps{Importer: importer, Run: rt.Run}, asked.Known), nil, true
 			}
 		},
 		Land: func(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {

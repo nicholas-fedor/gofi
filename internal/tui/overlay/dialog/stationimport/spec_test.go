@@ -29,7 +29,7 @@ func TestSpec(t *testing.T) {
 
 	opened, _, ok := spec.Open(rt, ask.ImportStationsMsg{Known: nil})
 	require.True(t, ok)
-	assert.IsType(t, &Dialog{}, opened)
+	assert.IsType(t, &importDialog{}, opened)
 
 	opened, _, ok = Spec(nil).Open(rt, ask.ImportStationsMsg{Known: nil})
 	assert.True(t, ok)

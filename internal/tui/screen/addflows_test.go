@@ -145,7 +145,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 		require.NotContains(t, r.Frame(), "No keyring available", "the dialog opens in place of the keyring dialog")
 		require.Contains(t, r.Frame(), "Add YouTube")
-		assert.Equal(t, youtubelogin.ModeNone, youTubeMode(r.Rig))
+		assert.Equal(t, accountstest.Ways{}, youTubeMode(r.Rig))
 		assert.Equal(t, "probe", accts.YouTube.Called())
 		assert.Contains(t, r.Frame(), "yt-dlp 2026.08.19 · deno 2.9.7", "the check of yt-dlp landed")
 	})
@@ -158,8 +158,8 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 //   - r: the rig.
 //
 // Returns:
-//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
-func youTubeMode(r *rig.Rig) youtubelogin.Mode {
+//   - accountstest.Ways: the ways, none for neither.
+func youTubeMode(r *rig.Rig) accountstest.Ways {
 	var login youtubelogin.Login
 
 	for _, line := range r.Lines() {
@@ -175,7 +175,7 @@ func youTubeMode(r *rig.Rig) youtubelogin.Mode {
 		}
 	}
 
-	return login.Mode()
+	return accountstest.WaysOf(login)
 }
 
 // TestAddYouTubeFlow covers adding YouTube from the Sources view.

@@ -114,7 +114,7 @@ func TestMain(m *testing.M) {
 //
 // Returns:
 //   - *flowRig: the rig.
-func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
+func editorRig(t *testing.T, keeper *settings.ThemeFiles) *flowRig {
 	t.Helper()
 
 	return editorRigWith(t, keeper, func(*assembly.Options) {})
@@ -130,7 +130,7 @@ func editorRig(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
 //
 // Returns:
 //   - *flowRig: the rig.
-func editorRigWith(t *testing.T, keeper *rig.ThemeKeeper, change func(opts *assembly.Options)) *flowRig {
+func editorRigWith(t *testing.T, keeper *settings.ThemeFiles, change func(opts *assembly.Options)) *flowRig {
 	t.Helper()
 
 	logged := &strings.Builder{}
@@ -178,7 +178,7 @@ func openedEditor(t *testing.T, r *rig.Rig) {
 //
 // Returns:
 //   - *flowRig: the rig.
-func editedEditor(t *testing.T, keeper *rig.ThemeKeeper) *flowRig {
+func editedEditor(t *testing.T, keeper *settings.ThemeFiles) *flowRig {
 	t.Helper()
 
 	return editOn(t, editorRig(t, keeper))
@@ -235,7 +235,7 @@ func editorTitled(t *testing.T, r *rig.Rig, title string) {
 //
 // Returns:
 //   - tea.Msg: the themes read, which the TUI has not taken in yet.
-func readThemesFor(t *testing.T, r *rig.Rig, keeper *rig.ThemeKeeper, pick theme.Pick) tea.Msg {
+func readThemesFor(t *testing.T, r *rig.Rig, keeper *settings.ThemeFiles, pick theme.Pick) tea.Msg {
 	t.Helper()
 
 	loads := keeper.Loads
@@ -318,7 +318,7 @@ func assertPaints(t *testing.T, r *rig.Rig, th *theme.Theme, msgAndArgs ...any) 
 		designtest.CellStyle(t, header, 0), msgAndArgs...)
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Surface, true)),
 		designtest.StyleAt(t, header, "gofi"), msgAndArgs...)
-	assert.Contains(t, r.View().Content, designtest.SGR(pal.Style(theme.Text, theme.Background, false)),
+	assert.Contains(t, r.Screen().View().Content, designtest.SGR(pal.Style(theme.Text, theme.Background, false)),
 		msgAndArgs...)
 }
 
@@ -600,7 +600,7 @@ func TestThemeEditorOpens(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		before := builtin(t, "gofi-dark")
 		assertPaints(t, r.Rig, before)
 
@@ -654,7 +654,7 @@ func TestThemeEditorRefused(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		dark := builtin(t, "gofi-dark")
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		r.Size(80, 24)
 		require.Contains(t, r.Frame(), "╭─ Settings")
 
@@ -677,7 +677,7 @@ func TestThemeEditorShrinks(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := editedEditor(t, &rig.ThemeKeeper{})
+		r := editedEditor(t, &settings.ThemeFiles{})
 
 		r.Size(80, 24)
 		assert.NotContains(t, r.Frame(), "╭─ New theme ─")
@@ -705,7 +705,7 @@ func TestThemeEditorSaved(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &rig.ThemeKeeper{SavePath: "/nowhere/themes/gofi-dark-copy.toml"}
+		keeper := &settings.ThemeFiles{SavePath: "/nowhere/themes/gofi-dark-copy.toml"}
 		r := editedEditor(t, keeper)
 
 		col, row := r.Cell(" Save ")
@@ -744,7 +744,7 @@ func TestThemeEditorReplaced(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &rig.ThemeKeeper{SavePath: "/nowhere/themes/dusk.toml"}
+		keeper := &settings.ThemeFiles{SavePath: "/nowhere/themes/dusk.toml"}
 		r := editorRig(t, keeper)
 
 		r.Press("G")
@@ -783,7 +783,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		dark := builtin(t, "gofi-dark")
-		keeper := &rig.ThemeKeeper{SaveErr: errDiskFull}
+		keeper := &settings.ThemeFiles{SaveErr: errDiskFull}
 		r := editorRig(t, keeper)
 		r.Press("n")
 
@@ -828,7 +828,7 @@ func TestToastOverEditor(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		dark := builtin(t, "gofi-dark")
-		r := editorRig(t, &rig.ThemeKeeper{SaveErr: errDiskFull})
+		r := editorRig(t, &settings.ThemeFiles{SaveErr: errDiskFull})
 		r.Press("n")
 		r.Press(keymap.Save)
 		require.Len(t, shownToasts(t, r.Rig, dark), 1)
@@ -846,7 +846,7 @@ func TestThemeEditorZones(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		r.Press("n")
 		openedEditor(t, r.Rig)
 
@@ -881,7 +881,7 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		dark := builtin(t, "gofi-dark")
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		r.Press("n")
 		openedEditor(t, r.Rig)
 
@@ -923,7 +923,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		draft := withValue(t, builtin(t, "gofi-dark"), theme.Accent, settings.BoardAccent)
 		secrets := keyringmocks.NewMockKeeper(t)
-		r := editOn(t, editorRigWith(t, &rig.ThemeKeeper{}, func(opts *assembly.Options) { opts.Secrets = secrets }))
+		r := editOn(t, editorRigWith(t, &settings.ThemeFiles{}, func(opts *assembly.Options) { opts.Secrets = secrets }))
 
 		r.Size(80, 24)
 		require.NotContains(t, r.Frame(), "╭─ New theme ─")
@@ -963,7 +963,7 @@ func TestThemeEditorClosedZone(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		r.Press("n")
 		openedEditor(t, r.Rig)
 
@@ -984,7 +984,7 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		dark, dusk := builtin(t, "gofi-dark"), importedTheme(t)
 		logged := &strings.Builder{}
-		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}, LoadErr: errors.New("bad.toml: invalid")}
+		files := &settings.ThemeFiles{Loaded: []*theme.Theme{dusk}, LoadErr: errors.New("bad.toml: invalid")}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
 			Options: func(opts *assembly.Options) {
@@ -1028,7 +1028,7 @@ func TestSettingsChangedReadsThemesInSettings(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		dark, dusk := builtin(t, "gofi-dark"), importedTheme(t)
-		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{dusk}}
+		files := &settings.ThemeFiles{Loaded: []*theme.Theme{dusk}}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
 			Options: func(opts *assembly.Options) { opts.ThemeFiles = files },
@@ -1071,7 +1071,7 @@ func TestSettingsChangedReadsThemesStale(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		files := &rig.ThemeKeeper{Loaded: []*theme.Theme{importedTheme(t)}}
+		files := &settings.ThemeFiles{Loaded: []*theme.Theme{importedTheme(t)}}
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Sources: nil, HoldTimers: false,
 			Options: func(opts *assembly.Options) { opts.ThemeFiles = files },
@@ -1116,7 +1116,7 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 		require.Empty(t, fallbacks(t, logged.String()))
 
 		dusk := theme.Pick{Name: "dusk", Mode: theme.ModeDark}
-		unknown := fmt.Sprintf("%v: %q", theme.ErrUnknownTheme, dusk.Name)
+		unknown := fmt.Sprintf("unknown theme: %q", dusk.Name)
 
 		assert.Nil(t, changeSettings(t, r, dusk))
 		assert.Equal(t, []string{unknown}, fallbacks(t, logged.String()), "the TUI takes dusk in")
@@ -1134,7 +1134,7 @@ func TestThemeEditorPaintsAsItOpens(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := editorRig(t, &rig.ThemeKeeper{})
+		r := editorRig(t, &settings.ThemeFiles{})
 		assertPaints(t, r.Rig, builtin(t, "gofi-dark"))
 
 		dusk := importedTheme(t)

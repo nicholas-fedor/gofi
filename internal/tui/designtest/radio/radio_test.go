@@ -86,7 +86,7 @@ func TestRadioScreenPlayback(t *testing.T) {
 	st := ScreenPlayback()
 	require.Len(t, st.Queue, screenQueue)
 	assert.Equal(t, uint64(screenFirstID), st.Queue[0].ID)
-	assert.Equal(t, uint64(RadioEntry), st.Queue[screenQueue-1].ID)
+	assert.Equal(t, uint64(radioEntry), st.Queue[screenQueue-1].ID)
 
 	item, ok := st.CurrentItem()
 	require.True(t, ok)

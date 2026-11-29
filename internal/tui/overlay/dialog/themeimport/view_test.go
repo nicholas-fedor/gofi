@@ -67,7 +67,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(37, 12), "the name is bold")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(29, 18))
 
-	empty := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(nil)), nil)
+	empty := newImportTheme(keeperDeps(t, settings.NewThemeFiles(nil)), nil)
 	_, rows = drawnThemeImport(t, empty)
 	assert.NotContains(t, strings.Join(rows, "\n"), "Format")
 }
@@ -98,7 +98,7 @@ func TestReadStatus(t *testing.T) {
 func TestDialogGapsAreBlank(t *testing.T) {
 	t.Parallel()
 
-	read := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
+	read := newImportTheme(keeperDeps(t, settings.NewThemeFiles(settings.ThemeImport(t))), settings.BuiltinThemes(t))
 	read.Paste(settings.BoardThemeFile)
 
 	cmd, _ := read.Key(keymap.Enter, "")
@@ -107,7 +107,7 @@ func TestDialogGapsAreBlank(t *testing.T) {
 	_, _, ok := read.Land(cmd())
 	require.True(t, ok)
 
-	unread := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(nil)), nil)
+	unread := newImportTheme(keeperDeps(t, settings.NewThemeFiles(nil)), nil)
 
 	for name, shown := range map[string]*importTheme{"theme read": read, "theme unread": unread} {
 		designtest.GapsBlank(t, name, shown)

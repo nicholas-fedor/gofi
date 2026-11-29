@@ -86,3 +86,17 @@ func TestSearchMembers(t *testing.T) {
 		assert.Equal(t, member.Key != SearchPlexKey, member.InSearch, member.Key)
 	}
 }
+
+// TestTimedOut covers the answer of a source that did not answer in time.
+//
+// The answer holds no matches, and its status is a timeout's. It tells nothing of whether its
+// source is up.
+func TestTimedOut(t *testing.T) {
+	t.Parallel()
+
+	answer := TimedOut(t.Context())
+	require.Error(t, answer.Err)
+	assert.Equal(t, search.StatusTimedOut, answer.Status())
+	assert.False(t, answer.ReportsStatus())
+	assert.Equal(t, catalog.Results{}, answer.Results)
+}

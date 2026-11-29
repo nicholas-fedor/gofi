@@ -65,9 +65,10 @@ const (
 	QueuePlaying = 5
 	// QueueCursor is the position of Black Milk, the entry the Queue board highlights.
 	QueueCursor = 7
-	// QueueFirstID is the ID of the Queue board's first entry. IDs differ from positions, so a
-	// test catches one used for the other.
-	QueueFirstID = 101
+	// queueFirstID is the ID of the Queue board's first entry.
+	//
+	// IDs differ from positions, so a test catches one used for the other.
+	queueFirstID = 101
 )
 
 // The track the Now playing board shows. It is Dissolved Girl, track 6 of the 11 on Mezzanine. It
@@ -254,14 +255,14 @@ func QueueState() playback.State {
 
 	queued := make([]queue.Entry, 0, len(tracks))
 	for i, track := range tracks {
-		queued = append(queued, queue.Entry{ID: uint64(QueueFirstID + i), Item: queue.Item{
+		queued = append(queued, queue.Entry{ID: uint64(queueFirstID + i), Item: queue.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
 			Album: track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
 			Gain: audio.Gain{}, Year: BoardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}
 
-	return playing(queued, uint64(QueueFirstID+QueuePlaying))
+	return playing(queued, uint64(queueFirstID+QueuePlaying))
 }
 
 // NowPlayingState returns the playback state of the Now playing board. It is the server state
@@ -303,15 +304,4 @@ func ScrobbleReport(st *playback.State, listenBrainz, lastfm scrobble.PlayState)
 		},
 		{Service: scrobble.Lastfm, Queued: 0, Play: lastfm, Linked: true, On: true, Failing: false, Refused: false},
 	}}
-}
-
-// Scrobbled returns the Now playing board's report: the play on now in st sent to both services.
-//
-// Parameters:
-//   - st: the playback state, which names the play on now.
-//
-// Returns:
-//   - *scrobble.Report: the report.
-func Scrobbled(st *playback.State) *scrobble.Report {
-	return ScrobbleReport(st, scrobble.PlaySent, scrobble.PlaySent)
 }

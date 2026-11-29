@@ -121,7 +121,7 @@ func (f *Follower) Availability(key, ref string) catalog.Availability {
 //   - source.Connection: the source.
 //   - bool: false when the follower holds no source with key.
 func (f *Follower) ByKey(key string) (source.Connection, bool) {
-	index := slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
+	index := f.IndexOf(key)
 	if index < 0 {
 		return source.Connection{}, false
 	}
@@ -137,7 +137,7 @@ func (f *Follower) ByKey(key string) (source.Connection, bool) {
 // Returns:
 //   - bool: whether the follower held the source.
 func (f *Follower) Drop(key string) bool {
-	index := slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
+	index := f.IndexOf(key)
 	if index < 0 {
 		return false
 	}
@@ -148,13 +148,24 @@ func (f *Follower) Drop(key string) bool {
 	return true
 }
 
+// IndexOf returns where the source with key sits in display order, as [Follower.All] lists it.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the position, or -1 when the follower holds no source with key.
+func (f *Follower) IndexOf(key string) int {
+	return slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
+}
+
 // MarkInSearch records whether a search of every source asks the source with key.
 //
 // Parameters:
 //   - key: the key of the source. A key the follower does not hold changes nothing.
 //   - on: whether the source is in search.
 func (f *Follower) MarkInSearch(key string, on bool) {
-	index := slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
+	index := f.IndexOf(key)
 	if index >= 0 {
 		f.list[index].InSearch = on
 	}
@@ -196,7 +207,7 @@ func (f *Follower) NewSignIns(before []Choice) []source.Connection {
 // Returns:
 //   - bool: whether the follower held the server.
 func (f *Follower) Replace(src *source.Connection) bool {
-	index := slices.IndexFunc(f.list, func(each source.Connection) bool { return each.Key == src.Key })
+	index := f.IndexOf(src.Key)
 	if index < 0 {
 		return false
 	}

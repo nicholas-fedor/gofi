@@ -598,10 +598,10 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 				default:
 				}
 
-				before := r.View().Content
+				before := r.Screen().View().Content
 				cmd := r.Update(r.Key(key))
 
-				assert.True(t, cmd != nil || r.View().Content != before, "the key starts a command or changes the frame")
+				assert.True(t, cmd != nil || r.Screen().View().Content != before, "the key starts a command or changes the frame")
 			})
 		})
 	}

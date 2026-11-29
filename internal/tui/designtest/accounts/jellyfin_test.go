@@ -28,30 +28,30 @@ func TestJellyfin(t *testing.T) {
 		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")},
 	}
 
-	flow, err := adder.Begin(ctx, accounts.KindJellyfin, signin.MethodQuickConnect, quick)
+	flow, err := adder.begin(ctx, accounts.KindJellyfin, signin.MethodQuickConnect, quick)
 	require.NoError(t, err)
 
 	step, err := flow.Next(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, signin.Prompt{Code: BoardQuickCode, URL: "", Expires: 0}, step)
 
-	conn, _, err := adder.Add(ctx, accounts.KindJellyfin, "", flow)
+	conn, _, err := adder.add(ctx, accounts.KindJellyfin, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, conn.Kind)
 
-	flow, err = adder.BeginAgain(ctx, "jellyfin:5", signin.MethodPassword, password)
+	flow, err = adder.beginAgain(ctx, "jellyfin:5", signin.MethodPassword, password)
 	require.NoError(t, err)
 
-	_, err = adder.SignInAgain(ctx, "jellyfin:5", flow)
+	_, err = adder.signInAgain(ctx, "jellyfin:5", flow)
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "jellyfin:5", "Den", signin.MethodPassword, quick)
+	_, err = adder.edit(ctx, "jellyfin:5", "Den", signin.MethodPassword, quick)
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "jellyfin:5", "Den", signin.MethodPassword, password)
+	_, err = adder.edit(ctx, "jellyfin:5", "Den", signin.MethodPassword, password)
 	require.NoError(t, err)
 
-	flow, err = adder.BeginAgain(ctx, "jellyfin:5", signin.MethodQuickConnect, quick)
+	flow, err = adder.beginAgain(ctx, "jellyfin:5", signin.MethodQuickConnect, quick)
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -62,7 +62,7 @@ func TestJellyfin(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	_, err = adder.EditSignIn(held, "jellyfin:5", "Den", flow)
+	_, err = adder.editSignIn(held, "jellyfin:5", "Den", flow)
 	require.ErrorIs(t, err, context.Canceled)
 	require.NoError(t, flow.Close())
 

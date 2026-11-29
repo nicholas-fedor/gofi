@@ -7,8 +7,6 @@ import (
 	"context"
 	"testing"
 
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +14,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 )
+
+// TestWaysOf covers the ways of each sign-in: none, the browser's cookies, the Google account and
+// both.
+func TestWaysOf(t *testing.T) {
+	t.Parallel()
+
+	cookies := &browsers.Cookies{Browser: browsers.FallbackBrowser, Profile: ""}
+
+	assert.Equal(t, Ways{}, WaysOf(youtubelogin.Login{}))
+	assert.Equal(t, Ways{Cookies: true}, WaysOf(youtubelogin.Login{Cookies: cookies}))
+	assert.Equal(t, Ways{Google: true}, WaysOf(youtubelogin.Login{Google: true}))
+	assert.Equal(t, Ways{Cookies: true, Google: true}, WaysOf(youtubelogin.Login{Cookies: cookies, Google: true}))
+}
 
 // googleInputs returns the inputs of a Google sign-in with a client the fake records and
 // replaces with its own. The inputs take cookies from browser, or none for "".
@@ -68,39 +81,39 @@ func TestYouTube(t *testing.T) {
 	kind := accounts.KindYouTube
 	none := &signin.Inputs{Text: map[string]string{youtubelogin.FieldBrowser: ""}, Secrets: nil}
 
-	assert.Equal(t, BoardYtdlpVersion, adder.Probe(ctx).Ytdlp.Version)
+	assert.Equal(t, boardYtdlpVersion, adder.Probe(ctx).Ytdlp.Version)
 
 	found, err := adder.Browsers(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, BoardBrowsers(), found)
 
-	flow, err := adder.Begin(ctx, kind, signin.MethodNone, none)
+	flow, err := adder.begin(ctx, kind, signin.MethodNone, none)
 	require.NoError(t, err)
 
-	src, _, err := adder.Add(ctx, kind, "", flow)
+	src, _, err := adder.add(ctx, kind, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, "source", src.Name)
 
-	flow, err = adder.Begin(ctx, kind, signin.MethodCookies, &signin.Inputs{
+	flow, err = adder.begin(ctx, kind, signin.MethodCookies, &signin.Inputs{
 		Text: map[string]string{youtubelogin.FieldBrowser: "brave"}, Secrets: nil,
 	})
 	require.NoError(t, err)
 
-	_, _, err = adder.Add(ctx, kind, "", flow)
+	_, _, err = adder.add(ctx, kind, "", flow)
 	require.NoError(t, err)
 
-	flow, err = adder.Begin(ctx, kind, signin.MethodGoogle, googleInputs("zen"))
+	flow, err = adder.begin(ctx, kind, signin.MethodGoogle, googleInputs("zen"))
 
-	_, signed, err := adder.Add(ctx, kind, "", started(t, flow, err))
+	_, signed, err := adder.add(ctx, kind, "", started(t, flow, err))
 	require.NoError(t, err)
 	assert.Equal(t, "nick", signed.User)
 
-	flow, err = adder.BeginAgain(ctx, "youtube:5", signin.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
+	flow, err = adder.beginAgain(ctx, "youtube:5", signin.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
 
-	_, err = adder.SignInAgain(ctx, "youtube:5", started(t, flow, err))
+	_, err = adder.signInAgain(ctx, "youtube:5", started(t, flow, err))
 	require.NoError(t, err)
 
-	_, err = adder.Edit(ctx, "youtube:5", "Mine", signin.MethodNone, &signin.Inputs{
+	_, err = adder.edit(ctx, "youtube:5", "Mine", signin.MethodNone, &signin.Inputs{
 		Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil,
 	})
 	require.NoError(t, err)
@@ -114,9 +127,9 @@ func TestYouTube(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	flow, err = adder.BeginAgain(ctx, "youtube:5", signin.MethodGoogle, googleInputs(""))
+	flow, err = adder.beginAgain(ctx, "youtube:5", signin.MethodGoogle, googleInputs(""))
 
-	_, err = adder.EditSignIn(held, "youtube:5", "Mine", started(t, flow, err))
+	_, err = adder.editSignIn(held, "youtube:5", "Mine", started(t, flow, err))
 	require.ErrorIs(t, err, context.Canceled)
 
 	adder.Err, adder.StartErr = errTest, errTest
@@ -124,7 +137,7 @@ func TestYouTube(t *testing.T) {
 	_, err = adder.Kept(ctx, "youtube:5", signin.FieldClientID)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = adder.Begin(ctx, kind, signin.MethodGoogle, googleInputs(""))
+	_, err = adder.begin(ctx, kind, signin.MethodGoogle, googleInputs(""))
 	require.ErrorIs(t, err, errTest)
 
 	assert.Equal(t, "probe\nanonymous\ncookies brave\nstart id secret\ngoogle zen\nagain youtube:5\nrelink youtube:5\n"+

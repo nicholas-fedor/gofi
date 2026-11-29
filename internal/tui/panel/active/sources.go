@@ -5,7 +5,6 @@ package active
 
 import (
 	"context"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -62,7 +61,7 @@ func NewSources(ctx context.Context, follower *sourcelist.Follower) *Sources {
 // Returns:
 //   - bool: false, changing nothing, when no listed source has key.
 func (s *Sources) Activate(key string) bool {
-	index := s.indexOf(key)
+	index := s.follower.IndexOf(key)
 	if index < 0 {
 		return false
 	}
@@ -108,7 +107,7 @@ func (s *Sources) Bump() {
 func (s *Sources) Choose(key string) bool {
 	all := s.follower.All()
 
-	index := slices.IndexFunc(all, func(src source.Connection) bool { return src.Key == key })
+	index := s.follower.IndexOf(key)
 	if index < 0 || index == s.index || all[index].PlaylistsOnly {
 		return false
 	}
@@ -117,34 +116,6 @@ func (s *Sources) Choose(key string) bool {
 	s.Bump()
 
 	return true
-}
-
-// Drop removes the source with key, as when the user removes a server. When the source was
-// active, the first source becomes active and a new generation starts, which cancels the requests
-// made for the removed one.
-//
-// Parameters:
-//   - key: the key of the source. An unlisted key changes nothing.
-//
-// Returns:
-//   - bool: whether the active source changed.
-func (s *Sources) Drop(key string) bool {
-	activeKey := s.activeKey()
-
-	if !s.follower.Drop(key) {
-		return false
-	}
-
-	if key == activeKey {
-		s.index = 0
-		s.Bump()
-
-		return true
-	}
-
-	s.index = max(s.indexOf(activeKey), 0)
-
-	return false
 }
 
 // FollowLocalSearch puts the music folders in search or leaves them out as search.local says after
@@ -183,26 +154,6 @@ func (s *Sources) Refresh() {
 	}
 
 	s.Bump()
-}
-
-// Replace puts a server the user signed in to again or edited in place of its old connection,
-// as [sourcelist.Follower.Replace] does. The active source stays active.
-//
-// Parameters:
-//   - src: the server. An unlisted key changes nothing.
-//
-// Returns:
-//   - bool: whether the server is the active source.
-func (s *Sources) Replace(src *source.Connection) bool {
-	activeKey := s.activeKey()
-
-	if !s.follower.Replace(src) {
-		return false
-	}
-
-	s.index = max(s.indexOf(activeKey), 0)
-
-	return src.Key == activeKey
 }
 
 // Report sets the status of a source from the outcome of a call made for it, as
@@ -262,7 +213,7 @@ func (s *Sources) Take(listing *source.Listing) bool {
 
 	s.follower.Take(listing)
 
-	index := s.indexOf(activeKey)
+	index := s.follower.IndexOf(activeKey)
 	if index >= 0 {
 		s.index = index
 
@@ -302,16 +253,56 @@ func (s *Sources) add(src *source.Connection) {
 
 	s.follower.Add(src)
 
-	s.index = max(s.indexOf(activeKey), 0)
+	s.index = max(s.follower.IndexOf(activeKey), 0)
 }
 
-// indexOf returns where the source with key sits in display order.
+// drop removes the source with key, as when the user removes a server.
+//
+// When the source was active, the first source becomes active and a new generation starts, which
+// cancels the requests made for the removed one.
 //
 // Parameters:
-//   - key: the key of the source.
+//   - key: the key of the source. An unlisted key changes nothing.
 //
 // Returns:
-//   - int: the position, or -1 when no listed source has key.
-func (s *Sources) indexOf(key string) int {
-	return slices.IndexFunc(s.follower.All(), func(src source.Connection) bool { return src.Key == key })
+//   - bool: whether the active source changed.
+func (s *Sources) drop(key string) bool {
+	activeKey := s.activeKey()
+
+	if !s.follower.Drop(key) {
+		return false
+	}
+
+	if key == activeKey {
+		s.index = 0
+		s.Bump()
+
+		return true
+	}
+
+	s.index = max(s.follower.IndexOf(activeKey), 0)
+
+	return false
+}
+
+// replace puts a server the user signed in to again or edited in place of its old connection, as
+// [sourcelist.Follower.Replace] does.
+//
+// The active source stays active.
+//
+// Parameters:
+//   - src: the server. An unlisted key changes nothing.
+//
+// Returns:
+//   - bool: whether the server is the active source.
+func (s *Sources) replace(src *source.Connection) bool {
+	activeKey := s.activeKey()
+
+	if !s.follower.Replace(src) {
+		return false
+	}
+
+	s.index = max(s.follower.IndexOf(activeKey), 0)
+
+	return src.Key == activeKey
 }

@@ -203,11 +203,7 @@ func drawArt(
 
 	art := layout.Rect{Col: col, Row: row, Width: width, Height: height}
 
-	artwork.DrawCover(cv, &art, cover, pal)
-
-	if _, ok := st.NowPlaying(); !ok {
-		artwork.DrawIdle(cv, &art, pal)
-	}
+	artwork.DrawNowPlaying(cv, &art, st, cover, pal)
 }
 
 // drawInfo draws the current track's title in bold and its artist in the accent. Its album, year

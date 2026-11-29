@@ -32,7 +32,7 @@ func TestSpec(t *testing.T) {
 	opened, cmd, ok := Spec().Open(rt, ask.AddFolderMsg{Keep: func(string) tea.Cmd { return nil }})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.IsType(t, &Dialog{}, opened)
+	assert.IsType(t, &folderDialog{}, opened)
 
 	removed := false
 	remove := ask.RemoveFolderMsg{

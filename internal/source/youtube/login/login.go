@@ -16,9 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// Mode names the ways a YouTube source reaches the user's account, as the dialogs offer them.
-type Mode int
-
 // Login is how a YouTube account signs in, as the database records it: through a browser's
 // cookies, through a Google account, through both, or through neither, as an anonymous viewer.
 // It holds no secret, so the Sources view shows it without the secrets store.
@@ -52,23 +49,6 @@ const (
 	// GoogleForget leaves the Google account and deletes its client and refresh token, as
 	// [FieldGoogle]'s value.
 	GoogleForget = "forget"
-)
-
-// The ways a YouTube source reaches the user's account.
-const (
-	// ModeNone reads YouTube as an anonymous viewer: search, links and public playlists, with no
-	// playlists of the user's own.
-	ModeNone Mode = iota + 1
-	// ModeCookies has yt-dlp read the user's YouTube session from a browser, for every run: the
-	// library, search and playback.
-	ModeCookies
-	// ModeGoogle reads the library through the YouTube Data API with the user's own OAuth
-	// client. It searches and plays as an anonymous viewer, since yt-dlp cannot sign in with
-	// OAuth.
-	ModeGoogle
-	// ModeBoth reads the playlists through the Data API, and Watch later, History, search and
-	// playback through the browser's cookies.
-	ModeBoth
 )
 
 // What a YouTube account records.
@@ -149,6 +129,15 @@ func Of(acct *accounts.Account) (Login, error) {
 	return login, nil
 }
 
+// Anonymous reports whether the sign-in reaches no account, so the source reads YouTube as an
+// anonymous viewer: search, links and public playlists, with no playlists of the user's own.
+//
+// Returns:
+//   - bool: true without cookies and without a Google account.
+func (l Login) Anonymous() bool {
+	return l.Cookies == nil && !l.Google
+}
+
 // Extra returns the account details that record the sign-in, the ways in a fixed order.
 //
 // Returns:
@@ -176,23 +165,6 @@ func (l Login) Extra() map[string]string {
 	}
 
 	return extra
-}
-
-// Mode names the ways the sign-in reaches the account.
-//
-// Returns:
-//   - Mode: [ModeNone], [ModeCookies], [ModeGoogle] or [ModeBoth].
-func (l Login) Mode() Mode {
-	switch {
-	case l.Cookies != nil && l.Google:
-		return ModeBoth
-	case l.Cookies != nil:
-		return ModeCookies
-	case l.Google:
-		return ModeGoogle
-	default:
-		return ModeNone
-	}
 }
 
 // Summary describes the sign-in as the Sources view and the source test show it.

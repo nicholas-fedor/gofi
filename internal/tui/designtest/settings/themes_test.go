@@ -18,7 +18,7 @@ func TestThemeKeeper(t *testing.T) {
 	t.Parallel()
 
 	imported := ThemeImport(t)
-	keeper := NewThemeKeeper(imported)
+	keeper := NewThemeFiles(imported)
 
 	read, err := keeper.ReadTheme(t.Context(), BoardThemeFile, nil)
 	require.NoError(t, err)
@@ -37,6 +37,18 @@ func TestThemeKeeper(t *testing.T) {
 	assert.Equal(t, []string{BoardThemeFile, "other"}, keeper.Reads)
 	assert.Equal(t, []*theme.Theme{imported.Adjusted, imported.Adjusted}, keeper.Kept)
 	assert.NotEmpty(t, BuiltinThemes(t))
+
+	keeper.Loaded = []*theme.Theme{imported.Adjusted}
+
+	loaded, err := keeper.LoadThemes(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []*theme.Theme{imported.Adjusted}, loaded)
+
+	keeper.LoadErr = errTest
+
+	_, err = keeper.LoadThemes(t.Context())
+	require.ErrorIs(t, err, errTest)
+	assert.Equal(t, 2, keeper.Loads)
 }
 
 // TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the
@@ -46,7 +58,7 @@ func TestThemeKeeperSaves(t *testing.T) {
 	t.Parallel()
 
 	th := UserTheme(t)
-	keeper := NewThemeKeeper(nil)
+	keeper := NewThemeFiles(nil)
 	keeper.SavePath, keeper.ExportPath = "/themes/dusk.toml", "/themes/exported/dusk.toml"
 
 	path, err := keeper.CreateTheme(t.Context(), th)

@@ -33,7 +33,7 @@ func Spec(keeper Keeper, paint func(), themes func() []*theme.Theme) dialog.Spec
 				return nil, nil, true
 			}
 
-			deps := Deps{Keeper: keeper, Run: rt.Run, Paint: paint}
+			deps := editorDeps{Keeper: keeper, Run: rt.Run, Paint: paint}
 			if asked.InPlace {
 				return newEdit(deps, asked.Theme, themes()), nil, true
 			}

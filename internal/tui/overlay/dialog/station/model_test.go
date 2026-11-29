@@ -69,7 +69,7 @@ func zoneTags(cv *canvas.Canvas) []any {
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: its plain rows.
-func drawnStation(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
+func drawnStation(t *testing.T, d *stationDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := designtest.Palette(t)

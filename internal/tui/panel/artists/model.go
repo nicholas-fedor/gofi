@@ -217,24 +217,6 @@ func (s *State) live(gen uint64, key string) bool {
 	return gen == s.artists.Gen() && key == s.artists.Key()
 }
 
-// position returns the cursor and scroll position of a column.
-//
-// Parameters:
-//   - pane: the column.
-//
-// Returns:
-//   - paging.Position: the cursor and scroll position.
-func (s *State) position(pane pane) paging.Position {
-	switch pane {
-	case paneArtists:
-		return s.artists.Position()
-	case paneAlbums:
-		return s.albums.Position()
-	default:
-		return s.trackList
-	}
-}
-
 // reset drops the listing and lists src from the top in generation gen, with the Artists
 // column in focus. The picks are dropped, which cancels their requests.
 //

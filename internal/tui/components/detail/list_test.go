@@ -7,6 +7,7 @@ import (
 	"errors"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -63,6 +64,31 @@ func TestListMoveAndPoint(t *testing.T) {
 
 	list.Point(9)
 	assert.Equal(t, paging.Position{Cursor: 9, Offset: 6}, list.Pos)
+}
+
+// TestListDoubleClick covers a double-click on a track row, which points at the track and plays
+// from it, and one on another zone, which the list does not take.
+func TestListDoubleClick(t *testing.T) {
+	t.Parallel()
+
+	list := List{Tracks: library.DetailTracks(), Rows: 4, Loaded: true}
+	plays := 0
+	play := func() tea.Cmd {
+		plays++
+
+		return func() tea.Msg { return nil }
+	}
+
+	cmd, ok := list.DoubleClick(RowZone{Index: 2}, play)
+	require.True(t, ok)
+	assert.NotNil(t, cmd)
+	assert.Equal(t, 2, list.Pos.Cursor)
+	assert.Equal(t, 1, plays)
+
+	cmd, ok = list.DoubleClick(BackZone{}, play)
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 1, plays, "another zone plays nothing")
 }
 
 // TestTrackRows covers how many tracks fit in panels of the board's height and lower.

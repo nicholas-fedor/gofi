@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 )
 
-// ThemeKeeper reads every theme file as imported, as the Import theme board's files answer. It
-// records the paths it reads and the themes it keeps. It also records the themes the theme editor
-// saves and the Settings view exports.
-type ThemeKeeper struct {
+// ThemeFiles reads every theme file as imported, as the Import theme board's files answer.
+//
+// It records the paths it reads and the themes it keeps. It also records the themes the theme
+// editor saves and the Settings view exports, and counts the loads of the themes directory.
+type ThemeFiles struct {
 	// ReadErr fails ReadTheme when set.
 	ReadErr error
 	// KeepErr fails KeepTheme when set.
@@ -27,6 +28,8 @@ type ThemeKeeper struct {
 	SaveErr error
 	// ExportErr fails ExportTheme when set.
 	ExportErr error
+	// LoadErr is what every load of the themes directory returns.
+	LoadErr error
 	// Imported is what every read gives.
 	Imported *importer.Imported
 	// SavePath is the path every save gives.
@@ -43,6 +46,10 @@ type ThemeKeeper struct {
 	Replaced []*theme.Theme
 	// Exported are the themes exported, in order.
 	Exported []*theme.Theme
+	// Loaded is what every load of the themes directory gives.
+	Loaded []*theme.Theme
+	// Loads is how many times the themes directory was loaded.
+	Loads int
 	// mu guards the records.
 	mu sync.Mutex
 }
@@ -62,17 +69,18 @@ const (
 	errorAfter = 4.71
 )
 
-// NewThemeKeeper returns a keeper whose reads give imported.
+// NewThemeFiles returns theme files whose reads give imported.
 //
 // Parameters:
 //   - imported: what every read gives, or nil.
 //
 // Returns:
-//   - *ThemeKeeper: the keeper.
-func NewThemeKeeper(imported *importer.Imported) *ThemeKeeper {
-	return &ThemeKeeper{
-		ReadErr: nil, KeepErr: nil, SaveErr: nil, ExportErr: nil, Imported: imported, SavePath: "", ExportPath: "",
-		Reads: nil, Kept: nil, Created: nil, Replaced: nil, Exported: nil, mu: sync.Mutex{},
+//   - *ThemeFiles: the theme files.
+func NewThemeFiles(imported *importer.Imported) *ThemeFiles {
+	return &ThemeFiles{
+		ReadErr: nil, KeepErr: nil, SaveErr: nil, ExportErr: nil, LoadErr: nil, Imported: imported, SavePath: "",
+		ExportPath: "", Reads: nil, Kept: nil, Created: nil, Replaced: nil, Exported: nil, Loaded: nil, Loads: 0,
+		mu: sync.Mutex{},
 	}
 }
 
@@ -123,13 +131,8 @@ func ThemeImport(t *testing.T) *importer.Imported {
 // Returns:
 //   - string: SavePath, or "".
 //   - error: SaveErr.
-func (f *ThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.Created = append(f.Created, th)
-
-	return f.saved()
+func (f *ThemeFiles) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
+	return f.save(&f.Created, th)
 }
 
 // ExportTheme records the theme and returns ExportPath, or ExportErr.
@@ -140,7 +143,7 @@ func (f *ThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, e
 // Returns:
 //   - string: ExportPath, or "".
 //   - error: ExportErr.
-func (f *ThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
+func (f *ThemeFiles) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -160,13 +163,27 @@ func (f *ThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, e
 //
 // Returns:
 //   - error: KeepErr.
-func (f *ThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
+func (f *ThemeFiles) KeepTheme(_ context.Context, th *theme.Theme) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.Kept = append(f.Kept, th)
 
 	return f.KeepErr
+}
+
+// LoadThemes counts the load and returns Loaded, with LoadErr.
+//
+// Returns:
+//   - []*theme.Theme: Loaded.
+//   - error: LoadErr.
+func (f *ThemeFiles) LoadThemes(context.Context) ([]*theme.Theme, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.Loads++
+
+	return f.Loaded, f.LoadErr
 }
 
 // ReadTheme records the path and returns Imported, or ReadErr.
@@ -177,7 +194,7 @@ func (f *ThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
 // Returns:
 //   - *importer.Imported: Imported, or nil.
 //   - error: ReadErr.
-func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
+func (f *ThemeFiles) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*importer.Imported, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -198,21 +215,25 @@ func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme
 // Returns:
 //   - string: SavePath, or "".
 //   - error: SaveErr.
-func (f *ThemeKeeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.Replaced = append(f.Replaced, th)
-
-	return f.saved()
+func (f *ThemeFiles) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
+	return f.save(&f.Replaced, th)
 }
 
-// saved returns what a save gives. The caller holds mu.
+// save records a theme the theme editor saved, and answers with SavePath or SaveErr.
+//
+// Parameters:
+//   - saved: the themes saved the same way so far, which th joins.
+//   - th: the theme.
 //
 // Returns:
 //   - string: SavePath, or "".
 //   - error: SaveErr.
-func (f *ThemeKeeper) saved() (string, error) {
+func (f *ThemeFiles) save(saved *[]*theme.Theme, th *theme.Theme) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	*saved = append(*saved, th)
+
 	if f.SaveErr != nil {
 		return "", f.SaveErr
 	}

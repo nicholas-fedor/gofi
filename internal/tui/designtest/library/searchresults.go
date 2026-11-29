@@ -165,10 +165,7 @@ func YouTubeSearchResults() catalog.Results {
 	for i, each := range videos {
 		ref := fmt.Sprintf("vsearch%04d", i)
 
-		found.Tracks = append(found.Tracks, catalog.Track{
-			Source: accounts.YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref,
-			Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
-		})
+		found.Tracks = append(found.Tracks, YouTubeVideo(ref, each.title, each.channel, each.length))
 	}
 
 	for i, each := range playlists {
@@ -179,4 +176,24 @@ func YouTubeSearchResults() catalog.Results {
 	}
 
 	return found
+}
+
+// YouTubeVideo returns a YouTube video as the boards list it.
+//
+// The video is a track of the YouTube source. Its channel shows as the artist, and the video is
+// its own album.
+//
+// Parameters:
+//   - ref: the video's ref, which is also its album's.
+//   - title: the video's title.
+//   - channel: the channel, which shows as the artist.
+//   - length: how long the video plays.
+//
+// Returns:
+//   - catalog.Track: the video.
+func YouTubeVideo(ref, title, channel string, length time.Duration) catalog.Track {
+	return catalog.Track{
+		Source: accounts.YouTubeKey, Ref: ref, Title: title, Artist: channel, Album: "", AlbumRef: ref,
+		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: length,
+	}
 }

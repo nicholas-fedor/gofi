@@ -117,18 +117,37 @@ func (b *TracksBrowser) Offsets() []int {
 func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	b.Queries = append(b.Queries, query)
 
+	return pageOf(ctx, b.Err, b.Listing, query, b.Total, "list tracks")
+}
+
+// pageOf answers a fake's call for a page of a listing, as a source that lists from memory does.
+//
+// Parameters:
+//   - ctx: the call's context, which fails the call once it ends.
+//   - err: the failure the fake is set to return, or nil.
+//   - items: the listing.
+//   - query: the page.
+//   - total: the total the page reports.
+//   - what: names the call in the error of an ended context, such as list tracks.
+//
+// Returns:
+//   - catalog.Page[T]: the page of items, with total as its total.
+//   - error: the context's error, or err.
+func pageOf[T any](
+	ctx context.Context, err error, items []T, query catalog.ListQuery, total int, what string,
+) (catalog.Page[T], error) {
 	if ctx.Err() != nil {
-		return catalog.Page[catalog.Track]{Items: nil, Total: 0}, fmt.Errorf("list tracks: %w", ctx.Err())
+		return catalog.Page[T]{Items: nil, Total: 0}, fmt.Errorf("%s: %w", what, ctx.Err())
 	}
 
-	if b.Err != nil {
-		return catalog.Page[catalog.Track]{Items: nil, Total: 0}, b.Err
+	if err != nil {
+		return catalog.Page[T]{Items: nil, Total: 0}, err
 	}
 
-	first := min(query.Offset, len(b.Listing))
-	last := min(first+query.Limit, len(b.Listing))
+	first := min(query.Offset, len(items))
+	last := min(first+query.Limit, len(items))
 
-	return catalog.Page[catalog.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
+	return catalog.Page[T]{Items: items[first:last], Total: total}, nil
 }
 
 // BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad

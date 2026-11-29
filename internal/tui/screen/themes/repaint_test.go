@@ -34,7 +34,7 @@ func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := terminalModel(t)
-		frame := r.View().Content
+		frame := r.Screen().View().Content
 
 		assertBasicSGR(t, frame)
 
@@ -45,7 +45,7 @@ func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 
 		r.Press(keymap.Help)
 
-		dimmed := r.View().Content
+		dimmed := r.Screen().View().Content
 		require.Contains(t, r.Frame(), "Keyboard shortcuts")
 		assertBasicSGR(t, dimmed)
 	})

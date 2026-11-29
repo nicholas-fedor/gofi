@@ -33,12 +33,12 @@ func TestSpecOpen(t *testing.T) {
 
 	opened, _, ok := spec.Open(rt, ask.AddStationMsg{})
 	require.True(t, ok)
-	assert.IsType(t, &Dialog{}, opened)
+	assert.IsType(t, &stationDialog{}, opened)
 
 	opened, _, ok = spec.Open(rt, ask.EditStationMsg{Name: "FIP", URL: "https://fip.example/stream", Genre: "", Country: "FR"})
 	require.True(t, ok)
 
-	edited, isDialog := opened.(*Dialog)
+	edited, isDialog := opened.(*stationDialog)
 	require.True(t, isDialog)
 	_, rows := drawnStation(t, edited)
 	assert.Contains(t, strings.Join(rows, "\n"), "FIP", "the dialog edits the station asked for")

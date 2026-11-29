@@ -74,7 +74,7 @@ func (m readMsg) Call() (any, uint64) {
 //
 // Returns:
 //   - []stations.Entry: the checked stations, in playlist order.
-func (d *Dialog) checked() []stations.Entry {
+func (d *importDialog) checked() []stations.Entry {
 	var picked []stations.Entry
 
 	for i := range d.entries {
@@ -91,7 +91,7 @@ func (d *Dialog) checked() []stations.Entry {
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers the import's outcome or the read's, or nil.
-func (d *Dialog) importCmd() tea.Cmd {
+func (d *importDialog) importCmd() tea.Cmd {
 	if d.entries == nil {
 		return d.readCmd()
 	}
@@ -124,7 +124,7 @@ func (d *Dialog) importCmd() tea.Cmd {
 //
 // Parameters:
 //   - found: the playlist's stations.
-func (d *Dialog) read(found []stations.Entry) {
+func (d *importDialog) read(found []stations.Entry) {
 	d.entries = make([]row, 0, len(found))
 
 	added := 0
@@ -153,7 +153,7 @@ func (d *Dialog) read(found []stations.Entry) {
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a readMsg, or nil.
-func (d *Dialog) readCmd() tea.Cmd {
+func (d *importDialog) readCmd() tea.Cmd {
 	if d.path.Empty() {
 		d.status = form.Status{Text: status.MissingCopy + "file", Tone: form.ToneFailed}
 
@@ -178,7 +178,7 @@ func (d *Dialog) readCmd() tea.Cmd {
 
 // toggle checks or unchecks the station under the cursor, unless the Radio view lists it
 // already.
-func (d *Dialog) toggle() {
+func (d *importDialog) toggle() {
 	if d.pos.Cursor >= len(d.entries) || d.entries[d.pos.Cursor].added {
 		return
 	}
@@ -188,7 +188,7 @@ func (d *Dialog) toggle() {
 
 // toggleAll checks every station the Radio view does not list yet, or unchecks them all when
 // they are all checked.
-func (d *Dialog) toggleAll() {
+func (d *importDialog) toggleAll() {
 	all := true
 
 	for i := range d.entries {

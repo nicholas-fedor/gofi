@@ -95,7 +95,7 @@ func newFakeYouTube(t *testing.T) *accounts.YouTube {
 //
 // Clicks check the rows mode names. The focus is in the Client ID field once the Google account row
 // is checked.
-func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubelogin.Mode) *Dialog {
+func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Dialog {
 	t.Helper()
 
 	return ytChecked(t, New(ytDeps(t, adder, youtubelogin.Login{}), named(t, gofiaccounts.KindYouTube)), mode)
@@ -104,15 +104,15 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubelogin.Mode) *Dialo
 // ytChecked checks the rows of d's form that mode names, as clicks do, and returns d.
 //
 // A click on the Client ID field checks the Google account row and leaves the focus in the field.
-func ytChecked(t *testing.T, d *Dialog, mode youtubelogin.Mode) *Dialog {
+func ytChecked(t *testing.T, d *Dialog, mode accounts.Ways) *Dialog {
 	t.Helper()
 	t.Cleanup(d.Release)
 
-	if mode == youtubelogin.ModeCookies || mode == youtubelogin.ModeBoth {
+	if mode.Cookies {
 		ytClick(t, d, cookiesLabel)
 	}
 
-	if mode == youtubelogin.ModeGoogle || mode == youtubelogin.ModeBoth {
+	if mode.Google {
 		ytClick(t, d, signindialog.ClientIDCopy)
 	}
 
@@ -232,7 +232,7 @@ func ytClient(t *testing.T, d *Dialog) {
 }
 
 // ytMode returns the rows d's form shows checked, as its check boxes read.
-func ytMode(t *testing.T, d *Dialog) youtubelogin.Mode {
+func ytMode(t *testing.T, d *Dialog) accounts.Ways {
 	t.Helper()
 
 	login := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
@@ -250,7 +250,7 @@ func ytMode(t *testing.T, d *Dialog) youtubelogin.Mode {
 		}
 	}
 
-	return login.Mode()
+	return accounts.WaysOf(login)
 }
 
 // ytSubmit asks the dialog's form for its add or save, as Add source does.
@@ -272,7 +272,7 @@ func youtubeCodeBoard(t *testing.T) *Dialog {
 	dep := ytDeps(t, adder, youtubelogin.Login{})
 	dep.Now = func() time.Time { return clock }
 
-	d := ytChecked(t, New(dep, named(t, gofiaccounts.KindYouTube)), youtubelogin.ModeGoogle)
+	d := ytChecked(t, New(dep, named(t, gofiaccounts.KindYouTube)), accounts.Ways{Google: true})
 	ytClient(t, d)
 
 	_, _ = land(t, d, ytSubmit(d))
@@ -293,7 +293,7 @@ func youtubeCodeBoard(t *testing.T) *Dialog {
 func TestNewYouTubeDialogs(t *testing.T) {
 	t.Parallel()
 
-	add := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	add := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
 	assert.Equal(t, "Add YouTube", add.title)
 	assert.False(t, add.alone())
 	assert.True(t, add.ownShows())
@@ -374,7 +374,7 @@ func TestYouTubeReopen(t *testing.T) {
 	adder := newFakeYouTube(t)
 	dep := ytDeps(t, adder, boardCookiesLogin())
 
-	signing := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeBoth)
+	signing := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: true, Google: true})
 	landOpen(t, signing)
 	ytClient(t, signing)
 
@@ -383,25 +383,25 @@ func TestYouTubeReopen(t *testing.T) {
 	add := reopened(dep, &secretsMsg{Err: nil, held: held, src: nil, Key: "", kind: named(t, gofiaccounts.KindYouTube), mode: modeAdd}, nil)
 	t.Cleanup(add.Release)
 
-	assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, add))
+	assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, ytMode(t, add))
 	assert.Contains(t, drawn(t, add).Plain(), clientShown)
 
 	edit := reopened(dep, &secretsMsg{Err: nil, held: held, src: nil, Key: accounts.YouTubeKey, kind: named(t, gofiaccounts.KindYouTube), mode: modeEdit},
 		boardYouTube())
 	t.Cleanup(edit.Release)
 
-	assert.Equal(t, youtubelogin.ModeBoth, ytMode(t, edit))
+	assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, ytMode(t, edit))
 	assert.Equal(t, ytControl(t, edit, signindialog.ClientIDCopy), designtest.Focused(t, edit))
 	assert.NotContains(t, drawn(t, edit).Plain(), clientShown, "an edit starts again from the source")
 
-	cookies := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
+	cookies := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: true})
 
 	plain := reopened(dep, &secretsMsg{
 		Err: nil, held: cookies.own.Held(), src: nil, Key: accounts.YouTubeKey, kind: named(t, gofiaccounts.KindYouTube), mode: modeEdit,
 	}, boardYouTube())
 	t.Cleanup(plain.Release)
 
-	assert.Equal(t, youtubelogin.ModeCookies, ytMode(t, plain))
+	assert.Equal(t, accounts.Ways{Cookies: true}, ytMode(t, plain))
 	assert.Equal(t, ytControl(t, plain, form.NameCopy), designtest.Focused(t, plain))
 
 	again := reopened(dep, &secretsMsg{Err: nil, held: nil, src: nil, Key: accounts.YouTubeKey, kind: named(t, gofiaccounts.KindYouTube), mode: modeSignIn},

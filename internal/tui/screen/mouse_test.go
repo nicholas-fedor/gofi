@@ -46,12 +46,12 @@ func TestMouseSetting(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
-		assert.Equal(t, tea.MouseModeCellMotion, on.View().MouseMode)
+		assert.Equal(t, tea.MouseModeCellMotion, on.Screen().View().MouseMode)
 
 		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
 			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
 		})
-		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode)
+		assert.Equal(t, tea.MouseModeNone, off.Screen().View().MouseMode)
 
 		col, row := on.cellOf(t, "Dummy", 0)
 
@@ -278,11 +278,11 @@ func TestViewKeepsFrame(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
 		require.True(t, screen.KeptFrame(on.Screen()), "the update kept the frame it drew")
-		assert.Equal(t, on.Screen().Frame().Render(), on.View().Content, "the frame the update kept")
+		assert.Equal(t, on.Screen().Frame().Render(), on.Screen().View().Content, "the frame the update kept")
 
 		on.Screen().Init()
 		assert.False(t, screen.KeptFrame(on.Screen()), "a model that opens again draws anew")
-		assert.Equal(t, on.Screen().Frame().Render(), on.View().Content, "a model that opens again draws anew")
+		assert.Equal(t, on.Screen().Frame().Render(), on.Screen().View().Content, "a model that opens again draws anew")
 
 		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
 			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
@@ -290,8 +290,8 @@ func TestViewKeepsFrame(t *testing.T) {
 
 		off.Size(120, 36)
 		assert.False(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update draws no frame")
-		assert.Equal(t, off.Screen().Frame().Render(), off.View().Content, "with the mouse off and no sixel, the view draws")
-		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode, "the view leaves the mouse to the terminal")
+		assert.Equal(t, off.Screen().Frame().Render(), off.Screen().View().Content, "with the mouse off and no sixel, the view draws")
+		assert.Equal(t, tea.MouseModeNone, off.Screen().View().MouseMode, "the view leaves the mouse to the terminal")
 	})
 }
 

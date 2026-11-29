@@ -4,6 +4,8 @@
 package form
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -17,6 +19,8 @@ import (
 // focus order. Each control's zone carries the tag the dialog gives it. An Entry holds no lock, so
 // only the update loop may use it.
 type Entry struct {
+	// act does what the dialog asks for, as the action and enter do, and returns its command.
+	act func() tea.Cmd
 	// Tag returns the tag of a control's zone, by the control's place in the focus order.
 	Tag func(control int) any
 	// Title is the dialog's title, such as Add folder.
@@ -32,19 +36,6 @@ type Entry struct {
 	// Focus is the control in focus.
 	Focus Focus
 }
-
-// Press is what a key or a click on an [Entry] asks of its dialog.
-type Press int
-
-// What a key or a click asks.
-const (
-	// PressNone asks nothing of the dialog.
-	PressNone Press = iota
-	// PressCancel closes the dialog, as Cancel and esc do.
-	PressCancel
-	// PressAction does what the dialog asks for, as the action and enter do.
-	PressAction
-)
 
 // Places of an entry's controls in focus order.
 const (
@@ -66,12 +57,13 @@ const (
 //   - action: the button that does what the dialog asks for.
 //   - text: the field's text.
 //   - tag: returns the tag of a control's zone, by the control's place in the focus order.
+//   - act: does what the dialog asks for and returns its command.
 //
 // Returns:
-//   - Entry: the entry.
-func NewEntry(title, label, action, text string, tag func(control int) any) Entry {
-	return Entry{
-		Tag: tag, Status: Status{Text: "", Tone: ToneNone}, Input: NewInput(text), Title: title, Label: label,
+//   - *Entry: the entry.
+func NewEntry(title, label, action, text string, tag func(control int) any, act func() tea.Cmd) *Entry {
+	return &Entry{
+		act: act, Tag: tag, Status: Status{Text: "", Tone: ToneNone}, Input: NewInput(text), Title: title, Label: label,
 		Action: action, Focus: Focus{At: entryField, Count: entryControls},
 	}
 }
@@ -82,10 +74,11 @@ func NewEntry(title, label, action, text string, tag func(control int) any) Entr
 //   - at: the control's place.
 //
 // Returns:
-//   - Press: what the click asks of the dialog.
-func (e *Entry) Click(at int) Press {
+//   - tea.Cmd: the action's command, or nil.
+//   - bool: whether the click closes the dialog.
+func (e *Entry) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= entryControls {
-		return PressNone
+		return nil, false
 	}
 
 	e.Focus.At = at
@@ -138,23 +131,24 @@ func (e *Entry) Gaps() []int {
 //   - text: the text the key types, or "".
 //
 // Returns:
-//   - Press: what the key asks of the dialog.
-func (e *Entry) Key(key, text string) Press {
+//   - tea.Cmd: the action's command, or nil.
+//   - bool: whether the key closes the dialog.
+func (e *Entry) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
-		return PressCancel
+		return nil, true
 	case key == keymap.Enter:
 		return e.press()
 	case e.Focus.Move(key):
-		return PressNone
+		return nil, false
 	case e.Focus.At == entryField:
 		if !e.Input.CursorKey(key) && e.Input.Edit(key, text) {
 			e.Status = Status{Text: "", Tone: ToneNone}
 		}
 
-		return PressNone
+		return nil, false
 	default:
-		return PressNone
+		return nil, false
 	}
 }
 
@@ -162,24 +156,30 @@ func (e *Entry) Key(key, text string) Press {
 //
 // Parameters:
 //   - text: the text.
-func (e *Entry) Paste(text string) {
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (e *Entry) Paste(text string) tea.Cmd {
 	if e.Focus.At == entryField {
 		e.Input.Insert(text)
 
 		e.Status = Status{Text: "", Tone: ToneNone}
 	}
+
+	return nil
 }
 
 // press presses the control in focus.
 //
-// The field and the action ask for the action. Cancel closes the dialog.
+// The field and the action do what the dialog asks for. Cancel closes the dialog.
 //
 // Returns:
-//   - Press: what the press asks of the dialog.
-func (e *Entry) press() Press {
+//   - tea.Cmd: the action's command, or nil.
+//   - bool: whether the press closes the dialog.
+func (e *Entry) press() (tea.Cmd, bool) {
 	if e.Focus.At == entryCancel {
-		return PressCancel
+		return nil, true
 	}
 
-	return PressAction
+	return e.act(), false
 }

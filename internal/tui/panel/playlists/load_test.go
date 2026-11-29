@@ -170,7 +170,7 @@ func TestRefresh(t *testing.T) {
 			Page: catalog.Page[catalog.Album]{Items: []catalog.Album{albumOf(&rows[0])}, Total: 1},
 		}
 	}
-	oldTracks := r.s.reloadDetail()
+	oldTracks := r.s.askDetail((*detail.Detail).Reload)
 	reports := len(r.lineup.reports)
 
 	settle(t, r.s, r.s.refresh())

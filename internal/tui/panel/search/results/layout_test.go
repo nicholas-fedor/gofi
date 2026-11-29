@@ -73,7 +73,7 @@ func youtubeState(t *testing.T, rows int) *List {
 	}}}
 
 	require.True(t, l.Answer(source.LocalKey, &search.Answer{Results: teardrop, Took: 18 * time.Millisecond}))
-	require.True(t, l.Answer(library.SearchNavidromeKey, &search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}))
+	require.True(t, l.Answer(library.SearchNavidromeKey, &search.Answer{Err: library.TimedOut(t.Context()).Err, Took: 5 * time.Second}))
 	require.True(t, l.Answer(accounts.YouTubeKey, &search.Answer{
 		Results: library.YouTubeSearchResults(), Took: 2800 * time.Millisecond,
 	}))

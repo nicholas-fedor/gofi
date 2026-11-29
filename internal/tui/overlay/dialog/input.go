@@ -243,16 +243,7 @@ func (h *Host) dialogClick(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	if h.dialog == nil {
-		return nil, true
-	}
-
-	cmd, closed := h.dialog.Click(control.Index)
-	if closed {
-		h.close()
-	}
-
-	return cmd, true
+	return clickOn(h.dialog, control.Index, h.close), true
 }
 
 // beneathClick hands a click to the dialog beneath the others when it hit one of that dialog's
@@ -272,14 +263,28 @@ func (h *Host) beneathClick(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	if h.beneath == nil {
-		return nil, true
+	return clickOn(h.beneath, zone.Index, h.closeBeneath), true
+}
+
+// clickOn hands a click on one of its controls to a dialog, and closes the dialog when the click
+// does.
+//
+// Parameters:
+//   - open: the dialog, or nil once it closed, which takes no click.
+//   - index: the control's place in the dialog's focus order.
+//   - closeDialog: closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+func clickOn(open Dialog, index int, closeDialog func()) tea.Cmd {
+	if open == nil {
+		return nil
 	}
 
-	cmd, closed := h.beneath.Click(zone.Index)
+	cmd, closed := open.Click(index)
 	if closed {
-		h.closeBeneath()
+		closeDialog()
 	}
 
-	return cmd, true
+	return cmd
 }

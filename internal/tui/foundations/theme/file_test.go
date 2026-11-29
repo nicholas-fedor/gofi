@@ -30,7 +30,7 @@ func TestReadCapped(t *testing.T) {
 	require.NoError(t, os.WriteFile(large, make([]byte, maxFileSize+1), 0o600))
 
 	_, err = ReadCapped(large)
-	require.ErrorIs(t, err, ErrTooLarge)
+	require.ErrorIs(t, err, errTooLarge)
 
 	_, err = ReadCapped(filepath.Join(dir, "missing.toml"))
 	require.ErrorIs(t, err, os.ErrNotExist)

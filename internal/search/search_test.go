@@ -307,10 +307,10 @@ func TestAnswerStatus(t *testing.T) {
 		reports bool
 	}{
 		{name: "found", err: nil, status: StatusFound, reports: true},
-		{name: "timed out", err: fmt.Errorf("%w after 5s", ErrTimedOut), status: StatusTimedOut, reports: false},
+		{name: "timed out", err: fmt.Errorf("%w after 5s", errTimedOut), status: StatusTimedOut, reports: false},
 		{
 			name:   "timed out with the source's error",
-			err:    fmt.Errorf("%w after 5s: %w", ErrTimedOut, errServer),
+			err:    fmt.Errorf("%w after 5s: %w", errTimedOut, errServer),
 			status: StatusTimedOut, reports: false,
 		},
 		{name: "canceled", err: fmt.Errorf("search: %w", context.Canceled), status: StatusFailed, reports: false},

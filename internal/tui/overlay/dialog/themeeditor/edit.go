@@ -17,7 +17,7 @@ import (
 //
 // Returns:
 //   - int: the count.
-func (d *Dialog) changes() int {
+func (d *editor) changes() int {
 	count := 0
 
 	for _, tok := range theme.Tokens() {
@@ -33,7 +33,7 @@ func (d *Dialog) changes() int {
 //
 // Parameters:
 //   - at: the token's place in design order, kept within the list.
-func (d *Dialog) moveCursor(at int) {
+func (d *editor) moveCursor(at int) {
 	d.cursor = min(max(at, 0), len(theme.Tokens())-1)
 	d.syncHex()
 }
@@ -44,7 +44,7 @@ func (d *Dialog) moveCursor(at int) {
 // Parameters:
 //   - channel: 0 for red, 1 for green, 2 for blue.
 //   - step: how far, -1 or 1.
-func (d *Dialog) nudge(channel, step int) {
+func (d *editor) nudge(channel, step int) {
 	rgb, ok := d.rgb()
 	if !ok {
 		return
@@ -63,7 +63,7 @@ func (d *Dialog) nudge(channel, step int) {
 //
 // Returns:
 //   - bool: false when a color is not one a theme file takes, which leaves the draft as it was.
-func (d *Dialog) redraft() bool {
+func (d *editor) redraft() bool {
 	id := d.id
 	if id == "" {
 		id = theme.Slug(d.name.Text())
@@ -84,7 +84,7 @@ func (d *Dialog) redraft() bool {
 // Returns:
 //   - [color.RGBA]: the color.
 //   - bool: false when the token takes a color the terminal sets.
-func (d *Dialog) rgb() (color.RGBA, bool) {
+func (d *editor) rgb() (color.RGBA, bool) {
 	return d.draft.RGB(d.token())
 }
 
@@ -96,7 +96,7 @@ func (d *Dialog) rgb() (color.RGBA, bool) {
 //
 // Returns:
 //   - bool: whether the color was taken.
-func (d *Dialog) setValue(value string) bool {
+func (d *editor) setValue(value string) bool {
 	tok := d.token()
 	before := d.values[tok]
 
@@ -117,7 +117,7 @@ func (d *Dialog) setValue(value string) bool {
 
 // syncHex puts the color of the token under the cursor in the hex field, dropping what the
 // field held.
-func (d *Dialog) syncHex() {
+func (d *editor) syncHex() {
 	d.hex = form.NewInput(d.values[d.token()])
 }
 
@@ -125,7 +125,7 @@ func (d *Dialog) syncHex() {
 //
 // Returns:
 //   - theme.Token: the token.
-func (d *Dialog) token() theme.Token {
+func (d *editor) token() theme.Token {
 	return theme.Tokens()[d.cursor]
 }
 
@@ -133,7 +133,7 @@ func (d *Dialog) token() theme.Token {
 //
 // Parameters:
 //   - at: the place, kept within the choice.
-func (d *Dialog) choose(at int) {
+func (d *editor) choose(at int) {
 	d.appearance = d.modes[min(max(at, 0), len(d.modes)-1)]
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 	d.redraft()
@@ -144,7 +144,7 @@ func (d *Dialog) choose(at int) {
 //
 // Parameters:
 //   - control: the control's place in the focus order.
-func (d *Dialog) focusOn(control int) {
+func (d *editor) focusOn(control int) {
 	if d.focus.At == hexControl && control != hexControl {
 		d.syncHex()
 	}
@@ -153,7 +153,7 @@ func (d *Dialog) focusOn(control int) {
 }
 
 // renamed takes in a change of the name, which clears a refused save's status line.
-func (d *Dialog) renamed() {
+func (d *editor) renamed() {
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 	d.redraft()
 }
@@ -166,7 +166,7 @@ func (d *Dialog) renamed() {
 // Returns:
 //   - form.Status: the status line.
 //   - string: the pairs, such as accent on bg 1.8 < 4.5:1, or "".
-func (d *Dialog) contrastStatus() (form.Status, string) {
+func (d *editor) contrastStatus() (form.Status, string) {
 	if d.status.Tone != form.ToneNone {
 		return d.status, ""
 	}
@@ -191,7 +191,7 @@ func (d *Dialog) contrastStatus() (form.Status, string) {
 //
 // Returns:
 //   - bool: whether the token is in a pair that falls short.
-func (d *Dialog) failing(tok theme.Token) bool {
+func (d *editor) failing(tok theme.Token) bool {
 	for _, rule := range theme.Unmet(d.draft) {
 		if rule.FG == tok {
 			return true

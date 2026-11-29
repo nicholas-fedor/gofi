@@ -27,7 +27,7 @@ import (
 // Returns:
 //   - tea.Cmd: the call the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+func (d *importDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
@@ -57,7 +57,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog) Paste(text string) tea.Cmd {
+func (d *importDialog) Paste(text string) tea.Cmd {
 	if d.focus.At == fileControl {
 		d.path.Insert(text)
 	}
@@ -73,7 +73,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog) listKey(key string) {
+func (d *importDialog) listKey(key string) {
 	switch {
 	case key == keymap.Toggle:
 		d.toggle()
@@ -95,7 +95,7 @@ func (d *Dialog) listKey(key string) {
 // Returns:
 //   - tea.Cmd: the call the control starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) press() (tea.Cmd, bool) {
+func (d *importDialog) press() (tea.Cmd, bool) {
 	switch d.focus.At {
 	case fileControl:
 		return d.readCmd(), false

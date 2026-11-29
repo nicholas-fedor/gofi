@@ -53,7 +53,7 @@ func BenchmarkPlayingTick(b *testing.B) {
 			st := benchState(n)
 
 			r.Update(live.StateMsg(st))
-			r.View()
+			r.Screen().View()
 
 			b.ReportAllocs()
 
@@ -61,7 +61,7 @@ func BenchmarkPlayingTick(b *testing.B) {
 				st.Position += 250 * time.Millisecond
 
 				r.Update(live.StateMsg(st))
-				r.View()
+				r.Screen().View()
 			}
 		})
 	}

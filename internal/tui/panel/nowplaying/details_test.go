@@ -114,16 +114,16 @@ func TestScrobbleMarks(t *testing.T) {
 	dim := markLook{mark: style.GlyphStatus, tone: theme.TextDim}
 	sent := markLook{mark: style.GlyphDone, tone: theme.Success}
 
-	off := designtest.Scrobbled(&st)
+	off := designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent)
 	off.Services[0].On = false
 
-	unlinked := designtest.Scrobbled(&st)
+	unlinked := designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent)
 	unlinked.Services[1].Linked = false
 
-	other := designtest.Scrobbled(&st)
+	other := designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent)
 	other.Entry++
 
-	title := designtest.Scrobbled(&st)
+	title := designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent)
 	title.Stream = "Boards of Canada - Roygbiv"
 
 	// tests lists a report with the marks it gives.
@@ -134,7 +134,7 @@ func TestScrobbleMarks(t *testing.T) {
 	}{
 		{name: "no report", report: &scrobble.Report{Stream: "", Services: nil, Entry: 0}, want: []scrobbleMark{}},
 		{
-			name: "sent", report: designtest.Scrobbled(&st),
+			name: "sent", report: designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent),
 			want: []scrobbleMark{{name: lastfmName, look: sent}, {name: listenBrainzName, look: sent}},
 		},
 		{
@@ -204,7 +204,7 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 			wants:  map[int]string{10: "Output ALSA default · 44.1 kHz · float32", 11: "Scrobble ◐ Last.fm ▲ ListenBrainz", 12: ""},
 		},
 		{
-			name: "a track without a format", width: nowViewBoardWidth, st: &bare, report: designtest.Scrobbled(&bare),
+			name: "a track without a format", width: nowViewBoardWidth, st: &bare, report: designtest.ScrobbleReport(&bare, scrobble.PlaySent, scrobble.PlaySent),
 			wants: map[int]string{9: "Output ALSA default · 44.1 kHz · float32", 10: "Scrobble ✓ Last.fm ✓ ListenBrainz", 11: ""},
 		},
 		{
@@ -212,7 +212,7 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 			wants: map[int]string{10: "Output ALSA default · 44.1 kHz · float32", 11: ""},
 		},
 		{
-			name: "a narrow panel", width: 70, st: &st, report: designtest.Scrobbled(&st),
+			name: "a narrow panel", width: 70, st: &st, report: designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent),
 			wants: map[int]string{11: "Scrobble ✓ Last.fm ✓ Lis…"},
 		},
 	}
@@ -251,7 +251,7 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 		lastfm, listenBrainz theme.Token
 		report               *scrobble.Report
 	}{
-		{name: "sent", report: designtest.Scrobbled(&st), lastfm: theme.Success, listenBrainz: theme.Success},
+		{name: "sent", report: designtest.ScrobbleReport(&st, scrobble.PlaySent, scrobble.PlaySent), lastfm: theme.Success, listenBrainz: theme.Success},
 		{
 			name: "counted and playing", report: designtest.ScrobbleReport(&st, scrobble.PlayPlaying, scrobble.PlayCounted),
 			lastfm: theme.Accent, listenBrainz: theme.TextDim,

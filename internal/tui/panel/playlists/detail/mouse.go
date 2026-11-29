@@ -49,14 +49,7 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the play command, or nil.
 //   - bool: whether the zone is a track of the detail.
 func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(detail.RowZone)
-	if !ok {
-		return nil, false
-	}
-
-	d.list.Point(zone.Index)
-
-	return d.play(), true
+	return d.list.DoubleClick(tag, d.play)
 }
 
 // Scroll acts on a step of the wheel over a track, which moves the cursor as the arrow keys do.

@@ -39,7 +39,7 @@ type want struct {
 	results catalog.Results
 	// err is the message of the answer's error, or "" for no error.
 	err string
-	// is lists errors the answer's error should wrap, beyond [ErrTimedOut].
+	// is lists errors the answer's error should wrap, beyond the timeout's error.
 	is []error
 	// took is how long the answer should say the source took.
 	took time.Duration
@@ -47,7 +47,7 @@ type want struct {
 	budget time.Duration
 	// asked is how many searches the source should see.
 	asked int
-	// timedOut reports whether the answer's error should wrap [ErrTimedOut].
+	// timedOut reports whether the answer's error should wrap the timeout's error.
 	timedOut bool
 }
 
@@ -114,9 +114,9 @@ func check(t *testing.T, w *want, src *fakeSource, got Answer) {
 	}
 
 	if w.timedOut {
-		require.ErrorIs(t, got.Err, ErrTimedOut)
+		require.ErrorIs(t, got.Err, errTimedOut)
 	} else {
-		require.NotErrorIs(t, got.Err, ErrTimedOut)
+		require.NotErrorIs(t, got.Err, errTimedOut)
 	}
 }
 

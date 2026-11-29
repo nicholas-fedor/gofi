@@ -6,6 +6,7 @@
 package terminal_test
 
 import (
+	"context"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -145,7 +146,7 @@ func TestCloseQuitsHeld(t *testing.T) {
 
 	require.NoError(t, r.Session.Close())
 
-	attached := r.Attach()
+	attached := r.Attach(t.Context())
 	attached.Type(keymap.Close)
 	require.NoError(t, attached.Wait())
 	assert.True(t, stopped.Load(), "ui.q was read as the TUI started")
@@ -153,7 +154,7 @@ func TestCloseQuitsHeld(t *testing.T) {
 	stopped.Store(false)
 	r.Send(live.QuitsMsg{Quits: false})
 
-	attached = r.Attach()
+	attached = r.Attach(t.Context())
 	attached.Type(keymap.Close)
 	require.NoError(t, attached.Wait())
 	assert.False(t, stopped.Load(), "ui.q changed to close")
@@ -169,7 +170,7 @@ func TestDetach(t *testing.T) {
 	stop, stopped := stopRecorder()
 
 	control := rig.New(t, &rig.Config{Settings: nil, Options: stop, Sources: nil})
-	typed := control.Attach()
+	typed := control.Attach(t.Context())
 	typed.Type(keymap.QuitGofi)
 	require.NoError(t, typed.Wait())
 	require.True(t, stopped.Load(), "a typed Q stops gofi serve")
@@ -180,9 +181,10 @@ func TestDetach(t *testing.T) {
 
 	require.True(t, quits(r.Update(r.Key(keymap.QuitGofi))), "Q quits")
 
+	ctx, detach := context.WithCancel(t.Context())
 	start := time.Now()
-	attached := r.Attach()
-	attached.Detach()
+	attached := r.Attach(ctx)
+	detach()
 	require.NoError(t, attached.Wait())
 
 	assert.Less(t, time.Since(start), detachGrace, "the detach quits the program before the kill")

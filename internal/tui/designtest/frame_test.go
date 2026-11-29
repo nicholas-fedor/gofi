@@ -187,29 +187,6 @@ func TestFocused(t *testing.T) {
 	}
 }
 
-// TestStatusLine covers reading the status line in each tone, and a blank one. A failure mark in
-// the warning color fails the test.
-func TestStatusLine(t *testing.T) {
-	t.Parallel()
-
-	for _, want := range []form.Status{
-		{Text: "Connecting…", Tone: form.ToneBusy},
-		{Text: "Connected", Tone: form.ToneDone},
-		{Text: "Refused", Tone: form.ToneFailed},
-		{Text: "No JavaScript runtime", Tone: form.ToneWarn},
-		{Text: "", Tone: form.ToneNone},
-	} {
-		assert.Equal(t, want, StatusLine(t, &formDialog{status: want}))
-	}
-
-	failed := &failing{}
-	recolored := &formDialog{status: form.Status{Text: "Refused", Tone: form.ToneFailed}, recolor: true}
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, StatusLine(failed, recolored))
-	assert.True(t, failed.stopped)
-	require.Len(t, failed.errors, 1)
-	assert.Contains(t, failed.errors[0], "the status line's mark shows in no tone")
-}
-
 // TestTitleAndRows covers the title in the top border and the rows inside the border that hold
 // text.
 func TestTitleAndRows(t *testing.T) {

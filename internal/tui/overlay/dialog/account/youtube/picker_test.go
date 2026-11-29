@@ -21,7 +21,7 @@ import (
 func TestYouTubeLandBrowsers(t *testing.T) {
 	t.Parallel()
 
-	d := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
+	d := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: true})
 	assert.Equal(t, browsers.FallbackBrowser, d.browserName())
 
 	d.landBrowsers(&browsersMsg{err: errors.New("canceled"), owner: d, found: nil})

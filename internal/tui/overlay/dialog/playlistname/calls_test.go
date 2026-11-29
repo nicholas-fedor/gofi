@@ -22,13 +22,13 @@ func TestKeep(t *testing.T) {
 	d, saved := testDialog(t, nil)
 
 	assert.Nil(t, d.keep())
-	assert.Equal(t, form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}, d.entry.Status)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}, d.Status)
 
 	d.Paste("Trip Hop")
 
 	cmd := d.keep()
 	assert.NotNil(t, cmd)
-	assert.Equal(t, form.Status{Text: creatingCopy, Tone: form.ToneBusy}, d.entry.Status)
+	assert.Equal(t, form.Status{Text: creatingCopy, Tone: form.ToneBusy}, d.Status)
 	assert.Equal(t, savedMsg{err: nil, owner: d, name: "Trip Hop", gen: 1}, cmd())
 	assert.Equal(t, []string{"Trip Hop"}, *saved)
 }
@@ -47,7 +47,7 @@ func TestNameStatus(t *testing.T) {
 func TestSavedCall(t *testing.T) {
 	t.Parallel()
 
-	d := newCreate(Deps{Save: nil, Done: nil, Run: nil})
+	d := newCreate(nameDeps{Save: nil, Done: nil, Run: nil})
 
 	owner, gen := savedMsg{err: nil, owner: d, name: "", gen: 3}.Call()
 	assert.Same(t, d, owner)

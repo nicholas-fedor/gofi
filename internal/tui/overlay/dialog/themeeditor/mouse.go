@@ -18,7 +18,7 @@ import (
 // Returns:
 //   - tea.Cmd: nil.
 //   - bool: whether the editor closed, because Discard was pressed.
-func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+func (d *editor) Click(at int) (tea.Cmd, bool) {
 	if d.confirm == nil {
 		return nil, false
 	}
@@ -42,7 +42,7 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 //   - ok: whether the zone is a control of the editor.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
+func (d *editor) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 	zone, ok := tag.(dialog.EditorZone)
 	if !ok {
 		return nil, false, false
@@ -68,7 +68,7 @@ func (d *Dialog) ClickTag(tag any) (cmd tea.Cmd, closed, ok bool) {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the editor closed.
-func (d *Dialog) press(control, item int) (tea.Cmd, bool) {
+func (d *editor) press(control, item int) (tea.Cmd, bool) {
 	if d.confirm != nil || control < 0 || control >= controls {
 		return nil, false
 	}

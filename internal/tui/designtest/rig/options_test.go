@@ -22,7 +22,7 @@ import (
 // changingSources are the sources of a TUI that change a setting each time the TUI lists them, as a
 // change made elsewhere while the TUI reads what it starts with would.
 type changingSources struct {
-	assembly.SourceList
+	assembly.SourceLister
 
 	// change changes the setting.
 	change func()
@@ -35,7 +35,7 @@ type changingSources struct {
 func (c changingSources) All() []source.Connection {
 	c.change()
 
-	return c.SourceList.All()
+	return c.SourceLister.All()
 }
 
 // TestNewMouse covers reading the ui.mouse setting as the model is built. Gofi takes the mouse
@@ -65,7 +65,7 @@ func TestNewMouse(t *testing.T) {
 			r := New(t, &Config{Settings: stored})
 
 			r.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-			assert.Equal(t, tt.want, r.View().MouseMode)
+			assert.Equal(t, tt.want, r.Screen().View().MouseMode)
 		})
 	}
 }
@@ -91,7 +91,7 @@ func TestNewFollowsChangesDuringReads(t *testing.T) {
 
 	r := New(t, &Config{Options: func(opts *assembly.Options) {
 		kept := opts.Settings
-		opts.Sources = changingSources{SourceList: opts.Sources, change: func() {
+		opts.Sources = changingSources{SourceLister: opts.Sources, change: func() {
 			_, err := kept.Set(t.Context(), settings.ThemeKey, []string{"nord"})
 			require.NoError(t, err)
 		}}

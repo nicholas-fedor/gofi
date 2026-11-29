@@ -17,7 +17,7 @@ func TestBoardYouTubeTools(t *testing.T) {
 	t.Parallel()
 
 	tools := BoardToolchain()
-	assert.Equal(t, BoardYtdlpVersion, tools.Ytdlp.Version)
+	assert.Equal(t, boardYtdlpVersion, tools.Ytdlp.Version)
 	assert.Equal(t, "deno", tools.Runtimes[0].Name)
 
 	found := BoardBrowsers()

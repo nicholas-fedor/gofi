@@ -38,6 +38,18 @@ type Accounts struct {
 	YouTube *YouTube
 }
 
+// kindFake is the fake of one kind of source, which answers the calls every kind answers.
+type kindFake interface {
+	// add finishes an add's sign-in and adds the source.
+	add(ctx context.Context, kind, name string, flow signin.Flow) (source.Connection, signin.Result, error)
+	// begin starts an add's sign-in.
+	begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// beginAgain starts a sign-in again to the server with key.
+	beginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// signInAgain finishes a sign-in again to the server with key.
+	signInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
+}
+
 // Declared declares kinds of source by name, as the accounts manager hands them out, and no other
 // kind.
 //
@@ -78,19 +90,7 @@ func NewAccounts(t *testing.T) *Accounts {
 func (a *Accounts) Add(
 	ctx context.Context, kind, name string, flow signin.Flow,
 ) (source.Connection, signin.Result, error) {
-	switch kind {
-	case accounts.KindJellyfin:
-		return a.Jellyfin.Add(ctx, kind, name, flow)
-	case accounts.KindPlex:
-		return a.Plex.Add(ctx, kind, name, flow)
-	case accounts.KindSoundCloud:
-		return a.SoundCloud.Add(ctx, kind, name, flow)
-	case accounts.KindYouTube:
-		return a.YouTube.Add(ctx, kind, name, flow)
-	default:
-	}
-
-	return a.Subsonic.Add(ctx, kind, name, flow)
+	return a.fakeOf(kind).add(ctx, kind, name, flow)
 }
 
 // Begin hands the start to the fake of kind.
@@ -107,19 +107,7 @@ func (a *Accounts) Add(
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
-	switch kind {
-	case accounts.KindJellyfin:
-		return a.Jellyfin.Begin(ctx, kind, method, in)
-	case accounts.KindPlex:
-		return a.Plex.Begin(ctx, kind, method, in)
-	case accounts.KindSoundCloud:
-		return a.SoundCloud.Begin(ctx, kind, method, in)
-	case accounts.KindYouTube:
-		return a.YouTube.Begin(ctx, kind, method, in)
-	default:
-	}
-
-	return a.Subsonic.Begin(ctx, kind, method, in)
+	return a.fakeOf(kind).begin(ctx, kind, method, in)
 }
 
 // BeginAgain hands the start to the fake of the server with key.
@@ -136,19 +124,7 @@ func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.In
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
-	switch {
-	case ofKind(key, accounts.KindJellyfin):
-		return a.Jellyfin.BeginAgain(ctx, key, method, in)
-	case ofKind(key, accounts.KindPlex):
-		return a.Plex.BeginAgain(ctx, key, method, in)
-	case ofKind(key, accounts.KindSoundCloud):
-		return a.SoundCloud.BeginAgain(ctx, key, method, in)
-	case ofKind(key, accounts.KindYouTube):
-		return a.YouTube.BeginAgain(ctx, key, method, in)
-	default:
-	}
-
-	return a.Subsonic.BeginAgain(ctx, key, method, in)
+	return a.fakeOf(kindOf(key)).beginAgain(ctx, key, method, in)
 }
 
 // CheckNew takes every add, as each fake's kind is ready to add, and hands back the name typed.
@@ -198,13 +174,13 @@ func (*Accounts) Declaration(kind string) (accounts.Declaration, error) {
 func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
 	switch {
 	case ofKind(key, accounts.KindJellyfin):
-		return a.Jellyfin.Edit(ctx, key, name, method, in)
+		return a.Jellyfin.edit(ctx, key, name, method, in)
 	case ofKind(key, accounts.KindYouTube):
-		return a.YouTube.Edit(ctx, key, name, method, in)
+		return a.YouTube.edit(ctx, key, name, method, in)
 	default:
 	}
 
-	return a.Subsonic.Edit(ctx, key, name, method, in)
+	return a.Subsonic.edit(ctx, key, name, method, in)
 }
 
 // EditSignIn hands the edit to the YouTube fake for a YouTube source, and else to the Jellyfin
@@ -221,10 +197,10 @@ func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signi
 //   - error: the fake's failure.
 func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error) {
 	if ofKind(key, accounts.KindYouTube) {
-		return a.YouTube.EditSignIn(ctx, key, name, flow)
+		return a.YouTube.editSignIn(ctx, key, name, flow)
 	}
 
-	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
+	return a.Jellyfin.editSignIn(ctx, key, name, flow)
 }
 
 // Kept hands the read to the YouTube fake, the one kind whose dialog shows a kept credential.
@@ -254,10 +230,10 @@ func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret,
 //   - error: the fake's failure.
 func (a *Accounts) Rename(ctx context.Context, key, name string) (accounts.Account, error) {
 	if ofKind(key, accounts.KindPlex) {
-		return a.Plex.Rename(ctx, key, name)
+		return a.Plex.rename(ctx, key, name)
 	}
 
-	return a.SoundCloud.Rename(ctx, key, name)
+	return a.SoundCloud.rename(ctx, key, name)
 }
 
 // SignInAgain hands the sign-in to the fake of the server with key.
@@ -271,19 +247,7 @@ func (a *Accounts) Rename(ctx context.Context, key, name string) (accounts.Accou
 //   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
 func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
-	switch {
-	case ofKind(key, accounts.KindJellyfin):
-		return a.Jellyfin.SignInAgain(ctx, key, flow)
-	case ofKind(key, accounts.KindPlex):
-		return a.Plex.SignInAgain(ctx, key, flow)
-	case ofKind(key, accounts.KindSoundCloud):
-		return a.SoundCloud.SignInAgain(ctx, key, flow)
-	case ofKind(key, accounts.KindYouTube):
-		return a.YouTube.SignInAgain(ctx, key, flow)
-	default:
-	}
-
-	return a.Subsonic.SignInAgain(ctx, key, flow)
+	return a.fakeOf(kindOf(key)).signInAgain(ctx, key, flow)
 }
 
 // Test hands the test to the Subsonic fake, the one kind the dialogs test.
@@ -298,7 +262,7 @@ func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow
 //   - signin.Result: what the fake found.
 //   - error: the fake's failure.
 func (a *Accounts) Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
-	return a.Subsonic.Test(ctx, kind, method, in)
+	return a.Subsonic.test(ctx, kind, method, in)
 }
 
 // TestEdit hands the test to the Subsonic fake, the one kind the dialogs test.
@@ -313,7 +277,7 @@ func (a *Accounts) Test(ctx context.Context, kind, method string, in *signin.Inp
 //   - signin.Result: what the fake found.
 //   - error: the fake's failure.
 func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
-	return a.Subsonic.TestEdit(ctx, key, method, in)
+	return a.Subsonic.testEdit(ctx, key, method, in)
 }
 
 // Kinds returns each kind of source the fakes stand in for, as its driver builds it with no
@@ -348,6 +312,43 @@ func (d Declared) Declaration(kind string) (accounts.Declaration, error) {
 	}
 
 	return decl, nil
+}
+
+// fakeOf returns the fake of kind, the Subsonic fake for a kind no other fake answers.
+//
+// Parameters:
+//   - kind: the kind.
+//
+// Returns:
+//   - kindFake: the fake.
+//
+//nolint:ireturn // Each kind has a fake of its own type.
+func (a *Accounts) fakeOf(kind string) kindFake {
+	switch kind {
+	case accounts.KindJellyfin:
+		return a.Jellyfin
+	case accounts.KindPlex:
+		return a.Plex
+	case accounts.KindSoundCloud:
+		return a.SoundCloud
+	case accounts.KindYouTube:
+		return a.YouTube
+	default:
+		return a.Subsonic
+	}
+}
+
+// kindOf returns the kind a server's key starts with.
+//
+// Parameters:
+//   - key: the server's key, such as jellyfin:2.
+//
+// Returns:
+//   - string: the kind, or the whole key when it names none.
+func kindOf(key string) string {
+	kind, _, _ := strings.Cut(key, ":")
+
+	return kind
 }
 
 // ofKind reports whether key is the key of a server of kind.

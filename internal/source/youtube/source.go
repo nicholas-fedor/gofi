@@ -226,7 +226,7 @@ func (s *service) describe(ctx context.Context) (string, error) {
 	}
 
 	described := ytdlp.Program + " " + version
-	if s.login.Mode() == youtubelogin.ModeNone {
+	if s.login.Anonymous() {
 		return described, nil
 	}
 

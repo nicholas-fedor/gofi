@@ -86,7 +86,7 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 func TestYouTubeLandClient(t *testing.T) {
 	t.Parallel()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Google: true})
 
 	f.landClient(&clientMsg{err: errors.New("locked"), owner: f, id: secrets.New("kept")})
 	assert.True(t, f.clientID.Empty())

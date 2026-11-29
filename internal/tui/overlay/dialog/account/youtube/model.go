@@ -199,10 +199,7 @@ func New(host *Host) *Form {
 		add.had, add.kept = host.Deps.Logins(host.Src.Key)
 	}
 
-	mode := add.had.Mode()
-
-	add.cookies = mode == youtubelogin.ModeCookies || mode == youtubelogin.ModeBoth
-	add.google = mode == youtubelogin.ModeGoogle || mode == youtubelogin.ModeBoth
+	add.cookies, add.google = add.had.Cookies != nil, add.had.Google
 	add.editing, add.name, add.focus = host.Src.Key, form.NewInput(host.Src.Name), nameControl
 
 	if add.had.Cookies != nil {
@@ -210,14 +207,6 @@ func New(host *Host) *Form {
 	}
 
 	return add
-}
-
-// Focus returns the control in focus.
-//
-// Returns:
-//   - int: the control's place in the focus order, as the form's zones tag it.
-func (f *Form) Focus() int {
-	return f.focus
 }
 
 // Held returns what the form holds, but for the client secret, and whether it was signing in to

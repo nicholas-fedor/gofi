@@ -79,7 +79,7 @@ var _ playback.Subscriber = stillPlayback{}
 var errPanicked = errors.New("the program panicked")
 
 // Attach runs the TUI with [tui.Run] in a program on a new pseudo-terminal of 120 by 36 cells
-// until it quits or [Attached.Detach] ends it.
+// until it quits or ctx ends, as a detach ends it.
 //
 // The program hears the playback snapshots of [Config.States], or none. A rig runs one program at
 // a time, and the test does not step the rig while it runs. The terminal is in raw mode, as a
@@ -88,9 +88,12 @@ var errPanicked = errors.New("the program panicked")
 // because the program watches the process's signals and a bubble refuses that. Its timers run on
 // the real clock.
 //
+// Parameters:
+//   - ctx: the program's context, which detaches the program as it ends.
+//
 // Returns:
 //   - *Attached: the running program.
-func (r *Rig) Attach() *Attached {
+func (r *Rig) Attach(ctx context.Context) *Attached {
 	r.tb.Helper()
 
 	states := r.states
@@ -98,14 +101,9 @@ func (r *Rig) Attach() *Attached {
 		states = stillPlayback{}
 	}
 
-	return attach(r.tb, func(ctx context.Context, hosted *tty.Terminal) error {
+	return attach(ctx, r.tb, func(ctx context.Context, hosted *tty.Terminal) error {
 		return tui.Run(ctx, r.model, states, hosted)
 	})
-}
-
-// Detach ends the program's context, as when another terminal takes the TUI over or gofi stops.
-func (a *Attached) Detach() {
-	a.cancel()
 }
 
 // Type types text on the terminal byte for byte, such as Q, a carriage return for enter or \x03
@@ -252,13 +250,14 @@ func (a *Attached) wrote(text string) bool {
 // returns, so the test fails on its own assertion.
 //
 // Parameters:
+//   - ctx: the program's context, which detaches the program as it ends.
 //   - tb: the test the program serves.
 //   - run: runs the program on the terminal until it quits or ctx ends, such as [tui.Run] or
 //     the attach of a host.
 //
 // Returns:
 //   - *Attached: the running program.
-func attach(tb testing.TB, run func(ctx context.Context, on *tty.Terminal) error) *Attached {
+func attach(ctx context.Context, tb testing.TB, run func(ctx context.Context, on *tty.Terminal) error) *Attached {
 	tb.Helper()
 
 	ptmx, side, err := pty.Open()
@@ -278,7 +277,7 @@ func attach(tb testing.TB, run func(ctx context.Context, on *tty.Terminal) error
 		_ = controller.Close()
 	})
 
-	ctx, cancel := context.WithCancel(tb.Context())
+	ctx, cancel := context.WithCancel(ctx)
 	tb.Cleanup(cancel)
 
 	attached := &Attached{

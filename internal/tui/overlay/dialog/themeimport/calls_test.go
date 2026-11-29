@@ -29,7 +29,7 @@ import (
 func TestDialogReads(t *testing.T) {
 	t.Parallel()
 
-	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
+	keeper := settings.NewThemeFiles(settings.ThemeImport(t))
 	d := newImportTheme(keeperDeps(t, keeper), nil)
 
 	cmd, closed := d.Key("a", "a")
@@ -75,7 +75,7 @@ func TestDialogReads(t *testing.T) {
 func TestDialogKeeps(t *testing.T) {
 	t.Parallel()
 
-	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
+	keeper := settings.NewThemeFiles(settings.ThemeImport(t))
 	d := board(t)
 	d.deps.Keeper = keeper
 
@@ -102,7 +102,7 @@ func TestDialogKeeps(t *testing.T) {
 	assert.Same(t, original.imported.Original, keeper.Kept[1])
 
 	failing := board(t)
-	failing.deps.Keeper = &settings.ThemeKeeper{KeepErr: themekeeper.ErrThemeTaken}
+	failing.deps.Keeper = &settings.ThemeFiles{KeepErr: themekeeper.ErrThemeTaken}
 	failing.focus.At = importControl
 
 	cmd, _ = failing.press()

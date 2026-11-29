@@ -6,6 +6,7 @@ package form
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,11 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
+// actedMsg is what the test entries' action delivers.
+type actedMsg struct{}
+
 // TestNewEntry covers a new entry: its copy, its text in the field, and the focus on the field.
 func TestNewEntry(t *testing.T) {
 	t.Parallel()
 
-	e := NewEntry("Add folder", "Folder", "Add", "~/Music", zoneTag)
+	e := NewEntry("Add folder", "Folder", "Add", "~/Music", zoneTag, act)
 
 	assert.Equal(t, "Add folder", e.Title)
 	assert.Equal(t, "Folder", e.Label)
@@ -38,30 +42,30 @@ func TestNewEntry(t *testing.T) {
 func TestEntryKey(t *testing.T) {
 	t.Parallel()
 
-	e := NewEntry("New playlist", "Name", "Create", "", zoneTag)
+	e := NewEntry("New playlist", "Name", "Create", "", zoneTag, act)
 	e.Status = Status{Text: "Name taken", Tone: ToneFailed}
 
-	assert.Equal(t, PressNone, e.Key("a", "a"))
+	assert.Equal(t, "none", outcome(e.Key("a", "a")))
 	assert.Equal(t, "a", e.Input.Text())
 	assert.Equal(t, ToneNone, e.Status.Tone, "an edit clears the status line")
-	assert.Equal(t, PressAction, e.Key(keymap.Enter, ""))
+	assert.Equal(t, "action", outcome(e.Key(keymap.Enter, "")))
 
-	assert.Equal(t, PressNone, e.Key(keymap.NextFocus, ""))
+	assert.Equal(t, "none", outcome(e.Key(keymap.NextFocus, "")))
 	assert.Equal(t, entryCancel, e.Focus.At)
-	assert.Equal(t, PressNone, e.Key("b", "b"))
+	assert.Equal(t, "none", outcome(e.Key("b", "b")))
 	assert.Equal(t, "a", e.Input.Text(), "a key on a button types nothing")
-	assert.Equal(t, PressCancel, e.Key(keymap.Enter, ""))
+	assert.Equal(t, "cancel", outcome(e.Key(keymap.Enter, "")))
 
-	assert.Equal(t, PressNone, e.Key(keymap.NextFocus, ""))
-	assert.Equal(t, PressAction, e.Key(keymap.Enter, ""))
-	assert.Equal(t, PressCancel, e.Key(keymap.Esc, ""))
+	assert.Equal(t, "none", outcome(e.Key(keymap.NextFocus, "")))
+	assert.Equal(t, "action", outcome(e.Key(keymap.Enter, "")))
+	assert.Equal(t, "cancel", outcome(e.Key(keymap.Esc, "")))
 }
 
 // TestEntryPaste covers a paste, which goes into the field only while it has focus.
 func TestEntryPaste(t *testing.T) {
 	t.Parallel()
 
-	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag)
+	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag, act)
 	e.Status = Status{Text: "Enter a folder", Tone: ToneFailed}
 
 	e.Paste("/music")
@@ -80,16 +84,45 @@ func TestEntryPaste(t *testing.T) {
 func TestEntryClick(t *testing.T) {
 	t.Parallel()
 
-	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag)
+	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag, act)
 
-	assert.Equal(t, PressCancel, e.Click(entryCancel))
-	assert.Equal(t, PressAction, e.Click(entryAction))
+	assert.Equal(t, "cancel", outcome(e.Click(entryCancel)))
+	assert.Equal(t, "action", outcome(e.Click(entryAction)))
 	assert.Equal(t, entryAction, e.Focus.At)
-	assert.Equal(t, PressNone, e.Click(entryControls))
-	assert.Equal(t, PressNone, e.Click(-1))
+	assert.Equal(t, "none", outcome(e.Click(entryControls)))
+	assert.Equal(t, "none", outcome(e.Click(-1)))
 	assert.Equal(t, entryAction, e.Focus.At, "a click past the controls focuses nothing")
-	assert.Equal(t, PressAction, e.Click(entryField), "a click on the field acts as enter in it")
+	assert.Equal(t, "action", outcome(e.Click(entryField)), "a click on the field acts as enter in it")
 	assert.Equal(t, entryField, e.Focus.At)
+}
+
+// act is the test entries' action, whose command delivers an actedMsg.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func act() tea.Cmd {
+	return func() tea.Msg { return actedMsg{} }
+}
+
+// outcome names what a key or a click asked of the entry's dialog.
+//
+// Parameters:
+//   - cmd: the command the entry returned.
+//   - closed: whether the entry closed the dialog.
+//
+// Returns:
+//   - string: none, action when the action ran, cancel when the dialog closed, or unexpected.
+func outcome(cmd tea.Cmd, closed bool) string {
+	switch {
+	case closed && cmd == nil:
+		return "cancel"
+	case !closed && cmd == nil:
+		return "none"
+	case !closed && cmd() == tea.Msg(actedMsg{}):
+		return "action"
+	default:
+		return "unexpected"
+	}
 }
 
 // zoneTag tags a control's zone with its place in the focus order.
@@ -112,7 +145,7 @@ func TestEntryDraw(t *testing.T) {
 	require.NoError(t, err)
 
 	pal := style.New(themes[0])
-	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag)
+	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag, act)
 	cv := canvas.New(120, 36, canvas.Style{})
 
 	e.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36}, &pal)

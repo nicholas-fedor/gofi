@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -108,7 +110,8 @@ func TestDrawCover(t *testing.T) {
 	assert.Equal(t, pal.Art, cv.StyleAt(1, 1), "a nil cover leaves the placeholder")
 }
 
-// TestDrawIdle covers the note glyph an empty placeholder shows in its middle.
+// TestDrawIdle covers the note glyph the placeholder shows in its middle while no track is current,
+// and the placeholder alone while a track's cover loads.
 func TestDrawIdle(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +121,15 @@ func TestDrawIdle(t *testing.T) {
 	pal := style.New(themes[0])
 
 	cv := canvas.New(5, 3, canvas.Style{})
-	DrawIdle(cv, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, &pal)
+	DrawNowPlaying(cv, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, &playback.State{}, nil, &pal)
 
 	assert.Equal(t, style.GlyphNote, textAt(t, cv, 2, 1))
 	assert.Equal(t, pal.Style(theme.TextDim, theme.ArtPlaceholder, false), cv.StyleAt(2, 1))
+
+	playing := &playback.State{Queue: []queue.Entry{{ID: 1}}, Current: 1}
+	loading := canvas.New(5, 3, canvas.Style{})
+	DrawNowPlaying(loading, &layout.Rect{Col: 0, Row: 0, Width: 5, Height: 3}, playing, nil, &pal)
+
+	assert.Equal(t, " ", textAt(t, loading, 2, 1), "a current track shows no note")
+	assert.Equal(t, pal.Art, loading.StyleAt(2, 1))
 }

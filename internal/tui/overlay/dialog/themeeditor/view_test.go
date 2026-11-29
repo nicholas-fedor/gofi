@@ -41,7 +41,7 @@ const (
 //
 // Returns:
 //   - *canvas.Canvas: the canvas.
-func drawnEditor(t *testing.T, editor *Dialog, rows int) *canvas.Canvas {
+func drawnEditor(t *testing.T, editor *editor, rows int) *canvas.Canvas {
 	t.Helper()
 
 	pal := designtest.Palette(t)

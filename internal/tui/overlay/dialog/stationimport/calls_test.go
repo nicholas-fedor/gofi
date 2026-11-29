@@ -149,7 +149,7 @@ func TestImportCmdFails(t *testing.T) {
 func TestCalls(t *testing.T) {
 	t.Parallel()
 
-	d := newDialog(Deps{Importer: nil, Run: nil}, nil)
+	d := newDialog(importDeps{Importer: nil, Run: nil}, nil)
 
 	owner, gen := readMsg{err: nil, owner: d, entries: nil, gen: 3}.Call()
 	assert.Same(t, d, owner)

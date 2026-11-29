@@ -4,79 +4,32 @@
 package rig
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
-// errFake is the failure the fakes are set to return.
-var errFake = errors.New("fake failure")
+// refreshingBrowser is a source's browser that keeps answers as a cache does, so ctrl+r has something
+// to empty.
+//
+// It counts the calls to Refresh and serves its calls from the albums browser.
+type refreshingBrowser struct {
+	*library.AlbumsBrowser
 
-// TestThemeKeeper covers the keeper recording each theme and path it is handed and answering with
-// what it is set to give, or with the failure it is set to return.
-func TestThemeKeeper(t *testing.T) {
-	t.Parallel()
+	// Refreshes counts the calls to Refresh.
+	Refreshes int
+}
 
-	ctx := t.Context()
-	th := &theme.Theme{ID: "kept"}
-	imported := &importer.Imported{}
-	keeper := &ThemeKeeper{
-		Imported: imported, SavePath: "saved.toml", ExportPath: "exported.toml", Loaded: []*theme.Theme{th},
-	}
+// The refreshing browser serves the TUI as a source's browser.
+var _ source.Browser = (*refreshingBrowser)(nil)
 
-	read, err := keeper.ReadTheme(ctx, "in.toml", nil)
-	require.NoError(t, err)
-	assert.Same(t, imported, read)
-
-	require.NoError(t, keeper.KeepTheme(ctx, th))
-
-	path, err := keeper.CreateTheme(ctx, th)
-	require.NoError(t, err)
-	assert.Equal(t, "saved.toml", path)
-
-	path, err = keeper.ReplaceTheme(ctx, th)
-	require.NoError(t, err)
-	assert.Equal(t, "saved.toml", path)
-
-	path, err = keeper.ExportTheme(ctx, th)
-	require.NoError(t, err)
-	assert.Equal(t, "exported.toml", path)
-
-	loaded, err := keeper.LoadThemes(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, []*theme.Theme{th}, loaded)
-
-	keeper.ReadErr, keeper.SaveErr, keeper.KeepErr = errFake, errFake, errFake
-	keeper.ExportErr, keeper.LoadErr = errFake, errFake
-
-	_, err = keeper.ReadTheme(ctx, "other.toml", nil)
-	require.ErrorIs(t, err, errFake)
-	require.ErrorIs(t, keeper.KeepTheme(ctx, th), errFake)
-
-	_, err = keeper.CreateTheme(ctx, th)
-	require.ErrorIs(t, err, errFake)
-
-	_, err = keeper.ReplaceTheme(ctx, th)
-	require.ErrorIs(t, err, errFake)
-
-	_, err = keeper.ExportTheme(ctx, th)
-	require.ErrorIs(t, err, errFake)
-
-	_, err = keeper.LoadThemes(ctx)
-	require.ErrorIs(t, err, errFake)
-
-	assert.Equal(t, []string{"in.toml", "other.toml"}, keeper.Reads)
-	assert.Len(t, keeper.Kept, 2)
-	assert.Len(t, keeper.Created, 2)
-	assert.Len(t, keeper.Replaced, 2)
-	assert.Len(t, keeper.Exported, 2)
-	assert.Equal(t, 2, keeper.Loads)
+// Refresh counts the call.
+func (r *refreshingBrowser) Refresh() {
+	r.Refreshes++
 }
 
 // TestOver covers the sources of the browsers: the local files first, then the servers in order,
@@ -84,7 +37,7 @@ func TestThemeKeeper(t *testing.T) {
 func TestOver(t *testing.T) {
 	t.Parallel()
 
-	cached := &RefreshingBrowser{AlbumsBrowser: ListingBrowser("server:1", 1, 1), Refreshes: 0}
+	cached := &refreshingBrowser{AlbumsBrowser: ListingBrowser("server:1", 1, 1), Refreshes: 0}
 	srcs := Over(ListingBrowser(source.LocalKey, 1, 1), cached)
 
 	require.Len(t, srcs, 2)

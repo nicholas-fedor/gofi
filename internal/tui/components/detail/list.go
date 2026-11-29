@@ -6,6 +6,8 @@ package detail
 import (
 	"slices"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -30,6 +32,28 @@ type List struct {
 	// Loaded reports whether the tracks have arrived, so an empty list is told from one that is
 	// still loading.
 	Loaded bool
+}
+
+// DoubleClick plays from a track whose row the user double-clicked.
+//
+// It puts the cursor on the track first. A double-click on any other zone does nothing.
+//
+// Parameters:
+//   - tag: the tag of the zone the double-click hit.
+//   - play: plays from the track under the cursor.
+//
+// Returns:
+//   - tea.Cmd: the play command, or nil.
+//   - bool: whether the zone is a track row of the list.
+func (l *List) DoubleClick(tag any, play func() tea.Cmd) (tea.Cmd, bool) {
+	zone, ok := tag.(RowZone)
+	if !ok {
+		return nil, false
+	}
+
+	l.Point(zone.Index)
+
+	return play(), true
 }
 
 // Land stores the tracks of an answer or why they could not be loaded. It keeps the cursor on a

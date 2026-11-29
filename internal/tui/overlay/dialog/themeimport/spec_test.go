@@ -23,7 +23,7 @@ func TestSpec(t *testing.T) {
 
 	themes := func() []*theme.Theme { return settings.BuiltinThemes(t) }
 	rt := &dialog.Runtime{Run: designtest.Run(t)}
-	keeper := settings.NewThemeKeeper(nil)
+	keeper := settings.NewThemeFiles(nil)
 	spec := Spec(keeper, keeper.ReadTheme, themes)
 
 	opened, cmd, ok := spec.Open(rt, ask.ImportThemeMsg{})

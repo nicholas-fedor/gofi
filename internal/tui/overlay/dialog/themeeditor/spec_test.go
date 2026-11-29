@@ -25,19 +25,19 @@ func TestSpec(t *testing.T) {
 	own := settings.UserTheme(t)
 	themes := func() []*theme.Theme { return append(settings.BuiltinThemes(t), own) }
 	rt := &dialog.Runtime{Run: designtest.Run(t)}
-	spec := Spec(settings.NewThemeKeeper(nil), func() {}, themes)
+	spec := Spec(settings.NewThemeFiles(nil), func() {}, themes)
 
 	opened, cmd, ok := spec.Open(rt, ask.EditThemeMsg{Theme: own, InPlace: false})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	copied, isEditor := opened.(*Dialog)
+	copied, isEditor := opened.(*editor)
 	require.True(t, isEditor)
 	assert.Equal(t, newThemeTitle, copied.title)
 	assert.Equal(t, "Dusk copy", copied.Draft().Name)
 
 	opened, _, ok = spec.Open(rt, ask.EditThemeMsg{Theme: own, InPlace: true})
 	require.True(t, ok)
-	edited, isEditor := opened.(*Dialog)
+	edited, isEditor := opened.(*editor)
 	require.True(t, isEditor)
 	assert.Equal(t, editThemeTitle, edited.title)
 	assert.Equal(t, "dusk", edited.Draft().ID)

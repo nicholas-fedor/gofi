@@ -44,7 +44,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *importDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, title, boxWidth, boxHeight, pal)
 	col, width := rect.Col+box.Inset, rect.Width-box.Insets
 
@@ -76,7 +76,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog) Gaps() []int {
+func (d *importDialog) Gaps() []int {
 	buttons := statusRow + form.StatusToButtons
 
 	return []int{buttons - 1, 1, statusRow + 1, buttons + 1, listTop - 1, statusRow - 1}
@@ -91,7 +91,7 @@ func (d *Dialog) Gaps() []int {
 //   - cv: the canvas to draw on.
 //   - place: where the stations go, one row each.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
+func (d *importDialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
 	offset := paging.Scrolled(d.pos.Offset, d.pos.Cursor, place.Height, len(d.entries))
 	nameWidth := urlInset - nameInset - columnGap
 	urlWidth := max(place.Width-urlInset, 0)

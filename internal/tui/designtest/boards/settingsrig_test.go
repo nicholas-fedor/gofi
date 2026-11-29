@@ -161,7 +161,7 @@ func openSettings(t *testing.T, board string, width, height int, links []scrobbl
 	cfg := designConfig(t, srcs)
 	cfg.Dirs, cfg.Log, cfg.Platform = &dirs, &log, boardPlatform(board)
 	cfg.Terminals, cfg.Desktop = &designsettings.BoardTerminals{}, designsettings.BoardProbe
-	keeper := &rig.ThemeKeeper{}
+	keeper := &designsettings.ThemeFiles{}
 	keeper.SavePath = filepath.Join(dirs.Themes(), boardSavedFile)
 
 	if board == boardSaveFailed {

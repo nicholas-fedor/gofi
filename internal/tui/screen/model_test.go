@@ -204,21 +204,21 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newTestModel(t, "dark")
 
-		v := r.View()
+		v := r.Screen().View()
 		assert.True(t, v.AltScreen)
 		assert.Equal(t, "Dissolved Girl · gofi", v.WindowTitle)
 		assert.Contains(t, ansi.Strip(v.Content), "UP NEXT")
 		assert.Equal(t, 12, strings.Count(v.Content, "\n")+1)
 
 		r.Send(live.StateMsg(playback.State{}))
-		assert.Equal(t, "gofi", r.View().WindowTitle)
+		assert.Equal(t, "gofi", r.Screen().View().WindowTitle)
 
 		hostile := playback.State{
 			Queue:   []queue.Entry{{Item: queue.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
 			Current: 1, Status: playback.StatusPlaying,
 		}
 		r.Send(live.StateMsg(hostile))
-		assert.Equal(t, "Angel  ]52;c;cm0gLXJm  · gofi", r.View().WindowTitle,
+		assert.Equal(t, "Angel  ]52;c;cm0gLXJm  · gofi", r.Screen().View().WindowTitle,
 			"a title that would write the clipboard reaches the terminal as text")
 	})
 }

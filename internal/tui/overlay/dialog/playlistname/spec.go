@@ -78,7 +78,7 @@ func open(lib Library, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 			done = msg.Then
 		}
 
-		return newCreate(Deps{
+		return newCreate(nameDeps{
 			Save: func(ctx context.Context, name string) error {
 				_, err := lib.Create(ctx, name)
 
@@ -89,7 +89,7 @@ func open(lib Library, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 	case ask.RenamePlaylistMsg:
 		name := msg.Name
 
-		return newRename(Deps{
+		return newRename(nameDeps{
 			Save: func(ctx context.Context, newName string) error {
 				_, err := lib.Rename(ctx, name, newName)
 

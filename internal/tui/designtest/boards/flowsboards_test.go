@@ -122,7 +122,7 @@ func themeImportBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 	cfg := designConfig(t, designSources())
 	cfg.Settings = map[string]string{settings.AppearanceKey: "auto", settings.ThemeKey: "gofi"}
-	cfg.Themes = &rig.ThemeKeeper{Imported: designsettings.ThemeImport(t)}
+	cfg.Themes = &designsettings.ThemeFiles{Imported: designsettings.ThemeImport(t)}
 
 	r := openBoard(t, board, width, height, cfg)
 	countServer(r)

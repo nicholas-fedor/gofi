@@ -21,7 +21,7 @@ import (
 func TestExport(t *testing.T) {
 	t.Parallel()
 
-	keeper := settingstest.NewThemeKeeper(nil)
+	keeper := settingstest.NewThemeFiles(nil)
 	keeper.ExportPath = "/themes/exported/catppuccin-mocha.toml"
 
 	rig := boardCursorRig(t)

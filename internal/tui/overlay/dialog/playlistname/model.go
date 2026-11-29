@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Deps is what a name dialog calls outside itself.
-type Deps struct {
+// nameDeps is what a name dialog calls outside itself.
+type nameDeps struct {
 	// Save keeps the name, such as by creating the playlist. Its error says why the name was not
 	// kept, such as [playlists.ErrExists].
 	Save func(ctx context.Context, name string) error
@@ -25,20 +25,22 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is a dialog with one Name field, which names one of gofi's own playlists. The New
-// playlist dialog creates the playlist, and the Rename playlist dialog renames it. It shows over
-// the main panel, as the Playlists boards place it.
+// nameDialog is a dialog with one Name field, which names one of gofi's own playlists.
 //
-// A Dialog holds no lock, so only the update loop may use it. Its save runs outside the loop and
+// The New playlist dialog creates the playlist, and the Rename playlist dialog renames it. It shows
+// over the main panel, as the Playlists boards place it.
+//
+// A nameDialog holds no lock, so only the update loop may use it. Its save runs outside the loop and
 // hands its outcome back as a message for Land.
-type Dialog struct {
+type nameDialog struct {
+	// Entry is the name, with the status line and the focus, which takes the keys, the clicks and
+	// the pastes and draws the dialog.
+	*form.Entry
+
 	// deps keeps the name and says what follows.
-	deps Deps
+	deps nameDeps
 	// busy is the status line while the save runs, such as Creating….
 	busy string
-	// entry is the name, with the dialog's title, the button that saves, such as Create, the status
-	// line and the focus.
-	entry form.Entry
 	// gen numbers the saves, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 }
@@ -60,9 +62,9 @@ const (
 
 // The name dialogs are open dialogs that name their blank rows and show over the main panel.
 var (
-	_ dialog.Dialog    = (*Dialog)(nil)
-	_ box.GapLister    = (*Dialog)(nil)
-	_ dialog.OverPanel = (*Dialog)(nil)
+	_ dialog.Dialog    = (*nameDialog)(nil)
+	_ box.GapLister    = (*nameDialog)(nil)
+	_ dialog.OverPanel = (*nameDialog)(nil)
 )
 
 // newCreate returns the New playlist dialog, its field empty and in focus.
@@ -71,8 +73,8 @@ var (
 //   - deps: what creates the playlist and says what follows, and how its call runs.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newCreate(deps Deps) *Dialog {
+//   - *nameDialog: the dialog.
+func newCreate(deps nameDeps) *nameDialog {
 	return newDialog(deps, newTitle, createCopy, creatingCopy, "")
 }
 
@@ -84,8 +86,8 @@ func newCreate(deps Deps) *Dialog {
 //   - name: the playlist's name.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newRename(deps Deps, name string) *Dialog {
+//   - *nameDialog: the dialog.
+func newRename(deps nameDeps, name string) *nameDialog {
 	return newDialog(deps, renameTitle, box.SaveCopy, status.SavingCopy, name)
 }
 
@@ -101,7 +103,7 @@ func newRename(deps Deps, name string) *Dialog {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *nameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -113,7 +115,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 
 	if saved.err != nil {
-		d.entry.Status = nameStatus(saved.err)
+		d.Status = nameStatus(saved.err)
 
 		return nil, false, true
 	}
@@ -122,10 +124,10 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // OverPanel marks the dialog as one that shows over the main panel.
-func (d *Dialog) OverPanel() {}
+func (d *nameDialog) OverPanel() {}
 
 // Release drops nothing, since a name is no secret.
-func (d *Dialog) Release() {}
+func (d *nameDialog) Release() {}
 
 // newDialog returns a name dialog with the focus on its field.
 //
@@ -137,11 +139,13 @@ func (d *Dialog) Release() {}
 //   - name: the name in the field.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newDialog(deps Deps, title, action, busy, name string) *Dialog {
-	return &Dialog{
-		deps: deps, entry: form.NewEntry(title, form.NameCopy, action, name, controlTag), busy: busy, gen: 0,
-	}
+//   - *nameDialog: the dialog.
+func newDialog(deps nameDeps, title, action, busy, name string) *nameDialog {
+	d := &nameDialog{deps: deps, Entry: nil, busy: busy, gen: 0}
+
+	d.Entry = form.NewEntry(title, form.NameCopy, action, name, controlTag, d.keep)
+
+	return d
 }
 
 // controlTag tags the zone of the entry's control at a place in the focus order, which a click

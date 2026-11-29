@@ -102,7 +102,7 @@ func TestRestartAndAnswer(t *testing.T) {
 	assert.False(t, l.Answer("plex:4", &search.Answer{Results: found}), "a source out of search is not waited for")
 	assert.False(t, l.Answer("nowhere", &search.Answer{Results: found}), "a source the list does not show")
 	require.True(t, l.Answer("jellyfin:2", &search.Answer{Err: library.ErrHTTP500}))
-	require.True(t, l.Answer("subsonic:1", &search.Answer{Err: search.ErrTimedOut}))
+	require.True(t, l.Answer("subsonic:1", &search.Answer{Err: library.TimedOut(t.Context()).Err}))
 
 	groups := l.Groups()
 	assert.Equal(t, found, groups[0].Results)

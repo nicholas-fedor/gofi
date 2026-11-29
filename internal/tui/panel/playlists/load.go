@@ -154,7 +154,7 @@ func (s *State) changed() tea.Cmd {
 	s.bump()
 	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(&src)))
 
-	return tea.Batch(s.load(), s.refreshDetail())
+	return tea.Batch(s.load(), s.askDetail((*detail.Detail).Refresh))
 }
 
 // load asks the view's source for the pages of playlists missing around the cursor, or around the
@@ -199,7 +199,7 @@ func (s *State) refresh() tea.Cmd {
 
 	s.detail = open
 
-	return tea.Batch(s.load(), s.reloadDetail())
+	return tea.Batch(s.load(), s.askDetail((*detail.Detail).Reload))
 }
 
 // sources returns the sources the view lists, in the order of its source menu, as the lineup

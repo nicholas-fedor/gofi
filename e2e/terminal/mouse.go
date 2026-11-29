@@ -7,10 +7,7 @@ package terminal
 
 import (
 	"fmt"
-	"strings"
 	"time"
-
-	"github.com/charmbracelet/x/ansi"
 )
 
 // Mouse buttons as the SGR mouse encoding numbers them.
@@ -151,27 +148,4 @@ func (t *Term) wheel(button, col, row int) error {
 	time.Sleep(keyGap)
 
 	return nil
-}
-
-// Locate returns the cell where text first shows on a screen, as [Term.Screen] returns it,
-// counting a wide character as the two columns it takes.
-//
-// Parameters:
-//   - screen: the rows of the screen.
-//   - text: the text to find.
-//
-// Returns:
-//   - col: the column of the text's first character.
-//   - row: the row.
-//   - ok: false when no row holds the text.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func Locate(screen []string, text string) (col, row int, ok bool) {
-	for at, line := range screen {
-		if before, _, found := strings.Cut(line, text); found {
-			return ansi.StringWidth(before), at, true
-		}
-	}
-
-	return 0, 0, false
 }

@@ -23,7 +23,7 @@ func TestPlex(t *testing.T) {
 
 	linker, ctx := NewPlex(t), t.Context()
 
-	flow, err := linker.Begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
+	flow, err := linker.begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
 	require.NoError(t, err)
 
 	step, err := flow.Next(ctx)
@@ -42,17 +42,17 @@ func TestPlex(t *testing.T) {
 	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
 	require.NoError(t, choose.Pick(0))
 
-	conn, _, err := linker.Add(ctx, accounts.KindPlex, "", flow)
+	conn, _, err := linker.add(ctx, accounts.KindPlex, "", flow)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindPlex, conn.Kind)
 
-	flow, err = linker.BeginAgain(ctx, "plex:4", signin.MethodCode, nil)
+	flow, err = linker.beginAgain(ctx, "plex:4", signin.MethodCode, nil)
 	require.NoError(t, err)
 
-	_, err = linker.SignInAgain(ctx, "plex:4", flow)
+	_, err = linker.signInAgain(ctx, "plex:4", flow)
 	require.ErrorIs(t, err, signin.ErrNeedsUser, "a sign-in again shows its code first")
 
-	acct, err := linker.Rename(ctx, "plex:4", "Den")
+	acct, err := linker.rename(ctx, "plex:4", "Den")
 	require.NoError(t, err)
 	assert.Equal(t, "Den", acct.Name)
 
@@ -61,7 +61,7 @@ func TestPlex(t *testing.T) {
 	held, stop := context.WithCancel(ctx)
 	stop()
 
-	flow, err = linker.Begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
+	flow, err = linker.begin(ctx, accounts.KindPlex, signin.MethodCode, nil)
 	require.NoError(t, err)
 
 	_, err = flow.Next(held)

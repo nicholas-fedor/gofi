@@ -20,7 +20,7 @@ import (
 func board(t *testing.T) *importTheme {
 	t.Helper()
 
-	d := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
+	d := newImportTheme(keeperDeps(t, settings.NewThemeFiles(settings.ThemeImport(t))), settings.BuiltinThemes(t))
 	d.file = form.NewInput(settings.BoardThemeFile)
 	d.imported = settings.ThemeImport(t)
 
@@ -29,7 +29,7 @@ func board(t *testing.T) *importTheme {
 
 // keeperDeps returns the dialog's dependencies over keeper, which reads the files and keeps the
 // themes, with its calls run at once.
-func keeperDeps(t *testing.T, keeper *settings.ThemeKeeper) deps {
+func keeperDeps(t *testing.T, keeper *settings.ThemeFiles) deps {
 	t.Helper()
 
 	return deps{Keeper: keeper, Read: keeper.ReadTheme, Run: designtest.Run(t)}

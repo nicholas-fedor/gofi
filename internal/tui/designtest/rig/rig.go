@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen"
 )
 
 // Rig is the whole TUI, built for a test.
@@ -184,6 +185,17 @@ func (r *Rig) Run(cmd tea.Cmd) string {
 	return written.String()
 }
 
+// Screen returns the TUI's root model, for a test that asks it what it keeps between messages.
+//
+// A test reads from it the command the TUI starts with and the frame drawn anew. It also makes the
+// TUI ready for another terminal and reads what the TUI writes as it quits.
+//
+// Returns:
+//   - *screen.Model: the model.
+func (r *Rig) Screen() *screen.Model {
+	return r.model.Model
+}
+
 // Send hands the TUI a message and returns what the commands it starts write to the terminal.
 //
 // It runs the commands as [Rig.Run] does.
@@ -231,14 +243,6 @@ func (r *Rig) Update(msg tea.Msg) tea.Cmd {
 	_, cmd := r.model.Update(msg)
 
 	return cmd
-}
-
-// View returns what the TUI shows: the frame, the window title and the mouse mode.
-//
-// Returns:
-//   - tea.View: the view.
-func (r *Rig) View() tea.View {
-	return r.model.View()
 }
 
 // deliver runs a command and returns the message it delivers.

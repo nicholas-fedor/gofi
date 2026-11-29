@@ -54,7 +54,7 @@ func boardYouTube() *ask.Source {
 
 // ytAdd returns the form an add opens over adder, with a status line of its own. The rows mode
 // names are checked. The focus is in the Client ID field once the Google account row is checked.
-func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubelogin.Mode) *Form {
+func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Form {
 	t.Helper()
 
 	f := New(&Host{
@@ -62,8 +62,8 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode youtubelogin.Mode) *Form 
 	})
 	t.Cleanup(f.Release)
 
-	f.cookies = mode == youtubelogin.ModeCookies || mode == youtubelogin.ModeBoth
-	f.google = mode == youtubelogin.ModeGoogle || mode == youtubelogin.ModeBoth
+	f.cookies = mode.Cookies
+	f.google = mode.Google
 
 	if f.google {
 		f.focus = clientIDControl
@@ -122,7 +122,7 @@ func landOpen(t *testing.T, f *Form) {
 func youtubeFormBoard(t *testing.T) *Form {
 	t.Helper()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Google: true})
 	landOpen(t, f)
 
 	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewMaskedInput()
@@ -137,7 +137,7 @@ func youtubeFormBoard(t *testing.T) *Form {
 func browserMenuBoard(t *testing.T) *Form {
 	t.Helper()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeCookies)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: true})
 	landOpen(t, f)
 
 	f.focus = browserControl
@@ -153,10 +153,10 @@ func browserMenuBoard(t *testing.T) *Form {
 func TestNewYouTubeForm(t *testing.T) {
 	t.Parallel()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
-	assert.Equal(t, youtubelogin.ModeNone, checkedMode(f))
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
+	assert.Equal(t, accounts.Ways{}, checkedMode(f))
 	assert.Equal(t, cookiesControl, f.focus)
-	assert.Equal(t, cookiesControl, f.Focus())
+	assert.Equal(t, cookiesControl, f.focus)
 	assert.Equal(t, "firefox", f.browserName(), "Firefox until the browsers on the computer are known")
 	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, f.probe)
 	assert.True(t, designtest.Masks(t, f.clientSecret))
@@ -176,7 +176,7 @@ func TestNewYouTubeEdit(t *testing.T) {
 	assert.Equal(t, nameControl, f.focus)
 	assert.Equal(t, nameControl, f.controls()[0])
 	assert.Same(t, &f.name, f.field())
-	assert.Equal(t, youtubelogin.ModeCookies, checkedMode(f))
+	assert.Equal(t, accounts.Ways{Cookies: true}, checkedMode(f))
 	assert.Equal(t, "vivaldi", f.browserName(), "the browser stays once the browsers are found")
 	assert.Equal(t, "Work", f.profileName())
 	assert.Equal(t, nameRows, f.top())
@@ -189,7 +189,7 @@ func TestNewYouTubeEdit(t *testing.T) {
 	assert.Equal(t, lastUsedCopy, brave.profileTitle())
 
 	unread := New(&Host{Status: new(form.Status), Src: boardYouTube(), Word: word, Deps: Deps{}})
-	assert.Equal(t, youtubelogin.ModeNone, checkedMode(unread), "an edit with no logins to read reaches no account")
+	assert.Equal(t, accounts.Ways{}, checkedMode(unread), "an edit with no logins to read reaches no account")
 }
 
 // TestYouTubeControls covers the controls that take focus on the form: each row, the fields of a
@@ -197,7 +197,7 @@ func TestNewYouTubeEdit(t *testing.T) {
 func TestYouTubeControls(t *testing.T) {
 	t.Parallel()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
 
 	tests := []struct {
 		want            []int
@@ -241,7 +241,7 @@ func TestYouTubeControls(t *testing.T) {
 func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeGoogle)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Google: true})
 	refused := form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 
 	*f.status = refused
@@ -249,18 +249,18 @@ func TestYouTubeToggle(t *testing.T) {
 	assert.Equal(t, refused, *f.status, "the row was checked already")
 
 	assert.True(t, f.toggle(profileControl))
-	assert.Equal(t, youtubelogin.ModeBoth, checkedMode(f))
+	assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, checkedMode(f))
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, *f.status)
 
 	assert.True(t, f.toggle(googleControl))
 	assert.True(t, f.toggle(browserControl))
-	assert.Equal(t, youtubelogin.ModeNone, checkedMode(f))
+	assert.Equal(t, accounts.Ways{}, checkedMode(f))
 
 	assert.False(t, f.toggle(addControl))
 	assert.False(t, f.checked(cancelControl))
 
 	f.check(clientIDControl)
-	assert.Equal(t, youtubelogin.ModeGoogle, checkedMode(f))
+	assert.Equal(t, accounts.Ways{Google: true}, checkedMode(f))
 }
 
 // TestYouTubeRelease covers the form wiping the client ID and secret as the dialog closes, with
@@ -286,7 +286,7 @@ func TestYouTubeRelease(t *testing.T) {
 func TestYouTubeHeld(t *testing.T) {
 	t.Parallel()
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeBoth)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{Cookies: true, Google: true})
 	f.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
 	f.clientID, f.clientSecret = form.NewInput(accounts.BoardClientID), form.NewInput(accounts.BoardClientSecret)
 
@@ -296,10 +296,10 @@ func TestYouTubeHeld(t *testing.T) {
 		cookies: true, google: true,
 	}, held)
 
-	again := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	again := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
 	again.Restore(held)
 
-	assert.Equal(t, youtubelogin.ModeBoth, checkedMode(again))
+	assert.Equal(t, accounts.Ways{Cookies: true, Google: true}, checkedMode(again))
 	assert.True(t, again.picked, "the browsers found later keep the choice")
 	assert.Equal(t, "vivaldi", again.browserName())
 	assert.Equal(t, "Work", again.profileName())
@@ -322,13 +322,13 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 		cookies: false, google: true,
 	}
 
-	f := ytAdd(t, newFakeYouTube(t), youtubelogin.ModeNone)
+	f := ytAdd(t, newFakeYouTube(t), accounts.Ways{})
 
 	f.Restore("not YouTube's")
-	assert.Equal(t, youtubelogin.ModeNone, checkedMode(f))
+	assert.Equal(t, accounts.Ways{}, checkedMode(f))
 
 	f.Restore(held)
-	assert.Equal(t, youtubelogin.ModeGoogle, checkedMode(f))
+	assert.Equal(t, accounts.Ways{Google: true}, checkedMode(f))
 	assert.Equal(t, "brave", f.browserName())
 	assert.Empty(t, f.profileName())
 }
@@ -339,12 +339,12 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 //   - f: the form.
 //
 // Returns:
-//   - youtubelogin.Mode: the ways, [youtubelogin.ModeNone] for neither.
-func checkedMode(f *Form) youtubelogin.Mode {
+//   - accounts.Ways: the ways, none for neither.
+func checkedMode(f *Form) accounts.Ways {
 	login := youtubelogin.Login{Cookies: nil, Channel: "", Google: f.google}
 	if f.cookies {
 		login.Cookies = &browsers.Cookies{Browser: browsers.FallbackBrowser, Profile: ""}
 	}
 
-	return login.Mode()
+	return accounts.WaysOf(login)
 }

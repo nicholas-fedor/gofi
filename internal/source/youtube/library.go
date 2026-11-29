@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
-	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 )
 
 // library remembers the account's last listing of playlists, read for its first page, so the
@@ -60,7 +59,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	if s.login.Mode() == youtubelogin.ModeNone {
+	if s.login.Anonymous() {
 		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
 	}
 

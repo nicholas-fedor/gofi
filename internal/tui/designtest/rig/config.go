@@ -81,7 +81,7 @@ type Config struct {
 	// saves, or is nil for a TUI whose Import theme dialog does not open.
 	//
 	// Options can still change it.
-	Themes *ThemeKeeper
+	Themes *settingstest.ThemeFiles
 	// Library keeps, counts and scans the music folders the first run picks, or is nil for the
 	// session's index.
 	//

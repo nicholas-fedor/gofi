@@ -49,7 +49,7 @@ func TestLineupDropActive(t *testing.T) {
 
 			_, before := set.Generation()
 
-			assert.Equal(t, tt.switched, set.Drop(tt.dropped))
+			assert.Equal(t, tt.switched, set.drop(tt.dropped))
 
 			active, ok := set.Active()
 			require.True(t, ok)
@@ -103,9 +103,9 @@ func TestLineupReplaceActive(t *testing.T) {
 	set := NewSources(t.Context(), sourcelist.NewFollower(MockSources(t, 3)))
 	require.True(t, set.Activate("s1"))
 
-	assert.True(t, set.Replace(&source.Connection{Key: "s1", Name: "source 1", Status: source.StatusUnchecked}))
-	assert.False(t, set.Replace(&source.Connection{Key: "s2", Name: "other"}))
-	assert.False(t, set.Replace(&source.Connection{Key: "s9", Name: "nowhere"}))
+	assert.True(t, set.replace(&source.Connection{Key: "s1", Name: "source 1", Status: source.StatusUnchecked}))
+	assert.False(t, set.replace(&source.Connection{Key: "s2", Name: "other"}))
+	assert.False(t, set.replace(&source.Connection{Key: "s9", Name: "nowhere"}))
 	assert.Len(t, set.follower.All(), 3)
 
 	renamed := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
@@ -116,13 +116,13 @@ func TestLineupReplaceActive(t *testing.T) {
 	}))
 	require.True(t, renamed.Activate("m:2"))
 
-	assert.False(t, renamed.Replace(&source.Connection{Key: "a:1", Name: "Yankee"}))
+	assert.False(t, renamed.replace(&source.Connection{Key: "a:1", Name: "Yankee"}))
 
 	active, ok := renamed.Active()
 	require.True(t, ok)
 	assert.Equal(t, "m:2", active.Key, "the active source stays active")
 
-	assert.True(t, renamed.Replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
+	assert.True(t, renamed.replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
 
 	active, _ = renamed.Active()
 	assert.Equal(t, "m:2", active.Key)

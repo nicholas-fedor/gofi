@@ -122,7 +122,7 @@ func channelLabels() []string {
 //   - cv: the canvas to draw on.
 //   - area: what the editor shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *editor) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, d.title, editorWidth, editorHeight, pal)
 	inside := layout.Rect{
 		Col: rect.Col + box.Inset, Row: rect.Row, Width: rect.Width - box.Insets, Height: rect.Height,
@@ -168,7 +168,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 //   - cv: the canvas to draw on.
 //   - rect: the editor's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *Dialog) DrawOver(cv *canvas.Canvas, _, rect *layout.Rect, pal *style.Palette) {
+func (d *editor) DrawOver(cv *canvas.Canvas, _, rect *layout.Rect, pal *style.Palette) {
 	if d.confirm != nil {
 		d.confirm.Draw(cv, rect, pal)
 	}
@@ -182,7 +182,7 @@ func (d *Dialog) DrawOver(cv *canvas.Canvas, _, rect *layout.Rect, pal *style.Pa
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog) Gaps() []int {
+func (d *editor) Gaps() []int {
 	return []int{editorBlankAboveKeys, 1, editorBlankBelowList, editorBlankBelowKeys}
 }
 
@@ -193,7 +193,7 @@ func (d *Dialog) Gaps() []int {
 //   - cv: the canvas to draw on.
 //   - inside: the editor's columns inside its insets, from its top row.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
+func (d *editor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
 	row := inside.Row + editorNameRow
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
@@ -243,7 +243,7 @@ func (d *Dialog) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 //   - inside: the editor's columns inside its insets, from its top row.
 //   - at: the token's place in design order.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *style.Palette) {
+func (d *editor) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *style.Palette) {
 	tok := theme.Tokens()[at]
 	col := inside.Col + at/tokenColumnRows*editorColumnStride
 	row := inside.Row + editorListRow + at%tokenColumnRows
@@ -276,7 +276,7 @@ func (d *Dialog) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *
 //
 // Returns:
 //   - tokenLook: the row's styles.
-func (d *Dialog) tokenLook(at int, pal *style.Palette) tokenLook {
+func (d *editor) tokenLook(at int, pal *style.Palette) tokenLook {
 	switch {
 	case at != d.cursor:
 		return tokenLook{
@@ -307,7 +307,7 @@ func (d *Dialog) tokenLook(at int, pal *style.Palette) tokenLook {
 //   - cv: the canvas to draw on.
 //   - inside: the editor's columns inside its insets, from its top row.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
+func (d *editor) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
 	row := inside.Row + editorDetailRow
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 

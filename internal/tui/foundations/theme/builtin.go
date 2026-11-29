@@ -122,7 +122,7 @@ func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error
 		}
 	}
 
-	return nil, fmt.Errorf("%w: %q", ErrUnknownTheme, name)
+	return nil, fmt.Errorf("%w: %q", errUnknownTheme, name)
 }
 
 // Terminal returns the Terminal (ANSI) theme. It draws only with the terminal's default

@@ -56,7 +56,7 @@ func TestUpdate(t *testing.T) {
 func TestSearchStatusReports(t *testing.T) {
 	t.Parallel()
 
-	timedOut := fmt.Errorf("%w after 5s", search.ErrTimedOut)
+	timedOut := library.TimedOut(t.Context()).Err
 
 	// tests lists each answer with whether it reports.
 	tests := []struct {
@@ -211,6 +211,8 @@ func TestSearchAnswers(t *testing.T) {
 		status string
 		// took is how long the group should say the source took.
 		took time.Duration
+		// timedOut is whether the group's error should be a timed-out search's.
+		timedOut bool
 	}{
 		{
 			name:    "matches",
@@ -227,11 +229,11 @@ func TestSearchAnswers(t *testing.T) {
 			took:   40 * time.Millisecond,
 		},
 		{
-			name:   "no answer",
-			reply:  library.Hangs,
-			err:    search.ErrTimedOut,
-			status: "timed out",
-			took:   search.DefaultTimeout,
+			name:     "no answer",
+			reply:    library.Hangs,
+			status:   "timed out",
+			timedOut: true,
+			took:     search.DefaultTimeout,
 		},
 	}
 
@@ -257,9 +259,12 @@ func TestSearchAnswers(t *testing.T) {
 				assert.Equal(t, tt.took, group.Took)
 				assert.Equal(t, tt.results, group.Results)
 
-				if tt.err == nil {
+				switch {
+				case tt.timedOut:
+					assert.Equal(t, search.StatusTimedOut, (&search.Answer{Err: group.Err}).Status())
+				case tt.err == nil:
 					require.NoError(t, group.Err)
-				} else {
+				default:
 					require.ErrorIs(t, group.Err, tt.err)
 				}
 

@@ -170,11 +170,11 @@ func TestReloadDetail(t *testing.T) {
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
 	r.open(t)
 
-	assert.Nil(t, r.s.reloadDetail(), "no open shows")
+	assert.Nil(t, r.s.askDetail((*detail.Detail).Reload), "no open shows")
 
 	r.openAt(t, 0)
 
-	cmd := r.s.reloadDetail()
+	cmd := r.s.askDetail((*detail.Detail).Reload)
 	require.NotNil(t, cmd)
 	assert.False(t, r.s.loaded(), "the open shows its loading row")
 
@@ -182,8 +182,8 @@ func TestReloadDetail(t *testing.T) {
 	assert.True(t, r.s.loaded())
 
 	r.listed = nil
-	assert.Nil(t, r.s.reloadDetail())
-	assert.Nil(t, r.s.refreshDetail())
+	assert.Nil(t, r.s.askDetail((*detail.Detail).Reload))
+	assert.Nil(t, r.s.askDetail((*detail.Detail).Refresh))
 }
 
 // TestRefreshDetail covers asking again for the rows of a detail of gofi's own lists, which
@@ -191,10 +191,10 @@ func TestReloadDetail(t *testing.T) {
 func TestRefreshDetail(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, likedRig(t).s.refreshDetail(), "a YouTube playlist keeps its videos")
+	assert.Nil(t, likedRig(t).s.askDetail((*detail.Detail).Refresh), "a YouTube playlist keeps its videos")
 
 	r := newRig(t, nil)
-	assert.Nil(t, r.s.refreshDetail(), "no open shows")
+	assert.Nil(t, r.s.askDetail((*detail.Detail).Refresh), "no open shows")
 
 	for _, row := range []int{0, playliststest.OwnCursor} {
 		r = builtinRig(t, row)
@@ -202,7 +202,7 @@ func TestRefreshDetail(t *testing.T) {
 
 		title := focusedTitle(r)
 
-		cmd := r.s.refreshDetail()
+		cmd := r.s.askDetail((*detail.Detail).Refresh)
 		require.NotNil(t, cmd)
 		assert.True(t, r.s.loaded(), "the rows stay until the answer lands")
 

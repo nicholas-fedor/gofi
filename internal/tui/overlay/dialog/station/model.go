@@ -63,12 +63,13 @@ type listedStation struct {
 	Country string
 }
 
-// Dialog is the Add station dialog or the Edit station dialog, which the account dialog runs. The
-// Radio view's n and the first run's Radio button open Add station. The Radio view's e opens Edit
+// stationDialog is the Add station dialog or the Edit station dialog, which the account dialog runs.
+//
+// The Radio view's n and the first run's Radio button open Add station. The Radio view's e opens Edit
 // station on the station under the cursor. Both hold the station's name, stream URL, genre and
-// country, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields
-// sharing the third row.
-type Dialog = account.Dialog
+// country, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields sharing
+// the third row.
+type stationDialog = account.Dialog
 
 // The station's fields, by the names the dialogs' calls read them under.
 const (
@@ -115,8 +116,8 @@ var _ dialog.Dialog = (*removeDialog)(nil)
 //   - deps: the adder that adds the station, and how its call runs.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newAdd(deps keepers) *Dialog {
+//   - *stationDialog: the dialog.
+func newAdd(deps keepers) *stationDialog {
 	none := listedStation{Name: "", URL: "", Genre: "", Country: ""}
 
 	return account.New(dialogDeps(deps.Run, added(deps.Adder)),
@@ -131,8 +132,8 @@ func newAdd(deps keepers) *Dialog {
 //   - station: the station.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func newEdit(deps keepers, station *listedStation) *Dialog {
+//   - *stationDialog: the dialog.
+func newEdit(deps keepers, station *listedStation) *stationDialog {
 	return account.New(dialogDeps(deps.Run, edited(deps.Editor, station)),
 		declared(editStationCopy, box.SaveCopy, status.SavingCopy, station))
 }

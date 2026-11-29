@@ -31,6 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -540,7 +541,7 @@ func TestThemeExport(t *testing.T) {
 			t.Parallel()
 
 			synctest.Test(t, func(t *testing.T) {
-				keeper := &rig.ThemeKeeper{ExportErr: tt.err, ExportPath: tt.path}
+				keeper := &settingstest.ThemeFiles{ExportErr: tt.err, ExportPath: tt.path}
 				r, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = keeper })
 				chosen := cursorTheme(t, r)
 
@@ -564,7 +565,7 @@ func TestThemeExportLog(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r, logs := settingsRig(t, func(opts *assembly.Options) {
-			opts.ThemeFiles = &rig.ThemeKeeper{ExportErr: errDiskFull}
+			opts.ThemeFiles = &settingstest.ThemeFiles{ExportErr: errDiskFull}
 		})
 
 		r.Click(r.Cell("Export…"))
@@ -581,7 +582,7 @@ func TestThemeExportLongPath(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		path := "~/.config/gofi/themes/exported/catppuccin-macchiato-imported-2.toml"
-		r, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = &rig.ThemeKeeper{ExportPath: path} })
+		r, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = &settingstest.ThemeFiles{ExportPath: path} })
 
 		r.Click(r.Cell("Catppuccin Macchiato"))
 		export(t, r)
@@ -601,7 +602,7 @@ func TestThemeExportNothing(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		keeper := &rig.ThemeKeeper{}
+		keeper := &settingstest.ThemeFiles{}
 		closed, _ := settingsRig(t, func(opts *assembly.Options) { opts.ThemeFiles = keeper })
 		col, row := closed.Cell("Export…")
 

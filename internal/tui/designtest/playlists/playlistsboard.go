@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -15,6 +14,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 )
+
+// boardPlaylist is a playlist a board lists, with how many items it holds and how long they play.
+type boardPlaylist struct {
+	// title is the playlist's title.
+	title string
+	// owner is who keeps the playlist.
+	owner string
+	// length is how long its items play.
+	length time.Duration
+	// count is how many items it holds.
+	count int
+}
 
 // Names the boards of the Playlists view, Favorites and Recently played show.
 const (
@@ -53,8 +64,8 @@ const (
 	PlayingVideo = 5
 	// ServerPlaylists is how many playlists the boards' Navidrome server lists.
 	ServerPlaylists = 11
-	// TripHopRef is the Ref of Trip Hop Essentials, the Navidrome playlist the board plays from.
-	TripHopRef = "pl-trip-hop"
+	// tripHopRef is the Ref of Trip Hop Essentials, the Navidrome playlist the board plays from.
+	tripHopRef = "pl-trip-hop"
 )
 
 // HMS returns the duration of h hours, m minutes and s seconds.
@@ -79,11 +90,7 @@ func HMS(h, m, s int) time.Duration {
 //nolint:mnd // The counts and lengths are the boards' data.
 func YouTubePlaylistRows() []catalog.Playlist {
 	// listed lists the board's rows with their video counts and lengths.
-	listed := []struct {
-		title, owner string
-		length       time.Duration
-		videos       int
-	}{
+	listed := []boardPlaylist{
 		{"Liked Music", settings.BoardUser, HMS(27, 48, 10), LikedVideos},
 		{"Liked Videos", settings.BoardUser, HMS(96, 14, 37), 1287},
 		{"Late Night Trip Hop", settings.BoardUser, HMS(3, 21, 40), 48},
@@ -100,21 +107,7 @@ func YouTubePlaylistRows() []catalog.Playlist {
 		{"Tiny Desk Concerts", "NPR Music", HMS(51, 9, 37), 186},
 	}
 
-	rows := make([]catalog.Playlist, 0, len(listed))
-
-	for i, each := range listed {
-		ref := fmt.Sprintf("PLboard%02d", i)
-		if i == 0 {
-			ref = LikedRef
-		}
-
-		rows = append(rows, catalog.Playlist{
-			Source: accounts.YouTubeKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.videos,
-			Duration: each.length,
-		})
-	}
-
-	return rows
+	return playlistRows(accounts.YouTubeKey, "PLboard%02d", LikedRef, listed)
 }
 
 // LikedTracks returns Liked Music's 412 videos. The first are the 15 the playlist board shows, by
@@ -153,10 +146,7 @@ func LikedTracks() []catalog.Track {
 		each := shown[i%len(shown)]
 		ref := fmt.Sprintf("v%010d", i)
 
-		videos = append(videos, catalog.Track{
-			Source: accounts.YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref,
-			Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
-		})
+		videos = append(videos, library.YouTubeVideo(ref, each.title, each.channel, each.length))
 	}
 
 	return videos
@@ -192,11 +182,7 @@ func YouTubePlayback() playback.State {
 //nolint:mnd // The counts and lengths are the boards' data.
 func ServerPlaylistRows() []catalog.Playlist {
 	// listed lists the board's rows with their track counts and lengths.
-	listed := []struct {
-		title, owner string
-		length       time.Duration
-		tracks       int
-	}{
+	listed := []boardPlaylist{
 		{"Trip Hop Essentials", settings.BoardUser, HMS(3, 18, 27), 42},
 		{"Late Night", settings.BoardUser, HMS(1, 52, 40), 27},
 		{"Sunday Morning", "sarah", HMS(2, 21, 9), 35},
@@ -210,21 +196,7 @@ func ServerPlaylistRows() []catalog.Playlist {
 		{"Starred Jazz", settings.BoardUser, HMS(2, 9, 47), 19},
 	}
 
-	rows := make([]catalog.Playlist, 0, len(listed))
-
-	for i, each := range listed {
-		ref := fmt.Sprintf("pl-%02d", i)
-		if i == 0 {
-			ref = TripHopRef
-		}
-
-		rows = append(rows, catalog.Playlist{
-			Source: designtest.ServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
-			Duration: each.length,
-		})
-	}
-
-	return rows
+	return playlistRows(designtest.ServerKey, "pl-%02d", tripHopRef, listed)
 }
 
 // ServerPlaylistPlayback returns the history state played from Trip Hop Essentials on Navidrome:
@@ -236,8 +208,36 @@ func ServerPlaylistPlayback() playback.State {
 	st := designtest.ServerState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.From = catalog.Origin{Source: designtest.ServerKey, Ref: TripHopRef}
+		st.Queue[i].Item.From = catalog.Origin{Source: designtest.ServerKey, Ref: tripHopRef}
 	}
 
 	return st
+}
+
+// playlistRows returns a board's playlists as a source lists them, each ref numbered by its row
+// but the first's.
+//
+// Parameters:
+//   - src: the key of the source that keeps them.
+//   - refFormat: formats a row's number as its playlist's ref, such as pl-%02d.
+//   - first: the first playlist's ref.
+//   - listed: the playlists, in the board's order.
+//
+// Returns:
+//   - []catalog.Playlist: the playlists.
+func playlistRows(src, refFormat, first string, listed []boardPlaylist) []catalog.Playlist {
+	rows := make([]catalog.Playlist, 0, len(listed))
+
+	for i, each := range listed {
+		ref := fmt.Sprintf(refFormat, i)
+		if i == 0 {
+			ref = first
+		}
+
+		rows = append(rows, catalog.Playlist{
+			Source: src, Ref: ref, Title: each.title, Owner: each.owner, Count: each.count, Duration: each.length,
+		})
+	}
+
+	return rows
 }

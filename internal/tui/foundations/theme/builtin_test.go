@@ -90,7 +90,7 @@ func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 
 // TestResolve covers Resolve picking the variant of a family for an appearance and keeping
 // dark-only families dark. A single theme such as the Terminal theme resolves whatever the
-// appearance. An unknown name is rejected with ErrUnknownTheme.
+// appearance. An unknown name is rejected with errUnknownTheme.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -119,7 +119,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	_, err := Resolve(themes, "vaporwave", Dark)
-	require.ErrorIs(t, err, ErrUnknownTheme)
+	require.ErrorIs(t, err, errUnknownTheme)
 }
 
 // TestFamiliesReferenceBuiltins covers every family naming built-in themes of the right
