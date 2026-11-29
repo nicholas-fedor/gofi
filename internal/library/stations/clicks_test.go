@@ -280,17 +280,17 @@ func TestUUIDOf(t *testing.T) {
 	_, err = NewLibrary(db).AddStation(ctx, "FIP", fipURL, Details{UUID: fipUUID})
 	require.NoError(t, err)
 
-	id, err := UUIDOf(ctx, db, fipURL)
+	id, err := uuidOf(ctx, db, fipURL)
 	require.NoError(t, err)
 	assert.Equal(t, fipUUID, id)
 
-	id, err = UUIDOf(ctx, db, plainURL)
+	id, err = uuidOf(ctx, db, plainURL)
 	require.NoError(t, err)
 	assert.Empty(t, id)
 
 	require.NoError(t, db.Close())
 
-	_, err = UUIDOf(ctx, db, fipURL)
+	_, err = uuidOf(ctx, db, fipURL)
 	require.Error(t, err)
 
 	state := playing(2, playback.StatusPlaying)

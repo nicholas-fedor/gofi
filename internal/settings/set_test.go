@@ -202,7 +202,7 @@ func TestChanges(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue)
 	assert.False(t, pending(first), "a failed change tells nobody")
 
-	_, err = s.Import(ctx, strings.NewReader("[audio]\nlevel = 3\n"))
+	_, err = importTOML(ctx, s, strings.NewReader("[audio]\nlevel = 3\n"))
 	require.NoError(t, err)
 	assert.True(t, pending(first))
 	assert.True(t, pending(second))

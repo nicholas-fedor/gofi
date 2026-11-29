@@ -37,12 +37,12 @@ var testAccount = lastfmtest.Account{
 // Returns:
 //   - *Client: the client.
 //   - *lastfmtest.Fake: the fake.
-func newTestClient(t *testing.T) (*Client, *lastfmtest.Fake) {
+func newTestClient(t *testing.T) (*apiClient, *lastfmtest.Fake) {
 	t.Helper()
 
 	fake := lastfmtest.New(t, testAccount)
 
-	client, err := New(fake.URL(), secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+	client, err := newAPIClient(fake.URL(), secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
 		httpx.NewClient())
 	require.NoError(t, err)
 
@@ -54,11 +54,11 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	for _, address := range []string{"ftp://last.fm", "ws.audioscrobbler.com", "https://", ":bad"} {
-		_, err := New(address, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
+		_, err := newAPIClient(address, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
 		require.ErrorIs(t, err, ErrBadURL, address)
 	}
 
-	_, err := New(DefaultURL, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
+	_, err := newAPIClient(DefaultURL, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
 	require.NoError(t, err)
 }
 
@@ -68,7 +68,7 @@ func TestNew(t *testing.T) {
 func TestSign(t *testing.T) {
 	t.Parallel()
 
-	client := &Client{http: nil, base: nil, key: secrets.Secret{}, secret: secrets.New("mysecret")}
+	client := &apiClient{http: nil, base: nil, key: secrets.Secret{}, secret: secrets.New("mysecret")}
 	params := url.Values{
 		"api_key": {"xxxxxxxx"}, "method": {"auth.getSession"}, "token": {"yyyyyy"},
 		"format": {"json"},
@@ -93,7 +93,7 @@ func TestAuthorizeURLNeverLogs(t *testing.T) {
 
 	client, _ := newTestClient(t)
 
-	link := client.AuthorizeURL("token-1")
+	link := client.authorizeURL("token-1")
 
 	var out bytes.Buffer
 
@@ -109,7 +109,7 @@ func TestAuthorizeURLNeverLogs(t *testing.T) {
 
 	assert.NotContains(t, shown, testAccount.Key)
 	assert.NotContains(t, shown, "token-1")
-	assert.NotContains(t, shown, AuthURL)
+	assert.NotContains(t, shown, authURL)
 	assert.Contains(t, shown, secrets.Redacted)
 	assert.Contains(t, link.Reveal(), "api_key="+testAccount.Key, "the page needs the key to name the application")
 }
@@ -125,17 +125,17 @@ func TestSignIn(t *testing.T) {
 	client, fake := newTestClient(t)
 	ctx := t.Context()
 
-	token, err := client.Token(ctx)
+	token, err := client.token(ctx)
 	require.NoError(t, err)
-	link := client.AuthorizeURL(token)
+	link := client.authorizeURL(token)
 	assert.Equal(t, "https://www.last.fm/api/auth/?api_key=api-key-0123&token="+token, link.Reveal())
 
-	_, err = client.Session(ctx, token)
+	_, err = client.session(ctx, token)
 	require.ErrorIs(t, err, ErrNotAllowed)
 
 	fake.Allow()
 
-	session, err := client.Session(ctx, token)
+	session, err := client.session(ctx, token)
 	require.NoError(t, err)
 	assert.Equal(t, "nick", session.User)
 	assert.Equal(t, testAccount.Session, session.Key.Reveal())
@@ -149,10 +149,10 @@ func TestSignInRefused(t *testing.T) {
 	fake := lastfmtest.New(t, testAccount)
 
 	for _, keys := range [][2]string{{testAccount.Key, "wrong"}, {"wrong", testAccount.Secret}} {
-		client, err := New(fake.URL(), secrets.New(keys[0]), secrets.New(keys[1]), httpx.NewClient())
+		client, err := newAPIClient(fake.URL(), secrets.New(keys[0]), secrets.New(keys[1]), httpx.NewClient())
 		require.NoError(t, err)
 
-		_, err = client.Token(t.Context())
+		_, err = client.token(t.Context())
 		require.ErrorIs(t, err, ErrSignIn)
 		assert.NotContains(t, err.Error(), testAccount.Secret)
 	}
@@ -167,27 +167,27 @@ func TestTrackCalls(t *testing.T) {
 	client, fake := newTestClient(t)
 	ctx := t.Context()
 	session := secrets.New(testAccount.Session)
-	angel := Scrobble{
+	angel := trackPlay{
 		At: time.Unix(1_790_000_000, 0), Artist: "Massive Attack", Title: "Angel",
 		Album: "Mezzanine", Length: 379 * time.Second,
 	}
-	teardrop := Scrobble{
+	teardrop := trackPlay{
 		At: time.Unix(1_790_000_400, 0), Artist: "Massive Attack", Title: "Teardrop",
 		Album: "", Length: 0,
 	}
 
-	require.NoError(t, client.NowPlaying(ctx, session, &angel))
+	require.NoError(t, client.nowPlaying(ctx, session, &angel))
 	assert.Equal(t, []lastfmtest.Scrobble{
 		{Artist: "Massive Attack", Track: "Angel", Album: "Mezzanine", Timestamp: "", Duration: "379"},
 	}, fake.Playing())
 
-	codes, err := client.Scrobble(ctx, session, []Scrobble{angel})
+	codes, err := client.scrobble(ctx, session, []trackPlay{angel})
 	require.NoError(t, err)
 	assert.Equal(t, []int{0}, codes)
 
 	fake.Ignore(0, IgnoredTooOld)
 
-	codes, err = client.Scrobble(ctx, session, []Scrobble{teardrop, angel})
+	codes, err = client.scrobble(ctx, session, []trackPlay{teardrop, angel})
 	require.NoError(t, err)
 	assert.Equal(t, []int{0, IgnoredTooOld}, codes)
 
@@ -208,9 +208,9 @@ func TestTrackErrors(t *testing.T) {
 
 	client, fake := newTestClient(t)
 	ctx := t.Context()
-	play := []Scrobble{{At: time.Unix(1_790_000_000, 0), Artist: "A", Title: "T", Album: "", Length: 0}}
+	play := []trackPlay{{At: time.Unix(1_790_000_000, 0), Artist: "A", Title: "T", Album: "", Length: 0}}
 
-	_, err := client.Scrobble(ctx, secrets.New("wrong"), play)
+	_, err := client.scrobble(ctx, secrets.New("wrong"), play)
 	require.ErrorIs(t, err, ErrSignIn)
 
 	for _, failure := range []struct {
@@ -219,7 +219,7 @@ func TestTrackErrors(t *testing.T) {
 	}{{ErrUnavailable, 11}, {ErrUnavailable, 29}, {ErrRejected, 6}, {ErrSignIn, 26}} {
 		fake.Fail(failure.code)
 
-		_, err = client.Scrobble(ctx, secrets.New(testAccount.Session), play)
+		_, err = client.scrobble(ctx, secrets.New(testAccount.Session), play)
 		require.ErrorIs(t, err, failure.want, "error %d", failure.code)
 
 		for _, secret := range []string{testAccount.Key, testAccount.Secret, testAccount.Session} {
@@ -267,13 +267,13 @@ func TestDecodeErrors(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 
-			client, err := New(server.URL, secrets.New("k"), secrets.New("s"), httpx.NewClient())
+			client, err := newAPIClient(server.URL, secrets.New("k"), secrets.New("s"), httpx.NewClient())
 			require.NoError(t, err)
 
 			if name == "empty token" {
-				_, err = client.Token(t.Context())
+				_, err = client.token(t.Context())
 			} else {
-				_, err = client.Scrobble(t.Context(), secrets.New("sk"), []Scrobble{{
+				_, err = client.scrobble(t.Context(), secrets.New("sk"), []trackPlay{{
 					At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
 				}})
 			}
@@ -282,10 +282,10 @@ func TestDecodeErrors(t *testing.T) {
 		})
 	}
 
-	dead, err := New("http://127.0.0.1:1/2.0/", secrets.New("k"), secrets.New("s"), httpx.NewClient())
+	dead, err := newAPIClient("http://127.0.0.1:1/2.0/", secrets.New("k"), secrets.New("s"), httpx.NewClient())
 	require.NoError(t, err)
 
-	_, err = dead.Session(t.Context(), "token")
+	_, err = dead.session(t.Context(), "token")
 	require.Error(t, err)
 }
 
@@ -303,11 +303,11 @@ func TestRedirectsKeepTheKeys(t *testing.T) {
 			rec := httpxtest.NewRecorder(t)
 			origin := start(t, rec.URL(), status)
 
-			client, err := New(origin.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+			client, err := newAPIClient(origin.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
 				origin.Client())
 			require.NoError(t, err)
 
-			_, err = client.Scrobble(t.Context(), secrets.New(testAccount.Session), []Scrobble{{
+			_, err = client.scrobble(t.Context(), secrets.New(testAccount.Session), []trackPlay{{
 				At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
 			}})
 			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
@@ -322,12 +322,12 @@ func TestRedirectsKeepTheKeys(t *testing.T) {
 			leaks := httpxtest.NewRecorder(t)
 			leaky := start(t, leaks.URL(), status)
 
-			unguarded, err := New(leaky.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+			unguarded, err := newAPIClient(leaky.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
 				leaky.Client())
 			require.NoError(t, err)
 
 			unguarded.http = leaky.Client()
-			_, _ = unguarded.Scrobble(t.Context(), secrets.New(testAccount.Session), []Scrobble{{
+			_, _ = unguarded.scrobble(t.Context(), secrets.New(testAccount.Session), []trackPlay{{
 				At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
 			}})
 			assert.True(t, leaks.Carried(testAccount.Session))

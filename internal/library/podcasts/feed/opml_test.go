@@ -38,7 +38,7 @@ const exportedOPML = `<?xml version="1.0" encoding="utf-8"?>
 func TestReadOPML(t *testing.T) {
 	t.Parallel()
 
-	feeds, err := ReadOPML(strings.NewReader(exportedOPML))
+	feeds, err := readOPML(strings.NewReader(exportedOPML))
 	require.NoError(t, err)
 
 	assert.Equal(t, []Outline{
@@ -52,10 +52,10 @@ func TestReadOPML(t *testing.T) {
 func TestReadOPMLRefuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := ReadOPML(strings.NewReader(`<opml version="2.0"><body><outline text="Folder"/></body></opml>`))
+	_, err := readOPML(strings.NewReader(`<opml version="2.0"><body><outline text="Folder"/></body></opml>`))
 	require.ErrorIs(t, err, ErrNoFeeds)
 
-	_, err = ReadOPML(strings.NewReader("not xml"))
+	_, err = readOPML(strings.NewReader("not xml"))
 	require.Error(t, err)
 }
 
@@ -76,7 +76,7 @@ func TestOPMLRoundTrip(t *testing.T) {
 	assert.Contains(t, out.String(), `<dateCreated>Sat, 10 Oct 2026 12:00:00 UTC</dateCreated>`)
 	assert.Contains(t, out.String(), `type="rss"`)
 
-	feeds, err := ReadOPML(&out)
+	feeds, err := readOPML(&out)
 	require.NoError(t, err)
 	assert.Equal(t, listed, feeds)
 }

@@ -104,7 +104,7 @@ func TestHolderCheckSecrets(t *testing.T) {
 func TestHolderKeepSecretsFile(t *testing.T) {
 	t.Parallel()
 
-	file := NewFile("secrets.age", nil, FileOptions{WorkFactor: 0})
+	file := newFile("secrets.age", nil, FileOptions{WorkFactor: 0})
 	tries := 0
 	holder := NewHolder(nil, func(context.Context) (Store, error) { return nil, ErrUnavailable },
 		func(context.Context, Asker) (Store, error) {

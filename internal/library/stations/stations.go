@@ -127,7 +127,7 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 		return Station{}, ErrBadName
 	}
 
-	err := CheckURL(rawURL)
+	err := checkURL(rawURL)
 	if err != nil {
 		return Station{}, err
 	}
@@ -176,7 +176,7 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 	return added, nil
 }
 
-// CheckURL reports whether rawURL can be a stream URL. The failure names the URL without its
+// checkURL reports whether rawURL can be a stream URL. The failure names the URL without its
 // query string, where a station can carry a listener key.
 //
 // Parameters:
@@ -184,7 +184,7 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 //
 // Returns:
 //   - error: [ErrBadURL], or nil.
-func CheckURL(rawURL string) error {
+func checkURL(rawURL string) error {
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil {
 		return fmt.Errorf("%w: %q", ErrBadURL, httpx.RedactURL(rawURL))

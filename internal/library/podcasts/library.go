@@ -135,32 +135,6 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 	return Get(ctx, l.db, id)
 }
 
-// Pick returns the podcast a command names and an episode of it, as [PickEpisode] picks it. The
-// episode is the one the command names, or else the one to play next.
-//
-// Parameters:
-//   - ctx: bounds the queries.
-//   - name: the podcast, as [Find] takes it.
-//   - episode: the episode, as [PickEpisode] takes it, or "".
-//
-// Returns:
-//   - Podcast: the podcast.
-//   - Episode: the episode.
-//   - error: [ErrNoPodcast], [ErrNoEpisode], [ErrAmbiguous], or the query failure.
-func (l *Library) Pick(ctx context.Context, name, episode string) (Podcast, Episode, error) {
-	podcast, err := Find(ctx, l.db, name)
-	if err != nil {
-		return Podcast{}, Episode{}, err
-	}
-
-	chosen, err := PickEpisode(ctx, l.db, &podcast, episode)
-	if err != nil {
-		return Podcast{}, Episode{}, err
-	}
-
-	return podcast, chosen, nil
-}
-
 // Refresh fetches the feed of the podcast a command names, or of every podcast when name is "".
 // It asks each server for its feed only when it changed. Several feeds are fetched at once.
 //
@@ -249,6 +223,34 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 	}
 
 	return nil
+}
+
+// pick returns the podcast a command names and an episode of it.
+//
+// The episode is the one the command names, by its number from the newest or by its title. With
+// no name it is the one to play next.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - name: the podcast, as [Find] takes it.
+//   - episode: the episode's number or title, or "".
+//
+// Returns:
+//   - Podcast: the podcast.
+//   - Episode: the episode.
+//   - error: [ErrNoPodcast], [ErrNoEpisode], [ErrAmbiguous], or the query failure.
+func (l *Library) pick(ctx context.Context, name, episode string) (Podcast, Episode, error) {
+	podcast, err := Find(ctx, l.db, name)
+	if err != nil {
+		return Podcast{}, Episode{}, err
+	}
+
+	chosen, err := pickEpisode(ctx, l.db, &podcast, episode)
+	if err != nil {
+		return Podcast{}, Episode{}, err
+	}
+
+	return podcast, chosen, nil
 }
 
 // save records what a podcast's feed says:

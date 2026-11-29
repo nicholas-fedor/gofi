@@ -66,7 +66,7 @@ func Open(ctx context.Context, opts OpenOptions) (*Engine, output.DeviceSink, er
 // Returns:
 //   - int: the rate in Hz, or 0.
 func (e *Engine) DecodeRate() int {
-	if e.Follows() {
+	if e.follow {
 		return 0
 	}
 

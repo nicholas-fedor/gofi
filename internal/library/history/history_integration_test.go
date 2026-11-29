@@ -147,10 +147,13 @@ func privateEpisode(t *testing.T, db *store.Store, token string) queue.Item {
 	require.NoError(t, err)
 	require.True(t, podcast.Private)
 
-	picked, episode, err := pods.Pick(t.Context(), podcast.Title, "")
+	episodes, err := podcasts.Episodes(t.Context(), db, podcast.ID, 1)
 	require.NoError(t, err)
+	require.Len(t, episodes, 1)
 
-	item := podcasts.Item(&picked, &episode)
+	episode := episodes[0]
+
+	item := podcasts.Item(&podcast, &episode)
 	require.NotContains(t, item.Ref, token)
 
 	return item

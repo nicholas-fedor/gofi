@@ -58,7 +58,7 @@ var (
 
 var _ Store = (*File)(nil)
 
-// NewFile returns a store in the age file at path.
+// newFile returns a store in the age file at path.
 //
 // Parameters:
 //   - path: the secrets file.
@@ -67,7 +67,7 @@ var _ Store = (*File)(nil)
 //
 // Returns:
 //   - *File: the store, still locked.
-func NewFile(path string, ask Prompter, opts FileOptions) *File {
+func newFile(path string, ask Prompter, opts FileOptions) *File {
 	return &File{ask: ask, items: nil, path: path, passphrase: Secret{}, mu: sync.Mutex{}, workFactor: opts.WorkFactor}
 }
 

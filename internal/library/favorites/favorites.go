@@ -113,7 +113,7 @@ var (
 // Returns:
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue}
+	return &Library{db: db, checker: newChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue}
 }
 
 // Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one kept

@@ -153,7 +153,7 @@ func (v *Value) Display() string {
 		return v.Text
 	}
 
-	decoded, err := v.Def.Decode(v.Text)
+	decoded, err := v.Def.decode(v.Text)
 	if err != nil {
 		return v.Text
 	}
@@ -268,7 +268,7 @@ func (v Values) Bounds(key string) (lo, hi float64) {
 func (v Values) Folders() []string {
 	value := v[LocalPathsKey]
 
-	decoded, err := value.Def.Decode(value.Text)
+	decoded, err := value.Def.decode(value.Text)
 	if err != nil {
 		return nil
 	}

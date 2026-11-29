@@ -37,12 +37,12 @@ func TestParseGainMode(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []Mode{ModeOff, ModeTrack, ModeAlbum, ModeAuto} {
-		got, err := ParseMode(mode.String())
+		got, err := parseMode(mode.String())
 		require.NoError(t, err)
 		assert.Equal(t, mode, got)
 	}
 
-	_, err := ParseMode("loud")
+	_, err := parseMode("loud")
 	require.ErrorIs(t, err, ErrUnknownMode)
 	assert.Equal(t, "unknown", Mode(9).String())
 }

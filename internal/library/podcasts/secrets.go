@@ -144,7 +144,7 @@ func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, erro
 	l.open = open
 }
 
-// CountPrivate counts the private podcasts. They are those whose address is in the secrets
+// countPrivate counts the private podcasts. They are those whose address is in the secrets
 // store, and those whose row still holds an address with credentials until [Library.Seal] moves
 // it.
 //
@@ -155,7 +155,7 @@ func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, erro
 // Returns:
 //   - int: how many there are.
 //   - error: the query failure.
-func CountPrivate(ctx context.Context, db *store.Store) (int, error) {
+func countPrivate(ctx context.Context, db *store.Store) (int, error) {
 	all, err := List(ctx, db)
 	if err != nil {
 		return 0, err
@@ -322,7 +322,7 @@ func useSecrets(
 	creds := opts.Creds
 
 	if creds == nil {
-		count, err := CountPrivate(ctx, db)
+		count, err := countPrivate(ctx, db)
 		if err == nil && count > 0 {
 			creds, err = opts.OpenNow(ctx)
 		}

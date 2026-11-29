@@ -37,7 +37,7 @@ func TestOpenCreatesDatabaseAtExactPath(t *testing.T) {
 
 	_, err = os.Stat(path)
 	require.NoError(t, err, "the file is created at the literal path, not a URI-mangled one")
-	assert.Equal(t, path, s.Path())
+	assert.Equal(t, path, s.path)
 
 	info, err := os.Stat(filepath.Dir(path))
 	require.NoError(t, err)

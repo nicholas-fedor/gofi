@@ -32,7 +32,7 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 	trackB, _ := seqTrack(2, 700, hiRate)
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 	assert.Zero(t, e.WantRate(), "the output runs at the first track's rate")
 
 	out := pull(e, 2000)
@@ -73,7 +73,7 @@ func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 	trackB, _ := seqTrack(2, 700, hiRate)
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 
 	out := pull(e, 2200)
 	assert.Equal(t, [2]float64{1499, 1}, out[1499])

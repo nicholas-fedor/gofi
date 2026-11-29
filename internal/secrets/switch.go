@@ -66,10 +66,10 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 		return nil, fmt.Errorf("create secrets file: %w", err)
 	}
 
-	return NewFile(path, func(context.Context) (Secret, error) { return first, nil }, opts), nil
+	return newFile(path, func(context.Context) (Secret, error) { return first, nil }, opts), nil
 }
 
-// SwitchToFile keeps credentials in the encrypted secrets file from now on, as the user chose it.
+// switchToFile keeps credentials in the encrypted secrets file from now on, as the user chose it.
 // When there is no file, it creates one, asking for a new passphrase twice. Otherwise it asks for
 // the passphrase of the file there is. Then it records the choice.
 //
@@ -84,7 +84,7 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 //   - *File: the file's store.
 //   - error: [ErrPassphraseMismatch], [ErrWrongPassphrase], [ErrEmptyPassphrase], or the
 //     prompt, file or choice failure.
-func SwitchToFile(ctx context.Context, choice Choice, path string, ask Asker, opts FileOptions) (*File, error) {
+func switchToFile(ctx context.Context, choice Choice, path string, ask Asker, opts FileOptions) (*File, error) {
 	_, err := os.Lstat(path)
 
 	var store *File
@@ -95,7 +95,7 @@ func SwitchToFile(ctx context.Context, choice Choice, path string, ask Asker, op
 	case err != nil:
 		return nil, fmt.Errorf("check secrets file: %w", err)
 	default:
-		store = NewFile(path, ask(passphraseLabel), opts)
+		store = newFile(path, ask(passphraseLabel), opts)
 		err = store.Check(ctx)
 	}
 
@@ -119,10 +119,10 @@ func SwitchToFile(ctx context.Context, choice Choice, path string, ask Asker, op
 //   - path: the secrets file.
 //
 // Returns:
-//   - func(context.Context, Asker) (Store, error): switches to the file, as [SwitchToFile] does.
+//   - func(context.Context, Asker) (Store, error): creates or unlocks the file and records the choice.
 func KeepInFile(choice Choice, path string) func(ctx context.Context, ask Asker) (Store, error) {
 	return func(ctx context.Context, ask Asker) (Store, error) {
-		return SwitchToFile(ctx, choice, path, ask, FileOptions{WorkFactor: 0})
+		return switchToFile(ctx, choice, path, ask, FileOptions{WorkFactor: 0})
 	}
 }
 

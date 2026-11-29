@@ -9,18 +9,18 @@ import (
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -109,91 +109,6 @@ func current(st *playback.State) string {
 	}
 
 	return ""
-}
-
-// TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including:
-//   - non-UTF-8 refs.
-//   - a track's format.
-//   - the refs of the albums local and server tracks belong to.
-//   - the playlist a server track was queued from.
-//   - where a track sits on its album.
-//   - gain data with every value given and with some missing.
-//   - every player setting.
-//
-// It also covers that a second Save replaces the first queue.
-func TestSaveLoadRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	db := openStore(t)
-	saved := queue.Saved{
-		Items: []queue.Item{
-			{
-				Source:   "local",
-				Ref:      "/music/a.flac",
-				Title:    "a",
-				Artist:   "Air",
-				Album:    "Moon Safari",
-				AlbumRef: "Air\x1fMoon Safari",
-				Format:   audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 4608},
-				Gain: audio.Gain{
-					TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
-					TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
-				},
-				Year:     1998,
-				Number:   4,
-				Duration: 5*time.Minute + 7*time.Second,
-			},
-			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
-			{
-				Source: "subsonic:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
-				From: catalog.Origin{Source: "subsonic:3", Ref: "pl-7"}, TrackCount: 9, Gain: audio.Gain{AlbumGain: 0, AlbumGainKnown: true},
-			},
-			{Source: "radio", Ref: "station-7", Title: "c", Format: audio.Format{Codec: "MP3", Bitrate: 128}},
-		},
-		Order:    []int{2, 0, 3, 1},
-		Current:  1,
-		Position: 83 * time.Second,
-		Volume:   0.4,
-		Repeat:   queue.RepeatAll,
-		Shuffle:  true,
-	}
-
-	require.NoError(t, Save(t.Context(), db, &saved))
-
-	loaded, err := Load(t.Context(), db)
-	require.NoError(t, err)
-	assert.Equal(t, saved, loaded)
-
-	saved.Items, saved.Order, saved.Current = saved.Items[:1], []int{0}, 0
-	require.NoError(t, Save(t.Context(), db, &saved), "saving again replaces the queue")
-
-	loaded, err = Load(t.Context(), db)
-	require.NoError(t, err)
-	assert.Equal(t, saved, loaded)
-}
-
-// TestLoadEmpty covers that Load on an empty store returns an empty queue with no current entry
-// and full volume.
-func TestLoadEmpty(t *testing.T) {
-	t.Parallel()
-
-	loaded, err := Load(t.Context(), openStore(t))
-	require.NoError(t, err)
-	assert.Equal(t, queue.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
-}
-
-// TestLoadFrom covers the reader LoadFrom returns, which reads the saved state as Load does.
-func TestLoadFrom(t *testing.T) {
-	t.Parallel()
-
-	db := openStore(t)
-
-	want, err := Load(t.Context(), db)
-	require.NoError(t, err)
-
-	got, err := LoadFrom(db)(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, want, got)
 }
 
 // TestRestoreContinuesWhereSaved covers a full save and restore across two controllers. The
@@ -461,7 +376,7 @@ func TestRunCanceledFirst(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		require.NoError(t, Run(ctx, p.ctrl, db, time.Hour))
+		require.NoError(t, run(ctx, p.ctrl, db, time.Hour))
 
 		loaded, err := Load(t.Context(), db)
 		require.NoError(t, err)
@@ -479,7 +394,7 @@ func TestRunCanceledFirst(t *testing.T) {
 		cancel()
 		require.NoError(t, ctrl.Run(ctx))
 
-		require.NoError(t, Run(ctx, ctrl, openStore(t), time.Hour))
+		require.NoError(t, run(ctx, ctrl, openStore(t), time.Hour))
 	})
 }
 
@@ -494,7 +409,7 @@ func TestRunSavesOnExit(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 
-	go func() { done <- Run(ctx, p.ctrl, db, time.Hour) }()
+	go func() { done <- run(ctx, p.ctrl, db, time.Hour) }()
 
 	items := fixtures(t, "s16-44k.wav", "vorbis-44k.ogg")
 	require.NoError(t, p.ctrl.Play(t.Context(), items, 1))
@@ -507,4 +422,87 @@ func TestRunSavesOnExit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, items, loaded.Items)
 	assert.Equal(t, 1, loaded.Current)
+}
+
+// TestRestore covers loading the saved queue into a controller, stopped at the saved entry. It
+// also covers an empty store, which restores an empty queue.
+func TestRestore(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+	items := fixtures(t, "s16-44k.wav", "vorbis-44k.ogg")
+
+	empty := newPlayer(t)
+	require.NoError(t, Restore(ctx, empty.ctrl, db))
+
+	none, err := empty.ctrl.State(ctx)
+	require.NoError(t, err)
+	assert.Empty(t, none.Queue)
+
+	first := newPlayer(t)
+	require.NoError(t, first.ctrl.Play(ctx, items, 1))
+	require.NoError(t, first.ctrl.Pause(ctx))
+
+	before, err := first.ctrl.State(ctx)
+	require.NoError(t, err)
+
+	saved := before.Saved()
+	require.NoError(t, Save(ctx, db, &saved))
+
+	second := newPlayer(t)
+	require.NoError(t, Restore(ctx, second.ctrl, db))
+
+	after, err := second.ctrl.State(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, refs(&before), refs(&after))
+	assert.Equal(t, current(&before), current(&after))
+	assert.Equal(t, playback.StatusStopped, after.Status)
+}
+
+// TestRestoreLoadFailure covers a store that cannot be read, which restores nothing.
+func TestRestoreLoadFailure(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	p := newPlayer(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.Error(t, Restore(ctx, p.ctrl, db))
+}
+
+// TestFollow covers saving the queue on the way out, and logging nothing when the saves
+// succeed.
+func TestFollow(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	p := newPlayer(t)
+
+	var out strings.Builder
+
+	log := zerolog.New(&out)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		Follow(ctx, p.ctrl, db, &log)
+	}()
+
+	items := fixtures(t, "s16-44k.wav", "vorbis-44k.ogg")
+	require.NoError(t, p.ctrl.Play(t.Context(), items, 1))
+	require.NoError(t, p.ctrl.Pause(t.Context()))
+
+	cancel()
+	<-done
+
+	loaded, err := Load(t.Context(), db)
+	require.NoError(t, err)
+	assert.Equal(t, items, loaded.Items)
+	assert.Empty(t, out.String())
 }

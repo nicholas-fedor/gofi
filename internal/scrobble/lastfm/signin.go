@@ -24,7 +24,7 @@ type flow struct {
 	// issued is when Last.fm handed out the request token.
 	issued time.Time
 	// client calls Last.fm with the API account, or is nil once the flow is closed.
-	client *Client
+	client *apiClient
 	// key is the API key.
 	key secrets.Secret
 	// secret is the shared secret.
@@ -76,12 +76,12 @@ func (s Service) Begin(
 
 	key, secret := in.Secrets[scrobble.FieldAPIKey], in.Secrets[scrobble.FieldSharedSecret]
 
-	api, err := New(s.root, key, secret, client)
+	api, err := newAPIClient(s.root, key, secret, client)
 	if err != nil {
 		return nil, fmt.Errorf("last.fm: %w", err)
 	}
 
-	token, err := api.Token(ctx)
+	token, err := api.token(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("log in to Last.fm: %w", err)
 	}
@@ -151,7 +151,7 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 
 	if !shown {
 		return signin.Prompt{
-			Listening: nil, Paste: nil, Code: "", URL: client.AuthorizeURL(token).Reveal(), Redirect: "",
+			Listening: nil, Paste: nil, Code: "", URL: client.authorizeURL(token).Reveal(), Redirect: "",
 			Expires: tokenLife,
 		}, nil
 	}
@@ -190,25 +190,25 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 // Returns:
 //   - Session: the account and its session key.
 //   - error: the end of ctx, or a call failure other than the user not having allowed gofi yet.
-func (f *flow) wait(ctx context.Context, client *Client, token string) (Session, error) {
+func (f *flow) wait(ctx context.Context, client *apiClient, token string) (apiSession, error) {
 	ticker := time.NewTicker(f.poll)
 	defer ticker.Stop()
 
 	for {
-		session, err := client.Session(ctx, token)
+		session, err := client.session(ctx, token)
 
 		switch {
 		case err == nil:
 			return session, nil
 		case !errors.Is(err, ErrNotAllowed):
-			return Session{}, fmt.Errorf("log in to Last.fm: %w", err)
+			return apiSession{}, fmt.Errorf("log in to Last.fm: %w", err)
 		default:
 			// The user has not allowed gofi yet.
 		}
 
 		select {
 		case <-ctx.Done():
-			return Session{}, fmt.Errorf("wait for Last.fm: %w", ctx.Err())
+			return apiSession{}, fmt.Errorf("wait for Last.fm: %w", ctx.Err())
 		case <-ticker.C:
 		}
 	}

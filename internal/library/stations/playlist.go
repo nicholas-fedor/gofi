@@ -147,7 +147,7 @@ func readPLS(lines []string) []Entry {
 // Returns:
 //   - []Entry: entries with the station added.
 func appendEntry(entries []Entry, name, rawURL string) []Entry {
-	if CheckURL(rawURL) != nil {
+	if checkURL(rawURL) != nil {
 		return entries
 	}
 

@@ -52,7 +52,7 @@ func TestEngineGapless(t *testing.T) {
 	assert.Same(t, trackA, cur)
 	assert.Nil(t, next)
 
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 
 	cur, next = e.Tracks()
 	assert.Same(t, trackA, cur)
@@ -95,7 +95,7 @@ func TestEnginePosition(t *testing.T) {
 	trackB, _ := seqTrack(2, 700, testRate)
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 	pull(e, 2000)
 
 	// tests lists buffered frame counts in playback order and the position each maps to.
@@ -129,7 +129,7 @@ func TestEnginePositionStaleBuffered(t *testing.T) {
 	trackB, _ := seqTrack(2, 700, testRate)
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 	pull(e, 2000)
 
 	assert.Equal(t, Position{Track: trackA, Elapsed: ms(1400)}, e.Position(600), "the sink holds 600 frames")
@@ -148,7 +148,7 @@ func TestEngineLoadReplaces(t *testing.T) {
 	trackC, streamC := seqTrack(3, 10000, testRate)
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 	pull(e, 100)
 
 	streamC.pos = 5000
@@ -263,7 +263,7 @@ func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	streamA.failAt = 300
 
 	e.Load(trackA, 0)
-	e.Enqueue(trackB)
+	e.EnqueueAt(trackB, 0)
 
 	out := pull(e, 310)
 	assert.Equal(t, [2]float64{0, 2}, out[300], "the next track starts where the broken one ends")
@@ -297,7 +297,7 @@ func TestEngineEventsNeverBlock(t *testing.T) {
 	e := NewEngine(testRate)
 	for id := range 5 {
 		track, _ := seqTrack(float64(id), 10, testRate)
-		e.Enqueue(track)
+		e.EnqueueAt(track, 0)
 		pull(e, 20)
 	}
 
@@ -446,7 +446,7 @@ func TestEngineDecoderPanic(t *testing.T) {
 	next, _ := seqTrack(2, 200, testRate)
 
 	e.Load(broken, 0)
-	e.Enqueue(next)
+	e.EnqueueAt(next, 0)
 
 	out := pull(e, 1000)
 	assert.Equal(t, [2]float64{299, 9}, out[299])

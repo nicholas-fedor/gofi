@@ -80,7 +80,7 @@ var (
 // Returns:
 //   - *Registry: the registry of every setting.
 func Builtin() *Registry {
-	return NewRegistry(
+	return newRegistry(
 		slices.Concat(
 			audioDefs(), localDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(), podcastDefs(),
 		),
@@ -310,8 +310,8 @@ func scrobbleDefs() []Def {
 	}
 }
 
-// NewRegistry returns a registry of defs, in the given order.
-func NewRegistry(defs []Def) *Registry {
+// newRegistry returns a registry of defs, in the given order.
+func newRegistry(defs []Def) *Registry {
 	r := &Registry{byKey: make(map[string]Def, len(defs)), defs: slices.Clone(defs)}
 	for _, d := range defs {
 		r.byKey[d.Key] = d

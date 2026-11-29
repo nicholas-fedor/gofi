@@ -4,7 +4,6 @@
 package stations
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -110,32 +109,4 @@ func TestFindURL(t *testing.T) {
 	_, err = FindURL(ctx, db, "https://radio.example/live?token=secret")
 	require.ErrorIs(t, err, ErrNotAdded)
 	assert.NotContains(t, err.Error(), "secret")
-}
-
-// TestFindID covers finding a station by its ID, as a play names it:
-//   - a station the user keeps.
-//   - an ID no station has.
-//   - a ref that is no ID.
-//   - no database.
-func TestFindID(t *testing.T) {
-	t.Parallel()
-
-	db := openStore(t)
-	ctx := t.Context()
-
-	added, err := NewLibrary(db).AddStation(ctx, "NTS Radio 1", "https://nts.example/1", Details{})
-	require.NoError(t, err)
-
-	found, err := FindID(ctx, db, strconv.FormatInt(added.ID, 10))
-	require.NoError(t, err)
-	assert.Equal(t, added, found)
-
-	_, err = FindID(ctx, db, "99")
-	require.ErrorIs(t, err, ErrGone)
-
-	_, err = FindID(ctx, db, "nts")
-	require.ErrorIs(t, err, ErrGone)
-
-	_, err = FindID(ctx, nil, "1")
-	require.ErrorIs(t, err, ErrGone, "no database keeps no station")
 }

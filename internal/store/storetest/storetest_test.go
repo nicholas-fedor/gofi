@@ -42,3 +42,17 @@ func TestOutdated(t *testing.T) {
 	require.NoError(t, err, "the migrated database reads")
 	require.NoError(t, reader.Close())
 }
+
+// TestFile covers the file a database is in, which is the path it was opened at.
+func TestFile(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "gofi.db")
+
+	db, err := store.Open(t.Context(), path, store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	defer func() { assert.NoError(t, db.Close()) }()
+
+	assert.Equal(t, path, File(t, db))
+}

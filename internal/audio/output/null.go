@@ -5,7 +5,6 @@ package output
 
 import (
 	"context"
-	"io"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -104,12 +103,7 @@ func (s *Null) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.reader.onFlush = fn
-
-	// pcmReader.Seek runs fn and never fails, as with the device player.
-	_, _ = s.reader.Seek(0, io.SeekStart) //nolint:errcheck // pcmReader.Seek never fails.
-
-	s.reader.onFlush = nil
+	fn()
 }
 
 // Pause stops the clock pulling frames.

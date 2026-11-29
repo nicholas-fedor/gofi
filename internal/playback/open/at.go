@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// prefiller is a stream body that can wait until it has read ahead, as [readahead.Reader] can.
+// prefiller is a stream body that can wait until it has read ahead, as the read-ahead buffer's reader can.
 type prefiller interface {
 	// Prime waits until n bytes are read ahead, or the body has ended.
 	Prime(ctx context.Context, n int) error

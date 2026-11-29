@@ -68,7 +68,7 @@ func TestRecordPrunes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	assert.Equal(t, []string{"Track 5", "Track 4", "Track 3"}, titles(all))
-	assert.Equal(t, Keep, NewLog(plays.db).keep, "gofi keeps 10000 plays")
+	assert.Equal(t, keepPlays, NewLog(plays.db).keep, "gofi keeps 10000 plays")
 }
 
 // TestRecordStation covers a station's play. The station the user added keeps its ID and the name

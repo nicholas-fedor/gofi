@@ -69,7 +69,7 @@ func (Remote) AddPrivate(context.Context, string) (Podcast, error) {
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the running gofi to fetch the feeds.
-//   - feeds: the list's feeds, as [feed.ReadOPML] returns them.
+//   - feeds: the list's feeds, as [feed.ReadOPMLFile] returns them.
 //
 // Returns:
 //   - Tally: how many were added and left out, and the failures.

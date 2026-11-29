@@ -107,49 +107,6 @@ func TestAddFull(t *testing.T) {
 	assert.Equal(t, []string{"A", "B", "C"}, titles(t, lib, "Mix"))
 }
 
-// TestInsert covers adding at a position:
-//   - at the front, in the middle and at the end, the entries after it move down and the positions
-//     stay dense.
-//   - a position past the end or before the start is refused.
-func TestInsert(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each insert and the titles after it.
-	tests := []struct {
-		// name names the case.
-		name string
-		// want are the titles after the insert.
-		want []string
-		// at is where the items go.
-		at int
-	}{
-		{name: "front", at: 0, want: []string{"X", "Y", "A", "B", "C"}},
-		{name: "middle", at: 1, want: []string{"A", "X", "Y", "B", "C"}},
-		{name: "end", at: 3, want: []string{"A", "B", "C", "X", "Y"}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			lib := withPlaylist(t, "A", "B", "C")
-
-			added, err := lib.Insert(t.Context(), "Mix", tt.at, songs("X", "Y"))
-			require.NoError(t, err)
-			assert.Equal(t, 5, added.Playlist.Count)
-			assert.Equal(t, tt.want, titles(t, lib, "Mix"))
-		})
-	}
-
-	lib := withPlaylist(t, "A")
-
-	_, err := lib.Insert(t.Context(), "Mix", 2, songs("X"))
-	require.ErrorIs(t, err, ErrNoEntry)
-
-	_, err = lib.Insert(t.Context(), "Mix", -1, songs("X"))
-	require.ErrorIs(t, err, ErrNoEntry)
-}
-
 // TestRemove covers removing by position:
 //   - the entries after each move up.
 //   - a position named twice removes one entry.
@@ -242,7 +199,7 @@ func TestChangesAreTransactions(t *testing.T) {
 	exec(t, lib.db, `CREATE TRIGGER refuse BEFORE INSERT ON playlist_entries WHEN new.title = 'Boom'
 		BEGIN SELECT RAISE(ABORT, 'refused'); END`)
 
-	_, err := lib.Insert(ctx, "Mix", 0, songs("X", "Boom"))
+	_, err := lib.Add(ctx, "Mix", songs("X", "Boom"))
 	require.Error(t, err)
 
 	assert.Equal(t, []string{"A", "B"}, titles(t, lib, "Mix"))

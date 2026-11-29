@@ -49,7 +49,7 @@ func TestOpenNull(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.IsType(t, &output.Null{}, sink)
-			assert.Equal(t, tt.follows, engine.Follows())
+			assert.Equal(t, tt.follows, engine.follow)
 			assert.Equal(t, tt.want, sink.SampleRate())
 			assert.Equal(t, tt.decode, engine.DecodeRate())
 		})
@@ -69,7 +69,7 @@ func TestOpenFallsBack(t *testing.T) {
 	engine, sink, err := openOutput(t.Context(), "gofi", 0, outs)
 	require.NoError(t, err)
 
-	assert.False(t, engine.Follows())
+	assert.False(t, engine.follow)
 	assert.Equal(t, output.DefaultSampleRate, sink.SampleRate())
 	assert.Equal(t, output.DefaultSampleRate, engine.DecodeRate())
 

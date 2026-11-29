@@ -73,7 +73,7 @@ const (
 // waitsForSecrets is the log message for a scrobbler that cannot open the secrets store at start.
 const waitsForSecrets = "scrobbling to ListenBrainz and Last.fm waits for the secrets store"
 
-// Run reports plays until ctx is canceled or the controller stops. Plays that count and are
+// run reports plays until ctx is canceled or the controller stops. Plays that count and are
 // still waiting to be queued when it stops are queued before it returns.
 //
 // Parameters:
@@ -83,7 +83,7 @@ const waitsForSecrets = "scrobbling to ListenBrainz and Last.fm waits for the se
 //
 // Returns:
 //   - error: the subscription failure.
-func Run(ctx context.Context, ctrl playback.Subscriber, deps *Deps) error {
+func run(ctx context.Context, ctrl playback.Subscriber, deps *Deps) error {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {
 		return fmt.Errorf("scrobble: %w", err)
@@ -121,7 +121,7 @@ func Start(ctx context.Context, ctrl playback.Subscriber, deps *Deps, openNow se
 	unlock(ctx, deps, openNow)
 
 	return func() {
-		err := Run(ctx, ctrl, deps)
+		err := run(ctx, ctrl, deps)
 		if err != nil {
 			deps.Log.Warn().Err(err).Msg("scrobbling stopped")
 		}

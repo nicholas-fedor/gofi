@@ -33,9 +33,9 @@ func TestNew(t *testing.T) {
 
 	cache, err := New(Options{Dir: "art", Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
-	assert.Equal(t, int64(DefaultBudget), cache.budget)
-	assert.Equal(t, DefaultMissTTL, cache.missTTL)
-	assert.Equal(t, DefaultTimeout, cache.timeout)
+	assert.Equal(t, int64(defaultBudget), cache.budget)
+	assert.Equal(t, defaultMissTTL, cache.missTTL)
+	assert.Equal(t, defaultTimeout, cache.timeout)
 
 	cache, err = New(Options{Dir: "art", Budget: 1, MissTTL: time.Minute, Timeout: time.Second})
 	require.NoError(t, err)
@@ -342,4 +342,42 @@ func TestLoadStoreFailure(t *testing.T) {
 	}
 
 	assert.Equal(t, int32(2), src.calls.Load())
+}
+
+// TestStored covers the news of a stored cover: every caller hears of it, covers stored before
+// the caller took the news are told of once, and the channel closes once the caller's context
+// ends.
+func TestStored(t *testing.T) {
+	t.Parallel()
+
+	c, err := New(Options{Dir: t.TempDir(), Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	first, second := c.Stored(ctx), c.Stored(t.Context())
+
+	cover := image.NewRGBA(image.Rect(0, 0, 4, 4))
+
+	c.keep("one", cover)
+	c.keep("two", cover)
+
+	for _, stored := range []<-chan struct{}{first, second} {
+		_, ok := <-stored
+		require.True(t, ok)
+
+		select {
+		case <-stored:
+			require.Fail(t, "two covers stored meanwhile are told of once")
+		default:
+		}
+	}
+
+	cancel()
+
+	_, open := <-first
+	assert.False(t, open, "the channel closes once the context ends")
+
+	c.mu.Lock()
+	assert.Len(t, c.watchers, 1, "the ended subscription is gone")
+	c.mu.Unlock()
 }

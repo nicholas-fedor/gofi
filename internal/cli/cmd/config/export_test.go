@@ -60,7 +60,7 @@ func TestExportImportFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 96000, rate)
 
-	fallback, err := dst.Float(ctx, "audio.replaygain_fallback")
+	fallback, err := settings.Get(ctx, dst, settings.ReplayGainFallback)
 	require.NoError(t, err)
 	assert.InDelta(t, -6.5, fallback, 0, "a decimal setting survives the round trip")
 

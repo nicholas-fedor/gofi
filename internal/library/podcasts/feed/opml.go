@@ -92,7 +92,7 @@ const (
 // mistake.
 var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 
-// ReadOPML reads the feeds of an OPML subscription list from every folder of it. Another podcast
+// readOPML reads the feeds of an OPML subscription list from every folder of it. Another podcast
 // app can export such a list. Each feed is named once. An address that is not http or https is
 // left out.
 //
@@ -102,7 +102,7 @@ var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 // Returns:
 //   - []Outline: the feeds, in list order.
 //   - error: [ErrNoFeeds], or the read or parse failure.
-func ReadOPML(r io.Reader) ([]Outline, error) {
+func readOPML(r io.Reader) ([]Outline, error) {
 	var doc opmlDocument
 
 	decoder := xml.NewDecoder(io.LimitReader(r, maxOPML))
@@ -141,7 +141,10 @@ func ReadOPML(r io.Reader) ([]Outline, error) {
 	return feeds, nil
 }
 
-// ReadOPMLFile reads the feeds of an OPML subscription list file, as [ReadOPML] reads them.
+// ReadOPMLFile reads the feeds of an OPML subscription list file from every folder of it.
+//
+// Another podcast app can export such a list. Each feed is named once. An address that is not
+// http or https is left out.
 //
 // Parameters:
 //   - path: the file.
@@ -157,7 +160,7 @@ func ReadOPMLFile(path string) ([]Outline, error) {
 
 	defer func() { _ = file.Close() }()
 
-	return ReadOPML(file)
+	return readOPML(file)
 }
 
 // WriteOPMLFile writes the feeds as an OPML subscription list file, as [WriteOPML] writes them.

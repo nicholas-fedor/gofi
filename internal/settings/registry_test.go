@@ -17,7 +17,7 @@ func TestBuiltinDefaultsAreValid(t *testing.T) {
 	t.Parallel()
 
 	for _, def := range Builtin().Defs() {
-		_, err := def.Decode(def.Default)
+		_, err := def.decode(def.Default)
 		require.NoError(t, err, def.Key)
 
 		if len(def.Choices) > 0 {

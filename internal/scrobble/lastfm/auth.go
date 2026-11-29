@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Session is a signed-in Last.fm account.
-type Session struct {
+// apiSession is a signed-in Last.fm account.
+type apiSession struct {
 	// Key is the session key, which signs scrobbles for the account and does not expire.
 	Key secrets.Secret
 	// User is the account's name.
@@ -39,8 +39,8 @@ type sessionBody struct {
 	Key string `json:"key"`
 }
 
-// Token starts a sign-in: it asks Last.fm for a request token for the user to allow at
-// [AuthorizeURL]. A token lasts an hour and serves one sign-in.
+// token starts a sign-in: it asks Last.fm for a request token for the user to allow at
+// the authorization page. A token lasts an hour and serves one sign-in.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -49,7 +49,7 @@ type sessionBody struct {
 //   - string: the request token.
 //   - error: an [*APIError] matching [ErrSignIn] for a refused API key or shared secret, or the
 //     call failure.
-func (c *Client) Token(ctx context.Context) (string, error) {
+func (c *apiClient) token(ctx context.Context) (string, error) {
 	var result tokenResult
 
 	err := c.call(ctx, "auth.getToken", url.Values{}, &result)
@@ -64,21 +64,21 @@ func (c *Client) Token(ctx context.Context) (string, error) {
 	return result.Token, nil
 }
 
-// AuthorizeURL returns the page where the user allows gofi to scrobble with token. The page
+// authorizeURL returns the page where the user allows gofi to scrobble with token. The page
 // needs the API key to know which application asks, so the link comes as a [secrets.Secret].
 // Every way of logging, printing or encoding it shows [secrets.Redacted]. Only the prompt that
 // shows it to the user reveals it.
 //
 // Parameters:
-//   - token: the request token from [Client.Token].
+//   - token: the request token Last.fm handed out.
 //
 // Returns:
 //   - secrets.Secret: the page's address.
-func (c *Client) AuthorizeURL(token string) secrets.Secret {
-	return secrets.New(AuthURL + "?" + url.Values{"api_key": {c.key.Reveal()}, "token": {token}}.Encode())
+func (c *apiClient) authorizeURL(token string) secrets.Secret {
+	return secrets.New(authURL + "?" + url.Values{"api_key": {c.key.Reveal()}, "token": {token}}.Encode())
 }
 
-// Session finishes a sign-in: once the user allowed the request token, Last.fm trades it for a
+// session finishes a sign-in: once the user allowed the request token, Last.fm trades it for a
 // session key.
 //
 // Parameters:
@@ -86,20 +86,20 @@ func (c *Client) AuthorizeURL(token string) secrets.Secret {
 //   - token: the request token the user allowed.
 //
 // Returns:
-//   - Session: the account and its session key.
+//   - apiSession: the account and its session key.
 //   - error: an [*APIError] matching [ErrNotAllowed] while the user has not allowed the token,
 //     or the call failure.
-func (c *Client) Session(ctx context.Context, token string) (Session, error) {
+func (c *apiClient) session(ctx context.Context, token string) (apiSession, error) {
 	var result sessionResult
 
 	err := c.call(ctx, "auth.getSession", url.Values{"token": {token}}, &result)
 	if err != nil {
-		return Session{}, err
+		return apiSession{}, err
 	}
 
 	if result.Session.Key == "" || result.Session.Name == "" {
-		return Session{}, fmt.Errorf("auth.getSession: %w", ErrBadResponse)
+		return apiSession{}, fmt.Errorf("auth.getSession: %w", ErrBadResponse)
 	}
 
-	return Session{Key: secrets.New(result.Session.Key), User: result.Session.Name}, nil
+	return apiSession{Key: secrets.New(result.Session.Key), User: result.Session.Name}, nil
 }

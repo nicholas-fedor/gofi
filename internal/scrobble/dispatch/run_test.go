@@ -57,7 +57,7 @@ func TestRunSubscribeFails(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 
-	err := Run(t.Context(), &controller{states: nil, err: errSubscribe}, r.deps)
+	err := run(t.Context(), &controller{states: nil, err: errSubscribe}, r.deps)
 	require.ErrorIs(t, err, errSubscribe)
 }
 
@@ -74,7 +74,7 @@ func TestRun(t *testing.T) {
 		ctrl := &controller{states: make(chan playback.State), err: nil}
 		done := make(chan error, 1)
 
-		go func() { done <- Run(t.Context(), ctrl, r.deps) }()
+		go func() { done <- run(t.Context(), ctrl, r.deps) }()
 
 		started := time.Now()
 		st := playback.State{
@@ -118,7 +118,7 @@ func TestRunCanceled(t *testing.T) {
 	ctrl := &controller{states: make(chan playback.State), err: nil}
 	done := make(chan error, 1)
 
-	go func() { done <- Run(ctx, ctrl, r.deps) }()
+	go func() { done <- run(ctx, ctrl, r.deps) }()
 
 	cancel()
 	require.NoError(t, <-done)

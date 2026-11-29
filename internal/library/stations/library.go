@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -81,18 +82,33 @@ func (l *Library) AddStation(ctx context.Context, name, rawURL string, details D
 	return station, nil
 }
 
-// Find returns the station the user keeps with an ID, as a play or a favorite names it. It looks
-// the station up through [FindID].
+// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+//
+// A library with no database keeps no station.
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - ref: the station's ID.
+//   - ref: the station's ID in decimal.
 //
 // Returns:
 //   - Station: the station.
-//   - error: [ErrGone], or another [FindID] failure.
+//   - error: [ErrGone] for an ID no station has, or the query failure.
 func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
-	return FindID(ctx, l.db, ref)
+	id, err := strconv.ParseInt(ref, 10, 64)
+	if err != nil || l.db == nil {
+		return Station{}, ErrGone
+	}
+
+	found, err := query(ctx, l.db, `WHERE id = ?`, id)
+	if err != nil {
+		return Station{}, err
+	}
+
+	if len(found) == 0 {
+		return Station{}, ErrGone
+	}
+
+	return found[0], nil
 }
 
 // Keep returns the station the user added with a stream address. When the stations do not hold

@@ -160,11 +160,6 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// Path returns the absolute database file path.
-func (s *Store) Path() string {
-	return s.path
-}
-
 // Read returns the read-only connection pool. Writes through it fail.
 func (s *Store) Read() *sql.DB {
 	return s.reader

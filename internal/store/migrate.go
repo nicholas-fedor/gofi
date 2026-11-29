@@ -114,7 +114,7 @@ func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 		return err
 	}
 
-	current, err := s.version(ctx)
+	current, err := schemaVersion(ctx, s.writer)
 	if err != nil {
 		return err
 	}
@@ -142,11 +142,6 @@ func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 	}
 
 	return s.apply(ctx, steps[current:])
-}
-
-// version returns the schema version recorded in the database.
-func (s *Store) version(ctx context.Context) (int, error) {
-	return schemaVersion(ctx, s.writer)
 }
 
 // loadMigrations reads files named NNNN_description.sql and checks they are numbered from 1

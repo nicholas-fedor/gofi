@@ -20,7 +20,7 @@ import (
 //   - Playlist: the playlist created.
 //   - error: [ErrBadName], [ErrExists], or the write failure.
 func (l *Library) Create(ctx context.Context, name string) (Playlist, error) {
-	name = cleanName(name)
+	name = Clean(name)
 
 	err := checkName(name)
 	if err != nil {
@@ -101,7 +101,7 @@ func (l *Library) Delete(ctx context.Context, id int64, count int) (Playlist, er
 //   - Playlist: the playlist renamed.
 //   - error: [ErrBadName] for the new name, [ErrNoPlaylist], [ErrExists], or the write failure.
 func (l *Library) Rename(ctx context.Context, name, newName string) (Playlist, error) {
-	newName = cleanName(newName)
+	newName = Clean(newName)
 
 	err := checkName(newName)
 	if err != nil {
@@ -183,7 +183,7 @@ func (l *Library) change(
 //   - int64: the ID.
 //   - error: [ErrNoPlaylist], or the query failure.
 func idOf(ctx context.Context, tx *sql.Tx, name string) (int64, error) {
-	name = cleanName(name)
+	name = Clean(name)
 
 	var id int64
 

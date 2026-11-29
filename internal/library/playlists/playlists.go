@@ -143,13 +143,13 @@ func (l *Library) Check(ctx context.Context, items []queue.Item) ([]availability
 //   - Playlist: the playlist, with its count and duration.
 //   - error: [ErrNoPlaylist], or the query failure.
 func (l *Library) Find(ctx context.Context, name string) (Playlist, error) {
-	found, err := l.query(ctx, `WHERE p.name_key = ?`, ``, foldKey(cleanName(name)))
+	found, err := l.query(ctx, `WHERE p.name_key = ?`, ``, foldKey(Clean(name)))
 	if err != nil {
 		return Playlist{}, err
 	}
 
 	if len(found) == 0 {
-		return Playlist{}, fmt.Errorf("%w: %s", ErrNoPlaylist, cleanName(name))
+		return Playlist{}, fmt.Errorf("%w: %s", ErrNoPlaylist, Clean(name))
 	}
 
 	return found[0], nil
@@ -182,7 +182,16 @@ func (l *Library) OnChange(changed func()) {
 	l.changed = changed
 }
 
-// Playlist returns the playlist whose ID is id.
+// UseChecker replaces how the library tells which entries can still play, such as with a check
+// that also asks which sources the running gofi registered.
+//
+// Parameters:
+//   - checker: the check.
+func (l *Library) UseChecker(checker Checker) {
+	l.checker = checker
+}
+
+// playlist returns the playlist whose ID is id.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -191,7 +200,7 @@ func (l *Library) OnChange(changed func()) {
 // Returns:
 //   - Playlist: the playlist, with its count and duration.
 //   - error: [ErrNoPlaylist], or the query failure.
-func (l *Library) Playlist(ctx context.Context, id int64) (Playlist, error) {
+func (l *Library) playlist(ctx context.Context, id int64) (Playlist, error) {
 	found, err := l.query(ctx, `WHERE p.id = ?`, ``, id)
 	if err != nil {
 		return Playlist{}, err
@@ -202,15 +211,6 @@ func (l *Library) Playlist(ctx context.Context, id int64) (Playlist, error) {
 	}
 
 	return found[0], nil
-}
-
-// UseChecker replaces how the library tells which entries can still play, such as with a check
-// that also asks which sources the running gofi registered.
-//
-// Parameters:
-//   - checker: the check.
-func (l *Library) UseChecker(checker Checker) {
-	l.checker = checker
 }
 
 // query reads the playlists a filter selects through the read pool, in an order.
@@ -287,18 +287,6 @@ func scanPlaylist(rows *sql.Rows) (Playlist, error) {
 	return playlist, nil
 }
 
-// Clean returns a name as a playlist keeps it, with its words joined by single spaces. The CLI
-// joins the words of a name the same way.
-//
-// Parameters:
-//   - name: the name as given.
-//
-// Returns:
-//   - string: the name without leading, trailing or repeated white space.
-func Clean(name string) string {
-	return cleanName(name)
-}
-
 // checkName refuses a name no playlist may take.
 //
 // Parameters:
@@ -318,14 +306,15 @@ func checkName(name string) error {
 	return nil
 }
 
-// cleanName joins the words of a name by single spaces.
+// Clean returns a name as a playlist keeps it, with its words joined by single spaces. The CLI
+// joins the words of a name the same way.
 //
 // Parameters:
 //   - name: the name as given.
 //
 // Returns:
-//   - string: the cleaned name.
-func cleanName(name string) string {
+//   - string: the name without leading, trailing or repeated white space.
+func Clean(name string) string {
 	return strings.Join(strings.Fields(name), " ")
 }
 

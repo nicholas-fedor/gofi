@@ -184,7 +184,8 @@ func (c *Controller) promote() {
 // set to status, playing or paused. The track playing stops at once, so it never plays on out of
 // sight. The state shows the entry as current and loading until it opens. Its position shows
 // offset, or 0 while it is to start where its item resumes. A pause or a seek made meanwhile
-// applies once it opens.
+// applies once it opens. Paused, a live stream opens only on resume, and shows offset as its
+// position until then.
 //
 // When the entry fails to open, the entries after it in play order are tried where their items
 // resume until one opens. Entries known to be unavailable are passed over. Playback gives up at
@@ -279,37 +280,6 @@ func (c *Controller) setTransport(status Status) {
 	}
 
 	c.state.Status = status
-}
-
-// startPaused starts opening entry id at offset, to make it the only loaded track with output
-// paused. The track playing stops at once. When the entry fails to open, the entries after it in
-// play order are tried until one opens. A live stream opens only on resume.
-//
-// Parameters:
-//   - ctx: the controller's context, which bounds the opens.
-//   - id: the entry.
-//   - offset: where to start it, or -1 for where its item resumes. A live stream shows it as its
-//     position until it opens.
-//
-// Returns:
-//   - error: [ErrNotFound] for an entry that is not queued.
-func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Duration) error {
-	return c.begin(ctx, id, offset, StatusPaused)
-}
-
-// startPlaying starts opening entry id at offset, to make it the only loaded track and play it.
-// The track playing stops at once. When the entry fails to open, the entries after it in play
-// order are tried until one opens.
-//
-// Parameters:
-//   - ctx: the controller's context, which bounds the opens.
-//   - id: the entry.
-//   - offset: where to start it, or -1 for where its item resumes.
-//
-// Returns:
-//   - error: [ErrNotFound] for an entry that is not queued.
-func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Duration) error {
-	return c.begin(ctx, id, offset, StatusPlaying)
 }
 
 // joined returns failures as one error: nil for none, the failure itself for one, and their

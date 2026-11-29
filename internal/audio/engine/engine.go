@@ -39,12 +39,12 @@ type segment struct {
 	rate   int
 }
 
-// Engine is the [FrameSource] that plays a current track and an optional next track gaplessly.
+// Engine is the [output.FrameSource] that plays a current track and an optional next track gaplessly.
 // An engine that follows the tracks' rates plays each track at its own rate. It asks the sink to
-// switch the output's rate between tracks, as [RateFollower] describes.
+// switch the output's rate between tracks, as [output.RateFollower] describes.
 //
 // Stream runs on the sink's read goroutine. Every other method is called by the playback
-// controller. Load and Seek must run inside [Sink.Flush] so that discarded audio and the
+// controller. Load and Seek must run inside [output.Sink.Flush] so that discarded audio and the
 // position bookkeeping stay in step.
 type Engine struct {
 	events   chan struct{}
@@ -104,7 +104,7 @@ func (e *Engine) Events() <-chan struct{} {
 }
 
 // Load replaces everything with t, which plays from offset. A nil t stops playback. Replaced
-// tracks are reported by [Engine.TakeFinished]. Call Load inside [Sink.Flush].
+// tracks are reported by [Engine.TakeFinished]. Call Load inside [output.Sink.Flush].
 //
 // The caller seeks t to offset before Load, so slow seeks happen outside the flush.
 func (e *Engine) Load(track *Track, offset time.Duration) {
@@ -161,7 +161,7 @@ func (e *Engine) Position(buffered int) Position {
 	return Position{Track: seg.track, Elapsed: seg.offset + heard}
 }
 
-// Seek moves t to pos. The track t must be the current track. Call Seek inside [Sink.Flush].
+// Seek moves t to pos. The track t must be the current track. Call Seek inside [output.Sink.Flush].
 func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -257,7 +257,7 @@ func (e *Engine) cursorLocked() int64 {
 //
 // The decoder streams outside the engine lock, so a remote track whose decoder waits on the
 // network holds up only the audio, never the controller's calls into the engine. Load and Seek
-// change the current track and its decoder. They run inside [Sink.Flush], which never runs while
+// change the current track and its decoder. They run inside [output.Sink.Flush], which never runs while
 // the sink streams. So the track cannot change while it decodes.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0

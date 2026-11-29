@@ -36,6 +36,26 @@ func Backups(t *testing.T, path string, version int) []string {
 	return backups
 }
 
+// File returns the file a database is in, as SQLite names it, for a test that reads the file
+// itself.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//
+// Returns:
+//   - string: the file's path.
+func File(t *testing.T, db *store.Store) string {
+	t.Helper()
+
+	var file string
+
+	require.NoError(t, db.Read().QueryRowContext(t.Context(),
+		`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&file))
+
+	return file
+}
+
 // Outdated creates the database at path one schema migration behind the latest, with no rows. That
 // is how the gofi before the last migration left it.
 //

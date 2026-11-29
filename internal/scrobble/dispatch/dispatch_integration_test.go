@@ -250,7 +250,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		out := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
 		log := zerolog.New(out)
 		states := make(subscription)
-		done := make(chan error, 1)
+		done := make(chan struct{})
 		var (
 			reported scrobble.Report
 			mu       sync.Mutex
@@ -263,13 +263,17 @@ func TestSecretsNeverLeak(t *testing.T) {
 			reported = report
 		}
 
+		// The holder holds the store, so the scrobbler opens it without asking.
+		run := dispatch.Start(ctx, states, &dispatch.Deps{
+			Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
+			Secrets:  secrets.NewHolder(creds, nil, nil),
+			HTTP:     client,
+			Services: services, Report: keep,
+		}, nil)
+
 		go func() {
-			done <- dispatch.Run(ctx, states, &dispatch.Deps{
-				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
-				Secrets:  secrets.NewHolder(creds, nil, nil),
-				HTTP:     client,
-				Services: services, Report: keep,
-			})
+			run()
+			close(done)
 		}()
 
 		queued := []queue.Entry{
@@ -287,7 +291,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		play(states, queued, 2, 35*time.Second)
 		synctest.Wait()
 		close(states)
-		require.NoError(t, <-done)
+		<-done
 
 		statuses, err := scrobble.Statuses(ctx, db, services)
 		require.NoError(t, err)
@@ -311,6 +315,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		assert.Contains(t, string(stored), "Teardrop", "the database files hold the queued plays")
 		assert.Contains(t, logged, "scrobbling failed", "the failures were logged")
+		assert.NotContains(t, logged, "scrobbling stopped", "the scrobbler ran until its plays ended")
 		assert.Contains(t, logged, "navidrome.invalid", "the server's failure names its address")
 		assert.Positive(t, statuses[1].Queued, "the plays Last.fm refused wait")
 		assert.Equal(t, statuses[1].Queued, report.Services[1].Queued, "the report counts the plays that wait")

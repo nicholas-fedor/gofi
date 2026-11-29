@@ -88,13 +88,13 @@ func TestTopLists(t *testing.T) {
 	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
-	clicked, err := client.TopClicked(t.Context(), 2)
+	clicked, err := client.topClicked(t.Context(), 2)
 	require.NoError(t, err)
 	require.Len(t, clicked, 2)
 	assert.Equal(t, directorytest.FIP, clicked[0].UUID)
 	assert.Equal(t, directorytest.GrooveSalad, clicked[1].UUID)
 
-	voted, err := client.TopVoted(t.Context(), 0)
+	voted, err := client.topVoted(t.Context(), 0)
 	require.NoError(t, err)
 	require.Len(t, voted, 4)
 	assert.Equal(t, directorytest.GrooveSalad, voted[0].UUID)
@@ -116,19 +116,19 @@ func TestStationByID(t *testing.T) {
 	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
-	fip, err := client.Station(t.Context(), " "+strings.ToUpper(directorytest.FIP)+" ")
+	fip, err := client.station(t.Context(), " "+strings.ToUpper(directorytest.FIP)+" ")
 	require.NoError(t, err)
 	assert.Equal(t, "FIP", fip.Name)
 	assert.Equal(t, url.Values{"uuids": {directorytest.FIP}}, fake.Requests()[0].Query)
 
-	silent, err := client.Station(t.Context(), directorytest.Silent)
+	silent, err := client.station(t.Context(), directorytest.Silent)
 	require.NoError(t, err)
 	assert.False(t, silent.LastCheckOK)
 
-	_, err = client.Station(t.Context(), "00000000-0000-4000-8000-000000000000")
+	_, err = client.station(t.Context(), "00000000-0000-4000-8000-000000000000")
 	require.ErrorIs(t, err, ErrNotFound)
 
-	_, err = client.Station(t.Context(), "56f6bfc1")
+	_, err = client.station(t.Context(), "56f6bfc1")
 	require.ErrorIs(t, err, ErrBadID)
 	assert.Len(t, fake.Requests(), 3, "an ID that is not a UUID sends no request")
 }

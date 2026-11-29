@@ -51,7 +51,7 @@ func (c *Controller) pausePlayback(ctx context.Context) error {
 		return nil
 	}
 
-	return c.startPaused(ctx, id, pos)
+	return c.begin(ctx, id, pos, StatusPaused)
 }
 
 // resumePlayback implements Resume on the controller goroutine. An entry that is opening plays
@@ -61,7 +61,7 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:
 		if c.released() {
-			return c.startPlaying(ctx, c.state.Current, open.AtResume)
+			return c.begin(ctx, c.state.Current, open.AtResume, StatusPlaying)
 		}
 
 		if c.jobs.Loading() == nil {
@@ -85,7 +85,7 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 			return queue.ErrNothingPlaying
 		}
 
-		return c.startPlaying(ctx, id, offset)
+		return c.begin(ctx, id, offset, StatusPlaying)
 	default:
 		return nil
 	}
@@ -123,8 +123,11 @@ func (c *Controller) countedSeek(ctx context.Context, pos time.Duration, reply c
 //   - error: the seek failure, [audio.ErrNotSeekable], or a failure that tells the command loop
 //     not to reply when reply will get the result of a reopen.
 func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
-	if c.jobs.Loading() != nil {
-		c.seekLoading(pos)
+	// An entry that opens takes the seek once it opens, and shows its target meanwhile.
+	loading := c.jobs.Loading()
+	if loading != nil {
+		loading.Seek, loading.Target = true, pos
+		c.state.Position = pos
 
 		return nil
 	}
@@ -155,10 +158,10 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
 		// of 0 restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
-			return c.startPlaying(ctx, c.tracks.ID(heard), pos)
+			return c.begin(ctx, c.tracks.ID(heard), pos, StatusPlaying)
 		}
 
-		return c.startPaused(ctx, c.tracks.ID(heard), pos)
+		return c.begin(ctx, c.tracks.ID(heard), pos, StatusPaused)
 	default:
 		return fmt.Errorf("seek: %w", err)
 	}
@@ -177,18 +180,6 @@ func (c *Controller) stopPlayback() {
 	c.state.Loading = false
 	c.state.Position = 0
 	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
-}
-
-// seekLoading makes a seek wait for the current entry, which is opening, to open, and shows its
-// target as the position meanwhile.
-//
-// Parameters:
-//   - pos: the position to seek to.
-func (c *Controller) seekLoading(pos time.Duration) {
-	loading := c.jobs.Loading()
-
-	loading.Seek, loading.Target = true, pos
-	c.state.Position = pos
 }
 
 // finishReopen swaps in the track a seek reopened, at a frame boundary, keeping the next track

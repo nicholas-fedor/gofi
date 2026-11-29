@@ -20,13 +20,13 @@ import (
 // and Credential Manager on Windows.
 type Keyring struct {
 	// os is the keyring the calls go to.
-	os Provider
+	os keyringAPI
 	// timeout bounds each call, since an unlock prompt can wait forever.
 	timeout time.Duration
 }
 
-// Provider is the OS keyring interface the store calls.
-type Provider interface {
+// keyringAPI is the OS keyring interface the store calls.
+type keyringAPI interface {
 	Get(service, user string) (string, error)
 	Set(service, user, password string) error
 	Delete(service, user string) error
@@ -46,8 +46,8 @@ const (
 )
 
 var (
-	_ Store    = (*Keyring)(nil)
-	_ Provider = osKeyring{}
+	_ Store      = (*Keyring)(nil)
+	_ keyringAPI = osKeyring{}
 )
 
 // NewKeyring returns a store in the OS keyring.
@@ -274,7 +274,7 @@ func (osKeyring) Set(svc, user, password string) error {
 //
 // Returns:
 //   - *Keyring: the store.
-func keyringWith(provider Provider, timeout time.Duration) *Keyring {
+func keyringWith(provider keyringAPI, timeout time.Duration) *Keyring {
 	if timeout <= 0 {
 		timeout = DefaultTimeout
 	}

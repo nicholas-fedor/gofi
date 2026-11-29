@@ -36,7 +36,7 @@ func FuzzParseFeed(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		parsed, err := Parse(bytes.NewReader(data))
+		parsed, err := parse(bytes.NewReader(data))
 		if err != nil {
 			if !errors.Is(err, ErrNotFeed) {
 				t.Fatalf("failed without ErrNotFeed: %v", err)
@@ -80,7 +80,7 @@ func FuzzReadOPML(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		outlines, err := ReadOPML(bytes.NewReader(data))
+		outlines, err := readOPML(bytes.NewReader(data))
 		if err != nil {
 			return
 		}

@@ -51,7 +51,7 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	_, err = Find(ctx, db, "NTS 1")
 	require.ErrorIs(t, err, ErrNoStation)
 
-	id, err := UUIDOf(ctx, db, ntsURL)
+	id, err := uuidOf(ctx, db, ntsURL)
 	require.NoError(t, err)
 	assert.Equal(t, ntsUUID, id)
 }
@@ -84,7 +84,7 @@ func TestUpdateNewStream(t *testing.T) {
 	assert.Empty(t, changed.UUID, "the new stream is not the directory's")
 	assert.Equal(t, "https://www.nts.live", changed.Homepage)
 
-	id, err := UUIDOf(ctx, db, ntsURL+"2")
+	id, err := uuidOf(ctx, db, ntsURL+"2")
 	require.NoError(t, err)
 	assert.Empty(t, id)
 

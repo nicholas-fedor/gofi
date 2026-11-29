@@ -13,6 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -427,4 +429,25 @@ func TestFFmpegCodecs(t *testing.T) {
 
 	_, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), audio.CodecM4A)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
+}
+
+// TestDemuxers covers every codec gofi may hand ffmpeg having a demuxer that reads it, so a new
+// codec without one fails here rather than in playback. Every codec with a label counts. It also
+// covers the whitelist naming each demuxer once, in order.
+func TestDemuxers(t *testing.T) {
+	t.Parallel()
+
+	for codec := audio.CodecUnknown + 1; codec.String() != ""; codec++ {
+		assert.NotEmpty(t, demuxers[codec], "codec %s has no demuxer", codec)
+	}
+
+	names := strings.Split(formatWhitelist, ",")
+	assert.True(t, slices.IsSorted(names), "the whitelist is in order")
+	assert.Len(t, slices.Compact(slices.Clone(names)), len(names), "each demuxer is named once")
+
+	for _, names := range demuxers {
+		for _, name := range names {
+			assert.Contains(t, strings.Split(formatWhitelist, ","), name)
+		}
+	}
 }

@@ -79,8 +79,8 @@ type Log struct {
 	keep int
 }
 
-// Keep is the most plays the history keeps. Older plays go as new ones arrive.
-const Keep = 10_000
+// keepPlays is the most plays the history keeps. Older plays go as new ones arrive.
+const keepPlays = 10_000
 
 // addressMark is what every address a ref could hold contains, as a scheme's end.
 const addressMark = "://"
@@ -93,7 +93,7 @@ const addressMark = "://"
 // Returns:
 //   - *Log: the plays.
 func NewLog(db *store.Store) *Log {
-	return &Log{db: db, changed: func() {}, keep: Keep}
+	return &Log{db: db, changed: func() {}, keep: keepPlays}
 }
 
 // Clear deletes every play.

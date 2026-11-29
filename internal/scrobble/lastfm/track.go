@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Scrobble is one play: a track and when it started.
-type Scrobble struct {
+// trackPlay is one play: a track and when it started.
+type trackPlay struct {
 	// At is when the play started, which now playing leaves out.
 	At time.Time
 	// Artist is the track artist.
@@ -68,10 +68,7 @@ const (
 	IgnoredDailyLimit = 5
 )
 
-// MaxBatch is the most scrobbles one track.scrobble call takes.
-const MaxBatch = 50
-
-// NowPlaying tells Last.fm that a track started playing.
+// nowPlaying tells Last.fm that a track started playing.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -81,7 +78,7 @@ const MaxBatch = 50
 // Returns:
 //   - error: an [*APIError] matching [ErrSignIn], [ErrRejected] or [ErrUnavailable], or the
 //     call failure.
-func (c *Client) NowPlaying(ctx context.Context, session secrets.Secret, now *Scrobble) error {
+func (c *apiClient) nowPlaying(ctx context.Context, session secrets.Secret, now *trackPlay) error {
 	params := url.Values{"sk": {session.Reveal()}, "artist": {now.Artist}, "track": {now.Title}}
 
 	if now.Album != "" {
@@ -95,19 +92,19 @@ func (c *Client) NowPlaying(ctx context.Context, session secrets.Secret, now *Sc
 	return c.call(ctx, "track.updateNowPlaying", params, nil)
 }
 
-// Scrobble records plays that count, up to [MaxBatch] in one call.
+// scrobble records plays that count, up to 50 in one call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - session: the session key.
-//   - plays: the plays, from 1 to [MaxBatch].
+//   - plays: the plays, from 1 to 50.
 //
 // Returns:
 //   - []int: for each play, in order, why Last.fm ignored it, such as [IgnoredTooOld], or 0 for
 //     accepted.
 //   - error: an [*APIError] matching [ErrSignIn], [ErrRejected] or [ErrUnavailable], or the
 //     call failure.
-func (c *Client) Scrobble(ctx context.Context, session secrets.Secret, plays []Scrobble) ([]int, error) {
+func (c *apiClient) scrobble(ctx context.Context, session secrets.Secret, plays []trackPlay) ([]int, error) {
 	params := url.Values{"sk": {session.Reveal()}}
 
 	for i := range plays {

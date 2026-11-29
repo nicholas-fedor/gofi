@@ -48,7 +48,7 @@ func TestFileRoundTrip(t *testing.T) {
 	require.ErrorIs(t, CreateFile(path, New("again"), fastFile), ErrFileExists)
 
 	asked := 0
-	store := NewFile(path, askWith("correct horse", &asked), fastFile)
+	store := newFile(path, askWith("correct horse", &asked), fastFile)
 
 	require.NoError(t, store.Check(ctx))
 	require.NoError(t, store.Set(ctx, map[string]Secret{
@@ -68,7 +68,7 @@ func TestFileRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
 
-	reopened := NewFile(path, askWith("correct horse", &asked), fastFile)
+	reopened := newFile(path, askWith("correct horse", &asked), fastFile)
 
 	got, err := reopened.Get(ctx, "source/1/token")
 	require.NoError(t, err)
@@ -89,7 +89,7 @@ func TestFileFailures(t *testing.T) {
 	dir := t.TempDir()
 	asked := 0
 
-	missing := NewFile(filepath.Join(dir, "missing.age"), askWith("x", &asked), fastFile)
+	missing := newFile(filepath.Join(dir, "missing.age"), askWith("x", &asked), fastFile)
 	require.ErrorIs(t, missing.Check(ctx), ErrNoFile)
 	assert.Zero(t, asked, "no file, no prompt")
 
@@ -97,17 +97,17 @@ func TestFileFailures(t *testing.T) {
 	require.NoError(t, CreateFile(path, New("right"), fastFile))
 	require.ErrorIs(t, CreateFile(filepath.Join(dir, "empty.age"), Secret{}, fastFile), ErrEmptyPassphrase)
 
-	require.ErrorIs(t, NewFile(path, askWith("wrong", &asked), fastFile).Check(ctx), ErrWrongPassphrase)
-	require.ErrorIs(t, NewFile(path, askWith("", &asked), fastFile).Check(ctx), ErrEmptyPassphrase)
+	require.ErrorIs(t, newFile(path, askWith("wrong", &asked), fastFile).Check(ctx), ErrWrongPassphrase)
+	require.ErrorIs(t, newFile(path, askWith("", &asked), fastFile).Check(ctx), ErrEmptyPassphrase)
 
 	refuse := func(context.Context) (Secret, error) { return Secret{}, errFake }
-	require.ErrorIs(t, NewFile(path, refuse, fastFile).Check(ctx), errFake)
+	require.ErrorIs(t, newFile(path, refuse, fastFile).Check(ctx), errFake)
 
 	corrupt := filepath.Join(dir, "corrupt.age")
 	require.NoError(t, os.WriteFile(corrupt, []byte("not age"), 0o600))
-	require.Error(t, NewFile(corrupt, askWith("right", &asked), fastFile).Check(ctx))
+	require.Error(t, newFile(corrupt, askWith("right", &asked), fastFile).Check(ctx))
 
-	store := NewFile(path, askWith("right", &asked), fastFile)
+	store := newFile(path, askWith("right", &asked), fastFile)
 	_, err := store.Get(ctx, "Bad")
 	require.ErrorIs(t, err, ErrBadItem)
 	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad": New("x"), "good": New("y")}), ErrBadItem)
@@ -116,7 +116,7 @@ func TestFileFailures(t *testing.T) {
 	_, err = store.Get(ctx, "good")
 	require.ErrorIs(t, err, ErrNotFound, "a write with a bad name stores nothing")
 
-	locked := NewFile(path, refuse, fastFile)
+	locked := newFile(path, refuse, fastFile)
 	_, err = locked.Get(ctx, "a")
 	require.ErrorIs(t, err, errFake)
 	require.ErrorIs(t, locked.Set(ctx, map[string]Secret{"a": New("x")}), errFake)
@@ -137,7 +137,7 @@ func TestFileFailedWrite(t *testing.T) {
 	require.NoError(t, CreateFile(path, New("right"), fastFile))
 
 	asked := 0
-	store := NewFile(path, askWith("right", &asked), fastFile)
+	store := newFile(path, askWith("right", &asked), fastFile)
 	require.NoError(t, store.Check(ctx))
 	require.NoError(t, os.RemoveAll(dir))
 

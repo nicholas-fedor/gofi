@@ -14,12 +14,6 @@ type Querier interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// Execer runs statements, as a write transaction does.
-type Execer interface {
-	// ExecContext runs a statement, as [sql.Tx.ExecContext] does.
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
 // Rows runs a query and reads each of its rows with scan, in order. It closes the rows and
 // reports a failure of the iteration as well as of the query. The caller says what it queried
 // in its own wrap.
@@ -67,15 +61,15 @@ func Rows[T any](
 //
 // Parameters:
 //   - ctx: bounds the statement.
-//   - db: the transaction of a change.
+//   - tx: the transaction of a change.
 //   - stmt: the statement.
 //   - args: the statement's arguments.
 //
 // Returns:
 //   - int64: how many rows the statement changed.
 //   - error: the statement's failure. The caller says what it changed in its own wrap.
-func Affected(ctx context.Context, db Execer, stmt string, args ...any) (int64, error) {
-	result, err := db.ExecContext(ctx, stmt, args...)
+func Affected(ctx context.Context, tx *sql.Tx, stmt string, args ...any) (int64, error) {
+	result, err := tx.ExecContext(ctx, stmt, args...)
 	if err != nil {
 		return 0, err //nolint:wrapcheck // The caller says what it changed.
 	}

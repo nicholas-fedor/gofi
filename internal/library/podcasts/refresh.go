@@ -66,7 +66,7 @@ const (
 //
 // Parameters:
 //   - ctx: bounds the fetches and the writes.
-//   - feeds: the list's feeds, as [feed.ReadOPML] returns them.
+//   - feeds: the list's feeds, as [feed.ReadOPMLFile] returns them.
 //
 // Returns:
 //   - Tally: how many were added, how many left out, and the failures.

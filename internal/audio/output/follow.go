@@ -39,6 +39,9 @@ type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, er
 // device stream drains, as a device player does. When the source asks for another rate, the pump
 // lets the device play what it holds. Then it opens a stream at that rate.
 type Following struct {
+	// feed is what the device streams read, which the pump fills.
+	feed
+
 	// stream is the device stream, which only the pump touches once it runs.
 	stream deviceStream
 	// src is the frame source.
@@ -51,10 +54,6 @@ type Following struct {
 	open deviceOpener
 	// release closes the device connection once the pump stops.
 	release func()
-	// ring holds the frames pulled and not yet played.
-	ring *frameRing
-	// wake wakes the pump when the device takes frames or the sink starts playing.
-	wake chan struct{}
 	// backend names the sound system the streams play through.
 	backend string
 	// pulled is the pump's read buffer.
@@ -63,15 +62,11 @@ type Following struct {
 	buffer time.Duration
 	// rate is the output's rate.
 	rate atomic.Int64
-	// volume is the output gain the device ramps to, as the bits of a float64.
-	volume atomic.Uint64
 	// mu is held across each pull, each flush and the install of a new stream, so none of them
 	// runs during another.
 	mu sync.Mutex
 	// errMu guards failure.
 	errMu sync.Mutex
-	// playing reports whether the device plays the ring's frames.
-	playing atomic.Bool
 }
 
 // Tuning of the following output.
@@ -120,11 +115,12 @@ func newFollowingOutput(
 	}
 
 	out := &Following{
+		ring:   newFrameRing(audio.FrameCount(buffer, maxFollowRate)),
+		wake:   make(chan struct{}, 1),
+		volume: atomic.Uint64{}, playing: atomic.Bool{},
 		stream: nil, src: src, follower: follower, failure: nil, open: open, release: release,
-		ring:    newFrameRing(audio.FrameCount(buffer, maxFollowRate)),
-		wake:    make(chan struct{}, 1),
 		backend: backend, pulled: make([][2]float64, followChunk), buffer: buffer,
-		rate: atomic.Int64{}, volume: atomic.Uint64{}, mu: sync.Mutex{}, errMu: sync.Mutex{}, playing: atomic.Bool{},
+		rate: atomic.Int64{}, mu: sync.Mutex{}, errMu: sync.Mutex{},
 	}
 
 	out.volume.Store(math.Float64bits(1))
@@ -140,14 +136,6 @@ func newFollowingOutput(
 	go out.run(ctx)
 
 	return out, nil
-}
-
-// Buffered returns the frames pulled from the source and not yet taken by the device.
-//
-// Returns:
-//   - int: the frames.
-func (s *Following) Buffered() int {
-	return s.ring.len()
 }
 
 // Device returns what the output plays through: its sound system, its format and the rate it
@@ -197,36 +185,12 @@ func (*Following) Follows() bool {
 	return true
 }
 
-// Pause stops the device playing the ring's frames, which stay for the next Play.
-func (s *Following) Pause() {
-	s.playing.Store(false)
-}
-
-// Play starts or resumes the device playing the ring's frames.
-func (s *Following) Play() {
-	s.playing.Store(true)
-	s.poke()
-}
-
 // SampleRate returns the rate the output runs at now.
 //
 // Returns:
 //   - int: the rate in frames per second.
 func (s *Following) SampleRate() int {
 	return int(s.rate.Load())
-}
-
-// SetVolume sets the output gain the device ramps to over its next read. A gain that is not a
-// positive number, such as NaN, mutes.
-//
-// Parameters:
-//   - volume: the gain, where 1 is unity.
-func (s *Following) SetVolume(volume float64) {
-	if !(volume > 0) || math.IsInf(volume, 1) {
-		volume = 0
-	}
-
-	s.volume.Store(math.Float64bits(volume))
 }
 
 // fail records the device's failure, keeping the first one.
@@ -272,40 +236,6 @@ func (s *Following) fill() int {
 	}
 
 	return 0
-}
-
-// newFill returns the callback a device stream asks for frames with. It hands over the ring's
-// frames at the volume it ramps to. While the sink is paused or the ring runs dry, it hands over
-// silence. Each stream's callback keeps its own gain, so the end of an old stream's last read
-// never races the new stream's first.
-//
-// Returns:
-//   - func([]float32): the callback.
-func (s *Following) newFill() func(samples []float32) {
-	gain := math.Float64frombits(s.volume.Load())
-
-	return func(samples []float32) {
-		if !s.playing.Load() {
-			clear(samples)
-
-			return
-		}
-
-		frames := s.ring.read(samples)
-		clear(samples[channels*frames:])
-
-		gain = rampGain(samples, gain, math.Float64frombits(s.volume.Load()))
-
-		s.poke()
-	}
-}
-
-// poke wakes the pump without waiting.
-func (s *Following) poke() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
 }
 
 // run pulls frames into the ring and switches the rate when the source asks, until ctx ends.
@@ -428,30 +358,4 @@ func (s *Following) wantRate() int {
 	}
 
 	return s.follower.WantRate()
-}
-
-// rampGain scales interleaved samples from one gain to another, changing a little each frame
-// so a change of volume makes no click.
-//
-// Parameters:
-//   - samples: the samples, two a frame.
-//   - from: the gain the last read ended at.
-//   - to: the gain to reach.
-//
-// Returns:
-//   - float64: the gain the samples end at, which is to.
-func rampGain(samples []float32, from, to float64) float64 {
-	frames := len(samples) / channels
-
-	for i := range frames {
-		gain := to
-		if from != to {
-			gain = from + (to-from)*float64(i+1)/float64(frames)
-		}
-
-		samples[channels*i] *= float32(gain)
-		samples[channels*i+1] *= float32(gain)
-	}
-
-	return to
 }

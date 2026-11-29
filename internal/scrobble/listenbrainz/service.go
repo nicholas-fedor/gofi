@@ -27,7 +27,7 @@ type Service struct {
 // sender reports to ListenBrainz with the user's token.
 type sender struct {
 	// client calls ListenBrainz.
-	client *Client
+	client *apiClient
 	// token is the user's token.
 	token secrets.Secret
 }
@@ -71,7 +71,7 @@ func (s Service) Begin(
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
 	}
 
-	api, err := New(s.root, client)
+	api, err := newAPIClient(s.root, client)
 	if err != nil {
 		return nil, fmt.Errorf("listenbrainz: %w", err)
 	}
@@ -79,7 +79,7 @@ func (s Service) Begin(
 	token := in.Secrets[scrobble.FieldToken]
 
 	return signin.Once(func(ctx context.Context) (signin.Result, error) {
-		user, validateErr := api.Validate(ctx, token)
+		user, validateErr := api.validate(ctx, token)
 		if validateErr != nil {
 			return signin.Result{}, fmt.Errorf("log in to ListenBrainz: %w", validateErr)
 		}
@@ -140,7 +140,7 @@ func (Service) Name() string {
 //
 //nolint:ireturn // Each service has its own sender.
 func (s Service) Open(creds []secrets.Secret, client *http.Client) (scrobble.Sender, error) {
-	api, err := New(s.root, client)
+	api, err := newAPIClient(s.root, client)
 	if err != nil {
 		return nil, fmt.Errorf("listenbrainz: %w", err)
 	}
@@ -180,7 +180,7 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	err := s.client.PlayingNow(ctx, s.token, listenOf(play))
+	err := s.client.playingNow(ctx, s.token, listenOf(play))
 	if err != nil {
 		return fmt.Errorf("now playing: %w", listenBrainzFailure(err))
 	}
@@ -202,12 +202,12 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	listens := make([]Listen, 0, len(plays))
+	listens := make([]trackPlay, 0, len(plays))
 	for i := range plays {
 		listens = append(listens, *listenOf(&plays[i]))
 	}
 
-	err := s.client.Submit(ctx, s.token, listens)
+	err := s.client.submit(ctx, s.token, listens)
 	if errors.Is(err, ErrRejected) {
 		return nil, fmt.Errorf("%w: %w", scrobble.ErrRejected, err)
 	}
@@ -226,8 +226,8 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 //
 // Returns:
 //   - *Listen: the listen.
-func listenOf(play *scrobble.Play) *Listen {
-	return &Listen{
+func listenOf(play *scrobble.Play) *trackPlay {
+	return &trackPlay{
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,
 		Length: play.Track.Length,
 	}

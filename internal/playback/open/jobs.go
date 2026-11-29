@@ -123,20 +123,15 @@ func (j *Jobs) CancelAhead() {
 	}
 }
 
-// CancelLoading abandons the open of the current entry, if any. Its result is closed when it
-// comes.
-func (j *Jobs) CancelLoading() {
+// CancelOpens abandons the opens of the current entry and of the entry to follow it. Their
+// results are closed when they come.
+func (j *Jobs) CancelOpens() {
 	if j.loading != nil {
 		j.loading.Cancel()
 
 		j.loading = nil
 	}
-}
 
-// CancelOpens abandons the opens of the current entry and of the entry to follow it. Their
-// results are closed when they come.
-func (j *Jobs) CancelOpens() {
-	j.CancelLoading()
 	j.CancelAhead()
 }
 

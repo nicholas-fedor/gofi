@@ -99,9 +99,9 @@ func (f Finder) Search(ctx context.Context, query *Query) ([]Station, error) {
 
 	switch query.Order {
 	case OrderVotes:
-		return f.Client.TopVoted(ctx, query.Limit)
+		return f.Client.topVoted(ctx, query.Limit)
 	case OrderClicks:
-		return f.Client.TopClicked(ctx, query.Limit)
+		return f.Client.topClicked(ctx, query.Limit)
 	default:
 		return f.Client.Search(ctx, query)
 	}
@@ -124,7 +124,7 @@ func (f Finder) Station(ctx context.Context, id string) (Station, error) {
 		return Station{}, err
 	}
 
-	return f.Client.Station(ctx, uuid)
+	return f.Client.station(ctx, uuid)
 }
 
 // recall returns the IDs the last search found.

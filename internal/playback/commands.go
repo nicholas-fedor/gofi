@@ -138,7 +138,7 @@ func (c *Controller) Add(ctx context.Context, items []queue.Item) error {
 // Jump plays the queue entry with id without changing the queue, where its item resumes.
 func (c *Controller) Jump(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		return c.startPlaying(ctx, id, open.AtResume)
+		return c.begin(ctx, id, open.AtResume, StatusPlaying)
 	})
 }
 
@@ -153,7 +153,7 @@ func (c *Controller) Next(ctx context.Context) error {
 			return nil
 		}
 
-		return c.startPlaying(ctx, next, open.AtResume)
+		return c.begin(ctx, next, open.AtResume, StatusPlaying)
 	})
 }
 
@@ -174,7 +174,7 @@ func (c *Controller) Play(ctx context.Context, items []queue.Item, start int) er
 			return ErrNotFound
 		}
 
-		return c.startPlaying(ctx, id, open.AtResume)
+		return c.begin(ctx, id, open.AtResume, StatusPlaying)
 	})
 }
 
@@ -191,7 +191,7 @@ func (c *Controller) Prev(ctx context.Context) error {
 			return c.countedSeek(ctx, 0, nil)
 		}
 
-		return c.startPlaying(ctx, prev, open.AtResume)
+		return c.begin(ctx, prev, open.AtResume, StatusPlaying)
 	})
 }
 
@@ -344,10 +344,10 @@ func (c *Controller) removeCurrent(ctx context.Context) error {
 	}
 
 	if c.state.Status == StatusPaused {
-		return c.startPaused(ctx, next, open.AtResume)
+		return c.begin(ctx, next, open.AtResume, StatusPaused)
 	}
 
-	return c.startPlaying(ctx, next, open.AtResume)
+	return c.begin(ctx, next, open.AtResume, StatusPlaying)
 }
 
 // volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so

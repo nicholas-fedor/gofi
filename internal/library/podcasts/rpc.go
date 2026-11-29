@@ -277,7 +277,7 @@ func refreshFeeds(ctx context.Context, lib *Library, name string) (refreshResult
 //   - playedResult: the episode and where it resumed.
 //   - error: the lookup failure, a refusal for a name nothing matches, or the player's failure.
 func playEpisode(ctx context.Context, lib *Library, player Player, params playParams) (playedResult, error) {
-	podcast, episode, err := lib.Pick(ctx, params.Name, params.Episode)
+	podcast, episode, err := lib.pick(ctx, params.Name, params.Episode)
 	if err != nil {
 		return playedResult{}, ipc.Fail("find episode", err)
 	}

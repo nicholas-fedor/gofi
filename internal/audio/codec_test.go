@@ -116,32 +116,6 @@ func TestLabelRoundTrip(t *testing.T) {
 	}
 }
 
-// TestExtension covers the extension each media type's codec is named with, as names built from
-// a media type take it.
-func TestExtension(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]string{
-		"audio/flac": ".flac", "audio/x-flac": ".flac", "audio/mpeg": ".mp3", "audio/mp3": ".mp3",
-		"audio/ogg": ".ogg", "audio/vorbis": ".ogg", "application/ogg": ".ogg", "audio/wav": ".wav",
-		"audio/x-wav": ".wav", "audio/wave": ".wav", "audio/aac": ".aac", "audio/aacp": ".aac",
-		"audio/x-aac": ".aac", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/opus": ".opus",
-		"audio/webm": ".webm", "audio/aiff": ".aiff", "audio/x-aiff": ".aiff", "audio/ape": ".ape",
-		"audio/x-ape": ".ape", "audio/wavpack": ".wv", "audio/x-wavpack": ".wv", "AUDIO/MPEG": ".mp3",
-		"audio/mpeg; charset=utf-8": ".mp3", "video/mp4": "", "audio/x-mpegurl": "", "text/html": "",
-		"garbage;;": "", "": "",
-	}
-
-	for contentType, want := range tests {
-		assert.Equal(t, want, CodecExtension(CodecForMIME(contentType)), contentType)
-	}
-
-	assert.Equal(t, ".mp2", CodecExtension(CodecMP2))
-	assert.Equal(t, ".ogg", CodecExtension(CodecVorbis))
-	assert.Equal(t, ".ogg", CodecExtension(CodecOggFLAC))
-	assert.Empty(t, CodecExtension(CodecALAC))
-}
-
 // TestForMIME covers known types with parameters and in any case, and unknown or broken ones.
 func TestForMIME(t *testing.T) {
 	t.Parallel()

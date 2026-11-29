@@ -71,7 +71,7 @@ func TestGaplessFLAC(t *testing.T) {
 	trackB := openTrack(t, "s16-44k-stereo.flac")
 
 	sink.Flush(func() { eng.Load(trackA, 0) })
-	eng.Enqueue(trackB)
+	eng.EnqueueAt(trackB, 0)
 	sink.Play()
 
 	out := sink.Advance(fixtureFrames - 50)
@@ -186,7 +186,7 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 		opened += 2
 
 		sink.Flush(func() { eng.Load(track, 0) })
-		eng.Enqueue(next)
+		eng.EnqueueAt(next, 0)
 
 		var seekErr error
 

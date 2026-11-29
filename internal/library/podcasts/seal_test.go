@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/private"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // TestSeal covers moving a private feed's address out of a row that still holds it:
@@ -158,7 +159,9 @@ func TestSealNothing(t *testing.T) {
 func filesHold(t *testing.T, db *store.Store, text string) bool {
 	t.Helper()
 
-	for _, file := range []string{db.Path(), db.Path() + "-wal"} {
+	path := storetest.File(t, db)
+
+	for _, file := range []string{path, path + "-wal"} {
 		data, err := os.ReadFile(file)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

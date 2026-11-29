@@ -5,11 +5,11 @@ package resume
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
+
+	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -39,247 +39,57 @@ type saver struct {
 }
 
 const (
-	// DefaultInterval is how often the position is saved while playing.
-	DefaultInterval = 5 * time.Second
+	// defaultInterval is how often the position is saved while playing.
+	defaultInterval = 5 * time.Second
 	// finalSaveTimeout bounds the save made after the context is canceled.
 	finalSaveTimeout = 2 * time.Second
 )
 
-// queueInsert writes one queue row.
-const queueInsert = `
-	INSERT INTO queue (seq, play_pos, ` + store.TrackColumns + `, track_count, from_source, from_ref)
-	VALUES (?, ?, ` + store.TrackValues + `, ?, ?, ?)`
-
-// Save writes saved to the store, replacing what was there.
-func Save(ctx context.Context, db *store.Store, saved *queue.Saved) error {
-	err := db.Write(ctx, func(tx *sql.Tx) error {
-		err := writeQueue(ctx, tx, saved)
-		if err != nil {
-			return err
-		}
-
-		return writePlayer(ctx, tx, saved)
-	})
+// Restore loads the saved queue into the controller, stopped, with the current entry at its
+// saved position for play to resume from.
+//
+// Parameters:
+//   - ctx: cancellation for the load and the restore.
+//   - ctrl: the controller to restore into.
+//   - db: the store that holds the saved queue.
+//
+// Returns:
+//   - error: the load or restore failure.
+func Restore(ctx context.Context, ctrl *playback.Controller, db *store.Store) error {
+	saved, err := Load(ctx, db)
 	if err != nil {
-		return fmt.Errorf("save resume state: %w", err)
+		return fmt.Errorf("load queue: %w", err)
+	}
+
+	err = ctrl.Restore(ctx, &saved)
+	if err != nil {
+		return fmt.Errorf("restore queue: %w", err)
 	}
 
 	return nil
 }
 
-// savePlayer writes the player state of saved alone: the current entry, the position, the
-// volume and the modes. The queue must be the one saved last.
+// Follow saves the queue as it changes until ctx is canceled, and once more then.
+//
+// Changes to the queue, the current entry or the transport are saved at once. The position is
+// saved at most every 5 seconds while playing. Follow logs why the saves stopped if they failed.
 //
 // Parameters:
-//   - ctx: cancellation for the write.
-//   - db: the store to write.
-//   - saved: the state to save.
-//
-// Returns:
-//   - error: the write failure.
-func savePlayer(ctx context.Context, db *store.Store, saved *queue.Saved) error {
-	err := db.Write(ctx, func(tx *sql.Tx) error { return writePlayer(ctx, tx, saved) })
+//   - ctx: cancellation for the saver.
+//   - ctrl: the controller whose queue is saved.
+//   - db: the store that holds the saved queue.
+//   - log: the logger for save failures.
+func Follow(ctx context.Context, ctrl *playback.Controller, db *store.Store, log *zerolog.Logger) {
+	err := run(ctx, ctrl, db, defaultInterval)
 	if err != nil {
-		return fmt.Errorf("save resume state: %w", err)
-	}
-
-	return nil
-}
-
-// writeQueue replaces the saved queue with the items of saved, by added order, each with the
-// place it plays at.
-//
-// Parameters:
-//   - ctx: cancellation for the writes.
-//   - tx: the transaction to write in.
-//   - saved: the state to save.
-//
-// Returns:
-//   - error: the write failure.
-func writeQueue(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
-	_, err := tx.ExecContext(ctx, "DELETE FROM queue")
-	if err != nil {
-		return fmt.Errorf("save queue: %w", err)
-	}
-
-	insert, err := tx.PrepareContext(ctx, queueInsert)
-	if err != nil {
-		return fmt.Errorf("save queue: %w", err)
-	}
-
-	defer insert.Close()
-
-	// Rows are written by added order. play_pos records where each plays.
-	playPos := make([]int, len(saved.Items)) //nolint:makezero // Filled by index, not append.
-	for pos, i := range saved.Order {
-		playPos[i] = pos
-	}
-
-	for i := range saved.Items {
-		item := &saved.Items[i]
-
-		args := append(append([]any{i + 1, playPos[i]}, store.TrackArgs(&item.Track)...),
-			item.TrackCount, item.From.Source, item.From.Ref)
-
-		_, err = insert.ExecContext(ctx, args...)
-		if err != nil {
-			return fmt.Errorf("save queue: %w", err)
-		}
-	}
-
-	return nil
-}
-
-// writePlayer writes the current entry, the position, the volume and the modes of saved.
-//
-// Parameters:
-//   - ctx: cancellation for the write.
-//   - tx: the transaction to write in.
-//   - saved: the state to save.
-//
-// Returns:
-//   - error: the write failure.
-func writePlayer(ctx context.Context, tx *sql.Tx, saved *queue.Saved) error {
-	_, err := tx.ExecContext(ctx, `
-		INSERT INTO player_state (id, current_seq, position_ms, volume, repeat_mode, shuffle)
-		VALUES (1, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET current_seq = excluded.current_seq,
-			position_ms = excluded.position_ms, volume = excluded.volume,
-			repeat_mode = excluded.repeat_mode, shuffle = excluded.shuffle`,
-		saved.Current+1, saved.Position.Milliseconds(), saved.Volume, int(saved.Repeat),
-		saved.Shuffle)
-	if err != nil {
-		return fmt.Errorf("save player state: %w", err)
-	}
-
-	return nil
-}
-
-// LoadFrom returns what reads the state db saved, as [Load] does, for what takes the saved queue
-// as a function, such as a library a command adds to from it without a running gofi.
-//
-// Parameters:
-//   - db: the database.
-//
-// Returns:
-//   - func(context.Context) (queue.Saved, error): reads the saved state.
-func LoadFrom(db *store.Store) func(ctx context.Context) (queue.Saved, error) {
-	return func(ctx context.Context) (queue.Saved, error) {
-		return Load(ctx, db)
+		log.Error().Err(err).Msg("could not save the queue")
 	}
 }
 
-// Load reads the saved state. With nothing saved it returns an empty queue at full volume.
-func Load(ctx context.Context, db *store.Store) (queue.Saved, error) {
-	saved := queue.Saved{
-		Items:    nil,
-		Order:    nil,
-		Current:  -1,
-		Position: 0,
-		Volume:   1,
-		Repeat:   queue.RepeatOff,
-		Shuffle:  false,
-	}
-
-	rows, err := db.Read().QueryContext(ctx,
-		`SELECT play_pos, `+store.TrackColumns+`, track_count, from_source, from_ref
-		 FROM queue ORDER BY seq`)
-	if err != nil {
-		return queue.Saved{}, fmt.Errorf("load queue: %w", err)
-	}
-
-	defer rows.Close()
-
-	var playPos []int
-
-	for rows.Next() {
-		var (
-			item queue.Item
-			pos  int
-		)
-
-		track := store.ScanTrack(&item.Track)
-
-		err = rows.Scan(append(append([]any{&pos}, track.Dest()...),
-			&item.TrackCount, &item.From.Source, &item.From.Ref)...)
-		if err != nil {
-			return queue.Saved{}, fmt.Errorf("load queue: %w", err)
-		}
-
-		track.Finish()
-
-		saved.Items = append(saved.Items, item)
-		playPos = append(playPos, pos)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return queue.Saved{}, fmt.Errorf("load queue: %w", err)
-	}
-
-	saved.Order = playOrder(playPos)
-
-	err = loadPlayerState(ctx, db, &saved)
-	if err != nil {
-		return queue.Saved{}, err
-	}
-
-	return saved, nil
-}
-
-// loadPlayerState reads the current entry, position, volume, and modes into saved. With no
-// saved player state, saved is left unchanged.
-//
-// Parameters:
-//   - ctx: cancellation for the query.
-//   - db: the store to read.
-//   - saved: the state to fill.
-//
-// Returns:
-//   - error: a failed query.
-func loadPlayerState(ctx context.Context, db *store.Store, saved *queue.Saved) error {
-	var (
-		current, positionMS, repeat int64
-		shuffle                     bool
-	)
-
-	err := db.Read().QueryRowContext(ctx, `
-		SELECT current_seq, position_ms, volume, repeat_mode, shuffle
-		FROM player_state WHERE id = 1`).Scan(&current, &positionMS, &saved.Volume, &repeat,
-		&shuffle)
-
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return nil
-	case err != nil:
-		return fmt.Errorf("load player state: %w", err)
-	default:
-	}
-
-	saved.Current = int(current) - 1
-	saved.Position = time.Duration(positionMS) * time.Millisecond
-	saved.Repeat = queue.Repeat(repeat)
-	saved.Shuffle = shuffle
-
-	return nil
-}
-
-// playOrder turns each item's play position into the list of item indexes in play order.
-func playOrder(playPos []int) []int {
-	order := make([]int, 0, len(playPos))
-	for i := range playPos {
-		order = append(order, i)
-	}
-
-	slices.SortStableFunc(order, func(a, b int) int { return playPos[a] - playPos[b] })
-
-	return order
-}
-
-// Run saves the controller's state until ctx is canceled, then saves once more. Changes to the
+// run saves the controller's state until ctx is canceled, then saves once more. Changes to the
 // queue, the current entry or the transport are saved at once. The position is saved at most
 // once per interval while playing.
-func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interval time.Duration) error {
+func run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interval time.Duration) error {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {
 		if ctx.Err() == nil {

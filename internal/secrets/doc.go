@@ -11,6 +11,6 @@
 // when that write fails.
 //
 // Which store to open is the user's [Choice], which the caller hands in. [Terminal] opens it before
-// the TUI takes the terminal, and [Locked] opens it while the TUI holds it. [SwitchToFile] moves
+// the TUI takes the terminal, and [Locked] opens it while the TUI holds it. [KeepInFile] moves
 // credentials to the encrypted file when the user picks it.
 package secrets

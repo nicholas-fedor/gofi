@@ -40,7 +40,7 @@ const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns
 //   - catalog.Page[Entry]: the entries, with the playlist's count as the total.
 //   - error: [ErrNoPlaylist], or the query or check failure.
 func (l *Library) Entries(ctx context.Context, id int64, query catalog.ListQuery) (catalog.Page[Entry], error) {
-	playlist, err := l.Playlist(ctx, id)
+	playlist, err := l.playlist(ctx, id)
 	if err != nil {
 		return catalog.Page[Entry]{}, err
 	}

@@ -146,7 +146,7 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 		out := output.OpenFake(ctx, t, device, eng, cdRate)
 
 		out.Flush(func() { eng.Load(first, 0) })
-		eng.Enqueue(second)
+		eng.EnqueueAt(second, 0)
 		out.Play()
 
 		old := device.Last()

@@ -5,15 +5,6 @@ package engine
 
 import "time"
 
-// Enqueue sets track to play gaplessly from its start after the current track. When nothing is
-// playing, track plays immediately, as [Engine.EnqueueAt] does.
-//
-// Parameters:
-//   - track: the track, or nil to drop only the queued next track.
-func (e *Engine) Enqueue(track *Track) {
-	e.EnqueueAt(track, 0)
-}
-
 // EnqueueAt sets track to play gaplessly after the current track, or immediately when nothing is
 // playing. A next track queued earlier is replaced and reported by [Engine.TakeFinished]. A
 // nil track only drops the queued next track.
@@ -50,7 +41,7 @@ func (e *Engine) EnqueueAt(track *Track, offset time.Duration) {
 // Swap replaces old with track, which plays from offset. The track old must be the current track.
 // The queued next track stays queued, and old is reported by [Engine.TakeFinished]. A remote
 // track seeks this way. The caller opens track at offset and fills its read-ahead before Swap, so
-// the swap itself never waits. Call Swap inside [Sink.Flush].
+// the swap itself never waits. Call Swap inside [output.Sink.Flush].
 //
 // Parameters:
 //   - old: the track being replaced.

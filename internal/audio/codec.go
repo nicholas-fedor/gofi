@@ -174,32 +174,6 @@ func CodecForLabel(label string) Codec {
 	}
 }
 
-// CodecExtension returns the extension a file of a codec is usually named with.
-//
-// Parameters:
-//   - codec: the codec.
-//
-// Returns:
-//   - string: the extension with its dot, such as .flac, or "" for a codec with none.
-func CodecExtension(codec Codec) string {
-	switch codec {
-	case CodecMP3:
-		return ".mp3"
-	case CodecFLAC:
-		return ".flac"
-	case CodecOgg, CodecVorbis, CodecOggFLAC:
-		return ".ogg"
-	case CodecOpus:
-		return ".opus"
-	case CodecWAV:
-		return ".wav"
-	case CodecUnknown, CodecALAC:
-		return ""
-	default:
-		return "." + strings.ToLower(codec.String())
-	}
-}
-
 // fileFormat returns the codec of a file format ffmpeg decodes, by its extension.
 //
 // Parameters:

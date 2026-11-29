@@ -25,7 +25,7 @@ type Opener func(ctx context.Context) (Store, error)
 // passphraseLabel asks for the passphrase of the secrets file there is.
 const passphraseLabel = "Secrets passphrase: "
 
-// ErrUnknownBackend is returned by [Open] for a backend other than keyring or file.
+// ErrUnknownBackend is returned for a secrets backend other than keyring or file.
 var ErrUnknownBackend = errors.New("unknown secrets backend")
 
 // OpenChosen opens the store choice names and checks that it can be used. The file store asks
@@ -49,7 +49,7 @@ func OpenChosen(ctx context.Context, choice Choice, path string, ask Asker) (Sto
 		return nil, fmt.Errorf("open secrets: %w", err)
 	}
 
-	creds, err := Open(backend, path, ask(passphraseLabel))
+	creds, err := openBackend(backend, path, ask(passphraseLabel))
 	if err != nil {
 		return nil, fmt.Errorf("open secrets: %w", err)
 	}
@@ -100,7 +100,7 @@ func Locked(choice Choice, path string) Opener {
 	}
 }
 
-// Open returns the store the user chose. It never picks another backend on its own.
+// openBackend returns the store the user chose. It never picks another backend on its own.
 //
 // Parameters:
 //   - backend: [BackendKeyring] or [BackendFile].
@@ -110,12 +110,14 @@ func Locked(choice Choice, path string) Opener {
 // Returns:
 //   - Store: the store.
 //   - error: [ErrUnknownBackend].
-func Open(backend, path string, ask Prompter) (Store, error) { //nolint:ireturn // The backend is chosen at run time.
+//
+//nolint:ireturn // The backend is chosen at run time.
+func openBackend(backend, path string, ask Prompter) (Store, error) {
 	switch backend {
 	case BackendKeyring:
 		return NewKeyring(DefaultTimeout), nil
 	case BackendFile:
-		return NewFile(path, ask, FileOptions{WorkFactor: 0}), nil
+		return newFile(path, ask, FileOptions{WorkFactor: 0}), nil
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownBackend, backend)
 	}

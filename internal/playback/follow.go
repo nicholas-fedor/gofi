@@ -17,7 +17,7 @@ import (
 
 // dropNext drops the track queued after the decoding one, if any.
 func (c *Controller) dropNext() {
-	c.engine.Enqueue(nil)
+	c.engine.EnqueueAt(nil, 0)
 	c.collect()
 }
 

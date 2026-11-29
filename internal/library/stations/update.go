@@ -52,7 +52,7 @@ func (l *Library) UpdateStation(ctx context.Context, name string, change Change)
 
 	change.URL = strings.TrimSpace(change.URL)
 
-	err := CheckURL(change.URL)
+	err := checkURL(change.URL)
 	if err != nil {
 		return Station{}, err
 	}
@@ -223,5 +223,5 @@ func variableOf(details *Details) any {
 // Returns:
 //   - bool: whether raw can be a station's homepage.
 func webAddress(raw string) bool {
-	return len(raw) <= maxURL && CheckURL(raw) == nil
+	return len(raw) <= maxURL && checkURL(raw) == nil
 }

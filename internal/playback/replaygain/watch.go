@@ -55,7 +55,7 @@ func Read(ctx context.Context, cfg settings.Reader) (Settings, error) {
 
 	gain := Settings{Mode: ModeOff, Preamp: 0, Fallback: 0, Clip: false}
 
-	gain.Mode, err = ParseMode(mode)
+	gain.Mode, err = parseMode(mode)
 	if err != nil {
 		return Settings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
 	}

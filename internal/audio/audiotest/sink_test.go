@@ -108,7 +108,6 @@ func TestSinkFlush(t *testing.T) {
 
 	assert.True(t, ran)
 	assert.Zero(t, sink.Buffered())
-	assert.Equal(t, 1, sink.Flushes())
 
 	out := sink.Advance(1)
 	require.Len(t, out, 1)

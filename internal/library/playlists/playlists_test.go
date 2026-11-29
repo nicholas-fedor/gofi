@@ -180,14 +180,14 @@ func TestFind(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, created, found)
 
-	byID, err := lib.Playlist(ctx, created.ID)
+	byID, err := lib.playlist(ctx, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, created, byID)
 
 	_, err = lib.Find(ctx, "Road")
 	require.ErrorIs(t, err, ErrNoPlaylist)
 
-	_, err = lib.Playlist(ctx, created.ID+1)
+	_, err = lib.playlist(ctx, created.ID+1)
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
@@ -224,7 +224,7 @@ func TestReadsFail(t *testing.T) {
 	_, err = lib.Find(ctx, "A")
 	require.Error(t, err)
 
-	_, err = lib.Playlist(ctx, 1)
+	_, err = lib.playlist(ctx, 1)
 	require.Error(t, err)
 
 	_, err = lib.Create(ctx, "A")

@@ -96,7 +96,7 @@ func TestCreateFileAsking(t *testing.T) {
 	require.ErrorIs(t, err, errClosed, "the repeat fails")
 
 	calls = 1
-	_, err = SwitchToFile(ctx, chosen(BackendKeyring), fresh, failing, fastFile)
+	_, err = switchToFile(ctx, chosen(BackendKeyring), fresh, failing, fastFile)
 	require.ErrorIs(t, err, errClosed, "the first prompt fails")
 }
 
@@ -110,7 +110,7 @@ func TestSwitchToFile(t *testing.T) {
 	created := chosen(BackendKeyring)
 
 	ask, asked := answers(t, "pw", "pw")
-	store, err := SwitchToFile(ctx, created, filepath.Join(t.TempDir(), "secrets.age"), ask, fastFile)
+	store, err := switchToFile(ctx, created, filepath.Join(t.TempDir(), "secrets.age"), ask, fastFile)
 	require.NoError(t, err)
 	assert.Equal(t, []string{newPassphraseLabel, repeatPassphraseLabel}, *asked)
 	require.NoError(t, store.Check(ctx))
@@ -121,18 +121,18 @@ func TestSwitchToFile(t *testing.T) {
 	require.NoError(t, CreateFile(path, New("pw"), fastFile))
 
 	ask, _ = answers(t, "wrong")
-	_, err = SwitchToFile(ctx, unlocked, path, ask, fastFile)
+	_, err = switchToFile(ctx, unlocked, path, ask, fastFile)
 	require.ErrorIs(t, err, ErrWrongPassphrase)
 	assert.Equal(t, BackendKeyring, unlocked.backend)
 
 	ask, asked = answers(t, "pw")
-	_, err = SwitchToFile(ctx, unlocked, path, ask, fastFile)
+	_, err = switchToFile(ctx, unlocked, path, ask, fastFile)
 	require.NoError(t, err)
 	assert.Equal(t, []string{passphraseLabel}, *asked)
 	assert.Equal(t, BackendFile, unlocked.backend)
 
 	ask, _ = answers(t, "pw")
-	_, err = SwitchToFile(ctx, &memChoice{err: errFake, backend: BackendKeyring, mu: sync.Mutex{}}, path, ask, fastFile)
+	_, err = switchToFile(ctx, &memChoice{err: errFake, backend: BackendKeyring, mu: sync.Mutex{}}, path, ask, fastFile)
 	require.ErrorIs(t, err, errFake)
 }
 

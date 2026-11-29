@@ -355,7 +355,7 @@ func canonicalArgs(def *Def, args []string) ([]string, error) {
 		return []string{text}, nil
 	}
 
-	decoded, err := def.Decode(text)
+	decoded, err := def.decode(text)
 	if err != nil {
 		return nil, err
 	}

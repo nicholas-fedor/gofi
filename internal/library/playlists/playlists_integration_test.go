@@ -79,15 +79,18 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, podcast.Private)
 
-	picked, episode, err := pods.Pick(ctx, podcast.Title, "")
+	episodes, err := podcasts.Episodes(ctx, db, podcast.ID, 1)
 	require.NoError(t, err)
+	require.Len(t, episodes, 1)
+
+	episode := episodes[0]
 
 	lib := playlists.NewLibrary(db)
 
 	_, err = lib.Create(ctx, "Members")
 	require.NoError(t, err)
 
-	addressed := podcasts.Item(&picked, &episode)
+	addressed := podcasts.Item(&podcast, &episode)
 	addressed.Source, addressed.Ref = "youtube:4", host.URL+"/audio/1.mp3?sig="+token
 	radio := queue.Item{
 		Source: "radio", Ref: host.URL + "/live?token=" + token, Title: "Live", Artist: "", Album: "", AlbumRef: "",
@@ -95,7 +98,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 
-	added, err := lib.Add(ctx, "Members", []queue.Item{podcasts.Item(&picked, &episode), addressed, radio})
+	added, err := lib.Add(ctx, "Members", []queue.Item{podcasts.Item(&podcast, &episode), addressed, radio})
 	require.NoError(t, err)
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 2, added.Skipped)
@@ -132,15 +135,18 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	podcast, err := pods.Add(ctx, host.URL+"/feed.xml")
 	require.NoError(t, err)
 
-	picked, episode, err := pods.Pick(ctx, podcast.Title, "")
+	episodes, err := podcasts.Episodes(ctx, db, podcast.ID, 1)
 	require.NoError(t, err)
+	require.Len(t, episodes, 1)
+
+	episode := episodes[0]
 
 	lib := playlists.NewLibrary(db)
 
 	_, err = lib.Create(ctx, "Talk")
 	require.NoError(t, err)
 
-	added, err := lib.Add(ctx, "Talk", []queue.Item{podcasts.Item(&picked, &episode)})
+	added, err := lib.Add(ctx, "Talk", []queue.Item{podcasts.Item(&podcast, &episode)})
 	require.NoError(t, err)
 
 	_, err = pods.Remove(ctx, podcast.Title)

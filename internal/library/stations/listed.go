@@ -6,7 +6,6 @@ package stations
 import (
 	"context"
 	"errors"
-	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -52,9 +51,10 @@ var (
 func Listed(found *directory.Station) (Entry, Details) {
 	codec := codecOf(found.Codec)
 
+	// An HLS stream and a FLAC one vary their bitrate with the music.
 	details := Details{
 		Genre: genreOf(found.Tags), Country: countryOf(found.CountryCode), Codec: codec, Homepage: "",
-		UUID: found.UUID, Kbps: 0, Variable: found.HLS || codec == flacLabel(),
+		UUID: found.UUID, Kbps: 0, Variable: found.HLS || codec == audio.CodecFLAC.String(),
 	}
 
 	if webAddress(found.Homepage) {
@@ -119,14 +119,6 @@ func codecOf(codec string) string {
 	return audio.CodecForLabel(name).String()
 }
 
-// flacLabel returns the label of FLAC, whose bitrate follows the music.
-//
-// Returns:
-//   - string: FLAC.
-func flacLabel() string {
-	return audio.CodecFLAC.String()
-}
-
 // FindURL returns the station the user added with a stream URL. When several share it, it
 // returns the one added first. A queue item, whose ref is its stream URL, is then told by the
 // station's ID rather than its address.
@@ -147,34 +139,6 @@ func FindURL(ctx context.Context, db *store.Store, rawURL string) (Station, erro
 
 	if len(found) == 0 {
 		return Station{}, ErrNotAdded
-	}
-
-	return found[0], nil
-}
-
-// FindID returns the station the user added with an ID, as a play or a favorite names it.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - db: the database, or nil, which keeps no station.
-//   - ref: the station's ID in decimal.
-//
-// Returns:
-//   - Station: the station.
-//   - error: [ErrGone] for an ID no station has, or the query failure.
-func FindID(ctx context.Context, db *store.Store, ref string) (Station, error) {
-	id, err := strconv.ParseInt(ref, 10, 64)
-	if err != nil || db == nil {
-		return Station{}, ErrGone
-	}
-
-	found, err := query(ctx, db, `WHERE id = ?`, id)
-	if err != nil {
-		return Station{}, err
-	}
-
-	if len(found) == 0 {
-		return Station{}, ErrGone
 	}
 
 	return found[0], nil

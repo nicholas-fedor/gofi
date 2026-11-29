@@ -115,8 +115,8 @@ func (r *Reports) Report() Report {
 	return r.report
 }
 
-// Take keeps a report as the latest one and returns what it tells the user of, as [notices]
-// picks it.
+// Take keeps a report as the latest one and returns what it tells the user of. That is each
+// service that became refused, or that began failing with plays waiting.
 //
 // Parameters:
 //   - report: the scrobbler's report, which Take copies.

@@ -66,7 +66,7 @@ func TestCreateKeepsIDs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Greater(t, second.ID, first.ID)
 
-	_, err = lib.Playlist(ctx, first.ID)
+	_, err = lib.playlist(ctx, first.ID)
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 

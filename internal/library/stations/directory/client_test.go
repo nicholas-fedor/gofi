@@ -152,13 +152,13 @@ func TestClientFallsBack(t *testing.T) {
 
 	client := newClient(t, gone, broken, garbled.URL, fake.URL())
 
-	found, err := client.TopVoted(t.Context(), 2)
+	found, err := client.topVoted(t.Context(), 2)
 	require.NoError(t, err)
 	require.Len(t, found, 2)
 	assert.Equal(t, directorytest.GrooveSalad, found[0].UUID)
 	assert.EqualValues(t, 1, brokenAsked.Load())
 
-	_, err = client.TopClicked(t.Context(), 1)
+	_, err = client.topClicked(t.Context(), 1)
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, brokenAsked.Load(), "the server that answered is asked first")
 	assert.Len(t, fake.Requests(), 2)
@@ -186,7 +186,7 @@ func TestClientStops(t *testing.T) {
 			first, _ := failing(t, tc.status)
 			second, secondAsked := failing(t, http.StatusOK)
 
-			_, err := newClient(t, first, second).TopVoted(t.Context(), 1)
+			_, err := newClient(t, first, second).topVoted(t.Context(), 1)
 			require.Error(t, err)
 
 			if tc.want != nil {
@@ -211,7 +211,7 @@ func TestClientStops(t *testing.T) {
 
 		fake := directorytest.New(t, directorytest.Stations())
 
-		_, err := newClient(t, fake.URL()).TopVoted(ctx, 1)
+		_, err := newClient(t, fake.URL()).topVoted(ctx, 1)
 		require.ErrorIs(t, err, context.Canceled)
 	})
 }
@@ -267,7 +267,7 @@ func TestClientDiscovers(t *testing.T) {
 		Resolver: resolver, Shuffle: keepOrder, Servers: nil,
 	})
 
-	_, err = client.TopVoted(t.Context(), 1)
+	_, err = client.topVoted(t.Context(), 1)
 	require.NoError(t, err)
 
 	_, err = client.Countries(t.Context())
@@ -322,7 +322,7 @@ func TestClientBadServer(t *testing.T) {
 
 	fake := directorytest.New(t, directorytest.Stations())
 
-	found, err := newClient(t, "http://bad host", fake.URL()).TopVoted(t.Context(), 1)
+	found, err := newClient(t, "http://bad host", fake.URL()).topVoted(t.Context(), 1)
 	require.NoError(t, err)
 	assert.Len(t, found, 1)
 }

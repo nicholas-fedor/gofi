@@ -4,6 +4,7 @@
 package catalog
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -50,7 +51,7 @@ type Track struct {
 	// Source is the key the track's source is registered under, such as "local"
 	// or "subsonic:3".
 	Source string
-	// Ref identifies the track within its source, for [Source.Open]. It is opaque and never
+	// Ref identifies the track within its source, for the source that opens it. It is opaque and never
 	// carries credentials.
 	Ref string
 	// Title is the track name.
@@ -202,4 +203,55 @@ func (k Kind) String() string {
 	default:
 		return "all"
 	}
+}
+
+// SupportedSort returns the order a source lists albums in when it is asked for chosen: chosen
+// itself when the source offers it, and recently added otherwise, which every source supports.
+//
+// Parameters:
+//   - offered: the orders the source offers.
+//   - chosen: the chosen order.
+//
+// Returns:
+//   - AlbumSort: the order to list in.
+func SupportedSort(offered []AlbumSort, chosen AlbumSort) AlbumSort {
+	if slices.Contains(offered, chosen) {
+		return chosen
+	}
+
+	return SortAdded
+}
+
+// OfferedPlaylistSorts returns the playlist orders a source offers: those it declares, its
+// default first, or its own order alone for a source that declares none.
+//
+// Parameters:
+//   - declared: the orders the source declares, in menu order.
+//
+// Returns:
+//   - []PlaylistSort: the orders, in a new slice.
+func OfferedPlaylistSorts(declared []PlaylistSort) []PlaylistSort {
+	if len(declared) == 0 {
+		return []PlaylistSort{PlaylistSourceOrder}
+	}
+
+	return slices.Clone(declared)
+}
+
+// SupportedPlaylistSort returns the order a source lists its playlists in when it is asked for
+// chosen: chosen itself when the source offers it, and the source's default otherwise.
+//
+// Parameters:
+//   - declared: the orders the source declares, in menu order.
+//   - chosen: the chosen order.
+//
+// Returns:
+//   - PlaylistSort: the order to list in.
+func SupportedPlaylistSort(declared []PlaylistSort, chosen PlaylistSort) PlaylistSort {
+	offered := OfferedPlaylistSorts(declared)
+	if slices.Contains(offered, chosen) {
+		return chosen
+	}
+
+	return offered[0]
 }

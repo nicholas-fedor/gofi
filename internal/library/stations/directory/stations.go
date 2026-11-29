@@ -147,7 +147,7 @@ func (c *Client) Search(ctx context.Context, query *Query) ([]Station, error) {
 	return c.stations(ctx, "/json/stations/search", values)
 }
 
-// TopClicked returns the working stations started most often in the last day, most first.
+// topClicked returns the working stations started most often in the last day, most first.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -156,11 +156,11 @@ func (c *Client) Search(ctx context.Context, query *Query) ([]Station, error) {
 // Returns:
 //   - []Station: the stations.
 //   - error: the request failure, as [Client] describes it.
-func (c *Client) TopClicked(ctx context.Context, limit int) ([]Station, error) {
+func (c *Client) topClicked(ctx context.Context, limit int) ([]Station, error) {
 	return c.stations(ctx, "/json/stations/topclick", topQuery(limit))
 }
 
-// TopVoted returns the working stations with the most votes, most first.
+// topVoted returns the working stations with the most votes, most first.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -169,20 +169,20 @@ func (c *Client) TopClicked(ctx context.Context, limit int) ([]Station, error) {
 // Returns:
 //   - []Station: the stations.
 //   - error: the request failure, as [Client] describes it.
-func (c *Client) TopVoted(ctx context.Context, limit int) ([]Station, error) {
+func (c *Client) topVoted(ctx context.Context, limit int) ([]Station, error) {
 	return c.stations(ctx, "/json/stations/topvote", topQuery(limit))
 }
 
-// Station returns the station with a UUID.
+// station returns the station with a UUID.
 //
 // Parameters:
 //   - ctx: bounds the requests.
 //   - id: the station's UUID, in any case.
 //
 // Returns:
-//   - Station: the station.
+//   - station: the station.
 //   - error: [ErrBadID], [ErrNotFound], or the request failure, as [Client] describes it.
-func (c *Client) Station(ctx context.Context, id string) (Station, error) {
+func (c *Client) station(ctx context.Context, id string) (Station, error) {
 	uuid, ok := normalID(id)
 	if !ok {
 		return Station{}, fmt.Errorf("%w: %q", ErrBadID, id)

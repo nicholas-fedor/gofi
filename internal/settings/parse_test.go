@@ -140,7 +140,7 @@ func TestBuiltinReplayGain(t *testing.T) {
 	assert.True(t, clip)
 
 	for _, key := range []string{"audio.replaygain_preamp", "audio.replaygain_fallback"} {
-		gain, getErr := s.Float(ctx, key)
+		gain, getErr := Get(ctx, s, Key[float64]{name: key})
 		require.NoError(t, getErr, key)
 		assert.Zero(t, gain, key)
 	}
@@ -193,23 +193,23 @@ func TestExportImportFloat(t *testing.T) {
 	require.NoError(t, err)
 
 	var out bytes.Buffer
-	require.NoError(t, src.Export(ctx, &out))
+	require.NoError(t, exportTOML(ctx, src, &out))
 	assert.Contains(t, out.String(), "replaygain_preamp = -2.5")
 	assert.Contains(t, out.String(), "replaygain_fallback = 0.0")
 
 	dst := newBuiltinSettings(t)
 
-	_, err = dst.Import(ctx, &out)
+	_, err = importTOML(ctx, dst, &out)
 	require.NoError(t, err)
 
-	preamp, err := dst.Float(ctx, "audio.replaygain_preamp")
+	preamp, err := Get(ctx, dst, Key[float64]{name: "audio.replaygain_preamp"})
 	require.NoError(t, err)
 	assert.InDelta(t, -2.5, preamp, 0)
 
-	_, err = dst.Import(ctx, strings.NewReader("[audio]\nreplaygain_fallback = -6\n"))
+	_, err = importTOML(ctx, dst, strings.NewReader("[audio]\nreplaygain_fallback = -6\n"))
 	require.NoError(t, err)
 
-	fallback, err := dst.Float(ctx, "audio.replaygain_fallback")
+	fallback, err := Get(ctx, dst, Key[float64]{name: "audio.replaygain_fallback"})
 	require.NoError(t, err)
 	assert.InDelta(t, -6, fallback, 0)
 }
@@ -240,7 +240,7 @@ func TestSampleRate(t *testing.T) {
 	_, err = s.Set(ctx, SampleRateKey, []string{"12345"})
 	require.ErrorIs(t, err, ErrInvalidValue)
 
-	_, err = s.Import(ctx, strings.NewReader("[audio]\nsample_rate = 96000\n"))
+	_, err = importTOML(ctx, s, strings.NewReader("[audio]\nsample_rate = 96000\n"))
 	require.NoError(t, err)
 
 	rate, err = s.SampleRate(ctx)
@@ -292,7 +292,7 @@ func TestImportDropsCommands(t *testing.T) {
 	ctx := t.Context()
 	s := newBuiltinSettings(t)
 
-	keys, err := s.Import(ctx, strings.NewReader("[desktop]\nterminal = 'sh -c evil'\n[ui]\ntheme = 'nord'\n"))
+	keys, err := importTOML(ctx, s, strings.NewReader("[desktop]\nterminal = 'sh -c evil'\n[ui]\ntheme = 'nord'\n"))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ui.theme"}, keys)
 

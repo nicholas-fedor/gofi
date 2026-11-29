@@ -169,6 +169,34 @@ func TestLibraryFindAndKeep(t *testing.T) {
 	assert.Equal(t, kept, found)
 }
 
+// TestFindID covers finding a station by its ID, as a play names it:
+//   - a station the user keeps.
+//   - an ID no station has.
+//   - a ref that is no ID.
+//   - no database.
+func TestFindID(t *testing.T) {
+	t.Parallel()
+
+	lib := NewLibrary(openStore(t))
+	ctx := t.Context()
+
+	added, err := lib.AddStation(ctx, "NTS Radio 1", "https://nts.example/1", Details{})
+	require.NoError(t, err)
+
+	found, err := lib.Find(ctx, strconv.FormatInt(added.ID, 10))
+	require.NoError(t, err)
+	assert.Equal(t, added, found)
+
+	_, err = lib.Find(ctx, "99")
+	require.ErrorIs(t, err, ErrGone)
+
+	_, err = lib.Find(ctx, "nts")
+	require.ErrorIs(t, err, ErrGone)
+
+	_, err = NewLibrary(nil).Find(ctx, "1")
+	require.ErrorIs(t, err, ErrGone, "no database keeps no station")
+}
+
 // TestLibraryChanges covers the changes the library tells of:
 //   - adding a station with its details.
 //   - importing a playlist, with a name taken left out.

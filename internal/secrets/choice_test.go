@@ -142,14 +142,14 @@ func TestLocked(t *testing.T) {
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
-	store, err := Open(BackendKeyring, "", nil)
+	store, err := openBackend(BackendKeyring, "", nil)
 	require.NoError(t, err)
 	assert.IsType(t, &Keyring{}, store)
 
-	store, err = Open(BackendFile, "/x/secrets.age", nil)
+	store, err = openBackend(BackendFile, "/x/secrets.age", nil)
 	require.NoError(t, err)
 	assert.IsType(t, &File{}, store)
 
-	_, err = Open("plaintext", "", nil)
+	_, err = openBackend("plaintext", "", nil)
 	require.ErrorIs(t, err, ErrUnknownBackend)
 }

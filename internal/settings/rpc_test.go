@@ -307,7 +307,7 @@ func TestRemoteReads(t *testing.T) {
 	require.NoError(t, err)
 
 	// This gofi defines every setting the instance does but ui.mouse.
-	own := NewRegistry(slices.DeleteFunc(Builtin().Defs(), func(def Def) bool { return def.Key == MouseKey }))
+	own := newRegistry(slices.DeleteFunc(Builtin().Defs(), func(def Def) bool { return def.Key == MouseKey }))
 	cfg := Remote{Client: serveSettings(t, live), Registry: own}
 
 	values, err := cfg.List(ctx)

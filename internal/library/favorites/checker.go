@@ -30,26 +30,26 @@ type Checker interface {
 	Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error)
 }
 
-// StoreChecker tells which favorites can still play, as an [availability.Checker] finds. A track
+// storeChecker tells which favorites can still play, as an [availability.Checker] finds. A track
 // can play as a playlist entry can. An album or an artist can play while its source is there. A
 // station can play while the station the user added is there, under its ID.
-type StoreChecker struct {
+type storeChecker struct {
 	// found tells what can still play.
 	found *availability.Checker
 }
 
-var _ Checker = (*StoreChecker)(nil)
+var _ Checker = (*storeChecker)(nil)
 
-// NewChecker returns the check of the favorites in db.
+// newChecker returns the check of the favorites in db.
 //
 // Parameters:
 //   - db: the database.
 //   - stat: reads a local file's details, such as [os.Stat].
 //
 // Returns:
-//   - *StoreChecker: the check.
-func NewChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *StoreChecker {
-	return &StoreChecker{found: availability.New(db, stat)}
+//   - *storeChecker: the check.
+func newChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *storeChecker {
+	return &storeChecker{found: availability.New(db, stat)}
 }
 
 // Check returns whether each favorite can still play.
@@ -61,7 +61,7 @@ func NewChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *S
 // Returns:
 //   - []availability.Availability: one per favorite.
 //   - error: the query failure.
-func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error) {
+func (c *storeChecker) Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error) {
 	keys, err := c.found.Sources(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The check says what it could not read.
@@ -94,7 +94,7 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availabili
 //
 // Returns:
 //   - error: the check failure.
-func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
+func (c *storeChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
 	var (
 		items  []queue.Item
 		places []int
@@ -133,7 +133,7 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 
 // availabilityOf tells whether a favorite other than a track can still play. An album or an artist
 // can play while its source is there. A station can play while the station the user added is there,
-// under its ID. A track is marked [availability.SourceGone] until the [StoreChecker] checks it, as
+// under its ID. A track is marked [availability.SourceGone] until the checker checks it, as
 // it checks a playlist entry.
 //
 // Parameters:

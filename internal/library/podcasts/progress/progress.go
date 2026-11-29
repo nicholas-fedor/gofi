@@ -44,8 +44,8 @@ type progress struct {
 
 // Following an episode.
 const (
-	// Interval is how often the position of an episode that plays is saved.
-	Interval = 10 * time.Second
+	// saveInterval is how often the position of an episode that plays is saved.
+	saveInterval = 10 * time.Second
 	// finishMargin is how near its end an episode counts as finished. Its credits and trailers
 	// then need not play.
 	finishMargin = 30 * time.Second
@@ -60,7 +60,7 @@ const (
 
 // Follow records how far each episode plays until ctx ends, so it resumes there. It saves
 // the position:
-//   - every [Interval] while the episode plays.
+//   - every 10 seconds while the episode plays.
 //   - at once when it pauses.
 //   - when playback leaves it.
 //
@@ -85,7 +85,7 @@ func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *
 
 	follow := progress{
 		savedAt: time.Time{}, db: db, log: log, episode: 0, entry: 0, position: 0, duration: 0, saved: -1,
-		interval: Interval, finished: false,
+		interval: saveInterval, finished: false,
 	}
 
 	var (

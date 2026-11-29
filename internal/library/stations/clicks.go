@@ -92,7 +92,7 @@ func SendClicks(
 	}
 }
 
-// UUIDOf returns the radio-browser.info ID of a station with a stream URL.
+// uuidOf returns the radio-browser.info ID of a station with a stream URL.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -102,7 +102,7 @@ func SendClicks(
 // Returns:
 //   - string: the UUID, or "" when no station with that stream came from radio-browser.
 //   - error: the query failure.
-func UUIDOf(ctx context.Context, db *store.Store, rawURL string) (string, error) {
+func uuidOf(ctx context.Context, db *store.Store, rawURL string) (string, error) {
 	var id string
 
 	err := db.Read().QueryRowContext(ctx, `SELECT uuid FROM radio_stations WHERE url = ? AND uuid IS NOT NULL
@@ -151,7 +151,7 @@ func click(
 
 	ref := state.Queue[i].Item.Ref
 
-	id, err := UUIDOf(ctx, db, ref)
+	id, err := uuidOf(ctx, db, ref)
 	if err != nil {
 		return err
 	}

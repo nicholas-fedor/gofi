@@ -117,8 +117,8 @@ func TestEngineGain(t *testing.T) {
 	second, _ := seqTrack(2, 300, testRate)
 
 	first.level.set(0.5)
-	e.Enqueue(first)
-	e.Enqueue(second)
+	e.EnqueueAt(first, 0)
+	e.EnqueueAt(second, 0)
 	e.SetGain(second, 0.25)
 
 	out := pull(e, 150)
@@ -154,7 +154,7 @@ func TestNewTrackGain(t *testing.T) {
 	track := NewTrack(unity.Decoded(), 2)
 
 	e := NewEngine(testRate)
-	e.Enqueue(track)
+	e.EnqueueAt(track, 0)
 
 	out := pull(e, 3)
 	assert.InDelta(t, 2, out[0][1], 0)

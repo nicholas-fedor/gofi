@@ -89,10 +89,10 @@ const (
 	unknownName = "unknown"
 )
 
-// ErrUnknownMode is returned by [ParseMode] for a name that is not a mode.
+// ErrUnknownMode is returned for a ReplayGain setting that names no mode.
 var ErrUnknownMode = errors.New("unknown ReplayGain mode")
 
-// ParseMode returns the mode a name names.
+// parseMode returns the mode a name names.
 //
 // Parameters:
 //   - name: off, track, album or auto.
@@ -100,7 +100,7 @@ var ErrUnknownMode = errors.New("unknown ReplayGain mode")
 // Returns:
 //   - Mode: the mode.
 //   - error: [ErrUnknownMode] for any other name.
-func ParseMode(name string) (Mode, error) {
+func parseMode(name string) (Mode, error) {
 	for _, mode := range []Mode{ModeOff, ModeTrack, ModeAlbum, ModeAuto} {
 		if mode.String() == name {
 			return mode, nil

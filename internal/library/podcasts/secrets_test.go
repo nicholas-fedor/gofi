@@ -265,7 +265,7 @@ func TestCountPrivate(t *testing.T) {
 
 	insertLegacy(t, db, "https://feeds.example/show?auth="+testToken, "https://cdn.example/1.mp3?sig="+testToken)
 
-	count, err := CountPrivate(t.Context(), db)
+	count, err := countPrivate(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)
 }
@@ -296,7 +296,7 @@ func TestRefreshPrivate(t *testing.T) {
 	require.NoError(t, results[0].Err)
 	assert.Equal(t, 1, results[0].New)
 
-	newest, err := PickEpisode(ctx, db, &podcast, "1")
+	newest, err := pickEpisode(ctx, db, &podcast, "1")
 	require.NoError(t, err)
 	assert.Equal(t, "Bonus Three", newest.Title)
 	assert.Empty(t, newest.EnclosureURL)

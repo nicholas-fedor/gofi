@@ -55,12 +55,12 @@ type Cache struct {
 type Options struct {
 	// Dir is the cache directory, such as [dirs.Dirs.Art]. It is created on the first write.
 	Dir string
-	// Budget is the most bytes the cached files may hold, or 0 for [DefaultBudget]. The least
+	// Budget is the most bytes the cached files may hold, or 0 for 256 MiB. The least
 	// recently used covers are removed to stay within it.
 	Budget int64
-	// MissTTL is how long an album without a cover is remembered, or 0 for [DefaultMissTTL].
+	// MissTTL is how long an album without a cover is remembered, or 0 for a day.
 	MissTTL time.Duration
-	// Timeout bounds one fetch from a source, or 0 for [DefaultTimeout].
+	// Timeout bounds one fetch from a source, or 0 for 15 seconds.
 	Timeout time.Duration
 }
 
@@ -80,12 +80,12 @@ type flight struct {
 
 // Cache defaults.
 const (
-	// DefaultBudget is the default size of the cache, enough for about two thousand covers.
-	DefaultBudget = 256 << 20
-	// DefaultMissTTL is how long an album without a cover is remembered by default.
-	DefaultMissTTL = 24 * time.Hour
-	// DefaultTimeout bounds one fetch by default.
-	DefaultTimeout = 15 * time.Second
+	// defaultBudget is the default size of the cache, enough for about two thousand covers.
+	defaultBudget = 256 << 20
+	// defaultMissTTL is how long an album without a cover is remembered by default.
+	defaultMissTTL = 24 * time.Hour
+	// defaultTimeout bounds one fetch by default.
+	defaultTimeout = 15 * time.Second
 	// maxDecodes is how many covers decode at once.
 	maxDecodes = 2
 )
@@ -124,12 +124,12 @@ func New(opts Options) (*Cache, error) {
 		decodes: make(chan struct{}, maxDecodes),
 		dir:     opts.Dir,
 		wg:      sync.WaitGroup{},
-		budget:  cmp.Or(opts.Budget, DefaultBudget),
+		budget:  cmp.Or(opts.Budget, defaultBudget),
 		used:    atomic.Int64{},
 		swept:   atomic.Bool{},
 		encoder: png.Encoder{CompressionLevel: png.DefaultCompression, BufferPool: &encoderPool{pool: sync.Pool{}}},
-		missTTL: cmp.Or(opts.MissTTL, DefaultMissTTL),
-		timeout: cmp.Or(opts.Timeout, DefaultTimeout),
+		missTTL: cmp.Or(opts.MissTTL, defaultMissTTL),
+		timeout: cmp.Or(opts.Timeout, defaultTimeout),
 		mu:      sync.Mutex{},
 	}, nil
 }
@@ -180,6 +180,36 @@ func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album stri
 
 		return nil, fmt.Errorf("load cover: %w", ctx.Err())
 	}
+}
+
+// Stored tells of each cover the cache stores from now on, so a caller that found no file for a
+// cover with [Cache.Path] knows to look again. A cover stored while the caller has not taken the
+// last one yet is told of once: the caller looks for every cover it wants anyway. The channel
+// closes when ctx ends.
+//
+// Parameters:
+//   - ctx: ends the subscription.
+//
+// Returns:
+//   - <-chan struct{}: receives once a cover is stored.
+func (c *Cache) Stored(ctx context.Context) <-chan struct{} {
+	// One slot keeps the latest news without making the store wait for the caller.
+	stored := make(chan struct{}, 1)
+
+	c.mu.Lock()
+
+	c.watchers[stored] = struct{}{}
+	c.mu.Unlock()
+
+	context.AfterFunc(ctx, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+
+		delete(c.watchers, stored)
+		close(stored)
+	})
+
+	return stored
 }
 
 // Wait blocks until every fetch in progress has ended, such as before the program exits.
@@ -343,4 +373,18 @@ func (c *Cache) run(ctx context.Context, fetch *flight, src source.ArtFetcher, n
 	}()
 
 	fetch.img, fetch.err = c.fetch(ctx, src, name, album)
+}
+
+// tell tells every caller of [Cache.Stored] that a cover was stored, without waiting for any.
+func (c *Cache) tell() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	for stored := range c.watchers {
+		select {
+		case stored <- struct{}{}:
+		default:
+			// The caller has not taken the last news yet, which covers this one.
+		}
+	}
 }

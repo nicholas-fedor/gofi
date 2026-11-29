@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // sealedRow is what a podcast's row and its episodes' rows hold after a seal.
@@ -96,7 +97,7 @@ func TestSealSecureDelete(t *testing.T) {
 		return sealRows(ctx, tx, []Feed{{ID: id, Title: "Members", FeedURL: full}})
 	}))
 
-	wal, err := os.ReadFile(db.Path() + "-wal")
+	wal, err := os.ReadFile(storetest.File(t, db) + "-wal")
 	require.NoError(t, err)
 	assert.NotEmpty(t, wal, "the rewrite is in the log")
 	assert.False(t, bytes.Contains(wal, []byte(testToken)), "the log holds no address")

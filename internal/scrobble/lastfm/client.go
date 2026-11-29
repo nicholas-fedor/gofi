@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Client calls the Last.fm API with one API account.
-type Client struct {
+// apiClient calls the Last.fm API with one API account.
+type apiClient struct {
 	// http sends the requests.
 	http *http.Client
 	// base is the API root, such as https://ws.audioscrobbler.com/2.0/.
@@ -45,8 +45,8 @@ type APIError struct {
 const (
 	// DefaultURL is the Last.fm API root.
 	DefaultURL = "https://ws.audioscrobbler.com/2.0/"
-	// AuthURL is the page where the user allows gofi to scrobble.
-	AuthURL = "https://www.last.fm/api/auth/"
+	// authURL is the page where the user allows gofi to scrobble.
+	authURL = "https://www.last.fm/api/auth/"
 	// maxResponse bounds a response body, which is a short JSON document.
 	maxResponse = 1 << 20
 )
@@ -82,7 +82,7 @@ const (
 )
 
 var (
-	// ErrBadURL is returned by [New] for an address that is not http or https.
+	// ErrBadURL is returned for a Last.fm address that is not http or https.
 	ErrBadURL = errors.New("the Last.fm address must start with http:// or https://")
 	// ErrSignIn is matched by the failures a new login fixes: a refused API key, shared secret
 	// or session key.
@@ -98,7 +98,7 @@ var (
 	ErrBadResponse = errors.New("not a Last.fm response")
 )
 
-// New returns a client for the API at rawURL with an API account.
+// newAPIClient returns a client for the API at rawURL with an API account.
 //
 // Parameters:
 //   - rawURL: the API root, such as [DefaultURL].
@@ -111,7 +111,7 @@ var (
 // Returns:
 //   - *Client: the client.
 //   - error: [ErrBadURL].
-func New(rawURL string, key, secret secrets.Secret, client *http.Client) (*Client, error) {
+func newAPIClient(rawURL string, key, secret secrets.Secret, client *http.Client) (*apiClient, error) {
 	base, err := url.Parse(rawURL)
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
 		return nil, ErrBadURL
@@ -119,7 +119,7 @@ func New(rawURL string, key, secret secrets.Secret, client *http.Client) (*Clien
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 
-	return &Client{http: httpx.Guard(client), base: base, key: key, secret: secret}, nil
+	return &apiClient{http: httpx.Guard(client), base: base, key: key, secret: secret}, nil
 }
 
 // Error returns Last.fm's message with its code.
@@ -163,7 +163,7 @@ func (e *APIError) Is(target error) bool {
 // Returns:
 //   - error: an [*APIError], [ErrUnavailable], [ErrBadResponse], or the redacted transport
 //     failure.
-func (c *Client) call(ctx context.Context, method string, params url.Values, result any) error {
+func (c *apiClient) call(ctx context.Context, method string, params url.Values, result any) error {
 	form := url.Values{}
 	maps.Copy(form, params)
 
@@ -203,7 +203,7 @@ func (c *Client) call(ctx context.Context, method string, params url.Values, res
 //
 // Returns:
 //   - string: the signature, in lower-case hex.
-func (c *Client) sign(params url.Values) string {
+func (c *apiClient) sign(params url.Values) string {
 	parts := make([]string, 0, len(params)+1)
 
 	for _, name := range slices.Sorted(maps.Keys(params)) {

@@ -3,9 +3,9 @@
 
 package refusal
 
-// Error is a failure that is the caller's mistake. Two refusals of the same message are the
+// refused is a failure that is the caller's mistake. Two refusals of the same message are the
 // same error, so [errors.Is] matches a refusal against its sentinel by value.
-type Error string
+type refused string
 
 // New returns the refusal with message.
 //
@@ -15,16 +15,16 @@ type Error string
 // Returns:
 //   - error: the refusal.
 func New(message string) error {
-	return Error(message)
+	return refused(message)
 }
 
 // Error returns the message.
 //
 // Returns:
 //   - string: the message.
-func (e Error) Error() string {
+func (e refused) Error() string {
 	return string(e)
 }
 
 // Refusal marks the failure as the caller's mistake.
-func (Error) Refusal() {}
+func (refused) Refusal() {}

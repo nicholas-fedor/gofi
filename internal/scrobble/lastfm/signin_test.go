@@ -59,7 +59,7 @@ func TestLastfmSignIn(t *testing.T) {
 
 	prompt, ok := step.(signin.Prompt)
 	require.True(t, ok)
-	assert.True(t, strings.HasPrefix(prompt.URL, AuthURL+"?"), prompt.URL)
+	assert.True(t, strings.HasPrefix(prompt.URL, authURL+"?"), prompt.URL)
 	assert.Contains(t, prompt.URL, "api_key="+testAccount.Key)
 	assert.Equal(t, time.Hour, prompt.Expires)
 

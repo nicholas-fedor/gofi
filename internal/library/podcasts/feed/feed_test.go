@@ -46,7 +46,7 @@ const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
 func TestParseFeedAtom(t *testing.T) {
 	t.Parallel()
 
-	parsed, err := Parse(strings.NewReader(atomFeed))
+	parsed, err := parse(strings.NewReader(atomFeed))
 	require.NoError(t, err)
 
 	assert.Equal(t, "Atom Cast", parsed.Title)
@@ -73,7 +73,7 @@ func TestParseFeedAtom(t *testing.T) {
 func TestParseFeedFallbacks(t *testing.T) {
 	t.Parallel()
 
-	parsed, err := Parse(strings.NewReader(`<rss version="2.0"><channel>
+	parsed, err := parse(strings.NewReader(`<rss version="2.0"><channel>
 		<title>Odd` + "\x1b[31m" + ` Show</title>
 		<image><url>https://cdn.example/rss.png</url></image>
 		<author>someone</author>
@@ -99,7 +99,7 @@ func TestParseFeedFallbacks(t *testing.T) {
 func TestParseFeedRefuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := Parse(strings.NewReader("{not a feed"))
+	_, err := parse(strings.NewReader("{not a feed"))
 	require.ErrorIs(t, err, ErrNotFeed)
 }
 

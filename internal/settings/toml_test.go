@@ -28,12 +28,12 @@ func TestExportImportRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
-	require.NoError(t, src.Export(ctx, &buf))
+	require.NoError(t, exportTOML(ctx, src, &buf))
 	assert.Contains(t, buf.String(), "[audio]")
 	assert.Contains(t, buf.String(), "rate = 48000")
 
 	dst, _ := newSettings(t)
-	keys, err := dst.Import(ctx, &buf)
+	keys, err := importTOML(ctx, dst, &buf)
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"audio.level", "audio.rate", "local.paths", "ui.mouse", "ui.theme",
@@ -74,7 +74,7 @@ func TestImportIsAllOrNothing(t *testing.T) {
 			ctx := t.Context()
 			s, _ := newSettings(t)
 
-			_, err := s.Import(ctx, strings.NewReader(tt.doc))
+			_, err := importTOML(ctx, s, strings.NewReader(tt.doc))
 			require.Error(t, err)
 
 			value, err := s.Get(ctx, "ui.theme")
@@ -197,7 +197,7 @@ func TestParseFloat(t *testing.T) {
 		assert.Equal(t, tt.want, got, tt.arg)
 	}
 
-	_, err = def.Decode("loud")
+	_, err = def.decode("loud")
 	require.ErrorIs(t, err, ErrInvalidValue, "a stored value that is not a number")
 }
 

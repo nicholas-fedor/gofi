@@ -25,9 +25,6 @@ type Added struct {
 	Skipped int
 }
 
-// atEnd stands for the position after a playlist's last entry.
-const atEnd = -1
-
 // Add adds items to the end of the playlist named name, in their order. Items a playlist does
 // not keep, such as radio stations, are left out and counted.
 //
@@ -41,29 +38,39 @@ const atEnd = -1
 //   - error: [ErrNothingToAdd], [ErrNotKept] when every item was left out, [ErrNoPlaylist],
 //     [ErrFull], or the write failure.
 func (l *Library) Add(ctx context.Context, name string, items []queue.Item) (Added, error) {
-	return l.insertAt(ctx, name, atEnd, items)
-}
-
-// Insert adds items to the playlist named name at position at, in their order. The entries from
-// there on move down. Items a playlist does not keep are left out and counted, as [Library.Add]
-// does.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - name: the playlist's name, in any case.
-//   - at: where the first item goes, from 0 to the playlist's count.
-//   - items: the items, as the queue holds them.
-//
-// Returns:
-//   - Added: the playlist after the add, and how many items were added and left out.
-//   - error: [ErrNoEntry] for a position outside the playlist, the errors [Library.Add]
-//     returns, or the write failure.
-func (l *Library) Insert(ctx context.Context, name string, at int, items []queue.Item) (Added, error) {
-	if at < 0 {
-		return Added{}, fmt.Errorf("add to playlist: %w: %d", ErrNoEntry, at)
+	if len(items) == 0 {
+		return Added{}, fmt.Errorf("add to playlist: %w", ErrNothingToAdd)
 	}
 
-	return l.insertAt(ctx, name, at, items)
+	kept := slices.DeleteFunc(slices.Clone(items), func(item queue.Item) bool { return !keeps(&item) })
+	if len(kept) == 0 {
+		return Added{}, fmt.Errorf("add to playlist: %w", ErrNotKept)
+	}
+
+	changed, err := l.change(ctx, "add to playlist", func(tx *sql.Tx, nowSec int64) (int64, error) {
+		id, count, err := sized(ctx, tx, name)
+		if err != nil {
+			return 0, err
+		}
+
+		if count+len(kept) > l.most {
+			return 0, ErrFull
+		}
+
+		for i := range kept {
+			err = insertEntry(ctx, tx, id, count+i, &kept[i], nowSec)
+			if err != nil {
+				return 0, err
+			}
+		}
+
+		return id, nil
+	})
+	if err != nil {
+		return Added{}, err
+	}
+
+	return Added{Playlist: changed, Added: len(kept), Skipped: len(items) - len(kept)}, nil
 }
 
 // Move moves the entry at position from to position to. The entries between move by one place to
@@ -149,85 +156,6 @@ func (l *Library) Remove(ctx context.Context, name string, positions []int) (Pla
 	})
 }
 
-// insertAt adds the items a playlist keeps at position at, or at the end when at is -1.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - name: the playlist's name, in any case.
-//   - at: where the first item goes, or -1 for the end.
-//   - items: the items.
-//
-// Returns:
-//   - Added: the playlist after the add, and how many items were added and left out.
-//   - error: as [Library.Insert] returns.
-func (l *Library) insertAt(ctx context.Context, name string, at int, items []queue.Item) (Added, error) {
-	if len(items) == 0 {
-		return Added{}, fmt.Errorf("add to playlist: %w", ErrNothingToAdd)
-	}
-
-	kept := slices.DeleteFunc(slices.Clone(items), func(item queue.Item) bool { return !keeps(&item) })
-	if len(kept) == 0 {
-		return Added{}, fmt.Errorf("add to playlist: %w", ErrNotKept)
-	}
-
-	changed, err := l.change(ctx, "add to playlist", func(tx *sql.Tx, nowSec int64) (int64, error) {
-		id, count, err := sized(ctx, tx, name)
-		if err != nil {
-			return 0, err
-		}
-
-		first, err := l.room(at, count, len(kept))
-		if err != nil {
-			return 0, err
-		}
-
-		err = shift(ctx, tx, id, first, len(kept))
-		if err != nil {
-			return 0, err
-		}
-
-		for i := range kept {
-			err = insertEntry(ctx, tx, id, first+i, &kept[i], nowSec)
-			if err != nil {
-				return 0, err
-			}
-		}
-
-		return id, nil
-	})
-	if err != nil {
-		return Added{}, err
-	}
-
-	return Added{Playlist: changed, Added: len(kept), Skipped: len(items) - len(kept)}, nil
-}
-
-// room returns where an add of adding entries starts in a playlist of count entries.
-//
-// Parameters:
-//   - at: where the add asks to start, or -1 for the end.
-//   - count: how many entries the playlist holds.
-//   - adding: how many entries the add adds.
-//
-// Returns:
-//   - int: the position of the first entry added.
-//   - error: [ErrNoEntry] for a position past the end, or [ErrFull].
-func (l *Library) room(at, count, adding int) (int, error) {
-	if at == atEnd {
-		at = count
-	}
-
-	if at > count {
-		return 0, outside(at, at, count+1)
-	}
-
-	if count+adding > l.most {
-		return 0, ErrFull
-	}
-
-	return at, nil
-}
-
 // keeps reports whether a playlist keeps an item. A playlist keeps what the queue plays from a
 // source by an opaque ref. It leaves out radio stations, whose ref is their stream's address. It
 // also leaves out any other ref that is an address, and items of no source or of the playlists
@@ -290,27 +218,6 @@ func sized(ctx context.Context, tx *sql.Tx, name string) (int64, int, error) {
 	}
 
 	return id, count, nil
-}
-
-// shift moves the entries from position at on down by n places, to make room for n entries.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - tx: the transaction.
-//   - id: the playlist's ID.
-//   - at: the first position to move.
-//   - n: how many places.
-//
-// Returns:
-//   - error: the write failure.
-func shift(ctx context.Context, tx *sql.Tx, id int64, at, n int) error {
-	_, err := tx.ExecContext(ctx, `UPDATE playlist_entries SET position = -1 - (position + ?)
-		WHERE playlist_id = ? AND position >= ?`, n, id, at)
-	if err != nil {
-		return fmt.Errorf("make room: %w", err)
-	}
-
-	return flip(ctx, tx, id)
 }
 
 // renumber numbers a playlist's entries from 0 in their order, closing the gaps a removal left.

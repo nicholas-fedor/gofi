@@ -22,7 +22,7 @@ func TestEngineEnqueue(t *testing.T) {
 		pull(e, 50)
 
 		trackA, _ := seqTrack(1, 100, testRate)
-		e.Enqueue(trackA)
+		e.EnqueueAt(trackA, 0)
 
 		out := pull(e, 10)
 		assert.Equal(t, [2]float64{0, 1}, out[0])
@@ -38,8 +38,8 @@ func TestEngineEnqueue(t *testing.T) {
 		trackC, _ := seqTrack(3, 100, testRate)
 
 		e.Load(trackA, 0)
-		e.Enqueue(trackB)
-		e.Enqueue(trackC)
+		e.EnqueueAt(trackB, 0)
+		e.EnqueueAt(trackC, 0)
 
 		done := e.TakeFinished()
 		require.Len(t, done, 1)
@@ -57,8 +57,8 @@ func TestEngineEnqueue(t *testing.T) {
 		trackB, _ := seqTrack(2, 100, testRate)
 
 		e.Load(trackA, 0)
-		e.Enqueue(trackB)
-		e.Enqueue(nil)
+		e.EnqueueAt(trackB, 0)
+		e.EnqueueAt(nil, 0)
 
 		_, next := e.Tracks()
 		assert.Nil(t, next)
@@ -75,7 +75,7 @@ func TestEngineEnqueue(t *testing.T) {
 		t.Parallel()
 
 		e := NewEngine(testRate)
-		e.Enqueue(nil)
+		e.EnqueueAt(nil, 0)
 
 		assert.Empty(t, e.TakeFinished())
 		assert.Equal(t, Position{}, e.Position(0))
@@ -129,7 +129,7 @@ func TestEngineEnqueueAt(t *testing.T) {
 
 		e.Load(trackA, 0)
 		e.EnqueueAt(trackB, 2*time.Second)
-		e.Enqueue(trackC)
+		e.EnqueueAt(trackC, 0)
 
 		pull(e, 150)
 		assert.Equal(t, Position{Track: trackC, Elapsed: ms(50)}, e.Position(0))
@@ -151,7 +151,7 @@ func TestEngineSwap(t *testing.T) {
 		reopened, _ := seqTrack(3, 1000, testRate)
 
 		e.Load(trackA, 0)
-		e.Enqueue(trackB)
+		e.EnqueueAt(trackB, 0)
 		pull(e, 100)
 
 		require.NoError(t, e.Swap(trackA, reopened, ms(1000)))

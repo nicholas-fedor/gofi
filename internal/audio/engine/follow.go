@@ -4,8 +4,6 @@
 package engine
 
 import (
-	"sync"
-
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -13,7 +11,7 @@ var _ output.RateFollower = (*Engine)(nil)
 
 // NewFollowingEngine returns an idle engine that plays each track at its own rate, for a sink
 // that switches the output's rate between tracks. A track at a rate outside 8 kHz to 384 kHz
-// plays resampled to [DefaultSampleRate]. Tracks at one rate play gaplessly, and the output
+// plays resampled to [output.DefaultSampleRate]. Tracks at one rate play gaplessly, and the output
 // switches before a track at another rate.
 //
 // Parameters:
@@ -22,29 +20,11 @@ var _ output.RateFollower = (*Engine)(nil)
 // Returns:
 //   - *Engine: the engine.
 func NewFollowingEngine(rate int) *Engine {
-	return &Engine{
-		events:     make(chan struct{}, 1),
-		cur:        nil,
-		next:       nil,
-		finished:   nil,
-		segments:   nil,
-		written:    0,
-		pending:    0,
-		nextOffset: 0,
-		rate:       rate,
-		want:       0,
-		held:       0,
-		mu:         sync.Mutex{},
-		follow:     true,
-	}
-}
+	engine := NewEngine(rate)
 
-// Follows reports whether the engine plays each track at its own rate.
-//
-// Returns:
-//   - bool: true for an engine [NewFollowingEngine] returned.
-func (e *Engine) Follows() bool {
-	return e.follow
+	engine.follow = true
+
+	return engine
 }
 
 // SetRate takes the rate the output runs at now. The current track that waited for the switch

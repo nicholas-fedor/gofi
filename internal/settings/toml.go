@@ -4,7 +4,6 @@
 package settings
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"math"
@@ -22,36 +21,7 @@ var renamedKeys = map[string]string{
 	"library.poll_minutes": LocalPollKey,
 }
 
-// Export writes every setting as TOML, as [WriteTOML] lays it out.
-func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
-	values, err := s.List(ctx)
-	if err != nil {
-		return err
-	}
-
-	return WriteTOML(writer, values)
-}
-
-// Import reads TOML written by Export and applies it in one transaction, as [Settings.SetAll]
-// does. Every value is validated before anything is written. A setting that runs a command is
-// left out, as [DropCommands] says. It returns the keys it set, sorted.
-func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
-	values, err := ReadTOML(r)
-	if err != nil {
-		return nil, err
-	}
-
-	DropCommands(values)
-
-	keys, err := s.SetAll(ctx, values)
-	if err != nil {
-		return nil, fmt.Errorf("import settings: %w", err)
-	}
-
-	return keys, nil
-}
-
-// ReadTOML reads TOML written by [Settings.Export] into the arguments of each setting it holds, in
+// ReadTOML reads TOML written by [WriteTOML] into the arguments of each setting it holds, in
 // the form [Settings.Set] takes them. A setting of the local files under the library prefix, such
 // as library.paths, reads as its local key. That holds unless the file holds that key too. It
 // checks the shape of each value but not the value itself, which [Settings.SetAll] validates
@@ -114,7 +84,7 @@ func WriteTOML(writer io.Writer, values []Value) error {
 	doc := make(map[string]any)
 
 	for _, value := range values {
-		decoded, err := value.Def.Decode(value.Text)
+		decoded, err := value.Def.decode(value.Text)
 		if err != nil {
 			return err
 		}
@@ -201,19 +171,6 @@ func importArgs(key string, raw any) ([]string, error) {
 	default:
 		return nil, fmt.Errorf("%w: %s has an unsupported type", ErrInvalidValue, key)
 	}
-}
-
-// Float returns the value of a decimal number setting.
-//
-// Parameters:
-//   - ctx: bounds the read.
-//   - key: the setting.
-//
-// Returns:
-//   - float64: the value.
-//   - error: [ErrUnknownKey], [ErrWrongKind] for a setting of another kind, or the read failure.
-func (s *Settings) Float(ctx context.Context, key string) (float64, error) {
-	return Get(ctx, s, Key[float64]{name: key})
 }
 
 // canonicalFloat normalizes a decimal number and checks it against the bounds, such as "+3.50"

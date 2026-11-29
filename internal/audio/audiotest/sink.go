@@ -22,7 +22,6 @@ type Sink struct {
 	rate    int
 	ahead   int
 	volume  float64
-	flushes int
 	mu      sync.Mutex
 	playing bool
 }
@@ -50,7 +49,6 @@ func NewSink(src output.FrameSource, rate, ahead int) *Sink {
 		rate:    rate,
 		ahead:   ahead,
 		volume:  1,
-		flushes: 0,
 		mu:      sync.Mutex{},
 		playing: false,
 	}
@@ -115,17 +113,8 @@ func (s *Sink) Flush(fn func()) {
 	defer s.mu.Unlock()
 
 	s.buf = s.buf[:0]
-	s.flushes++
 
 	fn()
-}
-
-// Flushes returns how many times Flush was called.
-func (s *Sink) Flushes() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return s.flushes
 }
 
 // Pause stops output, keeping the read-ahead buffer.

@@ -45,7 +45,7 @@ func TestOpenReadOnly(t *testing.T) {
 	require.NoError(t, reader.Read().QueryRowContext(ctx, "SELECT value FROM settings WHERE key = 'ui.theme'").
 		Scan(&theme))
 	assert.Equal(t, "nord", theme)
-	assert.Equal(t, owner.Path(), reader.Path())
+	assert.Equal(t, owner.path, reader.path)
 
 	require.ErrorIs(t, reader.Write(ctx, put), ErrReadOnly)
 	require.ErrorIs(t, reader.Backup(ctx, filepath.Join(t.TempDir(), "copy.db")), ErrReadOnly)
@@ -207,7 +207,7 @@ func TestOpenEmpty(t *testing.T) {
 	_, err = empty.Read().ExecContext(ctx, "DELETE FROM settings")
 	require.Error(t, err, "the read pool takes no writes")
 
-	assert.Empty(t, empty.Path())
+	assert.Empty(t, empty.path)
 	require.NoError(t, empty.Close())
 }
 

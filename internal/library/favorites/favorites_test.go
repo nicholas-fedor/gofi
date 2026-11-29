@@ -146,7 +146,7 @@ func TestStationNewID(t *testing.T) {
 
 	ctx := t.Context()
 	lib := testLibrary(t)
-	lib.UseChecker(NewChecker(lib.db, os.Stat))
+	lib.UseChecker(newChecker(lib.db, os.Stat))
 
 	drone, err := stations.NewLibrary(lib.db).AddStation(ctx, "Drone Zone", "https://ice.somafm.com/dronezone", stations.Details{})
 	require.NoError(t, err)

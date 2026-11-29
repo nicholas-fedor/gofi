@@ -13,6 +13,10 @@ import (
 // run fast.
 const maxFuzzBody = 1 << 16
 
+// fuzzMaxBatch is the most scrobbles one track.scrobble call takes, which bounds the batches the
+// fuzz target asks for.
+const fuzzMaxBatch = 50
+
 // FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer. The
 // answer comes with any HTTP status, as Last.fm or a proxy in front of it can send. The target
 // then reads why each of a batch of scrobbles was ignored. It checks that every failure is an
@@ -49,7 +53,7 @@ func FuzzDecodeScrobble(f *testing.F) {
 			return
 		}
 
-		want := int(batch)%MaxBatch + 1
+		want := int(batch)%fuzzMaxBatch + 1
 
 		var result scrobbleResult
 

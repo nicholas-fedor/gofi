@@ -39,6 +39,14 @@ type Watcher interface {
 	Changes(ctx context.Context, keys ...string) <-chan struct{}
 }
 
+// The values of ui.q.
+const (
+	// qCloses is the ui.q value that makes q close the TUI and keep gofi serve playing.
+	qCloses = "close"
+	// quitsServe is the ui.q value that makes q quit gofi serve.
+	quitsServe = "quit"
+)
+
 var _ Watcher = (*Settings)(nil)
 
 // The typed keys.
@@ -80,8 +88,8 @@ var (
 	CoverArt = Key[string]{name: CoverArtKey}
 	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
 	FirstRun = Key[bool]{name: FirstRunKey}
-	// QAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
-	QAction = Key[string]{name: QActionKey}
+	// qAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
+	qAction = Key[string]{name: QActionKey}
 	// Resume is whether the TUI of gofi serve opens as it was left, rather than afresh.
 	Resume = Key[bool]{name: ResumeKey}
 	// Terminal is the terminal the tray icon and the widget open gofi in: empty, a terminal's
@@ -177,7 +185,7 @@ func Read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
 		return Reading[T]{Err: err, Value: zero, Default: false}
 	}
 
-	decoded, err := value.Def.Decode(value.Text)
+	decoded, err := value.Def.decode(value.Text)
 	if err != nil {
 		return Reading[T]{Err: err, Value: zero, Default: false}
 	}
@@ -188,6 +196,42 @@ func Read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
 	}
 
 	return Reading[T]{Err: nil, Value: typed, Default: value.Default}
+}
+
+// QuitsServe reads whether ui.q makes q quit gofi serve.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - cfg: the settings.
+//
+// Returns:
+//   - bool: whether q quits gofi serve.
+//   - error: the read failure.
+func QuitsServe(ctx context.Context, cfg Reader) (bool, error) {
+	action, err := Get(ctx, cfg, qAction)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", qAction.Name(), err)
+	}
+
+	return action == quitsServe, nil
+}
+
+// LocalSearch reads whether a search of every source asks the music folders.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - cfg: the settings.
+//
+// Returns:
+//   - bool: the search.local value.
+//   - error: the read failure.
+func LocalSearch(ctx context.Context, cfg Reader) (bool, error) {
+	on, err := Get(ctx, cfg, SearchLocal)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", SearchLocal.Name(), err)
+	}
+
+	return on, nil
 }
 
 // offer puts a reading in a one-slot channel that only its sender fills, replacing a reading the

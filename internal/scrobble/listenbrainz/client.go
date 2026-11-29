@@ -20,16 +20,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Client calls one ListenBrainz server.
-type Client struct {
+// apiClient calls one ListenBrainz server.
+type apiClient struct {
 	// http sends the requests.
 	http *http.Client
 	// base is the API root, such as https://api.listenbrainz.org.
 	base *url.URL
 }
 
-// Listen is one listen: a track and when it started.
-type Listen struct {
+// trackPlay is one listen: a track and when it started.
+type trackPlay struct {
 	// At is when the listen started, which a playing now listen leaves out.
 	At time.Time
 	// Artist is the track artist.
@@ -109,7 +109,7 @@ const (
 )
 
 var (
-	// ErrBadURL is returned by [New] for an address that is not http or https.
+	// ErrBadURL is returned for a ListenBrainz address that is not http or https.
 	ErrBadURL = errors.New("ListenBrainz address must start with http:// or https://")
 	// ErrBadToken is returned when ListenBrainz refuses the token, which a new login fixes.
 	ErrBadToken = errors.New("ListenBrainz refused the token")
@@ -122,7 +122,7 @@ var (
 	ErrBadResponse = errors.New("not a ListenBrainz response")
 )
 
-// New returns a client for the server at rawURL.
+// newAPIClient returns a client for the server at rawURL.
 //
 // Parameters:
 //   - rawURL: the API root, such as [DefaultURL].
@@ -132,7 +132,7 @@ var (
 // Returns:
 //   - *Client: the client.
 //   - error: [ErrBadURL].
-func New(rawURL string, client *http.Client) (*Client, error) {
+func newAPIClient(rawURL string, client *http.Client) (*apiClient, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
 		return nil, ErrBadURL
@@ -140,10 +140,10 @@ func New(rawURL string, client *http.Client) (*Client, error) {
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 
-	return &Client{http: httpx.Guard(client), base: base}, nil
+	return &apiClient{http: httpx.Guard(client), base: base}, nil
 }
 
-// PlayingNow tells ListenBrainz that a track started playing. ListenBrainz shows it until the
+// playingNow tells ListenBrainz that a track started playing. ListenBrainz shows it until the
 // next one and keeps none of it.
 //
 // Parameters:
@@ -154,67 +154,12 @@ func New(rawURL string, client *http.Client) (*Client, error) {
 // Returns:
 //   - error: [ErrBadToken], [ErrRejected], [ErrUnavailable], [ErrBadResponse], or the redacted
 //     transport failure.
-func (c *Client) PlayingNow(ctx context.Context, token secrets.Secret, now *Listen) error {
+func (c *apiClient) playingNow(ctx context.Context, token secrets.Secret, now *trackPlay) error {
 	entry := wire(now)
 
 	entry.ListenedAt = 0
 
 	return c.post(ctx, token, submission{ListenType: typePlayingNow, Payload: []listen{entry}})
-}
-
-// Submit records listens that count, one as a single listen and several as an import.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - token: the user's token.
-//   - listens: the listens, at least one.
-//
-// Returns:
-//   - error: [ErrBadToken], [ErrRejected], [ErrUnavailable], [ErrBadResponse], or the redacted
-//     transport failure.
-func (c *Client) Submit(ctx context.Context, token secrets.Secret, listens []Listen) error {
-	body := submission{ListenType: typeSingle, Payload: make([]listen, 0, len(listens))}
-	if len(listens) > 1 {
-		body.ListenType = typeImport
-	}
-
-	for i := range listens {
-		body.Payload = append(body.Payload, wire(&listens[i]))
-	}
-
-	return c.post(ctx, token, body)
-}
-
-// Validate checks a token and returns the name of the account it belongs to.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - token: the token to check.
-//
-// Returns:
-//   - string: the user name.
-//   - error: [ErrBadToken] for a token that does not work, [ErrUnavailable], [ErrBadResponse],
-//     or the redacted transport failure.
-func (c *Client) Validate(ctx context.Context, token secrets.Secret) (string, error) {
-	resp, err := c.send(ctx, http.MethodGet, "validate-token", token, nil)
-	if err != nil {
-		return "", err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	var result validation
-
-	err = json.NewDecoder(io.LimitReader(resp.Body, maxResponse)).Decode(&result)
-	if err != nil {
-		return "", fmt.Errorf("validate token: %w", ErrBadResponse)
-	}
-
-	if !result.Valid || result.UserName == "" {
-		return "", ErrBadToken
-	}
-
-	return result.UserName, nil
 }
 
 // post posts one submit-listens body.
@@ -226,7 +171,7 @@ func (c *Client) Validate(ctx context.Context, token secrets.Secret) (string, er
 //
 // Returns:
 //   - error: the call failure.
-func (c *Client) post(ctx context.Context, token secrets.Secret, body submission) error {
+func (c *apiClient) post(ctx context.Context, token secrets.Secret, body submission) error {
 	// A submission holds only strings and numbers, so it always encodes.
 	raw, _ := json.Marshal(body)
 
@@ -252,7 +197,7 @@ func (c *Client) post(ctx context.Context, token secrets.Secret, body submission
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, for the caller to close.
 //   - error: the status failure, or the redacted transport failure.
-func (c *Client) send(
+func (c *apiClient) send(
 	ctx context.Context, method, endpoint string, token secrets.Secret, body []byte,
 ) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.base.JoinPath("1", endpoint).String(),
@@ -280,6 +225,61 @@ func (c *Client) send(
 	}
 
 	return resp, nil
+}
+
+// submit records listens that count, one as a single listen and several as an import.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - token: the user's token.
+//   - listens: the listens, at least one.
+//
+// Returns:
+//   - error: [ErrBadToken], [ErrRejected], [ErrUnavailable], [ErrBadResponse], or the redacted
+//     transport failure.
+func (c *apiClient) submit(ctx context.Context, token secrets.Secret, listens []trackPlay) error {
+	body := submission{ListenType: typeSingle, Payload: make([]listen, 0, len(listens))}
+	if len(listens) > 1 {
+		body.ListenType = typeImport
+	}
+
+	for i := range listens {
+		body.Payload = append(body.Payload, wire(&listens[i]))
+	}
+
+	return c.post(ctx, token, body)
+}
+
+// validate checks a token and returns the name of the account it belongs to.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - token: the token to check.
+//
+// Returns:
+//   - string: the user name.
+//   - error: [ErrBadToken] for a token that does not work, [ErrUnavailable], [ErrBadResponse],
+//     or the redacted transport failure.
+func (c *apiClient) validate(ctx context.Context, token secrets.Secret) (string, error) {
+	resp, err := c.send(ctx, http.MethodGet, "validate-token", token, nil)
+	if err != nil {
+		return "", err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	var result validation
+
+	err = json.NewDecoder(io.LimitReader(resp.Body, maxResponse)).Decode(&result)
+	if err != nil {
+		return "", fmt.Errorf("validate token: %w", ErrBadResponse)
+	}
+
+	if !result.Valid || result.UserName == "" {
+		return "", ErrBadToken
+	}
+
+	return result.UserName, nil
 }
 
 // statusError maps an HTTP status to a package error.
@@ -311,7 +311,7 @@ func statusError(status int) error {
 //
 // Returns:
 //   - listen: the wire form.
-func wire(one *Listen) listen {
+func wire(one *trackPlay) listen {
 	entry := listen{
 		TrackMetadata: trackMetadata{
 			AdditionalInfo: additionalInfo{

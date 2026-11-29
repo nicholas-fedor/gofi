@@ -70,7 +70,7 @@ type Device struct {
 	SampleRate int
 }
 
-// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an [Engine]
+// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an engine
 // that plays each track at its own rate. A sink that can change its rate asks after each Stream
 // call whether the source wants another rate. When it does, the sink plays out what it holds.
 // It opens the output at that rate, or at the nearest one it can, and says so with SetRate. The

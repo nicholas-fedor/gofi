@@ -155,9 +155,9 @@ func (d Deps) feed(ctx context.Context, send func(params any) error) error {
 }
 
 // next returns the wire form of st and whether to send it, which a change of position alone
-// within a second of the last state sent is not. Such a change is held back for
-// [stateFilter.release] in place of any held before it. A state next returns as sent is the one
-// the following calls compare with.
+// within a second of the last state sent is not. Such a change is held back, in place of any
+// held before it, until the filter releases it. A state next returns as sent is the one the
+// following calls compare with.
 //
 // Parameters:
 //   - st: the snapshot.

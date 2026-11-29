@@ -71,14 +71,14 @@ func TestStoreChecker(t *testing.T) {
 	_, err = stations.NewLibrary(db).AddStation(ctx, "Lush", "https://ice.somafm.com/lush", stations.Details{})
 	require.NoError(t, err)
 
-	found, err := NewChecker(db, os.Stat).Check(ctx, favs)
+	found, err := newChecker(db, os.Stat).Check(ctx, favs)
 	require.NoError(t, err)
 	assert.Equal(t, []availability.Availability{
 		availability.Available, availability.Missing, availability.Available, availability.SourceGone, availability.Available,
 		availability.Available, availability.Missing, availability.SourceGone,
 	}, found)
 
-	found, err = NewChecker(db, os.Stat).Check(ctx, nil)
+	found, err = newChecker(db, os.Stat).Check(ctx, nil)
 	require.NoError(t, err)
 	assert.Empty(t, found)
 }
@@ -90,6 +90,6 @@ func TestStoreCheckerFails(t *testing.T) {
 	db := newStore(t)
 	require.NoError(t, db.Close())
 
-	_, err := NewChecker(db, os.Stat).Check(t.Context(), []Favorite{{Kind: KindTrack, Source: "local", Ref: "/a"}})
+	_, err := newChecker(db, os.Stat).Check(t.Context(), []Favorite{{Kind: KindTrack, Source: "local", Ref: "/a"}})
 	require.Error(t, err)
 }

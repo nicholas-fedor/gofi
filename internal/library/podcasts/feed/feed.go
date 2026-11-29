@@ -146,7 +146,7 @@ func Fetch(
 		return Fetched{}, err
 	}
 
-	parsed, err := Parse(bytes.NewReader(body))
+	parsed, err := parse(bytes.NewReader(body))
 	if err != nil {
 		return Fetched{}, err
 	}
@@ -287,7 +287,7 @@ func startsItem(tag []byte) bool {
 	return false
 }
 
-// Parse parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.
+// parse parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.
 //
 // Parameters:
 //   - body: the feed.
@@ -295,7 +295,7 @@ func startsItem(tag []byte) bool {
 // Returns:
 //   - *Feed: what the feed says, cleaned.
 //   - error: [ErrNotFeed] for a document that is not a feed.
-func Parse(body io.Reader) (*Feed, error) {
+func parse(body io.Reader) (*Feed, error) {
 	raw, err := gofeed.NewParser().Parse(body)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotFeed, err)

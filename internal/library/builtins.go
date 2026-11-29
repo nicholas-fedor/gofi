@@ -50,7 +50,7 @@ type OpenList struct {
 //   - queue.Item: the item.
 //   - bool: whether the row can play.
 func (o *OpenList) Item(at int) (queue.Item, bool) {
-	if !o.Plays(at) {
+	if !o.plays(at) {
 		return queue.Item{}, false
 	}
 
@@ -63,29 +63,6 @@ func (o *OpenList) Item(at int) (queue.Item, bool) {
 	item.From = o.Origin
 
 	return item, true
-}
-
-// Plays reports whether the row at a place can play:
-//   - a row of Favorites that is a track that can still play.
-//   - a row of Recently played that is a play of a track that can still play.
-//   - an entry of one of gofi's own playlists that can still play.
-//   - a track of a playlist of a source that its source does not know to be unavailable.
-//
-// Parameters:
-//   - at: the row's place.
-//
-// Returns:
-//   - bool: whether it can.
-func (o *OpenList) Plays(at int) bool {
-	if o.Ref != "" {
-		return o.builtinPlays(at)
-	}
-
-	if o.Entries != nil {
-		return at >= 0 && at < len(o.Entries) && o.Entries[at].Availability == availability.Available
-	}
-
-	return at >= 0 && at < len(o.Tracks) && !IsGone(o.Gone, &o.Tracks[at])
 }
 
 // Queue returns the queue that plays the list's rows from one of them, as [queue.From] makes it.
@@ -145,6 +122,29 @@ func (o *OpenList) playPlays(at int) bool {
 	}
 
 	return o.Played.Plays[at].Source != source.RadioKey && o.Played.Found[at] == availability.Available
+}
+
+// plays reports whether the row at a place can play:
+//   - a row of Favorites that is a track that can still play.
+//   - a row of Recently played that is a play of a track that can still play.
+//   - an entry of one of gofi's own playlists that can still play.
+//   - a track of a playlist of a source that its source does not know to be unavailable.
+//
+// Parameters:
+//   - at: the row's place.
+//
+// Returns:
+//   - bool: whether it can.
+func (o *OpenList) plays(at int) bool {
+	if o.Ref != "" {
+		return o.builtinPlays(at)
+	}
+
+	if o.Entries != nil {
+		return at >= 0 && at < len(o.Entries) && o.Entries[at].Availability == availability.Available
+	}
+
+	return at >= 0 && at < len(o.Tracks) && !IsGone(o.Gone, &o.Tracks[at])
 }
 
 // OriginOf returns the origin of the items a playlist's row queues.

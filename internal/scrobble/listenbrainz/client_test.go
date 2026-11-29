@@ -27,7 +27,7 @@ const (
 )
 
 // angel is the listen the tests submit.
-var angel = Listen{
+var angel = trackPlay{
 	At: time.Unix(1_790_000_000, 0), Artist: "Massive Attack", Title: "Angel", Album: "Mezzanine",
 	Length: 6*time.Minute + 19*time.Second,
 }
@@ -40,12 +40,12 @@ var angel = Listen{
 // Returns:
 //   - *Client: the client.
 //   - *listenbrainztest.Fake: the fake.
-func newTestClient(t *testing.T) (*Client, *listenbrainztest.Fake) {
+func newTestClient(t *testing.T) (*apiClient, *listenbrainztest.Fake) {
 	t.Helper()
 
 	fake := listenbrainztest.New(t, testToken, testUser)
 
-	client, err := New(fake.URL()+"/", httpx.NewClient())
+	client, err := newAPIClient(fake.URL()+"/", httpx.NewClient())
 	require.NoError(t, err)
 
 	return client, fake
@@ -56,11 +56,11 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	for _, address := range []string{"ftp://lb", "lb.example", "http://", ":bad"} {
-		_, err := New(address, httpx.NewClient())
+		_, err := newAPIClient(address, httpx.NewClient())
 		require.ErrorIs(t, err, ErrBadURL, address)
 	}
 
-	client, err := New(DefaultURL, httpx.NewClient())
+	client, err := newAPIClient(DefaultURL, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.listenbrainz.org", client.base.String())
 }
@@ -71,11 +71,11 @@ func TestValidate(t *testing.T) {
 
 	client, _ := newTestClient(t)
 
-	user, err := client.Validate(t.Context(), secrets.New(testToken))
+	user, err := client.validate(t.Context(), secrets.New(testToken))
 	require.NoError(t, err)
 	assert.Equal(t, testUser, user)
 
-	_, err = client.Validate(t.Context(), secrets.New("wrong"))
+	_, err = client.validate(t.Context(), secrets.New("wrong"))
 	require.ErrorIs(t, err, ErrBadToken)
 }
 
@@ -91,14 +91,14 @@ func TestSubmit(t *testing.T) {
 	client, fake := newTestClient(t)
 	ctx := t.Context()
 	token := secrets.New(testToken)
-	teardrop := Listen{
+	teardrop := trackPlay{
 		At: time.Unix(1_790_000_400, 0), Artist: "Massive Attack", Title: "Teardrop", Album: "",
 		Length: 0,
 	}
 
-	require.NoError(t, client.PlayingNow(ctx, token, &angel))
-	require.NoError(t, client.Submit(ctx, token, []Listen{angel}))
-	require.NoError(t, client.Submit(ctx, token, []Listen{angel, teardrop}))
+	require.NoError(t, client.playingNow(ctx, token, &angel))
+	require.NoError(t, client.submit(ctx, token, []trackPlay{angel}))
+	require.NoError(t, client.submit(ctx, token, []trackPlay{angel, teardrop}))
 
 	got := fake.Submissions()
 	require.Len(t, got, 3)
@@ -129,7 +129,7 @@ func TestSubmitErrors(t *testing.T) {
 	client, fake := newTestClient(t)
 	ctx := t.Context()
 
-	err := client.Submit(ctx, secrets.New("wrong"), []Listen{angel})
+	err := client.submit(ctx, secrets.New("wrong"), []trackPlay{angel})
 	require.ErrorIs(t, err, ErrBadToken)
 
 	for status, want := range map[int]error{
@@ -141,21 +141,21 @@ func TestSubmitErrors(t *testing.T) {
 	} {
 		fake.Fail(status)
 
-		err = client.Submit(ctx, secrets.New(testToken), []Listen{angel})
+		err = client.submit(ctx, secrets.New(testToken), []trackPlay{angel})
 		require.ErrorIs(t, err, want, "HTTP %d", status)
 		assert.NotContains(t, err.Error(), testToken)
 	}
 
 	assert.Empty(t, fake.Submissions(), "a failed submission records nothing")
 
-	dead, err := New("http://127.0.0.1:1", httpx.NewClient())
+	dead, err := newAPIClient("http://127.0.0.1:1", httpx.NewClient())
 	require.NoError(t, err)
 
-	err = dead.PlayingNow(ctx, secrets.New(testToken), &angel)
+	err = dead.playingNow(ctx, secrets.New(testToken), &angel)
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), testToken)
 
-	_, err = dead.Validate(ctx, secrets.New(testToken))
+	_, err = dead.validate(ctx, secrets.New(testToken))
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), testToken)
 }
@@ -173,14 +173,14 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		rec := httpxtest.NewRecorder(t)
 		origin := start(t, rec.URL(), http.StatusTemporaryRedirect)
 
-		client, err := New(origin.URL, origin.Client())
+		client, err := newAPIClient(origin.URL, origin.Client())
 		require.NoError(t, err)
 
-		_, err = client.Validate(t.Context(), secrets.New(testToken))
+		_, err = client.validate(t.Context(), secrets.New(testToken))
 		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
 		assert.NotContains(t, err.Error(), testToken)
 
-		err = client.Submit(t.Context(), secrets.New(testToken), []Listen{angel})
+		err = client.submit(t.Context(), secrets.New(testToken), []trackPlay{angel})
 		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
 		assert.NotContains(t, err.Error(), testToken)
 
@@ -190,11 +190,11 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		leaks := httpxtest.NewRecorder(t)
 		leaky := start(t, leaks.URL(), http.StatusTemporaryRedirect)
 
-		unguarded, err := New(leaky.URL, leaky.Client())
+		unguarded, err := newAPIClient(leaky.URL, leaky.Client())
 		require.NoError(t, err)
 
 		unguarded.http = leaky.Client()
-		_, _ = unguarded.Validate(t.Context(), secrets.New(testToken))
+		_, _ = unguarded.validate(t.Context(), secrets.New(testToken))
 		assert.True(t, leaks.Carried(testToken))
 	}
 }

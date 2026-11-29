@@ -28,7 +28,7 @@ type Service struct {
 // sender reports to Last.fm with the user's API account and session key.
 type sender struct {
 	// client calls Last.fm with the API account.
-	client *Client
+	client *apiClient
 	// session is the session key.
 	session secrets.Secret
 }
@@ -96,7 +96,7 @@ func (Service) Name() string {
 //
 //nolint:ireturn // Each service has its own sender.
 func (s Service) Open(creds []secrets.Secret, client *http.Client) (scrobble.Sender, error) {
-	api, err := New(s.root, creds[0], creds[1], client)
+	api, err := newAPIClient(s.root, creds[0], creds[1], client)
 	if err != nil {
 		return nil, fmt.Errorf("last.fm: %w", err)
 	}
@@ -137,7 +137,7 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	err := s.client.NowPlaying(ctx, s.session, scrobbleOf(play))
+	err := s.client.nowPlaying(ctx, s.session, scrobbleOf(play))
 	if err != nil {
 		return fmt.Errorf("now playing: %w", lastfmFailure(err))
 	}
@@ -150,7 +150,7 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - plays: the plays, up to [MaxBatch].
+//   - plays: the plays, up to 50, the most one track.scrobble call takes.
 //
 // Returns:
 //   - []scrobble.Outcome: each play's outcome.
@@ -160,12 +160,12 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	batch := make([]Scrobble, 0, len(plays))
+	batch := make([]trackPlay, 0, len(plays))
 	for i := range plays {
 		batch = append(batch, *scrobbleOf(&plays[i]))
 	}
 
-	codes, err := s.client.Scrobble(ctx, s.session, batch)
+	codes, err := s.client.scrobble(ctx, s.session, batch)
 	if errors.Is(err, ErrRejected) {
 		return nil, fmt.Errorf("%w: %w", scrobble.ErrRejected, err)
 	}
@@ -197,8 +197,8 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 //
 // Returns:
 //   - *Scrobble: the scrobble.
-func scrobbleOf(play *scrobble.Play) *Scrobble {
-	return &Scrobble{
+func scrobbleOf(play *scrobble.Play) *trackPlay {
+	return &trackPlay{
 		At: play.At, Artist: play.Track.Artist, Title: play.Track.Title, Album: play.Track.Album,
 		Length: play.Track.Length,
 	}
