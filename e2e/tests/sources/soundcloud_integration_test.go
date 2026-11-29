@@ -67,7 +67,7 @@ func TestSoundCloud(t *testing.T) {
 	require.NotEmpty(t, fake.Calls())
 
 	t.Cleanup(func() {
-		for _, text := range []string{added, tui.Sandbox().Log()} {
+		for _, text := range []string{added, tui.Term().Sandbox().Log()} {
 			for _, secret := range []string{
 				soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
 				soundcloudtest.CodePrefix, soundcloudtest.Signature,
@@ -148,7 +148,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	tui.WaitForFunc(t, "the account's playlists", suite.ContainsAll(
 		"source SoundCloud ▾", "Playlists 5", "Likes", "Reposts", "Road Trip", "Late Night",
 	), suite.ScreenTimeout)
-	assert.Regexp(t, `Reposts\s+nick\s+│`, tui.Text(),
+	assert.Regexp(t, `Reposts\s+nick\s+│`, tui.Term().Text(),
 		"Reposts shows no count or length, which SoundCloud does not give")
 
 	tui.Press("enter")
@@ -163,7 +163,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 
 		// The one-time code is too short for the scan of the sandbox's files, so the screen and
 		// the log are checked for it alone.
-		for _, text := range []string{tui.Term().Output(), tui.Sandbox().Log()} {
+		for _, text := range []string{tui.Term().Output(), tui.Term().Sandbox().Log()} {
 			assert.NotContains(t, text, soundcloudtest.CodePrefix, "the pasted code never shows")
 		}
 	})

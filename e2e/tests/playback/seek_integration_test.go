@@ -44,7 +44,7 @@ func TestSeekRemote(t *testing.T) {
 	tui.Press("shift+right")
 	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := suite.Elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Term().Screen())
 	require.True(t, ok)
 
 	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)
@@ -78,7 +78,7 @@ func TestSeekRemoteTranscode(t *testing.T) {
 	tui.Press("shift+right")
 	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := suite.Elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Term().Screen())
 	require.True(t, ok)
 
 	tui.WaitForFunc(t, "the song playing on", suite.ElapsedAtLeast(at+2*time.Second, time.Minute), suite.ScreenTimeout)

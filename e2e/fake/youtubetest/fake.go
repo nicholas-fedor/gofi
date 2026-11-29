@@ -41,9 +41,9 @@ const (
 	YouTubeSecond = "e2eVideoB02"
 	// YouTubeSecondTitle is its title.
 	YouTubeSecondTitle = "Fake Highway"
-	// YouTubePlaylist is the ID of the playlist the playlist search finds, which holds both
+	// youtubePlaylist is the ID of the playlist the playlist search finds, which holds both
 	// videos.
-	YouTubePlaylist = "PLe2eFakeRoadTrip0001"
+	youtubePlaylist = "PLe2eFakeRoadTrip0001"
 	// YouTubePlaylistTitle is its title.
 	YouTubePlaylistTitle = "Fake Road Trip"
 	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which holds both videos.
@@ -133,7 +133,7 @@ JSON
 %[3]s
 JSON
 	;;
-*list=` + YouTubePlaylist + `*|*list=` + YouTubeWatchLater + `*)
+*list=` + youtubePlaylist + `*|*list=` + YouTubeWatchLater + `*)
 	cat <<'JSON'
 %[5]s
 JSON
@@ -295,7 +295,7 @@ func (y *Fake) script() (string, error) {
 	playlists, feed := playlistAnswers()
 
 	listing := map[string]any{
-		infoType: infoPlaylist, "id": YouTubePlaylist, infoTitle: YouTubePlaylistTitle, "channel": "E2E Band",
+		infoType: infoPlaylist, "id": youtubePlaylist, infoTitle: YouTubePlaylistTitle, "channel": "E2E Band",
 		"entries": []any{
 			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
 			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
@@ -339,8 +339,8 @@ func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 //nolint:nonamedreturns // Same-type returns need names.
 func playlistAnswers() (search, feed map[string]any) {
 	roadTrip := map[string]any{
-		infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubePlaylist,
-		infoURL: "https://www.youtube.com/playlist?list=" + YouTubePlaylist, infoTitle: YouTubePlaylistTitle,
+		infoType: infoURL, "ie_key": "YoutubeTab", "id": youtubePlaylist,
+		infoURL: "https://www.youtube.com/playlist?list=" + youtubePlaylist, infoTitle: YouTubePlaylistTitle,
 		"channel": "E2E Band", "playlist_count": playlistVideos,
 	}
 

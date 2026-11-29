@@ -33,7 +33,7 @@ func TestFavoriteKey(t *testing.T) {
 	tui.WaitForFunc(t, "the favorite marked", suite.ContainsAll("Added to favorites", "Angel · Massive Attack", "Angel *"),
 		suite.ScreenTimeout)
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "favorite", "list")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "favorite", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Angel")
 }
@@ -91,7 +91,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the track added", suite.ContainsAll("Added to Trip Hop", "Angel · Massive Attack"), suite.ScreenTimeout)
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "playlist", "show", "Trip Hop")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "playlist", "show", "Trip Hop")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Angel")
 }
@@ -106,7 +106,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	tui.Press(terminal.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own lists", suite.ContainsAll("source gofi ▾", "Favorites", "+ New playlist"), suite.ScreenTimeout)

@@ -163,10 +163,10 @@ func TestFakeAPI(t *testing.T) {
 
 	fake.Issue()
 
-	status, _, _ := send(t, client, get(t, fake.APIURL()+"/me", ""))
+	status, _, _ := send(t, client, get(t, fake.apiURL()+"/me", ""))
 	assert.Equal(t, http.StatusUnauthorized, status)
 
-	status, body, _ := send(t, client, get(t, fake.APIURL()+"/me/playlists?limit=5", access))
+	status, body, _ := send(t, client, get(t, fake.apiURL()+"/me/playlists?limit=5", access))
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, "next_href")
 	assert.Contains(t, body, `"created_at":"2026/01/01 10:00:00 +0000"`, "the API writes its dates so")
@@ -177,7 +177,7 @@ func TestFakeAPI(t *testing.T) {
 		"/playlists/" + PlaylistURN(RoadTrip), "/playlists/" + PlaylistURN(RoadTrip) + "/tracks",
 		"/tracks/" + TrackURN(NightDrive),
 	} {
-		status, _, _ = send(t, client, get(t, fake.APIURL()+path, access))
+		status, _, _ = send(t, client, get(t, fake.apiURL()+path, access))
 		assert.Equal(t, http.StatusOK, status, path)
 	}
 
@@ -186,14 +186,14 @@ func TestFakeAPI(t *testing.T) {
 		"/tracks/" + TrackURN(999) + "/streams", "/tracks/" + TrackURN(LockedAway) + "/streams/aac160/hls",
 		"/tracks/" + TrackURN(NightDrive) + "/streams/mp3/dash",
 	} {
-		status, _, _ = send(t, client, get(t, fake.APIURL()+path, access))
+		status, _, _ = send(t, client, get(t, fake.apiURL()+path, access))
 		assert.Equal(t, http.StatusNotFound, status, path)
 	}
 
-	status, _, _ = send(t, client, get(t, fake.APIURL()+"/tracks/"+TrackURN(LockedAway)+"/streams", access))
+	status, _, _ = send(t, client, get(t, fake.apiURL()+"/tracks/"+TrackURN(LockedAway)+"/streams", access))
 	assert.Equal(t, http.StatusForbidden, status)
 
-	status, body, _ = send(t, client, get(t, fake.APIURL()+"/tracks/"+TrackURN(NightDrive)+"/streams", access))
+	status, body, _ = send(t, client, get(t, fake.apiURL()+"/tracks/"+TrackURN(NightDrive)+"/streams", access))
 	require.Equal(t, http.StatusOK, status)
 
 	var links map[string]string
@@ -227,9 +227,9 @@ func TestFakeAPI(t *testing.T) {
 
 	fake.Change(func(opts *Options) { opts.RateLimited, opts.Direct = true, true })
 
-	status, _, _ = send(t, client, get(t, fake.APIURL()+"/me", access))
+	status, _, _ = send(t, client, get(t, fake.apiURL()+"/me", access))
 	assert.Equal(t, http.StatusTooManyRequests, status)
-	assert.Equal(t, fake.URL(), fake.APIURL())
+	assert.Equal(t, fake.URL(), fake.apiURL())
 	assert.True(t, strings.HasPrefix(fake.AuthorizeURL(), fake.URL()))
 
 	resp, err := client.Do(get(t, "http://127.0.0.1:1/", ""))

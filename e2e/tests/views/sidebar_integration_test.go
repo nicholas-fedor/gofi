@@ -41,7 +41,7 @@ func TestSidebarCountsFollowView(t *testing.T) {
 		}, suite.ScreenTimeout)
 	}
 
-	assert.Equal(t, "3", localCount(tui.Screen()))
+	assert.Equal(t, "3", localCount(tui.Term().Screen()))
 }
 
 // localCount returns the count the sidebar shows beside Local, or "" when it shows none.

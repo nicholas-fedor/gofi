@@ -31,7 +31,7 @@ const (
 func foregroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
-	cell, ok := tui.Cell(x, y)
+	cell, ok := tui.Term().Cell(x, y)
 	require.True(t, ok, "cell %d,%d is on screen", x, y)
 
 	return cell.Fg
@@ -55,8 +55,8 @@ func TestFindInList(t *testing.T) {
 		suite.ContainsAll("Local 1", "ALBUMS 1", "Blue Lines", "Massive Attack · 1991"), suite.ScreenTimeout)
 	tui.Snapshot("find-albums")
 
-	assert.NotContains(t, tui.Text(), "TRACKS", "the find asks for albums alone")
-	assert.NotContains(t, tui.Text(), "Safe from Harm", "the album's tracks stay out")
+	assert.NotContains(t, tui.Term().Text(), "TRACKS", "the find asks for albums alone")
+	assert.NotContains(t, tui.Term().Text(), "Safe from Harm", "the album's tracks stay out")
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the albums", suite.ContainsAll("gofi › Albums", "╭─ Albums 3 "), suite.ScreenTimeout)

@@ -48,7 +48,7 @@ func TestCommandsWhileRunning(t *testing.T) {
 	tui := suite.StartFull(t, suite.Passphrase, func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddSubsonic(ctx, sb, "Navidrome", server, suite.Passphrase)
 	})
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	tui.Press(terminal.ViewSources)
 	tui.WaitForFunc(t, "the source cards", suite.ContainsAll("Sources 2 configured", "Navidrome ─ Subsonic", "in search"),

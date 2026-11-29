@@ -90,9 +90,9 @@ func TestPlayFailureToast(t *testing.T) {
 		return err
 	})
 
-	suite.WaitLog(t, tui.Sandbox(), "rescanned the music folders", suite.WatchTimeout)
+	suite.WaitLog(t, tui.Term().Sandbox(), "rescanned the music folders", suite.WatchTimeout)
 
-	gone := filepath.Join(tui.Sandbox().Music, "Massive Attack", "Mezzanine", "01 Angel.wav")
+	gone := filepath.Join(tui.Term().Sandbox().Music, "Massive Attack", "Mezzanine", "01 Angel.wav")
 	require.NoError(t, os.Remove(gone))
 
 	tui.Press("enter")
@@ -108,5 +108,5 @@ func TestPlayFailureToast(t *testing.T) {
 	tui.Press("esc")
 	tui.WaitFor(t, "╭─ Albums 3 ", suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Text(), "Could not play", "the toast stays dismissed")
+	assert.NotContains(t, tui.Term().Text(), "Could not play", "the toast stays dismissed")
 }

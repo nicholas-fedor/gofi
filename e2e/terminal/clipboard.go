@@ -22,22 +22,10 @@ var (
 	errNoClipboard = errors.New("gofi set no clipboard")
 )
 
-// Clipboard returns what gofi last put on the clipboard. It reads the OSC 52 sequences gofi wrote
-// to the terminal, which a terminal emulator would hand to the system clipboard.
-//
-// Returns:
-//   - string: the text.
-//   - error: a failure when gofi has set no clipboard, or the failure to decode the text.
-func (t *Term) Clipboard() (string, error) {
-	t.mu.Lock()
-
-	raw := string(t.output)
-	t.mu.Unlock()
-
-	return lastClipboard(raw)
-}
-
 // WaitClipboard waits until gofi puts text on the clipboard.
+//
+// It reads the OSC 52 sequences gofi wrote to the terminal, which a terminal emulator would hand
+// to the system clipboard. It returns the text of the last one.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -50,7 +38,12 @@ func (t *Term) WaitClipboard(ctx context.Context) (string, error) {
 	defer ticker.Stop()
 
 	for {
-		text, err := t.Clipboard()
+		t.mu.Lock()
+
+		raw := string(t.output)
+		t.mu.Unlock()
+
+		text, err := lastClipboard(raw)
 		if !errors.Is(err, errNoClipboard) {
 			return text, err
 		}

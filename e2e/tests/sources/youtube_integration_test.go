@@ -65,7 +65,7 @@ func TestYouTube(t *testing.T) {
 	tui.Press("esc", "esc", "shift+right")
 	tui.WaitForFunc(t, "the position after the seek", suite.ElapsedAtLeast(31*time.Second, 40*time.Second), suite.ScreenTimeout)
 
-	at, ok := suite.Elapsed(tui.Screen())
+	at, ok := suite.Elapsed(tui.Term().Screen())
 	require.True(t, ok)
 
 	tui.WaitForFunc(t, "the video playing on", suite.ElapsedAtLeast(at+2*time.Second, 45*time.Second), suite.ScreenTimeout)
@@ -78,7 +78,7 @@ func TestYouTube(t *testing.T) {
 
 	assert.True(t, partway, "the seek asked for part of the file: %v", yt.Ranges())
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "play", "https://youtu.be/"+youtubetest.YouTubeSecond)
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "play", "https://youtu.be/"+youtubetest.YouTubeSecond)
 	require.NoError(t, err, out)
 
 	tui.WaitForFunc(t, "the linked video playing",
@@ -86,7 +86,7 @@ func TestYouTube(t *testing.T) {
 			return suite.ContainsAll(youtubetest.YouTubeSecondTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, suite.ScreenTimeout)
 
-	out, err = tui.Sandbox().Run(t.Context(), "", "source", "list")
+	out, err = tui.Term().Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err)
 	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out)
 }
@@ -196,7 +196,7 @@ func TestYouTubeCookies(t *testing.T) {
 		youtubetest.YouTubePlaylistTitle,
 	), suite.ScreenTimeout)
 
-	runs, err := youtubetest.Runs(tui.Sandbox().Home)
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
 	require.NoError(t, err)
 
 	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, `{"video":%(`)

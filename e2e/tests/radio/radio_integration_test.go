@@ -63,16 +63,16 @@ func TestRadioLive(t *testing.T) {
 
 	tui.Snapshot("radio-live")
 
-	screen := tui.Screen()
+	screen := tui.Term().Screen()
 	row := rowIndex(screen, liveBadge)
 	require.GreaterOrEqual(t, row, 0)
 
 	col := len([]rune(screen[row][:strings.Index(screen[row], liveBadge)]))
 
-	badge, ok := tui.Cell(col, row)
+	badge, ok := tui.Term().Cell(col, row)
 	require.True(t, ok)
 
-	after, ok := tui.Cell(col+len([]rune(liveBadge))+2, row)
+	after, ok := tui.Term().Cell(col+len([]rune(liveBadge))+2, row)
 	require.True(t, ok)
 
 	assert.Equal(t, "●", badge.Text)
@@ -132,7 +132,7 @@ func TestRadioPauseReconnects(t *testing.T) {
 	require.Eventually(t, func() bool { return station.Listeners() == 0 }, suite.ScreenTimeout, 10*time.Millisecond,
 		"pausing hangs up on the station")
 	assert.Equal(t, 1, station.Connections(), "a paused station is not dialed again")
-	assert.True(t, terminal.Contains(tui.Screen(), "Bonobo - Kerala"), "the title stays while paused")
+	assert.True(t, terminal.Contains(tui.Term().Screen(), "Bonobo - Kerala"), "the title stays while paused")
 
 	tui.Press("space")
 	require.Eventually(t, func() bool { return station.Listeners() == 1 && station.Connections() == 2 },

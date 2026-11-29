@@ -176,11 +176,6 @@ func (f *Fake) Clicks(id string) int {
 	return f.clicks[id]
 }
 
-// Close stops the fake, so a client finds it gone.
-func (f *Fake) Close() {
-	f.server.Close()
-}
-
 // Fail makes the next requests answer with statuses, one each, in order.
 //
 // Parameters:

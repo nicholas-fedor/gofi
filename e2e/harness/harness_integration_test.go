@@ -54,14 +54,14 @@ func TestCellStyle(t *testing.T) {
 	tui.Press("esc")
 	tui.WaitFor(t, "▶ Mezzanine", suite.ScreenTimeout)
 
-	selected, ok := tui.Cell(3, 5)
+	selected, ok := tui.Term().Cell(3, 5)
 	assert.True(t, ok)
 
-	other, ok := tui.Cell(3, 6)
+	other, ok := tui.Term().Cell(3, 6)
 	assert.True(t, ok)
 
 	assert.Equal(t, "M", selected.Text)
 	assert.NotNil(t, selected.Fg, "the theme colors the selected row")
 	assert.NotEqual(t, selected.Fg, other.Fg, "the selected row stands out")
-	assert.True(t, strings.HasPrefix(tui.Screen()[5], "│▶ Mezzanine"))
+	assert.True(t, strings.HasPrefix(tui.Term().Screen()[5], "│▶ Mezzanine"))
 }

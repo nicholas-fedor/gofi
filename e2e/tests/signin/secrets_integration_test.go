@@ -95,7 +95,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "No keyring available") &&
 			terminal.Contains(screen, "+ Jellyfin")
 	}, suite.ScreenTimeout)
-	assert.NotContains(t, tui.Text(), "Link Plex")
+	assert.NotContains(t, tui.Term().Text(), "Link Plex")
 
 	tui.ClickText("+ Jellyfin")
 	tui.WaitFor(t, "╭─ No keyring available ─", suite.ScreenTimeout)
@@ -103,7 +103,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
 		return terminal.Contains(screen, "Welcome to gofi") && !terminal.Contains(screen, "No keyring available")
 	}, suite.ScreenTimeout)
-	assert.NotContains(t, tui.Text(), "Add Jellyfin")
+	assert.NotContains(t, tui.Term().Text(), "Add Jellyfin")
 	assert.Empty(t, server.Token(), "no sign-in reached the server")
 }
 
@@ -148,11 +148,11 @@ func TestFirstRunKeepsFile(t *testing.T) {
 		"Credentials encrypted file"), suite.ScreenTimeout)
 	tui.Snapshot("first-run-jellyfin-file")
 
-	info, err := os.Stat(filepath.Join(tui.Sandbox().Data, "secrets.age"))
+	info, err := os.Stat(filepath.Join(tui.Term().Sandbox().Data, "secrets.age"))
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 
-	log := tui.Sandbox().Log()
+	log := tui.Term().Sandbox().Log()
 	for _, secret := range []string{suite.Passphrase, server.Token(), server.Secret} {
 		assert.NotContains(t, log, secret, "no credential reaches the log")
 		assert.NotContains(t, tui.Term().Output(), secret, "no credential reaches the screen")
@@ -189,7 +189,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	tui.WaitForFunc(t, "the server's card", suite.ContainsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
 		suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Sandbox().Log(), suite.Passphrase)
+	assert.NotContains(t, tui.Term().Sandbox().Log(), suite.Passphrase)
 	assert.NotContains(t, tui.Term().Output(), suite.Passphrase)
 }
 
@@ -213,7 +213,7 @@ func TestDatabaseFilesPrivate(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	for name, want := range map[string]os.FileMode{"": 0o700, "gofi.db": 0o600, "gofi.db-wal": 0o600, "gofi.db-shm": 0o600} {
 		info, err := os.Stat(filepath.Join(sb.Data, name))

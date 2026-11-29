@@ -40,7 +40,7 @@ func TestPodcastResumes(t *testing.T) {
 	tui := suite.StartFull(t, "", func(ctx context.Context, sb *harness.Sandbox) error {
 		return setup.AddPodcast(ctx, sb, host)
 	})
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	out, err := sb.Run(t.Context(), "", "podcast", "list")
 	require.NoError(t, err)

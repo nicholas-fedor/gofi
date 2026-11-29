@@ -59,7 +59,7 @@ func TestAttach(t *testing.T) {
 
 	third := harness.StartIn(t, sb, harness.Options{Binary: suite.Binary, Width: 80, Height: 24})
 	third.WaitFor(t, "Mezzanine", suite.StartTimeout)
-	assert.False(t, terminal.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
+	assert.False(t, terminal.Contains(third.Term().Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 
 	ctx, cancel := context.WithTimeout(t.Context(), suite.StartTimeout)
 	defer cancel()

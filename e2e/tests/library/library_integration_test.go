@@ -30,7 +30,7 @@ func TestLibraryWatch(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	tui.WaitFor(t, "╭─ Albums 3 ", suite.ScreenTimeout)
 	suite.WaitLog(t, sb, "rescanned the music folders", suite.WatchTimeout)
@@ -74,7 +74,7 @@ func TestLibraryMissingFolder(t *testing.T) {
 
 		return os.Mkdir(sb.Music, 0o700)
 	})
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	suite.WaitLog(t, sb, "rescanned the music folders", suite.WatchTimeout)
 

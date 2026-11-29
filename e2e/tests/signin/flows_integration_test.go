@@ -54,7 +54,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the dialog", suite.ContainsAll("╭─ Add Navidrome / Subsonic ─", "Server URL", "Username"),
 		suite.ScreenTimeout)
-	assert.NotContains(t, tui.Text(), "│ Plex                 │", "the menu closed as the dialog opened")
+	assert.NotContains(t, tui.Term().Text(), "│ Plex                 │", "the menu closed as the dialog opened")
 
 	tui.Type(second.URL())
 	tui.Press("tab")
@@ -72,14 +72,14 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.WaitForFunc(t, "the new server", suite.ContainsAll("Sources 3 configured", "E2e ─ Subsonic", "● E2e"),
 		suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
-	assert.NotContains(t, tui.Text(), second.Password)
+	assert.NotContains(t, tui.Term().Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
+	assert.NotContains(t, tui.Term().Text(), second.Password)
 
 	tui.Press(terminal.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the new server's albums", suite.ContainsAll("E2e ▾", "Geogaddi", "Heligoland"), suite.ScreenTimeout)
 	tui.Snapshot("add-subsonic-albums")
 
-	assert.NotContains(t, tui.Sandbox().Log(), second.Password, "the password never reaches the log")
+	assert.NotContains(t, tui.Term().Sandbox().Log(), second.Password, "the password never reaches the log")
 }
 
 // TestFirstRun covers the first run on an empty data directory:
@@ -108,7 +108,7 @@ func TestFirstRun(t *testing.T) {
 	})
 
 	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll(
-		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Sandbox().Music+"▏",
+		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Term().Sandbox().Music+"▏",
 		strconv.Itoa(tracks)+" audio files found", "+ Jellyfin", "+ Navidrome", "Start ▸",
 	), suite.StartTimeout)
 	tui.Snapshot("first-run")
@@ -127,11 +127,11 @@ func TestFirstRun(t *testing.T) {
 	tui.ClickText("Light")
 	tui.ClickText("Start ▸")
 	tui.WaitForFunc(t, "the scanned albums", suite.ContainsAll("gofi › Albums", "Albums 3", "Mezzanine"), suite.StartTimeout)
-	assert.NotContains(t, tui.Text(), "gofi › Settings", "the click on the sidebar was dropped")
+	assert.NotContains(t, tui.Term().Text(), "gofi › Settings", "the click on the sidebar was dropped")
 
 	tui.Press(terminal.ViewRadio)
 	tui.WaitForFunc(t, "the station", suite.ContainsAll("Radio 1 station", "Test FM"), suite.ScreenTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the kept folder", suite.ContainsAll("╭─ Local ─ files", tui.Sandbox().Music), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the kept folder", suite.ContainsAll("╭─ Local ─ files", tui.Term().Sandbox().Music), suite.ScreenTimeout)
 }

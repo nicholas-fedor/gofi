@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestReports covers the play reports. The server answers timeline and scrobble reports for a
-// track it has and 404 for one it does not. It records each one in order.
+// TestReports covers the play reports.
+//
+// The server answers timeline and scrobble reports for a track it has and 404 for one it does
+// not.
 func TestReports(t *testing.T) {
 	t.Parallel()
 
@@ -26,10 +28,4 @@ func TestReports(t *testing.T) {
 
 	status, _ = send(t, fake, http.MethodGet, "/:/scrobble?key=999", token)
 	assert.Equal(t, http.StatusNotFound, status)
-
-	assert.Equal(t, []string{
-		"/:/timeline?ratingKey=330&state=playing",
-		"/:/scrobble?key=330&identifier=com.plexapp.plugins.library",
-		"/:/scrobble?key=999",
-	}, fake.Reports())
 }

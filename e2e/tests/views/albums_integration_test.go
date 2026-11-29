@@ -22,7 +22,7 @@ func TestAlbumsPanel(t *testing.T) {
 	tui := suite.StartLibrary(t, 80, 24)
 	tui.WaitForFunc(t, "the seeded albums", suite.ContainsAll("gofi › Albums", "Albums 3", "1–3 of 3"), suite.ScreenTimeout)
 
-	screen := tui.Screen()
+	screen := tui.Term().Screen()
 
 	assert.Contains(t, screen[5], "Mezzanine")
 	assert.Contains(t, screen[5], "Massive Attack")
@@ -93,7 +93,7 @@ func TestMiniPlayer(t *testing.T) {
 	tui.WaitForFunc(t, "the mini player",
 		suite.ContainsAll("UP NEXT", "1 Risingson", "2 Teardrop", "Angel · Massive Attack"), suite.ScreenTimeout)
 
-	for _, row := range tui.Screen() {
+	for _, row := range tui.Term().Screen() {
 		assert.LessOrEqual(t, len([]rune(row)), 37, "row %q fits the window", row)
 	}
 
@@ -110,5 +110,5 @@ func TestQuit(t *testing.T) {
 	tui.Press("q")
 	tui.WaitExit(t, suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Text(), "gofi › Albums", "the TUI left the alternate screen")
+	assert.NotContains(t, tui.Term().Text(), "gofi › Albums", "the TUI left the alternate screen")
 }

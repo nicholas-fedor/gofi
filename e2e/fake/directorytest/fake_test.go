@@ -133,7 +133,6 @@ func TestCounts(t *testing.T) {
 //   - a click on a station the fake does not list.
 //   - the failures set to come.
 //   - the requests recorded.
-//   - a closed fake.
 func TestClicksAndFailures(t *testing.T) {
 	t.Parallel()
 
@@ -160,16 +159,4 @@ func TestClicksAndFailures(t *testing.T) {
 	require.Len(t, requests, 4)
 	assert.Equal(t, "/json/url/"+FIP, requests[0].Path)
 	assert.Contains(t, requests[0].UserAgent, "Go-http-client")
-
-	fake.Close()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fake.URL()+"/json/tags", http.NoBody)
-	require.NoError(t, err)
-
-	resp, err := http.DefaultClient.Do(req)
-	if err == nil {
-		_ = resp.Body.Close()
-	}
-
-	require.Error(t, err, "a closed fake answers nothing")
 }

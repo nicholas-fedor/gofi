@@ -14,6 +14,14 @@ import (
 	"testing"
 )
 
+// grant is a sign-in code waiting to be traded.
+type grant struct {
+	// challenge is the S256 challenge the sign-in sent.
+	challenge string
+	// redirect is the redirect address the sign-in sent.
+	redirect string
+}
+
 // The answers of the sign-in.
 const (
 	// errInvalidGrant is a code or refresh token the token endpoint refuses.
@@ -25,6 +33,50 @@ const (
 	// docsLink is the link SoundCloud's error answers carry.
 	docsLink = "https://developers.soundcloud.com"
 )
+
+// DropAccess makes the API refuse every access token handed out so far, as one that expired
+// early.
+func (f *Fake) DropAccess() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.access = map[string]bool{}
+}
+
+// Issue signs the account in without the browser, as a sign-in that finished earlier did.
+//
+// Returns:
+//   - string: the refresh token, the only one the token endpoint accepts now.
+func (f *Fake) Issue() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	_, refresh := f.mint()
+
+	return refresh
+}
+
+// Refresh returns the refresh token the token endpoint accepts now.
+//
+// Returns:
+//   - string: the token, or "" before any sign-in.
+func (f *Fake) Refresh() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.refresh
+}
+
+// Refreshes returns how many renewals the token endpoint answered with new tokens.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) Refreshes() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.refreshes
+}
 
 // authorize plays the page where the user lets the app in. It checks the app, the PKCE challenge
 // and the redirect address. It sends the browser to the redirect address with a fresh code and
@@ -166,6 +218,27 @@ func (f *Fake) tokens(resp http.ResponseWriter) {
 	reply(resp, http.StatusOK, map[string]any{
 		"access_token": access, "refresh_token": refresh, "expires_in": expires, "scope": "", "token_type": "bearer",
 	})
+}
+
+// mint hands out a new access token and refresh token, and makes the refresh token the only
+// one the token endpoint accepts.
+//
+// The caller holds the lock.
+//
+// Returns:
+//   - string: the access token.
+//   - string: the refresh token.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (f *Fake) mint() (access, refresh string) {
+	f.issued++
+
+	access = AccessPrefix + strconv.Itoa(f.issued)
+	refresh = RefreshPrefix + strconv.Itoa(f.issued)
+
+	f.access[access], f.refresh = true, refresh
+
+	return access, refresh
 }
 
 // oauthError answers with an OAuth error, in the shape [Options.MessageShape] chooses. The

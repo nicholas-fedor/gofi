@@ -61,7 +61,7 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Down playing", suite.ElapsedAtLeast(time.Second, 3*time.Second), suite.ScreenTimeout)
 
-	assert.NotContains(t, tui.Text(), flacWarning)
-	assert.Contains(t, tui.Text(), "Down")
-	assert.Equal(t, 1, strings.Count(tui.Sandbox().Log(), flacWarning), "the log holds the warning once")
+	assert.NotContains(t, tui.Term().Text(), flacWarning)
+	assert.Contains(t, tui.Term().Text(), "Down")
+	assert.Equal(t, 1, strings.Count(tui.Term().Sandbox().Log(), flacWarning), "the log holds the warning once")
 }

@@ -45,6 +45,28 @@ var (
 	}
 )
 
+// CDNCalls returns the CDN's requests so far, as method and path.
+//
+// Returns:
+//   - []string: the requests, in order.
+func (f *Fake) CDNCalls() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.cdnCalls...)
+}
+
+// Leaks returns how many CDN requests carried an Authorization header, which none may.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) Leaks() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.leaks
+}
+
 // streams answers /tracks/{urn}/streams with the links of the track's transcodings. Each link is
 // on the API host, where the account's token opens it. A blocked track gets HTTP 403.
 //
@@ -66,7 +88,7 @@ func (f *Fake) streams(resp http.ResponseWriter, req *http.Request) {
 	default:
 	}
 
-	base := f.APIURL() + "/tracks/" + url.PathEscape(TrackURN(track.ID)) + "/streams/"
+	base := f.apiURL() + "/tracks/" + url.PathEscape(TrackURN(track.ID)) + "/streams/"
 	named := map[string]string{}
 
 	for _, stream := range track.Streams {

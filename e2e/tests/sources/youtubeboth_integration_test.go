@@ -80,7 +80,7 @@ func TestYouTubeBoth(t *testing.T) {
 	tui.WaitForFunc(t, "Watch later's videos", suite.ContainsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
 		suite.ScreenTimeout)
 
-	runs, err := youtubetest.Runs(tui.Sandbox().Home)
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
 	require.NoError(t, err)
 	assert.Nil(t, ytdlpRun(runs, "feed/playlists"), "the account's playlists list through the API: %q", runs)
 
@@ -108,7 +108,7 @@ func TestYouTubeBoth(t *testing.T) {
 		}
 	}
 
-	log := tui.Sandbox().Log()
+	log := tui.Term().Sandbox().Log()
 	for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
 		assert.NotContains(t, log, secret, "no Google secret reaches the log")
 	}
@@ -185,7 +185,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 
 	assert.Contains(t, fake.Calls(), "POST /device/code", "the edit signed in through the device flow")
 
-	log := tui.Sandbox().Log()
+	log := tui.Term().Sandbox().Log()
 	for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
 		assert.NotContains(t, log, secret, "no Google secret reaches the log")
 	}

@@ -81,7 +81,7 @@ func TestFailedPlay(t *testing.T) {
 		tui := suite.StartFull(t, "", nil)
 		suite.PlayMezzanine(t, tui)
 
-		locked := filepath.Join(tui.Sandbox().Music, "Massive Attack", "Blue Lines", "01 Safe from Harm.wav")
+		locked := filepath.Join(tui.Term().Sandbox().Music, "Massive Attack", "Blue Lines", "01 Safe from Harm.wav")
 		require.NoError(t, os.Chmod(locked, 0))
 		// The mode comes back before the sandbox is checked for leaks, which reads every file.
 		t.Cleanup(func() { _ = os.Chmod(locked, 0o600) })

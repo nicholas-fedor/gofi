@@ -83,7 +83,7 @@ func TestCoverArt(t *testing.T) {
 	}, suite.ScreenTimeout)
 
 	for _, at := range [][2]int{{playerArtCol, playerArtRow}, {playerArtEndCol, playerArtEndRow}} {
-		cell, ok := tui.Cell(at[0], at[1])
+		cell, ok := tui.Term().Cell(at[0], at[1])
 		require.True(t, ok)
 		assert.Equal(t, "▀", cell.Text, "cell %d,%d draws two pixels", at[0], at[1])
 		assert.True(t, suite.SameColor(cell.Fg, coverColor), "the upper pixel of cell %d,%d", at[0], at[1])

@@ -16,6 +16,8 @@ import (
 )
 
 // TUI is a [terminal.Term] bound to a test, which it fails instead of returning errors.
+//
+// Reads of the screen and the sandbox, which cannot fail, go through [TUI.Term].
 type TUI struct {
 	// term is the running gofi.
 	term *Process
@@ -41,19 +43,6 @@ func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
 	}
 
 	tb.Logf("answered %q while the terminal took input %s", prompt, mode)
-}
-
-// Cell returns the cell at a column and row, counted from 0, as [terminal.Term.Cell] does.
-//
-// Parameters:
-//   - x: the column.
-//   - y: the row.
-//
-// Returns:
-//   - Cell: the cell.
-//   - bool: false when the position is off the screen.
-func (u *TUI) Cell(x, y int) (terminal.Cell, bool) {
-	return u.term.Cell(x, y)
 }
 
 // Click clicks a cell as [terminal.Term.Click] does, failing the test on an error.
@@ -179,22 +168,6 @@ func (u *TUI) Resize(width, height int) {
 	}
 }
 
-// Sandbox returns gofi's isolated home.
-//
-// Returns:
-//   - *Sandbox: the sandbox.
-func (u *TUI) Sandbox() *Sandbox {
-	return u.term.Sandbox()
-}
-
-// Screen returns the rows of the screen as [terminal.Term.Screen] does.
-//
-// Returns:
-//   - []string: one string per row.
-func (u *TUI) Screen() []string {
-	return u.term.Screen()
-}
-
 // Snapshot writes the screen to name.txt in the test's artifact directory and logs the path. go
 // test keeps that directory when run with -artifacts.
 //
@@ -224,14 +197,6 @@ func (u *TUI) Snapshot(name string) string {
 //   - *Process: the terminal.
 func (u *TUI) Term() *Process {
 	return u.term
-}
-
-// Text returns the screen as [terminal.Term.Text] does.
-//
-// Returns:
-//   - string: the screen.
-func (u *TUI) Text() string {
-	return u.term.Text()
 }
 
 // Type types text one character at a time, failing the test on an error.

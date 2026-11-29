@@ -64,7 +64,7 @@ func TestFakeSignIn(t *testing.T) {
 	client := url.Values{"client_id": {ClientID}, "client_secret": {ClientSecret}}
 
 	status, body := call(t, fake, http.MethodPost, "https://oauth2.googleapis.com/device/code",
-		url.Values{"client_id": {ClientID}, "scope": {Scope}}, "")
+		url.Values{"client_id": {ClientID}, "scope": {scope}}, "")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Equal(t, UserCode, body["user_code"])
 
@@ -174,7 +174,7 @@ func TestFakeURL(t *testing.T) {
 	t.Parallel()
 
 	fake := New(t, &Options{Channel: "nick"})
-	form := url.Values{"client_id": {ClientID}, "scope": {Scope}}
+	form := url.Values{"client_id": {ClientID}, "scope": {scope}}
 
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, fake.URL()+"/device/code",
 		strings.NewReader(form.Encode()))

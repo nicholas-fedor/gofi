@@ -47,13 +47,13 @@ func NoLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 
 	tui.Close()
 
-	output, log := tui.Term().Output(), tui.Sandbox().Log()
+	output, log := tui.Term().Output(), tui.Term().Sandbox().Log()
 	for _, credential := range credentials {
 		assert.NotContains(t, output, credential, "no credential reaches the screen")
 		assert.NotContains(t, log, credential, "no credential reaches the log")
 	}
 
-	leaks, err := tui.Sandbox().Leaks(credentials...)
+	leaks, err := tui.Term().Sandbox().Leaks(credentials...)
 	require.NoError(t, err)
 	assert.Empty(t, leaks, "no credential reaches a file of the sandbox")
 }

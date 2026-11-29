@@ -48,7 +48,7 @@ func TestConfigWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	gofiBackground, nordBackground := themeBackground(t, "gofi"), themeBackground(t, "nord")
 	require.False(t, suite.SameColor(gofiBackground, nordBackground))

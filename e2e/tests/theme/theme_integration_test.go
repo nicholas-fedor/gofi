@@ -153,16 +153,16 @@ func TestImportThemeDialog(t *testing.T) {
 		return isRGB(suite.BackgroundAt(t, tui, suite.PanelBlankCol, suite.PanelBlankRow), 0x23, 0x21, 0x36)
 	}, suite.ScreenTimeout)
 
-	kept := filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "rose-pine-moon-2.toml")
+	kept := filepath.Join(tui.Term().Sandbox().Root, "config", "gofi", "themes", "rose-pine-moon-2.toml")
 	assert.FileExists(t, kept)
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "theme", "export", "tomorrow-night")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "theme", "export", "tomorrow-night")
 	require.NoError(t, err)
 	assert.Contains(t, out, "name = \"Tomorrow Night\"")
 
 	tui.Close()
 
-	out, err = tui.Sandbox().Run(t.Context(), "", "config", "get", "ui.theme")
+	out, err = tui.Term().Sandbox().Run(t.Context(), "", "config", "get", "ui.theme")
 	require.NoError(t, err)
 	assert.Contains(t, out, "rose-pine-moon-2")
 }
@@ -176,7 +176,7 @@ func TestThemeImportWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	path := filepath.Join(sb.Home, "dusk.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(aeroskobingDusk), 0o600))

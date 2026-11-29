@@ -72,11 +72,11 @@ func TestSettingsReplayGain(t *testing.T) {
 		suite.ContainsAll("Sample rate", "ReplayGain", "Off   Track   Album   Auto", "‹ 0.0 dB ›"), suite.ScreenTimeout)
 
 	tui.Press("down", "right", "right")
-	settingIs(t, tui.Sandbox(), "audio.replaygain", "album")
+	settingIs(t, tui.Term().Sandbox(), "audio.replaygain", "album")
 	tui.Snapshot("settings-playback")
 
 	tui.Press("left")
-	settingIs(t, tui.Sandbox(), "audio.replaygain", "track")
+	settingIs(t, tui.Term().Sandbox(), "audio.replaygain", "track")
 }
 
 // TestSettingsMusicFolders covers the Library section through the real binary:
@@ -86,7 +86,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	// The folder is typed under ~, which the dialog expands. The section shows it so.
 	more, shown := filepath.Join(sb.Home, "more"), "~/more"
@@ -157,7 +157,7 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 	}, suite.ScreenTimeout)
 	tui.Snapshot("settings-listenbrainz-linked")
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `listenbrainz\s+linked as nick`, out)
 
@@ -209,7 +209,7 @@ func TestSettingsLinkLastfm(t *testing.T) {
 			terminal.Contains(screen, "✓ linked as "+lastfmtest.User+" · 0 queued   Unlink")
 	}, suite.ScreenTimeout)
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "scrobble", "status")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "scrobble", "status")
 	require.NoError(t, err)
 	assert.Regexp(t, `lastfm\s+linked as `+lastfmtest.User, out)
 

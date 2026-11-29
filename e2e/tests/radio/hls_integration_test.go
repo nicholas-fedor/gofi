@@ -44,7 +44,7 @@ func TestHLSRadio(t *testing.T) {
 		"Boards of Canada - Roygbiv", liveBadge, "listening", "● Internet radio", "MP3 · 128 kbps",
 	), suite.ScreenTimeout)
 
-	assert.False(t, terminal.Contains(tui.Screen(), "MP3 · 128 kbps · ICY"), "an HLS station sends no ICY metadata")
+	assert.False(t, terminal.Contains(tui.Term().Screen(), "MP3 · 128 kbps · ICY"), "an HLS station sends no ICY metadata")
 
 	tui.WaitForFunc(t, "the station's details", func(screen []string) bool {
 		row := rowWith(screen, "▶ BBC Test")

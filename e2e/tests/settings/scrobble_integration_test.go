@@ -68,7 +68,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	})
 
 	// The sandbox outlives gofi, for the status and the files to be read after it quits.
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	tui.WaitFor(t, "Protection", suite.StartTimeout)
 
@@ -99,7 +99,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	tui.Press("o")
 	tui.WaitForFunc(t, "the listen marked sent", suite.ContainsAll("gofi › Now playing", "Scrobble    ✓ ListenBrainz"),
 		suite.ScreenTimeout)
-	assert.False(t, terminal.Contains(tui.Screen(), "Last.fm"), "Last.fm is not linked")
+	assert.False(t, terminal.Contains(tui.Term().Screen(), "Last.fm"), "Last.fm is not linked")
 
 	tui.Close()
 
@@ -171,7 +171,7 @@ func TestScrobbleLastfm(t *testing.T) {
 	})
 
 	// The sandbox outlives gofi, for its files to be read after it quits.
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	assert.Contains(t, login, lastfmAuthPage+"?api_key="+lastfmtest.Key, "the user is shown the page")
 	assert.Contains(t, login, "Linked Last.fm as "+lastfmtest.User)

@@ -112,7 +112,7 @@ func TestEditYouTubeCookies(t *testing.T) {
 	tui.Type("fake drive")
 	tui.WaitForFunc(t, "the YouTube group", suite.ContainsAll("YouTube 3", youtubetest.YouTubeFirstTitle), suite.ScreenTimeout)
 
-	runs, err := youtubetest.Runs(tui.Sandbox().Home)
+	runs, err := youtubetest.Runs(tui.Term().Sandbox().Home)
 	require.NoError(t, err)
 
 	search := ytdlpRun(runs, "ytsearch")
@@ -146,7 +146,7 @@ func TestRenameSource(t *testing.T) {
 			terminal.Contains(screen, "● Tubes")
 	}, suite.ScreenTimeout)
 
-	out, err := tui.Sandbox().Run(t.Context(), "", "source", "list")
+	out, err := tui.Term().Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err, out)
 	assert.Regexp(t, `(?m)^Tubes +youtube`, out)
 }

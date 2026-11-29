@@ -54,7 +54,7 @@ func TestRadioBrowser(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	out, err := sb.Run(t.Context(), "", "radio", "browse", "countries")
 	require.NoError(t, err)

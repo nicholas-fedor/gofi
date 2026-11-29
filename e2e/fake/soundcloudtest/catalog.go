@@ -26,8 +26,8 @@ type Track struct {
 	Artwork bool
 }
 
-// Playlist is one playlist of the account in the fake.
-type Playlist struct {
+// playlist is one playlist of the account in the fake.
+type playlist struct {
 	// Created is when the playlist was created.
 	Created time.Time
 	// Modified is when the playlist last changed.
@@ -130,18 +130,18 @@ func Catalog() []Track {
 	}
 }
 
-// Playlists returns the account's playlists.
+// playlists returns the account's playlists.
 //
 // Road Trip was made first and changed last. Late Night was made last.
 //
 // Returns:
-//   - []Playlist: the playlists, in the order the API lists them.
+//   - []playlist: the playlists, in the order the API lists them.
 //
 //nolint:mnd // The dates are the fake's data.
-func Playlists() []Playlist {
+func playlists() []playlist {
 	day := func(month time.Month, n int) time.Time { return time.Date(2026, month, n, 10, 0, 0, 0, time.UTC) }
 
-	return []Playlist{
+	return []playlist{
 		{
 			Title: "Road Trip", Tracks: []int{NightDrive, MorningLight, OnlyAAC}, ID: RoadTrip,
 			Created: day(time.January, 1), Modified: day(time.March, 1),
@@ -154,19 +154,19 @@ func Playlists() []Playlist {
 	}
 }
 
-// Likes returns the IDs of the account's liked tracks, newest first.
+// likes returns the IDs of the account's liked tracks, newest first.
 //
 // Returns:
 //   - []int: the IDs.
-func Likes() []int {
+func likes() []int {
 	return []int{NightDrive, MorningLight, Teaser, LockedAway}
 }
 
-// Reposts returns the IDs of the account's reposted tracks.
+// reposts returns the IDs of the account's reposted tracks.
 //
 // Returns:
 //   - []int: the IDs.
-func Reposts() []int {
+func reposts() []int {
 	return []int{OlderMix}
 }
 
@@ -217,14 +217,14 @@ func trackByURN(urn string) (Track, bool) {
 //   - urn: the URN.
 //
 // Returns:
-//   - Playlist: the playlist.
+//   - playlist: the playlist.
 //   - bool: whether the account has it.
-func playlistByURN(urn string) (Playlist, bool) {
-	all := Playlists()
+func playlistByURN(urn string) (playlist, bool) {
+	all := playlists()
 
-	at := slices.IndexFunc(all, func(list Playlist) bool { return PlaylistURN(list.ID) == urn })
+	at := slices.IndexFunc(all, func(list playlist) bool { return PlaylistURN(list.ID) == urn })
 	if at < 0 {
-		return Playlist{}, false
+		return playlist{}, false
 	}
 
 	return all[at], true

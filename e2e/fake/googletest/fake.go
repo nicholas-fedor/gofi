@@ -89,8 +89,8 @@ const (
 	RefreshToken = "1//fake-refresh-token"
 	// AccessPrefix starts every access token the fake hands out.
 	AccessPrefix = "ya29.fake-access-"
-	// Scope is the only scope the fake accepts.
-	Scope = "https://www.googleapis.com/auth/youtube.readonly"
+	// scope is the only scope the fake accepts.
+	scope = "https://www.googleapis.com/auth/youtube.readonly"
 	// DevicePage is the page the fake names for the code.
 	DevicePage = "https://www.google.com/device"
 	// LikedMusic is the ID of the Liked Music playlist.
@@ -240,7 +240,7 @@ func (f *Fake) claim(resp http.ResponseWriter, req *http.Request) {
 		oauthError(resp, http.StatusPreconditionRequired, "authorization_pending", "Precondition Required")
 	default:
 		reply(resp, http.StatusOK, map[string]any{
-			"access_token": f.issue(), "expires_in": tokenLife, "refresh_token": RefreshToken, "scope": Scope,
+			"access_token": f.issue(), "expires_in": tokenLife, "refresh_token": RefreshToken, "scope": scope,
 			"token_type": "Bearer",
 		})
 	}
@@ -253,7 +253,7 @@ func (f *Fake) device(resp http.ResponseWriter, req *http.Request) {
 		oauthError(resp, http.StatusUnauthorized, "invalid_client", "The OAuth client was not found.")
 	case f.opts.Desktop:
 		oauthError(resp, http.StatusUnauthorized, "invalid_client", "Invalid client type.")
-	case req.PostFormValue("scope") != Scope:
+	case req.PostFormValue("scope") != scope:
 		oauthError(resp, http.StatusBadRequest, "invalid_scope", "Some requested scopes were invalid.")
 	default:
 		reply(resp, http.StatusOK, map[string]any{
@@ -312,7 +312,7 @@ func (f *Fake) token(resp http.ResponseWriter, req *http.Request) {
 		}
 
 		reply(resp, http.StatusOK, map[string]any{
-			"access_token": f.issue(), "expires_in": tokenLife, "scope": Scope, "token_type": "Bearer",
+			"access_token": f.issue(), "expires_in": tokenLife, "scope": scope, "token_type": "Bearer",
 		})
 	default:
 		oauthError(resp, http.StatusBadRequest, "unsupported_grant_type", "Invalid grant_type.")

@@ -23,8 +23,8 @@ const (
 	likedVideosIndex = 998
 	// likedMusicIndex numbers LM in its videos' IDs.
 	likedMusicIndex = 999
-	// VideoLength is every video's length as the API writes it.
-	VideoLength = "PT3M5S"
+	// videoLength is every video's length as the API writes it.
+	videoLength = "PT3M5S"
 	// PrivateTitle is the title of the first video of every playlist, which the account cannot
 	// watch.
 	PrivateTitle = "Private video"
@@ -202,7 +202,7 @@ func (f *Fake) videos(resp http.ResponseWriter, ids []string) {
 			continue
 		}
 
-		items = append(items, map[string]any{"id": id, "contentDetails": map[string]any{"duration": VideoLength}})
+		items = append(items, map[string]any{"id": id, "contentDetails": map[string]any{"duration": videoLength}})
 	}
 
 	reply(resp, http.StatusOK, map[string]any{"items": items})

@@ -27,6 +27,17 @@ const (
 	apiTime = "2006/01/02 15:04:05 -0700"
 )
 
+// Calls returns the API's requests so far, as method and path, such as GET /me/likes/tracks.
+//
+// Returns:
+//   - []string: the requests, in order.
+func (f *Fake) Calls() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.calls...)
+}
+
 // apiHandler routes the sign-in and the API.
 //
 // Returns:
@@ -37,8 +48,8 @@ func (f *Fake) apiHandler() http.Handler {
 	mux.HandleFunc("GET /authorize", f.authorize)
 	mux.HandleFunc("POST /oauth/token", f.token)
 	mux.HandleFunc("GET /me", f.guarded(f.me))
-	mux.HandleFunc("GET /me/likes/tracks", f.guarded(f.trackPage(Likes)))
-	mux.HandleFunc("GET /me/reposts/tracks", f.guarded(f.trackPage(Reposts)))
+	mux.HandleFunc("GET /me/likes/tracks", f.guarded(f.trackPage(likes)))
+	mux.HandleFunc("GET /me/reposts/tracks", f.guarded(f.trackPage(reposts)))
 	mux.HandleFunc("GET /me/playlists", f.guarded(f.playlistPage(ownPlaylists)))
 	mux.HandleFunc("GET /playlists", f.guarded(f.playlistPage(searchPlaylists)))
 	mux.HandleFunc("GET /playlists/{urn}", f.guarded(f.playlist))
@@ -80,8 +91,8 @@ func (f *Fake) me(resp http.ResponseWriter, _ *http.Request) {
 
 	reply(resp, http.StatusOK, map[string]any{
 		keyURN: "soundcloud:users:1", "username": user, "permalink_url": "https://soundcloud.com/" + user,
-		"likes_count": len(Likes()), "public_favorites_count": len(Likes()), "reposts_count": len(Reposts()),
-		"playlist_count": len(Playlists()), "avatar_url": f.cdnURL() + "/avatars-1-large.jpg",
+		"likes_count": len(likes()), "public_favorites_count": len(likes()), "reposts_count": len(reposts()),
+		"playlist_count": len(playlists()), "avatar_url": f.cdnURL() + "/avatars-1-large.jpg",
 	})
 }
 
@@ -105,7 +116,7 @@ func (f *Fake) trackPage(ids func() []int) http.HandlerFunc {
 //
 // Returns:
 //   - [http.HandlerFunc]: the handler.
-func (f *Fake) playlistPage(lists func(req *http.Request) []Playlist) http.HandlerFunc {
+func (f *Fake) playlistPage(lists func(req *http.Request) []playlist) http.HandlerFunc {
 	return func(resp http.ResponseWriter, req *http.Request) {
 		found := lists(req)
 		items := make([]any, 0, len(found))
@@ -232,7 +243,7 @@ func (f *Fake) page(resp http.ResponseWriter, req *http.Request, items []any) {
 
 		next.Set("cursor", strconv.Itoa(to))
 
-		body["next_href"] = f.APIURL() + req.URL.Path + "?" + next.Encode()
+		body["next_href"] = f.apiURL() + req.URL.Path + "?" + next.Encode()
 	}
 
 	reply(resp, http.StatusOK, body)
@@ -290,7 +301,7 @@ func (f *Fake) trackJSON(track Track) map[string]any {
 //
 // Returns:
 //   - map[string]any: the playlist.
-func (f *Fake) playlistJSON(list Playlist) map[string]any {
+func (f *Fake) playlistJSON(list playlist) map[string]any {
 	return map[string]any{
 		"created_at": list.Created.Format(apiTime), "last_modified": list.Modified.Format(apiTime),
 		"kind": "playlist", keyURN: PlaylistURN(list.ID), "title": list.Title, "track_count": len(list.Tracks),
@@ -325,9 +336,9 @@ func (f *Fake) user() string {
 // ownPlaylists returns the account's playlists, whatever the request.
 //
 // Returns:
-//   - []Playlist: the playlists.
-func ownPlaylists(*http.Request) []Playlist {
-	return Playlists()
+//   - []playlist: the playlists.
+func ownPlaylists(*http.Request) []playlist {
+	return playlists()
 }
 
 // searchPlaylists returns the playlists whose title holds a playlist search's query.
@@ -336,9 +347,9 @@ func ownPlaylists(*http.Request) []Playlist {
 //   - req: the search.
 //
 // Returns:
-//   - []Playlist: the playlists that match.
-func searchPlaylists(req *http.Request) []Playlist {
+//   - []playlist: the playlists that match.
+func searchPlaylists(req *http.Request) []playlist {
 	query := req.URL.Query().Get("q")
 
-	return slices.DeleteFunc(Playlists(), func(list Playlist) bool { return !matches(list.Title, query) })
+	return slices.DeleteFunc(playlists(), func(list playlist) bool { return !matches(list.Title, query) })
 }

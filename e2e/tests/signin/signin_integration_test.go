@@ -84,7 +84,7 @@ func TestLinkPlex(t *testing.T) {
 	tui.Snapshot("link-plex-albums")
 
 	// The fake's account, server and transient tokens each start the same way.
-	log := tui.Sandbox().Log()
+	log := tui.Term().Sandbox().Log()
 	for _, token := range []string{fake.ServerToken(), "account-token-", "server-token-", "transient-"} {
 		assert.NotContains(t, log, token, "no token reaches the log")
 	}
@@ -144,7 +144,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	tui.WaitForFunc(t, "the server's albums", suite.ContainsAll("Den ▾", "Geogaddi", "Heligoland"), suite.ScreenTimeout)
 	tui.Snapshot("jellyfin-quick-connect-albums")
 
-	log := tui.Sandbox().Log()
+	log := tui.Term().Sandbox().Log()
 	for _, secret := range []string{revoked, server.Token(), "e2e-jellyfin-token-", server.Secret, server.Password} {
 		assert.NotContains(t, log, secret, "no credential reaches the log")
 	}

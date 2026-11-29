@@ -72,7 +72,7 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	tui := suite.StartFull(t, "", nil)
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	suite.PlayMezzanine(t, tui)
 

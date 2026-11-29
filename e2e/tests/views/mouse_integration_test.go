@@ -84,22 +84,22 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	tui := suite.StartFull(t, "", nil)
 	suite.PlayMezzanine(t, tui)
 
-	y := lastRow(t, tui.Screen(), "%")
-	x, _, ok := terminal.Locate([]string{tui.Screen()[y]}, "♪ ")
+	y := lastRow(t, tui.Term().Screen(), "%")
+	x, _, ok := terminal.Locate([]string{tui.Term().Screen()[y]}, "♪ ")
 	require.True(t, ok, "the volume shows on the player's middle row")
 
-	_, after, _ := strings.Cut(tui.Screen()[y], "♪ ")
+	_, after, _ := strings.Cut(tui.Term().Screen()[y], "♪ ")
 	level, err := strconv.Atoi(strings.TrimSuffix(strings.Fields(after)[0], "%"))
 	require.NoError(t, err)
 
 	tui.WheelDown(x, y)
 	tui.WaitFor(t, "♪ "+strconv.Itoa(level-volumeStep)+"%", suite.ScreenTimeout)
 
-	row := lastRow(t, tui.Screen(), angelLength)
-	knob, _, ok := terminal.Locate([]string{tui.Screen()[row]}, "●")
+	row := lastRow(t, tui.Term().Screen(), angelLength)
+	knob, _, ok := terminal.Locate([]string{tui.Term().Screen()[row]}, "●")
 	require.True(t, ok, "the knob shows on the progress row")
 
-	end, _, _ := terminal.Locate([]string{tui.Screen()[row]}, angelLength)
+	end, _, _ := terminal.Locate([]string{tui.Term().Screen()[row]}, angelLength)
 
 	require.NoError(t, tui.Term().Drag(knob, row, (knob+end)/2, row))
 	tui.WaitForFunc(t, "the seek to the middle of Angel", func(screen []string) bool {

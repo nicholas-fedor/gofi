@@ -95,10 +95,19 @@ func New(t *testing.T, rules ...Rule) *Fake {
 // Command returns the factory of the fake's processes, for code that takes one in place of a
 // runner, such as a probe of the tools on PATH.
 //
+// Each process runs the test binary as the fake of the program it names.
+//
 // Returns:
 //   - ytdlp.CommandFunc: the factory.
 func (f *Fake) Command() ytdlp.CommandFunc {
-	return command(f.path)
+	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
+		cmd := exec.CommandContext(ctx, os.Args[0], args...)
+
+		cmd.Env = append(os.Environ(), fakeEnv+"="+f.path, fakeAsEnv+"="+filepath.Base(name))
+
+		return cmd
+	}
 }
 
 // Input returns what the last run that read info on its input read.
@@ -126,7 +135,7 @@ func (f *Fake) Input(t *testing.T) string {
 // Returns:
 //   - *ytdlp.Runner: the runner, whose processes run the test binary as the fake.
 func (f *Fake) Runner() *ytdlp.Runner {
-	return ytdlp.NewRunner("/fake/yt-dlp", command(f.path))
+	return ytdlp.NewRunner("/fake/yt-dlp", f.Command())
 }
 
 // Runs returns the arguments of every run so far, in order.
@@ -160,23 +169,4 @@ func (f *Fake) Runs(t *testing.T) [][]string {
 	}
 
 	return runs
-}
-
-// command returns a command factory that runs the test binary as a fake of each program,
-// configured by the setup file at path.
-//
-// Parameters:
-//   - path: the fake's setup file.
-//
-// Returns:
-//   - ytdlp.CommandFunc: the factory.
-func command(path string) ytdlp.CommandFunc {
-	return func(ctx context.Context, name string, args ...string) *exec.Cmd {
-		//nolint:gosec // The fake runs the test binary itself, with arguments the test's own code built.
-		cmd := exec.CommandContext(ctx, os.Args[0], args...)
-
-		cmd.Env = append(os.Environ(), fakeEnv+"="+path, fakeAsEnv+"="+filepath.Base(name))
-
-		return cmd
-	}
 }

@@ -31,8 +31,6 @@ type Fake struct {
 	serverToken string
 	// transient is the transient token the server accepts, or "" before one is issued.
 	transient string
-	// reports holds the play reports the server received, in order.
-	reports []string
 	// ranges lists the Range header of each request for a part served by byte ranges.
 	ranges []string
 	// pollsLeft is how many claims stay pending before approval.
@@ -106,7 +104,7 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	fake := &Fake{
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
-		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false, reports: nil,
+		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false,
 		gone: map[string]bool{}, ranges: nil,
 	}
 

@@ -68,7 +68,7 @@ func TestThemeEditorSaves(t *testing.T) {
 
 	col, row := tui.Locate("New theme ─")
 	tui.WaitForFunc(t, "the preview's accent", func([]string) bool {
-		title, ok := tui.Cell(col, row)
+		title, ok := tui.Term().Cell(col, row)
 
 		return ok && isRGB(title.Fg, 0x7B, 0xD8, 0x8F)
 	}, suite.ScreenTimeout)
@@ -81,7 +81,7 @@ func TestThemeEditorSaves(t *testing.T) {
 	}, suite.ScreenTimeout)
 	tui.Snapshot("theme-saved")
 
-	data, err := os.ReadFile(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
+	data, err := os.ReadFile(filepath.Join(tui.Term().Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), `name = "gofi Dark copy"`)
 	assert.Contains(t, string(data), `accent = "`+editorAccent+`"`)
@@ -114,6 +114,6 @@ func TestThemeEditorDiscards(t *testing.T) {
 		return !terminal.Contains(screen, "New theme ─") && terminal.Contains(screen, "gofi › Settings › Appearance")
 	}, suite.ScreenTimeout)
 
-	_, err := os.Stat(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
+	_, err := os.Stat(filepath.Join(tui.Term().Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
 	assert.ErrorIs(t, err, os.ErrNotExist, "nothing was saved")
 }

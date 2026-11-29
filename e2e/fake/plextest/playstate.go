@@ -8,27 +8,15 @@ import (
 	"strings"
 )
 
-// Reports returns the play reports the server received, in order: each one's path, a question
-// mark and its query, such as /:/scrobble?identifier=com.plexapp.plugins.library&key=330.
+// report answers a timeline or scrobble report, or answers 404 for an item the library does not
+// have.
 //
-// Returns:
-//   - []string: the reports.
-func (f *Fake) Reports() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return append([]string(nil), f.reports...)
-}
-
-// report records a timeline or scrobble report and answers it, or answers 404 for an item the
-// library does not have. The caller holds mu.
+// The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
 func (f *Fake) report(resp http.ResponseWriter, req *http.Request) {
-	f.reports = append(f.reports, req.URL.Path+"?"+req.URL.RawQuery)
-
 	query := req.URL.Query()
 
 	key := query.Get("ratingKey")

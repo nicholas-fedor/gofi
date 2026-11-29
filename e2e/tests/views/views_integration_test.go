@@ -88,7 +88,7 @@ func TestQueueView(t *testing.T) {
 	tui.Press("c")
 	tui.WaitForFunc(t, "the queue cleared", suite.ContainsAll("Queue 1 track ", "▶  1  Angel", "up next 0"), suite.ScreenTimeout)
 
-	assert.False(t, terminal.Contains(tui.Screen(), "Risingson"), "the cleared entries are gone")
+	assert.False(t, terminal.Contains(tui.Term().Screen(), "Risingson"), "the cleared entries are gone")
 }
 
 // TestAlbumDetailView covers the album detail:
@@ -273,7 +273,7 @@ func TestAlbumGridView(t *testing.T) {
 	tui.Press("space")
 	tui.WaitFor(t, "│  ▶  │", suite.ScreenTimeout)
 
-	paused := progressRow(t, tui.Screen())
+	paused := progressRow(t, tui.Term().Screen())
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the cards again", func(screen []string) bool {
@@ -283,7 +283,7 @@ func TestAlbumGridView(t *testing.T) {
 	tui.Press("right", "enter")
 	tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
 
-	assert.Equal(t, paused, progressRow(t, tui.Screen()), "right moved the cursor rather than seek")
+	assert.Equal(t, paused, progressRow(t, tui.Term().Screen()), "right moved the cursor rather than seek")
 }
 
 // TestBrowseSourceKeys covers the source keys on the Artists and Tracks tabs:

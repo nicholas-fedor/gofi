@@ -55,7 +55,7 @@ func SameColor(first, second color.Color) bool {
 func BackgroundAt(t *testing.T, tui *harness.TUI, x, y int) color.Color {
 	t.Helper()
 
-	cell, ok := tui.Cell(x, y)
+	cell, ok := tui.Term().Cell(x, y)
 	require.True(t, ok, "cell %d,%d is on screen", x, y)
 
 	return cell.Bg
@@ -88,7 +88,7 @@ func StatusOf(t *testing.T, tui *harness.TUI) string {
 	ctx, cancel := context.WithTimeout(t.Context(), ScreenTimeout)
 	defer cancel()
 
-	out, err := tui.Sandbox().Run(ctx, "", "status")
+	out, err := tui.Term().Sandbox().Run(ctx, "", "status")
 	require.NoError(t, err)
 
 	return out

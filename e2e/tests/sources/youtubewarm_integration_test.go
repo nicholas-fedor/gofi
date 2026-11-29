@@ -65,12 +65,12 @@ func TestYouTubeWarm(t *testing.T) {
 	tui.WaitForFunc(t, "Watch later's videos", suite.ContainsAll("Watch later", youtubetest.YouTubeFirstTitle, youtubetest.YouTubeSecondTitle),
 		suite.ScreenTimeout)
 
-	waitResolve(t, tui.Sandbox(), youtubetest.YouTubeFirst)
+	waitResolve(t, tui.Term().Sandbox(), youtubetest.YouTubeFirst)
 
 	tui.Press("j")
-	waitResolve(t, tui.Sandbox(), youtubetest.YouTubeSecond)
+	waitResolve(t, tui.Term().Sandbox(), youtubetest.YouTubeSecond)
 
-	before := resolveCount(t, tui.Sandbox())
+	before := resolveCount(t, tui.Term().Sandbox())
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the last video playing",
@@ -78,7 +78,7 @@ func TestYouTubeWarm(t *testing.T) {
 			return suite.ContainsAll(youtubetest.YouTubeSecondTitle)(screen) && suite.ElapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, suite.ScreenTimeout)
 
-	assert.Equal(t, before, resolveCount(t, tui.Sandbox()), "the warmed video plays with no new resolve")
+	assert.Equal(t, before, resolveCount(t, tui.Term().Sandbox()), "the warmed video plays with no new resolve")
 }
 
 // waitResolve waits until yt-dlp has resolved a video for playback.

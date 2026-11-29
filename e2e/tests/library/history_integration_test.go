@@ -30,7 +30,7 @@ func TestHistoryRecordsPlays(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), suite.ScreenTimeout)
 	defer cancel()
 
-	sb := tui.Sandbox()
+	sb := tui.Term().Sandbox()
 
 	require.Eventually(t, func() bool {
 		out, err := sb.Run(ctx, "", "history")
