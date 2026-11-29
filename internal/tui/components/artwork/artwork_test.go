@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -254,7 +255,7 @@ func TestArtworkReattach(t *testing.T) {
 	assert.Equal(t, graphics.ParseMode("sixel"), a.gfx.mode)
 	assert.Equal(t, render.Profile(0), a.profile)
 	assert.Empty(t, a.Farewell(), "no image is left to delete")
-	assert.Empty(t, a.sixel.Shown(), "the sixel painter forgets the terminal before")
+	assert.Nil(t, a.PlanSixels(nil), "the sixel painter forgets the terminal before")
 }
 
 // TestGraphicsMsgWithoutArtwork covers a TUI drawing no covers leaving the messages, the paints
@@ -288,29 +289,43 @@ func sixelPictures() []canvas.Picture {
 	return []canvas.Picture{{Col: 0, Row: 0, Tag: tile}}
 }
 
-// TestSixelStalePaint covers a paint that a later one replaced drawing nothing, and the paint of
-// a frame that places no image being dropped.
+// TestSixelStalePaint covers a paint that a later plan replaced drawing nothing, and the paint of
+// a frame that no longer places an image being dropped.
+//
+// The stale paint arrives while the later plan's image shows, so only its generation keeps it
+// from drawing.
 func TestSixelStalePaint(t *testing.T) {
 	t.Parallel()
 
-	a := newArt(t, nil)
+	synctest.Test(t, func(t *testing.T) {
+		a := newArt(t, nil)
 
-	a.ShowSixels(sixelPictures())
-	require.NotNil(t, a.PlanSixels(nil), "a frame with an image plans a paint")
-	require.NotEmpty(t, a.sixel.Shown())
+		a.ShowSixels(sixelPictures())
+		plan := a.PlanSixels(nil)
+		require.NotNil(t, plan, "a frame with an image plans a paint")
 
-	stale := a.sixel.Due()
+		stale := plan()
 
-	a.ShowSixels(nil)
-	assert.Nil(t, a.PlanSixels(nil), "a frame without images plans no paint")
+		moved := sixelPictures()
+		moved[0].Col = 2
 
-	cmd, ok := a.Update(stale)
-	assert.True(t, ok, "the covers take their paint")
-	assert.Nil(t, cmd, "a stale paint")
+		a.ShowSixels(moved)
+		plan = a.PlanSixels(nil)
+		require.NotNil(t, plan, "a frame that places its image elsewhere plans another paint")
 
-	cmd, ok = a.Update(a.sixel.Due())
-	assert.True(t, ok)
-	assert.Nil(t, cmd, "nothing to draw")
+		cmd, ok := a.Update(stale)
+		assert.True(t, ok, "the covers take their paint")
+		assert.Nil(t, cmd, "a stale paint")
+
+		due := plan()
+
+		a.ShowSixels(nil)
+
+		cmd, ok = a.Update(due)
+		assert.True(t, ok)
+		assert.Nil(t, cmd, "nothing to draw")
+		assert.Nil(t, a.PlanSixels(nil), "a frame without images plans no paint")
+	})
 }
 
 // TestPlanSixelsAfterResize covers a resize painting the same images again, since it redraws the
@@ -320,17 +335,21 @@ func TestSixelStalePaint(t *testing.T) {
 func TestPlanSixelsAfterResize(t *testing.T) {
 	t.Parallel()
 
-	a := newArt(t, nil)
+	synctest.Test(t, func(t *testing.T) {
+		a := newArt(t, nil)
 
-	a.ShowSixels(sixelPictures())
-	require.NotNil(t, a.PlanSixels(nil))
+		a.ShowSixels(sixelPictures())
+		require.NotNil(t, a.PlanSixels(nil))
 
-	assert.Nil(t, a.PlanSixels(nil), "the same frame again")
-	assert.NotNil(t, a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36}), "a resize paints again")
+		assert.Nil(t, a.PlanSixels(nil), "the same frame again")
 
-	paint, ok := a.Update(a.sixel.Due())
-	assert.True(t, ok)
-	assert.NotNil(t, paint, "the paint draws the image")
+		again := a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36})
+		require.NotNil(t, again, "a resize paints again")
+
+		paint, ok := a.Update(again())
+		assert.True(t, ok)
+		assert.NotNil(t, paint, "the paint draws the image")
+	})
 }
 
 // TestArtworkFollow covers the theme: a new theme starts a new generation, and the same theme

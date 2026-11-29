@@ -142,7 +142,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 		table.DrawMarker(cv, rows.Col, row, &mark, &styles.Styles)
 
 		drawCells(cv, row, &cols, &found, &styles)
-		cv.Mark(rows.Col, row, rows.Width-1, 1, FoundZone{Index: index})
+		cv.Mark(rows.Col, row, rows.Width-1, 1, foundZone{Index: index})
 	}
 }
 

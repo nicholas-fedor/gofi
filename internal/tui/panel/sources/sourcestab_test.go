@@ -108,11 +108,10 @@ func TestSourcesSourceSet(t *testing.T) {
 
 	follower := sourcelist.NewFollower(boardLineup(&accountstest.TestedServer{Err: nil, Tests: 0}))
 	set := active.NewSources(t.Context(), follower)
-	set.Add(new(youtubeSource(&accountstest.TestedServer{Err: nil, Tests: 0})))
+	lineup := set.ForTab(sourcelist.CountAlbums, nil, "")
+	lineup.Add(new(youtubeSource(&accountstest.TestedServer{Err: nil, Tests: 0})))
 	follower.Tallied(accountstest.JellyfinKey, sourcelist.CountAlbums, accountstest.JellyfinAlbums)
 	follower.Tallied(accountstest.YouTubeKey, sourcelist.CountPlaylists, accountstest.YouTubePlaylists)
-
-	lineup := set.ForTab(sourcelist.CountAlbums, nil, "")
 
 	total, ok := lineup.Albums(accountstest.JellyfinKey)
 	assert.True(t, ok)

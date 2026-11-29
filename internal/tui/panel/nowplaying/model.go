@@ -76,7 +76,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 		return nil
 	}
 
-	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: Tile()}}
+	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: tile()}}
 }
 
 // Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.
@@ -91,7 +91,7 @@ func (s *State) Close() {
 // Returns:
 //   - []string: the title.
 func (s *State) Crumbs() []string {
-	return []string{Title}
+	return []string{viewTitle}
 }
 
 // Focused returns the row the shared keys act on: what plays.

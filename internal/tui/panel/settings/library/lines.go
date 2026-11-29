@@ -64,15 +64,7 @@ const (
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) addFolder(root string) tea.Cmd {
-	return s.host.Write(settings.LocalPathsKey, append(s.Folders(), root)...)
-}
-
-// Folders returns the music folders the Library section shows.
-//
-// Returns:
-//   - []string: the folders, in their order.
-func (s *State) Folders() []string {
-	return s.host.Values().Folders()
+	return s.host.Write(settings.LocalPathsKey, append(s.host.Values().Folders(), root)...)
 }
 
 // removeFolder removes a folder from the music folders, as the dialog that asks before it does.
@@ -83,7 +75,7 @@ func (s *State) Folders() []string {
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) removeFolder(folder string) tea.Cmd {
-	return s.host.Write(settings.LocalPathsKey, settings.WithoutFolder(s.Folders(), folder)...)
+	return s.host.Write(settings.LocalPathsKey, settings.WithoutFolder(s.host.Values().Folders(), folder)...)
 }
 
 // folderStatus says how a music folder is kept current, as the watch last reported it. The

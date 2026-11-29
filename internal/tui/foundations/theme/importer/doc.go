@@ -3,7 +3,7 @@
 
 // Package importer reads theme files in the formats gofi imports.
 //
-// [Import] reads a theme in gofi TOML, Ghostty or base16 or base24. It names the theme apart
-// from the themes there are and makes the copy that meets the contrast policy. [ReadImport]
-// reads the file first, and [ReadTheme] also reads a path in the user's home directory.
+// [ReadImport] reads a theme file in gofi TOML, Ghostty or base16 or base24. It names the theme
+// apart from the themes there are and makes the copy that meets the contrast policy.
+// [ReadTheme] also reads a path in the user's home directory.
 package importer

@@ -19,8 +19,8 @@ func TestParseMode(t *testing.T) {
 		want Mode
 	}{
 		{text: "auto", want: Auto},
-		{text: "kitty", want: ForceKitty},
-		{text: "sixel", want: ForceSixel},
+		{text: "kitty", want: forceKitty},
+		{text: "sixel", want: forceSixel},
 		{text: "blocks", want: ForceBlocks},
 		{text: "iterm2", want: Auto},
 		{text: "", want: Auto},
@@ -39,7 +39,7 @@ func TestParseMode(t *testing.T) {
 func TestModeString(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []Mode{Auto, ForceKitty, ForceSixel, ForceBlocks} {
+	for _, mode := range []Mode{Auto, forceKitty, forceSixel, ForceBlocks} {
 		assert.Equal(t, mode, ParseMode(mode.String()))
 	}
 

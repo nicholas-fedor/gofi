@@ -84,12 +84,12 @@ func TestLandAdded(t *testing.T) {
 	assert.Equal(t, []tea.Msg{
 		ask.ChangedMsg{Kind: changes.KindStations},
 		ask.ToastMsg{Err: nil, Title: addedTitle, Body: "FIP", Kind: ask.Info},
-	}, asks(landAdded(&AddedMsg{Err: nil, Name: "FIP"})))
+	}, asks(landAdded(&addedMsg{Err: nil, Name: "FIP"})))
 
 	assert.Equal(t, []tea.Msg{ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: "FIP", Kind: ask.Info}},
-		asks(landAdded(&AddedMsg{Err: stations.ErrExists, Name: "FIP"})))
+		asks(landAdded(&addedMsg{Err: stations.ErrExists, Name: "FIP"})))
 
-	failed := asks(landAdded(&AddedMsg{Err: errRadio, Name: "FIP"}))
+	failed := asks(landAdded(&addedMsg{Err: errRadio, Name: "FIP"}))
 	require.Len(t, failed, 1)
 
 	asked, ok := failed[0].(ask.ToastMsg)
@@ -98,5 +98,5 @@ func TestLandAdded(t *testing.T) {
 	assert.Equal(t, ask.Error, asked.Kind)
 	assert.Equal(t, addFailedTitle, asked.Title)
 
-	assert.Nil(t, landAdded(&AddedMsg{Err: context.Canceled, Name: "FIP"}), "a canceled add tells nothing")
+	assert.Nil(t, landAdded(&addedMsg{Err: context.Canceled, Name: "FIP"}), "a canceled add tells nothing")
 }

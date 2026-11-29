@@ -247,13 +247,13 @@ func drawHeader(cv *canvas.Canvas, row int, cols *columns, list *List, group *Gr
 	pal *style.Palette,
 ) {
 	name := pal.Style(theme.Text, theme.Background, true)
-	if group.Status == Out {
+	if group.status == statusOut {
 		name = pal.Dim
 	}
 
 	col := cols.first + cv.Text(cols.first, row, canvas.Fit(group.Source.Name, cols.firstWidth), name, -1)
 
-	if group.Status == Done {
+	if group.status == statusDone {
 		col += cv.Text(col, row, " "+format.Thousands(resultCount(&group.Results)), pal.Dim, -1)
 	}
 
@@ -326,23 +326,23 @@ func drawLabel(cv *canvas.Canvas, row int, cols *columns, list *List, line *resu
 // Returns:
 //   - []style.Segment: the status, left to right.
 func statusSegments(group *Group, lead string, room int, pal *style.Palette) []style.Segment {
-	switch group.Status {
-	case Searching:
+	switch group.status {
+	case statusSearching:
 		return []style.Segment{{Style: pal.Dim, Text: "searching…"}}
-	case Done:
+	case statusDone:
 		took := style.Segment{Style: pal.Dim, Text: tookText(group.Took)}
 		if lead == "" {
 			return []style.Segment{took}
 		}
 
 		return []style.Segment{{Style: pal.Muted, Text: lead}, took}
-	case TimedOut:
+	case statusTimedOut:
 		return []style.Segment{{Style: pal.Style(theme.Warning, theme.Background, false), Text: "timed out"}}
-	case Failed:
+	case statusFailed:
 		text := canvas.Fit(errorPrefix+group.Err.Error(), room)
 
 		return []style.Segment{{Style: pal.Style(theme.Error, theme.Background, false), Text: text}}
-	case Out:
+	case statusOut:
 		return []style.Segment{{Style: pal.Dim, Text: "not in search"}}
 	default:
 		return nil
@@ -363,11 +363,11 @@ func favorite(list *List, line *resultLine, look view.Marks) bool {
 	results := &list.groups[line.group].Results
 
 	switch line.kind {
-	case KindAlbum:
+	case kindAlbum:
 		return look != nil && look.Album(&results.Albums[line.index])
-	case KindTrack:
+	case kindTrack:
 		return look != nil && look.Track(&results.Tracks[line.index])
-	case KindArtist, KindPlaylist:
+	case kindArtist, kindPlaylist:
 		return false
 	default:
 		return false

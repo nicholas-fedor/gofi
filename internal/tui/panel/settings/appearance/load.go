@@ -23,7 +23,7 @@ func (s *State) export() tea.Cmd {
 		return nil
 	}
 
-	th, ok := s.Current()
+	th, ok := s.current()
 	if !ok {
 		return nil
 	}

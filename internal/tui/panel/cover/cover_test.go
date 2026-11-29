@@ -31,7 +31,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -274,7 +273,7 @@ func TestNowPlayingInModel(t *testing.T) {
 		frame := r.Lines()
 		require.Contains(t, frame[fullTop], "╮╭─ Now playing ")
 
-		assert.Equal(t, []string{nowplaying.Title}, crumbs(t, r))
+		assert.Equal(t, []string{"Now playing"}, crumbs(t, r))
 
 		for row := fullTop + 1; row <= 8; row++ {
 			assert.False(t, strings.HasPrefix(frame[row], "│▎"), "row %d selects no view", row)

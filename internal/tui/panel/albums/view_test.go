@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -211,7 +212,7 @@ func showGrid(s *State, width, height int) {
 	s.grid.Fit(width, height)
 
 	if !s.grid.On() {
-		s.grid.Toggle(s.albums)
+		s.grid.Key(keymap.ViewToggle, s.albums)
 	}
 }
 
@@ -219,18 +220,47 @@ func showGrid(s *State, width, height int) {
 // cursor where it is, as moving the cursor down past the cards in view and back does.
 //
 // Parameters:
+//   - t: the test.
 //   - s: the view.
 //   - width: the width of the panel, including its border.
 //   - height: the height of the panel, including its border.
 //   - top: the first visible card row.
-func scrollGrid(s *State, width, height, top int) {
+func scrollGrid(t *testing.T, s *State, width, height, top int) {
+	t.Helper()
+
 	showGrid(s, width, height)
 
 	cursor := s.albums.Cursor()
-	cols, rows := s.grid.Size()
+	cols, rows := gridShape(t, s, width, height)
 
 	s.grid.Point(s.albums, (top+rows-1)*cols)
 	s.albums.Point(cursor)
+}
+
+// gridShape returns how many cards across and how many card rows the Albums grid draws in a
+// panel, as its card zones place them.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view, showing its grid.
+//   - width: the width of the panel, including its border.
+//   - height: the height of the panel, including its border.
+//
+// Returns:
+//   - cols: the cards across.
+//   - rows: the card rows down.
+func gridShape(t *testing.T, s *State, width, height int) (cols, rows int) {
+	t.Helper()
+
+	across, down := map[int]bool{}, map[int]bool{}
+
+	for _, zone := range listCanvas(t, s, width, height).Zones() {
+		if _, ok := zone.Tag.(cardZone); ok {
+			across[zone.Col], down[zone.Row] = true, true
+		}
+	}
+
+	return len(across), len(down)
 }
 
 // smallState returns the Albums view of the local files with albums, the cursor and nothing else.
@@ -411,7 +441,7 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
 			s := smallState(t, failed, catalog.DefaultPageSize-1)
-			scrollGrid(s, tt.width, height, catalog.DefaultPageSize-1)
+			scrollGrid(t, s, tt.width, height, catalog.DefaultPageSize-1)
 			rows := strings.Split(gridCanvas(t, tt.width, height, s).Plain(), "\n")
 			row := []rune(rows[1+cardRowHeight])
 
@@ -465,7 +495,7 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 
 			s, _ := boardState(t)
 			s.albums.Point(tt.cursor)
-			scrollGrid(s, gridBoardPanel.Width, gridBoardPanel.Height, tt.top)
+			scrollGrid(t, s, gridBoardPanel.Width, gridBoardPanel.Height, tt.top)
 			rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, s).Plain(), "\n")
 
 			assert.True(t, strings.HasPrefix(string([]rune(rows[10])[2:]), tt.title), "first title on %q", rows[10])

@@ -87,19 +87,6 @@ func (s *Sources) Active() (source.Connection, bool) {
 	return all[s.index], true
 }
 
-// Add puts a server the user added among the sources, as [sourcelist.Follower.Add] does. The
-// active source stays active.
-//
-// Parameters:
-//   - src: the server. A key already listed changes nothing.
-func (s *Sources) Add(src *source.Connection) {
-	activeKey := s.activeKey()
-
-	s.follower.Add(src)
-
-	s.index = max(s.indexOf(activeKey), 0)
-}
-
 // Bump starts a new generation and cancels the requests of the current one.
 func (s *Sources) Bump() {
 	s.cancel()
@@ -303,6 +290,19 @@ func (s *Sources) activeKey() string {
 	}
 
 	return ""
+}
+
+// add puts a server the user added among the sources, as [sourcelist.Follower.Add] does. The
+// active source stays active.
+//
+// Parameters:
+//   - src: the server. A key already listed changes nothing.
+func (s *Sources) add(src *source.Connection) {
+	activeKey := s.activeKey()
+
+	s.follower.Add(src)
+
+	s.index = max(s.indexOf(activeKey), 0)
 }
 
 // indexOf returns where the source with key sits in display order.

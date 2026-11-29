@@ -184,7 +184,7 @@ func TestThemeImportWhileRunning(t *testing.T) {
 	builtin, err := theme.Builtin()
 	require.NoError(t, err)
 
-	imported, err := importer.Import(path, []byte(aeroskobingDusk), builtin)
+	imported, err := importer.ReadImport(path, builtin)
 	require.NoError(t, err)
 	require.Equal(t, "aeroskobing-dusk", imported.Adjusted.ID)
 

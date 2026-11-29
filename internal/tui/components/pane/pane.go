@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Kind is what one line of a section's pane holds.
-type Kind int
+// lineKind is what one line of a section's pane holds.
+type lineKind int
 
 // ValueKind is how a line shows its value at the right of the pane.
 type ValueKind int
@@ -36,8 +36,8 @@ type Line struct {
 	Cells []Cell
 	// Value is what the line shows at the right.
 	Value Value
-	// Kind is what the line holds.
-	Kind Kind
+	// kind is what the line holds.
+	kind lineKind
 }
 
 // Value is what a line shows at the right of the pane.
@@ -129,20 +129,20 @@ type Host interface {
 
 // What the lines of a pane hold.
 const (
-	// Blank is a blank row.
-	Blank Kind = iota + 1
-	// Title is the section's title, with a button at the right or not.
-	Title
-	// Row is a label at the left and its value at the right.
-	Row
-	// Hint is a line of text-dim below a row.
-	Hint
-	// Rule is a rule across the pane.
-	Rule
-	// Item is a row of a list, with columns at fixed places.
-	Item
-	// Path is a label and a value at a fixed column, such as a directory.
-	Path
+	// lineBlank is a blank row.
+	lineBlank lineKind = iota + 1
+	// lineTitle is the section's title, with a button at the right or not.
+	lineTitle
+	// lineRow is a label at the left and its value at the right.
+	lineRow
+	// lineHint is a line of text-dim below a row.
+	lineHint
+	// lineRule is a rule across the pane.
+	lineRule
+	// lineItem is a row of a list, with columns at fixed places.
+	lineItem
+	// linePath is a label and a value at a fixed column, such as a directory.
+	linePath
 )
 
 // How a line shows its value.

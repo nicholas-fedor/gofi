@@ -98,7 +98,9 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 	m.Screen.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Screen.Update(live.StateMsg(designtest.State()))
 
-	for _, msg := range designtest.RunCmds(m.panel.Cover().OpenSettings(m.Screen.Size())) {
+	_, open := m.Screen.Update(tea.KeyPressMsg{Code: ',', Text: ","})
+
+	for _, msg := range designtest.RunCmds(open) {
 		m.Screen.Update(msg)
 	}
 

@@ -23,7 +23,7 @@ func TestClick(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0}
+	album := rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0)
 
 	cmd, ok := s.Click(results.RowZone{Row: album})
 	require.True(t, ok)
@@ -57,7 +57,7 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	s := navidromeState(t, nil)
 	openAt(s, 30)
 
-	album := results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0}
+	album := rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0)
 
 	cmd, ok := s.DoubleClick(results.RowZone{Row: album})
 	require.True(t, ok)
@@ -71,7 +71,7 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	_, ok = s.Scroll(results.RowZone{Row: album}, keymap.Down)
 	require.True(t, ok)
 	assert.False(t, s.Typing())
-	assert.Equal(t, results.KindTrack, selected(s).Kind)
+	assert.Equal(t, "track", selectedKind(s))
 
 	_, ok = s.Scroll(scopeZone{}, keymap.Down)
 	assert.False(t, ok)

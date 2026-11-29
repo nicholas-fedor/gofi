@@ -127,7 +127,7 @@ func TestBrowseMenus(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
 	assert.Contains(t, rows[4], "any")
 	assert.Contains(t, rows[5], "eclectic  1,523")
-	assert.Contains(t, zoneTags(cv), ChoiceZone{Index: 1})
+	assert.Contains(t, zoneTags(cv), choiceZone{Index: 1})
 
 	r.bs.openMenu(filters.PickSort)
 
@@ -151,15 +151,15 @@ func TestBrowseZones(t *testing.T) {
 	for _, want := range []any{
 		searchZone{},
 		backZone{},
-		FilterZone{Picker: filters.PickTag},
-		FilterZone{Picker: filters.PickCodec},
-		FilterZone{Picker: filters.PickSort},
-		FoundZone{Index: 0},
-		FoundZone{Index: rigRows() - 1},
+		filterZone{Picker: filters.PickTag},
+		filterZone{Picker: filters.PickCodec},
+		filterZone{Picker: filters.PickSort},
+		foundZone{Index: 0},
+		foundZone{Index: rigRows() - 1},
 	} {
 		assert.Contains(t, tags, want)
 	}
 
-	assert.NotContains(t, tags, FoundZone{Index: rigRows()})
+	assert.NotContains(t, tags, foundZone{Index: rigRows()})
 	assert.Empty(t, stationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
 }

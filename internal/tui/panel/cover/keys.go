@@ -46,7 +46,7 @@ func (c *Cover) CoverKey(key string, width, height int) (tea.Cmd, bool) {
 	if key == keymap.Settings {
 		c.nowPlaying.Close()
 
-		return c.OpenSettings(width, height), true
+		return c.openSettings(width, height), true
 	}
 
 	if cmd, ok := c.playingListKey(key); ok {

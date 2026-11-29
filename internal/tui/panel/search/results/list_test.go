@@ -82,18 +82,18 @@ func TestRestartAndAnswer(t *testing.T) {
 
 	l := restarted(t, 0, "", library.IdleSearchMembers(t))
 
-	statuses := func() map[string]Status {
-		out := map[string]Status{}
+	statuses := func() map[string]groupStatus {
+		out := map[string]groupStatus{}
 		for _, group := range l.Groups() {
-			out[group.Source.Name] = group.Status
+			out[group.Source.Name] = group.status
 		}
 
 		return out
 	}
 
 	assert.Empty(t, l.Scope())
-	assert.Equal(t, map[string]Status{
-		"Local": Searching, "Jellyfin": Searching, "Navidrome": Searching, "Plex": Out,
+	assert.Equal(t, map[string]groupStatus{
+		"Local": statusSearching, "Jellyfin": statusSearching, "Navidrome": statusSearching, "Plex": statusOut,
 	}, statuses())
 
 	found := library.SearchResults()
@@ -108,12 +108,12 @@ func TestRestartAndAnswer(t *testing.T) {
 	assert.Equal(t, found, groups[0].Results)
 	assert.Equal(t, 18*time.Millisecond, groups[0].Took)
 	require.ErrorIs(t, groups[1].Err, library.ErrHTTP500)
-	assert.Equal(t, map[string]Status{
-		"Local": Done, "Jellyfin": Failed, "Navidrome": TimedOut, "Plex": Out,
+	assert.Equal(t, map[string]groupStatus{
+		"Local": statusDone, "Jellyfin": statusFailed, "Navidrome": statusTimedOut, "Plex": statusOut,
 	}, statuses())
 
-	groups[0].Status = Out
-	assert.Equal(t, Done, l.Groups()[0].Status, "the groups come back as a copy")
+	groups[0].status = statusOut
+	assert.Equal(t, statusDone, l.Groups()[0].status, "the groups come back as a copy")
 
 	l.Restart("subsonic:1", nil, nil)
 	assert.Nil(t, l.Groups())

@@ -24,10 +24,10 @@ const (
 const (
 	// Auto picks kitty graphics or sixel where the terminal has them, and blocks elsewhere.
 	Auto Mode = iota + 1
-	// ForceKitty draws with kitty graphics whatever the terminal answers.
-	ForceKitty
-	// ForceSixel draws with sixel whatever the terminal answers.
-	ForceSixel
+	// forceKitty draws with kitty graphics whatever the terminal answers.
+	forceKitty
+	// forceSixel draws with sixel whatever the terminal answers.
+	forceSixel
 	// ForceBlocks draws half blocks, and the terminal is never asked.
 	ForceBlocks
 )
@@ -36,9 +36,9 @@ const (
 const (
 	// autoText is the value of [Auto].
 	autoText = "auto"
-	// kittyText is the value of [ForceKitty], and the name of [Kitty].
+	// kittyText is the value of the forced kitty mode, and the name of [Kitty].
 	kittyText = "kitty"
-	// sixelText is the value of [ForceSixel], and the name of [Sixel].
+	// sixelText is the value of the forced sixel mode, and the name of [Sixel].
 	sixelText = "sixel"
 	// blocksText is the value of [ForceBlocks], and the name of [Blocks].
 	blocksText = "blocks"
@@ -55,9 +55,9 @@ const (
 func ParseMode(text string) Mode {
 	switch text {
 	case kittyText:
-		return ForceKitty
+		return forceKitty
 	case sixelText:
-		return ForceSixel
+		return forceSixel
 	case blocksText:
 		return ForceBlocks
 	default:
@@ -88,9 +88,9 @@ func (p Protocol) String() string {
 //   - string: auto, kitty, sixel or blocks.
 func (m Mode) String() string {
 	switch m {
-	case ForceKitty:
+	case forceKitty:
 		return kittyText
-	case ForceSixel:
+	case forceSixel:
 		return sixelText
 	case ForceBlocks:
 		return blocksText

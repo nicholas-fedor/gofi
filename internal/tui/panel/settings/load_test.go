@@ -50,13 +50,14 @@ func TestUpdate(t *testing.T) {
 
 	_, ok = state.Update(state.scrobbling.LoadLinks()())
 	assert.True(t, ok)
-	assert.Equal(t, "fm", state.scrobbling.Link(scrobble.Lastfm).User)
+	assert.Equal(t, "linked as fm · 0 queued", labelOf(state.scrobbling.Lines(""), "Last.fm").Value.Text)
 
 	links.Err = errFake
 
 	_, ok = state.Update(state.scrobbling.LoadLinks()())
 	assert.True(t, ok)
-	assert.Equal(t, "fm", state.scrobbling.Link(scrobble.Lastfm).User, "a failed read keeps the links shown")
+	assert.Equal(t, "linked as fm · 0 queued", labelOf(state.scrobbling.Lines(""), "Last.fm").Value.Text,
+		"a failed read keeps the links shown")
 
 	checks := newBoardRig(t, func(deps *Deps) {
 		deps.Probe, deps.Terminals = settingstest.BoardProbe, settingstest.BoardTerminals{}

@@ -4,6 +4,7 @@
 package radio
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,11 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
@@ -86,27 +88,31 @@ func TestBrowseZonesClosed(t *testing.T) {
 		Directory: radio.NewDirectory(radio.BrowseStations()), Noter: nil, Adder: nil,
 	})
 
-	for _, tag := range []any{browse.FoundZone{Index: 0}, browse.FilterZone{Picker: filters.PickTag}} {
+	open, _, _ := browsingRadio(t)
+	found := browseZone(t, open, radio.BrowseStations()[0].Name, "browse.foundZone {Index:0}")
+	filter := browseZone(t, open, "tag any", fmt.Sprintf("browse.filterZone {Picker:%d}", filters.PickTag))
+
+	for _, tag := range []any{found, filter} {
 		cmd, ok := rs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
 	}
 
-	cmd, _ := rs.DoubleClick(browse.FoundZone{Index: 0})
+	cmd, _ := rs.DoubleClick(found)
 	assert.Nil(t, cmd)
 
-	cmd, _ = rs.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	cmd, _ = rs.Scroll(found, keymap.Down)
 	assert.Nil(t, cmd)
 	assert.False(t, rs.browse.Showing())
 
 	without := newWith(t, lister, &fakePlayer{}, time.Now)
 
 	for _, forward := range []func(tag any) (tea.Cmd, bool){without.Click, without.DoubleClick} {
-		_, ok := forward(browse.FoundZone{Index: 0})
+		_, ok := forward(found)
 		assert.False(t, ok, "a view without a directory has no Browse")
 	}
 
-	_, ok := without.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	_, ok := without.Scroll(found, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -119,8 +125,11 @@ func TestRadioBrowsePointer(t *testing.T) {
 	t.Parallel()
 
 	s, dir, _ := browsingRadio(t)
+	first := browseZone(t, s, radio.BrowseStations()[0].Name, "browse.foundZone {Index:0}")
+	third := browseZone(t, s, radio.BrowseStations()[2].Name, "browse.foundZone {Index:2}")
+	codec := browseZone(t, s, "codec any", fmt.Sprintf("browse.filterZone {Picker:%d}", filters.PickCodec))
 
-	cmd, ok := s.Click(browse.FoundZone{Index: 2})
+	cmd, ok := s.Click(third)
 	require.True(t, ok)
 	settleView(t, s, cmd)
 
@@ -128,31 +137,33 @@ func TestRadioBrowsePointer(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, radio.BrowseStations()[2].Name, row.Found.Name)
 
-	cmd, ok = s.DoubleClick(browse.FoundZone{Index: 2})
+	cmd, ok = s.DoubleClick(third)
 	require.True(t, ok)
 	settleView(t, s, cmd)
 	player, ok := s.rt.Player.(*fakePlayer)
 	require.True(t, ok)
 	assert.Len(t, player.played, 1, "a double-click plays the station")
 
-	cmd, ok = s.Click(browse.FilterZone{Picker: filters.PickCodec})
+	cmd, ok = s.Click(codec)
 	require.True(t, ok)
 	settleView(t, s, cmd)
 	require.True(t, s.Menu())
+
+	anyCodec := browseZone(t, s, " any  │", "browse.choiceZone {Index:0}")
 
 	cmd, ok = s.Click(menu.BoxZone{})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.True(t, s.Menu(), "a click in the box keeps the menu open")
 
-	_, ok = s.Scroll(browse.ChoiceZone{Index: 0}, keymap.Down)
+	_, ok = s.Scroll(anyCodec, keymap.Down)
 	assert.True(t, ok, "the wheel moves the menu's cursor")
 
-	_, ok = s.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
+	_, ok = s.Scroll(first, keymap.Down)
 	assert.True(t, ok, "the wheel elsewhere goes to the menu")
 	assert.True(t, s.Menu(), "the wheel leaves the menu open")
 
-	cmd, ok = s.DoubleClick(browse.FoundZone{Index: 0})
+	cmd, ok = s.DoubleClick(first)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
@@ -162,13 +173,39 @@ func TestRadioBrowsePointer(t *testing.T) {
 
 	asked := len(dir.Asked())
 
-	cmd, ok = s.Click(browse.FilterZone{Picker: filters.PickCodec})
+	cmd, ok = s.Click(codec)
 	require.True(t, ok)
 	settleView(t, s, cmd)
 
-	cmd, _ = s.Click(browse.ChoiceZone{Index: 1})
+	cmd, _ = s.Click(browseZone(t, s, " MP3  │", "browse.choiceZone {Index:1}"))
 	settleView(t, s, cmd)
 	assert.False(t, s.Menu())
 	require.Len(t, dir.Asked(), asked+1, "a click on an entry picks it")
 	assert.Equal(t, "MP3", dir.Asked()[asked].Codec)
+}
+
+// browseZone returns the tag of the zone of Browse under the first place text shows, as the Radio
+// view draws it at the panel's size.
+//
+// It fails the test when the text is in no zone, or when the zone's type and fields are not want.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view, showing Browse.
+//   - text: the text in the zone.
+//   - want: the zone's type and fields, as the %T %+v verbs print them.
+//
+// Returns:
+//   - any: the zone's tag.
+func browseZone(t *testing.T, s *State, text, want string) any {
+	t.Helper()
+
+	area := radio.Panel()
+	cv := drawnRadio(t, area.Col+area.Width, area.Row+area.Height, &playback.State{}, s)
+
+	tag, marked := designtest.ZoneAt(t, cv, text)
+	require.True(t, marked, "%q is in a zone", text)
+	require.Equal(t, want, fmt.Sprintf("%T %+v", tag, tag), "the zone under %q", text)
+
+	return tag
 }

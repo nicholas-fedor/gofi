@@ -76,10 +76,10 @@ func TestLineupAddActive(t *testing.T) {
 	}))
 	require.True(t, set.Activate("d:2"))
 
-	set.Add(new(server("a:3", "Alpha")))
-	set.Add(new(server("c:4", "charlie")))
-	set.Add(new(server("z:5", "Zulu")))
-	set.Add(new(server("c:4", "again")))
+	set.add(new(server("a:3", "Alpha")))
+	set.add(new(server("c:4", "charlie")))
+	set.add(new(server("z:5", "Zulu")))
+	set.add(new(server("c:4", "again")))
 
 	active, ok := set.Active()
 	require.True(t, ok)
@@ -87,7 +87,7 @@ func TestLineupAddActive(t *testing.T) {
 	assert.Equal(t, 4, set.position())
 
 	alone := NewSources(t.Context(), sourcelist.NewFollower(nil))
-	alone.Add(new(server("a:1", "Alpha")))
+	alone.add(new(server("a:1", "Alpha")))
 
 	only, ok := alone.Active()
 	require.True(t, ok)

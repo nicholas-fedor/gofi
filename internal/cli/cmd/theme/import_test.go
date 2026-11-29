@@ -77,7 +77,7 @@ func TestImport(t *testing.T) {
 	assert.Contains(t, out.String(), "gofi config set ui.theme tomorrow-night.")
 	assert.Empty(t, errOut.String())
 
-	kept, err := keeper.LoadDir(dir, nil)
+	kept, err := keeper.NewKeeper(dir).LoadThemes(t.Context())
 	require.NoError(t, err)
 	require.Len(t, kept, 1)
 	assert.Empty(t, theme.Unmet(kept[0]), "the adjusted colors are kept")
@@ -87,7 +87,7 @@ func TestImport(t *testing.T) {
 	assert.Contains(t, out.String(), "Imported Tomorrow Night 2 as tomorrow-night-2 (base16).\nKept the original")
 	assert.Contains(t, out.String(), "stay below the contrast policy.")
 
-	kept, err = keeper.LoadDir(dir, nil)
+	kept, err = keeper.NewKeeper(dir).LoadThemes(t.Context())
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
 

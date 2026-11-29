@@ -33,7 +33,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/full"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -63,6 +62,10 @@ const (
 	panelArtCol = 26
 	// nowViewTileCol is the first column of the Now playing view's cover.
 	nowViewTileCol = 27
+	// nowViewTileCols is the width of the Now playing view's cover in cells, from its board.
+	nowViewTileCols = 32
+	// nowViewTileRows is the height of the Now playing view's cover in cells, from its board.
+	nowViewTileRows = 16
 	// panelArtRow is the first row of the covers in the main panel.
 	panelArtRow = 3
 	// nextCardCol is how far the second album card's cover starts right of the first's.
@@ -469,7 +472,7 @@ func TestArtTilesDrawn(t *testing.T) {
 		{name: "player", keys: nil, bg: theme.Surface, size: full.PlayerTile(), col: playerArtCol, row: playerArtRow},
 		{
 			name: "now playing view", keys: []string{"o"}, bg: theme.Background,
-			size: nowplaying.Tile(), col: nowViewTileCol, row: panelArtRow,
+			size: artwork.TileSize{Cols: nowViewTileCols, Rows: nowViewTileRows}, col: nowViewTileCol, row: panelArtRow,
 		},
 		{
 			name: "album detail", keys: []string{"enter"}, bg: theme.Background,

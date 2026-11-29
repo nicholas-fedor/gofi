@@ -56,7 +56,7 @@ func TestDetailNew(t *testing.T) {
 	s, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
 	assert.Equal(t, library.DetailAlbum(), s.album)
-	assert.Empty(t, s.Tracks())
+	assert.Empty(t, s.list.Tracks)
 	assert.False(t, s.list.Loaded)
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list.Pos)
 
@@ -75,7 +75,7 @@ func TestDetailFocused(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Man Next Door", row.Track.Title)
 	assert.Equal(t, library.DetailCursor, s.list.Pos.Cursor)
-	assert.Len(t, s.Tracks(), len(library.DetailTracks()))
+	assert.Len(t, s.list.Tracks, len(library.DetailTracks()))
 }
 
 // TestDetailResize covers Resize fitting the track rows to the panel height and scrolling the cursor

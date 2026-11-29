@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -131,7 +132,7 @@ func TestDrawZones(t *testing.T) {
 	assert.True(t, list[toggleZone{Grid: false}])
 	assert.True(t, list[toggleZone{Grid: true}])
 
-	r.s.grid.Toggle(r.s.playlists)
+	r.s.grid.Key(keymap.ViewToggle, r.s.playlists)
 
 	grid, spec, listed := drawPanel(t, r.s, look)
 	assert.True(t, listed)

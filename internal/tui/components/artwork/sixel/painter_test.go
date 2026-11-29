@@ -34,12 +34,12 @@ func TestSixelPaint(t *testing.T) {
 	pictures := []canvas.Picture{{Tag: tile, Col: 2, Row: 4, Width: 8, Height: 4}}
 
 	p.Show(pictures)
-	assert.Equal(t, pictures, p.Shown())
+	assert.Equal(t, pictures, p.shown)
 	require.NotNil(t, p.Plan())
 
-	due := p.Due()
+	due := p.due()
 	assert.Nil(t, p.Plan(), "the same frame again plans nothing")
-	assert.Equal(t, due, p.Due())
+	assert.Equal(t, due, p.due())
 
 	raw, ok := p.Paint(due)().(tea.RawMsg)
 	require.True(t, ok)
@@ -51,8 +51,8 @@ func TestSixelPaint(t *testing.T) {
 
 	p.Show(nil)
 	assert.Nil(t, p.Plan(), "a frame without images plans no paint")
-	assert.Nil(t, p.Paint(p.Due()), "nothing to draw")
-	assert.Empty(t, p.Shown())
+	assert.Nil(t, p.Paint(p.due()), "nothing to draw")
+	assert.Empty(t, p.shown)
 }
 
 // TestSixelSignature covers what a paint is planned for: nothing for no image, and otherwise

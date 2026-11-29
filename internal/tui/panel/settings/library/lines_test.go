@@ -136,9 +136,9 @@ func TestFolderWrites(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	assert.Nil(t, state.addFolder("/srv/music"))
-	assert.Equal(t, []string{music, settingstest.BoardNASFolder, "/srv/music"}, state.Folders())
+	assert.Equal(t, []string{music, settingstest.BoardNASFolder, "/srv/music"}, host.Values().Folders())
 
 	assert.Nil(t, state.removeFolder(settingstest.BoardNASFolder))
-	assert.Equal(t, []string{music, "/srv/music"}, state.Folders())
+	assert.Equal(t, []string{music, "/srv/music"}, host.Values().Folders())
 	assert.Len(t, host.Writes(), 2)
 }

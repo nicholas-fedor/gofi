@@ -17,10 +17,10 @@ import (
 )
 
 // kinds returns what each line holds, top down.
-func kinds(lines []Line) []Kind {
-	out := make([]Kind, 0, len(lines))
+func kinds(lines []Line) []lineKind {
+	out := make([]lineKind, 0, len(lines))
 	for _, line := range lines {
-		out = append(out, line.Kind)
+		out = append(out, line.kind)
 	}
 
 	return out
@@ -41,8 +41,8 @@ func TestPaneRowsGrammar(t *testing.T) {
 
 	lines := rows.Lines()
 
-	assert.Equal(t, []Kind{
-		Title, Blank, Row, Hint, Blank, Row, Blank, Rule, Blank, Item, Path,
+	assert.Equal(t, []lineKind{
+		lineTitle, lineBlank, lineRow, lineHint, lineBlank, lineRow, lineBlank, lineRule, lineBlank, lineItem, linePath,
 	}, kinds(lines))
 	assert.Nil(t, lines[0].Act, "a title without a button is no stop")
 	assert.Equal(t, "The hint.", lines[3].Label)

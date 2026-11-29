@@ -77,7 +77,7 @@ func TestThemeCommands(t *testing.T) {
 	_, err = gofi(t, "theme", "import", path, "--keep-original")
 	require.NoError(t, err)
 
-	kept, err := keeper.LoadDir(themesDir, nil)
+	kept, err := keeper.NewKeeper(themesDir).LoadThemes(t.Context())
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
 

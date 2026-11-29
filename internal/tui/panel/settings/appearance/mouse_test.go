@@ -61,7 +61,7 @@ func TestClick(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, ask.EditThemeMsg{Theme: latte, InPlace: false}, cmd())
 
-	cmd, ok = rig.state.Click(ImportThemeZone{})
+	cmd, ok = rig.state.Click(importThemeZone{})
 	require.True(t, ok)
 	assert.Equal(t, ask.ImportThemeMsg{}, cmd())
 

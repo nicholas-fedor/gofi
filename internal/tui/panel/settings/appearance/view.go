@@ -89,7 +89,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus focus, pal *sty
 		{Style: pal.AccentBold, Text: keptName},
 	})
 	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, newThemeZone{})
-	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, ImportThemeZone{})
+	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, importThemeZone{})
 	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, exportZone{})
 	cv.Text(area.Col, titleRow+1, canvas.Fit(themeNote, area.Width), pal.Dim, -1)
 

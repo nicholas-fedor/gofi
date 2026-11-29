@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
@@ -157,7 +156,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Equal(t, view.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
-	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindAlbum, Index: 0})
+	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0))
 	assert.Nil(t, s.enter(), "the album's source is not listed")
 
 	browser := &library.AlbumsBrowser{Tracks: found.Tracks[:1]}
@@ -178,7 +177,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Nil(t, run(t, s.add()))
 	assert.Equal(t, []string{found.Albums[0].Ref, found.Albums[0].Ref}, browser.Refs, "the album's tracks load")
 
-	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindTrack, Index: 1})
+	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 1))
 	assert.Nil(t, run(t, s.enter()))
 
 	err, ok := run(t, s.add()).(error)
@@ -203,7 +202,7 @@ func TestPlaylistActions(t *testing.T) {
 	youtube := []search.Participant{{Searcher: nil, Key: accounts.YouTubeKey, Name: "YouTube", InSearch: true}}
 	s.list.Restart("", youtube, youtube)
 	require.True(t, s.list.Answer(accounts.YouTubeKey, &search.Answer{Results: found}))
-	s.list.Select(results.RowKey{Key: accounts.YouTubeKey, Kind: results.KindPlaylist, Index: 2})
+	s.list.Select(rowOf(t, s, accounts.YouTubeKey, "PLAYLISTS", 2))
 
 	assert.Nil(t, s.enter(), "the playlist's source is not listed")
 
@@ -229,12 +228,12 @@ func TestSearchEnterHeldBack(t *testing.T) {
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
 
 	s := heldState(t, previewGone, &view.Runtime{Player: ctrl, Call: callNow(t)})
-	s.list.Select(results.RowKey{Key: soundcloudKey, Kind: results.KindTrack, Index: 0})
+	s.list.Select(rowOf(t, s, soundcloudKey, "TRACKS", 0))
 
 	assert.Nil(t, s.enter(), "enter on a preview plays nothing")
 	assert.Nil(t, s.add(), "a on a preview queues nothing")
 
-	s.list.Select(results.RowKey{Key: soundcloudKey, Kind: results.KindTrack, Index: 1})
+	s.list.Select(rowOf(t, s, soundcloudKey, "TRACKS", 1))
 	assert.Nil(t, run(t, s.enter()), "enter on a track that plays plays it")
 }
 
@@ -257,7 +256,7 @@ func TestScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	s := navidromeState(t, nil)
-	s.list.Select(results.RowKey{Key: library.SearchNavidromeKey, Kind: results.KindArtist, Index: 0})
+	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "ARTISTS", 0))
 
 	assert.Nil(t, s.allSources(), "every source is in scope already")
 	assert.Nil(t, s.scopeKey("x"))

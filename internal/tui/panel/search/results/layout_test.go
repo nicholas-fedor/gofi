@@ -24,7 +24,7 @@ import (
 // label, the kind's letter and the index for a row, and - for a blank line. The letters are a
 // for artists, b for albums, t for tracks and p for playlists.
 func describe(lines []resultLine) string {
-	letters := map[resultKind]string{KindArtist: "a", KindAlbum: "b", KindTrack: "t", KindPlaylist: "p"}
+	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t", kindPlaylist: "p"}
 	parts := make([]string, 0, len(lines))
 
 	for _, line := range lines {
@@ -195,11 +195,11 @@ func TestKindLabel(t *testing.T) {
 
 	clips := Group{Source: search.Participant{Key: "clips:2", Name: "Clips"}}
 
-	assert.Equal(t, "VIDEOS", kindLabel(&youtube, KindTrack, drivers))
-	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, KindPlaylist, drivers))
-	assert.Equal(t, "TRACKS", kindLabel(&local, KindTrack, drivers))
-	assert.Equal(t, "ALBUMS", kindLabel(&youtube, KindAlbum, drivers))
-	assert.Equal(t, "VIDEOS", kindLabel(&clips, KindTrack, clipKinds), "a kind that declares videos")
-	assert.Equal(t, "TRACKS", kindLabel(&youtube, KindTrack, clipKinds), "a youtube kind that declares none")
+	assert.Equal(t, "VIDEOS", kindLabel(&youtube, kindTrack, drivers))
+	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, kindPlaylist, drivers))
+	assert.Equal(t, "TRACKS", kindLabel(&local, kindTrack, drivers))
+	assert.Equal(t, "ALBUMS", kindLabel(&youtube, kindAlbum, drivers))
+	assert.Equal(t, "VIDEOS", kindLabel(&clips, kindTrack, clipKinds), "a kind that declares videos")
+	assert.Equal(t, "TRACKS", kindLabel(&youtube, kindTrack, clipKinds), "a youtube kind that declares none")
 	assert.Empty(t, labelText(resultKind(0)))
 }

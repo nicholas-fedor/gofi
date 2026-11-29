@@ -34,16 +34,16 @@ type resultLine struct {
 
 // Kinds of match, in the order the results show them.
 const (
-	// KindArtist is an artist.
-	KindArtist resultKind = iota + 1
-	// KindAlbum is an album.
-	KindAlbum
-	// KindTrack is a track, which a YouTube group calls a video.
-	KindTrack
-	// KindPlaylist is a playlist, which a source with playlists, such as YouTube, finds.
-	KindPlaylist
+	// kindArtist is an artist.
+	kindArtist resultKind = iota + 1
+	// kindAlbum is an album.
+	kindAlbum
+	// kindTrack is a track, which a YouTube group calls a video.
+	kindTrack
+	// kindPlaylist is a playlist, which a source with playlists, such as YouTube, finds.
+	kindPlaylist
 	// resultKinds is how many kinds of match there are.
-	resultKinds = int(KindPlaylist)
+	resultKinds = int(kindPlaylist)
 )
 
 // Kinds of line.
@@ -141,13 +141,13 @@ func fixedLines(want []shares) int {
 //   - int: the number of matches.
 func kindCount(results *catalog.Results, kind resultKind) int {
 	switch kind {
-	case KindArtist:
+	case kindArtist:
 		return len(results.Artists)
-	case KindAlbum:
+	case kindAlbum:
 		return len(results.Albums)
-	case KindTrack:
+	case kindTrack:
 		return len(results.Tracks)
-	case KindPlaylist:
+	case kindPlaylist:
 		return len(results.Playlists)
 	default:
 		return 0
@@ -165,7 +165,7 @@ func kindCount(results *catalog.Results, kind resultKind) int {
 // Returns:
 //   - string: the label.
 func kindLabel(group *Group, kind resultKind, kinds accounts.Declarer) string {
-	if kind == KindTrack && accounts.DeclarationOf(group.Source.Key, kinds).PlaysVideos {
+	if kind == kindTrack && accounts.DeclarationOf(group.Source.Key, kinds).PlaysVideos {
 		return "VIDEOS"
 	}
 
@@ -181,13 +181,13 @@ func kindLabel(group *Group, kind resultKind, kinds accounts.Declarer) string {
 //   - string: the label.
 func labelText(kind resultKind) string {
 	switch kind {
-	case KindArtist:
+	case kindArtist:
 		return "ARTISTS"
-	case KindAlbum:
+	case kindAlbum:
 		return "ALBUMS"
-	case KindTrack:
+	case kindTrack:
 		return "TRACKS"
-	case KindPlaylist:
+	case kindPlaylist:
 		return "PLAYLISTS"
 	default:
 		return ""
@@ -213,7 +213,7 @@ func layoutLines(groups []Group, counts []shares, gap int) []resultLine {
 
 		lines = append(lines, resultLine{group: i, index: 0, what: lineHeader, kind: 0})
 
-		for kind := KindArtist; kind <= KindPlaylist; kind++ {
+		for kind := kindArtist; kind <= kindPlaylist; kind++ {
 			rows := counts[i][kind-1]
 			if rows == 0 {
 				continue
@@ -259,7 +259,7 @@ func appendBlanks(lines []resultLine, group, count int) []resultLine {
 // Returns:
 //   - resultKind: the kind, or 0 when the group shows no rows.
 func firstKind(counts shares) resultKind {
-	for kind := KindArtist; kind <= KindPlaylist; kind++ {
+	for kind := kindArtist; kind <= kindPlaylist; kind++ {
 		if counts[kind-1] > 0 {
 			return kind
 		}
@@ -357,8 +357,8 @@ func wanted(groups []Group, most shares) []shares {
 	for i := range groups {
 		var counts shares
 
-		if groups[i].Status == Done {
-			for kind := KindArtist; kind <= KindPlaylist; kind++ {
+		if groups[i].status == statusDone {
+			for kind := kindArtist; kind <= kindPlaylist; kind++ {
 				counts[kind-1] = min(kindCount(&groups[i].Results, kind), most[kind-1])
 			}
 		}

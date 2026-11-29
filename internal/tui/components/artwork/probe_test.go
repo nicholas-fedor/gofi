@@ -201,7 +201,7 @@ func TestNewMode(t *testing.T) {
 
 	var logged strings.Builder
 
-	assert.Equal(t, graphics.ForceSixel, probeArt(t, "sixel", &logged).gfx.mode)
+	assert.Equal(t, graphics.ParseMode("sixel"), probeArt(t, "sixel", &logged).gfx.mode)
 }
 
 // TestAskCellSize covers asking the cell size again: only while covers draw as kitty graphics or

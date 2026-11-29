@@ -113,7 +113,7 @@ func (k Keeper) LoadThemes(_ context.Context) ([]*theme.Theme, error) {
 		return nil, err //nolint:wrapcheck // Builtin's errors say the read failed or wrap ErrInvalidTheme.
 	}
 
-	return LoadDir(k.dir, builtin)
+	return loadDir(k.dir, builtin)
 }
 
 // ReplaceTheme keeps th in the themes directory as gofi TOML, over the file named by its ID.

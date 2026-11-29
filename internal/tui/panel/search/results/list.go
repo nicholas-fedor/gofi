@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
-// Status is where one source's part of a search stands.
-type Status int
+// groupStatus is where one source's part of a search stands.
+type groupStatus int
 
 // Group is one source's slot in the results of a search.
 type Group struct {
@@ -25,8 +25,8 @@ type Group struct {
 	Results catalog.Results
 	// Took is how long the source took to answer, once it answered.
 	Took time.Duration
-	// Status is where the source's part of the search stands.
-	Status Status
+	// status is where the source's part of the search stands.
+	status groupStatus
 }
 
 // List is the results of one search: each source's group in scope, the cursor and how far the
@@ -54,16 +54,16 @@ type List struct {
 
 // Group statuses.
 const (
-	// Searching waits for the source's answer.
-	Searching Status = iota + 1
-	// Done holds the source's matches.
-	Done
-	// TimedOut marks a source that did not answer within its timeout.
-	TimedOut
-	// Failed marks a source whose search failed.
-	Failed
-	// Out marks a source that is not in search, which a search of every source skips.
-	Out
+	// statusSearching waits for the source's answer.
+	statusSearching groupStatus = iota + 1
+	// statusDone holds the source's matches.
+	statusDone
+	// statusTimedOut marks a source that did not answer within its timeout.
+	statusTimedOut
+	// statusFailed marks a source whose search failed.
+	statusFailed
+	// statusOut marks a source that is not in search, which a search of every source skips.
+	statusOut
 )
 
 // New returns an empty list of every source in scope, with no height known yet.
@@ -100,7 +100,7 @@ func New(avail func(track *catalog.Track) catalog.Availability, kinds accounts.D
 //   - bool: whether the list was waiting for the source's answer.
 func (l *List) Answer(key string, answer *search.Answer) bool {
 	at := slices.IndexFunc(l.groups, func(group Group) bool { return group.Source.Key == key })
-	if at < 0 || l.groups[at].Status != Searching {
+	if at < 0 || l.groups[at].status != statusSearching {
 		return false
 	}
 
@@ -149,13 +149,13 @@ func (l *List) Restart(scope string, members, asked []search.Participant) {
 
 	l.groups = make([]Group, 0, len(members))
 	for _, member := range members {
-		status := Out
+		status := statusOut
 		if slices.ContainsFunc(asked, func(target search.Participant) bool { return target.Key == member.Key }) {
-			status = Searching
+			status = statusSearching
 		}
 
 		l.groups = append(l.groups, Group{
-			Err: nil, Source: member, Results: catalog.Results{}, Took: 0, Status: status,
+			Err: nil, Source: member, Results: catalog.Results{}, Took: 0, status: status,
 		})
 	}
 }
@@ -177,11 +177,11 @@ func (l *List) Scope() string {
 // Returns:
 //   - Group: the group, holding a copy of the matches.
 func answered(source search.Participant, answer *search.Answer) Group {
-	group := Group{Err: answer.Err, Source: source, Results: catalog.Results{}, Took: answer.Took, Status: 0}
+	group := Group{Err: answer.Err, Source: source, Results: catalog.Results{}, Took: answer.Took, status: 0}
 
 	switch answer.Status() {
 	case search.StatusFound:
-		group.Status = Done
+		group.status = statusDone
 		group.Results = catalog.Results{
 			Artists:   slices.Clone(answer.Results.Artists),
 			Albums:    slices.Clone(answer.Results.Albums),
@@ -189,9 +189,9 @@ func answered(source search.Participant, answer *search.Answer) Group {
 			Playlists: slices.Clone(answer.Results.Playlists),
 		}
 	case search.StatusTimedOut:
-		group.Status = TimedOut
+		group.status = statusTimedOut
 	default:
-		group.Status = Failed
+		group.status = statusFailed
 	}
 
 	return group

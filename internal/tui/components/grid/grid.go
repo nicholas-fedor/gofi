@@ -94,7 +94,7 @@ func (g *State) Fit(width, height int) {
 //     may now show.
 func (g *State) Key(key string, rows *list.List[catalog.Album]) bool {
 	if key == keymap.ViewToggle {
-		g.Toggle(rows)
+		g.toggle(rows)
 
 		return true
 	}
@@ -144,17 +144,6 @@ func (g *State) Rewind() {
 	g.top = 0
 }
 
-// Size returns how many cards fit across and down the panel, as Fit last measured it.
-//
-// Returns:
-//   - cols: the cards across.
-//   - rows: the card rows down.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (g *State) Size() (cols, rows int) {
-	return g.size.cols, g.size.rows
-}
-
 // Span returns which cards a panel shows: the first card of the first card row that keeps the
 // cursor's row in view, and how many cards fit. It changes nothing.
 //
@@ -174,20 +163,6 @@ func (g *State) Span(width, height, cursor, bound int) (first, cards int) {
 	rows := paging.CardRows(bound, size.cols)
 
 	return paging.Scrolled(g.top, cursor/size.cols, size.rows, rows) * size.cols, size.cols * size.rows
-}
-
-// Toggle shows the grid in place of the list, or the list in place of the grid. The grid opens
-// scrolled to the cursor's row.
-//
-// Parameters:
-//   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
-func (g *State) Toggle(rows *list.List[catalog.Album]) {
-	g.on = !g.on
-	if !g.on {
-		return
-	}
-
-	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
 // Visible returns how many cards the grid shows at once, which the rows around the cursor are
@@ -221,6 +196,20 @@ func (g *State) shown(rows *list.List[catalog.Album], width, height int) []catal
 	}
 
 	return shown
+}
+
+// toggle shows the grid in place of the list, or the list in place of the grid. The grid opens
+// scrolled to the cursor's row.
+//
+// Parameters:
+//   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
+func (g *State) toggle(rows *list.List[catalog.Album]) {
+	g.on = !g.on
+	if !g.on {
+		return
+	}
+
+	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
 // gridSizeOf returns how many cards fit in a panel. Cards keep to the left, one column apart,

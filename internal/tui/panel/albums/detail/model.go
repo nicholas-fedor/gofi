@@ -145,15 +145,3 @@ func (d *Detail) Resize(height int) {
 func (d *Detail) Showing() bool {
 	return d.shown
 }
-
-// Tracks returns the tracks of the album the detail shows that have loaded.
-//
-// Returns:
-//   - []catalog.Track: the tracks, in order, or nil while no detail shows.
-func (d *Detail) Tracks() []catalog.Track {
-	if !d.shown {
-		return nil
-	}
-
-	return d.list.Tracks
-}

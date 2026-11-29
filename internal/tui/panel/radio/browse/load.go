@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
+// addedMsg delivers the outcome of adding a station Browse found to the stations, which the
 // caller lists again and reports.
-type AddedMsg struct {
+type addedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Name is the station's name.
@@ -68,7 +68,7 @@ func (s *Browser) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.filters.Land(&msg)
 
 		return nil, true
-	case AddedMsg:
+	case addedMsg:
 		return landAdded(&msg), true
 	default:
 		return nil, false
@@ -99,7 +99,7 @@ func (s *Browser) land(msg *pageMsg) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the asks for the stations to list again and for the toast.
-func landAdded(msg *AddedMsg) tea.Cmd {
+func landAdded(msg *addedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, stations.ErrExists):
 		return ask.Ask(ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: msg.Name, Kind: ask.Info})

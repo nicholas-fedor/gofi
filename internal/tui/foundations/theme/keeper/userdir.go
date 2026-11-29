@@ -27,9 +27,11 @@ const (
 // file is there already.
 var ErrThemeTaken = errors.New("theme ID is taken")
 
-// LoadAll returns the themes to choose from: the built-in ones, then the ones kept in dir as
-// LoadDir reads them. A kept file that does not load is left out. Its failure is returned with
-// the themes for the caller to report.
+// LoadAll returns the themes to choose from, the built-in ones first and then the ones kept in dir.
+//
+// Each gofi TOML file in dir is a kept theme, whose ID is its file name. A kept file that does
+// not parse is left out, and so is one whose ID a built-in theme or a family has. Its failure is
+// returned with the themes for the caller to report.
 //
 // Parameters:
 //   - dir: the themes directory.
@@ -43,12 +45,12 @@ func LoadAll(dir string) ([]*theme.Theme, error) {
 		return nil, err //nolint:wrapcheck // Builtin's errors say the read failed or wrap ErrInvalidTheme.
 	}
 
-	kept, err := LoadDir(dir, builtin)
+	kept, err := loadDir(dir, builtin)
 
 	return append(builtin, kept...), err
 }
 
-// LoadDir reads the themes kept in dir: each gofi TOML file there, whose ID is its file name.
+// loadDir reads the themes kept in dir: each gofi TOML file there, whose ID is its file name.
 // A directory that is not there holds none. A file that does not parse is left out, and so is
 // one whose ID a built-in theme or a family has. Its failure is returned with the themes read.
 //
@@ -59,7 +61,7 @@ func LoadAll(dir string) ([]*theme.Theme, error) {
 // Returns:
 //   - []*theme.Theme: the themes read, by file name.
 //   - error: the failures, joined, or nil.
-func LoadDir(dir string, builtin []*theme.Theme) ([]*theme.Theme, error) {
+func loadDir(dir string, builtin []*theme.Theme) ([]*theme.Theme, error) {
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

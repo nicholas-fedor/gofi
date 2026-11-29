@@ -4,6 +4,7 @@
 package detail
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -205,15 +205,26 @@ func TestDrawBuiltinDetails(t *testing.T) {
 func TestDetailRows(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
 	late := builtinRig(t, playliststest.OwnCursor).d
 
 	gone := detailRow(late, 4, "5", &queue.Item{})
 	assert.Equal(t, []string{"5", "Glory Box", "Portishead", "source removed", "5:06"}, gone.Cells)
-	assert.Equal(t, table.Styles{
-		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
-		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
-	}, detail.TrackStyles(&gone, pal), "an entry that cannot play is dim")
+	assert.True(t, gone.Pending, "an entry that cannot play is dim")
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(fullWidth, fullHeight, pal.Base)
+	frame := view.Frame{Playback: &playback.State{}, Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
+	late.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
+
+	plain, rendered := strings.Split(cv.Plain(), "\n"), strings.Split(cv.Render(), "\n")
+	at := slices.IndexFunc(plain, func(row string) bool { return strings.Contains(row, "source removed") })
+	require.GreaterOrEqual(t, at, 0, "the detail shows the entry whose source is gone")
+
+	for _, cell := range gone.Cells {
+		col, _, found := designtest.Locate(plain[at:at+1], cell)
+		require.True(t, found, cell)
+		assert.Equal(t, designtest.SGR(pal.Dim), designtest.CellStyle(t, rendered[at], col), "%s is dim", cell)
+	}
 	assert.False(t, detailRow(late, 0, "1", &queue.Item{}).Pending)
 	assert.Empty(t, detailOrigin(late, playliststest.LateNightTracks), "a row past the names has none")
 

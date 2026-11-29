@@ -64,7 +64,7 @@ func TestImportFormats(t *testing.T) {
 		t.Run(tt.format, func(t *testing.T) {
 			t.Parallel()
 
-			imported, importErr := Import(tt.file, tt.data, taken)
+			imported, importErr := importData(tt.file, tt.data, taken)
 			require.NoError(t, importErr)
 			assert.Equal(t, tt.format, imported.Format)
 			assert.Equal(t, tt.id, imported.Original.ID)
@@ -74,10 +74,10 @@ func TestImportFormats(t *testing.T) {
 		})
 	}
 
-	_, err = Import("notes.txt", []byte("shopping: milk\n"), taken)
+	_, err = importData("notes.txt", []byte("shopping: milk\n"), taken)
 	require.ErrorIs(t, err, ErrUnknownFormat)
 
-	_, err = Import("bad.yaml", []byte("base00: \"zz\"\n"), taken)
+	_, err = importData("bad.yaml", []byte("base00: \"zz\"\n"), taken)
 	require.ErrorIs(t, err, theme.ErrInvalidTheme)
 }
 
@@ -99,7 +99,7 @@ func TestImportAdjusts(t *testing.T) {
 	dim, err := theme.New("changed", "Dim", dark.Appearance, colors)
 	require.NoError(t, err)
 
-	imported, err := Import("dim.toml", dim.Encode(), builtins(t))
+	imported, err := importData("dim.toml", dim.Encode(), builtins(t))
 	require.NoError(t, err)
 	require.Len(t, imported.Adjustments, 1)
 	assert.Equal(t, theme.TextDim, imported.Adjustments[0].Token)
@@ -172,7 +172,7 @@ func TestImportKeepsASCIIIDs(t *testing.T) {
 	}
 
 	for _, tt := range files {
-		imported, err := Import(tt.file, tt.data, taken)
+		imported, err := importData(tt.file, tt.data, taken)
 		require.NoError(t, err, tt.file)
 		assert.Equal(t, tt.id, imported.Adjusted.ID, tt.file)
 		assert.Equal(t, tt.name, imported.Adjusted.Name, tt.file)
@@ -182,7 +182,7 @@ func TestImportKeepsASCIIIDs(t *testing.T) {
 		assert.Equal(t, tt.id+theme.FileExt, filepath.Base(path), tt.file)
 	}
 
-	kept, err := keeper.LoadDir(dir, taken)
+	kept, err := keeper.NewKeeper(dir).LoadThemes(t.Context())
 	require.NoError(t, err)
 	require.Len(t, kept, len(files))
 

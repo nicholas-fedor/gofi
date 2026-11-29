@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 )
 
 // TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
@@ -44,7 +43,7 @@ func TestUpdate(t *testing.T) {
 	cmd, ok = s.Update(answer)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, results.Done, statuses(s)["Local"])
+	assert.Equal(t, "done", statuses(t, s)["Local"])
 
 	_, ok = s.Update(tea.KeyPressMsg{})
 	assert.False(t, ok)
@@ -105,7 +104,7 @@ func TestSearchStatusReports(t *testing.T) {
 			}
 
 			if tt.stale {
-				assert.Equal(t, results.Searching, statuses(s)["Navidrome"], "the older answer does not land")
+				assert.Equal(t, "searching", statuses(t, s)["Navidrome"], "the older answer does not land")
 			}
 		})
 	}
@@ -143,9 +142,9 @@ func TestRestartOrder(t *testing.T) {
 	}
 
 	assert.Equal(t, []string{"Local", "Jellyfin", "Navidrome", "Plex"}, names)
-	assert.Equal(t, map[string]results.Status{
-		"Local": results.Searching, "Jellyfin": results.Searching, "Navidrome": results.Searching, "Plex": results.Out,
-	}, statuses(s))
+	assert.Equal(t, map[string]string{
+		"Local": "searching", "Jellyfin": "searching", "Navidrome": "searching", "Plex": "out",
+	}, statuses(t, s))
 }
 
 // TestSearchDebounce covers typing. Each change of the query starts a 200 ms debounce whose tick
@@ -209,7 +208,7 @@ func TestSearchAnswers(t *testing.T) {
 		// results are the matches the group should hold.
 		results catalog.Results
 		// status is the group's status.
-		status results.Status
+		status string
 		// took is how long the group should say the source took.
 		took time.Duration
 	}{
@@ -217,21 +216,21 @@ func TestSearchAnswers(t *testing.T) {
 			name:    "matches",
 			reply:   library.AnswerWith(18*time.Millisecond, library.SearchResults(), nil),
 			results: library.SearchResults(),
-			status:  results.Done,
+			status:  "done",
 			took:    18 * time.Millisecond,
 		},
 		{
 			name:   "server error",
 			reply:  library.AnswerWith(40*time.Millisecond, catalog.Results{}, library.ErrHTTP500),
 			err:    library.ErrHTTP500,
-			status: results.Failed,
+			status: "failed",
 			took:   40 * time.Millisecond,
 		},
 		{
 			name:   "no answer",
 			reply:  library.Hangs,
 			err:    search.ErrTimedOut,
-			status: results.TimedOut,
+			status: "timed out",
 			took:   search.DefaultTimeout,
 		},
 	}
@@ -254,7 +253,7 @@ func TestSearchAnswers(t *testing.T) {
 				s.answer(&answers[0])
 
 				group := s.list.Groups()[0]
-				assert.Equal(t, tt.status, group.Status)
+				assert.Equal(t, tt.status, statuses(t, s)["Navidrome"])
 				assert.Equal(t, tt.took, group.Took)
 				assert.Equal(t, tt.results, group.Results)
 
@@ -295,9 +294,9 @@ func TestSearchDropsStale(t *testing.T) {
 			s.answer(&msg)
 		}
 
-		assert.Equal(t, map[string]results.Status{
-			"Local": results.Searching, "Jellyfin": results.Searching, "Navidrome": results.Searching, "Plex": results.Out,
-		}, statuses(s), "answers to the old query are dropped")
+		assert.Equal(t, map[string]string{
+			"Local": "searching", "Jellyfin": "searching", "Navidrome": "searching", "Plex": "out",
+		}, statuses(t, s), "answers to the old query are dropped")
 
 		answers := answersOf(t, s.tick(tickOf(t, next)))
 		for i := range answers {
@@ -307,9 +306,9 @@ func TestSearchDropsStale(t *testing.T) {
 		late := answerMsg{key: "local", answer: search.Answer{Err: library.ErrHTTP500}, gen: s.gen}
 		s.answer(&late)
 
-		assert.Equal(t, map[string]results.Status{
-			"Local": results.Done, "Jellyfin": results.Done, "Navidrome": results.Done, "Plex": results.Out,
-		}, statuses(s))
+		assert.Equal(t, map[string]string{
+			"Local": "done", "Jellyfin": "done", "Navidrome": "done", "Plex": "out",
+		}, statuses(t, s))
 		assert.Equal(t, "43 results · 3 of 3 sources", s.list.Counts())
 	})
 }
@@ -334,7 +333,7 @@ func TestSearchNotInSearch(t *testing.T) {
 		s.answer(&msg)
 	}
 
-	assert.Equal(t, results.Out, statuses(s)["Plex"])
+	assert.Equal(t, "out", statuses(t, s)["Plex"])
 	assert.Equal(t, "0 results · 3 of 3 sources", s.list.Counts())
 }
 

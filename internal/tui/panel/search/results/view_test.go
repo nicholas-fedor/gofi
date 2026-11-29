@@ -278,35 +278,35 @@ func TestStatusSegments(t *testing.T) {
 		room int
 	}{
 		{
-			name: "searching", group: Group{Status: Searching}, room: 40,
+			name: "searching", group: Group{status: statusSearching}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "searching…"}},
 		},
 		{
-			name: "done with see all", group: Group{Status: Done, Took: 18 * time.Millisecond},
+			name: "done with see all", group: Group{status: statusDone, Took: 18 * time.Millisecond},
 			lead: seeAll, room: 40,
 			want: []style.Segment{{Style: pal.Muted, Text: "see all › · "}, {Style: pal.Dim, Text: "18 ms"}},
 		},
 		{
-			name: "done on its own", group: Group{Status: Done, Took: 41 * time.Millisecond}, room: 40,
+			name: "done on its own", group: Group{status: statusDone, Took: 41 * time.Millisecond}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "41 ms"}},
 		},
 		{
-			name: "timed out", group: Group{Status: TimedOut, Err: search.ErrTimedOut}, room: 40,
+			name: "timed out", group: Group{status: statusTimedOut, Err: search.ErrTimedOut}, room: 40,
 			want: []style.Segment{{Style: warning, Text: "timed out"}},
 		},
 		{
-			name: "failed", group: Group{Status: Failed, Err: library.ErrHTTP500}, room: 40,
+			name: "failed", group: Group{status: statusFailed, Err: library.ErrHTTP500}, room: 40,
 			want: []style.Segment{{Style: failure, Text: "error: HTTP 500"}},
 		},
 		{
-			name: "failed with little room", group: Group{Status: Failed, Err: library.ErrHTTP500}, room: 10,
+			name: "failed with little room", group: Group{status: statusFailed, Err: library.ErrHTTP500}, room: 10,
 			want: []style.Segment{{Style: failure, Text: "error: HT…"}},
 		},
 		{
-			name: "not in search", group: Group{Status: Out}, room: 40,
+			name: "not in search", group: Group{status: statusOut}, room: 40,
 			want: []style.Segment{{Style: pal.Dim, Text: "not in search"}},
 		},
-		{name: "unknown", group: Group{Status: 0}, room: 40, want: nil},
+		{name: "unknown", group: Group{status: 0}, room: 40, want: nil},
 	}
 
 	for _, tt := range tests {
@@ -329,13 +329,13 @@ func TestFavorite(t *testing.T) {
 
 	yes := fakeMarks{album: func(*catalog.Album) bool { return true }, track: func(*catalog.Track) bool { return true }}
 
-	for _, kind := range []resultKind{KindAlbum, KindTrack} {
+	for _, kind := range []resultKind{kindAlbum, kindTrack} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
 		assert.True(t, favorite(l, &line, yes), "kind %d", kind)
 		assert.False(t, favorite(l, &line, nil), "kind %d with no predicate", kind)
 	}
 
-	for _, kind := range []resultKind{KindArtist, KindPlaylist} {
+	for _, kind := range []resultKind{kindArtist, kindPlaylist} {
 		line := resultLine{group: group, index: 0, what: lineItem, kind: kind}
 		assert.False(t, favorite(l, &line, yes), "kind %d", kind)
 	}

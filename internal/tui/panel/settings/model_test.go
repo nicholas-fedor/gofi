@@ -19,11 +19,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
@@ -328,19 +328,31 @@ func TestListing(t *testing.T) {
 	state := settingsBoardState(t, "settings-scrobbling-120x36")
 	assert.Equal(t, "Scrobbling", state.crumb())
 
-	current, ok := state.appearance.Current()
-	require.True(t, ok)
-	assert.Equal(t, "gofi-dark", current.ID)
+	assert.Equal(t, []string{filepath.Join(xdg.Home, "Music"), settings.BoardNASFolder}, state.Values().Folders())
 
-	_, ok = newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto}).state.appearance.Current()
+	links := state.scrobbling.Lines("")
+	assert.Equal(t, "linked as "+settings.BoardUser+" · 0 queued", labelOf(links, "ListenBrainz").Value.Text)
+	assert.Equal(t, "not linked", labelOf(links, "Last.fm").Value.Text)
+
+	state.showSection(sectionAppearance)
+	assert.Equal(t, "● gofi Dark dark", current(t, state))
+
+	full, empty := newBoardRig(t), newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
+
+	for _, rig := range []*settingsRig{full, empty} {
+		rig.state.showSection(sectionAppearance)
+		rig.state.listFocus = false
+		rig.state.appearance.FocusThemes()
+	}
+
+	edit, handled := full.pressAll(keymap.Edit)
+	assert.True(t, handled)
+	assert.NotNil(t, edit, "the theme under the cursor opens in the editor")
+
+	_, ok := cursorTheme(t, empty.state)
 	assert.False(t, ok, "an empty list has no theme under the cursor")
 
-	assert.Equal(t, []string{filepath.Join(xdg.Home, "Music"), settings.BoardNASFolder}, state.library.Folders())
-
-	status := state.scrobbling.Link(scrobble.ListenBrainz)
-	assert.True(t, status.Linked)
-	assert.Equal(t, settings.BoardUser, status.User)
-	assert.Zero(t, status.Queued)
-
-	assert.False(t, state.scrobbling.Link(scrobble.Lastfm).Linked)
+	edit, handled = empty.pressAll(keymap.Edit)
+	assert.True(t, handled)
+	assert.Nil(t, edit, "an empty list has no theme under the cursor to edit")
 }

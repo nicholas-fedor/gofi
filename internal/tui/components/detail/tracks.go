@@ -33,7 +33,7 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 	}
 }
 
-// TrackStyles returns the styles of a track row away from the cursor: a dim number, the title in
+// trackStyles returns the styles of a track row away from the cursor: a dim number, the title in
 // the body text or the playing color, and a muted length. A row that cannot play, such as a gofi
 // playlist's entry whose source is gone, is dim throughout.
 //
@@ -43,7 +43,7 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 //
 // Returns:
 //   - table.Styles: the row's styles, by column.
-func TrackStyles(data *table.Row, pal *style.Palette) table.Styles {
+func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	title := pal.Text
 	if data.Playing {
 		title = pal.Style(theme.Playing, theme.Background, true)
@@ -154,7 +154,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 		row := first + i
 		data := page.Row(at)
 
-		styles := TrackStyles(&data, pal)
+		styles := trackStyles(&data, pal)
 		if at == list.Pos.Cursor {
 			styles = cursorStyles(pal)
 			cv.Fill(area.Col, row, area.Width-1, 1, styles.Primary)

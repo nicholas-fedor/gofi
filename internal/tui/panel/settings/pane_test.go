@@ -197,7 +197,11 @@ func TestPaneEmpty(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-advanced-120x36")
-	lines := []pane.Line{{Act: nil, Label: "", Cells: nil, Value: pane.NoValue(), Kind: pane.Blank}}
+	rows := pane.NewRows("", "", nil)
+	rows.Blank()
+
+	lines := rows.Lines()
+	require.Empty(t, pane.Stops(lines), "the cursor stops on no line")
 
 	for _, key := range []string{"left", "right", "enter", "down"} {
 		cmd, used := rig.state.paneKey(key, lines)

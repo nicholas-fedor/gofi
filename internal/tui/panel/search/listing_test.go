@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -108,7 +107,7 @@ func TestFocused(t *testing.T) {
 	_, ok = s.list.FocusedTrack()
 	assert.False(t, ok)
 
-	s.list.Select(results.RowKey{Key: "local", Kind: results.KindTrack, Index: 1})
+	s.list.Select(rowOf(t, s, "local", "TRACKS", 1))
 
 	track, ok := s.list.FocusedTrack()
 	require.True(t, ok)
@@ -143,7 +142,7 @@ func TestFocusedRow(t *testing.T) {
 	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, found.Albums[0], row.Album)
 
-	s.list.Select(results.RowKey{Key: "local", Kind: results.KindTrack, Index: 1})
+	s.list.Select(rowOf(t, s, "local", "TRACKS", 1))
 
 	row, ok = s.Focused()
 	require.True(t, ok)

@@ -169,7 +169,7 @@ func (s *Browser) TypeKey(key, text string) tea.Cmd {
 // add adds the station under the cursor to the stations, with what the directory lists of it.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers an AddedMsg, or nil when no station is under the cursor
+//   - tea.Cmd: the add, which delivers an addedMsg, or nil when no station is under the cursor
 //     or nothing adds stations.
 func (s *Browser) add() tea.Cmd {
 	found, ok := s.Station()
@@ -183,7 +183,7 @@ func (s *Browser) add() tea.Cmd {
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		_, err := adder.AddStation(ctx, entry.Name, entry.URL, details)
 
-		return AddedMsg{Err: err, Name: entry.Name}
+		return addedMsg{Err: err, Name: entry.Name}
 	})
 }
 

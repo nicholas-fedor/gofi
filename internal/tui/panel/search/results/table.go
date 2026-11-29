@@ -36,12 +36,12 @@ func (l *List) Counts() string {
 	for i := range l.groups {
 		group := &l.groups[i]
 
-		switch group.Status {
-		case Out:
+		switch group.status {
+		case statusOut:
 			continue
-		case Done:
+		case statusDone:
 			found += resultCount(&group.Results)
-		case Searching, TimedOut, Failed:
+		case statusSearching, statusTimedOut, statusFailed:
 			// Only answers hold matches.
 		default:
 			// No other statuses exist.
@@ -49,7 +49,7 @@ func (l *List) Counts() string {
 
 		asked++
 
-		if group.Status != Searching {
+		if group.status != statusSearching {
 			finished++
 		}
 	}
@@ -70,16 +70,16 @@ func (l *List) nothingFound() bool {
 	for i := range l.groups {
 		group := &l.groups[i]
 
-		switch group.Status {
-		case Searching:
+		switch group.status {
+		case statusSearching:
 			return false
-		case Done:
+		case statusDone:
 			if resultCount(&group.Results) > 0 {
 				return false
 			}
 
 			answered = true
-		case Out, TimedOut, Failed:
+		case statusOut, statusTimedOut, statusFailed:
 			// No answer, and nothing more to wait for.
 		default:
 			// No other statuses exist.
@@ -113,15 +113,15 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 	detailStyle := styles.muted
 
 	switch line.kind {
-	case KindArtist:
+	case kindArtist:
 		artist := &results.Artists[line.index]
 
 		title, detail, detailStyle = artist.Name, albumCount(artist.Albums), styles.dim
-	case KindAlbum:
+	case kindAlbum:
 		album := &results.Albums[line.index]
 
 		title, detail = album.Title, format.Join(album.Artist, format.Year(album.Year))
-	case KindTrack:
+	case kindTrack:
 		track := &results.Tracks[line.index]
 
 		title, detail = track.Title, trackDetail(&list.groups[line.group], track, list.kinds)
@@ -133,7 +133,7 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 			styles = &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim, mark: styles.mark}
 			detailStyle = styles.dim
 		}
-	case KindPlaylist:
+	case kindPlaylist:
 		playlist := &results.Playlists[line.index]
 
 		count := caption.PlaylistCount(playlist.Source, playlist.Count, list.kinds)

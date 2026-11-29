@@ -84,25 +84,6 @@ func (s *State) LoadLinks() tea.Cmd {
 	})
 }
 
-// Link returns how a service is linked, as [scrobble.StatusOf] reads it from the links the view
-// read and the scrobbler's latest report.
-//
-// Parameters:
-//   - service: the service.
-//
-// Returns:
-//   - scrobble.Status: whether the service is linked or refused the sign-in, its account, or ""
-//     while it is not known, and how many plays wait for it.
-func (s *State) Link(service string) scrobble.Status {
-	var reports []scrobble.ServiceReport
-
-	if s.deps.Scrobble != nil {
-		reports = s.deps.Scrobble.Report().Services
-	}
-
-	return scrobble.StatusOf(service, s.links, reports)
-}
-
 // Lines returns the lines of the Scrobbling section.
 //
 // ListenBrainz and Last.fm come first, each with its link and whether plays go to it. Then come
@@ -130,7 +111,7 @@ func (s *State) Lines(title string) []pane.Line {
 		}
 
 		rows.Add(service.name, service.hint, s.linkValue(service.service), pane.PressAct(func(int) tea.Cmd {
-			if status := s.Link(service.service); status.Linked && !status.Refused {
+			if status := s.link(service.service); status.Linked && !status.Refused {
 				return ask.Ask(ask.SecretsMsg{Then: s.unlinkQuestion(service.service), Err: nil})
 			}
 
@@ -147,6 +128,25 @@ func (s *State) Lines(title string) []pane.Line {
 	return rows.Lines()
 }
 
+// link returns how a service is linked, as [scrobble.StatusOf] reads it from the links the view
+// read and the scrobbler's latest report.
+//
+// Parameters:
+//   - service: the service.
+//
+// Returns:
+//   - scrobble.Status: whether the service is linked or refused the sign-in, its account, or ""
+//     while it is not known, and how many plays wait for it.
+func (s *State) link(service string) scrobble.Status {
+	var reports []scrobble.ServiceReport
+
+	if s.deps.Scrobble != nil {
+		reports = s.deps.Scrobble.Report().Services
+	}
+
+	return scrobble.StatusOf(service, s.links, reports)
+}
+
 // unlinkQuestion returns the ask for the question before a scrobbling service is unlinked. It
 // names the account and warns of the queued plays the unlink drops. Its yes unlinks the service
 // outside the update loop.
@@ -157,7 +157,7 @@ func (s *State) Lines(title string) []pane.Line {
 // Returns:
 //   - ask.ConfirmMsg: the ask.
 func (s *State) unlinkQuestion(service string) ask.ConfirmMsg {
-	status := s.Link(service)
+	status := s.link(service)
 
 	drops := nothingQueuedCopy
 
@@ -213,7 +213,7 @@ func (s *State) unlink(service string) tea.Cmd {
 // Returns:
 //   - pane.Value: the value.
 func (s *State) linkValue(service string) pane.Value {
-	status := s.Link(service)
+	status := s.link(service)
 
 	switch {
 	case !status.Linked:

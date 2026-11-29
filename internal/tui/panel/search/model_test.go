@@ -6,7 +6,9 @@ package search
 import (
 	"context"
 	"os"
+	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,7 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -44,6 +48,9 @@ type fakeLineup struct {
 
 // The fake lineup serves the view.
 var _ Lineup = (*fakeLineup)(nil)
+
+// labelLine matches the line that labels the kind of the matches below it, such as ALBUMS 3.
+var labelLine = regexp.MustCompile(`^(ARTISTS|ALBUMS|TRACKS|VIDEOS|PLAYLISTS) [0-9,]+$`)
 
 // Generation returns the current generation.
 //
@@ -206,11 +213,50 @@ func answersOf(t *testing.T, cmds []tea.Cmd) []answerMsg {
 	return msgs
 }
 
-// statuses returns the name and status of each group.
-func statuses(s *State) map[string]results.Status {
-	out := make(map[string]results.Status, len(s.list.Groups()))
+// statuses returns the status each group's header shows at its right, by the group's source.
+//
+// It reads the results drawn tall enough for every group, and each status as one of these:
+//   - searching, for searching… while the source has not answered.
+//   - done, for the time an answer took.
+//   - timed out.
+//   - failed, for the error a failed search shows.
+//   - out, for not in search.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//
+// Returns:
+//   - map[string]string: each status, by the name of its source.
+func statuses(t *testing.T, s *State) map[string]string {
+	t.Helper()
+
+	cv := tallResults(t, s)
+	rows := strings.Split(cv.Plain(), "\n")
+	out := make(map[string]string, len(s.list.Groups()))
+
 	for _, group := range s.list.Groups() {
-		out[group.Source.Name] = group.Status
+		at := slices.IndexFunc(rows, func(row string) bool {
+			return strings.HasPrefix(strings.TrimSpace(row), group.Source.Name) && strings.Contains(row, style.GlyphRule)
+		})
+		require.GreaterOrEqual(t, at, 0, "the results show %s's header\n%s", group.Source.Name, cv.Plain())
+
+		shown := strings.TrimSpace(rows[at][strings.LastIndex(rows[at], style.GlyphRule)+len(style.GlyphRule):])
+
+		switch {
+		case shown == "searching…":
+			out[group.Source.Name] = "searching"
+		case shown == "timed out":
+			out[group.Source.Name] = "timed out"
+		case shown == "not in search":
+			out[group.Source.Name] = "out"
+		case strings.HasPrefix(shown, "error: "):
+			out[group.Source.Name] = "failed"
+		case strings.HasSuffix(shown, " ms"), strings.HasSuffix(shown, " s"):
+			out[group.Source.Name] = "done"
+		default:
+			require.Failf(t, "unknown status", "%s's header shows %q", group.Source.Name, shown)
+		}
 	}
 
 	return out
@@ -221,6 +267,111 @@ func selected(s *State) results.RowKey {
 	row, _ := s.list.Selected()
 
 	return row
+}
+
+// selectedKind returns the kind of the match under the cursor, as the results' focused match
+// gives it: artist, album, track or playlist, or "" when the cursor is on no match.
+//
+// Parameters:
+//   - s: the view.
+//
+// Returns:
+//   - string: the kind.
+func selectedKind(s *State) string {
+	if _, ok := s.list.FocusedArtist(); ok {
+		return "artist"
+	}
+
+	if _, ok := s.list.FocusedAlbum(); ok {
+		return "album"
+	}
+
+	if _, ok := s.list.FocusedTrack(); ok {
+		return "track"
+	}
+
+	if _, ok := s.list.FocusedPlaylist(); ok {
+		return "playlist"
+	}
+
+	return ""
+}
+
+// rowOf returns the result row the drawn results mark for the match at index among the matches
+// below the label, such as ALBUMS, in the group of the source with key.
+//
+// It fails the test when the results show no such row.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - key: the Key of the match's source.
+//   - label: the label of the match's kind, as the results show it.
+//   - index: the match's place among its group's matches of its kind.
+//
+// Returns:
+//   - results.RowKey: the row.
+func rowOf(t *testing.T, s *State, key, label string, index int) results.RowKey {
+	t.Helper()
+
+	cv := tallResults(t, s)
+	rows := strings.Split(cv.Plain(), "\n")
+
+	for _, zone := range cv.Zones() {
+		row, ok := zone.Tag.(results.RowZone)
+		if !ok || row.Row.Key != key || row.Row.Index != index {
+			continue
+		}
+
+		if labelAbove(rows, zone.Row) == label {
+			return row.Row
+		}
+	}
+
+	require.Failf(t, "no row", "the results show no %s %d of %s\n%s", label, index, key, cv.Plain())
+
+	return results.RowKey{}
+}
+
+// labelAbove returns the label of the kind the matches below it share, such as ALBUMS, nearest
+// above a row of the drawn results.
+//
+// Parameters:
+//   - rows: the drawn results, one line per row.
+//   - at: the row.
+//
+// Returns:
+//   - string: the label, or "" when no label is above the row.
+func labelAbove(rows []string, at int) string {
+	for row := at - 1; row >= 0; row-- {
+		if found := labelLine.FindStringSubmatch(strings.TrimSpace(rows[row])); found != nil {
+			return found[1]
+		}
+	}
+
+	return ""
+}
+
+// tallResults draws the results of the view tall enough for every row a test's search finds.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+func tallResults(t *testing.T, s *State) *canvas.Canvas {
+	t.Helper()
+
+	// tall is how many lines the results are drawn in, more than any test's search finds.
+	const tall = 500
+
+	pal := designtest.Palette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: panelOf(0).Width, Height: tall}
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	s.list.Draw(cv, &area, nil, pal)
+
+	return cv
 }
 
 // TestMain points the home and XDG directories at a temporary directory, since the tests that
@@ -326,7 +477,7 @@ func TestWarms(t *testing.T) {
 	s := boardState(t, 0)
 	assert.Equal(t, warm.Shown{}, s.Warms(), "the cursor starts on an artist")
 
-	s.list.Select(results.RowKey{Key: source.LocalKey, Kind: results.KindTrack, Index: 1})
+	s.list.Select(rowOf(t, s, source.LocalKey, "TRACKS", 1))
 
 	track, ok := s.list.FocusedTrack()
 	require.True(t, ok)

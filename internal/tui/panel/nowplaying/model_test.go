@@ -85,11 +85,11 @@ func TestPart(t *testing.T) {
 	assert.False(t, s.Showing())
 
 	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
-	assert.Equal(t, []string{Title}, s.Crumbs())
+	assert.Equal(t, []string{viewTitle}, s.Crumbs())
 
 	item, _ := st.NowPlaying()
 	assert.Equal(t, []artwork.Want{
-		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: Tile()},
+		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: tile()},
 	}, s.Art(layout.Rect{}))
 	assert.Nil(t, partOf(t, &playback.State{}, nil).Art(layout.Rect{}), "nothing current shows no cover")
 

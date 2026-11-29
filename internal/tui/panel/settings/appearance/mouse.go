@@ -28,8 +28,8 @@ type exportZone struct{}
 // of the theme under the cursor.
 type newThemeZone struct{}
 
-// ImportThemeZone is the Import… button, which asks the caller for the Import theme dialog.
-type ImportThemeZone struct{}
+// importThemeZone is the Import… button, which asks the caller for the Import theme dialog.
+type importThemeZone struct{}
 
 // Click handles a click on a zone of the Appearance section.
 //
@@ -59,7 +59,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return s.export(), true
 	case newThemeZone:
 		return s.copyAsk(), true
-	case ImportThemeZone:
+	case importThemeZone:
 		return ask.Ask(ask.ImportThemeMsg{}), true
 	default:
 		return nil, false

@@ -15,7 +15,7 @@ import (
 type RowKey struct {
 	// Key is the Key of the source the match comes from, or "" for the first row.
 	Key string
-	// Kind is the kind of match, such as [KindAlbum].
+	// Kind is the kind of match, such as an album.
 	Kind resultKind
 	// Index is the match's place among its source's matches of its kind.
 	Index int
@@ -39,7 +39,7 @@ func (l *List) AtTop() bool {
 //   - catalog.Album: the album.
 //   - bool: whether the cursor is on an album.
 func (l *List) FocusedAlbum() (catalog.Album, bool) {
-	return focusedOf(l, KindAlbum, func(found *catalog.Results) []catalog.Album { return found.Albums })
+	return focusedOf(l, kindAlbum, func(found *catalog.Results) []catalog.Album { return found.Albums })
 }
 
 // FocusedArtist returns the artist under the cursor, whose source Key and Ref list their
@@ -49,7 +49,7 @@ func (l *List) FocusedAlbum() (catalog.Album, bool) {
 //   - catalog.Artist: the artist.
 //   - bool: whether the cursor is on an artist.
 func (l *List) FocusedArtist() (catalog.Artist, bool) {
-	return focusedOf(l, KindArtist, func(found *catalog.Results) []catalog.Artist { return found.Artists })
+	return focusedOf(l, kindArtist, func(found *catalog.Results) []catalog.Artist { return found.Artists })
 }
 
 // FocusedPlaylist returns the playlist under the cursor, whose source Key and Ref load its
@@ -59,7 +59,7 @@ func (l *List) FocusedArtist() (catalog.Artist, bool) {
 //   - catalog.Playlist: the playlist.
 //   - bool: whether the cursor is on a playlist.
 func (l *List) FocusedPlaylist() (catalog.Playlist, bool) {
-	return focusedOf(l, KindPlaylist, func(found *catalog.Results) []catalog.Playlist { return found.Playlists })
+	return focusedOf(l, kindPlaylist, func(found *catalog.Results) []catalog.Playlist { return found.Playlists })
 }
 
 // FocusedTrack returns the track under the cursor, to play or add.
@@ -68,7 +68,7 @@ func (l *List) FocusedPlaylist() (catalog.Playlist, bool) {
 //   - catalog.Track: the track.
 //   - bool: whether the cursor is on a track.
 func (l *List) FocusedTrack() (catalog.Track, bool) {
-	return focusedOf(l, KindTrack, func(found *catalog.Results) []catalog.Track { return found.Tracks })
+	return focusedOf(l, kindTrack, func(found *catalog.Results) []catalog.Track { return found.Tracks })
 }
 
 // Follow keeps the cursor's line in view after the lines change.
@@ -210,7 +210,7 @@ func (l *List) frame(rows int) ([]resultLine, int) {
 // Returns:
 //   - bool: whether it is such a track.
 func (l *List) heldBack(line *resultLine) bool {
-	if line.kind != KindTrack {
+	if line.kind != kindTrack {
 		return false
 	}
 

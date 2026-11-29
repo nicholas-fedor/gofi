@@ -219,7 +219,7 @@ func TestThemeAsk(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	builtin, ok := rig.state.Current()
+	builtin, ok := rig.state.current()
 	require.True(t, ok)
 
 	asks := func(key string) tea.Msg {

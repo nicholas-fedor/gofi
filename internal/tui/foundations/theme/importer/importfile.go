@@ -30,7 +30,7 @@ type Imported struct {
 	Unmet []theme.Rule
 }
 
-// The formats Import reads.
+// The formats an import reads.
 const (
 	// formatGofi is gofi's own TOML.
 	formatGofi = "gofi"
@@ -44,10 +44,10 @@ const (
 	firstSuffix = 2
 )
 
-// ErrUnknownFormat is returned for a file that is not a theme in a format Import reads.
+// ErrUnknownFormat is returned for a file that is not a theme in a format gofi imports.
 var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
-// Import reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by what
+// importData reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by what
 // the file holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
 // background or palette. The theme takes the name the file gives, as gofi's name or the
 // scheme's. Without one it takes the file's name title-cased, which keeps its accents. Its ID is
@@ -64,7 +64,7 @@ var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
 //   - error: [ErrUnknownFormat], or an error wrapping [theme.ErrInvalidTheme].
-func Import(fileName string, data []byte, taken []*theme.Theme) (*Imported, error) {
+func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, error) {
 	th, format, err := parseAny(data)
 	if err != nil {
 		return nil, err
@@ -84,7 +84,11 @@ func Import(fileName string, data []byte, taken []*theme.Theme) (*Imported, erro
 	}, nil
 }
 
-// ReadImport reads a theme file for import, as [Import] does.
+// ReadImport reads a theme file for import in gofi TOML, Ghostty, base16 or base24.
+//
+// The theme takes the name the file gives, or else the file's name title-cased. When its ID or
+// its name is taken, both take the first number from two that frees them. The theme is then
+// checked against the contrast policy and an adjusted copy made.
 //
 // Parameters:
 //   - path: the file.
@@ -100,7 +104,7 @@ func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 		return nil, err //nolint:wrapcheck // ReadCapped says the theme read failed.
 	}
 
-	imported, err := Import(path, data, taken)
+	imported, err := importData(path, data, taken)
 	if err != nil {
 		return nil, fmt.Errorf("import %s: %w", filepath.Base(path), err)
 	}

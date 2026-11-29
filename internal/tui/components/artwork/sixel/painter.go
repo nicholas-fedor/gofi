@@ -5,7 +5,6 @@ package sixel
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -58,15 +57,6 @@ func New() Painter {
 	return Painter{shown: nil, planned: "", gen: 0, epoch: 0}
 }
 
-// Due returns the paint the latest plan scheduled, which draws the frame's images unless a later
-// plan replaces it.
-//
-// Returns:
-//   - PaintMsg: the paint.
-func (p *Painter) Due() PaintMsg {
-	return PaintMsg{gen: p.gen}
-}
-
 // Paint draws the sixel images the frame places, unless a later paint was scheduled.
 //
 // Parameters:
@@ -117,7 +107,7 @@ func (p *Painter) Plan() tea.Cmd {
 		return nil
 	}
 
-	due := p.Due()
+	due := p.due()
 
 	return tea.Tick(paintDelay, func(time.Time) tea.Msg { return due })
 }
@@ -136,12 +126,13 @@ func (p *Painter) Show(pictures []canvas.Picture) {
 	p.shown = pictures
 }
 
-// Shown returns the sixel images the frame on screen places.
+// due returns the paint the latest plan scheduled, which draws the frame's images unless a later
+// plan replaces it.
 //
 // Returns:
-//   - []canvas.Picture: a copy of the pictures, or nil for none.
-func (p *Painter) Shown() []canvas.Picture {
-	return slices.Clone(p.shown)
+//   - PaintMsg: the paint.
+func (p *Painter) due() PaintMsg {
+	return PaintMsg{gen: p.gen}
 }
 
 // signature names the pictures the frame places and where it places them. It also names the

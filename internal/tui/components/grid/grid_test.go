@@ -300,16 +300,14 @@ func TestGridPoint(t *testing.T) {
 	assert.Zero(t, g.top, "the card's row shows")
 }
 
-// TestSize covers the cards across and down as Fit last measured them.
+// TestSize covers the cards across and down as Fit measures them.
 func TestSize(t *testing.T) {
 	t.Parallel()
 
 	g := New()
 	g.Fit(fullWidth, fullHeight)
 
-	cols, rows := g.Size()
-	assert.Equal(t, boardGrid.cols, cols)
-	assert.Equal(t, boardGrid.rows, rows)
+	assert.Equal(t, boardGrid, g.size)
 }
 
 // TestShown covers the rows of the cards the grid shows in a panel, as it lays them out. It
@@ -330,9 +328,7 @@ func TestShown(t *testing.T) {
 
 	assert.Len(t, g.shown(board, fullWidth, fullHeight), 5, "the cards of the second page have not loaded")
 
-	cols, rows := g.Size()
-	assert.Equal(t, 5, cols)
-	assert.Equal(t, 2, rows)
+	assert.Equal(t, gridSize{cols: 5, rows: 2}, g.size)
 
 	board.Window.Reset()
 	assert.Empty(t, g.shown(board, fullWidth, fullHeight), "the cards still loading are left out")

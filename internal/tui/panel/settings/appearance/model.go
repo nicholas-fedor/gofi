@@ -256,7 +256,7 @@ func (s *State) choose(mode string) tea.Cmd {
 
 	s.pick.Mode, s.chosen = mode, mode
 
-	if chosen, ok := s.Current(); ok {
+	if chosen, ok := s.current(); ok {
 		if family, found := theme.FamilyOf(chosen.ID); found {
 			s.pick.Name = family.ID
 		}

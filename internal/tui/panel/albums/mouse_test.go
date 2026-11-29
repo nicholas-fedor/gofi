@@ -115,7 +115,7 @@ func TestScroll(t *testing.T) {
 	cmd, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
-	cols, _ := s.grid.Size()
+	cols, _ := gridShape(t, s, fullWidth, fullHeight)
 	assert.Equal(t, library.AlbumsCursor+1+cols, s.albums.Cursor())
 
 	_, ok = s.Scroll(columnZone{Order: catalog.SortName}, keymap.Down)

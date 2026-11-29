@@ -4,6 +4,9 @@
 package settings
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -133,14 +137,14 @@ func TestAppearanceZones(t *testing.T) {
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.False(t, rig.state.listFocus)
-	assert.Equal(t, "Catppuccin Latte", current(t, rig.state).Name)
+	assert.Equal(t, "Catppuccin Latte light", current(t, rig.state))
 	assert.NotEmpty(t, rig.applied, "the click previews the theme")
 
 	rig.state.listFocus = true
 	_, ok = rig.state.Scroll(appearance.ThemeRowZone{Index: 6}, keymap.Up)
 	require.True(t, ok)
 	assert.False(t, rig.state.listFocus)
-	assert.Equal(t, "Catppuccin Frappé", current(t, rig.state).Name, "the wheel moves the cursor")
+	assert.Equal(t, "Catppuccin Frappé dark", current(t, rig.state), "the wheel moves the cursor")
 
 	rig.state.listFocus = true
 	cmd, ok = rig.state.DoubleClick(appearance.ThemeRowZone{Index: 6})
@@ -148,7 +152,7 @@ func TestAppearanceZones(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.False(t, rig.state.listFocus)
 	assert.Equal(t, keptMsg{pick: rig.kept[len(rig.kept)-1]}, cmd(), "the double-click keeps the theme")
-	assert.Equal(t, "Catppuccin Latte", current(t, rig.state).Name)
+	assert.Equal(t, "● Catppuccin Latte light", current(t, rig.state))
 
 	rig.state.listFocus = true
 	cmd, ok = rig.state.Click(appearance.ChoiceZone{Mode: theme.ModeLight})
@@ -161,17 +165,98 @@ func TestAppearanceZones(t *testing.T) {
 	assert.NotNil(t, cmd, "auto asks the terminal for its background")
 
 	rig.state.listFocus = true
-	_, ok = rig.state.Click(appearance.ImportThemeZone{})
+	_, ok = rig.state.Click(importZone(t, rig.state))
 	require.True(t, ok)
 	assert.True(t, rig.state.listFocus, "a button leaves the focus on the section list")
 }
 
-// current returns the theme under the cursor of the Appearance section's theme list.
-func current(t *testing.T, state *State) *theme.Theme {
+// current returns the theme row under the cursor of the Appearance section's theme list, as the
+// drawn panel paints it.
+//
+// Its text runs together with one space between words, such as Catppuccin Latte light.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view, showing the Appearance section.
+//
+// Returns:
+//   - string: the row's text.
+func current(t *testing.T, state *State) string {
 	t.Helper()
 
-	chosen, ok := state.appearance.Current()
-	require.True(t, ok)
+	row, ok := cursorTheme(t, state)
+	require.True(t, ok, "a theme is under the cursor")
 
-	return chosen
+	return row
+}
+
+// cursorTheme returns the theme row the drawn panel paints on the cursor's fill: the selection
+// colors while the theme list has focus, or the alternate surface while the appearance choice
+// has it.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view, showing the Appearance section.
+//
+// Returns:
+//   - string: the row's text, with one space between words.
+//   - bool: whether a theme row is under the cursor.
+func cursorTheme(t *testing.T, state *State) (string, bool) {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := drawBoardSettings(t, &settingsRig{state: state, kept: nil, applied: nil})
+	rendered, plain := strings.Split(cv.Render(), "\n"), strings.Split(cv.Plain(), "\n")
+	fills := []string{designtest.SGR(pal.Cursor), designtest.SGR(pal.Style(theme.Text, theme.SurfaceAlt, false))}
+
+	var rows []string
+
+	for _, zone := range cv.Zones() {
+		if _, ok := zone.Tag.(appearance.ThemeRowZone); !ok {
+			continue
+		}
+
+		if !slices.Contains(fills, designtest.CellStyle(t, rendered[zone.Row], zone.Col+zone.Width-1)) {
+			continue
+		}
+
+		var text strings.Builder
+
+		for col := zone.Col; col < zone.Col+zone.Width; col++ {
+			text.WriteString(designtest.CellText(t, plain[zone.Row], col))
+		}
+
+		rows = append(rows, strings.Join(strings.Fields(text.String()), " "))
+	}
+
+	require.LessOrEqual(t, len(rows), 1, "one theme row is under the cursor")
+
+	if len(rows) == 0 {
+		return "", false
+	}
+
+	return rows[0], true
+}
+
+// importZone returns the tag of the Appearance section's Import… button, as the drawn panel marks
+// it.
+//
+// It fails the test when the button is in no zone, or when the zone is not the button's.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view, showing the Appearance section.
+//
+// Returns:
+//   - any: the zone's tag.
+func importZone(t *testing.T, state *State) any {
+	t.Helper()
+
+	cv := drawBoardSettings(t, &settingsRig{state: state, kept: nil, applied: nil})
+
+	tag, marked := designtest.ZoneAt(t, cv, "Import…")
+	require.True(t, marked, "Import… is in a zone")
+	require.Equal(t, "appearance.importThemeZone", fmt.Sprintf("%T", tag), "the zone under Import…")
+
+	return tag
 }

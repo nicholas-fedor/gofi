@@ -86,7 +86,7 @@ func (s *State) choiceKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the ask, or nil while no theme is under the cursor.
 func (s *State) copyAsk() tea.Cmd {
-	chosen, ok := s.Current()
+	chosen, ok := s.current()
 	if !ok {
 		return nil
 	}
@@ -101,7 +101,7 @@ func (s *State) copyAsk() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the ask, or nil while no theme is under the cursor.
 func (s *State) editAsk() tea.Cmd {
-	chosen, ok := s.Current()
+	chosen, ok := s.current()
 	if !ok {
 		return nil
 	}

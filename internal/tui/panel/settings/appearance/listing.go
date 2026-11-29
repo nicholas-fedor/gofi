@@ -5,12 +5,12 @@ package appearance
 
 import "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 
-// Current returns the theme under the cursor of the theme list.
+// current returns the theme under the cursor of the theme list.
 //
 // Returns:
 //   - *theme.Theme: the theme.
 //   - bool: false when the list is empty.
-func (s *State) Current() (*theme.Theme, bool) {
+func (s *State) current() (*theme.Theme, bool) {
 	if s.list.Cursor >= len(s.choices) {
 		return nil, false
 	}

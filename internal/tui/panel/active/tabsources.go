@@ -61,12 +61,14 @@ func (t *TabSources) Active() (source.Connection, bool) {
 	return t.sources.Active()
 }
 
-// Add adds a new source in display order, as [Sources.Add] does.
+// Add puts a server the user added among the sources, in display order.
+//
+// The active source stays active.
 //
 // Parameters:
-//   - src: the source.
+//   - src: the server. A key already listed changes nothing.
 func (t *TabSources) Add(src *source.Connection) {
-	t.sources.Add(src)
+	t.sources.add(src)
 }
 
 // Albums returns how many albums the source with key lists, once a listing has counted them.

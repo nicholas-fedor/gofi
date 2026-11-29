@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
@@ -419,7 +418,7 @@ func seen(r *rig.Rig, quit bool) outcome {
 // Returns:
 //   - bool: whether the main panel's title names the view.
 func showing(r *rig.Rig) bool {
-	return strings.Contains(r.Lines()[1], "╭─ "+nowplaying.Title+" ")
+	return strings.Contains(r.Lines()[1], "╭─ Now playing ")
 }
 
 // detail returns the value a detail row of the main panel shows after its label.

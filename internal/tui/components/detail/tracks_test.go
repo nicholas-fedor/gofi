@@ -53,11 +53,11 @@ func TestTrackStyles(t *testing.T) {
 
 	pal := designtest.Palette(t)
 
-	styles := TrackStyles(&table.Row{Playing: true}, pal)
+	styles := trackStyles(&table.Row{Playing: true}, pal)
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), styles.Secondary)
 	assert.Equal(t, pal.Muted, styles.Other)
 
-	styles = TrackStyles(&table.Row{Pending: true}, pal)
+	styles = trackStyles(&table.Row{Pending: true}, pal)
 	assert.Equal(t, table.Styles{
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
 		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,

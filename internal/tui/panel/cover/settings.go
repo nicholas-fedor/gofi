@@ -45,28 +45,9 @@ func (c *Cover) CloseSettings() {
 func (c *Cover) OpenLibrarySettings(width, height int) tea.Cmd {
 	c.nowPlaying.Close()
 
-	cmd := c.OpenSettings(width, height)
+	cmd := c.openSettings(width, height)
 
 	return tea.Batch(cmd, c.settings.OpenLibrary())
-}
-
-// OpenSettings opens the Settings view on the theme settings in use, with its theme list fitted to
-// the main panel.
-//
-// It reads the settings its other sections show. A TUI without a settings store keeps what is
-// picked there for the session only.
-//
-// Parameters:
-//   - width: the window width.
-//   - height: the window height.
-//
-// Returns:
-//   - tea.Cmd: the read of the settings, or nil without a store.
-func (c *Cover) OpenSettings(width, height int) tea.Cmd {
-	c.settings = c.newSettings()
-	c.settings.Resize(layout.MainPanel(width, height))
-
-	return c.settings.Open()
 }
 
 // SettingsMsg takes in the messages of the Settings view: what its sections ask of the TUI, the
@@ -112,7 +93,26 @@ func (c *Cover) ToggleSettings(width, height int) tea.Cmd {
 	c.LeaveSearch()
 	c.nowPlaying.Close()
 
-	return c.OpenSettings(width, height)
+	return c.openSettings(width, height)
+}
+
+// openSettings opens the Settings view on the theme settings in use, with its theme list fitted to
+// the main panel.
+//
+// It reads the settings its other sections show. A TUI without a settings store keeps what is
+// picked there for the session only.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the read of the settings, or nil without a store.
+func (c *Cover) openSettings(width, height int) tea.Cmd {
+	c.settings = c.newSettings()
+	c.settings.Resize(layout.MainPanel(width, height))
+
+	return c.settings.Open()
 }
 
 // settingsLanded takes in what the Settings view read and wrote and the desktop check it ran.

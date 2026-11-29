@@ -4,8 +4,8 @@
 package radio
 
 import (
-	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -124,18 +123,24 @@ func TestRadioUpdateRoutes(t *testing.T) {
 
 	st := radio.Playback()
 	s := newEmpty(t, time.Now)
+	browsing, _, _ := browsingRadio(t)
 
-	_, ok := s.Update(view.PlaybackMsg{State: &st})
+	add, ok := browsing.Key(keymap.Add, "")
+	require.True(t, ok)
+	require.NotNil(t, add)
+
+	added := add()
+	require.Equal(t, "browse.addedMsg", fmt.Sprintf("%T", added), "the add delivers Browse's own message")
+
+	_, ok = s.Update(view.PlaybackMsg{State: &st})
 	assert.True(t, ok)
 	assert.True(t, s.streaming, "the view follows the snapshot")
 
 	_, ok = s.Update(tea.PasteMsg{Content: "jazz"})
 	assert.False(t, ok, "a view without Browse takes no paste")
 
-	_, ok = s.Update(browse.AddedMsg{Err: nil, Name: "FIP"})
+	_, ok = s.Update(added)
 	assert.False(t, ok, "a view without a directory leaves Browse's messages")
-
-	browsing, _, _ := browsingRadio(t)
 
 	_, ok = browsing.Update(tea.PasteMsg{Content: "jazz"})
 	assert.False(t, ok, "a paste lands nowhere while the field has no focus")
@@ -149,7 +154,7 @@ func TestRadioUpdateRoutes(t *testing.T) {
 	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &playback.State{}, browsing).Plain(), "jazz funk",
 		"the field takes one line")
 
-	_, ok = browsing.Update(browse.AddedMsg{Err: context.Canceled, Name: "FIP"})
+	_, ok = browsing.Update(added)
 	assert.True(t, ok, "Browse takes its own messages")
 }
 

@@ -103,7 +103,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	sortCol := style.MenusCol(area, spec.Menus)
 
-	cv.Mark(sortCol, area.Row, style.MenusWidth(spec.Menus), 1, FilterZone{Picker: filters.PickSort})
+	cv.Mark(sortCol, area.Row, style.MenusWidth(spec.Menus), 1, filterZone{Picker: filters.PickSort})
 	drawSearch(cv, &inside, state, pal)
 
 	places := drawFilters(cv, &inside, state, pal)
@@ -275,7 +275,7 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *st
 		at.width = col - at.col
 		places = append(places, at)
 
-		cv.Mark(at.col, row, at.width, 1, FilterZone{Picker: kind})
+		cv.Mark(at.col, row, at.width, 1, filterZone{Picker: kind})
 	}
 
 	return places
@@ -316,7 +316,7 @@ func drawMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, state *Browser, 
 	}
 
 	geometry := menu.Layout{
-		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return ChoiceZone{Index: index} }, Rows: rows,
+		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return choiceZone{Index: index} }, Rows: rows,
 		Cursor: open.Cursor,
 		Inset:  menu.PlainInset, Chrome: menu.PlainChrome, End: 0, LabelCells: 0, Rule: 0,
 	}

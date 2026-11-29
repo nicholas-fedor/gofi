@@ -93,19 +93,19 @@ func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 		cv.Mark(line.Col, line.Row, line.Width, 1, LineZone{Stop: spot.stop})
 	}
 
-	switch pl.Kind {
-	case Rule:
+	switch pl.kind {
+	case lineRule:
 		style.DrawRule(cv, line.Col, line.Row, line.Width, pal.Border)
-	case Hint:
+	case lineHint:
 		cv.Text(line.Col, line.Row, canvas.Fit(pl.Label, line.Width), pal.Dim, line.Width)
-	case Title, Row:
+	case lineTitle, lineRow:
 		drawPaneRow(cv, line, pl, spot, pal)
-	case Item:
+	case lineItem:
 		drawPaneItem(cv, line, pl, spot, pal)
-	case Path:
+	case linePath:
 		cv.Text(line.Col, line.Row, canvas.Fit(pl.Label, pathInset-1), pal.Muted, -1)
 		cv.Text(line.Col+pathInset, line.Row, canvas.Fit(pl.Value.Text, max(line.Width-pathInset, 0)), pal.Text, -1)
-	case Blank:
+	case lineBlank:
 		// A blank row draws nothing.
 	default:
 		// Every kind of line is listed above.
@@ -127,7 +127,7 @@ func drawPaneRow(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot,
 	switch {
 	case spot.cursor:
 		label = pal.CursorBold
-	case pl.Kind == Title:
+	case pl.kind == lineTitle:
 		label = pal.Title
 	default:
 		// A row away from the cursor shows its label in the body text.

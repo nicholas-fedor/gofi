@@ -413,9 +413,12 @@ func TestResize(t *testing.T) {
 
 	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
 
-	cols, rows := s.grid.Size()
-	assert.Equal(t, 4, cols)
-	assert.Equal(t, 1, rows)
+	assert.Equal(t, 4, s.grid.Visible(), "the grid fits one row of four cards in the compact panel")
+
+	require.True(t, s.grid.Key(keymap.ViewToggle, s.albums))
+	require.True(t, s.grid.Key(keymap.Down, s.albums))
+	assert.Equal(t, 44, s.albums.Cursor(), "down moves the cursor by the four cards across")
+	require.True(t, s.grid.Key(keymap.ViewToggle, s.albums))
 
 	s.Resize(panel(compactWidth, style.BorderCells+table.HeaderRows))
 	assert.Zero(t, s.albums.Position().Offset, "a list with no room keeps no scroll")

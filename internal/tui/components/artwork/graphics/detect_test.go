@@ -121,8 +121,8 @@ func TestChooseForced(t *testing.T) {
 	nothing := NewAnswers(false)
 	plain := Terminal{Tmux: false, Hidden: false}
 
-	assert.Equal(t, Kitty, Choose(ForceKitty, plain, &nothing))
-	assert.Equal(t, Sixel, Choose(ForceSixel, plain, &nothing))
+	assert.Equal(t, Kitty, Choose(forceKitty, plain, &nothing))
+	assert.Equal(t, Sixel, Choose(forceSixel, plain, &nothing))
 	assert.Equal(t, Blocks, Choose(ForceBlocks, plain, answered("kitty(0.49.2)", true, Size{Width: 9, Height: 20})))
 	assert.Equal(t, Blocks, Choose(Mode(0), plain, &nothing), "the zero mode is auto")
 }

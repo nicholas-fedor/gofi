@@ -135,7 +135,7 @@ func TestKeeperExport(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, mocha.Name, parsed.Name)
 
-	kept, err := LoadDir(dir, themes)
+	kept, err := loadDir(dir, themes)
 	require.NoError(t, err, "the exported folder holds no kept themes")
 	assert.Empty(t, kept)
 

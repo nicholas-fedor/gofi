@@ -129,8 +129,8 @@ func TestHeldBackText(t *testing.T) {
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
-	group := func(name string, status Status, found catalog.Results) Group {
-		return Group{Source: search.Participant{Key: name, Name: name}, Results: found, Status: status}
+	group := func(name string, status groupStatus, found catalog.Results) Group {
+		return Group{Source: search.Participant{Key: name, Name: name}, Results: found, status: status}
 	}
 
 	one := catalog.Results{Tracks: []catalog.Track{{Title: "Roygbiv"}}}
@@ -149,28 +149,28 @@ func TestSearchCounts(t *testing.T) {
 		{
 			name: "board",
 			groups: []Group{
-				group("Local", Done, library.SearchResults()),
-				group("Jellyfin", Failed, catalog.Results{}),
-				group("Navidrome", Searching, catalog.Results{}),
-				group("Plex", Out, catalog.Results{}),
+				group("Local", statusDone, library.SearchResults()),
+				group("Jellyfin", statusFailed, catalog.Results{}),
+				group("Navidrome", statusSearching, catalog.Results{}),
+				group("Plex", statusOut, catalog.Results{}),
 			},
 			want: "43 results · 2 of 3 sources",
 		},
 		{
 			name: "timed out counts as finished",
 			groups: []Group{
-				group("Local", Done, one), group("Navidrome", TimedOut, catalog.Results{}),
+				group("Local", statusDone, one), group("Navidrome", statusTimedOut, catalog.Results{}),
 			},
 			want: "1 result · 2 of 2 sources",
 		},
 		{
 			name:   "single source",
-			groups: []Group{group("Navidrome", Searching, catalog.Results{})},
+			groups: []Group{group("Navidrome", statusSearching, catalog.Results{})},
 			want:   "0 results · 0 of 1 source",
 		},
 		{
 			name:   "thousands",
-			groups: []Group{group("Local", Done, many)},
+			groups: []Group{group("Local", statusDone, many)},
 			want:   "1,284 results · 1 of 1 source",
 		},
 	}
@@ -193,12 +193,12 @@ func TestSearchCounts(t *testing.T) {
 func TestNothingFound(t *testing.T) {
 	t.Parallel()
 
-	answered := Group{Err: nil, Results: catalog.Results{}, Took: time.Millisecond, Status: Done}
+	answered := Group{Err: nil, Results: catalog.Results{}, Took: time.Millisecond, status: statusDone}
 	found := answered
 	found.Results = library.SearchResults()
-	waiting := Group{Status: Searching}
-	failed := Group{Err: library.ErrHTTP500, Status: Failed}
-	out := Group{Status: Out}
+	waiting := Group{status: statusSearching}
+	failed := Group{Err: library.ErrHTTP500, status: statusFailed}
+	out := Group{status: statusOut}
 
 	// tests lists each set of groups and whether it found nothing.
 	tests := []struct {

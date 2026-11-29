@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// FoundZone is a station row of Browse. A click selects the station, and a double-click plays it.
+// foundZone is a station row of Browse. A click selects the station, and a double-click plays it.
 // The wheel moves the cursor.
-type FoundZone struct {
+type foundZone struct {
 	// Index is the station's place in the listing.
 	Index int
 }
@@ -21,15 +21,15 @@ type FoundZone struct {
 // searchZone is the search field of Browse, which a click puts the focus in.
 type searchZone struct{}
 
-// FilterZone is a filter picker of Browse, or its sort picker, whose menu a click opens.
-type FilterZone struct {
+// filterZone is a filter picker of Browse, or its sort picker, whose menu a click opens.
+type filterZone struct {
 	// Picker is the picker.
 	Picker filters.Picker
 }
 
-// ChoiceZone is an entry of the open picker's menu of Browse. A click takes it, as enter does
+// choiceZone is an entry of the open picker's menu of Browse. A click takes it, as enter does
 // with the cursor on it.
-type ChoiceZone struct {
+type choiceZone struct {
 	// Index is the entry's place in the menu.
 	Index int
 }
@@ -54,7 +54,7 @@ type backZone struct{}
 //   - bool: whether the zone is Browse's.
 func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case FoundZone:
+	case foundZone:
 		return s.whileShowing(func() tea.Cmd { return s.clickRow(zone.Index) }), true
 	case searchZone:
 		return s.whileShowing(func() tea.Cmd {
@@ -62,7 +62,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 
 			return cmd
 		}), true
-	case FilterZone:
+	case filterZone:
 		return s.whileShowing(func() tea.Cmd { return s.openMenu(zone.Picker) }), true
 	case backZone:
 		return s.whileShowing(func() tea.Cmd {
@@ -85,7 +85,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands of the selection and the play, or nil.
 //   - bool: whether the zone is one Browse opens.
 func (s *Browser) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(FoundZone)
+	zone, ok := tag.(foundZone)
 	if !ok {
 		return nil, false
 	}
@@ -103,7 +103,7 @@ func (s *Browser) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the stations the list may now show, or nil.
 //   - bool: whether the zone is one Browse scrolls.
 func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
-	if _, ok := tag.(FoundZone); !ok {
+	if _, ok := tag.(foundZone); !ok {
 		return nil, false
 	}
 
@@ -120,7 +120,7 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the choice starts, or nil.
 func (s *Browser) MenuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
-	case ChoiceZone:
+	case choiceZone:
 		return s.pick(zone.Index)
 	case menu.BoxZone:
 		return nil
@@ -142,7 +142,7 @@ func (s *Browser) MenuClick(tag any) tea.Cmd {
 //   - tea.Cmd: nil, as a step starts no command.
 func (s *Browser) MenuScroll(tag any, key string) tea.Cmd {
 	switch tag.(type) {
-	case ChoiceZone, menu.BoxZone:
+	case choiceZone, menu.BoxZone:
 		return s.PickKey(key)
 	default:
 		return nil

@@ -41,7 +41,7 @@ const (
 // Returns:
 //   - *Rows: the pane.
 func NewRows(title, button string, press func(int) tea.Cmd) *Rows {
-	line := Line{Act: nil, Label: title, Cells: nil, Value: NoValue(), Kind: Title}
+	line := Line{Act: nil, Label: title, Cells: nil, Value: NoValue(), kind: lineTitle}
 	if button != "" {
 		line.Value = ButtonsValue(button)
 		line.Act = PressAct(press)
@@ -58,7 +58,7 @@ func NewRows(title, button string, press func(int) tea.Cmd) *Rows {
 //   - value: what the row shows at the right.
 //   - act: what the keys do on the row, or nil for a row the cursor skips.
 func (p *Rows) Add(label, hint string, value Value, act *Act) {
-	p.lines = append(p.lines, Line{Act: act, Label: label, Cells: nil, Value: value, Kind: Row})
+	p.lines = append(p.lines, Line{Act: act, Label: label, Cells: nil, Value: value, kind: lineRow})
 
 	if hint != "" {
 		p.Hint(hint)
@@ -83,7 +83,7 @@ func (p *Rows) Group() {
 // Parameters:
 //   - text: the line.
 func (p *Rows) Hint(text string) {
-	p.lines = append(p.lines, Line{Act: nil, Label: text, Cells: nil, Value: NoValue(), Kind: Hint})
+	p.lines = append(p.lines, Line{Act: nil, Label: text, Cells: nil, Value: NoValue(), kind: lineHint})
 }
 
 // Item appends a row of a list.
@@ -94,7 +94,7 @@ func (p *Rows) Hint(text string) {
 //   - value: what the row shows at the right.
 //   - act: what the keys do on the row.
 func (p *Rows) Item(label string, cells []Cell, value Value, act *Act) {
-	p.lines = append(p.lines, Line{Act: act, Label: label, Cells: cells, Value: value, Kind: Item})
+	p.lines = append(p.lines, Line{Act: act, Label: label, Cells: cells, Value: value, kind: lineItem})
 }
 
 // Lines returns the lines built so far, top down.
@@ -112,13 +112,13 @@ func (p *Rows) Lines() []Line {
 //   - value: the value.
 func (p *Rows) Path(label, value string) {
 	p.lines = append(p.lines, Line{
-		Act: nil, Label: label, Cells: nil, Value: TextValue("", theme.Text, value, theme.Text), Kind: Path,
+		Act: nil, Label: label, Cells: nil, Value: TextValue("", theme.Text, value, theme.Text), kind: linePath,
 	})
 }
 
 // Rule appends a rule across the pane.
 func (p *Rows) Rule() {
-	p.lines = append(p.lines, Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), Kind: Rule})
+	p.lines = append(p.lines, Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), kind: lineRule})
 }
 
 // Toggle appends the row of a boolean setting with its On and Off pills, the one the setting
@@ -301,5 +301,5 @@ func TextValue(mark string, markTone theme.Token, text string, tone theme.Token)
 // Returns:
 //   - Line: the line.
 func blankLine() Line {
-	return Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), Kind: Blank}
+	return Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), kind: lineBlank}
 }

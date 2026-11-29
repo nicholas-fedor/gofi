@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -65,11 +64,11 @@ func TestKeyResults(t *testing.T) {
 
 	_, ok := s.Key(keymap.Down, "")
 	require.True(t, ok)
-	assert.Equal(t, results.KindAlbum, selected(s).Kind)
+	assert.Equal(t, "album", selectedKind(s))
 
 	_, ok = s.Key("k", "")
 	require.True(t, ok)
-	assert.Equal(t, results.KindArtist, selected(s).Kind)
+	assert.Equal(t, "artist", selectedKind(s))
 
 	_, ok = s.Key(keymap.Up, "")
 	require.True(t, ok)
@@ -78,7 +77,7 @@ func TestKeyResults(t *testing.T) {
 	resumeAt(s, 15)
 	_, ok = s.Key(keymap.NextFocus, "")
 	require.True(t, ok)
-	assert.Equal(t, results.KindArtist, selected(s).Kind, "tab finds no other group with rows")
+	assert.Equal(t, "artist", selectedKind(s), "tab finds no other group with rows")
 
 	_, ok = s.Key(keymap.Search, "")
 	require.True(t, ok)
@@ -165,7 +164,7 @@ func TestSearchScope(t *testing.T) {
 	answers = answersOf(t, s.tick(tickOf(t, s.setScope("plex:3"))))
 	require.Len(t, answers, 1)
 	assert.Equal(t, "plex:3", answers[0].key, "a source out of search is asked when it is the scope")
-	assert.Equal(t, map[string]results.Status{"Plex": results.Searching}, statuses(s))
+	assert.Equal(t, map[string]string{"Plex": "searching"}, statuses(t, s))
 
 	_, limits = plex.Asked()
 	assert.Equal(t, []int{search.LimitOne}, limits)

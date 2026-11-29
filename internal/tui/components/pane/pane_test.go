@@ -17,7 +17,7 @@ import (
 func TestPaneStops(t *testing.T) {
 	t.Parallel()
 
-	lines := []Line{blankLine(), {Act: PressAct(nil), Label: "a", Cells: nil, Value: NoValue(), Kind: Row}}
+	lines := []Line{blankLine(), {Act: PressAct(nil), Label: "a", Cells: nil, Value: NoValue(), kind: lineRow}}
 
 	assert.Equal(t, []int{1}, Stops(lines))
 

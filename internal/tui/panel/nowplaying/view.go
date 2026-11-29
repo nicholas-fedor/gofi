@@ -37,9 +37,9 @@ type extras struct {
 	Source string
 }
 
-// Title names the Now playing view in its panel's top border and in the header breadcrumb,
+// viewTitle names the Now playing view in its panel's top border and in the header breadcrumb,
 // from the 120x36 design board.
-const Title = "Now playing"
+const viewTitle = "Now playing"
 
 // Now playing view geometry, from the 120x36 design board. Offsets count from the inside of the
 // panel's border.
@@ -137,7 +137,7 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, pal *style.Palett
 	}
 
 	if covers != nil {
-		shown.Cover = covers.Cover(item.Source, item.AlbumRef, Tile(), pal.Theme.Color(theme.Background))
+		shown.Cover = covers.Cover(item.Source, item.AlbumRef, tile(), pal.Theme.Color(theme.Background))
 	}
 
 	if s.deps.Reports != nil {
@@ -162,7 +162,7 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, pal *style.Palett
 //   - pal: the styles to draw with.
 func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: Title, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		Title: viewTitle, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 
@@ -171,12 +171,12 @@ func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 	drawUpNext(cv, &inside, st.UpNext(), pal)
 }
 
-// Tile returns the size of the cover in the Now playing view, from its board. A panel too small
+// tile returns the size of the cover in the Now playing view, from its board. A panel too small
 // for it shows its top left part.
 //
 // Returns:
 //   - artwork.TileSize: the size.
-func Tile() artwork.TileSize {
+func tile() artwork.TileSize {
 	return artwork.TileSize{Cols: artWidth, Rows: artHeight}
 }
 

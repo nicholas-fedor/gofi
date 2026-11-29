@@ -164,9 +164,9 @@ func (a *Answers) Version(name string) {
 //   - Protocol: the protocol.
 func Choose(mode Mode, term Terminal, answers *Answers) Protocol {
 	switch mode {
-	case ForceKitty:
+	case forceKitty:
 		return Kitty
-	case ForceSixel:
+	case forceSixel:
 		return Sixel
 	case ForceBlocks:
 		return Blocks

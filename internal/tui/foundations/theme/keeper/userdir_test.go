@@ -38,14 +38,14 @@ func TestSaveLoadDir(t *testing.T) {
 	_, err = SaveDir(dir, th)
 	require.ErrorIs(t, err, ErrThemeTaken)
 
-	kept, err := LoadDir(dir, builtins(t))
+	kept, err := loadDir(dir, builtins(t))
 	require.NoError(t, err)
 	require.Len(t, kept, 1)
 	assert.Equal(t, "dusk", kept[0].ID)
 	assert.Equal(t, "Dusk", kept[0].Name)
 	assert.Equal(t, th.Encode(), kept[0].Encode())
 
-	none, err := LoadDir(filepath.Join(t.TempDir(), "none"), builtins(t))
+	none, err := loadDir(filepath.Join(t.TempDir(), "none"), builtins(t))
 	require.NoError(t, err)
 	assert.Empty(t, none)
 }
@@ -68,7 +68,7 @@ func TestLoadDirSkips(t *testing.T) {
 
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "sub.toml"), dirMode))
 
-	kept, err := LoadDir(dir, builtins(t))
+	kept, err := loadDir(dir, builtins(t))
 	require.ErrorIs(t, err, ErrThemeTaken)
 	require.ErrorIs(t, err, theme.ErrInvalidTheme)
 	require.Len(t, kept, 1)

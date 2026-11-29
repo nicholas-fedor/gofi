@@ -26,7 +26,7 @@ func TestDrawPaneScrolls(t *testing.T) {
 
 	for i := range 12 {
 		lines = append(lines, Line{
-			Act: PressAct(nil), Label: "row " + string(rune('a'+i)), Cells: nil, Value: NoValue(), Kind: Row,
+			Act: PressAct(nil), Label: "row " + string(rune('a'+i)), Cells: nil, Value: NoValue(), kind: lineRow,
 		})
 	}
 
