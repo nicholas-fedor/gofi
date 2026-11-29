@@ -12,6 +12,8 @@ import (
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 )
 
 // Fake plays Google's OAuth endpoints and the YouTube Data API for one OAuth client of the TVs
@@ -152,27 +154,19 @@ func (f *Fake) Change(change func(opts *Options)) {
 // Returns:
 //   - *[http.Client]: the client.
 func (f *Fake) Client() *http.Client {
-	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
-		if req.Body != nil {
-			defer func() { _ = req.Body.Close() }()
-		}
+	served := httpxtest.Transport{Handler: http.HandlerFunc(f.serve)}
 
+	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
 		err := req.Context().Err()
 		if err != nil {
+			if req.Body != nil {
+				_ = req.Body.Close()
+			}
+
 			return nil, context.Cause(req.Context())
 		}
 
-		sent := req.Clone(req.Context())
-		sent.Header.Set("X-Fake-Host", req.URL.Host)
-
-		answer := httptest.NewRecorder()
-		f.serve(answer, sent)
-
-		resp := answer.Result()
-
-		resp.Request = req
-
-		return resp, nil
+		return served.RoundTrip(req)
 	})}
 }
 
@@ -280,7 +274,7 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.hosts = append(f.hosts, req.Header.Get("X-Fake-Host"))
+	f.hosts = append(f.hosts, req.URL.Host)
 	f.calls = append(f.calls, req.Method+" "+req.URL.Path)
 
 	switch req.URL.Path {

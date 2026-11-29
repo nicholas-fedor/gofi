@@ -6,7 +6,6 @@ package google
 import (
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
@@ -23,20 +23,12 @@ import (
 // names the request's full URL.
 type failingTransport struct{}
 
-// roundTrip sends a request, as an [http.RoundTripper] does.
-type roundTrip func(req *http.Request) (*http.Response, error)
-
 // errUnreachable is what failingTransport fails with.
 var errUnreachable = errors.New("connection refused")
 
 // RoundTrip fails the request.
 func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errUnreachable
-}
-
-// RoundTrip sends the request.
-func (f roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
-	return f(req)
 }
 
 // TestRequestFailuresRedacted covers requests that fail on the way: the error names neither the
@@ -73,7 +65,7 @@ func TestBadAnswers(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		server := serving(func(resp http.ResponseWriter, req *http.Request) {
+		handler := http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
 			resp.Header().Set("Content-Type", "application/json")
 
 			switch req.URL.Path {
@@ -87,6 +79,8 @@ func TestBadAnswers(t *testing.T) {
 				resp.WriteHeader(http.StatusUnauthorized)
 			}
 		})
+
+		server := &http.Client{Transport: httpxtest.Transport{Handler: handler}}
 
 		client := NewClient(server, "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 		client.config.Endpoint.DeviceAuthURL = "http://fake/device/code"
@@ -146,26 +140,6 @@ func assertClean(t *testing.T, err error) {
 	}
 
 	assert.NotContains(t, err.Error(), "?", "no query string: %v", err)
-}
-
-// serving returns an HTTP client whose requests handler answers in memory, with no socket, so a
-// test in a synctest bubble can send them.
-//
-// Parameters:
-//   - handler: answers the requests.
-//
-// Returns:
-//   - *http.Client: the client.
-func serving(handler http.HandlerFunc) *http.Client {
-	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
-		answer := httptest.NewRecorder()
-		handler(answer, req)
-
-		resp := answer.Result()
-		resp.Request = req
-
-		return resp, nil
-	})}
 }
 
 // timeFar returns a time an hour away, for tokens and codes that do not expire during a test.

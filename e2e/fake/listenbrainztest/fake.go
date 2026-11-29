@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 )
 
 // Fake is a ListenBrainz API that knows one user and that user's token.
@@ -90,12 +92,6 @@ type wireInfo struct {
 	DurationMS int64 `json:"duration_ms"`
 }
 
-// handlerTransport answers requests with a handler, in memory.
-type handlerTransport struct {
-	// handler answers the requests.
-	handler http.Handler
-}
-
 // New starts a fake that accepts token for user, closed when the test ends.
 //
 // Parameters:
@@ -123,7 +119,7 @@ func New(tb testing.TB, token, user string) *Fake {
 // Returns:
 //   - *[http.Client]: the client.
 func (f *Fake) Client() *http.Client {
-	return &http.Client{Transport: handlerTransport{handler: http.HandlerFunc(f.serve)}}
+	return &http.Client{Transport: httpxtest.Transport{Handler: http.HandlerFunc(f.serve)}}
 }
 
 // Fail makes the next submissions answer with statuses, one each, in order, and record nothing.
@@ -247,28 +243,4 @@ func (f *Fake) submit(resp http.ResponseWriter, req *http.Request) {
 //   - body: the body.
 func reply(resp http.ResponseWriter, body string) {
 	_, _ = io.WriteString(resp, body) //nolint:errcheck // The client side of the test reports a failed write.
-}
-
-// RoundTrip answers one request with the handler.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - *[http.Response]: the handler's response.
-//   - error: always nil.
-func (t handlerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	served := req.Clone(req.Context())
-	if served.Body == nil {
-		served.Body = http.NoBody
-	}
-
-	recorder := httptest.NewRecorder()
-	t.handler.ServeHTTP(recorder, served)
-
-	resp := recorder.Result()
-
-	resp.Request = req
-
-	return resp, nil
 }
