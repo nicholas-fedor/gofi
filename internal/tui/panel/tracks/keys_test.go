@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -234,19 +234,13 @@ func twoSources(t *testing.T) *State {
 	return state
 }
 
-// drawn returns the text of the Tracks panel drawn at 120x36, and its zones' tags.
-func drawn(t *testing.T, state *State) (string, map[any]bool) {
+// drawn returns the Tracks panel drawn at 120x36.
+func drawn(t *testing.T, state *State) *canvas.Canvas {
 	t.Helper()
 
 	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth, Height: boardHeight}
-	cv := tracksCanvas(t, area, &playback.State{}, state)
 
-	tags := map[any]bool{}
-	for _, zone := range cv.Zones() {
-		tags[zone.Tag] = true
-	}
-
-	return cv.Plain(), tags
+	return tracksCanvas(t, area, &playback.State{}, state)
 }
 
 // TestTrackPickers covers the Tracks view's pickers. ctrl+s opens the source menu, which takes
@@ -262,10 +256,12 @@ func TestTrackPickers(t *testing.T) {
 	require.Nil(t, cmd)
 	require.True(t, state.Menu())
 
-	plain, tags := drawn(t, state)
-	assert.Contains(t, plain, "● "+serverName)
-	assert.Contains(t, strings.Split(plain, "\n")[0], "source "+localName+" ▾")
-	assert.True(t, tags[menu.ItemZone{Menu: menu.SourcePicker, Index: 1}])
+	cv := drawn(t, state)
+	assert.Contains(t, cv.Plain(), "● "+serverName)
+	assert.Contains(t, strings.Split(cv.Plain(), "\n")[0], "source "+localName+" ▾")
+
+	entry, marked := designtest.ZoneAt(t, cv, "● "+serverName)
+	require.True(t, marked, "the server's entry is a zone")
 
 	_, took = press(state, keymap.Add)
 	assert.True(t, took, "the menu takes the view's keys")
@@ -280,6 +276,12 @@ func TestTrackPickers(t *testing.T) {
 	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd())
 	assert.False(t, state.Menu())
 	assert.Equal(t, 0, state.list.Cursor())
+
+	_, _ = press(state, keymap.SourceMenu)
+	cmd, took = state.Click(entry)
+	require.True(t, took)
+	require.NotNil(t, cmd)
+	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd(), "a click on the entry chooses it")
 }
 
 // TestTrackSorts covers the Tracks view's sort menu, which offers the one order and Favorites only
@@ -294,20 +296,20 @@ func TestTrackSorts(t *testing.T) {
 	assert.True(t, took)
 	assert.False(t, state.Menu(), "gofi keeps no favorites")
 
-	_, tags := drawn(t, state)
-	assert.False(t, tags[menu.PickerZone{Menu: menu.SortPicker}])
+	_, marked := designtest.ZoneAt(t, drawn(t, state), "Artist ▾")
+	assert.False(t, marked, "the sort picker takes no click")
 
 	liked := listingTracks(t, source.LocalKey, 1, 1)
 	state.rt.Favorites = liked
 
-	_, tags = drawn(t, state)
-	assert.True(t, tags[menu.PickerZone{Menu: menu.SortPicker}])
+	picker, marked := designtest.ZoneAt(t, drawn(t, state), "Artist ▾")
+	require.True(t, marked, "the sort picker takes clicks")
 
-	_, took = state.Click(menu.PickerZone{Menu: menu.SortPicker})
+	_, took = state.Click(picker)
 	require.True(t, took)
 	require.True(t, state.Menu())
 
-	plain, _ := drawn(t, state)
+	plain := drawn(t, state).Plain()
 	assert.Contains(t, plain, "│ "+caption.FavoritesOnly+" │")
 	assert.Contains(t, plain, "│────")
 
@@ -335,7 +337,10 @@ func TestTrackMenuCloses(t *testing.T) {
 
 	state := twoSources(t)
 
-	_, _ = state.Click(menu.PickerZone{Menu: menu.SourcePicker})
+	picker, marked := designtest.ZoneAt(t, drawn(t, state), localName+" ▾")
+	require.True(t, marked, "the source picker takes clicks")
+
+	_, _ = state.Click(picker)
 	require.True(t, state.Menu())
 
 	_, took := state.Scroll(rowZone{Index: 1}, keymap.Down)

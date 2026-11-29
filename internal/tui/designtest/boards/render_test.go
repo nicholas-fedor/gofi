@@ -111,7 +111,7 @@ func TestRenderMatchesDesign(t *testing.T) {
 			build := designBoard(t, board)
 
 			synctest.Test(t, func(t *testing.T) {
-				assert.Equal(t, want, build(t, board, width, height).Canvas().Plain())
+				assert.Equal(t, want, build(t, board, width, height).Screen().Frame().Plain())
 			})
 		})
 	}

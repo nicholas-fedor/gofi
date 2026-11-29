@@ -34,7 +34,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -149,20 +148,6 @@ func (r *listsRig) playlist(t *testing.T, name string, items ...queue.Item) {
 	}
 }
 
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
 // Check marks every favorite available.
 //
 // Parameters:
@@ -224,23 +209,6 @@ func ownNames(t *testing.T, r *listsRig) []string {
 	return names
 }
 
-// typeText types text into the open dialog, one key press at a time.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func typeText(r *rig.Rig, text string) {
-	for _, char := range text {
-		if char == ' ' {
-			r.Press("space")
-
-			continue
-		}
-
-		r.Press(string(char))
-	}
-}
-
 // detailTitles returns the titles of the tracks of the Playlists view's detail in the order its
 // rows show them.
 //
@@ -265,39 +233,6 @@ func detailTitles(r *rig.Rig) []string {
 	}
 
 	return titles
-}
-
-// cursorText returns the one of texts whose first cell shows in another style than the others',
-// as the row under a list's cursor does.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//   - texts: the texts, each on its own row of the frame.
-//
-// Returns:
-//   - string: the text on the cursor's row.
-func cursorText(t *testing.T, r *rig.Rig, texts ...string) string {
-	t.Helper()
-
-	rows := r.Rows()
-	paints := map[string][]string{}
-
-	for _, text := range texts {
-		col, row := r.Cell(text)
-		paint := designtest.CellStyle(t, rows[row], col)
-		paints[paint] = append(paints[paint], text)
-	}
-
-	for _, shown := range paints {
-		if len(shown) == 1 && len(paints) > 1 {
-			return shown[0]
-		}
-	}
-
-	require.Failf(t, "no row under the cursor", "%v", paints)
-
-	return ""
 }
 
 // TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under ~.
@@ -389,7 +324,7 @@ func TestNewPlaylist(t *testing.T) {
 		r.Press(keymap.Enter)
 		assert.Contains(t, r.Frame(), status.MissingCopy+status.NameWhatCopy)
 
-		typeText(r.Rig, "late night")
+		r.Press(strings.Split("late night", "")...)
 		r.Press(keymap.Enter)
 		assert.Contains(t, r.Frame(), status.NameTakenCopy, "a name another playlist has in any case is taken")
 
@@ -397,13 +332,12 @@ func TestNewPlaylist(t *testing.T) {
 		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
 
 		r.Press(keymap.Down, keymap.Down, keymap.Down)
-		require.Equal(t, "+ New playlist",
-			cursorText(t, r.Rig, "Favorites", "Recently played", "Late Night", "+ New playlist"),
+		require.Equal(t, []string{"+ New playlist"}, r.CursorTexts("Playlists"),
 			"the cursor is on the row that creates a playlist")
 		r.Press(keymap.Enter)
 		require.Contains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
 
-		typeText(r.Rig, "Trip Hop")
+		r.Press(strings.Split("Trip Hop", "")...)
 		r.Press(keymap.Enter)
 
 		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
@@ -421,7 +355,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := newListsRig(t)
-		r.playlist(t, "Late Night", queue.ItemOf(localTrack("Angel")))
+		r.playlist(t, "Late Night", queue.ItemOf(library.LocalTrack("Angel")))
 		r.openOwnLists(t)
 
 		r.Press("e")
@@ -434,7 +368,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 		require.Contains(t, r.Frame(), "╭─ "+playlistname.RenameTitle)
 		assert.Contains(t, fieldRow(t, r.Rig, "Name"), "Late Night"+cursor)
 
-		typeText(r.Rig, " 2")
+		r.Press(strings.Split(" 2", "")...)
 		r.Press(keymap.Enter)
 		assert.Equal(t, []string{"Late Night 2"}, ownNames(t, r))
 
@@ -457,22 +391,22 @@ func TestEditOwnPlaylist(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := newListsRig(t)
-		r.playlist(t, "Late Night", queue.ItemOf(localTrack("Angel")), queue.ItemOf(localTrack("Teardrop")),
-			queue.ItemOf(localTrack("Exchange")))
+		r.playlist(t, "Late Night", queue.ItemOf(library.LocalTrack("Angel")), queue.ItemOf(library.LocalTrack("Teardrop")),
+			queue.ItemOf(library.LocalTrack("Exchange")))
 		r.openOwnLists(t)
 		r.Press(keymap.Down, keymap.Down, keymap.Enter)
 
 		require.Contains(t, r.Frame(), "e rename · x remove · J/K move · X delete · esc back")
 
 		r.Press(keymap.MoveDown)
-		assert.Equal(t, "Angel", cursorText(t, r.Rig, "Angel", "Teardrop", "Exchange"), "the cursor moves with the entry")
+		assert.Equal(t, []string{"Angel"}, r.CursorTexts("Late Night"), "the cursor moves with the entry")
 		assert.Equal(t, []string{"Teardrop", "Angel", "Exchange"}, detailTitles(r.Rig))
 
 		r.Press(keymap.MoveUp)
 		assert.Equal(t, []string{"Angel", "Teardrop", "Exchange"}, detailTitles(r.Rig))
 
 		r.Press(keymap.MoveUp)
-		assert.Equal(t, "Angel", cursorText(t, r.Rig, "Angel", "Teardrop", "Exchange"), "the first entry moves no higher")
+		assert.Equal(t, []string{"Angel"}, r.CursorTexts("Late Night"), "the first entry moves no higher")
 
 		r.Press("x")
 		assert.Equal(t, []string{"Teardrop", "Exchange"}, detailTitles(r.Rig))

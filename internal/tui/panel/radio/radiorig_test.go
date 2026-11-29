@@ -6,7 +6,6 @@ package radio_test
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -134,17 +133,7 @@ func radioRigModel(t *testing.T, radioOpts assembly.RadioOptions) (*rig.Rig, *st
 
 	built.Size(120, 36)
 	built.Press(panelview.TabRadio.Key())
-	require.Contains(t, strings.Join(built.Lines(), "\n"), "╭─ Radio 9 stations", "the stations have loaded")
+	require.Contains(t, built.Frame(), "╭─ Radio 9 stations", "the stations have loaded")
 
 	return built, lister
-}
-
-// typeText types text one key press at a time and runs what each press starts.
-//
-// Parameters:
-//   - text: the text.
-func (r *radioRig) typeText(text string) {
-	for _, char := range text {
-		r.Press(string(char))
-	}
 }

@@ -4,7 +4,6 @@
 package albums_test
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -21,7 +20,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
@@ -34,6 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -45,31 +44,6 @@ import (
 
 // fullTop is the row the main panel's top border takes in the full layout.
 const fullTop = 1
-
-// everyFavorite is a check that finds every favorite available, so the tests do not depend on the
-// disk.
-type everyFavorite struct{}
-
-// Every favorite of the tests can play.
-var _ favorites.Checker = everyFavorite{}
-
-// Check marks every favorite available.
-//
-// Parameters:
-//   - _: unused.
-//   - favs: the favorites.
-//
-// Returns:
-//   - []availability.Availability: [availability.Available] for each.
-//   - error: always nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(favs))
-	for range favs {
-		found = append(found, availability.Available)
-	}
-
-	return found, nil
-}
 
 // TestAlbumsKey covers the keys of the Albums tab in the TUI.
 //
@@ -113,14 +87,14 @@ func TestAlbumsPointer(t *testing.T) {
 		r.Size(80, 24)
 
 		col, row := albumRow(t, r, 3)
-		click(r, col, row)
+		r.ClickAlone(col, row)
 		assert.Equal(t, 3, listCursor(t, r))
 
-		wheel(r, col, row, tea.MouseWheelDown)
+		r.Wheel(col, row, tea.MouseWheelDown)
 		assert.Equal(t, 4, listCursor(t, r))
 
 		col, row = albumRow(t, r, 1)
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 		assert.Equal(t, []string{"1"}, files.Refs, "the double-click opens the album under the cursor")
 
 		r.Press(keymap.Esc)
@@ -130,7 +104,7 @@ func TestAlbumsPointer(t *testing.T) {
 		require.Contains(t, r.Lines()[0], "all sources ▾")
 
 		col, row = r.Cell("Geogaddi")
-		wheel(r, col, row, tea.MouseWheelDown)
+		r.Wheel(col, row, tea.MouseWheelDown)
 
 		_, below := r.Cell("Music Has the Right to Children")
 		assert.True(t, selected(t, r.Rows()[below], col), "the wheel moves the Search view's cursor")
@@ -138,9 +112,9 @@ func TestAlbumsPointer(t *testing.T) {
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
 
 		col, row = r.Cell("Roygbiv")
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 
-		clickText(t, r, "all sources ▾")
+		r.ClickText("all sources ▾")
 		assert.Contains(t, r.Lines()[0], "Local ▾", "a click on the scope searches the next one")
 		assert.Equal(t, []string{"1"}, files.Refs)
 	})
@@ -168,7 +142,7 @@ func TestAlbumGridInModel(t *testing.T) {
 		}{
 			{width: layout.FullMinWidth, height: 36, cols: 5, rows: 2},
 			{width: 200, height: 50, cols: 7, rows: 3},
-			{width: layout.CompactMinWidth, height: layout.CompactMinHeight, cols: 4, rows: 1},
+			{width: 80, height: 24, cols: 4, rows: 1},
 		}
 
 		for _, tt := range sizes {
@@ -226,29 +200,29 @@ func TestGridCardZones(t *testing.T) {
 	for _, size := range [][2]int{{120, 36}, {80, 24}} {
 		synctest.Test(t, func(t *testing.T) {
 			r, files, _ := mouseRig(t, size[0], size[1])
-			clickText(t, r, "▦ Grid")
+			r.ClickText("▦ Grid")
 
 			col, row := r.Cell("Moon Safari")
 			// A card's title sits below the outline and the art.
-			click(r, col, row-grid.CardTile().Rows)
+			r.ClickAlone(col, row-grid.CardTile().Rows)
 
 			at, _, _ := focusedCard(t, r, files.Listing)
 			assert.Equal(t, 2, at, "a click on the art selects, %dx%d", size[0], size[1])
 
 			cols := gridCols(t, r, &files.Listing[0])
 
-			wheel(r, col, row, tea.MouseWheelDown)
+			r.Wheel(col, row, tea.MouseWheelDown)
 
 			at, col, row = focusedCard(t, r, files.Listing)
 			assert.Equal(t, 2+cols, at, "the wheel moves a card row")
 
-			wheel(r, col, row, tea.MouseWheelUp)
+			r.Wheel(col, row, tea.MouseWheelUp)
 
 			at, _, _ = focusedCard(t, r, files.Listing)
 			assert.Equal(t, 2, at)
 
 			col, row = r.Cell("Dummy")
-			doubleClick(r, col, row)
+			r.DoubleClick(col, row)
 			require.True(t, detailShows(r))
 			assert.Equal(t, "Dummy", openedTitle(r))
 		})
@@ -499,7 +473,7 @@ func TestAlbumDetailMarks(t *testing.T) {
 		})
 		r.Size(layout.FullMinWidth, 36)
 		r.Send(panelview.OpenAlbumMsg{Album: album})
-		clickText(t, r, library.DetailTracks()[library.DetailCursor].Title)
+		r.ClickText(library.DetailTracks()[library.DetailCursor].Title)
 
 		area := library.DetailPanel()
 		rows := r.Lines()
@@ -520,9 +494,9 @@ func TestDetailButtons(t *testing.T) {
 		r, _, _ := mouseRig(t, 120, 36)
 		col, row := r.Cell("Mezzanine")
 
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 		require.True(t, detailShows(r))
-		clickText(t, r, "Teardrop")
+		r.ClickText("Teardrop")
 
 		album := mock.MatchedBy(func(items []queue.Item) bool { return len(items) == len(library.DetailTracks()) })
 
@@ -533,11 +507,11 @@ func TestDetailButtons(t *testing.T) {
 			r.Ctrl.EXPECT().Add(mock.Anything, album).Return(nil).Once(),
 		)
 
-		clickText(t, r, style.GlyphPlay+" Play")
-		clickText(t, r, style.GlyphShuffle+" Shuffle")
-		clickText(t, r, "+ Add to queue")
+		r.ClickText(style.GlyphPlay + " Play")
+		r.ClickText(style.GlyphShuffle + " Shuffle")
+		r.ClickText("+ Add to queue")
 
-		clickText(t, r, detail.BackHint)
+		r.ClickText(detail.BackHint)
 		assert.False(t, detailShows(r))
 	})
 }
@@ -552,7 +526,7 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 		files.Tracks = nil
 
 		col, row := r.Cell("Mezzanine")
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 		require.True(t, detailShows(r))
 
 		for _, button := range []string{style.GlyphPlay + " Play", style.GlyphShuffle + " Shuffle", "+ Add to queue"} {
@@ -573,20 +547,20 @@ func TestDetailRowZones(t *testing.T) {
 		r, _, _ := mouseRig(t, 120, 36)
 		col, row := r.Cell("Mezzanine")
 
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 		require.True(t, detailShows(r))
 
-		clickText(t, r, "Teardrop")
+		r.ClickText("Teardrop")
 		assert.Equal(t, "Teardrop", trackCursor(t, r))
 
 		col, row = r.Cell("Teardrop")
-		wheel(r, col, row, tea.MouseWheelDown)
+		r.Wheel(col, row, tea.MouseWheelDown)
 		assert.Equal(t, library.DetailTracks()[3].Title, trackCursor(t, r))
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 
 		col, row = r.Cell("Risingson")
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 		assert.Equal(t, "Risingson", trackCursor(t, r))
 	})
 }
@@ -735,7 +709,7 @@ func favoritesOf(t *testing.T) *favorites.Library {
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
 	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(everyFavorite{})
+	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	return favs
 }

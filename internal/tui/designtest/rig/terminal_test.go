@@ -9,6 +9,7 @@ import (
 	"context"
 	"os"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -28,6 +29,23 @@ import (
 type stateFeed struct {
 	// st is the snapshot.
 	st playback.State
+}
+
+// deadlined is a test that tells a deadline of its own.
+type deadlined struct {
+	testing.TB
+
+	// at is the deadline.
+	at time.Time
+}
+
+// Deadline returns the deadline.
+//
+// Returns:
+//   - time.Time: the deadline.
+//   - bool: true.
+func (d deadlined) Deadline() (time.Time, bool) {
+	return d.at, true
 }
 
 // Subscribe hands the snapshot on a channel that closes as ctx ends.
@@ -196,6 +214,49 @@ func TestPollable(t *testing.T) {
 
 	require.NoError(t, polled.Close())
 	require.ErrorIs(t, <-read, os.ErrClosed)
+}
+
+// TestPatience covers how long a wait for the program lasts. A test with a deadline gives up
+// before it, and a test without one waits for good.
+func TestPatience(t *testing.T) {
+	t.Parallel()
+
+	deadline, set := t.Deadline()
+
+	timed := &Attached{tb: t}
+	if set {
+		require.NotNil(t, timed.patience(), "a test with a deadline gives up before it, %v", deadline)
+	} else {
+		assert.Nil(t, timed.patience(), "a test run without a deadline waits for good")
+	}
+
+	untimed := &Attached{tb: struct{ testing.TB }{TB: t}}
+	assert.Nil(t, untimed.patience(), "a test that tells no deadline waits for good")
+}
+
+// TestPatienceTiming covers when a wait gives up. With 100 ms left before the test's deadline, it
+// gives up after 90 ms, so the test keeps 10 ms to report the failure.
+func TestPatienceTiming(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		gives := (&Attached{tb: deadlined{TB: t, at: start.Add(100 * time.Millisecond)}}).patience()
+		require.NotNil(t, gives)
+
+		time.Sleep(89 * time.Millisecond)
+		synctest.Wait()
+
+		select {
+		case <-gives:
+			require.Fail(t, "the wait gives up before 90 ms")
+		default:
+		}
+
+		at := <-gives
+		assert.Equal(t, 90*time.Millisecond, at.Sub(start), "the wait gives up after 90 ms")
+		assert.Less(t, at.Sub(start), 100*time.Millisecond, "and before the deadline")
+	})
 }
 
 // TestStillPlayback covers the playback the program follows, which hands out no snapshot.

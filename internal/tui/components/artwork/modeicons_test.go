@@ -114,7 +114,7 @@ func TestDrawModeIconsWithoutPictures(t *testing.T) {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	terminal, err := theme.Resolve(themes, theme.TerminalID, theme.Dark)
+	terminal, err := theme.Resolve(themes, theme.Terminal().ID, theme.Dark)
 	require.NoError(t, err)
 
 	kitty := iconArt(t, graphics.Kitty)

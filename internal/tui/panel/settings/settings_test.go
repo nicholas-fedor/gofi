@@ -6,6 +6,7 @@ package settings_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -37,7 +38,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
-	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
@@ -104,20 +104,9 @@ func settingsRig(t *testing.T, change func(opts *assembly.Options)) (*rig.Rig, *
 	r.Size(120, 36)
 	r.Send(live.StateMsg(designtest.State()))
 	r.Press(keymap.Settings)
-	require.Contains(t, frame(r), settingsTitle, "the Settings view shows")
+	require.Contains(t, r.Frame(), settingsTitle, "the Settings view shows")
 
 	return r, logs
-}
-
-// frame returns the frame the TUI shows, as plain text.
-//
-// Parameters:
-//   - r: the rig.
-//
-// Returns:
-//   - string: the rows, one per line.
-func frame(r *rig.Rig) string {
-	return r.Frame()
 }
 
 // crumbs returns the breadcrumb the header shows after gofi.
@@ -321,14 +310,14 @@ func closeSettings(t *testing.T, r *rig.Rig) {
 	t.Helper()
 
 	for range 3 {
-		if !strings.Contains(frame(r), settingsTitle) {
+		if !strings.Contains(r.Frame(), settingsTitle) {
 			return
 		}
 
 		r.Press(keymap.Esc)
 	}
 
-	require.NotContains(t, frame(r), settingsTitle, "the Settings view closed")
+	require.NotContains(t, r.Frame(), settingsTitle, "the Settings view closed")
 }
 
 // TestSettingsKeepsPicks covers enter in the Settings view keeping the pick in the settings.
@@ -361,9 +350,9 @@ func TestSettingsOpenSources(t *testing.T) {
 		r, _ := settingsRig(t, nil)
 
 		r.Send(pane.ActionMsg{Act: pane.ActionOpenSources})
-		assert.NotContains(t, frame(r), settingsTitle)
+		assert.NotContains(t, r.Frame(), settingsTitle)
 		assert.Equal(t, []string{"Sources"}, crumbs(r))
-		assert.Contains(t, frame(r), "╭─ Sources ")
+		assert.Contains(t, r.Frame(), "╭─ Sources ")
 	})
 }
 
@@ -377,8 +366,8 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 		r, _ := settingsRig(t, nil)
 
 		r.Send(ask.WelcomeMsg{})
-		assert.NotContains(t, frame(r), settingsTitle)
-		require.Contains(t, frame(r), "Welcome to gofi")
+		assert.NotContains(t, r.Frame(), settingsTitle)
+		require.Contains(t, r.Frame(), "Welcome to gofi")
 		assert.Equal(t, []string{caption.FirstRunLabel}, crumbs(r))
 	})
 }
@@ -394,11 +383,11 @@ func TestSettingsClosedUnderTheWelcome(t *testing.T) {
 		r, _ := settingsRig(t, nil)
 
 		r.Send(ask.WelcomeMsg{})
-		require.Contains(t, frame(r), "Welcome to gofi")
+		require.Contains(t, r.Frame(), "Welcome to gofi")
 
 		r.Press(keymap.Esc)
-		require.NotContains(t, frame(r), "Welcome to gofi", "esc closes the Welcome dialog")
-		assert.NotContains(t, frame(r), settingsTitle)
+		require.NotContains(t, r.Frame(), "Welcome to gofi", "esc closes the Welcome dialog")
+		assert.NotContains(t, r.Frame(), settingsTitle)
 		assert.Equal(t, []string{"Albums"}, crumbs(r))
 	})
 }
@@ -430,43 +419,94 @@ func TestSettingsRescan(t *testing.T) {
 
 // TestSettingsMsgsWithoutTheView covers the Settings view's messages once it closed.
 //
-// The TUI takes them and drops them. A failed change is still logged. A change to the stations is
-// no message of the Settings view's, so the Radio view lists the stations again.
+// The TUI takes them and drops them. They are a write and a read that land after the view closed,
+// and the links and checks it asked for. A failure they carry is still logged, such as a write
+// that fails once the store closed. A change to the stations is no message of the Settings view's,
+// so the Radio view lists the stations again.
 func TestSettingsMsgsWithoutTheView(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r, logs := settingsRig(t, nil)
 
+		// The view's write of the setting under the cursor, and its read as it opens again, land
+		// once it closed.
+		r.ClickText("Playback")
+
+		col, row := r.Cell("Album   Auto")
+		time.Sleep(rig.ClickApart)
+
+		write := tea.Batch(
+			r.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}),
+			r.Update(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}),
+		)
+		closed := designtest.RunCmds(write)
 		closeSettings(t, r)
+
+		read := designtest.RunCmds(r.Update(r.Key(keymap.Settings)))
+		closeSettings(t, r)
+
+		assert.Equal(t, []string{"settings.writtenMsg"}, typesOf(closed), "a click on Album writes the ReplayGain setting")
+		assert.Contains(t, typesOf(read), "settings.readMsg", "the view reads the settings as it opens")
 
 		// 6 opens the Radio view, which lists the stations.
 		r.Press("6")
-		require.Contains(t, frame(r), "╭─ Radio")
+		require.Contains(t, r.Frame(), "╭─ Radio")
 
-		shown := frame(r)
+		shown := r.Frame()
 
-		for _, msg := range []any{
-			settingsview.ReadMsg{Err: nil},
-			settingsview.WrittenMsg{Err: errFake},
-			scrobbling.LinksMsg{Err: nil},
+		for _, msg := range slices.Concat(closed, read, []tea.Msg{
+			scrobbling.LinksMsg{Err: errFake},
 			ask.ScrobbleChangedMsg{},
 			desktop.CheckMsg{},
-		} {
+		}) {
 			assert.Nil(t, r.Update(msg), "%T", msg)
 		}
 
 		assert.Contains(t, logs.String(), errFake.Error())
-		assert.Equal(t, shown, frame(r), "no dialog opens without the view")
+		assert.Equal(t, shown, r.Frame(), "no dialog opens without the view")
 
 		kept := stations.NewLibrary(r.Session.Store)
 		_, err := kept.AddStation(t.Context(), "Night Owl FM", "http://radio.test/owl", stations.Details{})
 		require.NoError(t, err)
-		require.NotContains(t, frame(r), "Night Owl FM", "the Radio view lists the stations it read")
+		require.NotContains(t, r.Frame(), "Night Owl FM", "the Radio view lists the stations it read")
 
 		r.Send(ask.ChangedMsg{Kind: changes.KindStations})
-		assert.Contains(t, frame(r), "Night Owl FM")
+		assert.Contains(t, r.Frame(), "Night Owl FM")
+
+		// The same write fails once the store closed, and the failure is logged.
+		require.NoError(t, r.Session.Close())
+
+		failed := designtest.RunCmds(write)
+		require.Equal(t, []string{"settings.writtenMsg"}, typesOf(failed))
+
+		logs.Reset()
+
+		shown = r.Frame()
+
+		for _, msg := range failed {
+			assert.Nil(t, r.Update(msg), "%T", msg)
+		}
+
+		assert.Contains(t, logs.String(), "could not change the setting")
+		assert.Equal(t, shown, r.Frame(), "no dialog opens without the view")
 	})
+}
+
+// typesOf names the types of messages, in order.
+//
+// Parameters:
+//   - msgs: the messages.
+//
+// Returns:
+//   - []string: the types, such as settings.readMsg.
+func typesOf(msgs []tea.Msg) []string {
+	types := make([]string, 0, len(msgs))
+	for _, msg := range msgs {
+		types = append(types, fmt.Sprintf("%T", msg))
+	}
+
+	return types
 }
 
 // TestThemeExport covers a click on Export… writing the theme under the Settings view's cursor.
@@ -594,7 +634,7 @@ func TestSettingsZones(t *testing.T) {
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.State()))
 		r.Click(r.Cell("⚙ Settings"))
-		require.Contains(t, frame(r), settingsTitle)
+		require.Contains(t, r.Frame(), settingsTitle)
 
 		col, row := r.Cell("Catppuccin Latte")
 		r.Click(col, row)
@@ -607,8 +647,7 @@ func TestSettingsZones(t *testing.T) {
 		previewed := cursorTheme(t, r)
 		assert.NotEqual(t, "Catppuccin Latte", previewed, "the wheel moves the cursor")
 
-		time.Sleep(time.Second)
-		r.Click(col, row)
+		r.ClickAlone(col, row)
 		r.Click(col, row)
 
 		assert.Equal(t, "Catppuccin Latte", cursorTheme(t, r))
@@ -660,7 +699,7 @@ func TestSettingsMouse(t *testing.T) {
 		assert.Equal(t, []string{caption.SettingsLabel, "Advanced"}, crumbs(r))
 
 		r.Press(keymap.Esc)
-		assert.Contains(t, frame(r), settingsTitle,
+		assert.Contains(t, r.Frame(), settingsTitle,
 			"the section's controls have focus, so esc goes back to the section list")
 
 		col, row := r.Cell("Mouse ")
@@ -690,7 +729,7 @@ func TestSettingsTyping(t *testing.T) {
 		}
 
 		r.Press(keymap.Enter)
-		require.Contains(t, frame(r), "Custom command", "the Terminal menu takes the keys")
+		require.Contains(t, r.Frame(), "Custom command", "the Terminal menu takes the keys")
 
 		// The menu lists System default, the terminals found and Custom command, which is last.
 		for range 8 {
@@ -698,7 +737,7 @@ func TestSettingsTyping(t *testing.T) {
 		}
 
 		r.Press(keymap.Enter)
-		require.NotContains(t, frame(r), "Custom command", "the custom command's field takes the keys")
+		require.NotContains(t, r.Frame(), "Custom command", "the custom command's field takes the keys")
 
 		for _, key := range []string{"ctrl+u", "q", "?"} {
 			msgs := delivered(r.Update(r.Key(key)))
@@ -709,7 +748,7 @@ func TestSettingsTyping(t *testing.T) {
 			}
 		}
 
-		assert.NotContains(t, frame(r), helpTitle, "? types into the field")
+		assert.NotContains(t, r.Frame(), helpTitle, "? types into the field")
 
 		r.Send(tea.PasteMsg{Content: " -e"})
 		r.Press(keymap.Enter)

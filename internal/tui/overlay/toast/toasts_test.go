@@ -267,14 +267,14 @@ func TestSignInToasts(t *testing.T) {
 		})
 		r.Size(120, 36)
 
-		require.NotNil(t, r.Init(), "the warnings have timers")
+		require.NotNil(t, r.Screen().Init(), "the warnings have timers")
 		assert.Equal(t, []string{"Plex not linked"}, titlesOf(r))
 
 		r.Send(panelview.ActivateSourceMsg{Key: srcs[2].Key, Step: 0})
 
 		cmd := r.Update(r.Pressed(keymap.Add))
 		assert.NotNil(t, cmd, "the new warning has a timer")
-		assert.Equal(t, []string{"Plex not linked", ask.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(r))
+		assert.Equal(t, []string{"Plex not linked", ask.AlbumTitle, toast.SignInTitle("server 2")}, titlesOf(r))
 
 		cmd = r.Update(r.Pressed(keymap.Add))
 		assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")

@@ -82,7 +82,7 @@ func (d *Dialog) press(control, item int) (tea.Cmd, bool) {
 		d.choose(item)
 	case redControl, greenControl, blueControl:
 		d.nudge(control-redControl, item)
-	case CancelControl:
+	case cancelControl:
 		return d.cancel()
 	case saveControl:
 		return d.save(), false

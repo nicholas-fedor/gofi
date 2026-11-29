@@ -192,7 +192,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 
 		searched(t, r, "bristol")
 		r.Press(keymap.Down)
-		require.Contains(t, cursorText(t, r, "Search"), "Bristol")
+		require.Contains(t, r.CursorTexts("Search"), "Bristol")
 
 		before := r.Frame()
 
@@ -215,7 +215,7 @@ func TestListsActionRow(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		favs, station := favoritesRig(t)
 		favs.Press(keymap.Down, keymap.Down)
-		require.Contains(t, cursorText(t, favs.Rig, "Favorites"), station.Name)
+		require.Contains(t, favs.CursorTexts("Favorites"), station.Name)
 
 		row := favs.unfavoredRow(t)
 		assert.Equal(t, favorites.KindStation, row.Kind)
@@ -226,7 +226,7 @@ func TestListsActionRow(t *testing.T) {
 		played, err := stations.NewLibrary(recent.db).AddStation(t.Context(), "NTS Radio 1", "https://nts.example/1", stations.Details{})
 		require.NoError(t, err)
 
-		recent.played(t, new(queue.ItemOf(localTrack("Angel"))), time.Hour)
+		recent.played(t, new(queue.ItemOf(library.LocalTrack("Angel"))), time.Hour)
 		recent.played(t, new(stations.Item(played.Name, played.URL, "", 0)), time.Minute)
 
 		recent.openOwnLists(t)
@@ -234,14 +234,14 @@ func TestListsActionRow(t *testing.T) {
 
 		recent.Press(keymap.Down, keymap.Enter)
 		require.Contains(t, recent.Lines()[0], "gofi › Playlists › Recently played")
-		require.Contains(t, cursorText(t, recent.Rig, "Recently played"), played.Name)
+		require.Contains(t, recent.CursorTexts("Recently played"), played.Name)
 
 		row = recent.favoredRow(t)
 		assert.Equal(t, favorites.KindStation, row.Kind)
 		assert.Equal(t, played.Name, row.Title)
 
 		recent.Press(keymap.Down)
-		require.Contains(t, cursorText(t, recent.Rig, "Recently played"), "Angel")
+		require.Contains(t, recent.CursorTexts("Recently played"), "Angel")
 
 		row = recent.favoredRow(t)
 		assert.Equal(t, favorites.KindTrack, row.Kind)

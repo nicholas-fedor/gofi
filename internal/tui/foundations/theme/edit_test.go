@@ -41,7 +41,7 @@ func TestTaken(t *testing.T) {
 		{"theme name in any case", "dusk", "GOFI DARK", true},
 		{"family id", "catppuccin", "Dusk", true},
 		{"family name", "dusk", "Catppuccin", true},
-		{"terminal id", TerminalID, "Dusk", true},
+		{"terminal id", terminalID, "Dusk", true},
 	}
 
 	for _, tt := range tests {
@@ -60,7 +60,7 @@ func TestIsBuiltin(t *testing.T) {
 
 	assert.True(t, IsBuiltin("gofi-dark"))
 	assert.True(t, IsBuiltin("rose-pine-moon"))
-	assert.True(t, IsBuiltin(TerminalID))
+	assert.True(t, IsBuiltin(terminalID))
 	assert.False(t, IsBuiltin("gofi-dark-copy"))
 	assert.False(t, IsBuiltin("gofi"))
 }

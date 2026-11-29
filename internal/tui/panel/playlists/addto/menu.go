@@ -83,7 +83,7 @@ func (m *Menu) Open(row *view.Row) tea.Cmd {
 //   - bool: whether the message was the menu's.
 func (m *Menu) Land(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case ListedMsg:
+	case listedMsg:
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not list the playlists")
 
@@ -158,9 +158,9 @@ func (m *Menu) Click(tag any) (tea.Cmd, bool) {
 //   - row: the row under the cursor.
 //
 // Returns:
-//   - AddRequest: the request.
+//   - addRequest: the request.
 //   - bool: whether the row is a track or an album.
-func (m *Menu) request(row *view.Row) (AddRequest, bool) {
+func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	switch {
 	case row.Item != nil:
 		return itemRequest(row.Item), true
@@ -175,7 +175,7 @@ func (m *Menu) request(row *view.Row) (AddRequest, bool) {
 	case row.Kind == favorites.KindTrack:
 		return itemRequest(new(queue.ItemOf(row.Track))), true
 	default:
-		return AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+		return addRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}
 }
 
@@ -188,17 +188,17 @@ func (m *Menu) request(row *view.Row) (AddRequest, bool) {
 //   - title: the album's title.
 //
 // Returns:
-//   - AddRequest: the request.
+//   - addRequest: the request.
 //   - bool: whether the TUI lists the album's source.
-func (m *Menu) albumRequest(key, ref, title string) (AddRequest, bool) {
+func (m *Menu) albumRequest(key, ref, title string) (addRequest, bool) {
 	src, ok := m.sources(key)
 	if !ok || src.Browser == nil {
-		return AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+		return addRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}
 
 	browser := src.Browser
 
-	return AddRequest{
+	return addRequest{
 		Load:  func(ctx context.Context) ([]queue.Item, error) { return source.AlbumItems(ctx, browser, ref) },
 		Title: title, Artist: "", Album: true,
 	}, true
@@ -210,13 +210,13 @@ func (m *Menu) albumRequest(key, ref, title string) (AddRequest, bool) {
 //   - item: the item.
 //
 // Returns:
-//   - AddRequest: the request.
-func itemRequest(item *queue.Item) AddRequest {
+//   - addRequest: the request.
+func itemRequest(item *queue.Item) addRequest {
 	added := *item
 
 	added.From = catalog.Origin{Source: "", Ref: ""}
 
-	return AddRequest{
+	return addRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return []queue.Item{added}, nil },
 		Title: item.Title, Artist: item.Artist, Album: false,
 	}

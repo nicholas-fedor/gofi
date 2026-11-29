@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -20,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -68,7 +68,7 @@ func newFavBrowseRig(t *testing.T, change func(opts *assembly.Options)) *favBrow
 	t.Cleanup(func() { _ = db.Close() })
 
 	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(everyFavorite{})
+	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	found := radio.BrowseStations()
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
@@ -95,7 +95,7 @@ func newFavBrowseRig(t *testing.T, change func(opts *assembly.Options)) *favBrow
 	r.Size(120, 36)
 	r.Press(panelview.TabRadio.Key(), keymap.Browse)
 	require.Contains(t, r.Lines()[0], "gofi › Radio › Browse")
-	require.Contains(t, cursorText(t, r, "Browse"), rowName(found[0].Name), "a station is under the cursor")
+	require.Contains(t, browseCursor(t, r), rowName(found[0].Name), "a station is under the cursor")
 
 	return &favBrowseRig{Rig: r, db: db, favs: favs, found: found}
 }
@@ -169,34 +169,24 @@ func rowName(name string) string {
 	return string([]rune(name)[:min(len([]rune(name)), browseRowCells)])
 }
 
-// browseCursor returns the row of Browse that shows its cursor, as plain text.
+// browseCursor returns the text Browse draws under its cursor, the start of a station's name. It
+// fails the test unless Browse shows one cursor.
 //
 // Parameters:
 //   - t: the test.
 //   - r: the rig.
 //
 // Returns:
-//   - string: the row.
+//   - string: the text.
 func browseCursor(t *testing.T, r *rig.Rig) string {
 	t.Helper()
 
 	require.Contains(t, r.Lines()[0], "gofi › Radio › Browse", "Browse shows")
 
-	return cursorText(t, r, "Browse")
-}
+	texts := r.CursorTexts("Browse")
+	require.Len(t, texts, 1, "Browse shows one cursor")
 
-// clickText clicks the first cell of a text on the frame a second after the click before it.
-//
-// The two clicks then never pair as a double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func clickText(r *rig.Rig, text string) {
-	time.Sleep(time.Second)
-
-	col, row := r.Cell(text)
-	r.Click(col, row)
+	return texts[0]
 }
 
 // titleTone returns the escape sequence of a panel's title in the main panel's ground, in bold.

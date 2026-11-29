@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -30,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -111,10 +111,10 @@ func TestQueueZones(t *testing.T) {
 		r.Size(120, 36)
 		r.Send(live.StateMsg(st))
 
-		clickText(r, "≡ Queue")
+		r.ClickText("≡ Queue")
 		require.Contains(t, r.Frame(), "╭─ Queue ", "the Queue view shows")
 
-		clickText(r, "Black Milk")
+		r.ClickText("Black Milk")
 		assert.Equal(t, st.Queue[2].Item.Title, focused(t, r, &st))
 
 		col, row := r.Cell("Black Milk")
@@ -129,14 +129,11 @@ func TestQueueZones(t *testing.T) {
 		)
 
 		col, row = r.Cell("Group Four")
-		time.Sleep(time.Second)
-		r.Click(col, row)
-		time.Sleep(100 * time.Millisecond)
-		r.Click(col, row)
+		r.DoubleClick(col, row)
 
-		clickText(r, style.GlyphShuffle+" Shuffle")
-		clickText(r, style.GlyphRepeat+" Repeat")
-		clickText(r, " Clear ")
+		r.ClickText(style.GlyphShuffle + " Shuffle")
+		r.ClickText(style.GlyphRepeat + " Repeat")
+		r.ClickText(" Clear ")
 	})
 }
 
@@ -232,7 +229,7 @@ func TestQueueMarksLoad(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r, lib, groove := keptRig(t, nil)
 
-		angel := queue.ItemOf(localTrack("Angel"))
+		angel := queue.ItemOf(library.LocalTrack("Angel"))
 		fav, err := favorites.FromItem(&angel, favorites.KindTrack)
 		require.NoError(t, err)
 
@@ -241,7 +238,7 @@ func TestQueueMarksLoad(t *testing.T) {
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
 		play(r, []queue.Item{
-			queue.ItemOf(localTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
+			queue.ItemOf(library.LocalTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
 			stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
 		})
 		require.NotContains(t, r.Frame(), "╭─ Queue ", "another view shows")
@@ -271,7 +268,7 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r, _, _ := queueRig(t, heldTrack{ref: localTrack("Teardrop").Ref})
+		r, _, _ := queueRig(t, heldTrack{ref: library.LocalTrack("Teardrop").Ref})
 
 		lines, rows := r.Lines(), r.Rows()
 		_, at := r.Cell("  2  Teardrop")
@@ -303,7 +300,7 @@ func queueRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, 
 	r, lib, groove := keptRig(t, avail)
 
 	items := []queue.Item{
-		queue.ItemOf(localTrack("Angel")), queue.ItemOf(localTrack("Teardrop")),
+		queue.ItemOf(library.LocalTrack("Angel")), queue.ItemOf(library.LocalTrack("Teardrop")),
 		stations.Item(groove.Name, groove.URL, "MP3", 128),
 	}
 
@@ -381,33 +378,6 @@ func openQueue(t *testing.T, r *rig.Rig) {
 
 	r.Press(panelview.TabQueue.Key())
 	require.Contains(t, r.Frame(), "╭─ Queue ", "the Queue view shows")
-}
-
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
-// clickText clicks the first cell of the first place text shows, a second after the last click so
-// the two never pair as a double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func clickText(r *rig.Rig, text string) {
-	col, row := r.Cell(text)
-
-	time.Sleep(time.Second)
-	r.Click(col, row)
 }
 
 // focused returns the title of the one entry of st whose row the Queue view draws as the cursor

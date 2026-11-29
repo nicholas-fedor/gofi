@@ -152,24 +152,6 @@ func listCursor(t *testing.T, r *rig.Rig, title string) int {
 	return first - 1 + cursorRow(t, r, title) - (top + 3)
 }
 
-// cursorText returns the row of a panel that shows its cursor, as plain text from the panel's left
-// border on.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//   - title: the panel's title, such as Queue.
-//
-// Returns:
-//   - string: the row.
-func cursorText(t *testing.T, r *rig.Rig, title string) string {
-	t.Helper()
-
-	col, _, _ := panelBounds(t, r, title)
-
-	return string([]rune(r.Lines()[cursorRow(t, r, title)])[col:])
-}
-
 // cursorRow returns the row of the frame where a panel shows its cursor, in the selection colors
 // and in bold.
 //

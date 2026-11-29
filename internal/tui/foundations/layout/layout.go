@@ -33,10 +33,10 @@ const (
 
 // Breakpoints of the compact and full layouts.
 const (
-	// CompactMinWidth is the narrowest window with the compact layout.
-	CompactMinWidth = 80
-	// CompactMinHeight is the lowest window with the compact layout.
-	CompactMinHeight = 24
+	// compactMinWidth is the narrowest window with the compact layout.
+	compactMinWidth = 80
+	// compactMinHeight is the lowest window with the compact layout.
+	compactMinHeight = 24
 	// FullMinWidth is the narrowest window with the full layout.
 	FullMinWidth = 120
 	// FullMinHeight is the lowest window with the full layout.
@@ -78,7 +78,7 @@ func For(width, height int) Mode {
 		return TooSmall
 	case width >= FullMinWidth && height >= FullMinHeight:
 		return Full
-	case width >= CompactMinWidth && height >= CompactMinHeight:
+	case width >= compactMinWidth && height >= compactMinHeight:
 		return Compact
 	default:
 		return Mini

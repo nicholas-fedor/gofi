@@ -49,11 +49,6 @@ func importedTheme(t *testing.T) *theme.Theme {
 	return th
 }
 
-// shownText returns the frame a rig shows as one string, its rows joined by newlines.
-func shownText(r *rig.Rig) string {
-	return r.Frame()
-}
-
 // storedTheme returns the ui.theme value a rig's session keeps.
 func storedTheme(t *testing.T, r *rig.Rig) string {
 	t.Helper()
@@ -82,18 +77,18 @@ func TestImportThemeOpens(t *testing.T) {
 		r.Size(120, 36)
 
 		r.Press(keymap.Settings)
-		require.Contains(t, shownText(r), settingsTitle)
-		require.NotContains(t, shownText(r), dialogTitle)
+		require.Contains(t, r.Frame(), settingsTitle)
+		require.NotContains(t, r.Frame(), dialogTitle)
 
 		r.Press(keymap.Import)
-		require.Contains(t, shownText(r), dialogTitle)
+		require.Contains(t, r.Frame(), dialogTitle)
 
 		r.Press(keymap.Esc)
-		require.NotContains(t, shownText(r), dialogTitle)
-		require.Contains(t, shownText(r), settingsTitle)
+		require.NotContains(t, r.Frame(), dialogTitle)
+		require.Contains(t, r.Frame(), settingsTitle)
 
 		r.Click(r.Cell(importButton))
-		require.Contains(t, shownText(r), dialogTitle)
+		require.Contains(t, r.Frame(), dialogTitle)
 	})
 }
 
@@ -110,14 +105,14 @@ func TestThemeKept(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
 		r.Size(120, 36)
 		r.Press(keymap.Settings)
-		require.Contains(t, shownText(r), gofiInUse)
-		require.NotContains(t, shownText(r), duskRow)
+		require.Contains(t, r.Frame(), gofiInUse)
+		require.NotContains(t, r.Frame(), duskRow)
 
 		kept := importedTheme(t)
 		r.Send(ask.ThemeKeptMsg{Err: nil, Owner: nil, Kept: kept, Gen: 0})
 
-		assert.Contains(t, shownText(r), duskRow)
-		assert.Contains(t, shownText(r), duskInUse)
+		assert.Contains(t, r.Frame(), duskRow)
+		assert.Contains(t, r.Frame(), duskInUse)
 		assert.Equal(t, kept.ID, storedTheme(t, r))
 
 		_, row := r.Cell(duskRow)
@@ -126,17 +121,17 @@ func TestThemeKept(t *testing.T) {
 		assert.Contains(t, r.Lines()[row+1], "───", "the import is at the end of the list")
 
 		r.Press(keymap.Settings)
-		require.NotContains(t, shownText(r), settingsTitle)
+		require.NotContains(t, r.Frame(), settingsTitle)
 
 		r.Press(keymap.Settings)
-		assert.Contains(t, shownText(r), duskInUse, "the import is kept, so closing keeps it")
+		assert.Contains(t, r.Frame(), duskInUse, "the import is kept, so closing keeps it")
 		assert.Equal(t, kept.ID, storedTheme(t, r), "the import is kept, so closing keeps it")
 
 		closed := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
 		closed.Size(120, 36)
 		closed.Send(ask.ThemeKeptMsg{Err: nil, Owner: nil, Kept: importedTheme(t), Gen: 0})
 		closed.Press(keymap.Settings)
-		assert.Contains(t, shownText(closed), duskInUse)
+		assert.Contains(t, closed.Frame(), duskInUse)
 
 		log := &strings.Builder{}
 		failed := rig.New(t, &rig.Config{
@@ -145,8 +140,8 @@ func TestThemeKept(t *testing.T) {
 		failed.Size(120, 36)
 		failed.Send(ask.ThemeKeptMsg{Err: keeper.ErrThemeTaken, Owner: nil, Kept: importedTheme(t), Gen: 0})
 		failed.Press(keymap.Settings)
-		assert.Contains(t, shownText(failed), gofiInUse)
-		assert.NotContains(t, shownText(failed), duskRow)
+		assert.Contains(t, failed.Frame(), gofiInUse)
+		assert.NotContains(t, failed.Frame(), duskRow)
 		assert.Contains(t, log.String(), "could not keep the imported theme")
 	})
 }

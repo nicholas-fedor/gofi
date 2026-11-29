@@ -173,7 +173,7 @@ func TestFind(t *testing.T) {
 					assert.True(t, typing(t, r), "the input has focus")
 					assert.Contains(t, headerRow(r), tt.scope)
 
-					landed(t, r, typed(r, "boards"))
+					landed(t, r, r.Type("boards"))
 
 					frame := r.Frame()
 					assert.Contains(t, frame, "Local "+tt.count+" ")
@@ -236,7 +236,7 @@ func TestFindScopeKeys(t *testing.T) {
 		require.False(t, showing(r))
 
 		r.Press("f")
-		landed(t, r, typed(r, "boards"))
+		landed(t, r, r.Type("boards"))
 		r.Press("tab")
 
 		// steps lists each scope key with the scope the box names after it.
@@ -284,7 +284,7 @@ func TestFindPlaylists(t *testing.T) {
 
 		assert.Contains(t, headerRow(r), "YouTube · playlists ▾")
 
-		landed(t, r, typed(r, "teardrop"))
+		landed(t, r, r.Type("teardrop"))
 
 		frame := r.Frame()
 		assert.Contains(t, frame, "PLAYLISTS 10")
@@ -607,26 +607,6 @@ func emptySearcher() *library.Searcher {
 	return &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 }
 
-// typed hands the TUI the keys that type text, one rune at a time, without running their commands.
-//
-// It returns the command of the last key, which is the debounce of the full text.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-//
-// Returns:
-//   - tea.Cmd: the command of the last key.
-func typed(r *rig.Rig, text string) tea.Cmd {
-	var cmd tea.Cmd
-
-	for _, each := range text {
-		cmd = r.Update(r.Key(string(each)))
-	}
-
-	return cmd
-}
-
 // searched opens the Search view and types query, then lands the search the debounce of the last
 // key starts.
 //
@@ -638,7 +618,7 @@ func searched(t *testing.T, r *rig.Rig, query string) {
 	t.Helper()
 
 	r.Press("/")
-	landed(t, r, typed(r, query))
+	landed(t, r, r.Type(query))
 }
 
 // landed waits out a debounce and hands the TUI the message it delivers.

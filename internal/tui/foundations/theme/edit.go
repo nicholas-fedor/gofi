@@ -146,7 +146,7 @@ func Taken(themes []*Theme, id, name string) bool {
 // Returns:
 //   - bool: whether a built-in theme has the ID.
 func IsBuiltin(id string) bool {
-	if id == TerminalID {
+	if id == terminalID {
 		return true
 	}
 
@@ -212,7 +212,7 @@ func takenSets(themes []*Theme) (ids, names []string) {
 	ids = make([]string, 0, len(themes)+len(Families())+1)
 	names = make([]string, 0, len(themes)+len(Families()))
 
-	ids = append(ids, TerminalID)
+	ids = append(ids, terminalID)
 
 	for _, th := range themes {
 		ids, names = append(ids, th.ID), append(names, strings.ToLower(th.Name))

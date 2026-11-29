@@ -6,6 +6,7 @@ package library
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -68,4 +69,20 @@ func TestTracksBrowserFavorites(t *testing.T) {
 
 	_, err = files.From(ctx, favorites.KindTrack, source.LocalKey, catalog.ListQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+// TestLocalTrack covers a local track of the tests. It is a five-minute track of the local files
+// on Massive Attack's Mezzanine, whose ref is its title's path.
+func TestLocalTrack(t *testing.T) {
+	t.Parallel()
+
+	track := LocalTrack("Angel")
+
+	assert.Equal(t, source.LocalKey, track.Source)
+	assert.Equal(t, "/music/Angel.flac", track.Ref)
+	assert.Equal(t, "Angel", track.Title)
+	assert.Equal(t, "Massive Attack", track.Artist)
+	assert.Equal(t, "Mezzanine", track.Album)
+	assert.Equal(t, "Massive Attack\x1fMezzanine", track.AlbumRef)
+	assert.Equal(t, 5*time.Minute, track.Duration)
 }

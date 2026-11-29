@@ -28,7 +28,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/albums"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
@@ -50,21 +49,21 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 		listed := r.Lines()
 
 		r.Press(keymap.New)
-		assert.Contains(t, frame(r.Rig), "╭─ Add station ─")
+		assert.Contains(t, r.Frame(), "╭─ Add station ─")
 
 		r.Press(keymap.Esc)
 		require.Equal(t, listed, r.Lines())
 
 		r.Press(keymap.Down, keymap.Edit)
-		assert.Contains(t, frame(r.Rig), "╭─ Edit station ─")
-		assert.Contains(t, frame(r.Rig), " Radio Paradise · Main Mix▏", "e edits the station under the cursor")
+		assert.Contains(t, r.Frame(), "╭─ Edit station ─")
+		assert.Contains(t, r.Frame(), " Radio Paradise · Main Mix▏", "e edits the station under the cursor")
 
 		r.Press(keymap.Esc, keymap.Import)
-		require.Contains(t, frame(r.Rig), "╭─ Import M3U/PLS ─")
+		require.Contains(t, r.Frame(), "╭─ Import M3U/PLS ─")
 
-		r.typeText("/radio.m3u")
+		r.Press(strings.Split("/radio.m3u", "")...)
 		r.Press(keymap.Enter)
-		assert.Contains(t, frame(r.Rig), "□ KEXP 90.3", "the stations listed are known to the import")
+		assert.Contains(t, r.Frame(), "□ KEXP 90.3", "the stations listed are known to the import")
 	})
 }
 
@@ -85,7 +84,7 @@ func TestRadioKeysWithoutEditor(t *testing.T) {
 		}
 
 		r.Ctrl.AssertNotCalled(t, "Next")
-		assert.Equal(t, []string{radio.Title}, crumbs(r))
+		assert.Equal(t, []string{"Radio"}, crumbs(r))
 	})
 }
 
@@ -97,7 +96,7 @@ func TestRadioEditOnEmptyList(t *testing.T) {
 		r := newRadioRig(t)
 		r.lister.listed = nil
 		r.Send(ask.ChangedMsg{Kind: changes.KindStations})
-		require.Contains(t, frame(r.Rig), "╭─ Radio 0 stations")
+		require.Contains(t, r.Frame(), "╭─ Radio 0 stations")
 
 		listed := r.Lines()
 
@@ -113,26 +112,26 @@ func TestRadioAddStationFlow(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := newRadioRig(t)
-		boxes := strings.Count(frame(r.Rig), "╭─")
+		boxes := strings.Count(r.Frame(), "╭─")
 
 		r.Press(keymap.New)
-		r.typeText("NTS Radio 2")
+		r.Press(strings.Split("NTS Radio 2", "")...)
 		r.Press(keymap.NextFocus)
-		r.typeText("https://stream-relay-geo.ntslive.net/stream2")
+		r.Press(strings.Split("https://stream-relay-geo.ntslive.net/stream2", "")...)
 		r.Press(keymap.NextFocus)
-		r.typeText("Eclectic")
+		r.Press(strings.Split("Eclectic", "")...)
 		r.Press(keymap.NextFocus)
-		r.typeText("GB")
+		r.Press(strings.Split("GB", "")...)
 
 		r.lister.add(&stations.Station{Name: "NTS Radio 2", ID: 99})
 		r.Press(keymap.Enter)
 
-		assert.Equal(t, boxes, strings.Count(frame(r.Rig), "╭─"), "the dialog closes once the station is added")
+		assert.Equal(t, boxes, strings.Count(r.Frame(), "╭─"), "the dialog closes once the station is added")
 		assert.Equal(t, []string{"NTS Radio 2=https://stream-relay-geo.ntslive.net/stream2"}, r.editor.Added)
 		assert.Equal(t, stations.Details{Genre: "Eclectic", Country: "GB"}, r.editor.Details[0])
-		assert.Contains(t, frame(r.Rig), fmt.Sprintf("╭─ Radio %d stations", len(radiotest.BoardStations())+1),
+		assert.Contains(t, r.Frame(), fmt.Sprintf("╭─ Radio %d stations", len(radiotest.BoardStations())+1),
 			"the stations load again")
-		assert.Contains(t, frame(r.Rig), "│  NTS Radio 2 ")
+		assert.Contains(t, r.Frame(), "│  NTS Radio 2 ")
 	})
 }
 
@@ -154,12 +153,12 @@ func TestRadioEditAndRemove(t *testing.T) {
 		assert.Equal(t, "SomaFM · Groove Sala", r.editor.Updates[0].Change.Name)
 
 		r.Press(keymap.Edit)
-		require.Contains(t, frame(r.Rig), "╭─ Edit station")
-		require.Contains(t, frame(r.Rig), " SomaFM · Groove Salad▏")
+		require.Contains(t, r.Frame(), "╭─ Edit station")
+		require.Contains(t, r.Frame(), " SomaFM · Groove Salad▏")
 
 		r.Click(r.Cell("Remove"))
-		assert.NotContains(t, frame(r.Rig), "╭─ Edit station", "Remove asks first")
-		assert.Contains(t, frame(r.Rig), "Remove SomaFM · Groove Salad")
+		assert.NotContains(t, r.Frame(), "╭─ Edit station", "Remove asks first")
+		assert.Contains(t, r.Frame(), "Remove SomaFM · Groove Salad")
 
 		r.Press("y")
 		assert.Equal(t, listed, r.Lines(), "no dialog stays open once the station is removed")
@@ -179,20 +178,20 @@ func TestRadioBrowseOpens(t *testing.T) {
 		assert.Empty(t, r.dir.Asked(), "nothing reaches the directory before Browse opens")
 
 		r.Press(keymap.Browse)
-		assert.Equal(t, []string{radio.Title, browse.Title}, crumbs(r.Rig))
-		assert.Contains(t, frame(r.Rig), "gofi › Radio › Browse")
-		assert.Contains(t, frame(r.Rig), "Browse 100+ stations", "the first page leaves the end unknown")
-		assert.Contains(t, frame(r.Rig), "1–22 of 100+")
+		assert.Equal(t, []string{"Radio", browse.Title}, crumbs(r.Rig))
+		assert.Contains(t, r.Frame(), "gofi › Radio › Browse")
+		assert.Contains(t, r.Frame(), "Browse 100+ stations", "the first page leaves the end unknown")
+		assert.Contains(t, r.Frame(), "1–22 of 100+")
 
 		asked := len(r.dir.Asked())
 		require.Positive(t, asked)
 
 		r.Press(keymap.Esc)
-		assert.Equal(t, []string{radio.Title}, crumbs(r.Rig))
-		assert.Contains(t, frame(r.Rig), "Radio 9 stations")
+		assert.Equal(t, []string{"Radio"}, crumbs(r.Rig))
+		assert.Contains(t, r.Frame(), "Radio 9 stations")
 
 		r.Press(keymap.Browse)
-		assert.Equal(t, []string{radio.Title, browse.Title}, crumbs(r.Rig))
+		assert.Equal(t, []string{"Radio", browse.Title}, crumbs(r.Rig))
 		assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
 		r.Press("2")
@@ -216,7 +215,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 			"the sidebar has the focus")
 
 		r.Press(keymap.Search)
-		require.Contains(t, frame(r.Rig), "│  / ▏", "the field types")
+		require.Contains(t, r.Frame(), "│  / ▏", "the field types")
 		assert.Equal(t, titleStyle(t, theme.TextMuted, theme.Surface), designtest.StyleAt(t, r.Rows()[top], "Library"),
 			"the field takes the focus")
 		assert.Equal(t, titleStyle(t, theme.Accent, theme.Background), designtest.StyleAt(t, r.Rows()[top], "Browse"),
@@ -227,24 +226,24 @@ func TestRadioBrowseTyping(t *testing.T) {
 		}
 
 		r.Update(tea.PasteMsg{Content: "jazz"})
-		assert.Contains(t, frame(r.Rig), "/ qn5? jazz", "the field holds what was typed and pasted")
-		assert.NotContains(t, frame(r.Rig), "Keyboard shortcuts")
-		assert.Equal(t, []string{radio.Title, browse.Title}, crumbs(r.Rig))
+		assert.Contains(t, r.Frame(), "/ qn5? jazz", "the field holds what was typed and pasted")
+		assert.NotContains(t, r.Frame(), "Keyboard shortcuts")
+		assert.Equal(t, []string{"Radio", browse.Title}, crumbs(r.Rig))
 
 		quit := r.Update(r.Key("ctrl+c"))
 		require.NotNil(t, quit, "ctrl+c still quits")
 		assert.IsType(t, tea.QuitMsg{}, quit())
 
 		r.Press(keymap.Esc)
-		assert.Contains(t, frame(r.Rig), "/ qn5? jazz ")
-		assert.NotContains(t, frame(r.Rig), "/ qn5? jazz▏")
+		assert.Contains(t, r.Frame(), "/ qn5? jazz ")
+		assert.NotContains(t, r.Frame(), "/ qn5? jazz▏")
 
 		typed := r.Lines()
 		r.Send(tea.PasteMsg{Content: "more"})
 		assert.Equal(t, typed, r.Lines(), "a paste without the field in focus lands nowhere")
 
 		r.Press("?")
-		assert.Contains(t, frame(r.Rig), "Keyboard shortcuts")
+		assert.Contains(t, r.Frame(), "Keyboard shortcuts")
 	})
 }
 
@@ -263,10 +262,10 @@ func TestRadioTypingElsewhere(t *testing.T) {
 		require.Equal(t, []string{albums.Tab().Title}, crumbs(r.Rig))
 
 		r.Press("?")
-		assert.Contains(t, frame(r.Rig), "Keyboard shortcuts")
+		assert.Contains(t, r.Frame(), "Keyboard shortcuts")
 
 		r.Press("?", panelview.TabRadio.Key())
-		assert.Contains(t, frame(r.Rig), "│  / ▏", "the field keeps its focus in the Radio view")
+		assert.Contains(t, r.Frame(), "│  / ▏", "the field keeps its focus in the Radio view")
 	})
 }
 
@@ -278,16 +277,16 @@ func TestRadioButtonClicks(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newRadioRig(t)
 
-		clickRadio(r.Rig, "+ Add station")
-		assert.Contains(t, frame(r.Rig), "╭─ Add station ─")
+		r.ClickText("+ Add station")
+		assert.Contains(t, r.Frame(), "╭─ Add station ─")
 		r.Press(keymap.Esc)
 
-		clickRadio(r.Rig, "Import M3U/PLS")
-		assert.Contains(t, frame(r.Rig), "╭─ Import M3U/PLS ─")
+		r.ClickText("Import M3U/PLS")
+		assert.Contains(t, r.Frame(), "╭─ Import M3U/PLS ─")
 		r.Press(keymap.Esc)
 
-		clickRadio(r.Rig, "Browse ›")
-		assert.Equal(t, []string{radio.Title, browse.Title}, crumbs(r.Rig))
+		r.ClickText("Browse ›")
+		assert.Equal(t, []string{"Radio", browse.Title}, crumbs(r.Rig))
 	})
 }
 
@@ -303,7 +302,7 @@ func TestRadioZones(t *testing.T) {
 		r, _ := radioRigModel(t, assembly.RadioOptions{Stations: nil, Listing: nil, Directory: nil, Picks: nil})
 
 		require.False(t, onCursor(t, r, "NTS Radio 1"), "the cursor starts on the first station")
-		clickRadio(r, "NTS Radio 1")
+		r.ClickText("NTS Radio 1")
 		assert.True(t, onCursor(t, r, "NTS Radio 1"), "a click selects the station")
 
 		_, nts := r.Cell("NTS Radio 1")
@@ -316,25 +315,22 @@ func TestRadioZones(t *testing.T) {
 			return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
 		}), 0).Return(nil).Once()
 
-		clickRadio(r, "SomaFM · Groove Salad")
-		time.Sleep(100 * time.Millisecond)
-		r.Click(r.Cell("SomaFM · Groove Salad"))
+		r.DoubleClick(r.Cell("SomaFM · Groove Salad"))
 
-		for text, key := range map[string]string{"+ Add station": keymap.New, "Import": keymap.Import, "Browse": keymap.Browse} {
+		for _, text := range []string{"+ Add station", "Import", "Browse"} {
 			col, row := r.Cell(text)
-			zone, ok := r.Screen().Frame().Zones().At(col, row)
+			_, ok := r.Screen().Frame().Zones().At(col, row)
 			require.True(t, ok, "%s is a zone", text)
-			assert.Equal(t, radio.ButtonZone{Key: key}, zone.Tag, "%s does what its key does", text)
 		}
 
 		before := r.Lines()
-		clickRadio(r, "+ Add station")
+		r.ClickText("+ Add station")
 		assert.Equal(t, before, r.Lines(), "a TUI with no station editor opens no dialog")
 
 		before = r.Lines()
-		clickRadio(r, "Browse")
+		r.ClickText("Browse")
 		assert.Equal(t, before, r.Lines(), "a TUI with no directory opens no dialog")
-		assert.Equal(t, []string{radio.Title}, crumbs(r), "a TUI with no directory offers no Browse")
+		assert.Equal(t, []string{"Radio"}, crumbs(r), "a TUI with no directory offers no Browse")
 	})
 }
 
@@ -397,22 +393,22 @@ func TestPlayToast(t *testing.T) {
 		stationTitle := ask.PlayTitle + " Talk Radio Europe"
 		timer := r.Update(live.StateMsg(station))
 		assert.NotNil(t, timer, "a station's error toast has a timer")
-		require.Contains(t, frame(r), stationTitle)
+		require.Contains(t, r.Frame(), stationTitle)
 
 		track := st
 		track.Err = &queue.PlayError{Err: errEditor, Op: "open", Title: st.Queue[0].Item.Title, ID: st.Queue[0].ID}
 
 		trackTitle := ask.PlayTitle + " " + st.Queue[0].Item.Title
 		r.Send(live.StateMsg(track))
-		assert.Contains(t, frame(r), stationTitle)
-		assert.Contains(t, frame(r), trackTitle)
+		assert.Contains(t, r.Frame(), stationTitle)
+		assert.Contains(t, r.Frame(), trackTitle)
 
 		r.Run(timer)
-		assert.NotContains(t, frame(r), stationTitle, "a station's error toast clears")
-		assert.Contains(t, frame(r), trackTitle)
+		assert.NotContains(t, r.Frame(), stationTitle, "a station's error toast clears")
+		assert.Contains(t, r.Frame(), trackTitle)
 
 		time.Sleep(time.Hour)
-		assert.Contains(t, frame(r), trackTitle, "a track's error toast stays")
+		assert.Contains(t, r.Frame(), trackTitle, "a track's error toast stays")
 	})
 }
 
@@ -428,29 +424,6 @@ func crumbs(r *rig.Rig) []string {
 	trail, _, _ := strings.Cut(strings.TrimPrefix(header, "gofi › "), "  ")
 
 	return strings.Split(trail, " › ")
-}
-
-// clickRadio clicks the first cell of text in the frame and runs what the click starts.
-//
-// It waits a second first, so the click does not pair with the one before it as a double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func clickRadio(r *rig.Rig, text string) {
-	time.Sleep(time.Second)
-	r.Click(r.Cell(text))
-}
-
-// frame returns the frame the TUI draws, as plain text.
-//
-// Parameters:
-//   - r: the rig.
-//
-// Returns:
-//   - string: the frame.
-func frame(r *rig.Rig) string {
-	return r.Frame()
 }
 
 // titleStyle returns the escape sequence of a panel's title in the gofi dark theme.

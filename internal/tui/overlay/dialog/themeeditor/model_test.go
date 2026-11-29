@@ -78,7 +78,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, []theme.Appearance{theme.Dark, theme.Light}, editor.modes)
 	assert.False(t, editor.Changed())
 
-	terminal := newBoardEditor(t, theme.TerminalID)
+	terminal := newBoardEditor(t, theme.Terminal().ID)
 	assert.Equal(t, []theme.Appearance{theme.Auto, theme.Dark, theme.Light}, terminal.modes)
 	assert.Equal(t, "default", terminal.hex.Text())
 

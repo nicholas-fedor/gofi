@@ -17,18 +17,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// ReadMsg delivers the settings the sections show, read as the view opens and after each change
+// readMsg delivers the settings the sections show, read as the view opens and after each change
 // of the settings. The caller logs Err whether the view still shows or not.
-type ReadMsg struct {
+type readMsg struct {
 	// Err is why the settings could not be read, or nil.
 	Err error
 	// values are the settings, in registry order.
 	values []settings.Value
 }
 
-// WrittenMsg delivers the outcome of a change a section made. The caller logs Err whether the
+// writtenMsg delivers the outcome of a change a section made. The caller logs Err whether the
 // view still shows or not.
-type WrittenMsg struct {
+type writtenMsg struct {
 	// Err is the failed write, or nil.
 	Err error
 	// key is the setting.
@@ -55,9 +55,9 @@ func Noted(msg tea.Msg, log *zerolog.Logger) bool {
 	)
 
 	switch msg := msg.(type) {
-	case ReadMsg:
+	case readMsg:
 		err, what = msg.Err, "could not read the settings"
-	case WrittenMsg:
+	case writtenMsg:
 		err, what = msg.Err, "could not change the setting"
 	case scrobbling.LinksMsg:
 		err, what = msg.Err, "could not read the scrobble links"
@@ -111,11 +111,11 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such an outcome.
 func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case ReadMsg:
+	case readMsg:
 		s.landValues(&msg)
 
 		return nil, true
-	case WrittenMsg:
+	case writtenMsg:
 		return s.landWritten(&msg), true
 	default:
 		if cmd, ok := s.scrobbling.Update(msg); ok {
@@ -138,7 +138,7 @@ func (s *State) Values() settings.Values {
 // once a change made outside it lands. A view without a lister shows the defaults.
 //
 // Returns:
-//   - tea.Cmd: the read, which delivers a [ReadMsg], or nil.
+//   - tea.Cmd: the read, which delivers the settings read, or nil.
 func (s *State) Open() tea.Cmd {
 	lister := s.lister
 	if lister == nil {
@@ -151,7 +151,7 @@ func (s *State) Open() tea.Cmd {
 			err = fmt.Errorf("read settings: %w", err)
 		}
 
-		return ReadMsg{Err: err, values: values}
+		return readMsg{Err: err, values: values}
 	})
 }
 
@@ -166,7 +166,7 @@ func (s *State) Open() tea.Cmd {
 //   - args: the new value, as gofi config set takes it.
 //
 // Returns:
-//   - tea.Cmd: the write, which delivers a [WrittenMsg], or nil while one is in flight or
+//   - tea.Cmd: the write, which delivers its outcome, or nil while one is in flight or
 //     there is no store.
 func (s *State) Write(key string, args ...string) tea.Cmd {
 	value := s.values[key]
@@ -193,7 +193,7 @@ func (s *State) Write(key string, args ...string) tea.Cmd {
 //
 // Parameters:
 //   - msg: the settings.
-func (s *State) landValues(msg *ReadMsg) {
+func (s *State) landValues(msg *readMsg) {
 	if msg.Err != nil {
 		return
 	}
@@ -214,7 +214,7 @@ func (s *State) landValues(msg *ReadMsg) {
 //
 // Returns:
 //   - tea.Cmd: the write of the change that waited, the read after a failed write, or nil.
-func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
+func (s *State) landWritten(msg *writtenMsg) tea.Cmd {
 	if next, waited := s.writes.Done(msg.key); waited {
 		return s.send(msg.key, next)
 	}
@@ -237,7 +237,7 @@ func (s *State) landWritten(msg *WrittenMsg) tea.Cmd {
 //   - args: the new value, as gofi config set takes it.
 //
 // Returns:
-//   - tea.Cmd: the write, which delivers a [WrittenMsg].
+//   - tea.Cmd: the write, which delivers its outcome.
 func (s *State) send(key string, args []string) tea.Cmd {
 	store := s.store
 
@@ -247,6 +247,6 @@ func (s *State) send(key string, args []string) tea.Cmd {
 			err = fmt.Errorf("set %s: %w", key, err)
 		}
 
-		return WrittenMsg{Err: err, key: key, value: stored}
+		return writtenMsg{Err: err, key: key, value: stored}
 	})
 }

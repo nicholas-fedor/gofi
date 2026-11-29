@@ -349,7 +349,7 @@ func TestSidebarTargets(t *testing.T) {
 			fresh := focusRig(t, 120, 36)
 			before := fresh.Rows()
 
-			fresh.click(t, layout.Margin+1, row)
+			fresh.ClickAlone(layout.Margin+1, row)
 			assert.NotEqual(t, before, fresh.Rows(), "the zone of row %d takes a click", row)
 		}
 	})

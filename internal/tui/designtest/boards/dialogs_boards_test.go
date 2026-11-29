@@ -110,7 +110,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 				return
 			}
 
-			rows = strings.Split(build(t, "compact-albums-80x24", 80, 24).Canvas().Plain(), "\n")
+			rows = strings.Split(build(t, "compact-albums-80x24", 80, 24).Screen().Frame().Plain(), "\n")
 		})
 
 		if !assert.Len(t, rows, 24, name) {

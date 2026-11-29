@@ -4,7 +4,6 @@
 package playlists_test
 
 import (
-	"context"
 	"errors"
 	"image/color"
 	"path/filepath"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
@@ -42,12 +40,6 @@ type fakeLister struct {
 	lists *playliststest.PlaylistLister
 }
 
-// refChecker tells whether a playlist entry can still play by its ref.
-//
-// An entry whose ref starts with gone has lost its source. One whose ref starts with missing has
-// lost its file. Every other entry can play.
-type refChecker struct{}
-
 // Sizes of the window the tests draw in, the 120x36 board's.
 const (
 	// boardWidth is the window's width.
@@ -67,37 +59,8 @@ const (
 	sidebarWidth = 24
 )
 
-// refChecker tells the tests' entries apart.
-var _ playlists.Checker = refChecker{}
-
 // errPlaylists fails the fake's playlist calls.
 var errPlaylists = errors.New("fake: playlists unavailable")
-
-// Check returns each item's availability by its ref.
-//
-// Parameters:
-//   - _: unused.
-//   - items: the entries' items.
-//
-// Returns:
-//   - []availability.Availability: the availability of each item, in order.
-//   - error: nil.
-func (refChecker) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(items))
-
-	for i := range items {
-		switch {
-		case strings.HasPrefix(items[i].Ref, "gone"):
-			found = append(found, availability.SourceGone)
-		case strings.HasPrefix(items[i].Ref, "missing"):
-			found = append(found, availability.Missing)
-		default:
-			found = append(found, availability.Available)
-		}
-	}
-
-	return found, nil
-}
 
 // newFakeLister returns a source that lists no albums and the first three of the YouTube board's
 // playlists, each holding Liked Music's first twenty videos.
@@ -222,7 +185,7 @@ func serverSource(key, name string, lister *fakeLister) source.Connection {
 }
 
 // ownLibrary returns gofi's own playlists in a database of the test's own, which tell the entries
-// apart as refChecker does.
+// apart as [playliststest.RefChecker] does.
 //
 // Parameters:
 //   - t: the test.
@@ -237,7 +200,7 @@ func ownLibrary(t *testing.T) *playlists.Library {
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 
 	lib := playlists.NewLibrary(db, queuetest.Empty)
-	lib.UseChecker(refChecker{})
+	lib.UseChecker(playliststest.RefChecker{})
 
 	return lib
 }

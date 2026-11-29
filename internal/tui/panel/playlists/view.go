@@ -122,7 +122,7 @@ func (s *State) panel(
 		spec = drawList(cv, area, &playing, s, drawn, pal)
 	}
 
-	style.MarkToolbar(cv, area, &spec, []any{ToggleZone{Grid: false}, ToggleZone{Grid: true}})
+	style.MarkToolbar(cv, area, &spec, []any{toggleZone{Grid: false}, toggleZone{Grid: true}})
 
 	return spec, true
 }
@@ -158,7 +158,7 @@ func drawList(
 	}
 
 	table.Draw(cv, &inside, &tbl, pal)
-	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
+	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
 
 	return spec
 }
@@ -187,7 +187,7 @@ func drawGrid(
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows:   state.playlists,
 		Cover:  look.cover,
-		Tag:    func(index int) any { return CardZone{Index: index} },
+		Tag:    func(index int) any { return cardZone{Index: index} },
 		Shown:  grid.Rows(state.playlists, first, count, build, ends(state), pal),
 		First:  first,
 		Cursor: state.playlists.Cursor(),

@@ -243,11 +243,11 @@ func TestCursorItem(t *testing.T) {
 
 		r.Send(live.StateMsg(playback.State{Queue: entries, Current: 2, Status: playback.StatusPaused, Volume: 1}))
 		r.Press(panelview.TabQueue.Key())
-		require.Contains(t, cursorText(t, r, "Queue"), lister.videos[6].Title)
+		require.Contains(t, r.CursorTexts("Queue"), lister.videos[6].Title)
 
 		lister.reset()
 		r.Press("k")
-		require.Contains(t, cursorText(t, r, "Queue"), lister.videos[5].Title)
+		require.Contains(t, r.CursorTexts("Queue"), lister.videos[5].Title)
 		assert.Equal(t, []string{lister.videos[5].Ref}, lister.seen(), "the Queue view's entry under the cursor warms")
 
 		// The first run's dialog shows no row, so the entry warms again once the dialog closes.
@@ -340,6 +340,6 @@ func TestSearchHeldBack(t *testing.T) {
 		assert.Contains(t, text, "Elsewhere")
 		assert.NotRegexp(t, `Night Drive .* (preview only|unavailable)`, text)
 		assert.NotRegexp(t, `Elsewhere .* (preview only|unavailable)`, text, "a source the TUI does not list holds nothing back")
-		assert.Contains(t, cursorText(t, r, "Search"), "Night Drive", "the cursor starts past the preview")
+		assert.Contains(t, r.CursorTexts("Search"), "Night Drive", "the cursor starts past the preview")
 	})
 }

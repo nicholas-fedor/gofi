@@ -324,13 +324,13 @@ func TestColumnZones(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r, local, server := mouseRig(t, 120, 36)
-		clickText(t, r, "server 1")
+		r.ClickText("server 1")
 
 		asked, shown := len(server.Queries), r.Lines()
 		_, header := r.Cell("Length")
 
 		for col := layout.SidebarWidth; col < 120; col++ {
-			click(r, col, header)
+			r.ClickAlone(col, header)
 			assert.Len(t, server.Queries, asked, "column %d", col)
 			assert.Equal(t, shown, r.Lines(), "column %d", col)
 		}
@@ -345,7 +345,7 @@ func TestColumnZones(t *testing.T) {
 		require.NotEqual(t, "sort Recently added ▾", label)
 
 		asked = len(local.Queries)
-		click(r, cellIn(t, r, "Length", header, layout.SidebarWidth), header)
+		r.ClickAlone(cellIn(t, r, "Length", header, layout.SidebarWidth), header)
 		assert.Len(t, local.Queries, asked, "the length names no order")
 		assert.Equal(t, label, sortLabel(t, r))
 	})
@@ -355,7 +355,7 @@ func TestColumnZones(t *testing.T) {
 		_, header := wide.Cell("Added")
 
 		asked := len(local.Queries)
-		click(wide, cellIn(t, wide, "Added", header, layout.SidebarWidth), header)
+		wide.ClickAlone(cellIn(t, wide, "Added", header, layout.SidebarWidth), header)
 		assert.Len(t, local.Queries, asked, "the order in use lists nothing again")
 
 		wide.Press(keymap.SortMenu, keymap.Down, keymap.Enter)
@@ -365,13 +365,13 @@ func TestColumnZones(t *testing.T) {
 		asked = len(local.Queries)
 
 		for _, title := range []string{"Genre", "Length"} {
-			click(wide, cellIn(t, wide, title, header, layout.SidebarWidth), header)
+			wide.ClickAlone(cellIn(t, wide, title, header, layout.SidebarWidth), header)
 			assert.Len(t, local.Queries, asked, "the %s names no order", title)
 			assert.Equal(t, label, sortLabel(t, wide), title)
 		}
 
 		// The Added column lists in recently added once another order is in use.
-		click(wide, cellIn(t, wide, "Added", header, layout.SidebarWidth), header)
+		wide.ClickAlone(cellIn(t, wide, "Added", header, layout.SidebarWidth), header)
 		require.Greater(t, len(local.Queries), asked)
 		assert.Equal(t, catalog.SortAdded, local.Queries[len(local.Queries)-1].Sort)
 		assert.Equal(t, "sort Recently added ▾", sortLabel(t, wide))
@@ -387,14 +387,14 @@ func TestViewToggleZones(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r, _, _ := mouseRig(t, 120, 36)
 
-		clickText(t, r, "≡ List")
+		r.ClickText("≡ List")
 		assert.False(t, gridShows(r))
 
-		clickText(t, r, "▦ Grid")
-		clickText(t, r, "▦ Grid")
+		r.ClickText("▦ Grid")
+		r.ClickText("▦ Grid")
 		assert.True(t, gridShows(r))
 
-		clickText(t, r, "≡ List")
+		r.ClickText("≡ List")
 		assert.False(t, gridShows(r))
 	})
 }
@@ -485,7 +485,7 @@ func moonSafariRig(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 		Year: 1998, Duration: designtest.MinSec(7, 11),
 	}}
 
-	clickText(t, r, "Moon Safari")
+	r.ClickText("Moon Safari")
 	require.Equal(t, 2, listCursor(t, r))
 
 	return r, files
@@ -524,56 +524,6 @@ func mouseRig(t *testing.T, width, height int) (*rig.Rig, *library.AlbumsBrowser
 	r.Send(live.StateMsg(designtest.State()))
 
 	return r, files, server
-}
-
-// click clicks a cell a second after the last click, so it never pairs with one as a
-// double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func click(r *rig.Rig, col, row int) {
-	time.Sleep(time.Second)
-	r.Click(col, row)
-}
-
-// clickText clicks the first cell of the first place text shows on the frame.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//   - text: the text.
-func clickText(t *testing.T, r *rig.Rig, text string) {
-	t.Helper()
-
-	col, row := r.Cell(text)
-	click(r, col, row)
-}
-
-// doubleClick clicks a cell twice 100 ms apart.
-//
-// The first click comes a second after the last click.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func doubleClick(r *rig.Rig, col, row int) {
-	click(r, col, row)
-	time.Sleep(100 * time.Millisecond)
-	r.Click(col, row)
-}
-
-// wheel turns the wheel a step over a cell and runs every command it starts.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-//   - button: the wheel's direction.
-func wheel(r *rig.Rig, col, row int, button tea.MouseButton) {
-	r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: button, Mod: 0})
 }
 
 // cellIn returns the column where text first shows on a row of the frame from a column on.

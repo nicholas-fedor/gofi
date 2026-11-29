@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
-	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // TestSourcesCardKeepsFocus covers the Sources view's focused card, its cursor, keeping the
@@ -90,9 +89,10 @@ func TestUpNextFocus(t *testing.T) {
 		small.Send(live.StateMsg(long))
 		small.Press("tab", "G")
 
-		lines := small.Lines()
-		require.Less(t, upnext.Rows(layout.FullMinHeight), len(long.Queue))
-		assert.Contains(t, lines[fullTop+upnext.Rows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
+		// The panel shows 19 entries, so the last row of the panel holds the cursor's entry.
+		lines, entries := small.Lines(), 19
+		require.Less(t, entries, len(long.Queue))
+		assert.Contains(t, lines[fullTop+entries], "Encore 18", "the panel scrolls to the cursor")
 	})
 }
 
@@ -197,7 +197,7 @@ func TestMenuKeepsTabFromFocus(t *testing.T) {
 
 		// The wheel scrolls the panel up until the current entry, Track 151, is out of sight.
 		for range 60 {
-			r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+			r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
 		}
 
 		// upNext returns the Up next panel's rows, from the right edge of the main panel.

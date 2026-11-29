@@ -557,7 +557,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 			loader: false, land: true, wantLoads: nil,
 		},
 		{
-			name: "terminal theme", theme: theme.TerminalID, source: source.LocalKey, album: coverstest.CoverRef,
+			name: "terminal theme", theme: theme.Terminal().ID, source: source.LocalKey, album: coverstest.CoverRef,
 			profile: colorprofile.TrueColor, loader: true, land: true, wantLoads: nil,
 		},
 		{
@@ -709,13 +709,13 @@ func TestKittyCovers(t *testing.T) {
 
 		assert.Contains(t, r.Send(uv.CellSizeEvent{Width: 12, Height: 24}), "a=T", "the new size is drawn")
 
-		assert.Contains(t, r.Farewell(), "a=d")
-		assert.Empty(t, r.Farewell(), "every image is deleted once")
+		assert.Contains(t, r.Screen().Farewell(), "a=d")
+		assert.Empty(t, r.Screen().Farewell(), "every image is deleted once")
 
 		blocks := artModel(t, 120, 36, coverstest.Known(), "gofi", coverstest.Source(t, coverstest.Albums(0)))
 		truecolor(t, blocks)
 		blocks.Send(live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef)))
-		assert.Empty(t, blocks.Farewell(), "no covers")
+		assert.Empty(t, blocks.Screen().Farewell(), "no covers")
 	})
 }
 
@@ -730,8 +730,8 @@ func TestReattachForgetsCovers(t *testing.T) {
 		playing := live.StateMsg(coverstest.Playing(source.LocalKey, coverstest.CoverRef))
 		require.Contains(t, r.Send(playing), "a=T")
 
-		r.Reattach()
-		assert.Empty(t, r.Farewell(), "the new terminal holds no image to delete")
+		r.Screen().Reattach()
+		assert.Empty(t, r.Screen().Farewell(), "the new terminal holds no image to delete")
 	})
 }
 
@@ -966,7 +966,7 @@ func TestSixelAfterBlocks(t *testing.T) {
 
 		// The view comes first, since a redraw draws on the canvas a kept frame would share.
 		shown := r.View().Content
-		assert.Equal(t, r.Canvas().Render(), shown, "the view shows the frame of now, not one the sixel frames kept")
+		assert.Equal(t, r.Screen().Frame().Render(), shown, "the view shows the frame of now, not one the sixel frames kept")
 		assert.Contains(t, r.Send(artwork.ModeMsg{Mode: "sixel"}), at, "sixel paints the image again")
 	})
 }

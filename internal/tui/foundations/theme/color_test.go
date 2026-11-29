@@ -93,7 +93,7 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	t.Parallel()
 
 	for _, th := range builtins(t) {
-		if th.ID == TerminalID {
+		if th.ID == terminalID {
 			continue
 		}
 
@@ -120,7 +120,7 @@ func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	checked, lowest, closest := 0, math.Inf(1), ""
 
 	for _, th := range builtins(t) {
-		if th.ID == TerminalID {
+		if th.ID == terminalID {
 			continue
 		}
 

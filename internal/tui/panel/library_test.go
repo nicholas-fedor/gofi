@@ -118,7 +118,7 @@ func TestTrackReports(t *testing.T) {
 		},
 		{
 			name: "refused credentials", loadErr: source.ErrSignIn, want: source.StatusSignIn,
-			toasts: []string{ask.AlbumTitle, "Local" + toast.SignInSuffix},
+			toasts: []string{ask.AlbumTitle, toast.SignInTitle("Local")},
 		},
 		{name: "unreachable", loadErr: errRefused, want: source.StatusOffline, toasts: []string{ask.AlbumTitle}},
 		{name: "canceled", loadErr: context.Canceled, want: source.StatusUnchecked, toasts: []string{}},

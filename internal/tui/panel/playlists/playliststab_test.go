@@ -6,7 +6,6 @@ package playlists_test
 import (
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -86,8 +85,7 @@ func TestPlaylistDetailZones(t *testing.T) {
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
 		assert.Equal(t, []string{videos[1].Title}, selected(t, r, titles...), "the wheel over a button moves no cursor")
 
-		time.Sleep(time.Second)
-		r.Click(r.Cell(detail.BackHint))
+		r.ClickText(detail.BackHint)
 		assert.False(t, detailed(r), "the back hint closes the detail")
 
 		before := r.Frame()
@@ -162,10 +160,8 @@ func TestPlaylistZones(t *testing.T) {
 		r.Click(r.Cell(listLabel))
 		assert.NotContains(t, r.Frame(), "412 videos", "the list shows")
 
-		time.Sleep(time.Second)
-
 		col, row = r.Cell(titles[1])
-		r.Click(col, row)
+		r.ClickAlone(col, row)
 		r.Click(col, row)
 		require.True(t, detailed(r), "a double-click on the row opens it")
 		assert.Contains(t, r.Lines()[0], "gofi › Playlists › "+titles[1])

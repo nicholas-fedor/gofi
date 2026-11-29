@@ -38,7 +38,7 @@ type Panel struct {
 	// call turns a controller call into a command that reports its failure.
 	call ask.Call
 	// scroll is how far the wheel has scrolled the Up next panel.
-	scroll Scroll
+	scroll scrollOffset
 	// cursor is the highlighted row of the Mini player's queue.
 	cursor int
 }
@@ -68,17 +68,17 @@ type PanelZone struct {
 // Returns:
 //   - *Panel: the state.
 func New(list *table.QueueCursor, ctrl Jumper, call ask.Call) *Panel {
-	return &Panel{ctrl: ctrl, list: list, call: call, scroll: Scroll{anchor: 0, shift: 0}, cursor: 0}
+	return &Panel{ctrl: ctrl, list: list, call: call, scroll: scrollOffset{anchor: 0, shift: 0}, cursor: 0}
 }
 
-// Rows returns how many entries the Up next panel shows, its rows inside the border.
+// panelRows returns how many entries the Up next panel shows, its rows inside the border.
 //
 // Parameters:
 //   - height: the window height.
 //
 // Returns:
 //   - int: the rows.
-func Rows(height int) int {
+func panelRows(height int) int {
 	return layout.PanelHeight(height) - style.BorderCells
 }
 
@@ -112,7 +112,7 @@ func (p *Panel) Cursor() int {
 //   - tea.Cmd: the controller command the key starts, or nil.
 //   - bool: whether the key was the panel's to handle.
 func (p *Panel) FocusKey(key string, height int, st *playback.State) (tea.Cmd, bool) {
-	p.list.Fit(Rows(height))
+	p.list.Fit(panelRows(height))
 
 	cmd, ok := p.list.Key(key)
 	if ok {
@@ -130,7 +130,7 @@ func (p *Panel) FocusKey(key string, height int, st *playback.State) (tea.Cmd, b
 // Returns:
 //   - Look: the panel's scroll, and its cursor's position.
 func (p *Panel) FocusedLook(st *playback.State) Look {
-	return Look{Scroll: p.scroll, Cursor: p.list.Position(st)}
+	return Look{scroll: p.scroll, Cursor: p.list.Position(st)}
 }
 
 // JumpTo plays a queue entry.
@@ -151,7 +151,7 @@ func (p *Panel) JumpTo(id uint64) tea.Cmd {
 // Returns:
 //   - Look: the panel's scroll, with no cursor.
 func (p *Panel) Look() Look {
-	return Look{Scroll: p.scroll, Cursor: -1}
+	return Look{scroll: p.scroll, Cursor: -1}
 }
 
 // MiniKey handles the keys of the Mini player's queue.
@@ -225,5 +225,5 @@ func (p *Panel) jump(st *playback.State) tea.Cmd {
 //   - height: the window height.
 //   - st: the playback state whose queue is shown.
 func (p *Panel) reveal(height int, st *playback.State) {
-	p.scroll.reveal(st, Rows(height), p.list.Position(st))
+	p.scroll.reveal(st, panelRows(height), p.list.Position(st))
 }

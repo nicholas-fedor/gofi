@@ -39,3 +39,17 @@ func TestFavoriteChecker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone, availability.Missing}, found)
 }
+
+// TestRefChecker covers the entries told apart by their refs alone: a ref that starts with gone, one
+// that starts with missing, and any other.
+func TestRefChecker(t *testing.T) {
+	t.Parallel()
+
+	found, err := RefChecker{}.Check(t.Context(), []queue.Item{
+		{Source: source.LocalKey, Ref: "gone-1"},
+		{Source: source.LocalKey, Ref: "missing-2"},
+		{Source: source.LocalKey, Ref: "/music/a.flac"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []availability.Availability{availability.SourceGone, availability.Missing, availability.Available}, found)
+}

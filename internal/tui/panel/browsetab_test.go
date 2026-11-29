@@ -6,7 +6,6 @@ package panel_test
 import (
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -188,7 +187,7 @@ func TestBrowseClicks(t *testing.T) {
 		found := radio.BrowseStations()
 		r.Press(panelview.TabRadio.Key(), keymap.Browse)
 
-		clickText(r, rowName(found[3].Name))
+		r.ClickText(rowName(found[3].Name))
 		assert.Contains(t, browseCursor(t, r), rowName(found[3].Name))
 
 		col, row := r.Cell(rowName(found[3].Name))
@@ -199,43 +198,39 @@ func TestBrowseClicks(t *testing.T) {
 			return len(items) == 1 && items[0].Title == "Ellinikos 93.2"
 		}), 0).Return(nil).Once()
 
-		time.Sleep(time.Second)
-
 		col, row = r.Cell(rowName(found[4].Name))
-		r.Click(col, row)
+		r.ClickAlone(col, row)
 		r.Click(col, row)
 		assert.Len(t, noter.Notes(), 1, "the play is noted for its click")
 
 		r.Press(keymap.NextFocus)
 		require.Equal(t, titleTone(t, theme.TextMuted), designtest.StyleAt(t, r.Rows()[fullTop], "Browse"))
 
-		clickText(r, "/ Search stations")
+		r.ClickText("/ Search stations")
 		assert.Contains(t, r.Frame(), "/ ▏", "the field takes the keys")
 		assert.Equal(t, titleTone(t, theme.Accent), designtest.StyleAt(t, r.Rows()[fullTop], "Browse"), "the field takes the focus")
 		r.Press(keymap.Esc)
 
-		clickText(r, "tag any ▾")
+		r.ClickText("tag any ▾")
 		require.Contains(t, r.Frame(), "│ eclectic", "the tag picker's menu opens")
-
-		time.Sleep(time.Second)
 
 		// The entry's text starts two cells right of the menu's border.
 		col, row = r.Cell("│ eclectic")
-		r.Click(col+2, row)
+		r.ClickAlone(col+2, row)
 
 		asked := dir.Asked()
 		require.NotEmpty(t, asked)
 		assert.Equal(t, "eclectic", asked[len(asked)-1].Tag)
 		assert.NotContains(t, r.Frame(), "│ eclectic", "the menu closes")
 
-		clickText(r, "sort Popular ▾")
+		r.ClickText("sort Popular ▾")
 		require.Contains(t, r.Frame(), "│ Most clicked", "the sort picker's menu opens")
 
 		// A click outside the open menu closes it, as it closes the other menus.
-		clickText(r, rowName(found[10].Name))
+		r.ClickText(rowName(found[10].Name))
 		assert.NotContains(t, r.Frame(), "│ Most clicked", "the menu closes")
 
-		clickText(r, "esc back")
+		r.ClickText("esc back")
 		assert.NotContains(t, r.Lines()[0], "Browse", "Browse goes back to the Radio list")
 	})
 }

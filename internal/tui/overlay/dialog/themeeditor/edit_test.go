@@ -86,7 +86,7 @@ func TestThemeEditorSteppers(t *testing.T) {
 	editor.Key("h", "h")
 	assert.Equal(t, "#62FFED", editor.values[theme.Accent])
 
-	terminal := newBoardEditor(t, theme.TerminalID)
+	terminal := newBoardEditor(t, theme.Terminal().ID)
 	terminal.focusOn(redControl)
 	terminal.Key(keymap.Right, "")
 	assert.Equal(t, "default", terminal.values[theme.Background])

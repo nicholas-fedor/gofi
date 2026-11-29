@@ -29,8 +29,8 @@ type Family struct {
 
 // The Terminal theme and where the theme picker lists it.
 const (
-	// TerminalID is the ID of the Terminal theme, the ui.theme value that picks it.
-	TerminalID = "terminal"
+	// terminalID is the ID of the Terminal theme, the ui.theme value that picks it.
+	terminalID = "terminal"
 	// terminalName is the name the theme picker lists the Terminal theme under.
 	terminalName = "Terminal (ANSI)"
 	// terminalAfter is the ID of the theme that the Terminal theme follows in [Builtin], as the
@@ -167,7 +167,7 @@ func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error
 //   - *Theme: the Terminal theme, with appearance [Auto].
 func Terminal() *Theme {
 	return &Theme{
-		ID:         TerminalID,
+		ID:         terminalID,
 		Name:       terminalName,
 		Appearance: Auto,
 		colors: map[Token]color.Color{

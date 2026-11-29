@@ -85,12 +85,12 @@ func TestPlace(t *testing.T) {
 	assert.Nil(t, r.s.Art(area))
 	assert.Equal(t, []string{title}, r.s.Crumbs())
 
-	_, ok := r.s.Click(ToggleZone{Grid: true})
+	_, ok := r.s.Click(toggleZone{Grid: true})
 	require.True(t, ok)
 	assert.Nil(t, r.s.load(), "the cards in view have loaded")
 	assert.Len(t, r.s.Art(area), 10, "one cover per card in view")
 
-	_, ok = r.s.Click(ToggleZone{Grid: false})
+	_, ok = r.s.Click(toggleZone{Grid: false})
 	require.True(t, ok)
 	r.openAt(t, 1)
 

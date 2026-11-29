@@ -115,8 +115,8 @@ const (
 	greenControl
 	// blueControl is the B stepper.
 	blueControl
-	// CancelControl is Cancel.
-	CancelControl
+	// cancelControl is Cancel.
+	cancelControl
 	// saveControl is Save.
 	saveControl
 	// controls is how many controls take focus.

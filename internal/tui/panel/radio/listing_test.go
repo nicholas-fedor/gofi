@@ -64,8 +64,8 @@ func TestRadioFocused(t *testing.T) {
 	s, _, _ := browsingRadio(t)
 	assert.Empty(t, s.Marked(nil), "the view shows no favorite's mark")
 	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")
-	assert.Equal(t, []string{Title, browse.Title}, s.Crumbs())
-	assert.Equal(t, []string{Title}, newEmpty(t, time.Now).Crumbs())
+	assert.Equal(t, []string{title, browse.Title}, s.Crumbs())
+	assert.Equal(t, []string{title}, newEmpty(t, time.Now).Crumbs())
 
 	row, ok := s.Focused()
 	require.True(t, ok)

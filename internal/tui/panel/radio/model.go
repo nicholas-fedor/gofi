@@ -195,7 +195,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Title: title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabRadio, Finds: false, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}

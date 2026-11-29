@@ -69,7 +69,7 @@ func TestThemeEditorFocus(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 
 	for _, want := range []int{
-		hexControl, redControl, greenControl, blueControl, CancelControl,
+		hexControl, redControl, greenControl, blueControl, cancelControl,
 		saveControl, nameControl, modeControl, listControl,
 	} {
 		editor.Key(keymap.NextFocus, "")

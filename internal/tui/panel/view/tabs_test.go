@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -118,28 +117,6 @@ func panelTitle(t *testing.T, r *rig.Rig, title string) string {
 	return r.Lines()[row]
 }
 
-// clickAt clicks a cell a second after the last step, so the click never pairs with the one
-// before it as a double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func clickAt(r *rig.Rig, col, row int) {
-	time.Sleep(time.Second)
-	r.Click(col, row)
-}
-
-// clickText clicks the first cell of the first place text shows on the frame.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func clickText(r *rig.Rig, text string) {
-	col, row := r.Cell(text)
-	clickAt(r, col, row)
-}
-
 // radioRow returns the row of the Radio view that lists a station.
 //
 // Parameters:
@@ -234,18 +211,18 @@ func TestPartMenuPointer(t *testing.T) {
 		r.Size(120, 36)
 		r.Send(live.StateMsg(designtest.State()))
 
-		clickText(r, "♪ Tracks")
+		r.ClickText("♪ Tracks")
 
 		listed := r.Rows()
 
-		clickText(r, "Local ▾")
+		r.ClickText("Local ▾")
 		require.True(t, menuShows(r))
 
-		clickText(r, "Reckoner")
+		r.ClickText("Reckoner")
 		assert.False(t, menuShows(r), "a click elsewhere closes the menu")
 		assert.Equal(t, listed, r.Rows(), "and does nothing else")
 
-		clickText(r, "Local ▾")
+		r.ClickText("Local ▾")
 
 		menu := r.Frame()
 		require.Contains(t, menu, "│ ● "+srcs[0].Name, "the menu lists the local files")
@@ -253,7 +230,7 @@ func TestPartMenuPointer(t *testing.T) {
 
 		col, row := r.Cell(srcs[1].Name)
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		clickAt(r, col, row)
+		r.ClickAlone(col, row)
 
 		assert.False(t, menuShows(r))
 		assert.Contains(t, r.Frame(), "▎ ● "+srcs[1].Name, "the sidebar marks it active")
@@ -281,7 +258,7 @@ func TestPartsFollow(t *testing.T) {
 		assert.Contains(t, r.Frame(), named, "the Now playing view names the output")
 
 		r.Press(keymap.NowPlaying, keymap.Settings)
-		clickText(r, "Playback")
+		r.ClickText("Playback")
 		assert.Contains(t, r.Frame(), named, "the Settings view names the output")
 	})
 }
@@ -343,10 +320,10 @@ func TestTypingPart(t *testing.T) {
 		assert.Equal(t, tea.QuitMsg{}, pressed(r, keymap.Close), "a layout without the main panel types nowhere")
 
 		r.Size(120, 36)
-		clickText(r, "≡ Queue")
+		r.ClickText("≡ Queue")
 		assert.Equal(t, tea.QuitMsg{}, pressed(r, keymap.Close), "the open tab's part alone takes the keys")
 
-		clickText(r, "◎ Radio")
+		r.ClickText("◎ Radio")
 		assert.NotEqual(t, tea.QuitMsg{}, pressed(r, "w"))
 		require.Contains(t, r.Frame(), "/ qw", "the field kept the focus")
 

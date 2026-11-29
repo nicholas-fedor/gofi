@@ -152,8 +152,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 	form.DrawButtonRow(cv, &buttons, nil,
 		[]form.Button{
 			{
-				Tag: dialog.EditorZone{Control: CancelControl, Item: 0}, Label: box.CancelCopy,
-				Kind: form.ButtonPlain, Focused: d.focus.At == CancelControl,
+				Tag: dialog.EditorZone{Control: cancelControl, Item: 0}, Label: box.CancelCopy,
+				Kind: form.ButtonPlain, Focused: d.focus.At == cancelControl,
 			},
 			{
 				Tag: dialog.EditorZone{Control: saveControl, Item: 0}, Label: box.SaveCopy,

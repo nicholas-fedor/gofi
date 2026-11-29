@@ -75,7 +75,7 @@ func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 	}
 
 	assert.Equal(t, rows[:3], listed[:3], "the board's first rows are the first themes")
-	assert.Equal(t, TerminalID, themes[2].ID)
+	assert.Equal(t, terminalID, themes[2].ID)
 
 	next := 0
 
@@ -108,8 +108,8 @@ func TestResolve(t *testing.T) {
 		// A dark-only family stays dark.
 		{name: "nord", appearance: Light, want: "nord"},
 		{name: "rose-pine-moon", appearance: Light, want: "rose-pine-moon"},
-		{name: TerminalID, appearance: Dark, want: TerminalID},
-		{name: TerminalID, appearance: Light, want: TerminalID},
+		{name: terminalID, appearance: Dark, want: terminalID},
+		{name: terminalID, appearance: Light, want: terminalID},
 	}
 
 	for _, tt := range tests {
@@ -155,7 +155,7 @@ func TestTerminalTheme(t *testing.T) {
 	t.Parallel()
 
 	th := Terminal()
-	assert.Equal(t, TerminalID, th.ID)
+	assert.Equal(t, terminalID, th.ID)
 	assert.Equal(t, "Terminal (ANSI)", th.Name)
 	assert.Equal(t, Auto, th.Appearance)
 	assert.Len(t, th.colors, len(Tokens()), "no token beyond the design's")

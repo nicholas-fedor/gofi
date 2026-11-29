@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -56,14 +55,6 @@ var tabTitles = map[panelview.TabNumber]string{
 	panelview.TabPlaylists: "Playlists", panelview.TabQueue: "Queue", panelview.TabRadio: "Radio",
 	panelview.TabSources: "Sources",
 }
-
-// Mouse test timing.
-const (
-	// clickApart is how long the rig waits before a click, so two clicks never pair by chance.
-	clickApart = time.Second
-	// clickQuick is the time between the two clicks of a double-click in the tests.
-	clickQuick = 100 * time.Millisecond
-)
 
 // crumb returns the path to the open view the header shows, such as Albums, Search or
 // Settings › Appearance, or "" in the mini layout, which draws no header.
@@ -332,20 +323,6 @@ func (r *mouseRig) cellIn(t *testing.T, text string, row, from int) (int, int) {
 	return 0, 0
 }
 
-// click presses and releases the left button at a cell, a second after the last click, and runs
-// every command the click starts.
-//
-// Parameters:
-//   - t: the test.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func (r *mouseRig) click(t *testing.T, col, row int) {
-	t.Helper()
-
-	time.Sleep(clickApart)
-	r.Click(col, row)
-}
-
 // clickText clicks the first cell of the first place text shows, from row from down.
 //
 // Parameters:
@@ -356,32 +333,5 @@ func (r *mouseRig) clickText(t *testing.T, text string, from int) {
 	t.Helper()
 
 	col, row := r.cellOf(t, text, from)
-	r.click(t, col, row)
-}
-
-// doubleClick clicks a cell twice, 100 ms apart.
-//
-// Parameters:
-//   - t: the test.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func (r *mouseRig) doubleClick(t *testing.T, col, row int) {
-	t.Helper()
-
-	r.click(t, col, row)
-	time.Sleep(clickQuick)
-	r.Click(col, row)
-}
-
-// wheel turns the wheel a step over a cell and runs every command it starts.
-//
-// Parameters:
-//   - t: the test.
-//   - col: the cell's column.
-//   - row: the cell's row.
-//   - button: the wheel's way, up or down.
-func (r *mouseRig) wheel(t *testing.T, col, row int, button tea.MouseButton) {
-	t.Helper()
-
-	r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: button, Mod: 0})
+	r.ClickAlone(col, row)
 }

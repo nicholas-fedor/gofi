@@ -17,11 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// plainFrame draws the TUI's current frame as plain text.
-func plainFrame(r *rig.Rig) string {
-	return r.Frame()
-}
-
 // firstRow returns the frame row of the Albums view's first album, two rows below its header.
 //
 // Parameters:
@@ -151,7 +146,7 @@ func menuMarkStyle(t *testing.T, r *rig.Rig, name string) string {
 		}
 	}
 
-	require.Failf(t, "source not in the menu", "%q in\n%s", name, plainFrame(r))
+	require.Failf(t, "source not in the menu", "%q in\n%s", name, r.Frame())
 
 	return ""
 }
@@ -204,7 +199,7 @@ func sidebarCount(t *testing.T, r *rig.Rig, name string) int {
 		return count
 	}
 
-	require.Failf(t, "source not in the sidebar", "%q in\n%s", name, plainFrame(r))
+	require.Failf(t, "source not in the sidebar", "%q in\n%s", name, r.Frame())
 
 	return -1
 }

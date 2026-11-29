@@ -34,8 +34,8 @@ const (
 
 // Radio view copy, from the 120x36 Radio board.
 const (
-	// Title is the view's name, which titles its panel and starts its breadcrumb.
-	Title = "Radio"
+	// title is the view's name, which titles its panel and starts its breadcrumb.
+	title = "Radio"
 	// streamLabel heads the block about the playing station.
 	streamLabel = "NOW STREAMING"
 	// addButton adds a station.
@@ -79,7 +79,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - pal: the styles to draw with.
 func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, pal *style.Palette) {
 	spec := style.Panel{
-		Title: Title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
+		Title: title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 
@@ -192,7 +192,7 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 				written := cv.Text(col, area.Row, seg.Text, seg.Style, -1)
 
 				if key := buttonKey(i); key != "" {
-					cv.Mark(col, area.Row, written, 1, ButtonZone{Key: key})
+					cv.Mark(col, area.Row, written, 1, buttonZone{Key: key})
 				}
 
 				col += written

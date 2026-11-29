@@ -172,10 +172,10 @@ func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 
 	for _, msg := range designtest.RunCmds(cmd) {
 		switch msg := msg.(type) {
-		case WrittenMsg:
+		case writtenMsg:
 			require.NoError(t, msg.Err)
 			r.state.landWritten(&msg)
-		case ReadMsg:
+		case readMsg:
 			r.state.landValues(&msg)
 		default:
 			others = append(others, msg)

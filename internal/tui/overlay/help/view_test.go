@@ -38,7 +38,7 @@ func terminalPalette(t *testing.T) *style.Palette {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	th, err := theme.Resolve(themes, theme.TerminalID, theme.Dark)
+	th, err := theme.Resolve(themes, theme.Terminal().ID, theme.Dark)
 	require.NoError(t, err)
 
 	p := style.New(th)

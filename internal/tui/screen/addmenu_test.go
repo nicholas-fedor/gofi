@@ -113,11 +113,11 @@ func TestAddMenuBoard(t *testing.T) {
 				assert.Equal(t, designtest.SGR(pal.Style(theme.Text, theme.Surface, false)), styleAt(tt.col+2, top+3))
 				assert.Equal(t, designtest.SGR(pal.Style(theme.BorderFocus, theme.Surface, false)), styleAt(tt.col, top+1))
 
-				r.click(t, tt.col, top+1)
+				r.ClickAlone(tt.col, top+1)
 				assert.True(t, addMenuShows(r.Rig), "the box's border is a zone of its own")
 
 				for i, kind := range addKinds {
-					time.Sleep(clickApart)
+					time.Sleep(rig.ClickApart)
 					openFlow(t, r.Rig, tea.MouseClickMsg{X: tt.col + 2, Y: top + 2 + i, Button: tea.MouseLeft, Mod: 0}, kind.Title)
 					assert.Nil(t, r.Update(tea.MouseReleaseMsg{X: tt.col + 2, Y: top + 2 + i, Button: tea.MouseLeft, Mod: 0}))
 
@@ -267,7 +267,7 @@ func TestAddMenuOpens(t *testing.T) {
 		col, row := mini.cellOf(t, "+ "+caption.AddSourceLabel, fullTop)
 
 		mini.Size(60, 12)
-		mini.click(t, col, row)
+		mini.ClickAlone(col, row)
 		mini.Size(120, 36)
 		assert.False(t, addMenuShows(mini.Rig), "the mini layout has no Sources view to open it over")
 		assert.Equal(t, titleOf(panelview.TabAlbums), crumb(mini.Rig))

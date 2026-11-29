@@ -4,9 +4,7 @@
 package panel_test
 
 import (
-	"context"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -24,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -42,7 +39,7 @@ type listsRig struct {
 
 	// db is the database.
 	db *store.Store
-	// own keeps gofi's own playlists, which tell their entries apart as refChecker does.
+	// own keeps gofi's own playlists, which tell their entries apart as [playliststest.RefChecker] does.
 	own *playlists.Library
 	// favs keeps the favorites, every one of which can play.
 	favs *favorites.Library
@@ -52,68 +49,8 @@ type listsRig struct {
 	files *library.AlbumsBrowser
 }
 
-// everyFavorite is a check that finds every favorite available, so the tests do not depend
-// on the disk.
-type everyFavorite struct{}
-
-// refChecker is a check that tells the entries of gofi's own playlists apart by their refs.
-type refChecker struct{}
-
-// The checks serve the favorites and gofi's own playlists.
-var (
-	_ favorites.Checker = everyFavorite{}
-	_ playlists.Checker = refChecker{}
-)
-
 // fullTop is the top row of the panels at 120x36, below the header.
 const fullTop = 1
-
-// Check marks every favorite available.
-//
-// Parameters:
-//   - _: unused.
-//   - favs: the favorites.
-//
-// Returns:
-//   - []availability.Availability: [availability.Available] for each.
-//   - error: nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(favs))
-	for range favs {
-		found = append(found, availability.Available)
-	}
-
-	return found, nil
-}
-
-// Check returns each item's availability by how its ref starts:
-//   - gone: the item's source is not listed.
-//   - missing: the item is gone from its source.
-//   - anything else: the item is available.
-//
-// Parameters:
-//   - _: unused.
-//   - items: the entries.
-//
-// Returns:
-//   - []availability.Availability: the availability of each.
-//   - error: nil.
-func (refChecker) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(items))
-
-	for i := range items {
-		switch {
-		case strings.HasPrefix(items[i].Ref, "gone"):
-			found = append(found, availability.SourceGone)
-		case strings.HasPrefix(items[i].Ref, "missing"):
-			found = append(found, availability.Missing)
-		default:
-			found = append(found, availability.Available)
-		}
-	}
-
-	return found, nil
-}
 
 // newListsRig builds the rig with nothing kept yet and sizes it to the 120x36 board.
 //
@@ -132,10 +69,10 @@ func newListsRig(t *testing.T) *listsRig {
 	t.Cleanup(func() { _ = db.Close() })
 
 	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(refChecker{})
+	own.UseChecker(playliststest.RefChecker{})
 
 	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(everyFavorite{})
+	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 	files.Listing = library.BoardAlbums()
@@ -204,20 +141,6 @@ func (r *listsRig) openOwnLists(t *testing.T) {
 	require.Contains(t, r.Frame(), "Favorites", "gofi's own lists show")
 }
 
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
 // noFavorites builds a TUI whose gofi keeps no favorites.
 //
 // It shows the mini player over no sources, with no playback state yet. It is called inside a
@@ -256,7 +179,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 	station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	item := queue.ItemOf(localTrack("Angel"))
+	item := queue.ItemOf(library.LocalTrack("Angel"))
 	track, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 

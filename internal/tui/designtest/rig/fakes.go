@@ -78,13 +78,7 @@ func (r *RefreshingBrowser) Refresh() {
 //   - string: SavePath.
 //   - error: SaveErr.
 func (f *ThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
-	f.Created = append(f.Created, th)
-
-	if f.SaveErr != nil {
-		return "", f.SaveErr
-	}
-
-	return f.SavePath, nil
+	return recorded(&f.Created, th, f.SavePath, f.SaveErr)
 }
 
 // ExportTheme records the theme and returns ExportPath, or ExportErr.
@@ -96,13 +90,7 @@ func (f *ThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, e
 //   - string: ExportPath.
 //   - error: ExportErr.
 func (f *ThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
-	f.Exported = append(f.Exported, th)
-
-	if f.ExportErr != nil {
-		return "", f.ExportErr
-	}
-
-	return f.ExportPath, nil
+	return recorded(&f.Exported, th, f.ExportPath, f.ExportErr)
 }
 
 // KeepTheme records the theme and returns KeepErr.
@@ -156,13 +144,7 @@ func (f *ThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme
 //   - string: SavePath.
 //   - error: SaveErr.
 func (f *ThemeKeeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
-	f.Replaced = append(f.Replaced, th)
-
-	if f.SaveErr != nil {
-		return "", f.SaveErr
-	}
-
-	return f.SavePath, nil
+	return recorded(&f.Replaced, th, f.SavePath, f.SaveErr)
 }
 
 // ListingBrowser returns a browser of length filler albums of the source with key, which reports
@@ -220,4 +202,26 @@ func Over(browsers ...source.Browser) []source.Connection {
 	}
 
 	return srcs
+}
+
+// recorded appends a theme to the themes a call recorded, and answers the call with a path or a
+// failure.
+//
+// Parameters:
+//   - kept: the themes the call recorded so far.
+//   - th: the theme.
+//   - path: the path the call gives.
+//   - err: the failure the call returns, or nil.
+//
+// Returns:
+//   - string: path, or "" with a failure.
+//   - error: err.
+func recorded(kept *[]*theme.Theme, th *theme.Theme, path string, err error) (string, error) {
+	*kept = append(*kept, th)
+
+	if err != nil {
+		return "", err
+	}
+
+	return path, nil
 }

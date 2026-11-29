@@ -63,10 +63,6 @@ const (
 	mouseServerName = "server 1"
 )
 
-// clickGap is how long a test waits before a click, so it never pairs with the click before it
-// as a double-click.
-const clickGap = time.Second
-
 // errUnreachable is a server that could not be reached.
 var errUnreachable = errors.New("connection refused")
 
@@ -355,8 +351,7 @@ func TestSourcesZones(t *testing.T) {
 
 		// A card's details start two cells in, on the row below its top border.
 		serverCol, serverRow := r.Cell("╭─ " + mouseServerName)
-		time.Sleep(clickGap)
-		r.Click(serverCol+2, serverRow+1)
+		r.ClickAlone(serverCol+2, serverRow+1)
 		assert.Equal(t, []string{mouseServerName}, focusedCards(t, r))
 
 		localCol, localRow := r.Cell("╭─ " + localName)
@@ -364,17 +359,14 @@ func TestSourcesZones(t *testing.T) {
 		assert.Equal(t, []string{localName}, focusedCards(t, r), "the wheel moves between the cards")
 
 		r.Send(tea.MouseWheelMsg{X: localCol, Y: localRow, Button: tea.MouseWheelDown, Mod: 0})
-		time.Sleep(clickGap)
-		r.Click(localCol, localRow)
+		r.ClickAlone(localCol, localRow)
 		assert.Equal(t, []string{localName}, focusedCards(t, r))
 
-		time.Sleep(clickGap)
-		r.Click(serverCol, serverRow)
+		r.ClickAlone(serverCol, serverRow)
 		r.Click(serverCol, serverRow)
 		assert.Equal(t, 1, tested.Tests, "a double-click tests the server")
 
-		time.Sleep(clickGap)
-		r.Click(r.Cell(" " + caption.TestCopy + " "))
+		r.ClickText(" " + caption.TestCopy + " ")
 		assert.Equal(t, 2, tested.Tests, "the card's button tests the server")
 
 		kinds := kind.Declared(accts)
@@ -382,8 +374,7 @@ func TestSourcesZones(t *testing.T) {
 			require.NotContains(t, r.Frame(), "│ "+kind.Label)
 		}
 
-		time.Sleep(clickGap)
-		r.Click(cellIn(t, r, "+ "+caption.AddSourceLabel, 1, layout.SidebarWidth))
+		r.ClickAlone(cellIn(t, r, "+ "+caption.AddSourceLabel, 1, layout.SidebarWidth))
 
 		shown := r.Frame()
 		for _, kind := range kinds {
@@ -410,26 +401,22 @@ func TestRemoveDialogZones(t *testing.T) {
 		r.Click(r.Cell("SOURCES"))
 
 		col, row := r.Cell("╭─ " + mouseServerName)
-		time.Sleep(clickGap)
-		r.Click(col, row)
+		r.ClickAlone(col, row)
 		r.Press(keymap.Remove)
 		require.Contains(t, r.Frame(), removing)
 
-		time.Sleep(clickGap)
-		r.Click(r.Cell("◉ Albums"))
+		r.ClickText("◉ Albums")
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
 		assert.True(t, showsSources(r), "the dialog keeps the click from the sidebar")
 		assert.Equal(t, []string{mouseServerName}, focusedCards(t, r), "and the wheel from the cards")
 
-		time.Sleep(clickGap)
-		r.Click(r.Cell(" " + box.CancelCopy + " "))
+		r.ClickText(" " + box.CancelCopy + " ")
 		assert.NotContains(t, r.Frame(), removing)
 
 		r.Press(keymap.Remove)
 
 		_, buttons := r.Cell(" " + box.CancelCopy + " ")
-		time.Sleep(clickGap)
-		r.Click(cellIn(t, r, " "+box.RemoveCopy+" ", buttons, 0))
+		r.ClickAlone(cellIn(t, r, " "+box.RemoveCopy+" ", buttons, 0))
 		assert.Equal(t, []string{mouseServerKey}, admin.Removed)
 	})
 }
@@ -460,11 +447,10 @@ func TestYouTubeCardButtons(t *testing.T) {
 		test, _ := cellIn(t, r, " "+caption.TestCopy+" ", row, 0)
 		assert.Equal(t, signIn-box.ButtonGap-canvas.Width(" "+caption.TestCopy+" "), test, "the buttons are two cells apart")
 
-		time.Sleep(clickGap)
-		r.Click(r.Cell("╭─ " + localName))
+		r.ClickText("╭─ " + localName)
 		require.Equal(t, []string{localName}, focusedCards(t, r))
 
-		time.Sleep(clickGap)
+		time.Sleep(rig.ClickApart)
 
 		clicked := r.Update(tea.MouseClickMsg{X: signIn, Y: row, Button: tea.MouseLeft, Mod: 0})
 		require.NotNil(t, clicked, "the click at %d,%d starts a command", signIn, row)
@@ -478,7 +464,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 		for i, press := range []func() tea.Cmd{
 			func() tea.Cmd {
-				time.Sleep(clickGap)
+				time.Sleep(rig.ClickApart)
 
 				cmd := r.Update(tea.MouseClickMsg{X: test, Y: row, Button: tea.MouseLeft, Mod: 0})
 				r.Send(tea.MouseReleaseMsg{X: test, Y: row, Button: tea.MouseLeft, Mod: 0})
@@ -720,8 +706,7 @@ func clickCard(t *testing.T, r *rig.Rig, name string) {
 	t.Helper()
 
 	col, row := r.Cell("╭─ " + name + " ─")
-	time.Sleep(clickGap)
-	r.Click(col+2, row+1)
+	r.ClickAlone(col+2, row+1)
 	require.Equal(t, []string{name}, focusedCards(t, r))
 }
 

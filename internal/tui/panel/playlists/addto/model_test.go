@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -19,6 +21,7 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto/mocks"
 )
 
 // errRefused is the failure the tests give a library.
@@ -31,8 +34,8 @@ func addToLibrary() *playliststest.PlaylistLibrary {
 }
 
 // itemsRequest returns the request that adds items, under a title and an artist.
-func itemsRequest(title, artist string, album bool, items ...queue.Item) AddRequest {
-	return AddRequest{
+func itemsRequest(title, artist string, album bool, items ...queue.Item) addRequest {
+	return addRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return items, nil },
 		Title: title, Artist: artist, Album: album,
 	}
@@ -40,12 +43,12 @@ func itemsRequest(title, artist string, album bool, items ...queue.Item) AddRequ
 
 // shownMenu returns the menu open on gofi's own playlists for a request, as the caller shows it
 // once they list.
-func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request AddRequest) *Menu {
+func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request addRequest) *Menu {
 	t.Helper()
 
 	addTo := newMenu(t, lib)
 
-	listed, ok := addTo.ask(request)().(ListedMsg)
+	listed, ok := addTo.ask(request)().(listedMsg)
 	require.True(t, ok)
 	addTo.show(&listed)
 	require.True(t, addTo.Showing())
@@ -73,7 +76,7 @@ func TestAsk(t *testing.T) {
 	addTo := newMenu(t, lib)
 	assert.False(t, addTo.Showing())
 
-	msg, ok := addTo.ask(itemsRequest("Angel", "Massive Attack", false))().(ListedMsg)
+	msg, ok := addTo.ask(itemsRequest("Angel", "Massive Attack", false))().(listedMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.Err)
 	assert.Equal(t, []string{"Late Night", "Road Trip 2026"}, msg.Names)
@@ -82,7 +85,7 @@ func TestAsk(t *testing.T) {
 
 	lib.Err = errRefused
 
-	msg, ok = addTo.ask(itemsRequest("Angel", "Massive Attack", false))().(ListedMsg)
+	msg, ok = addTo.ask(itemsRequest("Angel", "Massive Attack", false))().(listedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errRefused)
 	assert.Nil(t, msg.Names)
@@ -187,7 +190,7 @@ func TestAddFails(t *testing.T) {
 
 	lib := addToLibrary()
 	addTo := newMenu(t, lib)
-	failing := AddRequest{
+	failing := addRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return nil, errRefused },
 		Title: "Mezzanine", Artist: "", Album: true,
 	}
@@ -203,4 +206,40 @@ func TestAddFails(t *testing.T) {
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, playlists.ErrNoPlaylist)
 	assert.Empty(t, msg.Body)
+}
+
+// TestLandListed covers the playlists landing for the menu.
+//
+// Playlists that do not list show the failure's toast. Playlists that list while another menu or a
+// dialog covers the screen open nothing. A menu over no library adds nothing on enter.
+func TestLandListed(t *testing.T) {
+	t.Parallel()
+
+	toasts := mocks.NewMockNotifier(t)
+	log := zerolog.Nop()
+	covered := false
+	addTo := New(Deps{
+		Library: nil, Run: designtest.Run(t), Sources: nil, Toasts: toasts, Log: &log, Changed: nil,
+		Covered: func() bool { return covered },
+	})
+
+	toasts.EXPECT().Push(ask.Error, toastAddFailedTitle, ask.LogBody).Return(nil).Once()
+
+	_, took := addTo.Land(listedMsg{Err: errRefused, Request: addRequest{}, Names: nil})
+	require.True(t, took)
+	assert.False(t, addTo.Showing(), "playlists that do not list open nothing")
+
+	request := itemsRequest("Mezzanine", "", true)
+	covered = true
+
+	_, took = addTo.Land(listedMsg{Err: nil, Request: request, Names: []string{"A"}})
+	require.True(t, took)
+	assert.False(t, addTo.Showing(), "the menu opens over no other menu")
+
+	covered = false
+
+	_, took = addTo.Land(listedMsg{Err: nil, Request: request, Names: []string{"Late Night"}})
+	require.True(t, took)
+	require.True(t, addTo.Showing())
+	assert.Nil(t, addTo.Key(keymap.Enter), "a menu over no library adds nothing")
 }

@@ -29,9 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// clickApart is how long a test waits before a click, so two clicks never pair as a double-click.
-const clickApart = time.Second
-
 // mouseRig returns a rig that plays the design state in a window of a size.
 //
 // The rig lists two sources. The local files list the design albums and hold the album detail's
@@ -160,17 +157,6 @@ func columnPosition(bar *layout.Rect, col int, length time.Duration) time.Durati
 	return length * time.Duration(cell) / time.Duration(bar.Width)
 }
 
-// click clicks a cell a second after the last click, so it pairs with no click before it.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func click(r *rig.Rig, col, row int) {
-	time.Sleep(clickApart)
-	r.Click(col, row)
-}
-
 // TestDragSeek covers dragging the progress bar from a press to a release.
 //
 // The press starts the drag. The bar and the elapsed time follow the pointer while it moves. A
@@ -265,7 +251,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 				for row := height - layout.NowPlayingRows; row < height; row++ {
 					for col := range width {
-						time.Sleep(clickApart)
+						time.Sleep(rig.ClickApart)
 						r.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
 
 						shown := r.Lines()
@@ -344,16 +330,16 @@ func TestClickVolume(t *testing.T) {
 					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
 				)
 
-				click(r, col, row)
+				r.ClickAlone(col, row)
 
 				muted := designtest.State()
 				muted.Volume = 0
 				r.Send(live.StateMsg(muted))
 
-				click(r, col+2, row)
+				r.ClickAlone(col+2, row)
 
 				// With the mute ended, a third click at no volume mutes rather than restoring 72%.
-				click(r, col+2, row)
+				r.ClickAlone(col+2, row)
 			})
 		})
 	}

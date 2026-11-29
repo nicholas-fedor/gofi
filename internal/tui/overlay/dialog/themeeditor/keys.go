@@ -100,7 +100,7 @@ func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
 		d.listKey(key)
 	case redControl, greenControl, blueControl:
 		d.stepKey(key)
-	case CancelControl, saveControl:
+	case cancelControl, saveControl:
 		if key == keymap.Enter {
 			return d.press(d.focus.At, 0)
 		}

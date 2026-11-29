@@ -9,7 +9,6 @@ import (
 	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -21,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
 // Rig is the whole TUI, built for a test.
@@ -118,54 +116,6 @@ func New(tb testing.TB, cfg *Config) *Rig {
 	return built
 }
 
-// Cell returns where text first shows on the frame, reading the rows top down, and fails the test
-// when it does not show.
-//
-// Parameters:
-//   - text: the text.
-//
-// Returns:
-//   - col: the column of the text's first cell.
-//   - row: its row.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (r *Rig) Cell(text string) (col, row int) {
-	r.tb.Helper()
-
-	rows := r.Lines()
-
-	for at, line := range rows {
-		if before, _, ok := strings.Cut(line, text); ok {
-			return canvas.Width(before), at
-		}
-	}
-
-	require.Failf(r.tb, "text not on the frame", "%q in\n%s", text, strings.Join(rows, "\n"))
-
-	return 0, 0
-}
-
-// Click presses and releases the left button at a cell, and runs every command each starts. Two
-// clicks on one zone pair as a double-click unless the test sleeps between them.
-//
-// Parameters:
-//   - col: the cell's column.
-//   - row: the cell's row.
-func (r *Rig) Click(col, row int) {
-	r.tb.Helper()
-
-	r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
-	r.Send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
-}
-
-// Frame returns the frame the TUI shows as plain text, one row per line.
-//
-// Returns:
-//   - string: the rows, joined by newlines.
-func (r *Rig) Frame() string {
-	return strings.Join(r.Lines(), "\n")
-}
-
 // HoldTimers leaves each command that waits on a timer from now on waiting until the test ends, as
 // [Config.HoldTimers] does from the start.
 //
@@ -173,59 +123,6 @@ func (r *Rig) Frame() string {
 // out first.
 func (r *Rig) HoldTimers() {
 	r.holdTimers = true
-}
-
-// Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it, so the press reads
-// back as that name. It fails the test for a name that names no key.
-//
-// Parameters:
-//   - name: the name, such as enter, space, ctrl+r, shift+left or a.
-//
-// Returns:
-//   - tea.KeyPressMsg: the key press.
-func (r *Rig) Key(name string) tea.KeyPressMsg {
-	r.tb.Helper()
-
-	press, ok := keyPress(name)
-	require.True(r.tb, ok, "%q names no key", name)
-
-	return press
-}
-
-// Lines returns the rows of the frame the TUI shows, as plain text, each as wide as the window.
-//
-// Returns:
-//   - []string: the rows.
-func (r *Rig) Lines() []string {
-	rows := r.Rows()
-	for i, row := range rows {
-		rows[i] = ansi.Strip(row)
-	}
-
-	return rows
-}
-
-// Press presses keys one after another, by the names [tea.KeyPressMsg.String] gives them, and
-// runs every command each starts.
-//
-// Parameters:
-//   - keys: the names, such as enter, ctrl+r or a.
-func (r *Rig) Press(keys ...string) {
-	r.tb.Helper()
-
-	for _, key := range keys {
-		r.Send(r.Key(key))
-	}
-}
-
-// Rows returns the rows of the frame the TUI shows as the terminal gets them, with the escape
-// sequences that style each run of cells. [designtest.StyleAt] reads the style of a text on a row,
-// and [designtest.CellStyle] reads the style of a cell.
-//
-// Returns:
-//   - []string: the rows.
-func (r *Rig) Rows() []string {
-	return strings.Split(r.View().Content, "\n")
 }
 
 // Run runs cmd and every command the messages it delivers start until no command is left.

@@ -9,7 +9,6 @@ import (
 	"testing"
 	"testing/synctest"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -245,24 +244,6 @@ func searchModel(t *testing.T) *rig.Rig {
 	return r
 }
 
-// typed hands the TUI the keys that type text, one rune at a time, without running their commands.
-//
-// Parameters:
-//   - r: the TUI.
-//   - text: the text.
-//
-// Returns:
-//   - tea.Cmd: the command of the last key, which is the debounce of the full text.
-func typed(r *rig.Rig, text string) tea.Cmd {
-	var cmd tea.Cmd
-
-	for _, each := range text {
-		cmd = r.Update(r.Key(string(each)))
-	}
-
-	return cmd
-}
-
 // searched opens the Search view and types query. It waits out the debounce of the last key and
 // lands every source's answer.
 //
@@ -271,7 +252,7 @@ func typed(r *rig.Rig, text string) tea.Cmd {
 //   - query: the text typed.
 func searched(r *rig.Rig, query string) {
 	r.Update(r.Key("/"))
-	r.Run(typed(r, query))
+	r.Run(r.Type(query))
 }
 
 // firstRow returns the frame row of the Albums view's first album, two rows below its header.

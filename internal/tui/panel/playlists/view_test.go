@@ -127,15 +127,15 @@ func TestDrawZones(t *testing.T) {
 
 	cv, _, _ := drawPanel(t, r.s, look)
 	list := zoneTags(cv)
-	assert.True(t, list[RowZone{Index: 0}])
-	assert.True(t, list[ToggleZone{Grid: false}])
-	assert.True(t, list[ToggleZone{Grid: true}])
+	assert.True(t, list[rowZone{Index: 0}])
+	assert.True(t, list[toggleZone{Grid: false}])
+	assert.True(t, list[toggleZone{Grid: true}])
 
 	r.s.grid.Toggle(r.s.playlists)
 
 	grid, spec, listed := drawPanel(t, r.s, look)
 	assert.True(t, listed)
-	assert.True(t, zoneTags(grid)[CardZone{Index: 0}])
+	assert.True(t, zoneTags(grid)[cardZone{Index: 0}])
 	assert.Contains(t, grid.Plain(), "412 videos")
 	assert.Contains(t, grid.Plain(), "1,287 videos")
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), spec.Toolbar[1].Style, "the Grid button is active")

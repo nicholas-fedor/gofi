@@ -39,7 +39,7 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	cv := canvas.New(boardPanelWidth, height, pal.Base)
 
 	DrawPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: height - 1}, st,
-		&Look{Scroll: Scroll{anchor: 0, shift: 0}, Cursor: -1}, pal)
+		&Look{scroll: scrollOffset{anchor: 0, shift: 0}, Cursor: -1}, pal)
 
 	return cv
 }
@@ -111,12 +111,12 @@ func TestUpNextScroll(t *testing.T) {
 	t.Parallel()
 
 	st := longQueue(60, 30)
-	scroll := Scroll{anchor: 0, shift: 0}
+	scroll := scrollOffset{anchor: 0, shift: 0}
 
 	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
 
 	scroll.step(&st, 10, keymap.Down)
-	assert.Equal(t, Scroll{anchor: st.Current, shift: 1}, scroll)
+	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 1}, scroll)
 	assert.Equal(t, 26, scroll.first(&st, 10))
 
 	scroll.step(&st, 10, keymap.Up)
@@ -129,7 +129,7 @@ func TestUpNextScroll(t *testing.T) {
 	pal := designtest.Palette(t)
 	cv := canvas.New(boardPanelWidth, 12, pal.Base)
 	DrawPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: 11}, &st,
-		&Look{Scroll: scroll, Cursor: -1}, pal)
+		&Look{scroll: scroll, Cursor: -1}, pal)
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
@@ -148,7 +148,7 @@ func TestUpNextScroll(t *testing.T) {
 	assert.Equal(t, 26, scroll.first(&st, 10), "another entry playing ends the scroll")
 
 	short := longQueue(5, 2)
-	scroll = Scroll{anchor: 0, shift: 0}
+	scroll = scrollOffset{anchor: 0, shift: 0}
 	scroll.step(&short, 10, keymap.Down)
 	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
 }
@@ -254,11 +254,11 @@ func TestUpNextReveal(t *testing.T) {
 
 	st := designtest.HistoryState()
 	rows := 4
-	scroll := Scroll{anchor: 0, shift: 0}
+	scroll := scrollOffset{anchor: 0, shift: 0}
 	follow := scroll.first(&st, rows)
 
 	scroll.reveal(&st, rows, follow+1)
-	assert.Equal(t, Scroll{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
+	assert.Equal(t, scrollOffset{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
 
 	scroll.reveal(&st, rows, follow+rows+2)
 	assert.Equal(t, follow+3, scroll.first(&st, rows), "an entry below shows on the last row")

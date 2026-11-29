@@ -4,17 +4,14 @@
 package tabs_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -22,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
@@ -34,6 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -46,46 +43,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// everyFavorite is a check that finds every favorite available, so the tests do not depend on
-// the disk.
-type everyFavorite struct{}
-
 // pingMsg is a message only the test's part takes.
 type pingMsg struct{}
-
-// Every favorite of the tests can play.
-var _ favorites.Checker = everyFavorite{}
-
-// Mouse test timing.
-const (
-	// clickApart is how long a test waits before a click, so two clicks never pair by chance.
-	clickApart = time.Second
-	// clickQuick is the time between the two clicks of a double-click in the tests.
-	clickQuick = 100 * time.Millisecond
-)
 
 // stripEntry matches one tab of the compact layout's tab strip, with these groups:
 //   - the tab's key.
 //   - the tab's name, empty for a tab drawn without one.
 var stripEntry = regexp.MustCompile(`(\d+) ?(\S*)`)
-
-// Check marks every favorite available.
-//
-// Parameters:
-//   - _: unused.
-//   - favs: the favorites.
-//
-// Returns:
-//   - []availability.Availability: [availability.Available] for each.
-//   - error: nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(favs))
-	for range favs {
-		found = append(found, availability.Available)
-	}
-
-	return found, nil
-}
 
 // TestMain points the home and XDG directories at a temporary directory, since every rig opens a
 // session under them.
@@ -126,130 +90,6 @@ func mouseRig(t *testing.T, width, height int, browser source.Browser) *rig.Rig 
 	return r
 }
 
-// click presses and releases the left button at a cell, a second after the last click.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func click(r *rig.Rig, col, row int) {
-	time.Sleep(clickApart)
-	r.Click(col, row)
-}
-
-// clickText clicks the first cell of the first place text shows, a second after the last click.
-//
-// Parameters:
-//   - r: the rig.
-//   - text: the text.
-func clickText(r *rig.Rig, text string) {
-	col, row := r.Cell(text)
-	click(r, col, row)
-}
-
-// doubleClick clicks a cell twice, 100 ms apart.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func doubleClick(r *rig.Rig, col, row int) {
-	click(r, col, row)
-	time.Sleep(clickQuick)
-	r.Click(col, row)
-}
-
-// wheel turns the wheel a step over a cell, up or down.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-//   - button: the wheel's direction.
-func wheel(r *rig.Rig, col, row int, button tea.MouseButton) {
-	r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: button, Mod: 0})
-}
-
-// frame returns the frame the rig shows as plain text.
-//
-// Parameters:
-//   - r: the rig.
-//
-// Returns:
-//   - string: the frame.
-func frame(r *rig.Rig) string {
-	return r.Frame()
-}
-
-// cursorText returns the texts the main panel draws in the bold selection.
-//
-// The bold selection marks the primary cell of the cursor row in the list or column in focus. The
-// main panel is what shows below and right of the corner of the border that opens with panel's
-// title.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//   - panel: the start of the main panel's title, such as Tracks.
-//
-// Returns:
-//   - []string: the texts, trimmed, top down and left to right.
-func cursorText(t *testing.T, r *rig.Rig, panel string) []string {
-	t.Helper()
-
-	from, top := r.Cell("╭─ " + panel)
-	selected := designtest.SGR(designtest.Palette(t).Style(theme.SelectionFg, theme.SelectionBg, true))
-
-	var texts []string
-
-	for _, rest := range r.Rows()[top+1:] {
-		active, col, run := "", 0, ""
-
-		for rest != "" {
-			if strings.HasPrefix(rest, "\x1b[") {
-				end := strings.IndexByte(rest, 'm')
-				require.GreaterOrEqual(t, end, 0, "an escape sequence on the row ends")
-
-				active, rest = rest[:end+1], rest[end+1:]
-
-				continue
-			}
-
-			cluster, width := ansi.FirstGraphemeCluster(rest, ansi.GraphemeWidth)
-
-			if active == selected && col >= from {
-				run += cluster
-			} else if text := strings.TrimSpace(run); text != "" {
-				texts, run = append(texts, text), ""
-			} else {
-				run = ""
-			}
-
-			col, rest = col+width, rest[len(cluster):]
-		}
-
-		if text := strings.TrimSpace(run); text != "" {
-			texts = append(texts, text)
-		}
-	}
-
-	return texts
-}
-
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
 // TestTabSpecs covers the tabs the compact tab strip shows and the panels their keys open.
 //
 // The strip shows one named entry per tab in key order. Each key opens a panel titled with its
@@ -264,7 +104,7 @@ func TestTabSpecs(t *testing.T) {
 		r := rig.New(t, &rig.Config{
 			Settings: nil, Options: func(opts *assembly.Options) { opts.Accounts = admin }, Sources: nil,
 		})
-		r.Size(layout.CompactMinWidth, layout.CompactMinHeight)
+		r.Size(80, 24)
 		r.Send(live.StateMsg(designtest.QueueState()))
 
 		strip := r.Lines()[1]
@@ -284,7 +124,7 @@ func TestTabSpecs(t *testing.T) {
 
 		for _, entry := range entries {
 			r.Press(entry[1])
-			assert.Contains(t, frame(r), "╭─ "+entry[2], "tab %s has its part", entry[1])
+			assert.Contains(t, r.Frame(), "╭─ "+entry[2], "tab %s has its part", entry[1])
 		}
 	})
 }
@@ -309,15 +149,15 @@ func TestTracksInModel(t *testing.T) {
 		}
 
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: rig.Over(files, server)})
-		r.Size(layout.CompactMinWidth, layout.CompactMinHeight)
+		r.Size(80, 24)
 
 		r.Press("3")
-		require.Contains(t, frame(r), "╭─ Tracks")
+		require.Contains(t, r.Frame(), "╭─ Tracks")
 		assert.Equal(t, []int{0}, files.Offsets())
-		assert.Contains(t, frame(r), "╭─ Tracks 150")
+		assert.Contains(t, r.Frame(), "╭─ Tracks 150")
 
 		r.Press("G")
-		assert.Equal(t, []string{files.Listing[total-1].Title}, cursorText(t, r, "Tracks"))
+		assert.Equal(t, []string{files.Listing[total-1].Title}, r.CursorTexts("Tracks"))
 		assert.Equal(t, []int{0, catalog.DefaultPageSize}, files.Offsets(), "the end key loads the last page")
 
 		last := queue.ItemOf(files.Listing[total-1])
@@ -329,11 +169,11 @@ func TestTracksInModel(t *testing.T) {
 
 		r.Press("]")
 
-		assert.Contains(t, frame(r), "server 1 ▾")
-		assert.Equal(t, []string{server.Listing[0].Title}, cursorText(t, r, "Tracks"),
+		assert.Contains(t, r.Frame(), "server 1 ▾")
+		assert.Equal(t, []string{server.Listing[0].Title}, r.CursorTexts("Tracks"),
 			"the next source lists from the top")
 		assert.Equal(t, []int{0}, server.Offsets())
-		assert.Contains(t, frame(r), "╭─ Tracks 5")
+		assert.Contains(t, r.Frame(), "╭─ Tracks 5")
 	})
 }
 
@@ -362,10 +202,10 @@ func TestTracksAddAlbum(t *testing.T) {
 		}
 
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: rig.Over(files, server)})
-		r.Size(layout.CompactMinWidth, layout.CompactMinHeight)
+		r.Size(80, 24)
 
 		r.Press("3")
-		require.Contains(t, frame(r), "╭─ Tracks")
+		require.Contains(t, r.Frame(), "╭─ Tracks")
 
 		assert.Nil(t, r.Update(r.Key("A")), "the first track names no album")
 
@@ -404,20 +244,20 @@ func TestTrackRowZones(t *testing.T) {
 			Total: library.TracksTotal,
 		})
 
-		clickText(r, "♪ Tracks")
-		clickText(r, "Reckoner")
-		assert.Equal(t, []string{tracks[4].Title}, cursorText(t, r, "Tracks"))
+		r.ClickText("♪ Tracks")
+		r.ClickText("Reckoner")
+		assert.Equal(t, []string{tracks[4].Title}, r.CursorTexts("Tracks"))
 
 		col, row := r.Cell("Reckoner")
-		wheel(r, col, row, tea.MouseWheelUp)
-		assert.Equal(t, []string{tracks[3].Title}, cursorText(t, r, "Tracks"))
+		r.Wheel(col, row, tea.MouseWheelUp)
+		assert.Equal(t, []string{tracks[3].Title}, r.CursorTexts("Tracks"))
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) > 0 && items[0].Title == "Glory Box"
 		}), 0).Return(nil).Once()
 
 		col, row = r.Cell("Glory Box")
-		doubleClick(r, col, row)
+		r.DoubleClick(col, row)
 	})
 }
 
@@ -434,7 +274,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 		t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
 		favs := favorites.NewLibrary(db, queuetest.Empty)
-		favs.UseChecker(everyFavorite{})
+		favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 		files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 		files.Listing = library.BoardAlbums()
@@ -451,7 +291,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 		})
 		r.Size(120, 36)
 
-		item := queue.ItemOf(localTrack("Angel"))
+		item := queue.ItemOf(library.LocalTrack("Angel"))
 
 		fav, err := favorites.FromItem(&item, favorites.KindTrack)
 		require.NoError(t, err)
@@ -463,12 +303,12 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 
 		r.Press("3")
 		r.Press(keymap.SortMenu)
-		require.Contains(t, frame(r), "│ "+caption.FavoritesOnly+" │", "the sort menu shows")
+		require.Contains(t, r.Frame(), "│ "+caption.FavoritesOnly+" │", "the sort menu shows")
 
 		r.Press(keymap.Down, keymap.Enter)
 
 		_, top := r.Cell("╭─ Tracks")
-		assert.Contains(t, frame(r), "Angel")
+		assert.Contains(t, r.Frame(), "Angel")
 		assert.Contains(t, r.Lines()[top], "sort "+caption.FavoritesOnly+" ▾")
 
 		r.Press(keymap.SortMenu, keymap.Up, keymap.Enter)
@@ -559,10 +399,10 @@ func TestArtistsInModel(t *testing.T) {
 		r.Size(layout.FullMinWidth, 36)
 
 		r.Press("1")
-		require.Contains(t, frame(r), "╭─ Artists")
+		require.Contains(t, r.Frame(), "╭─ Artists")
 
 		assert.Equal(t, firstPage, files.ArtistQueries, "the view holds the first page of artists")
-		assert.Contains(t, frame(r), "╭─ Artists 336")
+		assert.Contains(t, r.Frame(), "╭─ Artists 336")
 
 		// The mock expects no seek, so an arrow that seeks fails the test.
 		r.Press("left")
@@ -574,7 +414,7 @@ func TestArtistsInModel(t *testing.T) {
 		assert.Contains(t, r.Lines()[0], "gofi › "+artists.Tab().Title+" › Massive Attack")
 
 		r.Press("right", "j", "j", "right")
-		require.Equal(t, []string{library.MezzanineTracks()[0].Title}, cursorText(t, r, "Artists"),
+		require.Equal(t, []string{library.MezzanineTracks()[0].Title}, r.CursorTexts("Artists"),
 			"the focus is on the tracks")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, queue.Of(library.MezzanineTracks()), 1).Return(nil).Once()
@@ -599,8 +439,8 @@ func TestArtistsInModel(t *testing.T) {
 
 			assert.Equal(t, firstPage, step.browser.ArtistQueries[asked:],
 				"the key starts a new generation, which the view lists from its first page")
-			assert.Contains(t, frame(r), "source "+step.name+" ▾")
-			assert.Equal(t, []string{designtest.BoardAir}, cursorText(t, r, "Artists"),
+			assert.Contains(t, r.Frame(), "source "+step.name+" ▾")
+			assert.Equal(t, []string{designtest.BoardAir}, r.CursorTexts("Artists"),
 				"the view starts from the top")
 		}
 	})
@@ -618,27 +458,27 @@ func TestArtistsRowZones(t *testing.T) {
 		board := library.ArtistsBoard()
 		r := mouseRig(t, 120, 36, board)
 
-		clickText(r, "♫ Artists")
-		clickText(r, "Massive Attack")
-		assert.Equal(t, []string{board.ArtistList[library.ArtistsArtistRow].Name}, cursorText(t, r, "Artists"))
+		r.ClickText("♫ Artists")
+		r.ClickText("Massive Attack")
+		assert.Equal(t, []string{board.ArtistList[library.ArtistsArtistRow].Name}, r.CursorTexts("Artists"))
 
-		clickText(r, "Mezzanine")
-		assert.Equal(t, []string{"Mezzanine"}, cursorText(t, r, "Artists"))
+		r.ClickText("Mezzanine")
+		assert.Equal(t, []string{"Mezzanine"}, r.CursorTexts("Artists"))
 
 		col, row := r.Cell("Air")
-		wheel(r, col, row, tea.MouseWheelDown)
-		assert.Equal(t, []string{board.ArtistList[library.ArtistsArtistRow+1].Name}, cursorText(t, r, "Artists"),
+		r.Wheel(col, row, tea.MouseWheelDown)
+		assert.Equal(t, []string{board.ArtistList[library.ArtistsArtistRow+1].Name}, r.CursorTexts("Artists"),
 			"the wheel moves the focus to its column")
 
 		col, row = r.Cell("Massive Attack")
-		click(r, col, row)
-		clickText(r, "Mezzanine")
+		r.ClickAlone(col, row)
+		r.ClickText("Mezzanine")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 2).Return(nil).Once()
 
 		col, row = r.Cell("Teardrop")
-		doubleClick(r, col, row)
-		assert.Equal(t, []string{"Teardrop"}, cursorText(t, r, "Artists"))
+		r.DoubleClick(col, row)
+		assert.Equal(t, []string{"Teardrop"}, r.CursorTexts("Artists"))
 	})
 }
 

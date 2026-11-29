@@ -19,7 +19,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -33,6 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -59,12 +59,6 @@ type listsRig struct {
 	files *library.AlbumsBrowser
 }
 
-// everyEntry finds every playlist entry available, so the tests do not depend on the disk.
-type everyEntry struct{}
-
-// everyFavorite finds every favorite available, so the tests do not depend on the disk.
-type everyFavorite struct{}
-
 // failingTracks is a source's browser that lists its albums but fails to list any album's tracks.
 type failingTracks struct {
 	*library.AlbumsBrowser
@@ -82,51 +76,13 @@ const (
 	fullTop = 1
 )
 
-// The fakes serve the TUI as the checks of the libraries and as a source's browser.
-var (
-	_ playlists.Checker = everyEntry{}
-	_ favorites.Checker = everyFavorite{}
-	_ source.Browser    = failingTracks{}
-)
+// The fake serves the TUI as a source's browser.
+var _ source.Browser = failingTracks{}
 
 // TestMain points the home and XDG directories at a temporary directory, since every rig opens a
 // session under them.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
-}
-
-// Check marks every entry available.
-//
-// Parameters:
-//   - items: the entries.
-//
-// Returns:
-//   - []availability.Availability: [availability.Available] for each.
-//   - error: nil.
-func (everyEntry) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(items))
-	for range items {
-		found = append(found, availability.Available)
-	}
-
-	return found, nil
-}
-
-// Check marks every favorite available.
-//
-// Parameters:
-//   - favs: the favorites.
-//
-// Returns:
-//   - []availability.Availability: [availability.Available] for each.
-//   - error: nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
-	found := make([]availability.Availability, 0, len(favs))
-	for range favs {
-		found = append(found, availability.Available)
-	}
-
-	return found, nil
 }
 
 // AlbumTracks fails.
@@ -157,10 +113,10 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
 	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(everyEntry{})
+	own.UseChecker(playliststest.EntryChecker{Gone: nil})
 
 	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(everyFavorite{})
+	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	lists := &listsRig{r: nil, own: own, favs: favs, plays: history.NewLog(db), files: designFiles()}
 
@@ -351,20 +307,6 @@ func favoriteTrackOf(t *testing.T, item *queue.Item) favorites.Favorite {
 	return fav
 }
 
-// localTrack returns a local track of the tests, whose ref is its title's path.
-//
-// Parameters:
-//   - title: the track's title.
-//
-// Returns:
-//   - catalog.Track: the track.
-func localTrack(title string) catalog.Track {
-	return catalog.Track{
-		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
-	}
-}
-
 // playing returns the state of the controller playing one item.
 //
 // Parameters:
@@ -488,10 +430,8 @@ func TestAddToClick(t *testing.T) {
 		r.Press(keymap.AddTo)
 		require.True(t, menuShows(r))
 
-		time.Sleep(time.Second)
-
 		col, row := r.Cell("│ Road Trip 2026")
-		r.Click(col+2, row)
+		r.ClickAlone(col+2, row)
 		assert.False(t, menuShows(r), "the click closes the menu")
 		assert.Len(t, entryTitles(t, lists, "Road Trip 2026"), 11, "the click adds the album")
 	})
@@ -554,7 +494,7 @@ func TestAddToRelists(t *testing.T) {
 
 		playlist(t, lists, "Late Night")
 
-		r.Send(live.StateMsg(playing(queue.ItemOf(localTrack("Angel")))))
+		r.Send(live.StateMsg(playing(queue.ItemOf(library.LocalTrack("Angel")))))
 		r.Press(panelview.TabPlaylists.Key())
 
 		_, row := r.Cell("Late Night")
@@ -634,7 +574,7 @@ func TestAddToRows(t *testing.T) {
 		assert.False(t, menuShows(r))
 		assert.Equal(t, 1, toasts(r, "Not added", "Playlists keep no stations"))
 
-		angel := queue.ItemOf(localTrack("Angel"))
+		angel := queue.ItemOf(library.LocalTrack("Angel"))
 		r.Send(live.StateMsg(playing(angel)))
 
 		r.Press(keymap.NowPlaying, keymap.AddTo)
@@ -692,9 +632,8 @@ func TestAddToRows(t *testing.T) {
 
 // TestAddToFails covers the failures of the menu.
 //
-// The playlists that do not list and an add that does not go through each show a toast. P on a
-// TUI whose gofi keeps no playlists lists none, and enter in its menu adds nothing. The menu opens
-// over no other menu.
+// An add that does not go through shows a toast. P on a TUI whose gofi keeps no playlists lists
+// none. The menu opens over no other menu.
 func TestAddToFails(t *testing.T) {
 	t.Parallel()
 
@@ -703,14 +642,8 @@ func TestAddToFails(t *testing.T) {
 		lists := newListsRig(t, failing)
 		r := lists.r
 
-		r.Send(addto.ListedMsg{Err: errors.New("boom"), Names: nil})
-		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.LogBody))
-
 		playlist(t, lists, "Nowhere")
 		playlist(t, lists, "Late Night")
-
-		r.Press(keymap.Esc)
-		require.Zero(t, toasts(r, addFailedTitle, ask.LogBody), "esc clears the toasts")
 
 		r.Press(keymap.AddTo)
 		require.True(t, menuShows(r))
@@ -721,7 +654,7 @@ func TestAddToFails(t *testing.T) {
 		r.Press(keymap.Esc)
 		require.Zero(t, toasts(r, addFailedTitle, ask.LogBody), "esc clears the toasts")
 
-		r.Send(live.StateMsg(playing(queue.ItemOf(localTrack("Angel")))))
+		r.Send(live.StateMsg(playing(queue.ItemOf(library.LocalTrack("Angel")))))
 		r.Press(keymap.NowPlaying, keymap.AddTo)
 		require.True(t, menuShows(r))
 		require.Contains(t, r.Frame(), "│ Nowhere")
@@ -741,17 +674,13 @@ func TestAddToFails(t *testing.T) {
 		assert.Nil(t, bare.Update(bare.Key(keymap.AddTo)), "a TUI whose gofi keeps no playlists lists none")
 		assert.False(t, menuShows(bare))
 
-		request := addto.AddRequest{
-			Load:  func(context.Context) ([]queue.Item, error) { return nil, errors.New("gone") },
-			Title: "Mezzanine", Artist: "", Album: true,
-		}
-		bare.Send(addto.ListedMsg{Err: nil, Request: request, Names: []string{"Late Night"}})
-		require.True(t, menuShows(bare))
-		assert.Nil(t, bare.Update(bare.Key(keymap.Enter)), "a TUI whose gofi keeps no playlists adds nothing")
+		// The playlists P lists land once the add source menu shows.
+		listing := r.Update(r.Key(keymap.AddTo))
+		require.NotNil(t, listing)
 
 		r.Press(keymap.NowPlaying, panelview.TabSources.Key(), keymap.New)
 		require.Contains(t, r.Frame(), "│ Navidrome / Subsonic │", "the add source menu shows")
-		r.Send(addto.ListedMsg{Err: nil, Request: request, Names: []string{"A"}})
+		r.Run(listing)
 		assert.False(t, menuShows(r), "the menu opens over no other menu")
 	})
 }

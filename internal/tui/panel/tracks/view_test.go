@@ -206,7 +206,7 @@ func TestTrackColumns(t *testing.T) {
 		starts []int
 		width  int
 	}{
-		{width: layout.CompactMinWidth, starts: nil},
+		{width: 80, starts: nil},
 		{width: layout.FullMinWidth - sidebarWidth, starts: []int{3, 35, 60, 88}},
 		{width: 200 - sidebarWidth - upNextWidth, starts: nil},
 	}
@@ -245,7 +245,7 @@ func TestPanelOf(t *testing.T) {
 	t.Parallel()
 
 	state := boardTrackView(t)
-	menus := state.pickers.Segments(state.source, state.order(), layout.CompactMinWidth, designtest.Palette(t))
+	menus := state.pickers.Segments(state.source, state.order(), 80, designtest.Palette(t))
 	spec := panelOf(state, menus, 0, compactRows)
 
 	assert.Equal(t, title, spec.Title)
@@ -359,7 +359,7 @@ func TestTracksNotes(t *testing.T) {
 				state.list.Resize(tt.pos.Cursor - tt.pos.Offset + 1)
 			}
 
-			area := layout.Rect{Col: 0, Row: 0, Width: layout.CompactMinWidth, Height: compactHeight}
+			area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: compactHeight}
 			rows := strings.Split(tracksCanvas(t, area, &playback.State{}, state).Plain(), "\n")
 
 			for row, want := range tt.want {

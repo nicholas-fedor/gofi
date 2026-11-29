@@ -61,8 +61,9 @@ const (
 	attachedWidth = 120
 	// attachedHeight is the terminal's height in cells.
 	attachedHeight = 36
-	// attachedTimeout bounds each wait for the program, to draw or to end.
-	attachedTimeout = 10 * time.Second
+	// reportShare is the divisor of the time left before the test's deadline that gives the part
+	// a wait for the program leaves the test to report a failure and clean up.
+	reportShare = 10
 	// altScreen is what the program writes as it takes the alternate screen.
 	altScreen = "\x1b[?1049h"
 	// readSize is how many bytes of the program's output one read takes at most.
@@ -111,7 +112,7 @@ func (a *Attached) Detach() {
 // for ctrl+c.
 //
 // It types once the program has taken the alternate screen, as a user types on a screen the TUI
-// drew. It fails the test when that takes more than 10 seconds.
+// drew. It fails the test when that does not happen before the test nears its deadline.
 //
 // Parameters:
 //   - text: the text.
@@ -126,7 +127,8 @@ func (a *Attached) Type(text string) {
 
 // Wait waits for the program to end and closes the terminal.
 //
-// A program that has not ended after 10 seconds fails the test and is detached.
+// A program that has not ended as the test nears its deadline fails the test and is detached. A
+// test run without a deadline waits until the program ends.
 //
 // Returns:
 //   - error: the program's result, nil for a clean quit.
@@ -135,7 +137,7 @@ func (a *Attached) Wait() error {
 
 	select {
 	case <-a.ended:
-	case <-time.After(attachedTimeout):
+	case <-a.patience():
 		a.cancel()
 		<-a.ended
 
@@ -172,18 +174,45 @@ func (a *Attached) drain() {
 	}
 }
 
+// patience returns a channel that fires as a wait for the program gives up, shortly before the
+// test's deadline.
+//
+// The wait keeps a tenth of the time left for the test to report the failure and clean up. A slow
+// host only makes the program slower, so a wait bound by the test's own deadline fails only a
+// program that would not finish within the test's time.
+//
+// Returns:
+//   - <-chan [time.Time]: the channel, or nil, which never fires, for a test run without a
+//     deadline.
+func (a *Attached) patience() <-chan time.Time {
+	timed, ok := a.tb.(interface{ Deadline() (time.Time, bool) })
+	if !ok {
+		return nil
+	}
+
+	deadline, set := timed.Deadline()
+	if !set {
+		return nil
+	}
+
+	left := time.Until(deadline)
+
+	return time.After(left - left/reportShare)
+}
+
 // waitWritten waits until the program has written text, such as a window title or the sequence
 // that takes the alternate screen.
 //
 // It fails the test when the program ends without writing it, with the program's result. It also
-// fails the test when that takes more than 10 seconds.
+// fails the test when the program has not written it as the test nears its deadline. A test run
+// without a deadline waits until the program writes it or ends.
 //
 // Parameters:
 //   - text: the text.
 func (a *Attached) waitWritten(text string) {
 	a.tb.Helper()
 
-	deadline := time.After(attachedTimeout)
+	deadline := a.patience()
 	poll := time.NewTicker(writtenPoll)
 
 	defer poll.Stop()

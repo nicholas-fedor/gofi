@@ -62,7 +62,7 @@ func TestLoadMarks(t *testing.T) {
 		album := r.files.Listing[1]
 		r.favor(t, favorites.FromAlbum(&album))
 
-		angel := localTrack("Angel")
+		angel := library.LocalTrack("Angel")
 		item := queue.ItemOf(angel)
 		fav, err := favorites.FromItem(&item, favorites.KindTrack)
 		require.NoError(t, err)
@@ -145,7 +145,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 		t.Cleanup(func() { _ = db.Close() })
 
 		favs := favorites.NewLibrary(db, queuetest.Empty)
-		favs.UseChecker(everyFavorite{})
+		favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 		lister := &warmLister{
 			AlbumsBrowser: rig.ListingBrowser(accountstest.YouTubeKey, 0, 0), gone: map[string]bool{},
@@ -285,7 +285,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 		page, err := r.favs.List(t.Context(), favorites.KindStation, catalog.ListQuery{Offset: 0, Limit: 0})
 		require.NoError(t, err)
 		assert.Len(t, page.Items, 2, "both stations are favorites")
-		assert.Contains(t, cursorText(t, r.Rig, "Radio"), "dublab", "the cursor keeps its station")
+		assert.Contains(t, r.CursorTexts("Radio"), "dublab", "the cursor keeps its station")
 	})
 }
 
@@ -357,7 +357,7 @@ func TestFavoritesRemove(t *testing.T) {
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastUnfavoredTitle, Body: "Angel · Massive Attack"})
 		require.Contains(t, r.Lines()[0], "gofi › Playlists › Favorites")
 		assert.Contains(t, r.Frame(), "1–3 of 3")
-		assert.Contains(t, cursorText(t, r.Rig, "Favorites"), station.Name, "the cursor stays in range")
+		assert.Contains(t, r.CursorTexts("Favorites"), station.Name, "the cursor stays in range")
 
 		bare := noFavorites(t)
 		bare.Send(live.StateMsg(designtest.State()))
@@ -385,7 +385,7 @@ func TestRecentDetailKeys(t *testing.T) {
 		station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "NTS Radio 1", "https://nts.example/1", stations.Details{})
 		require.NoError(t, err)
 
-		r.played(t, new(queue.ItemOf(localTrack("Angel"))), time.Hour)
+		r.played(t, new(queue.ItemOf(library.LocalTrack("Angel"))), time.Hour)
 		r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
 
 		r.openOwnLists(t)

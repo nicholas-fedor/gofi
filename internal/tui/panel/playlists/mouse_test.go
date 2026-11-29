@@ -36,39 +36,39 @@ func TestListZones(t *testing.T) {
 		settle(t, r.s, cmd)
 	}
 
-	click(RowZone{Index: 1})
+	click(rowZone{Index: 1})
 	assert.Equal(t, 1, r.s.playlists.Cursor())
 
-	cmd, ok := r.s.Scroll(RowZone{Index: 1}, keymap.Down)
+	cmd, ok := r.s.Scroll(rowZone{Index: 1}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	assert.Equal(t, 2, r.s.playlists.Cursor())
 
-	click(ToggleZone{Grid: true})
+	click(toggleZone{Grid: true})
 	require.True(t, r.s.grid.On())
 
-	click(ToggleZone{Grid: true})
+	click(toggleZone{Grid: true})
 	assert.True(t, r.s.grid.On(), "the grid shows already")
 
-	click(CardZone{Index: 0})
+	click(cardZone{Index: 0})
 	assert.Equal(t, 0, r.s.playlists.Cursor())
 
-	cmd, ok = r.s.Scroll(CardZone{Index: 0}, keymap.Down)
+	cmd, ok = r.s.Scroll(cardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "the three playlists fill one card row")
 
-	cmd, ok = r.s.DoubleClick(CardZone{Index: 0})
+	cmd, ok = r.s.DoubleClick(cardZone{Index: 0})
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.detailed())
 	assert.Equal(t, 0, r.s.playlists.Cursor())
 
 	r.s.close()
-	click(ToggleZone{Grid: false})
+	click(toggleZone{Grid: false})
 	assert.False(t, r.s.grid.On())
 
-	cmd, ok = r.s.DoubleClick(RowZone{Index: 1})
+	cmd, ok = r.s.DoubleClick(rowZone{Index: 1})
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.detailed())
@@ -123,7 +123,7 @@ func TestDetailZones(t *testing.T) {
 		assert.Empty(t, settle(t, r.s, cmd))
 	}
 
-	assert.False(t, second(r.s.Click(RowZone{Index: 0})), "the list's rows are hidden")
+	assert.False(t, second(r.s.Click(rowZone{Index: 0})), "the list's rows are hidden")
 	assert.False(t, second(r.s.DoubleClick(widget.AddZone{})), "a button plays nothing on a double-click")
 	assert.False(t, second(r.s.Scroll(widget.AddZone{}, keymap.Down)))
 

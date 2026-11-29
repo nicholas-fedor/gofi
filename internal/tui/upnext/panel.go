@@ -15,12 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Scroll is how far the wheel has scrolled the Up next panel from where the panel follows the
+// scrollOffset is how far the wheel has scrolled the Up next panel from where the panel follows the
 // current entry.
 //
 // The scroll lasts while the entry that was current when the wheel last turned stays current, so
 // the panel follows the queue again once another entry plays.
-type Scroll struct {
+type scrollOffset struct {
 	// anchor is the ID of the entry that was current when the wheel last turned, or 0 when none
 	// was.
 	anchor uint64
@@ -33,8 +33,8 @@ type Scroll struct {
 //
 // It holds how far the wheel has scrolled the panel, and its cursor while it has focus.
 type Look struct {
-	// Scroll is how far the wheel has scrolled the panel.
-	Scroll Scroll
+	// scroll is how far the wheel has scrolled the panel.
+	scroll scrollOffset
 	// Cursor is the position of the entry under the cursor while the panel has focus, or -1.
 	Cursor int
 }
@@ -78,7 +78,7 @@ func DrawPanel(
 
 	surface := style.On(pal.Theme, theme.Surface)
 	playing := st.Index()
-	first := look.Scroll.first(st, inside.Height)
+	first := look.scroll.first(st, inside.Height)
 
 	for i := 0; i < inside.Height && first+i < len(st.Queue); i++ {
 		index, row := first+i, inside.Row+i
@@ -166,7 +166,7 @@ func firstRow(playing, length, rows int) int {
 //
 // Returns:
 //   - int: the position of the first entry shown.
-func (s *Scroll) first(st *playback.State, rows int) int {
+func (s *scrollOffset) first(st *playback.State, rows int) int {
 	follow := firstRow(st.Index(), len(st.Queue), rows)
 	if s.anchor != st.Current {
 		return follow
@@ -183,7 +183,7 @@ func (s *Scroll) first(st *playback.State, rows int) int {
 //   - st: the playback state whose queue is shown.
 //   - rows: how many entries fit.
 //   - first: the position of the first entry to show.
-func (s *Scroll) hold(st *playback.State, rows, first int) {
+func (s *scrollOffset) hold(st *playback.State, rows, first int) {
 	first = max(min(first, len(st.Queue)-rows), 0)
 	s.anchor, s.shift = st.Current, first-firstRow(st.Index(), len(st.Queue), rows)
 }
@@ -197,7 +197,7 @@ func (s *Scroll) hold(st *playback.State, rows, first int) {
 //   - st: the playback state whose queue is shown.
 //   - rows: how many entries fit.
 //   - at: the position of the entry to show.
-func (s *Scroll) reveal(st *playback.State, rows, at int) {
+func (s *scrollOffset) reveal(st *playback.State, rows, at int) {
 	first := s.first(st, rows)
 	if shown := paging.Scrolled(first, at, rows, len(st.Queue)); shown != first {
 		s.hold(st, rows, shown)
@@ -213,7 +213,7 @@ func (s *Scroll) reveal(st *playback.State, rows, at int) {
 //   - rows: how many entries fit.
 //   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the
 //     last.
-func (s *Scroll) step(st *playback.State, rows int, key string) {
+func (s *scrollOffset) step(st *playback.State, rows int, key string) {
 	first := s.first(st, rows)
 
 	switch key {

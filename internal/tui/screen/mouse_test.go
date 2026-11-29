@@ -58,7 +58,7 @@ func TestMouseSetting(t *testing.T) {
 		assert.Nil(t, off.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		assert.True(t, selected(t, off.Rig, "Mezzanine"), "a click with the mouse off changes nothing")
 
-		on.click(t, col, row)
+		on.ClickAlone(col, row)
 		assert.True(t, selected(t, on.Rig, "Dummy"), "a click with the mouse on selects the row")
 	})
 }
@@ -94,15 +94,15 @@ func TestDoubleClick(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		col, row := r.cellOf(t, "Moon Safari", 0)
 
-		r.click(t, col, row)
+		r.ClickAlone(col, row)
 		time.Sleep(doubleClickWindow + 1)
 		r.Click(col, row)
 		assert.Equal(t, "Albums", crumb(r.Rig), "a second click after 400 ms only selects")
 
-		r.click(t, col, row)
-		time.Sleep(clickQuick)
+		r.ClickAlone(col, row)
+		time.Sleep(rig.ClickQuick)
 		r.Click(col, row+1)
-		time.Sleep(clickQuick)
+		time.Sleep(rig.ClickQuick)
 		r.Click(col, row)
 		assert.Equal(t, "Albums", crumb(r.Rig), "a click on another row in between keeps the clicks apart")
 
@@ -149,23 +149,23 @@ func TestMenuTakesClicks(t *testing.T) {
 		require.True(t, menuShows(r.Rig))
 
 		col, row := r.cellOf(t, "Kind of Blue", 0)
-		r.click(t, col, row)
+		r.ClickAlone(col, row)
 		assert.False(t, menuShows(r.Rig), "a click outside the menu closes it")
 		assert.True(t, selected(t, r.Rig, "Mezzanine"), "and does not reach the row under it")
 
 		r.clickText(t, "Local ▾", 1)
-		r.wheel(t, col, row, tea.MouseWheelDown)
+		r.Wheel(col, row, tea.MouseWheelDown)
 		assert.True(t, selected(t, r.Rig, "Mezzanine"), "the wheel outside the menu does nothing")
 
 		boxCol, boxRow := r.cellOf(t, "╭────────────────╮", 2)
-		r.click(t, boxCol, boxRow)
+		r.ClickAlone(boxCol, boxRow)
 		assert.True(t, menuShows(r.Rig), "a click on the menu's border keeps it open")
 
 		entryCol, entryRow := r.cellOf(t, "● server 1", 2)
-		r.wheel(t, entryCol, entryRow, tea.MouseWheelDown)
+		r.Wheel(entryCol, entryRow, tea.MouseWheelDown)
 		require.True(t, menuShows(r.Rig), "the wheel over the menu keeps it open")
 
-		r.click(t, entryCol+2, entryRow)
+		r.ClickAlone(entryCol+2, entryRow)
 		assert.False(t, menuShows(r.Rig))
 		assert.Contains(t, r.Frame(), "▎ ● server 1", "a click on an entry chooses it")
 	})
@@ -190,13 +190,13 @@ func TestHelpTakesClicks(t *testing.T) {
 		col, row := 60, 32
 		plain := newMouseRig(t, 120, 36)
 		plain.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
-		plain.click(t, col, row)
+		plain.ClickAlone(col, row)
 		require.True(t, plain.Ctrl.AssertExpectations(t), "the cell holds the play button, which the overlay covers")
 
-		r.wheel(t, col, row, tea.MouseWheelUp)
+		r.Wheel(col, row, tea.MouseWheelUp)
 		assert.True(t, helpShows(r.Rig), "the wheel does nothing while the overlay shows")
 
-		r.click(t, col, row)
+		r.ClickAlone(col, row)
 		assert.False(t, helpShows(r.Rig))
 	})
 }
@@ -219,7 +219,7 @@ func TestColumnSortZones(t *testing.T) {
 				panel := layout.MainPanel(size[0], size[1])
 				col, row := r.cellIn(t, each.title, header, panel.Col)
 
-				r.click(t, col, row)
+				r.ClickAlone(col, row)
 				require.NotEmpty(t, r.local.Queries)
 				assert.Equal(t, each.order, r.local.Queries[len(r.local.Queries)-1].Sort,
 					"%s at %dx%d", each.title, size[0], size[1])
@@ -258,7 +258,7 @@ func TestOtherPickers(t *testing.T) {
 
 		before := tracks.Lines()
 		col, row := tracks.cellOf(t, "Artist"+style.MenuArrow, 0)
-		tracks.click(t, col, row)
+		tracks.ClickAlone(col, row)
 		assert.Equal(t, before, tracks.Lines(), "the Tracks view's sort opens nothing")
 
 		tracks.clickText(t, "Local ▾", 0)
@@ -278,11 +278,11 @@ func TestViewKeepsFrame(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
 		require.True(t, screen.KeptFrame(on.Screen()), "the update kept the frame it drew")
-		assert.Equal(t, on.Canvas().Render(), on.View().Content, "the frame the update kept")
+		assert.Equal(t, on.Screen().Frame().Render(), on.View().Content, "the frame the update kept")
 
-		on.Init()
+		on.Screen().Init()
 		assert.False(t, screen.KeptFrame(on.Screen()), "a model that opens again draws anew")
-		assert.Equal(t, on.Canvas().Render(), on.View().Content, "a model that opens again draws anew")
+		assert.Equal(t, on.Screen().Frame().Render(), on.View().Content, "a model that opens again draws anew")
 
 		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
 			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,
@@ -290,7 +290,7 @@ func TestViewKeepsFrame(t *testing.T) {
 
 		off.Size(120, 36)
 		assert.False(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update draws no frame")
-		assert.Equal(t, off.Canvas().Render(), off.View().Content, "with the mouse off and no sixel, the view draws")
+		assert.Equal(t, off.Screen().Frame().Render(), off.View().Content, "with the mouse off and no sixel, the view draws")
 		assert.Equal(t, tea.MouseModeNone, off.View().MouseMode, "the view leaves the mouse to the terminal")
 	})
 }
@@ -310,19 +310,19 @@ func TestReattachForgetsClick(t *testing.T) {
 			r := newMouseRig(t, 120, 36)
 			col, row := r.cellOf(t, "Moon Safari", 0)
 
-			r.click(t, col, row)
+			r.ClickAlone(col, row)
 			require.Equal(t, "Albums", crumb(r.Rig), "a click selects the row")
 
 			between(r)
 			r.Size(120, 36)
 
-			time.Sleep(clickQuick)
+			time.Sleep(rig.ClickQuick)
 			r.Click(col, row)
 
 			return crumb(r.Rig)
 		}
 
-		reattach := func(r *mouseRig) { r.Reattach() }
+		reattach := func(r *mouseRig) { r.Screen().Reattach() }
 		stay := func(*mouseRig) {}
 
 		assert.Equal(t, "Albums", clicks(reattach), "the click after the reattach only selects")

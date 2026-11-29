@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -82,15 +83,15 @@ func MinSec(minutes, seconds int) time.Duration {
 // drawn in.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test.
 //
 // Returns:
 //   - *style.Palette: the palette.
-func Palette(t *testing.T) *style.Palette {
-	t.Helper()
+func Palette(tb testing.TB) *style.Palette {
+	tb.Helper()
 
 	themes, err := theme.Builtin()
-	require.NoError(t, err)
+	require.NoError(tb, err)
 
 	pal := style.New(themes[0])
 
@@ -122,4 +123,53 @@ func Region(t *testing.T, file string, area *layout.Rect) []string {
 	}
 
 	return region
+}
+
+// Locate returns where text first shows on rows of plain text, reading the rows top down and each
+// row left to right.
+//
+// Parameters:
+//   - rows: the rows, such as a frame's lines.
+//   - text: the text.
+//
+// Returns:
+//   - col: the column of the text's first cell, counting wide cells as wide.
+//   - row: its row.
+//   - found: whether the text shows.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func Locate(rows []string, text string) (col, row int, found bool) {
+	for at, line := range rows {
+		if before, _, ok := strings.Cut(line, text); ok {
+			return canvas.Width(before), at, true
+		}
+	}
+
+	return 0, 0, false
+}
+
+// ZoneAt returns the tag of the zone under the first cell of the first place text shows on a
+// canvas, as [Locate] finds it.
+//
+// It fails the test when the text does not show.
+//
+// Parameters:
+//   - tb: the test.
+//   - cv: the canvas, such as a view drawn alone or the TUI's frame.
+//   - text: the text.
+//
+// Returns:
+//   - any: the zone's tag, or nil when the cell is in no zone.
+//   - bool: whether the cell is in a zone.
+func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
+	tb.Helper()
+
+	plain := cv.Plain()
+
+	col, row, found := Locate(strings.Split(plain, "\n"), text)
+	require.True(tb, found, "%q is not on the canvas\n%s", text, plain)
+
+	zone, marked := cv.Zones().At(col, row)
+
+	return zone.Tag, marked
 }

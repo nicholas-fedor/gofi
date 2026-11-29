@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -115,7 +115,10 @@ func TestArtistsSourceMenu(t *testing.T) {
 	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard(), library.ArtistsBoard())
 	settleArtists(t, s, openActive(s))
 
-	_, took := s.Click(menu.PickerZone{Menu: menu.SourcePicker})
+	picker, marked := designtest.ZoneAt(t, artistsCanvas(t, s, &playback.State{}), "Local ▾")
+	require.True(t, marked, "the source picker takes clicks")
+
+	_, took := s.Click(picker)
 	require.True(t, took)
 	require.True(t, s.Menu())
 	assert.Contains(t, artistsCanvas(t, s, &playback.State{}).Plain(), "● server 1")

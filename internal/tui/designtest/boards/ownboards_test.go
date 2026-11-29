@@ -302,7 +302,7 @@ func newPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 	r := ownListsBuild(keepOwnLists, append(repeat(keymap.Down, playlists.OwnCursor), keymap.New)...)(t, board, width,
 		height)
-	r.Run(typed(r, "Trip Hop"))
+	r.Run(r.Type("Trip Hop"))
 
 	return r
 }

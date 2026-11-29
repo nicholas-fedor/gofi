@@ -147,7 +147,7 @@ func TestPickersKeys(t *testing.T) {
 	assert.Equal(t, 1, pickers.bar.cursor, "the order in use")
 
 	_, _ = pickers.Key(keymap.SourceMenu)
-	assert.Equal(t, SourcePicker, pickers.bar.showing())
+	assert.Equal(t, sourcePicker, pickers.bar.showing())
 	assert.Equal(t, 0, pickers.bar.cursor, "the source listed")
 
 	_, took = pickers.Key(keymap.Close)
@@ -186,13 +186,13 @@ func TestPickersAlone(t *testing.T) {
 	_, took := pickers.Key(keymap.SortMenu)
 	assert.False(t, took)
 
-	_, took = pickers.Click(PickerZone{Menu: SortPicker})
+	_, took = pickers.Click(pickerZone{Menu: sortPicker})
 	assert.False(t, took)
 
 	_, _ = pickers.Key(keymap.SourceMenu)
 	_, _ = pickers.Key(keymap.SortMenu)
-	assert.Equal(t, SourcePicker, pickers.bar.showing())
-	assert.Nil(t, pickers.choose(SourcePicker, 3))
+	assert.Equal(t, sourcePicker, pickers.bar.showing())
+	assert.Nil(t, pickers.choose(sourcePicker, 3))
 	assert.Len(t, pickers.rows(designtest.Palette(t)), 1)
 }
 
@@ -217,7 +217,7 @@ func TestPickersSortsEmpty(t *testing.T) {
 	pickers.Draw(cv, &area, menus, pal)
 
 	for _, zone := range cv.Zones() {
-		assert.NotEqual(t, PickerZone{Menu: SortPicker}, zone.Tag)
+		assert.NotEqual(t, pickerZone{Menu: sortPicker}, zone.Tag)
 	}
 }
 
@@ -235,11 +235,11 @@ func TestPickersMouse(t *testing.T) {
 	_, took = pickers.Click("row")
 	assert.False(t, took, "a zone of the tab's")
 
-	_, took = pickers.Click(PickerZone{Menu: SortPicker})
+	_, took = pickers.Click(pickerZone{Menu: sortPicker})
 	require.True(t, took)
-	assert.Equal(t, SortPicker, pickers.bar.showing())
+	assert.Equal(t, sortPicker, pickers.bar.showing())
 
-	_, took = pickers.Scroll(ItemZone{Menu: SortPicker, Index: 0}, keymap.Up)
+	_, took = pickers.Scroll(itemZone{Menu: sortPicker, Index: 0}, keymap.Up)
 	assert.True(t, took)
 	assert.Equal(t, 0, pickers.bar.cursor)
 
@@ -251,19 +251,19 @@ func TestPickersMouse(t *testing.T) {
 	assert.True(t, took)
 	assert.Nil(t, cmd)
 
-	cmd, _ = pickers.Click(ItemZone{Menu: SortPicker, Index: 1})
+	cmd, _ = pickers.Click(itemZone{Menu: sortPicker, Index: 1})
 	assert.Equal(t, sortedMsg{at: 1}, cmd())
 	assert.Equal(t, []int{1}, *sorted)
 
-	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
-	assert.Nil(t, pickers.menuClick(ItemZone{Menu: SourcePicker, Index: 5}), "no entry there")
+	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
+	assert.Nil(t, pickers.menuClick(itemZone{Menu: sourcePicker, Index: 5}), "no entry there")
 
-	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
+	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
 	_, took = pickers.Click("row")
 	assert.True(t, took)
 	assert.False(t, pickers.Menu())
 
-	_, _ = pickers.Click(PickerZone{Menu: SourcePicker})
+	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
 	pickers.Close()
 	assert.False(t, pickers.Menu())
 }
@@ -294,8 +294,8 @@ func TestPickersDraw(t *testing.T) {
 	}
 
 	_, tags := draw()
-	assert.True(t, tags[PickerZone{Menu: SourcePicker}])
-	assert.True(t, tags[PickerZone{Menu: SortPicker}])
+	assert.True(t, tags[pickerZone{Menu: sourcePicker}])
+	assert.True(t, tags[pickerZone{Menu: sortPicker}])
 
 	_, _ = pickers.Key(keymap.SourceMenu)
 

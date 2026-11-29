@@ -242,14 +242,14 @@ func TestAppearance(t *testing.T) {
 		}
 
 		auto := newTestModel(t, "auto")
-		assert.NotNil(t, auto.Init(), "auto asks the terminal for its background")
+		assert.NotNil(t, auto.Screen().Init(), "auto asks the terminal for its background")
 
 		dark := ground(auto)
 		auto.Send(tea.BackgroundColorMsg{Color: color.White})
 		assert.NotEqual(t, dark, ground(auto), "a light terminal gets the light variant")
 
 		forced := newTestModel(t, "light")
-		assert.Nil(t, forced.Init())
+		assert.Nil(t, forced.Screen().Init())
 		forced.Send(tea.BackgroundColorMsg{Color: color.Black})
 		assert.NotEqual(t, dark, ground(forced), "a forced appearance ignores the terminal")
 
@@ -272,8 +272,8 @@ func TestInitCountsOnce(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
-		require.NotNil(t, r.Init(), "the first start counts the local files")
-		assert.Nil(t, r.Init(), "a start after the first counts nothing again")
+		require.NotNil(t, r.Screen().Init(), "the first start counts the local files")
+		assert.Nil(t, r.Screen().Init(), "a start after the first counts nothing again")
 	})
 }
 
@@ -290,13 +290,13 @@ func TestInitAsksWhilePreviewing(t *testing.T) {
 		r := rig.New(t, &rig.Config{
 			Settings: map[string]string{settings.AppearanceKey: theme.ModeAuto}, Options: nil, Sources: nil,
 		})
-		require.NotNil(t, r.Init(), "the first start asks for the background")
+		require.NotNil(t, r.Screen().Init(), "the first start asks for the background")
 
 		r.Size(120, 36)
 		r.Press(keymap.Settings)
 		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeDark}})
 
-		assert.NotNil(t, r.Init(), "the screen still shows auto, so the model asks again")
+		assert.NotNil(t, r.Screen().Init(), "the screen still shows auto, so the model asks again")
 	})
 }
 

@@ -7,7 +7,6 @@ import (
 	"testing"
 	"testing/synctest"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -113,14 +112,7 @@ func searched(t *testing.T, r *rig.Rig, query string) {
 	t.Helper()
 
 	r.Update(r.Key("/"))
-
-	var last tea.Cmd
-
-	for _, key := range query {
-		last = r.Update(r.Key(string(key)))
-	}
-
-	r.Run(last)
+	r.Run(r.Type(query))
 }
 
 // artistModel builds an 80x24 TUI over the local files and one server, open on a local artist.

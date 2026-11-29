@@ -65,7 +65,7 @@ func terminalModel(t *testing.T) *rig.Rig {
 	t.Helper()
 
 	r := rig.New(t, &rig.Config{
-		Settings: map[string]string{gofisettings.ThemeKey: theme.TerminalID, gofisettings.AppearanceKey: "light"},
+		Settings: map[string]string{gofisettings.ThemeKey: theme.Terminal().ID, gofisettings.AppearanceKey: "light"},
 		Options:  nil, Sources: nil, HoldTimers: false,
 	})
 

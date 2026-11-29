@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -64,4 +65,40 @@ func TestPalette(t *testing.T) {
 
 	pal := Palette(t)
 	assert.Equal(t, themes[0].Name, pal.Theme.Name)
+}
+
+// TestLocate covers finding a text on rows of plain text. It is the first place the text shows,
+// with its column counted past wide cells before it on its row. A text that does not show is not
+// found.
+func TestLocate(t *testing.T) {
+	t.Parallel()
+
+	rows := []string{"Cancel", "界 Save Save", "Save"}
+
+	col, row, found := Locate(rows, "Save")
+	require.True(t, found)
+	assert.Equal(t, 3, col, "the wide cell before the text counts twice")
+	assert.Equal(t, 1, row, "the first row the text shows on")
+
+	_, _, found = Locate(rows, "Done")
+	assert.False(t, found)
+}
+
+// TestZoneAt covers reading the tag of the zone under a text. The text that shows twice reads the
+// zone under its first place, though its second shows in no zone. A text in no zone reads as none.
+func TestZoneAt(t *testing.T) {
+	t.Parallel()
+
+	cv := canvas.New(20, 3, canvas.Style{})
+	cv.Text(0, 1, "界 Save", canvas.Style{}, 20)
+	cv.Mark(3, 1, 4, 1, "save")
+	cv.Text(0, 2, "Save Cancel", canvas.Style{}, 20)
+
+	tag, ok := ZoneAt(t, cv, "Save")
+	require.True(t, ok, "the first Save is in a zone")
+	assert.Equal(t, "save", tag)
+
+	tag, ok = ZoneAt(t, cv, "Cancel")
+	assert.False(t, ok)
+	assert.Nil(t, tag)
 }

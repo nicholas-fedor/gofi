@@ -15,13 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Which names a picker in the top border of a panel that lists a source.
-type Which int
+// which names a picker in the top border of a panel that lists a source.
+type which int
 
-// ItemZone is the zone of an entry of a bar's open menu. A click on it chooses the entry.
-type ItemZone struct {
+// itemZone is the zone of an entry of a bar's open menu. A click on it chooses the entry.
+type itemZone struct {
 	// Menu is the menu the entry is in.
-	Menu Which
+	Menu which
 	// Index is the entry's position in the menu.
 	Index int
 }
@@ -29,29 +29,29 @@ type ItemZone struct {
 // BoxZone is the zone of a bar's open menu between and around its entries.
 type BoxZone struct{}
 
-// PickerZone is the zone of a picker in a panel's top border. A click on it opens its menu.
-type PickerZone struct {
+// pickerZone is the zone of a picker in a panel's top border. A click on it opens its menu.
+type pickerZone struct {
 	// Menu is the picker's menu.
-	Menu Which
+	Menu which
 }
 
 // bar is the source picker and the sort picker in the top border of a panel that lists a source,
 // with the menu one of them shows. It holds no lock, so only the update loop may use it.
 type bar struct {
-	// open is the picker whose menu shows, or None.
-	open Which
+	// open is the picker whose menu shows, or no picker.
+	open which
 	// cursor is the position of the highlighted entry of the open menu.
 	cursor int
 }
 
 // The pickers of a bar.
 const (
-	// None is no picker: the bar shows no menu.
-	None Which = iota
-	// SourcePicker is the source picker, whose menu lists the sources.
-	SourcePicker
-	// SortPicker is the sort picker, whose menu lists the orders.
-	SortPicker
+	// noPicker is no picker: the bar shows no menu.
+	noPicker which = iota
+	// sourcePicker is the source picker, whose menu lists the sources.
+	sourcePicker
+	// sortPicker is the sort picker, whose menu lists the orders.
+	sortPicker
 )
 
 // Layout of a menu with status marks and counts, such as the source menu, from the source menu
@@ -80,7 +80,7 @@ const (
 
 // Close closes the open menu.
 func (b *bar) Close() {
-	b.open = None
+	b.open = noPicker
 }
 
 // Segments returns the pickers in a panel's top border: the source picker, then the sort picker
@@ -100,7 +100,7 @@ func (b *bar) Segments(source, order string, width int, pal *style.Palette) []st
 	label := pal.Style(theme.TextDim, theme.Background, false)
 	wide := layout.Wide(width)
 
-	menus := []style.Segment{b.picker(SourcePicker, source, pal)}
+	menus := []style.Segment{b.picker(sourcePicker, source, pal)}
 	if wide {
 		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: sourcePrefix})
 	}
@@ -114,14 +114,14 @@ func (b *bar) Segments(source, order string, width int, pal *style.Palette) []st
 		menus = append(menus, style.Segment{Style: label, Text: sortPrefix})
 	}
 
-	return append(menus, b.picker(SortPicker, order, pal))
+	return append(menus, b.picker(sortPicker, order, pal))
 }
 
 // draw draws the open menu over the top of a panel, under its picker. The source menu's names
 // start 6 cells before the source picker's arrow, after each entry's status mark, with a count
 // label at least 5 cells wide. The sort menu's names line up under the sort picker's text. Each
-// entry takes the clicks on it with its ItemZone, and the box takes the clicks between them with
-// BoxZone. It draws nothing while no menu shows.
+// entry takes the clicks on it with a zone of its own, and the box takes the clicks between them
+// with [BoxZone]. It draws nothing while no menu shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -135,15 +135,15 @@ func (b *bar) draw(
 ) {
 	open := b.open
 	geometry := Layout{
-		BoxTag: BoxZone{}, ItemTag: func(index int) any { return ItemZone{Menu: open, Index: index} },
+		BoxTag: BoxZone{}, ItemTag: func(index int) any { return itemZone{Menu: open, Index: index} },
 		Rows: rows, Cursor: b.cursor, Inset: markInset, Chrome: markChrome, End: 0, LabelCells: countCells,
 		Rule: 0,
 	}
 
 	switch open {
-	case SourcePicker:
+	case sourcePicker:
 		Draw(cv, panel, sourceCol(panel, menus), &geometry, pal)
-	case SortPicker:
+	case sortPicker:
 		geometry.Inset, geometry.Chrome, geometry.LabelCells, geometry.Rule = PlainInset, PlainChrome, 0, rule
 
 		Draw(cv, panel, sortCol(panel, menus), &geometry, pal)
@@ -171,16 +171,16 @@ func (b *bar) key(key string, entries int) (int, bool) {
 	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
 		b.cursor = paging.Moved(b.cursor, entries, 0, key)
 	case keymap.Enter:
-		b.open = None
+		b.open = noPicker
 
 		if b.cursor < entries {
 			return b.cursor, true
 		}
 	case keymap.Esc:
-		b.open = None
+		b.open = noPicker
 	case keymap.SourceMenu, keymap.SortMenu:
-		if (key == keymap.SourceMenu) == (b.open == SourcePicker) {
-			b.open = None
+		if (key == keymap.SourceMenu) == (b.open == sourcePicker) {
+			b.open = noPicker
 		}
 	default:
 		// The open menu takes every other key and does nothing with it.
@@ -199,7 +199,7 @@ func (b *bar) key(key string, entries int) (int, bool) {
 //
 // Returns:
 //   - style.Segment: the segment.
-func (b *bar) picker(menu Which, text string, pal *style.Palette) style.Segment {
+func (b *bar) picker(menu which, text string, pal *style.Palette) style.Segment {
 	paint := pal.Style(theme.TextMuted, theme.Background, false)
 	if b.open == menu {
 		paint = pal.Style(theme.Accent, theme.Background, false)
@@ -222,19 +222,19 @@ func (b *bar) point(at int) {
 // Parameters:
 //   - menu: the picker.
 //   - at: the entry the cursor starts on.
-func (b *bar) show(menu Which, at int) {
+func (b *bar) show(menu which, at int) {
 	b.open, b.cursor = menu, max(at, 0)
 }
 
 // showing returns the picker whose menu shows.
 //
 // Returns:
-//   - Which: the picker, or None.
-func (b *bar) showing() Which {
+//   - which: the picker, or no picker.
+func (b *bar) showing() which {
 	return b.open
 }
 
-// markPickers marks both pickers in a panel's top border, each with its PickerZone.
+// markPickers marks both pickers in a panel's top border, each with a zone of its own.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -243,11 +243,11 @@ func (b *bar) showing() Which {
 func markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, order := spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: SourcePicker})
-	cv.Mark(order.Col, order.Row, order.Width, order.Height, PickerZone{Menu: SortPicker})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
+	cv.Mark(order.Col, order.Row, order.Width, order.Height, pickerZone{Menu: sortPicker})
 }
 
-// markSourcePicker marks the source picker alone in a panel's top border, with its PickerZone.
+// markSourcePicker marks the source picker alone in a panel's top border, with its zone.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -256,7 +256,7 @@ func markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 func markSourcePicker(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, _ := spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, PickerZone{Menu: SourcePicker})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
 }
 
 // sortCol returns the column of the sort picker's text in a panel's top border, where the sort

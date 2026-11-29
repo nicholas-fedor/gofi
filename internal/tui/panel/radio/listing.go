@@ -86,10 +86,10 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 //   - []string: the place.
 func (s *State) Crumbs() []string {
 	if s.browse.Showing() {
-		return []string{Title, browse.Title}
+		return []string{title, browse.Title}
 	}
 
-	return []string{Title}
+	return []string{title}
 }
 
 // Marked appends no keys, since the Radio view shows no favorite's mark.

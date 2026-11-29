@@ -81,8 +81,8 @@ func (p *Pickers) Click(tag any) (tea.Cmd, bool) {
 		return p.menuClick(tag), true
 	}
 
-	zone, ok := tag.(PickerZone)
-	if !ok || (zone.Menu == SortPicker && p.sorts == nil) {
+	zone, ok := tag.(pickerZone)
+	if !ok || (zone.Menu == sortPicker && p.sorts == nil) {
 		return nil, false
 	}
 
@@ -141,7 +141,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 	case keymap.NextSource:
 		return p.sources.Step(1), true
 	case keymap.SourceMenu:
-		p.open(SourcePicker)
+		p.open(sourcePicker)
 
 		return nil, true
 	case keymap.SortMenu:
@@ -149,7 +149,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		p.open(SortPicker)
+		p.open(sortPicker)
 
 		return nil, true
 	default:
@@ -162,7 +162,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the source or the sort menu shows.
 func (p *Pickers) Menu() bool {
-	return p.bar.showing() != None
+	return p.bar.showing() != noPicker
 }
 
 // Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's
@@ -210,8 +210,8 @@ func (p *Pickers) Segments(source, order string, width int, pal *style.Palette) 
 //
 // Returns:
 //   - tea.Cmd: the command the choice starts, or nil.
-func (p *Pickers) choose(open Which, at int) tea.Cmd {
-	if open == SortPicker {
+func (p *Pickers) choose(open which, at int) tea.Cmd {
+	if open == sortPicker {
 		return p.sorts.Sort(at)
 	}
 
@@ -228,7 +228,7 @@ func (p *Pickers) choose(open Which, at int) tea.Cmd {
 // Returns:
 //   - int: the entries.
 func (p *Pickers) entries() int {
-	if p.bar.showing() == SortPicker {
+	if p.bar.showing() == sortPicker {
 		return len(p.sortNames())
 	}
 
@@ -244,7 +244,7 @@ func (p *Pickers) entries() int {
 //   - tea.Cmd: what the entry chosen starts, or nil.
 func (p *Pickers) menuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
-	case ItemZone:
+	case itemZone:
 		open, entries := p.bar.showing(), p.entries()
 
 		p.bar.point(zone.Index)
@@ -276,12 +276,12 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 	open := p.bar.showing()
 
 	switch {
-	case key == keymap.SortMenu && open == SourcePicker && p.sorts != nil:
-		p.open(SortPicker)
+	case key == keymap.SortMenu && open == sourcePicker && p.sorts != nil:
+		p.open(sortPicker)
 
 		return nil, true
-	case key == keymap.SourceMenu && open == SortPicker:
-		p.open(SourcePicker)
+	case key == keymap.SourceMenu && open == sortPicker:
+		p.open(sourcePicker)
 
 		return nil, true
 	default:
@@ -301,10 +301,10 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - which: the picker.
-func (p *Pickers) open(which Which) {
-	if which == SortPicker {
+func (p *Pickers) open(which which) {
+	if which == sortPicker {
 		if p.sortNames() != nil {
-			p.bar.show(SortPicker, p.sorts.InUse())
+			p.bar.show(sortPicker, p.sorts.InUse())
 		}
 
 		return
@@ -313,7 +313,7 @@ func (p *Pickers) open(which Which) {
 	listed := p.sources.Listed()
 	at := slices.IndexFunc(p.sources.Choices(), func(choice SourceEntry) bool { return choice.Key == listed })
 
-	p.bar.show(SourcePicker, at)
+	p.bar.show(sourcePicker, at)
 }
 
 // rows returns the open menu's entries as the menu draws them: each source with its status and
@@ -326,7 +326,7 @@ func (p *Pickers) open(which Which) {
 //   - []Row: the rows, or nil while no menu shows.
 func (p *Pickers) rows(pal *style.Palette) []Row {
 	switch p.bar.showing() {
-	case SourcePicker:
+	case sourcePicker:
 		choices := p.sources.Choices()
 		rows := make([]Row, 0, len(choices))
 
@@ -335,7 +335,7 @@ func (p *Pickers) rows(pal *style.Palette) []Row {
 		}
 
 		return rows
-	case SortPicker:
+	case sortPicker:
 		return sortRows(p.sortNames(), pal)
 	default:
 		return nil
@@ -384,7 +384,7 @@ func sourceRow(entry *SourceEntry, pal *style.Palette) Row {
 //   - bool: true for the menu's box and its entries.
 func inMenu(tag any) bool {
 	switch tag.(type) {
-	case ItemZone, BoxZone:
+	case itemZone, BoxZone:
 		return true
 	default:
 		return false

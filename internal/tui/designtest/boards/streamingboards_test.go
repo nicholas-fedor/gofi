@@ -96,7 +96,7 @@ func serviceSearchBoard(srcs func() []source.Connection, name string, answer rep
 		r.Press(keymap.Search)
 
 		// The debounce of the last key ends, and the search asks every source in search.
-		asks := r.Update(typed(r, "teardrop")())
+		asks := r.Update(r.Type("teardrop")())
 		landAnswers(t, r, asks, 3)
 		r.Press(keys...)
 

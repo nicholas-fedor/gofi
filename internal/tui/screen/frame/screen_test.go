@@ -42,7 +42,7 @@ func screenOf(st *playback.State, cursor int) *Values {
 			State: st, Icons: nil, Cover: nil, Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: "",
 			Cursor: cursor,
 		},
-		UpNext: upnext.Look{Scroll: upnext.Scroll{}, Cursor: -1}, Open: 0, Focused: true,
+		UpNext: upnext.Look{Cursor: -1}, Open: 0, Focused: true,
 	}
 }
 

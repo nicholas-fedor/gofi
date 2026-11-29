@@ -116,7 +116,7 @@ func drawn(t *testing.T, build boardBuild, board string, width, height int, st *
 			r.Send(live.StateMsg(*st))
 		}
 
-		cv = r.Canvas()
+		cv = r.Screen().Frame()
 	})
 
 	return cv

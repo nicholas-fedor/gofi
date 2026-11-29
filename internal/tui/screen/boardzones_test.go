@@ -114,13 +114,13 @@ func runBoardZones(t *testing.T, width, height int, zones []boardZone) {
 
 				switch tt.how {
 				case click:
-					r.click(t, col, row)
+					r.ClickAlone(col, row)
 				case double:
-					r.doubleClick(t, col, row)
+					r.DoubleClick(col, row)
 				case wheelDown:
-					r.wheel(t, col, row, tea.MouseWheelDown)
+					r.Wheel(col, row, tea.MouseWheelDown)
 				case wheelUp:
-					r.wheel(t, col, row, tea.MouseWheelUp)
+					r.Wheel(col, row, tea.MouseWheelUp)
 				default:
 					require.Failf(t, "no such gesture", "%d", tt.how)
 				}

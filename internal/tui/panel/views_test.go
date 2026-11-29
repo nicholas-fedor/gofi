@@ -100,7 +100,7 @@ func TestQueueViewKeys(t *testing.T) {
 		r.Update(r.Key(panelview.TabQueue.Key()))
 
 		assert.Contains(t, r.Frame(), "╭─ Queue 18 tracks", "the Queue panel shows")
-		assert.Contains(t, cursorText(t, r, "Queue"), st.Queue[designtest.QueuePlaying].Item.Title)
+		assert.Contains(t, r.CursorTexts("Queue"), st.Queue[designtest.QueuePlaying].Item.Title)
 
 		for _, key := range []string{"J", "K", "c", "S", "x", "enter", "n"} {
 			assert.Nil(t, r.Pressed(key), key)
@@ -117,7 +117,7 @@ func TestQueueViewKeys(t *testing.T) {
 		r.Update(r.Key("end"))
 		r.Update(r.Key("pgup"))
 
-		assert.Contains(t, cursorText(t, r, "Queue"), st.Queue[last-rows].Item.Title)
+		assert.Contains(t, r.CursorTexts("Queue"), st.Queue[last-rows].Item.Title)
 	})
 }
 

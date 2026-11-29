@@ -180,6 +180,24 @@ func BoardTracks() []catalog.Track {
 	return tracks
 }
 
+// LocalTrack returns a five-minute local track on the boards' album, Massive Attack's Mezzanine,
+// whose ref is the path /music/<title>.flac.
+//
+// Parameters:
+//   - title: the track's title.
+//
+// Returns:
+//   - catalog.Track: the track.
+//
+//nolint:mnd // The length is the track's data.
+func LocalTrack(title string) catalog.Track {
+	return catalog.Track{
+		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: designtest.BoardArtist,
+		Album: designtest.BoardAlbum, AlbumRef: designtest.BoardArtist + "\x1f" + designtest.BoardAlbum, Genre: "",
+		Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(5, 0),
+	}
+}
+
 // TrackListing returns n untitled tracks of the source with key, each with its row as its ref.
 //
 // Parameters:

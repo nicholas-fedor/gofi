@@ -9,22 +9,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// RowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
+// rowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
 // wheel moves the cursor.
-type RowZone struct {
+type rowZone struct {
 	// Index is the playlist's place in the listing.
 	Index int
 }
 
-// CardZone is a card of the Playlists grid. A click selects it and a double-click opens it. The
+// cardZone is a card of the Playlists grid. A click selects it and a double-click opens it. The
 // wheel moves the cursor a card row.
-type CardZone struct {
+type cardZone struct {
 	// Index is the playlist's place in the listing.
 	Index int
 }
 
-// ToggleZone is a button of the List and Grid toggle in the Playlists panel's top border.
-type ToggleZone struct {
+// toggleZone is a button of the List and Grid toggle in the Playlists panel's top border.
+type toggleZone struct {
 	// Grid reports whether the button shows the grid rather than the list.
 	Grid bool
 }
@@ -60,13 +60,13 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 
 	switch zone := tag.(type) {
-	case RowZone:
+	case rowZone:
 		return s.pointRow(zone.Index), true
-	case CardZone:
+	case cardZone:
 		s.grid.Point(s.playlists, zone.Index)
 
 		return s.load(), true
-	case ToggleZone:
+	case toggleZone:
 		if s.grid.On() == zone.Grid {
 			return nil, true
 		}
@@ -95,9 +95,9 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 
 	switch zone := tag.(type) {
-	case RowZone:
+	case rowZone:
 		return tea.Batch(s.pointRow(zone.Index), s.openDetail()), true
-	case CardZone:
+	case cardZone:
 		s.grid.Point(s.playlists, zone.Index)
 
 		return tea.Batch(s.load(), s.openDetail()), true
@@ -126,9 +126,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	switch tag.(type) {
-	case RowZone:
+	case rowZone:
 		return s.listingKey(key)
-	case CardZone:
+	case cardZone:
 		cmd, _ := s.gridKey(key)
 
 		return cmd, true

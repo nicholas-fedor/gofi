@@ -72,5 +72,5 @@ func TestWide(t *testing.T) {
 	assert.True(t, Wide(FullMinWidth-SidebarWidth))
 	assert.True(t, Wide(200))
 	assert.False(t, Wide(FullMinWidth-SidebarWidth-1))
-	assert.False(t, Wide(CompactMinWidth))
+	assert.False(t, Wide(compactMinWidth))
 }

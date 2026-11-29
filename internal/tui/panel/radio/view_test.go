@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
@@ -246,8 +247,8 @@ func TestDrawRadioStreamReport(t *testing.T) {
 	assert.Contains(t, rows[16], "│ SomaFM · Groove Salad · Vorbis ~1,411 kbps · title updated 0:42 ago ")
 }
 
-// TestDrawRadioZones covers the zones the panel marks: each button with its key, and each station
-// row with its place in the list.
+// TestDrawRadioZones covers the zones the panel marks: each button with its key, under the button's
+// text, and each station row with its place in the list.
 func TestDrawRadioZones(t *testing.T) {
 	t.Parallel()
 
@@ -261,13 +262,19 @@ func TestDrawRadioZones(t *testing.T) {
 	}
 
 	for _, want := range []any{
-		ButtonZone{Key: keymap.New},
-		ButtonZone{Key: keymap.Import},
-		ButtonZone{Key: keymap.Browse},
+		buttonZone{Key: keymap.New},
+		buttonZone{Key: keymap.Import},
+		buttonZone{Key: keymap.Browse},
 		rowZone{Index: 0},
 		rowZone{Index: len(boardStations()) - 1},
 	} {
 		assert.Contains(t, tags, want)
+	}
+
+	for text, key := range map[string]string{"+ Add station": keymap.New, "Import": keymap.Import, "Browse": keymap.Browse} {
+		tag, marked := designtest.ZoneAt(t, cv, text)
+		require.True(t, marked, "%s is a zone", text)
+		assert.Equal(t, buttonZone{Key: key}, tag, "%s does what its key does", text)
 	}
 
 	assert.Empty(t, buttonKey(1), "a rule between the buttons takes no click")
@@ -285,5 +292,5 @@ func TestDrawRadioBrowse(t *testing.T) {
 	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &st, s).Plain(), "─ "+browse.Title+" ")
 
 	s.browse.Close()
-	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &st, s).Plain(), "─ "+Title+" ")
+	assert.Contains(t, drawnRadio(t, area.Width, area.Height, &st, s).Plain(), "─ "+title+" ")
 }

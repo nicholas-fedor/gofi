@@ -190,7 +190,7 @@ func TestSwatches(t *testing.T) {
 	t.Parallel()
 
 	for _, th := range builtins(t) {
-		if th.ID == TerminalID {
+		if th.ID == terminalID {
 			continue
 		}
 
@@ -204,7 +204,7 @@ func TestSwatches(t *testing.T) {
 
 	assert.Equal(t, sample, Terminal().Swatches())
 
-	parsed, err := Parse(TerminalID, Terminal().Encode())
+	parsed, err := Parse(terminalID, Terminal().Encode())
 	require.NoError(t, err)
 	assert.Equal(t, sample, parsed.Swatches())
 }

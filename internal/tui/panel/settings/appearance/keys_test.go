@@ -38,7 +38,7 @@ func TestSettingsThemeKeys(t *testing.T) {
 			"down to a dark family",
 			[]string{"down", "down", "down"},
 			3,
-			[]string{"gofi/light", theme.TerminalID + "/auto", "catppuccin/auto"},
+			[]string{"gofi/light", theme.Terminal().ID + "/auto", "catppuccin/auto"},
 			true,
 		},
 		{"end", []string{"G"}, 8, []string{"tokyo-night-storm/auto"}, true},

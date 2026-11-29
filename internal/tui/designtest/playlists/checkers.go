@@ -6,6 +6,7 @@ package playlists
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -33,10 +34,17 @@ type FavoriteChecker struct {
 	Missing []string
 }
 
+// RefChecker tells which entries of gofi's playlists can still play by their refs alone.
+//
+// An entry whose ref starts with gone is [availability.SourceGone], one whose ref starts with
+// missing is [availability.Missing], and every other entry is [availability.Available].
+type RefChecker struct{}
+
 // The fakes tell the playlists library and the favorites library what can still play.
 var (
 	_ playlists.Checker = EntryChecker{Gone: nil}
 	_ favorites.Checker = FavoriteChecker{Gone: nil, Missing: nil}
+	_ playlists.Checker = RefChecker{}
 )
 
 // Check returns whether each item can still play, in the order of items.
@@ -72,6 +80,26 @@ func (c FavoriteChecker) Check(_ context.Context, favs []favorites.Favorite) ([]
 		gone, missing := slices.Contains(c.Gone, favs[i].Source), slices.Contains(c.Missing, favs[i].Ref)
 
 		found = append(found, availableUnless(gone, missing))
+	}
+
+	return found, nil
+}
+
+// Check returns whether each item can still play by its ref, in the order of items.
+//
+// Parameters:
+//   - items: the entries' items.
+//
+// Returns:
+//   - []availability.Availability: one per item.
+//   - error: always nil.
+func (RefChecker) Check(_ context.Context, items []queue.Item) ([]availability.Availability, error) {
+	found := make([]availability.Availability, 0, len(items))
+
+	for i := range items {
+		ref := items[i].Ref
+
+		found = append(found, availableUnless(strings.HasPrefix(ref, "gone"), strings.HasPrefix(ref, "missing")))
 	}
 
 	return found, nil

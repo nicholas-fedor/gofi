@@ -52,7 +52,7 @@ func newPanel(t *testing.T, st *playback.State, player table.QueuePlayer, ctrl J
 func TestRows(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, 27, Rows(36))
+	assert.Equal(t, 27, panelRows(36))
 }
 
 // TestNew covers the state the entries up next start with. The Up next panel follows the current
@@ -64,7 +64,7 @@ func TestNew(t *testing.T) {
 	st := longQueue(60, 30)
 	panel := newPanel(t, &st, nil, nil)
 
-	assert.Equal(t, Look{Scroll: Scroll{anchor: 0, shift: 0}, Cursor: -1}, panel.Look())
+	assert.Equal(t, Look{scroll: scrollOffset{anchor: 0, shift: 0}, Cursor: -1}, panel.Look())
 	assert.Equal(t, 0, panel.Cursor())
 }
 
@@ -79,7 +79,7 @@ func TestFocusKey(t *testing.T) {
 	st := longQueue(60, 30)
 	player := tablemocks.NewMockQueuePlayer(t)
 	panel := newPanel(t, &st, player, nil)
-	rows := Rows(focusHeight)
+	rows := panelRows(focusHeight)
 
 	panel.OpenFocus(focusHeight, &st)
 	assert.Equal(t, 30, panel.FocusedLook(&st).Cursor, "the cursor starts on the current entry")
@@ -93,7 +93,7 @@ func TestFocusKey(t *testing.T) {
 
 	look := panel.FocusedLook(&st)
 	assert.Equal(t, 59, look.Cursor, "the cursor stops on the last entry")
-	assert.Equal(t, 33, look.Scroll.first(&st, rows), "the last entry shows on the last row")
+	assert.Equal(t, 33, look.scroll.first(&st, rows), "the last entry shows on the last row")
 
 	player.EXPECT().Jump(t.Context(), st.Queue[59].ID).Return(nil).Once()
 
@@ -106,7 +106,7 @@ func TestFocusKey(t *testing.T) {
 	assert.False(t, ok, "a key the list does not take")
 	assert.Nil(t, cmd)
 	assert.Equal(t, 59, panel.FocusedLook(&st).Cursor)
-	assert.Equal(t, Look{Scroll: panel.scroll, Cursor: -1}, panel.Look(), "no cursor shows without focus")
+	assert.Equal(t, Look{scroll: panel.scroll, Cursor: -1}, panel.Look(), "no cursor shows without focus")
 }
 
 // TestMiniKey covers the Mini player's queue:
@@ -179,5 +179,5 @@ func TestWheel(t *testing.T) {
 	panel := newPanel(t, &st, nil, nil)
 
 	panel.Wheel(10, keymap.Down, &st)
-	assert.Equal(t, Scroll{anchor: st.Current, shift: 1}, panel.Look().Scroll)
+	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 1}, panel.Look().scroll)
 }

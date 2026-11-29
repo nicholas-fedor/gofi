@@ -33,12 +33,12 @@ func TestUpdate(t *testing.T) {
 	def, err := settings.Builtin().Lookup(settings.ReplayGainKey)
 	require.NoError(t, err)
 
-	cmd, ok := state.Update(ReadMsg{Err: nil, values: []settings.Value{{Text: "track", Def: def, Default: false}}})
+	cmd, ok := state.Update(readMsg{Err: nil, values: []settings.Value{{Text: "track", Def: def, Default: false}}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, "track", state.values.Text(settings.ReplayGainKey))
 
-	cmd, ok = state.Update(WrittenMsg{Err: nil, key: settings.ReplayGainKey, value: settings.Value{Text: "off", Def: def, Default: false}})
+	cmd, ok = state.Update(writtenMsg{Err: nil, key: settings.ReplayGainKey, value: settings.Value{Text: "off", Def: def, Default: false}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, "off", state.values.Text(settings.ReplayGainKey))
@@ -84,10 +84,10 @@ func TestNoted(t *testing.T) {
 	log := zerolog.New(&logs)
 
 	for _, msg := range []any{
-		ReadMsg{Err: errFake, values: nil},
-		WrittenMsg{Err: errFake, key: "", value: settings.Value{}},
+		readMsg{Err: errFake, values: nil},
+		writtenMsg{Err: errFake, key: "", value: settings.Value{}},
 		scrobbling.LinksMsg{Err: errFake},
-		ReadMsg{Err: nil, values: nil},
+		readMsg{Err: nil, values: nil},
 	} {
 		assert.True(t, Noted(msg, &log), "%T", msg)
 	}
@@ -125,14 +125,14 @@ func TestSettingsLoad(t *testing.T) {
 	lister := &settingstest.Lister{Err: nil, Values: []settings.Value{{Text: "track", Def: def, Default: false}}}
 	rig.state.lister = lister
 
-	msg, ok := rig.state.Open()().(ReadMsg)
+	msg, ok := rig.state.Open()().(readMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.Err)
 	rig.state.landValues(&msg)
 	assert.Equal(t, "track", rig.state.values.Text(settings.ReplayGainKey))
 
 	lister.Err = errFake
-	msg, ok = rig.state.Open()().(ReadMsg)
+	msg, ok = rig.state.Open()().(readMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 	assert.Contains(t, msg.Err.Error(), "read settings")
@@ -154,20 +154,20 @@ func TestSettingsWrite(t *testing.T) {
 	assert.Equal(t, []string{music}, rig.state.values.Folders(), "the change shows at once")
 	require.NotNil(t, cmd)
 
-	msg, ok := cmd().(WrittenMsg)
+	msg, ok := cmd().(writtenMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.Err)
 	assert.Equal(t, []string{settings.LocalPathsKey + "=" + music}, rig.store.Writes())
 	assert.Nil(t, rig.state.landWritten(&msg))
 	assert.False(t, rig.state.values[settings.LocalPathsKey].Default)
 
-	rig.state.landWritten(&WrittenMsg{Err: nil, key: settings.LocalPathsKey, value: settings.Value{}})
+	rig.state.landWritten(&writtenMsg{Err: nil, key: settings.LocalPathsKey, value: settings.Value{}})
 	assert.Equal(t, []string{music}, rig.state.values.Folders(), "a store that names no value changes nothing")
 
 	rig.store.Err = errFake
 	rig.state.lister = &settingstest.Lister{Err: nil, Values: nil}
 
-	msg, ok = rig.state.Write(settings.ReplayGainKey, "off")().(WrittenMsg)
+	msg, ok = rig.state.Write(settings.ReplayGainKey, "off")().(writtenMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 	assert.Contains(t, msg.Err.Error(), "set "+settings.ReplayGainKey)
@@ -198,17 +198,17 @@ func TestSettingsWritesInOrder(t *testing.T) {
 
 	def, err := settings.Builtin().Lookup(settings.ReplayGainPreampKey)
 	require.NoError(t, err)
-	rig.state.landValues(&ReadMsg{Err: nil, values: []settings.Value{{Text: "0", Def: def, Default: true}}})
+	rig.state.landValues(&readMsg{Err: nil, values: []settings.Value{{Text: "0", Def: def, Default: true}}})
 	assert.InDelta(t, 1.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9, "a read keeps the change in flight")
 
-	written, ok := first().(WrittenMsg)
+	written, ok := first().(writtenMsg)
 	require.True(t, ok)
 
 	last := rig.state.landWritten(&written)
 	require.NotNil(t, last, "the waiting change goes next")
 	assert.InDelta(t, 1.5, rig.state.values.Number(settings.ReplayGainPreampKey), 1e-9, "the first write lands without going back")
 
-	written, ok = last().(WrittenMsg)
+	written, ok = last().(writtenMsg)
 	require.True(t, ok)
 	assert.Nil(t, rig.state.landWritten(&written))
 	assert.Equal(t, []string{settings.ReplayGainPreampKey + "=0.5", settings.ReplayGainPreampKey + "=1.5"}, rig.store.Writes())

@@ -124,7 +124,7 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 	state.section, state.listFocus = at.section, false
 	state.stops[at.section] = at.stop
 
-	state.landValues(&ReadMsg{Err: nil, values: settingstest.Values()})
+	state.landValues(&readMsg{Err: nil, values: settingstest.Values()})
 	state.Update(state.scrobbling.LoadLinks()())
 
 	if board == "settings-scrobbling-120x36-link-listenbrainz" {

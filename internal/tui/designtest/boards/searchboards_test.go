@@ -98,7 +98,7 @@ func searchingBoard(local, jellyfin, navidrome reply) boardBuild {
 		r.Press(keymap.Search)
 
 		// The debounce of the last key ends, and the search asks every source in search.
-		asks := r.Update(typed(r, "boards")())
+		asks := r.Update(r.Type("boards")())
 		landAnswers(t, r, asks, 2)
 		r.Press(keymap.Down, keymap.Down)
 
@@ -130,7 +130,7 @@ func scopedSearchBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	countServer(r)
 	r.Press(keymap.Search)
 
-	debounce := typed(r, "boards")
+	debounce := r.Type("boards")
 
 	r.Click(r.Cell("Navidrome ─"))
 	// The debounce ends after the scope's search started, which drops it.
@@ -172,7 +172,7 @@ func findBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	r := openBoard(t, board, width, height, designConfig(t, srcs))
 	countServer(r)
 	r.Press(keymap.Down, keymap.Down, keymap.Find)
-	r.Run(typed(r, "blue"))
+	r.Run(r.Type("blue"))
 
 	return r
 }

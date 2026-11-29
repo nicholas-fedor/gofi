@@ -45,7 +45,7 @@ func TestMenuKeys(t *testing.T) {
 		require.NotEmpty(t, menuRows(r))
 
 		for _, name := range []string{localName, "server 1", "server 2"} {
-			assert.Contains(t, plainFrame(r), name)
+			assert.Contains(t, r.Frame(), name)
 		}
 
 		// The cursor goes down to the last source and stays there. Then it comes back up past the first.
@@ -65,7 +65,7 @@ func TestMenuKeys(t *testing.T) {
 		assert.Empty(t, menuRows(r), "ctrl+s closes the menu")
 
 		assert.Equal(t, asked, queriesOf(browsers), "closing switches nothing")
-		assert.Contains(t, plainFrame(r), localName+" ▾")
+		assert.Contains(t, r.Frame(), localName+" ▾")
 	})
 }
 
@@ -87,14 +87,14 @@ func TestMenuSelect(t *testing.T) {
 		r.Press("j", "j", "enter")
 
 		assert.Empty(t, menuRows(r))
-		assert.Contains(t, plainFrame(r), "server 2 ▾")
+		assert.Contains(t, r.Frame(), "server 2 ▾")
 		assert.Equal(t, []int{first}, cursorRows(t, r))
 		assert.Empty(t, browsers[1].Queries, "the source between is not asked")
 		assert.Equal(t, []int{0}, browsers[2].Offsets())
 
 		// The listing holds 20 albums and no more.
-		assert.Contains(t, plainFrame(r), "Albums 20 ")
-		assert.Contains(t, plainFrame(r), " of 20 ─")
+		assert.Contains(t, r.Frame(), "Albums 20 ")
+		assert.Contains(t, r.Frame(), " of 20 ─")
 
 		asked := queriesOf(browsers)
 
@@ -131,7 +131,7 @@ func TestMenuTakesKeys(t *testing.T) {
 		}
 
 		assert.NotEmpty(t, menuRows(r))
-		assert.Contains(t, plainFrame(r), "gofi › Albums")
+		assert.Contains(t, r.Frame(), "gofi › Albums")
 		assert.Equal(t, []int{first}, cursorRows(t, r))
 		assert.Len(t, browsers[0].Queries, 1, "nothing was asked again")
 		assert.Equal(t, asked, queriesOf(browsers))
@@ -163,7 +163,7 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 			r.Press(key)
 			r.Send(ctrlKey('s'))
 			assert.NotEmpty(t, menuRows(r), "tab %s", key)
-			assert.Contains(t, plainFrame(r), "server 2", "tab %s draws the menu", key)
+			assert.Contains(t, r.Frame(), "server 2", "tab %s draws the menu", key)
 
 			r.Press("esc")
 			require.Empty(t, menuRows(r))
@@ -210,7 +210,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 		assert.Equal(t, want, menuRows(r))
 		assert.Equal(t, markStyle(t, theme.Success), menuMarkStyle(t, r, localName))
 		assert.Equal(t, markStyle(t, theme.TextDim), menuMarkStyle(t, r, "server 2"))
-		assert.Contains(t, plainFrame(r), "▲ server 1  sign in")
+		assert.Contains(t, r.Frame(), "▲ server 1  sign in")
 
 		browsers[1].Err = fmt.Errorf("albums: %w", errRefused)
 		r.Send(panelview.RefreshMsg{})
@@ -219,7 +219,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 		assert.Equal(t, want, menuRows(r), "a later outcome shows while the menu is open")
 		assert.Equal(t, markStyle(t, theme.Success), menuMarkStyle(t, r, localName))
 		assert.Equal(t, markStyle(t, theme.TextDim), menuMarkStyle(t, r, "server 2"))
-		assert.Contains(t, plainFrame(r), "× server 1  offline")
+		assert.Contains(t, r.Frame(), "× server 1  offline")
 
 		browsers[1].Err = nil
 		r.Send(panelview.RefreshMsg{})
@@ -228,7 +228,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 		assert.Equal(t, want, menuRows(r))
 		assert.Equal(t, markStyle(t, theme.Success), menuMarkStyle(t, r, localName))
 		assert.Equal(t, markStyle(t, theme.TextDim), menuMarkStyle(t, r, "server 2"))
-		assert.Contains(t, plainFrame(r), "● server 1     30", "a count takes the cells of 1,046")
+		assert.Contains(t, r.Frame(), "● server 1     30", "a count takes the cells of 1,046")
 
 		// The cursor moves off the server, which shows its mark in its status's color.
 		r.Press("k")

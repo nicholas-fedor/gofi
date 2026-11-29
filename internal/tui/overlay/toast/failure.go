@@ -16,8 +16,8 @@ const (
 	//
 	// It says a server of the kind is no longer linked.
 	notLinkedSuffix = " not linked"
-	// SignInSuffix follows the name of a server that needs signing in to.
-	SignInSuffix = " needs sign in"
+	// signInSuffix follows the name of a server that needs signing in to.
+	signInSuffix = " needs sign in"
 	// SignInBody says where to sign in.
 	SignInBody = "Open Sources to sign in"
 )
@@ -82,5 +82,5 @@ func NotLinkedTitle(label string) string {
 // Returns:
 //   - string: the title, such as attic needs sign in.
 func SignInTitle(name string) string {
-	return name + SignInSuffix
+	return name + signInSuffix
 }

@@ -77,7 +77,7 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 		kept := ground(t, r.Rig)
 		col, row := r.cellOf(t, "gofi Light", 0)
 
-		r.click(t, col, row)
+		r.ClickAlone(col, row)
 
 		previewed := ground(t, r.Rig)
 		require.NotEqual(t, kept, previewed, "the click previews")
@@ -97,7 +97,7 @@ func TestTabZoneClosesDetail(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		col, row := r.cellOf(t, "Dummy", 0)
 
-		r.doubleClick(t, col, row)
+		r.DoubleClick(col, row)
 		require.Equal(t, "Albums › Dummy", crumb(r.Rig))
 
 		r.clickText(t, "◉ Albums", 0)
@@ -214,7 +214,7 @@ func TestHelpZoneCompact(t *testing.T) {
 		r.clickText(t, "help", 0)
 		require.True(t, helpShows(r.Rig))
 
-		r.click(t, 40, 21)
+		r.ClickAlone(40, 21)
 		assert.False(t, helpShows(r.Rig))
 		assert.Equal(t, tea.MouseModeCellMotion, r.View().MouseMode)
 	})
@@ -290,10 +290,10 @@ func TestSortMenuZones(t *testing.T) {
 		require.True(t, menuShows(r.Rig))
 
 		col, row := r.cellOf(t, "│ Year", 2)
-		r.wheel(t, col+2, row, tea.MouseWheelDown)
+		r.Wheel(col+2, row, tea.MouseWheelDown)
 		require.True(t, menuShows(r.Rig), "the wheel leaves the menu open")
 
-		r.click(t, col+2, row)
+		r.ClickAlone(col+2, row)
 		assert.False(t, menuShows(r.Rig))
 		assert.Equal(t, catalog.SortYear, r.local.Queries[len(r.local.Queries)-1].Sort)
 	})
@@ -319,7 +319,7 @@ func TestToastZones(t *testing.T) {
 		r.clickText(t, "the first body", 0)
 		assert.Equal(t, []rig.Toast{second}, r.Toasts())
 
-		r.click(t, 0, 0)
+		r.ClickAlone(0, 0)
 		assert.Equal(t, []rig.Toast{second}, r.Toasts())
 
 		r.clickText(t, "the second body", 0)

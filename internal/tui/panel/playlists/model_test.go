@@ -585,7 +585,7 @@ func TestSources(t *testing.T) {
 }
 
 // TestSourceMenu covers the view's source menu. ctrl+s opens it while the listing shows, and enter
-// lists the source under its cursor. ] steps to the next source. While the detail shows, ctrl+s
+// or a click on an entry lists that source. ] steps to the next source. While the detail shows, ctrl+s
 // is left to the TUI. The menu hangs over the panel, and an empty panel or the view opening
 // again closes it.
 func TestSourceMenu(t *testing.T) {
@@ -598,14 +598,31 @@ func TestSourceMenu(t *testing.T) {
 	require.True(t, r.s.Menu())
 
 	pal := designtest.Palette(t)
-	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 	frame := view.Frame{Playback: new(playliststest.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
-	r.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
-	assert.Contains(t, cv.Plain(), "YouTube", "the menu lists the sources")
-	assert.True(t, zoneTags(cv)[menu.ItemZone{Menu: menu.SourcePicker, Index: 1}])
+
+	// drawn draws a rig's panel at the board's size.
+	drawn := func(shown *rig) *canvas.Canvas {
+		cv := canvas.New(fullWidth, fullHeight, pal.Base)
+		shown.s.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}, &frame, pal)
+
+		return cv
+	}
+
+	assert.Contains(t, drawn(r).Plain(), "YouTube", "the menu lists the sources")
+
+	clicked := twoSourcesRig(t)
+	_, _ = clicked.s.Key(keymap.SourceMenu, "")
+
+	entry, marked := designtest.ZoneAt(t, drawn(clicked), "● YouTube")
+	require.True(t, marked, "the YouTube entry is a zone")
+
+	cmd, took := clicked.s.Click(entry)
+	require.True(t, took)
+	settle(t, clicked.s, cmd)
+	assert.Equal(t, accounts.YouTubeKey, clicked.s.SourceKey(), "a click on the entry chooses it")
 
 	_, _ = r.s.Key(keymap.Down, "")
-	cmd, _ := r.s.Key(keymap.Enter, "")
+	cmd, _ = r.s.Key(keymap.Enter, "")
 	settle(t, r.s, cmd)
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
 	assert.False(t, r.s.Menu())

@@ -158,7 +158,7 @@ func TestThemeEditorStyles(t *testing.T) {
 func TestThemeEditorTerminalCopy(t *testing.T) {
 	t.Parallel()
 
-	editor := newBoardEditor(t, theme.TerminalID)
+	editor := newBoardEditor(t, theme.Terminal().ID)
 	lines := strings.Split(drawnEditor(t, editor, editorBoardHeight).Plain(), "\n")
 	col := editorBoardCol + box.Inset
 

@@ -52,7 +52,7 @@ func TestNowViewZone(t *testing.T) {
 		assert.NotEqual(t, "Now playing", crumb(r.Rig), "a second click closes the view")
 
 		r.clickText(t, "⚙ Settings", 0)
-		r.click(t, artCol, top+1)
+		r.ClickAlone(artCol, top+1)
 		assert.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view shows in the Settings view's place")
 
 		compact := newMouseRig(t, 80, 24)
@@ -131,10 +131,10 @@ func TestMiniZones(t *testing.T) {
 
 				if tt.upNext > 1 {
 					col, row := r.cellOf(t, "Black Milk", 0)
-					r.click(t, col, row)
+					r.ClickAlone(col, row)
 					assert.True(t, selected(t, r.Rig, "Black Milk"))
 
-					r.wheel(t, col, row, tea.MouseWheelDown)
+					r.Wheel(col, row, tea.MouseWheelDown)
 					assert.True(t, selected(t, r.Rig, "Mezzanine"))
 				}
 
@@ -142,7 +142,7 @@ func TestMiniZones(t *testing.T) {
 				r.Ctrl.EXPECT().Jump(mock.Anything, st.UpNext()[0].ID).Return(nil).Once()
 
 				col, row := r.cellOf(t, "Man Next Door", 0)
-				r.doubleClick(t, col, row)
+				r.DoubleClick(col, row)
 				assert.True(t, selected(t, r.Rig, "Man Next Door"))
 			})
 		})
@@ -171,7 +171,7 @@ func TestIdlePlayer(t *testing.T) {
 			assert.NotContains(t, row, "%", "no volume shows")
 		}
 
-		r.wheel(t, volCol, volRow, tea.MouseWheelUp)
+		r.Wheel(volCol, volRow, tea.MouseWheelUp)
 	})
 }
 
@@ -189,10 +189,10 @@ func TestModeIconClicks(t *testing.T) {
 			r.Ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 
 			col, row := r.cellOf(t, style.GlyphShuffle, from)
-			r.click(t, col+1, row)
+			r.ClickAlone(col+1, row)
 
 			col, row = r.cellOf(t, style.GlyphRepeat, from)
-			r.click(t, col, row)
+			r.ClickAlone(col, row)
 		}
 	})
 }
@@ -233,21 +233,21 @@ func TestUpNextPanelMouse(t *testing.T) {
 
 		// The panel lists the queue from its first entry, the current one, so Black Milk is third.
 		col, row := r.cellIn(t, "Black Milk", fullTop+3, panel)
-		r.click(t, col, row)
+		r.ClickAlone(col, row)
 
 		r.Ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
-		r.doubleClick(t, col, row)
+		r.DoubleClick(col, row)
 
 		r.Send(live.StateMsg(longQueue(80, 40)))
 
 		top := r.Lines()[fullTop+1]
 		require.Contains(t, top, "Track 36", "the panel follows the current entry")
 
-		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelDown)
+		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelDown)
 		assert.Contains(t, r.Lines()[fullTop+1], "Track 37")
 
-		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
-		r.wheel(t, panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
+		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
 		assert.Contains(t, r.Lines()[fullTop+1], "Track 35")
 	})
 }
@@ -267,6 +267,6 @@ func TestNowViewUpNextMouse(t *testing.T) {
 		col, row := r.cellOf(t, "Black Milk", fullTop)
 
 		r.Ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
-		r.doubleClick(t, col, row)
+		r.DoubleClick(col, row)
 	})
 }

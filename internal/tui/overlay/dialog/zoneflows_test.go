@@ -13,9 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -191,7 +193,12 @@ func TestHostEditorZoneOnceClosed(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, host.Opened(), "the theme editor is open")
 
-	cancel := dialog.EditorZone{Control: themeeditordialog.CancelControl, Item: 0}
+	cv := canvas.New(120, 36, designtest.Palette(t).Base)
+	host.Draw(cv, designtest.Palette(t))
+
+	cancel, marked := designtest.ZoneAt(t, cv, " "+box.CancelCopy+" ")
+	require.True(t, marked, "the editor's Cancel button is a zone")
+
 	host.Click(cancel)
 	require.False(t, host.Opened(), "Cancel closes an editor with no changes")
 

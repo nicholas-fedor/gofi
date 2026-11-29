@@ -32,14 +32,6 @@ import (
 // youtubeKey is the key of the YouTube source of the playlists tests.
 const youtubeKey = accountstest.YouTubeKey
 
-// Mouse test timing.
-const (
-	// clickApart is how long a test waits before a click, so two clicks never pair by chance.
-	clickApart = time.Second
-	// clickQuick is the time between the two clicks of a double-click.
-	clickQuick = 100 * time.Millisecond
-)
-
 // TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in focus
 // and no tab highlighted.
 //
@@ -62,7 +54,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 		assert.Contains(t, headerRow(r), "gofi › Search     ▎/ ▏")
 		assert.Contains(t, headerRow(r), "all sources ▾")
 
-		typed(r, "boards")
+		r.Type("boards")
 		require.Contains(t, headerRow(r), "▎/ boards▏")
 
 		r.Press("esc")
@@ -92,7 +84,7 @@ func TestSearchCompactOnly(t *testing.T) {
 		assert.False(t, showing(r))
 
 		r.Press("/")
-		typed(r, "boards")
+		r.Type("boards")
 		r.Size(37, 12)
 		r.Size(80, 24)
 
@@ -122,11 +114,11 @@ func TestModelSearchDebounce(t *testing.T) {
 
 		r.Press("/")
 
-		replaced := typed(r, "bo")
+		replaced := r.Type("bo")
 
 		time.Sleep(100 * time.Millisecond)
 
-		last := typed(r, "ards")
+		last := r.Type("ards")
 
 		r.Run(replaced)
 
@@ -333,7 +325,7 @@ func TestSearchZones(t *testing.T) {
 		require.True(t, typing(t, r))
 
 		col, row := cellFrom(t, r, "Geogaddi", 2)
-		click(r, col, row)
+		r.ClickAlone(col, row)
 		assert.False(t, typing(t, r), "the click moves the focus to the results")
 		assert.Equal(t, "Geogaddi", focused(t, r).title)
 
@@ -345,9 +337,7 @@ func TestSearchZones(t *testing.T) {
 		}), 0).Return(nil).Once()
 
 		col, row = cellFrom(t, r, "Dawn Chorus", 2)
-		click(r, col, row)
-		time.Sleep(clickQuick)
-		r.Click(col, row)
+		r.DoubleClick(col, row)
 		assert.Equal(t, "Dawn Chorus", focused(t, r).title)
 	})
 }
@@ -363,14 +353,14 @@ func TestSearchGroupZones(t *testing.T) {
 		r, fakes := searchRig(t)
 
 		col, row := cellFrom(t, r, "Navidrome 4", 2)
-		click(r, col, row)
+		r.ClickAlone(col, row)
 		assert.Contains(t, headerRow(r), "Navidrome ▾")
 
 		_, limits := fakes.searchers[navidromeKey].Asked()
 		assert.Equal(t, []int{allLimit, scopeLimit}, limits)
 
 		col, row = cellFrom(t, r, "Navidrome 4", 2)
-		click(r, col, row)
+		r.ClickAlone(col, row)
 		assert.Contains(t, headerRow(r), "all sources ▾")
 	})
 }
@@ -426,18 +416,6 @@ func cellFrom(t *testing.T, r *rig.Rig, text string, from int) (col, row int) {
 	require.Failf(t, "text not on the frame", "%q from row %d in\n%s", text, from, r.Frame())
 
 	return 0, 0
-}
-
-// click clicks a cell a second after the last click, so it never pairs with it as a
-// double-click.
-//
-// Parameters:
-//   - r: the rig.
-//   - col: the cell's column.
-//   - row: the cell's row.
-func click(r *rig.Rig, col, row int) {
-	time.Sleep(clickApart)
-	r.Click(col, row)
 }
 
 // newPlaylistLister returns a source's playlists of the first three of the YouTube board's

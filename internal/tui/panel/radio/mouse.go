@@ -14,8 +14,8 @@ type rowZone struct {
 	Index int
 }
 
-// ButtonZone is a button in the Radio panel's top border, which does what its key does.
-type ButtonZone struct {
+// buttonZone is a button in the Radio panel's top border, which does what its key does.
+type buttonZone struct {
 	// Key is the Radio view's key the button stands for.
 	Key string
 }
@@ -40,7 +40,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		s.pos.Point(zone.Index, s.listRows(), len(s.stations))
 
 		return nil, true
-	case ButtonZone:
+	case buttonZone:
 		cmd, _ := s.Key(zone.Key, "")
 
 		return cmd, true

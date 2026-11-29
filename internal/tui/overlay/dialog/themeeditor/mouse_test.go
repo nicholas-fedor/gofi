@@ -53,7 +53,7 @@ func TestThemeEditorPress(t *testing.T) {
 	assert.Len(t, keeper.Created, 1)
 
 	asking := editorBoard(t, settings.BoardAccent)
-	asking.press(CancelControl, 0)
+	asking.press(cancelControl, 0)
 	require.NotNil(t, asking.confirm)
 
 	asking.press(listControl, 0)

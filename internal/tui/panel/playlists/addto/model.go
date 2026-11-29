@@ -52,9 +52,9 @@ type Deps struct {
 	Covered func() bool
 }
 
-// AddRequest is what the Add to playlist menu adds: the items it loads, and what its outcome says
+// addRequest is what the Add to playlist menu adds: the items it loads, and what its outcome says
 // of them.
-type AddRequest struct {
+type addRequest struct {
 	// Load returns the items, such as an album's tracks once they load.
 	Load func(ctx context.Context) ([]queue.Item, error)
 	// Title is the track's title, or the album's.
@@ -87,7 +87,7 @@ type Menu struct {
 	// covered reports whether another menu or a dialog shows.
 	covered func() bool
 	// adding is what the menu adds.
-	adding AddRequest
+	adding addRequest
 	// names are the names of gofi's own playlists, as they list.
 	names []string
 	// cursor is the position of the highlighted row, len(names) for the row that creates one.
@@ -96,13 +96,13 @@ type Menu struct {
 	open bool
 }
 
-// ListedMsg delivers the names of gofi's own playlists, which the Add to playlist menu opens on
+// listedMsg delivers the names of gofi's own playlists, which the Add to playlist menu opens on
 // while nothing else covers the screen.
-type ListedMsg struct {
+type listedMsg struct {
 	// Err is why the playlists could not be listed, or nil.
 	Err error
 	// Request is what the menu adds.
-	Request AddRequest
+	Request addRequest
 	// Names are the playlists' names.
 	Names []string
 }
@@ -130,7 +130,7 @@ func New(deps Deps) *Menu {
 	return &Menu{
 		lib: deps.Library, run: deps.Run, sources: deps.Sources, toasts: deps.Toasts, log: deps.Log,
 		changed: deps.Changed, covered: deps.Covered,
-		adding: AddRequest{Load: nil, Title: "", Artist: "", Album: false}, names: nil, cursor: 0, open: false,
+		adding: addRequest{Load: nil, Title: "", Artist: "", Album: false}, names: nil, cursor: 0, open: false,
 	}
 }
 
@@ -155,7 +155,7 @@ func (m *Menu) Showing() bool {
 //
 // Returns:
 //   - tea.Cmd: the add, which delivers an addedMsg, or nil while gofi keeps no playlists.
-func (m *Menu) add(name string, request AddRequest) tea.Cmd {
+func (m *Menu) add(name string, request addRequest) tea.Cmd {
 	lib := m.lib
 	if lib == nil {
 		return nil
@@ -182,8 +182,8 @@ func (m *Menu) add(name string, request AddRequest) tea.Cmd {
 //   - request: what the menu adds.
 //
 // Returns:
-//   - tea.Cmd: the listing, which delivers a ListedMsg, or nil while gofi keeps no playlists.
-func (m *Menu) ask(request AddRequest) tea.Cmd {
+//   - tea.Cmd: the listing, which delivers the playlists' names, or nil while gofi keeps no playlists.
+func (m *Menu) ask(request addRequest) tea.Cmd {
 	lib := m.lib
 	if lib == nil {
 		return nil
@@ -192,7 +192,7 @@ func (m *Menu) ask(request AddRequest) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		all, err := lib.List(ctx, playlists.DefaultSort)
 		if err != nil {
-			return ListedMsg{Err: fmt.Errorf("list playlists: %w", err), Request: request, Names: nil}
+			return listedMsg{Err: fmt.Errorf("list playlists: %w", err), Request: request, Names: nil}
 		}
 
 		names := make([]string, 0, len(all))
@@ -200,7 +200,7 @@ func (m *Menu) ask(request AddRequest) tea.Cmd {
 			names = append(names, all[i].Name)
 		}
 
-		return ListedMsg{Err: nil, Request: request, Names: names}
+		return listedMsg{Err: nil, Request: request, Names: names}
 	})
 }
 
@@ -209,7 +209,7 @@ func (m *Menu) ask(request AddRequest) tea.Cmd {
 //
 // Parameters:
 //   - msg: the listing.
-func (m *Menu) show(msg *ListedMsg) {
+func (m *Menu) show(msg *listedMsg) {
 	m.adding, m.names, m.cursor, m.open = msg.Request, msg.Names, 0, true
 }
 
@@ -221,7 +221,7 @@ func (m *Menu) show(msg *ListedMsg) {
 //
 // Returns:
 //   - string: the body, such as Teardrop · Massive Attack or Mezzanine · 11 tracks.
-func (r *AddRequest) body(count int) string {
+func (r *addRequest) body(count int) string {
 	if r.Album {
 		return format.Join(r.Title, format.Tracks(count))
 	}

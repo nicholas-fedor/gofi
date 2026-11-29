@@ -177,17 +177,6 @@ func selectedStyle(t *testing.T, id string) string {
 	return ""
 }
 
-// frameText returns the frame the TUI shows as plain text, its rows joined by newlines.
-//
-// Parameters:
-//   - r: the rig.
-//
-// Returns:
-//   - string: the frame.
-func frameText(r *rig.Rig) string {
-	return r.Frame()
-}
-
 // rowWith returns the row the text first shows on, as the terminal gets it with its styles.
 //
 // Parameters:
@@ -272,7 +261,7 @@ func TestNowPlayingInModel(t *testing.T) {
 			return strings.HasPrefix(row, "│▎")
 		}), "the sidebar selects the Artists row")
 
-		r.Size(layout.CompactMinWidth, layout.CompactMinHeight)
+		r.Size(80, 24)
 		assert.Equal(t, selectedStyle(t, "gofi-dark"), designtest.StyleAt(t, r.Rows()[compactTabs], "Artists"),
 			"the tab strip highlights the Artists tab")
 
@@ -444,21 +433,21 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 		r := sourcesRig(t)
 
 		r.Press(panelview.TabSources.Key(), "j", "x")
-		require.Contains(t, frameText(r), removeTitle)
+		require.Contains(t, r.Frame(), removeTitle)
 
 		// The toast's timer is left unrun, so only a key could take the toast away.
 		r.Update(ask.ToastMsg{Err: nil, Title: ask.PlayTitle, Body: ask.LogBody, Kind: ask.Error})
-		require.Equal(t, 1, strings.Count(frameText(r), ask.PlayTitle))
+		require.Equal(t, 1, strings.Count(r.Frame(), ask.PlayTitle))
 
 		r.Press("o", keymap.Settings)
 		frame := r.Lines()
 		assert.NotContains(t, frame[fullTop], "╮╭─ Now playing ")
 		assert.NotContains(t, frame[fullTop], "╮╭─ Settings ")
-		assert.Contains(t, frameText(r), removeTitle, "the dialog keeps the keys")
+		assert.Contains(t, r.Frame(), removeTitle, "the dialog keeps the keys")
 
 		r.Press(keymap.Esc)
-		assert.NotContains(t, frameText(r), removeTitle, "esc closes the dialog")
-		assert.Equal(t, 1, strings.Count(frameText(r), ask.PlayTitle), "the toast stays")
+		assert.NotContains(t, r.Frame(), removeTitle, "esc closes the dialog")
+		assert.Equal(t, 1, strings.Count(r.Frame(), ask.PlayTitle), "the toast stays")
 	})
 }
 
@@ -477,14 +466,14 @@ func TestCoversKeepTheTabMenu(t *testing.T) {
 		r := sourcesRig(t)
 
 		r.Press(panelview.TabSources.Key(), keymap.New)
-		require.Contains(t, frameText(r), addMenuEntry, "the add source menu opens")
+		require.Contains(t, r.Frame(), addMenuEntry, "the add source menu opens")
 
 		r.Send(panelview.LibrarySettingsMsg{})
 		require.Equal(t, []string{caption.SettingsLabel, "Library"}, crumbs(t, r))
 
 		r.Press(keymap.Settings)
 		assert.Equal(t, []string{"Sources"}, crumbs(t, r), "the settings key closes the Settings view")
-		assert.Contains(t, frameText(r), addMenuEntry, "the menu shows again")
+		assert.Contains(t, r.Frame(), addMenuEntry, "the menu shows again")
 	})
 }
 
@@ -503,10 +492,10 @@ func TestHelpOverTheWelcome(t *testing.T) {
 		r := sourcesRig(t)
 
 		r.Press(panelview.TabSources.Key(), keymap.Help)
-		require.Contains(t, frameText(r), removeEntry, "the help names the Sources view's keys")
+		require.Contains(t, r.Frame(), removeEntry, "the help names the Sources view's keys")
 
 		r.Send(ask.WelcomeMsg{})
 		require.Equal(t, []string{caption.FirstRunLabel}, crumbs(t, r), "the Welcome dialog shows")
-		assert.Contains(t, frameText(r), removeEntry)
+		assert.Contains(t, r.Frame(), removeEntry)
 	})
 }
