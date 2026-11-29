@@ -5,14 +5,12 @@ package mpris
 
 import (
 	"context"
-	"time"
 
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // MediaControls puts gofi in the desktop's media controls through MPRIS.
@@ -20,7 +18,7 @@ type MediaControls struct {
 	// session is the session bus connection the integrations share.
 	session *bus.Session
 	// ctrl receives the commands.
-	ctrl Player
+	ctrl playback.Transport
 	// art holds the covers, or is nil to show none.
 	art Covers
 	// names names the sources, or is nil to name none.
@@ -55,35 +53,8 @@ type App interface {
 	Quit()
 }
 
-// Player is the transport part of the playback controller, which the media controls drive.
-type Player interface {
-	// Toggle pauses when playing and resumes otherwise.
-	Toggle(ctx context.Context) error
-	// Pause pauses output.
-	Pause(ctx context.Context) error
-	// Resume resumes output, or starts the current entry when stopped.
-	Resume(ctx context.Context) error
-	// Stop stops output and keeps the queue.
-	Stop(ctx context.Context) error
-	// Next plays the following entry.
-	Next(ctx context.Context) error
-	// Prev restarts the current entry or plays the preceding one.
-	Prev(ctx context.Context) error
-	// Seek moves the current entry to pos.
-	Seek(ctx context.Context, pos time.Duration) error
-	// SetVolume sets the output gain from 0 to 1.
-	SetVolume(ctx context.Context, volume float64) error
-	// SetRepeat sets the repeat mode.
-	SetRepeat(ctx context.Context, mode queue.Repeat) error
-	// SetShuffle turns shuffle mode on or off.
-	SetShuffle(ctx context.Context, on bool) error
-}
-
 // The media controls follow playback and drive the controller.
-var (
-	_ followers.Follower = (*MediaControls)(nil)
-	_ Player             = (*playback.Controller)(nil)
-)
+var _ followers.Follower = (*MediaControls)(nil)
 
 // New returns media controls.
 //
@@ -98,7 +69,7 @@ var (
 // Returns:
 //   - *MediaControls: the media controls, which [followers.Supervise] runs.
 func New(
-	session *bus.Session, ctrl Player, art Covers, names Names, app App, log *zerolog.Logger,
+	session *bus.Session, ctrl playback.Transport, art Covers, names Names, app App, log *zerolog.Logger,
 ) *MediaControls {
 	return &MediaControls{session: session, ctrl: ctrl, art: art, names: names, app: app, log: log}
 }

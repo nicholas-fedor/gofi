@@ -109,10 +109,10 @@ var (
 // stations of lib.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - lib: the running gofi's stations.
-func Serve(reg ipc.Registrar, lib *Library) {
-	ipc.Register(reg, addMethod, func(ctx context.Context, params addParams) (nameResult, error) {
+func Serve(srv *ipc.Server, lib *Library) {
+	ipc.Register(srv, addMethod, func(ctx context.Context, params addParams) (nameResult, error) {
 		station, err := lib.AddStation(ctx, params.Name, params.URL, Details{
 			Genre: params.Genre, Country: params.Country, Codec: params.Codec, Homepage: params.Homepage,
 			UUID: params.UUID, Kbps: params.Kbps, Variable: params.Variable,
@@ -123,7 +123,7 @@ func Serve(reg ipc.Registrar, lib *Library) {
 
 		return nameResult{Name: station.Name}, nil
 	})
-	ipc.Register(reg, removeMethod, func(ctx context.Context, params nameParams) (ipc.None, error) {
+	ipc.Register(srv, removeMethod, func(ctx context.Context, params nameParams) (ipc.None, error) {
 		err := lib.RemoveStation(ctx, params.Name)
 		if err != nil {
 			return ipc.None{}, ipc.Fail("remove station", err)
@@ -131,7 +131,7 @@ func Serve(reg ipc.Registrar, lib *Library) {
 
 		return ipc.None{}, nil
 	})
-	ipc.Register(reg, importMethod, func(ctx context.Context, params importParams) (tallyResult, error) {
+	ipc.Register(srv, importMethod, func(ctx context.Context, params importParams) (tallyResult, error) {
 		entries := make([]Entry, 0, len(params.Entries))
 		for _, entry := range params.Entries {
 			entries = append(entries, Entry(entry))

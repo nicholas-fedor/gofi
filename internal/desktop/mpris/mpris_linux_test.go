@@ -20,10 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
-	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -234,7 +234,7 @@ func TestServeFailures(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		controls := New(nil, mocks.NewMockPlayer(t), nil, nil, nil, nopLog())
+		controls := New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, nopLog())
 		require.NoError(t, controls.serve(t.Context(), bustest.Dial(t, address), states))
 	})
 
@@ -303,7 +303,7 @@ func TestRunNoBus(t *testing.T) {
 	session := bus.NewSession(bus.Connect)
 	t.Cleanup(func() { _ = session.Close() })
 
-	err := New(session, mocks.NewMockPlayer(t), nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
+	err := New(session, playbackmocks.NewMockTransport(t), nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 

@@ -75,10 +75,10 @@ var (
 // stops it without the running gofi.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - scanner: the running gofi's indexer.
-func Serve(reg ipc.Registrar, scanner LibraryScanner) {
-	ipc.RegisterStream(reg, scanMethod,
+func Serve(srv *ipc.Server, scanner LibraryScanner) {
+	ipc.RegisterStream(srv, scanMethod,
 		func(ctx context.Context, _ ipc.None, notify func(note scanProgress) error) (scanResult, error) {
 			ctx, cancel := context.WithCancel(ctx)
 			defer cancel()

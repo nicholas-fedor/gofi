@@ -53,10 +53,10 @@ var (
 // through picker.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - picker: the running gofi's search picker.
-func ServeSearch(reg ipc.Registrar, picker Picker) {
-	ipc.Register(reg, searchMethod, func(ctx context.Context, params searchParams) (nameResult, error) {
+func ServeSearch(srv *ipc.Server, picker Picker) {
+	ipc.Register(srv, searchMethod, func(ctx context.Context, params searchParams) (nameResult, error) {
 		name, err := picker.SetInSearch(ctx, params.Name, params.On)
 		if err != nil {
 			return nameResult{}, ipc.Fail("set source in search", err)

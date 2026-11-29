@@ -220,18 +220,20 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 		extensions string
 		// id is the song.
 		id string
+		// want is the failure's text.
+		want string
 		// whole makes the server ignore ranges.
 		whole bool
 	}{
 		{
-			name: "no extension", id: "ogg",
+			name: "no extension", id: "ogg", want: `track is not seekable: the server cannot start this song partway through`,
 			extensions: `{"subsonic-response":{"status":"ok","openSubsonicExtensions":[{"name":"formPost"}]}}`,
 		},
 		{
-			name: "not OpenSubsonic", id: "ogg",
+			name: "not OpenSubsonic", id: "ogg", want: `track is not seekable: the server cannot start this song partway through`,
 			extensions: `{"subsonic-response":{"status":"failed","error":{"code":0,"message":"unknown method"}}}`,
 		},
-		{name: "no ranges", id: "wav", extensions: transcodeOffsets, whole: true},
+		{name: "no ranges", id: "wav", extensions: transcodeOffsets, whole: true, want: `track is not seekable: fetch header: the server does not send byte ranges: HTTP 200`},
 	}
 
 	for _, tt := range tests {
@@ -243,6 +245,7 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 
 			_, err := source.OpenAt(t.Context(), tt.id, 2*time.Second)
 			require.ErrorIs(t, err, audio.ErrNotSeekable)
+			require.EqualError(t, err, tt.want)
 			assert.Empty(t, fake.offsets)
 		})
 	}

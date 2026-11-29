@@ -31,7 +31,7 @@ import (
 // Returns:
 //   - error: the load or save failure.
 func Forget(ctx context.Context, db *store.Store, key string) error {
-	saved, err := Load(ctx, db)
+	saved, err := load(ctx, db)
 	if err != nil {
 		return fmt.Errorf("forget %s: %w", key, err)
 	}

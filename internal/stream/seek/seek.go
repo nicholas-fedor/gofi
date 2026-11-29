@@ -96,15 +96,55 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts and the track's length.
-//   - error: [ErrUnspliceable], [httpx.ErrNoRanges] for a server that does not send ranges, or
-//     the fetch failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] and [ErrUnspliceable] for a file byte
+//     ranges cannot open, or [audio.ErrNotSeekable] and [httpx.ErrNoRanges] for a server that
+//     does not send ranges, or the fetch failure.
 func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*audio.Stream, error) {
 	cut, err := Find(ctx, fetcher, offset)
 	if err != nil {
-		return nil, err
+		return nil, notSeekable(err)
 	}
 
-	return openPlan(ctx, fetcher, cut)
+	stream, err := openPlan(ctx, fetcher, cut)
+	if err != nil {
+		return nil, notSeekable(err)
+	}
+
+	return stream, nil
+}
+
+// OpenAt opens a remote file partway through by byte ranges, as [Open] does, and has the server
+// transcode a file that byte ranges cannot open.
+//
+// MP3, FLAC and WAV files are read from the byte where the offset lies, as they are. Any other
+// file is opened through transcode, from offset.
+//
+// Parameters:
+//   - ctx: bounds the fetches, and the stream for as long as it plays.
+//   - fetcher: reads the file's byte ranges.
+//   - offset: where to start in the track.
+//   - transcode: opens the track transcoded from an offset, as the source's server sends it.
+//
+// Returns:
+//   - *audio.Stream: the stream, read ahead, with where it starts.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
+//     the failure of transcode, or the fetch failure, wrapped with the offset.
+func OpenAt(
+	ctx context.Context, fetcher Fetcher, offset time.Duration,
+	transcode func(ctx context.Context, offset time.Duration) (*audio.Stream, error),
+) (*audio.Stream, error) {
+	stream, err := Open(ctx, fetcher, offset)
+
+	switch {
+	case err == nil:
+		return stream, nil
+	case errors.Is(err, ErrUnspliceable):
+		return transcode(ctx, offset)
+	case errors.Is(err, audio.ErrNotSeekable):
+		return nil, err
+	default:
+		return nil, fmt.Errorf("open at %s: %w", offset, err)
+	}
 }
 
 // Find works out where to open a remote file partway through, at offset or at the nearest point
@@ -129,6 +169,26 @@ func Find(ctx context.Context, fetcher Fetcher, offset time.Duration) (*Plan, er
 	}
 
 	return remote.plan(ctx, max(offset, 0))
+}
+
+// notSeekable marks a failure that keeps a file from opening partway through by byte ranges as
+// [audio.ErrNotSeekable].
+//
+// Such a failure is a file whose codec or layout byte ranges cannot splice, or a server that
+// sends no ranges.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - error: err wrapped with [audio.ErrNotSeekable] when it matches [ErrUnspliceable] or
+//     [httpx.ErrNoRanges], and err itself otherwise.
+func notSeekable(err error) error {
+	if errors.Is(err, ErrUnspliceable) || errors.Is(err, httpx.ErrNoRanges) {
+		return fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
+	}
+
+	return err
 }
 
 // at returns the count bytes at off, from the head or from a fetch of their own.

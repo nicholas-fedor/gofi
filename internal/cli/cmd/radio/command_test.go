@@ -5,7 +5,6 @@ package radio
 
 import (
 	"bytes"
-	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -38,9 +37,7 @@ func fakeFinder(t *testing.T) (directory.Finder, *directorytest.Fake) {
 	t.Helper()
 
 	fake := directorytest.New(t, directorytest.Stations())
-	client := directory.New(directory.Options{
-		HTTP: &http.Client{}, Resolver: nil, Shuffle: nil, Servers: []string{fake.URL()},
-	})
+	client := directory.NewDefault(fake.URL())
 
 	return directory.Finder{Client: client, Memory: filepath.Join(t.TempDir(), "cache", "radio-search.json")}, fake
 }

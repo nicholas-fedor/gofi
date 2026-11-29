@@ -42,8 +42,8 @@ type Client struct {
 	mu sync.Mutex
 }
 
-// Options configures [New].
-type Options struct {
+// options configures a client: how it sends requests and finds the servers.
+type options struct {
 	// HTTP sends the requests, usually [httpx.NewClient].
 	HTTP *http.Client
 	// Resolver finds the servers through DNS, usually [net.DefaultResolver].
@@ -95,14 +95,14 @@ var (
 	errRateLimited = errors.New("radio-browser asked gofi to slow down, try again later")
 )
 
-// New returns a client.
+// newFromOptions returns a client.
 //
 // Parameters:
 //   - opts: the HTTP client, the resolver, the shuffle and any fixed servers.
 //
 // Returns:
 //   - *Client: the client, which finds the servers when it first needs them.
-func New(opts Options) *Client {
+func newFromOptions(opts options) *Client {
 	client := &Client{
 		http: opts.HTTP, resolver: opts.Resolver, shuffle: opts.Shuffle, lists: map[string][]Count{},
 		fixed: slices.Clone(opts.Servers), servers: nil, mu: sync.Mutex{},
@@ -141,7 +141,7 @@ func NewDefault(server string) *Client {
 		servers = []string{server}
 	}
 
-	return New(Options{
+	return newFromOptions(options{
 		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil,
 		Servers: servers,
 	})

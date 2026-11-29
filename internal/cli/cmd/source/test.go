@@ -126,7 +126,7 @@ func tested(
 	out io.Writer, acct *accounts.Account, decl *accounts.Declaration, found *signin.Result, err error,
 ) error {
 	if takesAny(decl, signInMethods) {
-		return testedSignIn(out, acct, found, err)
+		return testedSignIn(out, acct, decl, found, err)
 	}
 
 	return testedServer(out, acct, decl, found, err)
@@ -166,39 +166,45 @@ func testedServer(
 // Parameters:
 //   - out: where the result is reported.
 //   - acct: the source.
+//   - decl: the declaration of the source's kind.
 //   - found: what the check found.
 //   - err: the check's failure, or nil.
 //
 // Returns:
 //   - error: [toolchain.ErrNoYtdlp] with what to do, a failure matching [source.ErrSignIn] that
 //     says how to sign in again, the check's failure, or the write failure.
-func testedSignIn(out io.Writer, acct *accounts.Account, found *signin.Result, err error) error {
+func testedSignIn(
+	out io.Writer, acct *accounts.Account, decl *accounts.Declaration, found *signin.Result, err error,
+) error {
 	switch {
 	case err == nil:
 		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
 	case errors.Is(err, toolchain.ErrNoYtdlp):
-		return fmt.Errorf("test %s: %w (install yt-dlp, then try again)", acct.Name, err)
+		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, installYtdlp)
 	case errors.Is(err, source.ErrSignIn):
-		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, signInAgainHint(acct))
+		return fmt.Errorf("test %s: %w (%s)", acct.Name, err, signInAgainHint(acct, decl))
 	default:
 		return fmt.Errorf("test %s: %w", acct.Name, err)
 	}
 }
 
-// signInAgainHint says how to sign a source in again once its sign-in is refused, as its kind's
-// addition words it, or with gofi source edit NAME --sign-in for a kind that words none.
+// signInAgainHint says how to sign a source in again once its sign-in is refused.
+//
+// A source whose test runs beside a running gofi signs in again on its card in gofi's Sources
+// view too. A source whose test renews its sign-in was tested with gofi quit, so the hint names
+// gofi source edit NAME --sign-in alone.
 //
 // Parameters:
 //   - acct: the source.
+//   - decl: the declaration of the source's kind, which says whether its test renews the sign-in.
 //
 // Returns:
 //   - string: the hint, naming the source.
-func signInAgainHint(acct *accounts.Account) string {
-	hint := "sign in again with gofi source edit %s --sign-in"
-
-	if add := additionOf(acct.Kind); add != nil && add.signInAgain != "" {
-		hint = add.signInAgain
+func signInAgainHint(acct *accounts.Account, decl *accounts.Declaration) string {
+	if decl.RenewsOnCheck {
+		return fmt.Sprintf("sign in again with gofi source edit %s --sign-in", acct.Name)
 	}
 
-	return fmt.Sprintf(hint, acct.Name)
+	return fmt.Sprintf("sign in again on its card in gofi's Sources view, or run gofi source edit %s --sign-in",
+		acct.Name)
 }

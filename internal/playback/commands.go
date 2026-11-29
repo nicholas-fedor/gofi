@@ -13,11 +13,40 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
+// Transport is the transport part of the controller, as the commands and the desktop's media
+// controls drive it.
+type Transport interface {
+	// Toggle pauses when playing and resumes otherwise.
+	Toggle(ctx context.Context) error
+	// Pause pauses output.
+	Pause(ctx context.Context) error
+	// Resume resumes output, or starts the current entry when stopped.
+	Resume(ctx context.Context) error
+	// Stop stops output and keeps the queue.
+	Stop(ctx context.Context) error
+	// Next plays the following entry.
+	Next(ctx context.Context) error
+	// Prev restarts the current entry or plays the preceding one.
+	Prev(ctx context.Context) error
+	// Seek moves the current entry to pos.
+	Seek(ctx context.Context, pos time.Duration) error
+	// SetVolume sets the output gain from 0 to 1.
+	SetVolume(ctx context.Context, volume float64) error
+	// SetRepeat sets the repeat mode.
+	SetRepeat(ctx context.Context, mode queue.Repeat) error
+	// SetShuffle turns shuffle mode on or off.
+	SetShuffle(ctx context.Context, on bool) error
+}
+
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
-// The playback controller applies the settings the ReplayGain watch reads.
-var _ replaygain.Player = (*Controller)(nil)
+// The playback controller applies the settings the ReplayGain watch reads, and takes the
+// transport commands.
+var (
+	_ replaygain.Player = (*Controller)(nil)
+	_ Transport         = (*Controller)(nil)
+)
 
 // Clear removes every queue entry except the current one, which is left as it is, whether
 // playing, paused or stopped. That clears both the played entries and the ones up next. With no

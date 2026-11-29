@@ -52,11 +52,11 @@ var devicesMethod = ipc.Method[ipc.None, devicesResult]{Name: "doctor.devices"}
 // player plays through and the ffmpeg it found.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - player: the running gofi's playback controller.
 //   - ff: the ffmpeg the running gofi decodes with, or nil when it found none.
-func Serve(reg ipc.Registrar, player Player, ff *ffmpeg.Decoder) {
-	ipc.Register(reg, devicesMethod, func(ctx context.Context, _ ipc.None) (devicesResult, error) {
+func Serve(srv *ipc.Server, player Player, ff *ffmpeg.Decoder) {
+	ipc.Register(srv, devicesMethod, func(ctx context.Context, _ ipc.None) (devicesResult, error) {
 		st, err := player.State(ctx)
 		if err != nil {
 			return devicesResult{}, fmt.Errorf("read the output: %w", err)

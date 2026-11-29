@@ -35,10 +35,10 @@ type reporter func(out io.Writer, added *addedSource) error
 type addRequest struct {
 	// values are the text fields the sign-in takes, by field name.
 	values map[string]string
+	// method is the sign-in method, as the kind declares it.
+	method *signin.Method
 	// name is the source's name.
 	name string
-	// method is the sign-in method.
-	method string
 }
 
 // addedSource is a source source add added, as its report reads it.
@@ -187,8 +187,9 @@ func addSource(
 
 // checkAdd checks what an add takes before anything is asked. The manager first refuses a kind
 // that is not ready, such as YouTube without yt-dlp. Then it refuses a name no source may take or
-// another source has. Last, checkAdd refuses what the flags leave out. It fills the fields the
-// arguments and the flags give, and warns about a server at plain http outside a private network.
+// another source has. Last, the addition fills the fields the arguments and the flags give, and
+// refuses what they leave out. checkAdd then warns about a server at plain http outside a private
+// network.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -207,9 +208,10 @@ func checkAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, name string, args []string,
 	af *sourceflags.AddFlags,
 ) (*addRequest, error) {
+	decl, declErr := accts.Declaration(add.kind)
+
 	newName, err := accts.CheckNew(ctx, add.kind, name)
 	if err != nil {
-		decl, declErr := accts.Declaration(add.kind)
 		if declErr != nil {
 			return nil, declErr
 		}
@@ -217,26 +219,20 @@ func checkAdd(
 		return nil, addRefused(add, cmp.Or(name, decl.DefaultName), err)
 	}
 
+	if declErr != nil {
+		return nil, declErr
+	}
+
 	name = newName
 
-	method, err := add.method(af)
+	method, err := signin.MethodNamed(decl.Methods, add.method(af))
+	if err != nil {
+		return nil, err //nolint:wrapcheck // signin names the method it does not know.
+	}
+
+	values, err := add.fill(name, method, args, af)
 	if err != nil {
 		return nil, err
-	}
-
-	values := map[string]string{signin.FieldUser: af.User, signin.FieldServer: af.Server}
-
-	for i, field := range add.args {
-		if i < len(args) {
-			values[field] = args[i]
-		}
-	}
-
-	if add.prepare != nil {
-		err = add.prepare(name, af, values)
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	if rawURL := values[signin.FieldURL]; rawURL != "" {
@@ -270,18 +266,10 @@ func checkAdd(
 func beginAdd(
 	ctx context.Context, out io.Writer, accts *manager.Manager, add *addition, req *addRequest, opts *options,
 ) (signin.Flow, string, error) {
-	decl, err := accts.Declaration(add.kind)
-	if err != nil {
-		return nil, "", err
-	}
-
-	declared, err := signin.MethodNamed(decl.Methods, req.method)
-	if err != nil {
-		return nil, "", err //nolint:wrapcheck // signin names the method it does not know.
-	}
+	declared := req.method
 
 	if slices.ContainsFunc(declared.Fields, func(field signin.Field) bool { return field.Secret }) {
-		_, err = accts.OpenSecrets(ctx)
+		_, err := accts.OpenSecrets(ctx)
 		if err != nil {
 			return nil, "", err
 		}
@@ -292,9 +280,9 @@ func beginAdd(
 		return nil, "", err //nolint:wrapcheck // The question names what it asked.
 	}
 
-	flow, err := accts.Begin(ctx, add.kind, req.method, declared.Inputs(req.values, given))
+	flow, err := accts.Begin(ctx, add.kind, declared.Name, declared.Inputs(req.values, given))
 	if err != nil {
-		return nil, "", add.failed(req.name, req.method, err)
+		return nil, "", signInFailed(add, req.name, declared.Name, err)
 	}
 
 	note := ""
@@ -309,7 +297,7 @@ func beginAdd(
 
 	flow, err = add.steps.Take(ctx, out, flow, opts.stepOptions())
 	if err != nil {
-		return nil, "", add.failed(req.name, req.method, err)
+		return nil, "", signInFailed(add, req.name, declared.Name, err)
 	}
 
 	return flow, note, nil

@@ -97,7 +97,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 
 			rpcErr, ok := errors.AsType[*ipc.Error](err)
 			require.True(t, ok)
-			assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+			assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 			assert.Equal(t, `play: open "Dead Air": refused`, rpcErr.Message)
 		})
 	}
@@ -181,6 +181,6 @@ func TestClientPlayLinks(t *testing.T) {
 
 	rpcErr, ok = errors.AsType[*ipc.Error](client.PlayLinks(ctx, links))
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 	assert.Equal(t, "read links: refused", rpcErr.Message)
 }

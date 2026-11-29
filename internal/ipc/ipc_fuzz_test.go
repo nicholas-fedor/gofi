@@ -63,7 +63,7 @@ func checkHello(t *testing.T, line []byte, req request, decoded bool) {
 	var params helloParams
 
 	opens := decoded && req.Method == methodHello && json.Unmarshal(req.Params, &params) == nil &&
-		params.Proto == ProtoVersion
+		params.Proto == protoVersion
 
 	resp, next := new(Server).hello(t.Context(), line, nil)
 

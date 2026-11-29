@@ -6,7 +6,9 @@ package remote
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"path/filepath"
 	"sync"
@@ -198,24 +200,48 @@ func serveConns(t *testing.T, data string, handle func(conn net.Conn)) func() {
 	return stop
 }
 
-// answerHello plays the gofi's side of a connection that reads the hello and writes reply.
+// answerHello plays the gofi's side of a connection that reads the hello and writes the reply
+// to it.
 //
 // Then it waits for the client's next message or hang-up.
 //
 // Parameters:
-//   - reply: the raw response, without a newline.
+//   - reply: returns the raw response to the client's hello, without a newline.
 //
 // Returns:
 //   - func(net.Conn): the handler for [serveConns].
-func answerHello(reply string) func(conn net.Conn) {
+func answerHello(reply func(hello []byte) string) func(conn net.Conn) {
 	return func(conn net.Conn) {
 		messages := bufio.NewScanner(conn)
 		if !messages.Scan() {
 			return
 		}
 
-		_, _ = conn.Write([]byte(reply + "\n"))
+		_, _ = conn.Write([]byte(reply(messages.Bytes()) + "\n"))
 
 		messages.Scan()
 	}
+}
+
+// acceptHello returns a gofi's acceptance of a client's hello, which speaks the protocol the
+// client named, as a gofi of the same protocol answers it.
+//
+// Parameters:
+//   - hello: the client's raw hello.
+//
+// Returns:
+//   - string: the raw response, without a newline, or "" for a hello that does not decode.
+func acceptHello(hello []byte) string {
+	var request struct {
+		Params struct {
+			Proto int `json:"proto"`
+		} `json:"params"`
+	}
+
+	if json.Unmarshal(hello, &request) != nil {
+		return ""
+	}
+
+	return fmt.Sprintf(`{"jsonrpc":"2.0","result":{"proto":%d,"hostsTerminals":false},"id":1}`,
+		request.Params.Proto)
 }

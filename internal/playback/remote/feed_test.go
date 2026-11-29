@@ -6,7 +6,6 @@ package remote
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"slices"
 	"sync"
@@ -108,9 +107,7 @@ func TestFollowHangup(t *testing.T) {
 		name   string
 	}{
 		{name: "during the hello", handle: func(net.Conn) {}},
-		{name: "after the hello", handle: answerHello(fmt.Sprintf(
-			`{"jsonrpc":"2.0","result":{"proto":%d,"hostsTerminals":false},"id":1}`, ipc.ProtoVersion,
-		))},
+		{name: "after the hello", handle: answerHello(acceptHello)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -184,7 +181,7 @@ func TestFollowRefused(t *testing.T) {
 			t.Parallel()
 
 			data := t.TempDir()
-			serveConns(t, data, answerHello(tt.reply))
+			serveConns(t, data, answerHello(func([]byte) string { return tt.reply }))
 
 			err := Follow(t.Context(), data, 5*time.Millisecond,
 				func(*Status) error { return nil }, func() error { return errRefused })
@@ -243,10 +240,7 @@ func TestFeed(t *testing.T) {
 
 		var got []string
 
-		err := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}.feed(t.Context(), func(params any) error {
-			st, ok := params.(*Status)
-			require.True(t, ok)
-
+		err := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}.feed(t.Context(), func(st *Status) error {
 			got = append(got, st.Status+" "+clockOf(st.PositionMs))
 
 			return nil
@@ -266,7 +260,7 @@ func TestFeedFails(t *testing.T) {
 
 	deps := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}
 
-	err := deps.feed(t.Context(), func(any) error { return nil })
+	err := deps.feed(t.Context(), func(*Status) error { return nil })
 	require.ErrorIs(t, err, errRefused)
 
 	states := make(chan playback.State, 1)
@@ -274,7 +268,7 @@ func TestFeedFails(t *testing.T) {
 
 	ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
 
-	err = deps.feed(t.Context(), func(any) error { return errRefused })
+	err = deps.feed(t.Context(), func(*Status) error { return errRefused })
 	require.ErrorIs(t, err, errRefused)
 }
 

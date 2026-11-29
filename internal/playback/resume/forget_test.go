@@ -188,7 +188,7 @@ func TestForget(t *testing.T) {
 
 	require.NoError(t, Forget(ctx, db, forgotten))
 
-	loaded, err := Load(ctx, db)
+	loaded, err := load(ctx, db)
 	require.NoError(t, err)
 	assert.Equal(t, queue.Saved{
 		Items:   []queue.Item{queued("local", "a"), queued("local", "d"), queued("subsonic:1", "e")},

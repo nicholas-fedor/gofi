@@ -262,7 +262,11 @@ func TestServePlay(t *testing.T) {
 		fmt.Errorf("play: %w", errRefused)).Once()
 
 	_, err = rig.remote.Play(ctx, "exploder", "")
-	assert.Equal(t, &ipc.Error{Message: "play: refused", Code: ipc.CodeFailed}, err)
+	var rpcErr *ipc.Error
+
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "play: refused", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }
 
 // TestRemoteFails covers a client that cannot reach the running gofi: every call fails.

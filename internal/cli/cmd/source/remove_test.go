@@ -60,7 +60,7 @@ func TestSourceLifecycle(t *testing.T) {
 	assert.Equal(t, "Removed home.\n", out.String())
 	assert.Empty(t, store.Items())
 
-	loaded, err := resume.Load(ctx, sess.Store)
+	loaded, err := resume.LoadFrom(sess.Store)(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []queue.Item{local}, loaded.Items, "only the removed server's songs leave the queue")
 	assert.Equal(t, 0, loaded.Current)

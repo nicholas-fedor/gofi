@@ -81,9 +81,9 @@ type helloResult struct {
 
 // Protocol limits and version.
 const (
-	// ProtoVersion is the protocol version this build speaks. A client and a server of other
+	// protoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 17
+	protoVersion = 17
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
@@ -102,8 +102,8 @@ const (
 	codeMethodNotFound = -32601
 	// CodeInvalidParams means the arguments were missing or wrong.
 	CodeInvalidParams = -32602
-	// CodeFailed means the call was valid but did not succeed.
-	CodeFailed = 1
+	// codeFailed means the call was valid but did not succeed.
+	codeFailed = 1
 	// codeProtocol means the connection skipped the hello or speaks another version.
 	codeProtocol = 2
 )
@@ -157,7 +157,7 @@ func decode(line []byte) (request, *response) {
 func success(id int64, result any) *response {
 	raw, err := json.Marshal(result)
 	if err != nil {
-		return failure(id, &Error{Message: "encode result", Code: CodeFailed})
+		return failure(id, &Error{Message: "encode result", Code: codeFailed})
 	}
 
 	return &response{Error: nil, JSONRPC: jsonrpcVersion, Result: raw, ID: id}
@@ -209,7 +209,7 @@ func newNote(method string, params any) (streamNote, error) {
 //
 // Returns:
 //   - *Error: err itself when it is an [*Error], a CodeInvalidParams error with its message for a
-//     refusal, or a CodeFailed error with its message.
+//     refusal, or an error of code 1 with its message.
 func errorOf(err error) *Error {
 	rpcErr, ok := errors.AsType[*Error](err)
 	if ok {
@@ -220,5 +220,5 @@ func errorOf(err error) *Error {
 		return &Error{Message: err.Error(), Code: CodeInvalidParams}
 	}
 
-	return &Error{Message: err.Error(), Code: CodeFailed}
+	return &Error{Message: err.Error(), Code: codeFailed}
 }

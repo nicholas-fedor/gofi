@@ -21,35 +21,35 @@ const queueTries = 5
 // errQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
 var errQueueChanging = errors.New("the queue kept changing while it was read")
 
-// Serve gives reg the playback and queue methods and the state subscription, which drive and
+// Serve gives srv the playback and queue methods and the state subscription, which drive and
 // read deps' controller.
 //
 // Parameters:
-//   - reg: the registrar, usually the server.
+//   - srv: the server.
 //   - deps: the controller and the resolvers.
-func Serve(reg ipc.Registrar, deps Deps) {
-	ipc.Register(reg, methodStatus, deps.status)
-	ipc.Register(reg, methodToggle, plain(deps.Ctrl.Toggle))
-	ipc.Register(reg, methodPause, plain(deps.Ctrl.Pause))
-	ipc.Register(reg, methodResume, plain(deps.Ctrl.Resume))
-	ipc.Register(reg, methodStop, plain(deps.Ctrl.Stop))
-	ipc.Register(reg, methodNext, plain(deps.Ctrl.Next))
-	ipc.Register(reg, methodPrev, plain(deps.Ctrl.Prev))
-	ipc.Register(reg, methodSeek, deps.seek)
-	ipc.Register(reg, methodVolume, deps.volume)
-	ipc.Register(reg, methodRepeat, deps.repeat)
-	ipc.Register(reg, methodShuffle, deps.shuffle)
-	ipc.Register(reg, methodPlay, deps.playPaths)
-	ipc.Register(reg, methodPlayLinks, deps.playLinks)
-	ipc.Register(reg, methodRadioPlay, deps.playStation)
-	ipc.Register(reg, methodQueueAdd, deps.add)
-	ipc.Register(reg, methodQueueList, deps.queueList)
-	ipc.Register(reg, methodQueueRemove, deps.remove)
-	ipc.Register(reg, methodQueueJump, deps.jump)
-	ipc.Register(reg, methodQueueMove, deps.move)
-	ipc.Register(reg, methodQueueClear, plain(deps.Ctrl.Clear))
-	ipc.Register(reg, methodQueueReshuffle, plain(deps.Ctrl.Reshuffle))
-	reg.Subscribe(subscribeState.Name, subscribeState.Note, deps.feed)
+func Serve(srv *ipc.Server, deps Deps) {
+	ipc.Register(srv, methodStatus, deps.status)
+	ipc.Register(srv, methodToggle, plain(deps.Ctrl.Toggle))
+	ipc.Register(srv, methodPause, plain(deps.Ctrl.Pause))
+	ipc.Register(srv, methodResume, plain(deps.Ctrl.Resume))
+	ipc.Register(srv, methodStop, plain(deps.Ctrl.Stop))
+	ipc.Register(srv, methodNext, plain(deps.Ctrl.Next))
+	ipc.Register(srv, methodPrev, plain(deps.Ctrl.Prev))
+	ipc.Register(srv, methodSeek, deps.seek)
+	ipc.Register(srv, methodVolume, deps.volume)
+	ipc.Register(srv, methodRepeat, deps.repeat)
+	ipc.Register(srv, methodShuffle, deps.shuffle)
+	ipc.Register(srv, methodPlay, deps.playPaths)
+	ipc.Register(srv, methodPlayLinks, deps.playLinks)
+	ipc.Register(srv, methodRadioPlay, deps.playStation)
+	ipc.Register(srv, methodQueueAdd, deps.add)
+	ipc.Register(srv, methodQueueList, deps.queueList)
+	ipc.Register(srv, methodQueueRemove, deps.remove)
+	ipc.Register(srv, methodQueueJump, deps.jump)
+	ipc.Register(srv, methodQueueMove, deps.move)
+	ipc.Register(srv, methodQueueClear, plain(deps.Ctrl.Clear))
+	ipc.Register(srv, methodQueueReshuffle, plain(deps.Ctrl.Reshuffle))
+	ipc.RegisterFeed(srv, subscribeState, deps.feed)
 }
 
 // add appends the files to the queue.

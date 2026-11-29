@@ -86,7 +86,7 @@ func TestOpenChosen(t *testing.T) {
 	_, err := OpenChosen(ctx, choice, path, answer("pw"))
 	require.ErrorIs(t, err, ErrNoFile)
 
-	require.NoError(t, CreateFile(path, New("pw"), fastFile))
+	require.NoError(t, createFile(path, New("pw"), fastFile))
 
 	store, err := OpenChosen(ctx, choice, path, answer("pw"))
 	require.NoError(t, err)
@@ -130,7 +130,7 @@ func TestLocked(t *testing.T) {
 	_, err := open(t.Context())
 	require.ErrorIs(t, err, ErrNoFile)
 
-	require.NoError(t, CreateFile(path, New("pw"), fastFile))
+	require.NoError(t, createFile(path, New("pw"), fastFile))
 
 	_, err = open(t.Context())
 	require.ErrorIs(t, err, ErrLocked)

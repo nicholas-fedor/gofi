@@ -169,6 +169,7 @@ func TestSourceOpenAt(t *testing.T) {
 
 	_, err = source.OpenAt(t.Context(), plextest.OggPart, time.Second)
 	require.ErrorIs(t, err, audio.ErrNotSeekable)
+	require.EqualError(t, err, `track is not seekable: the file cannot be opened partway through by byte ranges: "application/octet-stream"`)
 }
 
 // TestSourceOpensMovedTrack covers a track listed before its file moved. Its Ref still opens,

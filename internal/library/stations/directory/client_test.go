@@ -70,7 +70,7 @@ func keepOrder([]string) {}
 func newClient(t *testing.T, servers ...string) *Client {
 	t.Helper()
 
-	return New(Options{
+	return newFromOptions(options{
 		HTTP: &http.Client{}, Resolver: mocks.NewMockResolver(t), Shuffle: keepOrder,
 		Servers: servers,
 	})
@@ -225,7 +225,7 @@ func TestClientUnavailable(t *testing.T) {
 	second, _ := failing(t, http.StatusBadGateway)
 
 	shuffles := 0
-	client := New(Options{
+	client := newFromOptions(options{
 		HTTP: &http.Client{}, Resolver: nil, Shuffle: func([]string) { shuffles++ },
 		Servers: []string{first, second},
 	})
@@ -262,7 +262,7 @@ func TestClientDiscovers(t *testing.T) {
 		Return("", []*net.SRV{{Target: "de1.api.radio-browser.info.", Port: 443, Priority: 1, Weight: 1}}, nil).
 		Once()
 
-	client := New(Options{
+	client := newFromOptions(options{
 		HTTP:     &http.Client{Transport: rewrite{target: target, hosts: &hosts, mu: &mu}},
 		Resolver: resolver, Shuffle: keepOrder, Servers: nil,
 	})
@@ -290,7 +290,7 @@ func TestClientNoServers(t *testing.T) {
 		Return("", nil, errLookup).Once()
 	resolver.EXPECT().LookupHost(mock.Anything, "all.api.radio-browser.info").Return(nil, errLookup).Once()
 
-	client := New(Options{HTTP: nil, Resolver: resolver, Shuffle: nil, Servers: nil})
+	client := newFromOptions(options{HTTP: nil, Resolver: resolver, Shuffle: nil, Servers: nil})
 
 	err := client.Click(t.Context(), directorytest.FIP)
 	require.ErrorIs(t, err, errNoServers)
@@ -301,7 +301,7 @@ func TestClientNoServers(t *testing.T) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	client := New(Options{HTTP: nil, Resolver: nil, Shuffle: nil, Servers: nil})
+	client := newFromOptions(options{HTTP: nil, Resolver: nil, Shuffle: nil, Servers: nil})
 	assert.NotNil(t, client.http)
 	assert.Equal(t, net.DefaultResolver, client.resolver)
 

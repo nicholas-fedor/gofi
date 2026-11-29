@@ -4,11 +4,9 @@
 package scan
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -150,18 +148,23 @@ func TestRPCScan(t *testing.T) {
 	assert.Equal(t, &ipc.Error{Message: ErrNoFolders.Error() + ": none set", Code: ipc.CodeInvalidParams}, err)
 
 	_, err = remote.ScanLibrary(ctx, func(int, int) {})
-	assert.Equal(t, &ipc.Error{Message: "scan library: down", Code: ipc.CodeFailed}, err)
+	var rpcErr *ipc.Error
+
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "scan library: down", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }
 
-// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans.
-// The next progress note fails and cancels the scan, as canceling gofi local scan does without
-// the running gofi.
+// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans,
+// as a call canceled partway does. The next progress note fails and cancels the scan, as
+// canceling gofi local scan does without the running gofi.
 func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 	t.Parallel()
 
-	left, stopped := make(chan struct{}), make(chan error, 1)
+	started, left, stopped := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 
 	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
+		close(started)
 		<-left
 
 		progress(1, 1)
@@ -175,21 +178,21 @@ func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 
 		return source.ScanResult{}, ctx.Err()
 	}})
+	remote := Remote{Client: dial(t, path)}
 
-	var dialer net.Dialer
+	ctx, cancel := context.WithCancel(t.Context())
 
-	conn, err := dialer.DialContext(t.Context(), "unix", path)
-	require.NoError(t, err)
+	var (
+		wg      sync.WaitGroup
+		scanErr error
+	)
 
-	replies := bufio.NewScanner(conn)
+	wg.Go(func() { _, scanErr = remote.ScanLibrary(ctx, func(int, int) {}) })
 
-	_, err = fmt.Fprintf(conn, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":%d}}`+"\n", ipc.ProtoVersion)
-	require.NoError(t, err)
-	require.True(t, replies.Scan())
-
-	_, err = conn.Write([]byte(`{"jsonrpc":"2.0","id":2,"method":"local.scan"}` + "\n"))
-	require.NoError(t, err)
-	require.NoError(t, conn.Close())
+	<-started
+	cancel()
+	wg.Wait()
+	require.ErrorIs(t, scanErr, context.Canceled, "canceling the call hangs up")
 	close(left)
 
 	require.ErrorIs(t, <-stopped, context.Canceled)

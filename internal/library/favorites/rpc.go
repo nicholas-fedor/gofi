@@ -55,13 +55,13 @@ var _ Service = Remote{Client: nil}
 // lib, whose current item is the running gofi's.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - lib: the running gofi's favorites, which read its queue for the current item.
-func Serve(reg ipc.Registrar, lib *Library) {
-	ipc.Register(reg, markMethod, func(ctx context.Context, params targetParams) (favoriteResult, error) {
+func Serve(srv *ipc.Server, lib *Library) {
+	ipc.Register(srv, markMethod, func(ctx context.Context, params targetParams) (favoriteResult, error) {
 		return change(ctx, params, lib.Mark)
 	})
-	ipc.Register(reg, unmarkMethod, func(ctx context.Context, params targetParams) (favoriteResult, error) {
+	ipc.Register(srv, unmarkMethod, func(ctx context.Context, params targetParams) (favoriteResult, error) {
 		return change(ctx, params, lib.Unmark)
 	})
 }

@@ -11,8 +11,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 )
 
 // TestRunOther covers the systems without MPRIS, where Run returns at once and never touches
@@ -22,5 +22,5 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, New(nil, mocks.NewMockPlayer(t), nil, nil, nil, &log).Run(t.Context(), make(chan playback.State)))
+	require.NoError(t, New(nil, playbackmocks.NewMockTransport(t), nil, nil, nil, &log).Run(t.Context(), make(chan playback.State)))
 }

@@ -64,14 +64,14 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 
 	require.NoError(t, Save(t.Context(), db, &saved))
 
-	loaded, err := Load(t.Context(), db)
+	loaded, err := load(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, saved, loaded)
 
 	saved.Items, saved.Order, saved.Current = saved.Items[:1], []int{0}, 0
 	require.NoError(t, Save(t.Context(), db, &saved), "saving again replaces the queue")
 
-	loaded, err = Load(t.Context(), db)
+	loaded, err = load(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, saved, loaded)
 }
@@ -81,7 +81,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 func TestLoadEmpty(t *testing.T) {
 	t.Parallel()
 
-	loaded, err := Load(t.Context(), openStore(t))
+	loaded, err := load(t.Context(), openStore(t))
 	require.NoError(t, err)
 	assert.Equal(t, queue.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
 }
@@ -92,7 +92,7 @@ func TestLoadFrom(t *testing.T) {
 
 	db := openStore(t)
 
-	want, err := Load(t.Context(), db)
+	want, err := load(t.Context(), db)
 	require.NoError(t, err)
 
 	got, err := LoadFrom(db)(t.Context())

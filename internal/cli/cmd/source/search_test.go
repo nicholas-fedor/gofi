@@ -119,7 +119,7 @@ func TestSearch(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantServer, found.InSearch, "the server")
 
-			local, err := settings.Get(ctx, sess.Settings, settings.SearchLocal)
+			local, err := settings.LocalSearch(ctx, sess.Settings)
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantLocal, local, "the music folders")
 		})
@@ -171,7 +171,7 @@ func TestSearchWithoutInstance(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
-	local, err := settings.Get(t.Context(), sess.Settings, settings.SearchLocal)
+	local, err := settings.LocalSearch(t.Context(), sess.Settings)
 	require.NoError(t, err)
 	assert.False(t, local)
 }

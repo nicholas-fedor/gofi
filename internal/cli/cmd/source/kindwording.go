@@ -24,7 +24,7 @@ import (
 // failures do, so a missing yt-dlp says to install it.
 //
 // Parameters:
-//   - add: the kind's addition, whose failed names the refusal.
+//   - add: the kind's addition, whose failure starts the refusal's text.
 //   - name: the source's name.
 //   - err: the refusal.
 //
@@ -36,122 +36,58 @@ func addRefused(add *addition, name string, err error) error {
 		errors.Is(err, accounts.ErrExists), errors.Is(err, manager.ErrUnknownKind):
 		return err
 	default:
-		return add.failed(name, "", err)
+		return signInFailed(add, name, "", err)
 	}
 }
 
-// addFailed names the failure of a sign-in as a failure to add the source.
+// signInFailed names the failure of a new source's sign-in, starting as the kind's addition words
+// it, such as add and the source's name.
+//
+// A missing yt-dlp says to install it. An account of several choices, such as a Plex account
+// with several servers, says to name one with --server. A Google sign-in's failure reads as a
+// sign-in to Google, apart from a sign-in the user did not approve in time, or one the terminal
+// cannot take, which fails as it is.
 //
 // Parameters:
+//   - add: the kind's addition.
 //   - name: the source's name.
-//   - _: the method, which every failure reads alike for.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped with the name.
-func addFailed(name, _ string, err error) error {
-	return fmt.Errorf("add %s: %w", name, err)
-}
-
-// keptFailure names the failure of a sign-in again as it is.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - error: err.
-func keptFailure(err error) error {
-	return err
-}
-
-// logInAgainFailed names the failure of a server's sign-in again as a failure to log in.
-//
-// Parameters:
+//   - method: the sign-in method, or "" for a refusal before the sign-in.
 //   - err: the failure.
 //
 // Returns:
 //   - error: the failure, wrapped.
-func logInAgainFailed(err error) error {
-	return fmt.Errorf("log in: %w", err)
-}
+func signInFailed(add *addition, name, method string, err error) error {
+	failure := fmt.Sprintf(add.failure, name)
 
-// googleAgainFailed names the failure of a YouTube source's sign-in again as a sign-in to Google.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped.
-func googleAgainFailed(err error) error {
-	return fmt.Errorf("sign in to Google: %w", err)
-}
-
-// soundCloudAgainFailed names the failure of a SoundCloud source's sign-in again as a sign-in to
-// SoundCloud.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped.
-func soundCloudAgainFailed(err error) error {
-	return fmt.Errorf("sign in to SoundCloud: %w", err)
-}
-
-// logInFailed names the failure of a sign-in as a failure to log in to the server.
-//
-// Parameters:
-//   - name: the source's name.
-//   - _: the method, which every failure reads alike for.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped with the name.
-func logInFailed(name, _ string, err error) error {
-	return fmt.Errorf("log in to %s: %w", name, err)
-}
-
-// plexFailed names the failure of a Plex sign-in, saying how to name the server for an account
-// with several.
-//
-// Parameters:
-//   - name: the source's name.
-//   - _: the method, which every Plex failure reads alike for.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped with the name.
-func plexFailed(name, _ string, err error) error {
-	if errors.Is(err, signin.ErrSeveralChoices) {
-		return fmt.Errorf("add %s: %w (name one with --server)", name, err)
-	}
-
-	return fmt.Errorf("add %s: %w", name, err)
-}
-
-// youTubeFailed names the failure of a YouTube sign-in. A missing yt-dlp says to install it. A
-// Google sign-in's failure reads as a sign-in to Google. A Google sign-in the user did not approve
-// in time, or one the terminal cannot take, fails as it is. Any other failure is named with the
-// source's name.
-//
-// Parameters:
-//   - name: the source's name.
-//   - method: the sign-in method.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the failure, wrapped.
-func youTubeFailed(name, method string, err error) error {
 	switch {
 	case errors.Is(err, toolchain.ErrNoYtdlp):
-		return fmt.Errorf("add %s: %w (install yt-dlp, then try again)", name, err)
+		return fmt.Errorf("%s: %w (%s)", failure, err, installYtdlp)
+	case errors.Is(err, signin.ErrSeveralChoices):
+		return fmt.Errorf("%s: %w (name one with --server)", failure, err)
 	case method != signin.MethodGoogle:
-		return fmt.Errorf("add %s: %w", name, err)
+		return fmt.Errorf("%s: %w", failure, err)
 	case errors.Is(err, steps.ErrNotApproved), errors.Is(err, signin.ErrNeedsUser):
 		return err
 	default:
-		return fmt.Errorf("sign in to Google: %w", err)
+		return fmt.Errorf("%s: %w", googleFailure, err)
 	}
+}
+
+// againFailed names the failure of a sign-in again, which source edit makes, as the kind's
+// addition words it.
+//
+// Parameters:
+//   - add: the kind's addition.
+//   - err: the failure.
+//
+// Returns:
+//   - error: err, wrapped with the addition's again when it words one.
+func againFailed(add *addition, err error) error {
+	if add.again == "" {
+		return err
+	}
+
+	return fmt.Errorf("%s: %w", add.again, err)
 }
 
 // addedSummary reports a server added, with what the sign-in found, such as its software.

@@ -26,7 +26,7 @@ type server struct {
 	// ctx bounds the commands clients start. It ends with the player.
 	ctx context.Context //nolint:containedctx // The methods godbus calls take no context of their own.
 	// ctrl receives the commands.
-	ctrl Player
+	ctrl playback.Transport
 	// conn is the bus connection.
 	conn *dbus.Conn
 	// log receives the failures no client hears of.

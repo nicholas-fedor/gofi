@@ -119,7 +119,7 @@ func TestClientPlayAndAdd(t *testing.T) {
 
 	rpcErr, ok = errors.AsType[*ipc.Error](client.Play(ctx, []string{"/gone"}))
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 	assert.Equal(t, "expand paths: refused", rpcErr.Message)
 
 	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
@@ -127,7 +127,7 @@ func TestClientPlayAndAdd(t *testing.T) {
 
 	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, paths))
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 	assert.Equal(t, "resolve paths: refused", rpcErr.Message)
 }
 

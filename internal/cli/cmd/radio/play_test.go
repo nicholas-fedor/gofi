@@ -46,7 +46,7 @@ func TestPlayStation(t *testing.T) {
 	require.NoError(t, playStation(ctx, player, "Groove Salad"))
 	assert.Equal(t, "Groove Salad", player.played)
 
-	server := &ipc.Error{Message: "station not found", Code: ipc.CodeFailed}
+	server := &ipc.Error{Message: "station not found", Code: ipc.CodeInvalidParams}
 	assert.Equal(t, server, playStation(ctx, &fakePlayer{err: server, played: ""}, "Nope"), "not wrapped again")
 
 	broken := errors.New("connection reset")

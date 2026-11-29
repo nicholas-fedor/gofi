@@ -61,7 +61,7 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 		return nil, ErrPassphraseMismatch
 	}
 
-	err = CreateFile(path, first, opts)
+	err = createFile(path, first, opts)
 	if err != nil {
 		return nil, fmt.Errorf("create secrets file: %w", err)
 	}

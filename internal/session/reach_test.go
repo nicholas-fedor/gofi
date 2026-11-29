@@ -46,7 +46,7 @@ func TestThrough(t *testing.T) {
 	sess, err := Open(ctx, data)
 	require.NoError(t, err, "the command's session let go of the lock")
 
-	on, err := settings.Get(ctx, sess.Settings, settings.SearchLocal)
+	on, err := settings.LocalSearch(ctx, sess.Settings)
 	require.NoError(t, err)
 	assert.False(t, on)
 
@@ -69,7 +69,7 @@ func TestThrough(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	on, err = settings.Get(ctx, live, settings.SearchLocal)
+	on, err = settings.LocalSearch(ctx, live)
 	require.NoError(t, err)
 	assert.False(t, on, "the running gofi made the change")
 }
@@ -99,7 +99,7 @@ func TestRunning(t *testing.T) {
 		return callErr
 	}))
 
-	on, err := settings.Get(ctx, live, settings.SearchLocal)
+	on, err := settings.LocalSearch(ctx, live)
 	require.NoError(t, err)
 	assert.False(t, on, "the running gofi made the change")
 }

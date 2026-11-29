@@ -16,15 +16,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // fixture is a player served on a private bus for a mock controller, with a client to call it.
 type fixture struct {
 	// ctrl is the controller the player drives.
-	ctrl *mocks.MockPlayer
+	ctrl *playbackmocks.MockTransport
 	// states is the subscription, which the test fills and the fixture closes when the player's
 	// context ends.
 	states chan playback.State
@@ -111,7 +111,7 @@ func newFixture(t *testing.T, address string, first *playback.State) (*fixture, 
 	client := bustest.Dial(t, address)
 
 	f := &fixture{
-		ctrl:    mocks.NewMockPlayer(t),
+		ctrl:    playbackmocks.NewMockTransport(t),
 		states:  make(chan playback.State, 1),
 		client:  client,
 		player:  client.Object(busName, objectPath),

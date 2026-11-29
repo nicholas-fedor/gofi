@@ -44,7 +44,7 @@ func TestWithPlayer(t *testing.T) {
 func TestWrap(t *testing.T) {
 	t.Parallel()
 
-	server := &ipc.Error{Message: "remove from queue: queue entry not found", Code: ipc.CodeFailed}
+	server := &ipc.Error{Message: "remove from queue: queue entry not found", Code: ipc.CodeInvalidParams}
 
 	assert.Equal(t, server, wrap("remove from queue", server), "a server error is not wrapped again")
 	require.EqualError(t, wrap("resume", errWrite), "resume: write refused")

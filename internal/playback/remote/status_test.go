@@ -67,5 +67,5 @@ func TestParseRepeat(t *testing.T) {
 	}
 
 	_, err := ParseRepeat("twice")
-	require.ErrorIs(t, err, ErrUnknownRepeat)
+	require.ErrorIs(t, err, errUnknownRepeat)
 }

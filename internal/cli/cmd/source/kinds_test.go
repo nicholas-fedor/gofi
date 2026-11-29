@@ -308,6 +308,7 @@ func TestAddPlexRefusals(t *testing.T) {
 //   - every method its flags pick is one the kind declares.
 //   - every secret field of those methods has a question.
 //   - every field its arguments fill is one a method takes.
+//   - every field it words the refusal of when it is missing is one a method takes.
 func TestAdditions(t *testing.T) {
 	t.Parallel()
 
@@ -328,10 +329,7 @@ func TestAdditions(t *testing.T) {
 			taken := map[string]bool{}
 
 			for j := range flags {
-				method, pickErr := add.method(&flags[j])
-				if pickErr != nil {
-					continue
-				}
+				method := add.method(&flags[j])
 
 				declared, declErr := signin.MethodNamed(kind.Methods(), method)
 				require.NoError(t, declErr)
@@ -348,8 +346,37 @@ func TestAdditions(t *testing.T) {
 			for _, field := range add.args {
 				assert.True(t, taken[field], "a method takes %s", field)
 			}
+
+			for field := range add.missing {
+				assert.True(t, taken[field], "a method takes %s", field)
+			}
 		})
 	}
+}
+
+// TestAdditionFill covers the fields an addition fills from the arguments and the flags:
+//   - the arguments fill the fields the addition names, and the flags the user and the server.
+//   - a field the method needs that they leave empty is refused, as the addition words it.
+//   - a field the method takes without, left empty, is no refusal, though the addition words one.
+func TestAdditionFill(t *testing.T) {
+	t.Parallel()
+
+	add := *additionOf(accounts.KindSubsonic)
+	add.missing = map[string]error{signin.FieldUser: errNoUser, signin.FieldServer: errSeveralServers}
+	method := &signin.Method{Name: signin.MethodPassword, Label: "", Page: "", Redirect: "", Fields: []signin.Field{
+		{Name: signin.FieldUser, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false},
+		{Name: signin.FieldServer, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
+	}}
+
+	_, err := add.fill("home", method, []string{"https://music.example.com"}, &sourceflags.AddFlags{})
+	require.ErrorIs(t, err, errNoUser)
+
+	values, err := add.fill("home", method, []string{"https://music.example.com"},
+		&sourceflags.AddFlags{User: "nick"})
+	require.NoError(t, err, "the server may be left out")
+	assert.Equal(t, map[string]string{
+		signin.FieldURL: "https://music.example.com", signin.FieldUser: "nick", signin.FieldServer: "",
+	}, values)
 }
 
 // TestAddSoundCloud covers adding a SoundCloud account with a pasted address. The command prints

@@ -201,6 +201,7 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 
 	_, err := source.OpenAt(t.Context(), "wav", 2*time.Second)
 	require.ErrorIs(t, err, audio.ErrNotSeekable)
+	require.EqualError(t, err, `track is not seekable: fetch header: the server does not send byte ranges: HTTP 200`)
 	assert.Empty(t, fake.universal)
 }
 

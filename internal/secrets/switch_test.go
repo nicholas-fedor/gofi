@@ -118,7 +118,7 @@ func TestSwitchToFile(t *testing.T) {
 
 	unlocked := chosen(BackendKeyring)
 	path := filepath.Join(t.TempDir(), "secrets.age")
-	require.NoError(t, CreateFile(path, New("pw"), fastFile))
+	require.NoError(t, createFile(path, New("pw"), fastFile))
 
 	ask, _ = answers(t, "wrong")
 	_, err = switchToFile(ctx, unlocked, path, ask, fastFile)

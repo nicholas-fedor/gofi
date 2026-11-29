@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -21,7 +22,7 @@ import (
 //
 //nolint:interfacebloat // The whole control surface every command takes, met by the running gofi.
 type Player interface {
-	remote.Player
+	playback.Transport
 	remote.Editor
 	// Status returns the playback state.
 	Status(ctx context.Context) (remote.Status, error)

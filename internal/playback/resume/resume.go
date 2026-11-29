@@ -56,7 +56,7 @@ const (
 // Returns:
 //   - error: the load or restore failure.
 func Restore(ctx context.Context, ctrl *playback.Controller, db *store.Store) error {
-	saved, err := Load(ctx, db)
+	saved, err := load(ctx, db)
 	if err != nil {
 		return fmt.Errorf("load queue: %w", err)
 	}

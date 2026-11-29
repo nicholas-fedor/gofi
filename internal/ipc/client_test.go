@@ -162,7 +162,7 @@ func TestCallCanceled(t *testing.T) {
 func TestReplyTo(t *testing.T) {
 	t.Parallel()
 
-	failed := &Error{Message: "boom", Code: CodeFailed}
+	failed := &Error{Message: "boom", Code: codeFailed}
 	unparsed := &Error{Message: "invalid message", Code: codeParse}
 
 	// tests lists each response with whether it answers request 7.
@@ -245,6 +245,6 @@ func TestQuit(t *testing.T) {
 	var refused *Error
 
 	require.ErrorAs(t, err, &refused, "%v", err)
-	assert.Equal(t, CodeFailed, refused.Code)
+	assert.Equal(t, codeFailed, refused.Code)
 	assert.Equal(t, ownTUIMessage, refused.Message)
 }

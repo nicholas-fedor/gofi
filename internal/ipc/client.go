@@ -122,7 +122,7 @@ func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 
 	var hello helloResult
 
-	err := client.call(ctx, methodHello, helloParams{Proto: ProtoVersion}, &hello, nil)
+	err := client.call(ctx, methodHello, helloParams{Proto: protoVersion}, &hello, nil)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("hello: %w", err), conn.Close())
 	}
@@ -316,7 +316,7 @@ func (c *Client) roundTrip(
 //     answering requests when gofi runs its own TUI.
 func (s *Server) answerQuit(req *request) (*response, connState) {
 	if s.quit == nil {
-		return failure(req.ID, &Error{Message: ownTUIMessage, Code: CodeFailed}), connOpen
+		return failure(req.ID, &Error{Message: ownTUIMessage, Code: codeFailed}), connOpen
 	}
 
 	return success(req.ID, nil), connQuitting

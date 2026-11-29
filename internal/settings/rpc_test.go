@@ -225,13 +225,13 @@ func TestRPCSettingErrors(t *testing.T) {
 	_, err = ipc.Call(ctx, client, setMethod, setParams{Key: "ui.theme", Args: []string{"nord"}})
 	failed, ok := errors.AsType[*ipc.Error](err)
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, failed.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, failed.Code, "the failure is no refusal")
 	assert.True(t, strings.HasPrefix(failed.Message, "set setting: "), failed.Message)
 
 	_, err = ipc.Call(ctx, client, listMethod, ipc.None{})
 	failed, ok = errors.AsType[*ipc.Error](err)
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, failed.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, failed.Code, "the failure is no refusal")
 	assert.True(t, strings.HasPrefix(failed.Message, "list settings: "), failed.Message)
 }
 

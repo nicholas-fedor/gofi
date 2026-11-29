@@ -69,7 +69,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 	require.NoError(t, removeSource(ctx, &out, sess, "YouTube", opts))
 	assert.Equal(t, "Removed YouTube.\n", out.String())
 
-	loaded, err := resume.Load(ctx, sess.Store)
+	loaded, err := resume.LoadFrom(sess.Store)(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []queue.Item{local}, loaded.Items)
 

@@ -160,11 +160,11 @@ var (
 // does not repeat its address. Nothing the methods answer holds a feed's or an episode's address.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - lib: the running gofi's podcasts.
 //   - player: plays an episode and waits until it opens.
-func Serve(reg ipc.Registrar, lib *Library, player Player) {
-	ipc.Register(reg, addMethod, func(ctx context.Context, params urlParams) (podcastResult, error) {
+func Serve(srv *ipc.Server, lib *Library, player Player) {
+	ipc.Register(srv, addMethod, func(ctx context.Context, params urlParams) (podcastResult, error) {
 		if private.Is(params.URL) {
 			return podcastResult{}, private.ErrPrivateFeed
 		}
@@ -176,13 +176,13 @@ func Serve(reg ipc.Registrar, lib *Library, player Player) {
 
 		return resultOf(&podcast), nil
 	})
-	ipc.Register(reg, importMethod, func(ctx context.Context, params importParams) (tallyResult, error) {
+	ipc.Register(srv, importMethod, func(ctx context.Context, params importParams) (tallyResult, error) {
 		return importFeeds(ctx, lib, params)
 	})
-	ipc.Register(reg, refreshMethod, func(ctx context.Context, params nameParams) (refreshResult, error) {
+	ipc.Register(srv, refreshMethod, func(ctx context.Context, params nameParams) (refreshResult, error) {
 		return refreshFeeds(ctx, lib, params.Name)
 	})
-	ipc.Register(reg, removeMethod, func(ctx context.Context, params nameParams) (podcastResult, error) {
+	ipc.Register(srv, removeMethod, func(ctx context.Context, params nameParams) (podcastResult, error) {
 		podcast, err := lib.Remove(ctx, params.Name)
 		if err != nil {
 			return podcastResult{}, ipc.Fail("remove podcast", err)
@@ -190,7 +190,7 @@ func Serve(reg ipc.Registrar, lib *Library, player Player) {
 
 		return resultOf(&podcast), nil
 	})
-	ipc.Register(reg, playMethod, func(ctx context.Context, params playParams) (playedResult, error) {
+	ipc.Register(srv, playMethod, func(ctx context.Context, params playParams) (playedResult, error) {
 		return playEpisode(ctx, lib, player, params)
 	})
 }

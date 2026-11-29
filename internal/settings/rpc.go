@@ -94,10 +94,10 @@ var (
 // call answers it with the settings' own message.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - cfg: the running gofi's settings.
-func Serve(reg ipc.Registrar, cfg *Settings) {
-	ipc.Register(reg, getMethod, func(ctx context.Context, params keyParams) (wireSetting, error) {
+func Serve(srv *ipc.Server, cfg *Settings) {
+	ipc.Register(srv, getMethod, func(ctx context.Context, params keyParams) (wireSetting, error) {
 		value, err := cfg.Get(ctx, params.Key)
 		if err != nil {
 			return wireSetting{}, ipc.Fail("get setting", err)
@@ -106,7 +106,7 @@ func Serve(reg ipc.Registrar, cfg *Settings) {
 		return wireOf(&value), nil
 	})
 
-	ipc.Register(reg, listMethod, func(ctx context.Context, _ ipc.None) ([]wireSetting, error) {
+	ipc.Register(srv, listMethod, func(ctx context.Context, _ ipc.None) ([]wireSetting, error) {
 		values, err := cfg.List(ctx)
 		if err != nil {
 			return nil, ipc.Fail("list settings", err)
@@ -120,7 +120,7 @@ func Serve(reg ipc.Registrar, cfg *Settings) {
 		return out, nil
 	})
 
-	ipc.Register(reg, setMethod, func(ctx context.Context, params setParams) (wireSetting, error) {
+	ipc.Register(srv, setMethod, func(ctx context.Context, params setParams) (wireSetting, error) {
 		value, err := cfg.Set(ctx, params.Key, params.Args)
 		if err != nil {
 			return wireSetting{}, ipc.Fail("set setting", err)
@@ -129,7 +129,7 @@ func Serve(reg ipc.Registrar, cfg *Settings) {
 		return wireOf(&value), nil
 	})
 
-	ipc.Register(reg, resetMethod, func(ctx context.Context, params keyParams) (ipc.None, error) {
+	ipc.Register(srv, resetMethod, func(ctx context.Context, params keyParams) (ipc.None, error) {
 		err := cfg.Reset(ctx, params.Key)
 		if err != nil {
 			return ipc.None{}, ipc.Fail("reset setting", err)
@@ -138,7 +138,7 @@ func Serve(reg ipc.Registrar, cfg *Settings) {
 		return ipc.None{}, nil
 	})
 
-	ipc.Register(reg, importMethod, func(ctx context.Context, params importParams) (importResult, error) {
+	ipc.Register(srv, importMethod, func(ctx context.Context, params importParams) (importResult, error) {
 		keys, err := cfg.SetAll(ctx, params.Values)
 		if err != nil {
 			return importResult{}, ipc.Fail("import settings", err)

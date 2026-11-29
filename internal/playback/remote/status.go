@@ -76,8 +76,8 @@ type QueuePage struct {
 	Total int `json:"total"`
 }
 
-// ErrUnknownRepeat is returned for a repeat mode other than off, all or one.
-var ErrUnknownRepeat = errors.New("unknown repeat mode")
+// errUnknownRepeat is returned for a repeat mode other than off, all or one.
+var errUnknownRepeat = errors.New("unknown repeat mode")
 
 // statusOf converts a playback snapshot to its wire form, which carries the current entry of
 // the queue alone.
@@ -159,7 +159,7 @@ func entryOf(entry *queue.Entry) Entry {
 //
 // Returns:
 //   - queue.Repeat: the mode.
-//   - error: [ErrUnknownRepeat] for any other name.
+//   - error: a failure naming the unknown mode for any other name.
 func ParseRepeat(name string) (queue.Repeat, error) {
 	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		if mode.String() == name {
@@ -167,5 +167,5 @@ func ParseRepeat(name string) (queue.Repeat, error) {
 		}
 	}
 
-	return queue.RepeatOff, fmt.Errorf("%w: %q", ErrUnknownRepeat, name)
+	return queue.RepeatOff, fmt.Errorf("%w: %q", errUnknownRepeat, name)
 }

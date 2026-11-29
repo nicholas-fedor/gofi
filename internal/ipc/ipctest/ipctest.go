@@ -59,8 +59,8 @@ func Serve(t *testing.T, dataDir string) *session.Session {
 func ServeSearch(t *testing.T, dataDir string, picker manager.Picker) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, _ *session.Session, _ remote.Deps) {
-		manager.ServeSearch(reg, picker)
+	serve := func(srv *ipc.Server, _ *session.Session, _ remote.Deps) {
+		manager.ServeSearch(srv, picker)
 	}
 
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
@@ -79,8 +79,8 @@ func ServeSearch(t *testing.T, dataDir string, picker manager.Picker) *session.S
 func ServeScan(t *testing.T, dataDir string, scanner scan.LibraryScanner) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, _ *session.Session, _ remote.Deps) {
-		scan.Serve(reg, scanner)
+	serve := func(srv *ipc.Server, _ *session.Session, _ remote.Deps) {
+		scan.Serve(srv, scanner)
 	}
 
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
@@ -103,8 +103,8 @@ func ServePodcasts(
 ) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
-		podcasts.Serve(reg, podcasts.NewLibrary(sess.Store, client), playing)
+	serve := func(srv *ipc.Server, sess *session.Session, playing remote.Deps) {
+		podcasts.Serve(srv, podcasts.NewLibrary(sess.Store, client), playing)
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
@@ -124,9 +124,9 @@ func ServePodcasts(
 func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
+	serve := func(srv *ipc.Server, sess *session.Session, playing remote.Deps) {
 		own := playlists.NewLibrary(sess.Store, queueOf(ctrl), availability.New(sess.Store, os.Stat))
-		playlists.Serve(reg, own, ctrl, playing)
+		playlists.Serve(srv, own, ctrl, playing)
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
@@ -144,8 +144,8 @@ func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 func ServeStations(t *testing.T, dataDir string) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
-		stations.Serve(reg, stations.NewLibrary(sess.Store))
+	serve := func(srv *ipc.Server, sess *session.Session, _ remote.Deps) {
+		stations.Serve(srv, stations.NewLibrary(sess.Store))
 	}
 
 	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
@@ -165,10 +165,10 @@ func ServeStations(t *testing.T, dataDir string) *session.Session {
 func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
-	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
+	serve := func(srv *ipc.Server, sess *session.Session, _ remote.Deps) {
 		favs := favorites.NewLibrary(sess.Store, queueOf(ctrl), favorites.NewStoreChecker(sess.Store, os.Stat))
-		favorites.Serve(reg, favs)
-		history.Serve(reg, history.NewLog(sess.Store))
+		favorites.Serve(srv, favs)
+		history.Serve(srv, history.NewLog(sess.Store))
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
@@ -207,7 +207,7 @@ func queueOf(ctrl remote.Controller) func(ctx context.Context) (queue.Saved, err
 //   - *session.Session: the instance's session.
 func serveSession(
 	t *testing.T, dataDir string, ctrl remote.Controller,
-	serve func(reg ipc.Registrar, sess *session.Session, playing remote.Deps),
+	serve func(srv *ipc.Server, sess *session.Session, playing remote.Deps),
 ) *session.Session {
 	t.Helper()
 

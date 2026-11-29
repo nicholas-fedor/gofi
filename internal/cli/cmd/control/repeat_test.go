@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/control/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
 // TestSetRepeat covers these cases:
@@ -27,6 +26,6 @@ func TestSetRepeat(t *testing.T) {
 	player.EXPECT().SetRepeat(mock.Anything, queue.RepeatAll).Return(errWrite).Once()
 
 	require.NoError(t, setRepeat(ctx, player, "one"))
-	require.ErrorIs(t, setRepeat(ctx, player, "twice"), remote.ErrUnknownRepeat)
+	require.EqualError(t, setRepeat(ctx, player, "twice"), `repeat: unknown repeat mode: "twice"`)
 	require.EqualError(t, setRepeat(ctx, player, "all"), "repeat: write refused")
 }

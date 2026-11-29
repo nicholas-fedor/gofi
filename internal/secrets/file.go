@@ -45,7 +45,7 @@ const fileMode = 0o600
 var (
 	// ErrNoFile is returned when the secrets file does not exist yet.
 	ErrNoFile = errors.New("no secrets file (run gofi auth init --backend file)")
-	// ErrFileExists is returned by [CreateFile] when the secrets file already exists.
+	// ErrFileExists is returned when the secrets file already exists.
 	ErrFileExists = errors.New("secrets file already exists")
 	// ErrWrongPassphrase is returned when the passphrase does not unlock the file.
 	ErrWrongPassphrase = errors.New("wrong passphrase")
@@ -71,7 +71,7 @@ func newFile(path string, ask Prompter, opts FileOptions) *File {
 	return &File{ask: ask, items: nil, path: path, passphrase: Secret{}, mu: sync.Mutex{}, workFactor: opts.WorkFactor}
 }
 
-// CreateFile writes an empty secrets file encrypted with passphrase.
+// createFile writes an empty secrets file encrypted with passphrase.
 //
 // Parameters:
 //   - path: the secrets file. Its directory must exist.
@@ -80,7 +80,7 @@ func newFile(path string, ask Prompter, opts FileOptions) *File {
 //
 // Returns:
 //   - error: [ErrFileExists], [ErrEmptyPassphrase], or the write failure.
-func CreateFile(path string, passphrase Secret, opts FileOptions) error {
+func createFile(path string, passphrase Secret, opts FileOptions) error {
 	_, err := os.Lstat(path)
 	if err == nil {
 		return fmt.Errorf("%w: %s", ErrFileExists, path)

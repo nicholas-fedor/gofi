@@ -5,13 +5,11 @@ package jellyfin
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
@@ -44,18 +42,11 @@ var (
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
 //     [errUnknownFormat], or the request failure.
 func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
-	stream, err := seek.Open(ctx, itemFile{client: s.client, id: ref}, offset)
-
-	switch {
-	case err == nil:
-		return stream, nil
-	case errors.Is(err, seek.ErrUnspliceable):
+	transcode := func(ctx context.Context, offset time.Duration) (*audio.Stream, error) {
 		return s.transcodeAt(ctx, ref, offset)
-	case errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
-	default:
-		return nil, fmt.Errorf("open at %s: %w", offset, err)
 	}
+
+	return seek.OpenAt(ctx, itemFile{client: s.client, id: ref}, offset, transcode)
 }
 
 // Fetch reads a byte range of the item's file.

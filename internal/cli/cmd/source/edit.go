@@ -282,7 +282,7 @@ func editKind(
 	} else {
 		_, err = accts.Edit(ctx, acct.Key(), name, plan.Method, in)
 		if err != nil && in.HasSecret() {
-			err = additionOf(acct.Kind).again(err)
+			err = againFailed(additionOf(acct.Kind), err)
 		}
 	}
 

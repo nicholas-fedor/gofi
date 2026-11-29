@@ -52,7 +52,7 @@ func signInAgain(
 
 	flow, err = add.steps.Take(ctx, out, flow, opts.stepOptions())
 	if err != nil {
-		return add.failed(acct.Name, method, err)
+		return signInFailed(add, acct.Name, method, err)
 	}
 
 	_, err = accts.EditSignIn(ctx, acct.Key(), name, flow)
@@ -100,7 +100,7 @@ func beginAgain(
 		case startErr == nil:
 			return flow, nil
 		case !errors.Is(startErr, secrets.ErrNotFound):
-			return nil, add.again(startErr)
+			return nil, againFailed(add, startErr)
 		default:
 		}
 	}
@@ -114,7 +114,7 @@ func beginAgain(
 
 	flow, err := accts.BeginAgain(ctx, acct.Key(), method, &asked)
 	if err != nil {
-		return nil, add.again(err)
+		return nil, againFailed(add, err)
 	}
 
 	return flow, nil

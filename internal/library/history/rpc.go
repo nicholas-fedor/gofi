@@ -44,10 +44,10 @@ var (
 // Serve registers the history method of the running gofi, which clears the plays of plays.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - plays: the running gofi's plays.
-func Serve(reg ipc.Registrar, plays *Log) {
-	ipc.Register(reg, clearMethod, func(ctx context.Context, _ ipc.None) (clearedResult, error) {
+func Serve(srv *ipc.Server, plays *Log) {
+	ipc.Register(srv, clearMethod, func(ctx context.Context, _ ipc.None) (clearedResult, error) {
 		cleared, err := plays.Clear(ctx)
 		if err != nil {
 			return clearedResult{}, fmt.Errorf("clear history: %w", err)

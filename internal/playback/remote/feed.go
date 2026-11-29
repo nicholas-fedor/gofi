@@ -108,7 +108,7 @@ func Follow(
 //
 // Returns:
 //   - error: the subscribe or send failure, or nil once the states end.
-func (d Deps) feed(ctx context.Context, send func(params any) error) error {
+func (d Deps) feed(ctx context.Context, send func(note *Status) error) error {
 	states, err := d.Ctrl.Subscribe(ctx)
 	if err != nil {
 		return fmt.Errorf("subscribe: %w", err)

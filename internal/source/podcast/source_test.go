@@ -114,9 +114,15 @@ func TestOpenAt(t *testing.T) {
 	assert.Less(t, len(got), len(served.audio), "the stream starts partway through the file")
 	assert.Equal(t, audio.CodecMP3, stream.Codec)
 
-	for _, title := range []string{"Apple", "Whole"} {
+	refusals := map[string]string{
+		"Apple": `track is not seekable: the file cannot be opened partway through by byte ranges: "audio/mp4"`,
+		"Whole": `track is not seekable: fetch header: the server does not send byte ranges: HTTP 200`,
+	}
+
+	for title, want := range refusals {
 		_, err = src.OpenAt(t.Context(), podcasts.Ref(episodes[title].ID), 10*time.Second)
 		require.ErrorIs(t, err, audio.ErrNotSeekable, title)
+		require.EqualError(t, err, want, title)
 		assert.NotContains(t, err.Error(), "secret", title)
 	}
 

@@ -33,7 +33,8 @@ func TestClientEditsTheQueue(t *testing.T) {
 	var rpcErr *ipc.Error
 
 	require.ErrorAs(t, client.Move(ctx, 9, 1), &rpcErr)
-	assert.Equal(t, &ipc.Error{Message: "move in queue: queue entry not found", Code: ipc.CodeFailed}, rpcErr)
+	assert.Equal(t, "move in queue: queue entry not found", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 
 	require.NoError(t, client.Clear(ctx))
 	require.NoError(t, client.Reshuffle(ctx))

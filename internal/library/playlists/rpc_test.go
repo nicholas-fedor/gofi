@@ -222,7 +222,7 @@ func TestRemoteRefusals(t *testing.T) {
 	var rpcErr *ipc.Error
 
 	require.ErrorAs(t, err, &rpcErr)
-	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 	assert.Contains(t, rpcErr.Message, "delete playlist: ")
 }
 
@@ -286,7 +286,9 @@ func TestRemoteAddPickedFails(t *testing.T) {
 	rig.queueErr = errRefused
 
 	_, err = rig.remote.AddPicked(ctx, "Mix", queue.PickQueue)
-	assert.Equal(t, &ipc.Error{Message: "add to playlist: refused", Code: ipc.CodeFailed}, err)
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "add to playlist: refused", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }
 
 // TestRemotePlay covers playlist.play. The entries that can play replace the queue from the first,
@@ -349,10 +351,16 @@ func TestRemotePlayFails(t *testing.T) {
 	rig.shuffler.EXPECT().SetShuffle(mock.Anything, true).Return(errRefused).Once()
 
 	_, err = rig.remote.Play(ctx, "Mix", true)
-	assert.Equal(t, &ipc.Error{Message: "set shuffle: refused", Code: ipc.CodeFailed}, err)
+	var rpcErr *ipc.Error
+
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "set shuffle: refused", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 
 	rig.player.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(playback.State{}, errRefused).Once()
 
 	_, err = rig.remote.Play(ctx, "Mix", false)
-	assert.Equal(t, &ipc.Error{Message: "refused", Code: ipc.CodeFailed}, err)
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "refused", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 }

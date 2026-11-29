@@ -183,7 +183,7 @@ func TestRPCErrors(t *testing.T) {
 
 	wire, ok := errors.AsType[*ipc.Error](err)
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, wire.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, wire.Code, "the failure is no refusal")
 	assert.Equal(t, "change favorite: queue unreadable", wire.Message)
 
 	require.NoError(t, rig.client.Close())

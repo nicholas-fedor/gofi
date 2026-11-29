@@ -76,8 +76,8 @@ var (
 	LocalWatch = Key[bool]{name: LocalWatchKey}
 	// LocalPoll is the minutes between checks of a music folder gofi cannot watch.
 	LocalPoll = Key[int]{name: LocalPollKey}
-	// SearchLocal is whether a search of every source includes the music folders.
-	SearchLocal = Key[bool]{name: SearchLocalKey}
+	// searchLocal is whether a search of every source includes the music folders.
+	searchLocal = Key[bool]{name: SearchLocalKey}
 	// Theme is the theme family, or a single theme.
 	Theme = Key[string]{name: ThemeKey}
 	// Appearance is the dark or light variant, or auto to follow the terminal.
@@ -226,9 +226,9 @@ func QuitsServe(ctx context.Context, cfg Reader) (bool, error) {
 //   - bool: the search.local value.
 //   - error: the read failure.
 func LocalSearch(ctx context.Context, cfg Reader) (bool, error) {
-	on, err := Get(ctx, cfg, SearchLocal)
+	on, err := Get(ctx, cfg, searchLocal)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", SearchLocal.Name(), err)
+		return false, fmt.Errorf("read %s: %w", searchLocal.Name(), err)
 	}
 
 	return on, nil

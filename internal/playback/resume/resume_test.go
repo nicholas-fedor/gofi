@@ -132,7 +132,7 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	saved := before.Saved()
 	require.NoError(t, Save(ctx, db, &saved))
 
-	loaded, err := Load(ctx, db)
+	loaded, err := load(ctx, db)
 	require.NoError(t, err)
 
 	second := newPlayer(t)
@@ -190,7 +190,7 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	saved := before.Saved()
 	require.NoError(t, Save(ctx, db, &saved))
 
-	loaded, err := Load(ctx, db)
+	loaded, err := load(ctx, db)
 	require.NoError(t, err)
 
 	second := newPlayer(t)
@@ -285,7 +285,7 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	require.NoError(t, follower.save(ctx, &moved))
 	follower.last = moved
 
-	loaded, err := Load(ctx, db)
+	loaded, err := load(ctx, db)
 	require.NoError(t, err)
 	assert.Equal(t, time.Minute, loaded.Position)
 	assert.Equal(t, 1, loaded.Current)
@@ -296,7 +296,7 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	require.NoError(t, follower.save(ctx, &turned))
 	follower.last = turned
 
-	loaded, err = Load(ctx, db)
+	loaded, err = load(ctx, db)
 	require.NoError(t, err)
 	assert.Equal(t, 0, loaded.Current)
 	assert.InDelta(t, 0.5, loaded.Volume, 0)
@@ -308,7 +308,7 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	added.QueueVersion = 2
 	require.NoError(t, follower.save(ctx, &added))
 
-	loaded, err = Load(ctx, db)
+	loaded, err = load(ctx, db)
 	require.NoError(t, err)
 	assert.Len(t, loaded.Items, 3)
 	assert.Equal(t, "A", loaded.Items[0].Title, "a changed queue is written again")
@@ -376,7 +376,7 @@ func TestRunCanceledFirst(t *testing.T) {
 
 		require.NoError(t, run(ctx, p.ctrl, db, time.Hour))
 
-		loaded, err := Load(t.Context(), db)
+		loaded, err := load(t.Context(), db)
 		require.NoError(t, err)
 		assert.Equal(t, items, loaded.Items)
 	})
@@ -416,7 +416,7 @@ func TestRunSavesOnExit(t *testing.T) {
 	cancel()
 	require.NoError(t, <-done)
 
-	loaded, err := Load(t.Context(), db)
+	loaded, err := load(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, items, loaded.Items)
 	assert.Equal(t, 1, loaded.Current)
@@ -499,7 +499,7 @@ func TestFollow(t *testing.T) {
 	cancel()
 	<-done
 
-	loaded, err := Load(t.Context(), db)
+	loaded, err := load(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, items, loaded.Items)
 	assert.Empty(t, out.String())

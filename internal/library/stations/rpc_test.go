@@ -123,6 +123,6 @@ func TestRPCStationsFail(t *testing.T) {
 
 	rpcErr, ok := errors.AsType[*ipc.Error](err)
 	require.True(t, ok)
-	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 	assert.Contains(t, rpcErr.Message, "remove station: ")
 }

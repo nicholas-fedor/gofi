@@ -133,33 +133,37 @@ func TestTestedServerLinks(t *testing.T) {
 	assert.NotContains(t, err.Error(), "gofi source add")
 }
 
-// TestTestedSignIn covers the hint for a source whose sign-in is refused, by what its kind's edit
-// takes. A kind that takes --sign-in, whatever its name, names the command that signs in again,
-// as YouTube's addition words it for a YouTube source. A kind that takes no sign-in method gets
-// no such hint.
+// TestTestedSignIn covers the hint for a source whose sign-in is refused, by what its kind
+// declares. A kind that takes --sign-in, whatever its name, names the command that signs in again.
+// A kind whose test runs beside a running gofi, as YouTube's does, names its card in the Sources
+// view too. A kind that takes no sign-in method gets no such hint.
 func TestTestedSignIn(t *testing.T) {
 	t.Parallel()
 
 	refused := fmt.Errorf("check: %w", source.ErrSignIn)
 
 	tests := []struct {
-		name string
-		kind string
-		want string
-		not  string
-		edit []string
+		name   string
+		kind   string
+		want   string
+		not    string
+		edit   []string
+		renews bool
 	}{
 		{
-			name: "app", kind: "approves", edit: []string{signin.FieldURL, signin.MethodApp},
+			name: "app", kind: "approves", edit: []string{signin.FieldURL, signin.MethodApp}, renews: true,
 			want: "test den: check: sign in again (sign in again with gofi source edit den --sign-in)",
-			not:  "",
+			not:  "Sources view",
 		},
 		{
-			name: "youtube", kind: accounts.KindYouTube, edit: []string{signin.MethodGoogle},
+			name: "youtube", kind: "devices", edit: []string{signin.MethodGoogle}, renews: false,
 			want: "(sign in again on its card in gofi's Sources view, or run gofi source edit den --sign-in)",
 			not:  "",
 		},
-		{name: "none", kind: "approves", edit: []string{signin.FieldURL}, want: "log in to den", not: "--sign-in"},
+		{
+			name: "none", kind: "approves", edit: []string{signin.FieldURL}, renews: false, want: "log in to den",
+			not: "--sign-in",
+		},
 	}
 
 	for _, tt := range tests {
@@ -168,7 +172,7 @@ func TestTestedSignIn(t *testing.T) {
 
 			var out bytes.Buffer
 
-			decl := &accounts.Declaration{Name: tt.kind, EditFields: tt.edit}
+			decl := &accounts.Declaration{Name: tt.kind, EditFields: tt.edit, RenewsOnCheck: tt.renews}
 			err := tested(&out, &accounts.Account{Kind: tt.kind, Name: "den"}, decl, &signin.Result{}, refused)
 			require.ErrorIs(t, err, source.ErrSignIn)
 			assert.Contains(t, err.Error(), tt.want)

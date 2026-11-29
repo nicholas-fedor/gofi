@@ -74,7 +74,7 @@ func (refusal) Refusal() {}
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveMethods(t *testing.T, feed Feed) net.Conn {
+func serveMethods(t *testing.T, feed func(ctx context.Context, send func(note *tick) error) error) net.Conn {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -88,7 +88,7 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 	})
 	Register(srv, refuseMethod, func(context.Context, None) (None, error) { return None{}, refusal("no such thing") })
 	Register(srv, failMethod, func(context.Context, None) (None, error) { return None{}, errRefused })
-	srv.Subscribe(ticks.Name, ticks.Note, feed)
+	RegisterFeed(srv, ticks, feed)
 	RegisterStream(srv, countMethod,
 		func(_ context.Context, params addParams, notify func(note tick) error) (sumResult, error) {
 			if params.A < 0 {
@@ -127,11 +127,11 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 //   - wait: whether the feed waits for ctx after the ticks.
 //
 // Returns:
-//   - Feed: the feed.
-func threeTicks(wait bool) Feed {
-	return func(ctx context.Context, send func(params any) error) error {
+//   - func(context.Context, func(*tick) error) error: the feed.
+func threeTicks(wait bool) func(ctx context.Context, send func(note *tick) error) error {
+	return func(ctx context.Context, send func(note *tick) error) error {
 		for n := 1; n <= 3; n++ {
-			err := send(tick{N: n})
+			err := send(&tick{N: n})
 			if err != nil {
 				return err
 			}
@@ -198,7 +198,7 @@ func TestCall(t *testing.T) {
 	assert.Equal(t, &Error{Message: "no such thing", Code: CodeInvalidParams}, err)
 
 	_, err = Call(t.Context(), client, failMethod, None{})
-	assert.Equal(t, &Error{Message: "refused", Code: CodeFailed}, err)
+	assert.Equal(t, &Error{Message: "refused", Code: codeFailed}, err)
 }
 
 // TestRegisterStream covers the wire form of a method that sends notifications before its

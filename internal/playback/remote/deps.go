@@ -5,7 +5,6 @@ package remote
 
 import (
 	"context"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -14,7 +13,7 @@ import (
 
 // Controller is the part of the playback controller the methods drive.
 type Controller interface {
-	Player
+	playback.Transport
 	Editor
 	playback.Subscriber
 	// State returns the playback state.
@@ -27,30 +26,6 @@ type Controller interface {
 	Remove(ctx context.Context, id uint64) error
 	// Jump plays a queue entry.
 	Jump(ctx context.Context, id uint64) error
-}
-
-// Player is the transport part of the playback controller.
-type Player interface {
-	// Toggle pauses or resumes.
-	Toggle(ctx context.Context) error
-	// Pause pauses.
-	Pause(ctx context.Context) error
-	// Resume resumes, or starts the queue when stopped.
-	Resume(ctx context.Context) error
-	// Stop stops and keeps the queue.
-	Stop(ctx context.Context) error
-	// Next skips to the next entry.
-	Next(ctx context.Context) error
-	// Prev restarts the entry or goes back one.
-	Prev(ctx context.Context) error
-	// Seek moves the position of the current entry.
-	Seek(ctx context.Context, pos time.Duration) error
-	// SetVolume sets the gain from 0 to 1.
-	SetVolume(ctx context.Context, volume float64) error
-	// SetRepeat sets the repeat mode.
-	SetRepeat(ctx context.Context, mode queue.Repeat) error
-	// SetShuffle turns shuffle on or off.
-	SetShuffle(ctx context.Context, on bool) error
 }
 
 // Editor rearranges the queue in place and leaves the current entry as it is. The playback

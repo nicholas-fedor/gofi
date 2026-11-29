@@ -272,13 +272,13 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 		return failure(req.ID, &Error{Message: "expected hello", Code: codeProtocol}), connClosed
 	}
 
-	if params.Proto != ProtoVersion {
-		message := fmt.Sprintf("protocol %d not supported, this gofi speaks %d", params.Proto, ProtoVersion)
+	if params.Proto != protoVersion {
+		message := fmt.Sprintf("protocol %d not supported, this gofi speaks %d", params.Proto, protoVersion)
 
 		return failure(req.ID, &Error{Message: message, Code: codeProtocol}), connClosed
 	}
 
-	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.takeover != nil}), connOpen
+	return success(req.ID, helloResult{Proto: protoVersion, HostsTerminals: s.takeover != nil}), connOpen
 }
 
 // serveConn answers one client until it hangs up or breaks the protocol. Canceling ctx ends it

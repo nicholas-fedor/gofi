@@ -92,7 +92,8 @@ func TestOpenSecrets(t *testing.T) {
 	_, err = openSecrets(sess, answers("pw"))(ctx)
 	require.ErrorIs(t, err, secrets.ErrNoFile)
 
-	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
+	_, err = secrets.CreateFileAsking(ctx, sess.Dirs.SecretsFile(), answers("pw", "pw"), secrets.FileOptions{WorkFactor: 10})
+	require.NoError(t, err)
 
 	store, err := openSecrets(sess, answers("pw"))(ctx)
 	require.NoError(t, err)

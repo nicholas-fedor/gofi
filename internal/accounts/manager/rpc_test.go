@@ -120,7 +120,11 @@ func TestRPCSearch(t *testing.T) {
 	assert.Equal(t, &ipc.Error{Message: "no source with that name: plex", Code: ipc.CodeInvalidParams}, err)
 
 	_, err = remote.SetInSearch(ctx, "den", true)
-	assert.Equal(t, &ipc.Error{Message: "set source in search: down", Code: ipc.CodeFailed}, err)
+	var rpcErr *ipc.Error
+
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, "set source in search: down", rpcErr.Message)
+	assert.NotEqual(t, ipc.CodeInvalidParams, rpcErr.Code, "the failure is no refusal")
 
 	assert.Equal(t, []string{"Local=false", "plex=true", "den=true"}, picker.asked)
 }

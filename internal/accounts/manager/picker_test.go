@@ -38,7 +38,7 @@ func TestSearchPicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, accounts.LocalName, shown)
 
-	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
+	on, err := settings.LocalSearch(ctx, f.cfg)
 	require.NoError(t, err)
 	assert.False(t, on)
 
@@ -70,7 +70,7 @@ func TestStorePicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, accounts.LocalName, shown)
 
-	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
+	on, err := settings.LocalSearch(ctx, f.cfg)
 	require.NoError(t, err)
 	assert.False(t, on)
 

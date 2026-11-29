@@ -136,14 +136,11 @@ func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 
 	s.forget(ref, err)
 
-	switch {
-	case err == nil:
-		return stream, nil
-	case errors.Is(err, seek.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
-	default:
+	if err != nil {
 		return nil, err
 	}
+
+	return stream, nil
 }
 
 // forget drops the file kept for a track's rating key once opening it found the file gone, so

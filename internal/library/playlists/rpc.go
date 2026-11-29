@@ -134,30 +134,30 @@ var (
 // play them through player.
 //
 // Parameters:
-//   - reg: the server.
+//   - srv: the server.
 //   - lib: the running gofi's playlists, which read its queue for an add.
 //   - shuffler: turns shuffle on for a shuffled play.
 //   - player: plays a playlist's entries and waits until the first opens.
-func Serve(reg ipc.Registrar, lib *Library, shuffler Shuffler, player Player) {
-	ipc.Register(reg, createMethod, func(ctx context.Context, params nameParams) (playlistResult, error) {
+func Serve(srv *ipc.Server, lib *Library, shuffler Shuffler, player Player) {
+	ipc.Register(srv, createMethod, func(ctx context.Context, params nameParams) (playlistResult, error) {
 		return changed("create playlist")(lib.Create(ctx, params.Name))
 	})
-	ipc.Register(reg, renameMethod, func(ctx context.Context, params renameParams) (playlistResult, error) {
+	ipc.Register(srv, renameMethod, func(ctx context.Context, params renameParams) (playlistResult, error) {
 		return changed("rename playlist")(lib.Rename(ctx, params.Name, params.NewName))
 	})
-	ipc.Register(reg, deleteMethod, func(ctx context.Context, params deleteParams) (playlistResult, error) {
+	ipc.Register(srv, deleteMethod, func(ctx context.Context, params deleteParams) (playlistResult, error) {
 		return changed("delete playlist")(lib.Delete(ctx, params.ID, params.Count))
 	})
-	ipc.Register(reg, addMethod, func(ctx context.Context, params addParams) (addedResult, error) {
+	ipc.Register(srv, addMethod, func(ctx context.Context, params addParams) (addedResult, error) {
 		return addPicked(ctx, lib, params)
 	})
-	ipc.Register(reg, removeMethod, func(ctx context.Context, params removeParams) (playlistResult, error) {
+	ipc.Register(srv, removeMethod, func(ctx context.Context, params removeParams) (playlistResult, error) {
 		return changed("remove from playlist")(lib.Remove(ctx, params.Name, params.Positions))
 	})
-	ipc.Register(reg, moveMethod, func(ctx context.Context, params moveParams) (playlistResult, error) {
+	ipc.Register(srv, moveMethod, func(ctx context.Context, params moveParams) (playlistResult, error) {
 		return changed("move in playlist")(lib.Move(ctx, params.Name, params.From, params.To))
 	})
-	ipc.Register(reg, playMethod, func(ctx context.Context, params playParams) (playedResult, error) {
+	ipc.Register(srv, playMethod, func(ctx context.Context, params playParams) (playedResult, error) {
 		return play(ctx, lib, shuffler, player, params)
 	})
 }

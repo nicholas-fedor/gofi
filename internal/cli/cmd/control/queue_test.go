@@ -51,7 +51,7 @@ func TestQueueEditRefusals(t *testing.T) {
 
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
-	server := &ipc.Error{Message: "remove from queue: queue entry not found", Code: ipc.CodeFailed}
+	server := &ipc.Error{Message: "remove from queue: queue entry not found", Code: ipc.CodeInvalidParams}
 
 	player.EXPECT().Remove(mock.Anything, uint64(3)).Return(server).Once()
 	player.EXPECT().Move(mock.Anything, uint64(3), 1).Return(errWrite).Once()

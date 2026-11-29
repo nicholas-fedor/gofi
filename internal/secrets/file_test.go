@@ -44,8 +44,8 @@ func TestFileRoundTrip(t *testing.T) {
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "secrets.age")
 
-	require.NoError(t, CreateFile(path, New("correct horse"), fastFile))
-	require.ErrorIs(t, CreateFile(path, New("again"), fastFile), ErrFileExists)
+	require.NoError(t, createFile(path, New("correct horse"), fastFile))
+	require.ErrorIs(t, createFile(path, New("again"), fastFile), ErrFileExists)
 
 	asked := 0
 	store := newFile(path, askWith("correct horse", &asked), fastFile)
@@ -94,8 +94,8 @@ func TestFileFailures(t *testing.T) {
 	assert.Zero(t, asked, "no file, no prompt")
 
 	path := filepath.Join(dir, "secrets.age")
-	require.NoError(t, CreateFile(path, New("right"), fastFile))
-	require.ErrorIs(t, CreateFile(filepath.Join(dir, "empty.age"), Secret{}, fastFile), ErrEmptyPassphrase)
+	require.NoError(t, createFile(path, New("right"), fastFile))
+	require.ErrorIs(t, createFile(filepath.Join(dir, "empty.age"), Secret{}, fastFile), ErrEmptyPassphrase)
 
 	require.ErrorIs(t, newFile(path, askWith("wrong", &asked), fastFile).Check(ctx), ErrWrongPassphrase)
 	require.ErrorIs(t, newFile(path, askWith("", &asked), fastFile).Check(ctx), ErrEmptyPassphrase)
@@ -134,7 +134,7 @@ func TestFileFailedWrite(t *testing.T) {
 	path := filepath.Join(dir, "secrets.age")
 
 	require.NoError(t, os.Mkdir(dir, 0o700))
-	require.NoError(t, CreateFile(path, New("right"), fastFile))
+	require.NoError(t, createFile(path, New("right"), fastFile))
 
 	asked := 0
 	store := newFile(path, askWith("right", &asked), fastFile)

@@ -32,25 +32,27 @@ type addition struct {
 	steps steps.Stepper
 	// questions is how the terminal asks for each secret field, by field name.
 	questions map[string]steps.Question
+	// missing is the refusal of each text field a sign-in method needs that the arguments and
+	// flags leave empty, by field name, or nil for a kind that refuses none before it signs in.
+	missing map[string]error
 	// bind binds the subcommand's flags, or is nil for none.
 	bind func(af *sourceflags.AddFlags, flags *pflag.FlagSet)
-	// method picks the sign-in method the flags ask for, or refuses what they leave out.
-	method func(af *sourceflags.AddFlags) (string, error)
+	// method picks the sign-in method the flags ask for.
+	method func(af *sourceflags.AddFlags) string
 	// prepare checks and fills what the kind takes beyond its flags before anything is asked. It
 	// is nil for a kind with nothing to prepare.
 	prepare preparer
 	// note returns what the kind's report notes once its sign-in started, such as yt-dlp's version,
 	// or is nil for a kind that notes nothing.
 	note func(ctx context.Context, opts *options) (string, error)
-	// failed names a failure of the sign-in.
-	failed func(name, method string, err error) error
-	// again names a failure of a sign-in again, which source edit makes.
-	again func(err error) error
 	// added reports the source added.
 	added reporter
-	// signInAgain says how to sign a source in again once its sign-in is refused, with %s for the
-	// source's name. It is "" for a kind that says it with gofi source edit NAME --sign-in alone.
-	signInAgain string
+	// failure starts the text of a failure of the sign-in, with %s for the source's name, such as
+	// log in to %s.
+	failure string
+	// again starts the text of a failure of a sign-in again, which source edit makes, such as
+	// sign in to SoundCloud, or is "" for a failure that reads as it is.
+	again string
 	// long returns the subcommand's full help from the kind's declaration, or is nil for the short
 	// one alone.
 	long func(decl *accounts.Declaration) string
@@ -79,6 +81,16 @@ const (
 		"Open this link to sign in:\n\n  %s\n\n"
 	// googlePrompt shows where to enter the Google code, the code, and how long it lasts.
 	googlePrompt = "Go to %s and enter:\n\n  %s\n\nWaiting for approval · expires in %s\n"
+)
+
+// The texts a failure of a sign-in starts with.
+const (
+	// addingFailure starts a failure to add a source, with %s for its name.
+	addingFailure = "add %s"
+	// googleFailure starts a failure to sign in to a Google account.
+	googleFailure = "sign in to Google"
+	// installYtdlp says what to do when yt-dlp is missing.
+	installYtdlp = "install yt-dlp, then try again"
 )
 
 var (
@@ -114,8 +126,9 @@ var additions = []addition{
 			signin.FieldPassword: passwordQuestion,
 			signin.FieldAPIKey:   {Prompt: "API key: ", Failure: "ask for API key"},
 		},
-		steps: steps.Stepper{Prompt: nil, Several: nil}, prepare: nil, note: nil,
-		failed: addFailed, again: keptFailure, added: addedSummary, signInAgain: "",
+		missing: map[string]error{signin.FieldUser: errNoUser},
+		steps:   steps.Stepper{Prompt: nil, Several: nil}, prepare: nil, note: nil,
+		failure: addingFailure, again: "", added: addedSummary,
 	},
 	{
 		kind: accounts.KindJellyfin, use: "jellyfin NAME URL",
@@ -125,25 +138,25 @@ var additions = []addition{
 		args: []string{signin.FieldURL}, running: errAddWhileRunning,
 		bind: (*sourceflags.AddFlags).BindJellyfin, method: jellyfinMethod,
 		questions: map[string]steps.Question{signin.FieldPassword: passwordQuestion},
+		missing:   map[string]error{signin.FieldUser: errNoJellyfinUser},
 		steps: steps.Stepper{
 			Prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
 			Several: nil,
 		},
-		prepare: nil, note: nil, failed: logInFailed, again: logInAgainFailed, added: addedSummary,
-		signInAgain: "",
+		prepare: nil, note: nil, failure: "log in to %s", again: "log in", added: addedSummary,
 	},
 	{
 		kind: accounts.KindPlex, use: "plex NAME", short: "Add a Plex Media Server, approving gofi on plex.tv",
 		long:    nil,
 		example: "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
 		args:    nil, running: errAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
-		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodLink, nil },
-		questions: nil,
+		method:    func(*sourceflags.AddFlags) string { return signin.MethodLink },
+		questions: nil, missing: nil,
 		steps: steps.Stepper{
 			Prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
 			Several: errSeveralServers,
 		},
-		prepare: nil, note: nil, failed: plexFailed, again: keptFailure, added: addedPlex, signInAgain: "",
+		prepare: nil, note: nil, failure: addingFailure, again: "", added: addedPlex,
 	},
 	{
 		kind: accounts.KindYouTube, use: "youtube [NAME]",
@@ -153,16 +166,15 @@ var additions = []addition{
 			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
 		args: nil, running: errAddYouTubeWhileRunning,
 		bind: (*sourceflags.AddFlags).BindYouTube, method: youTubeMethod,
-		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
+		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret), missing: nil,
 		steps: steps.Stepper{
 			Prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
 			},
 			Several: nil,
 		},
-		prepare: prepareYouTube, note: ytdlpVersion, failed: youTubeFailed, again: googleAgainFailed,
-		added:       addedYouTube,
-		signInAgain: "sign in again on its card in gofi's Sources view, or run gofi source edit %s --sign-in",
+		prepare: prepareYouTube, note: ytdlpVersion, failure: addingFailure, again: googleFailure,
+		added: addedYouTube,
 	},
 	{
 		kind: accounts.KindSoundCloud, use: "soundcloud [NAME]",
@@ -170,16 +182,16 @@ var additions = []addition{
 		long:    soundCloudHelp,
 		example: "  gofi source add soundcloud\n  gofi source add soundcloud work",
 		args:    nil, running: errAddWhileRunning, bind: nil,
-		method:    func(*sourceflags.AddFlags) (string, error) { return signin.MethodApp, nil },
-		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret),
+		method:    func(*sourceflags.AddFlags) string { return signin.MethodApp },
+		questions: clientQuestions(signin.FieldClientID, signin.FieldClientSecret), missing: nil,
 		steps: steps.Stepper{
 			Prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
 			},
 			Several: nil,
 		},
-		prepare: nil, note: nil, failed: addFailed, again: soundCloudAgainFailed,
-		added: addedSoundCloud, signInAgain: "",
+		prepare: nil, note: nil, failure: addingFailure, again: "sign in to SoundCloud",
+		added: addedSoundCloud,
 	},
 }
 
@@ -217,6 +229,48 @@ func additionOf(kind string) *addition {
 	return nil
 }
 
+// fill returns the text fields an add's sign-in takes, from the arguments after NAME, the flags
+// and what the kind prepares.
+//
+// It refuses a field the method needs that they leave empty, as the addition words the refusal.
+//
+// Parameters:
+//   - name: the source's name, for the kind's preparation.
+//   - method: the sign-in method, as the kind declares it.
+//   - args: the arguments after NAME, which fill the fields the addition names.
+//   - af: the flags.
+//
+// Returns:
+//   - map[string]string: the text fields, by field name.
+//   - error: the kind's preparation's failure, or the refusal of a field left empty.
+func (a *addition) fill(
+	name string, method *signin.Method, args []string, af *sourceflags.AddFlags,
+) (map[string]string, error) {
+	values := map[string]string{signin.FieldUser: af.User, signin.FieldServer: af.Server}
+
+	for i, field := range a.args {
+		if i < len(args) {
+			values[field] = args[i]
+		}
+	}
+
+	if a.prepare != nil {
+		err := a.prepare(name, af, values)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for _, field := range method.Fields {
+		refusal := a.missing[field.Name]
+		if refusal != nil && !field.Optional && values[field.Name] == "" {
+			return nil, refusal
+		}
+	}
+
+	return values, nil
+}
+
 // subsonicMethod picks a Subsonic server's sign-in: an API key, or a password for the user.
 //
 // Parameters:
@@ -224,16 +278,12 @@ func additionOf(kind string) *addition {
 //
 // Returns:
 //   - string: [signin.MethodAPIKey] or [signin.MethodPassword].
-//   - error: a refusal of a password with no user.
-func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
-	switch {
-	case af.APIKey:
-		return signin.MethodAPIKey, nil
-	case af.User == "":
-		return "", errNoUser
-	default:
-		return signin.MethodPassword, nil
+func subsonicMethod(af *sourceflags.AddFlags) string {
+	if af.APIKey {
+		return signin.MethodAPIKey
 	}
+
+	return signin.MethodPassword
 }
 
 // jellyfinMethod picks a Jellyfin server's sign-in: Quick Connect, or a password for the user.
@@ -243,16 +293,12 @@ func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 //
 // Returns:
 //   - string: [signin.MethodQuickConnect] or [signin.MethodPassword].
-//   - error: a refusal of a password with no user.
-func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
-	switch {
-	case af.QuickConnect:
-		return signin.MethodQuickConnect, nil
-	case af.User == "":
-		return "", errNoJellyfinUser
-	default:
-		return signin.MethodPassword, nil
+func jellyfinMethod(af *sourceflags.AddFlags) string {
+	if af.QuickConnect {
+		return signin.MethodQuickConnect
 	}
+
+	return signin.MethodPassword
 }
 
 // youTubeMethod picks how a YouTube source reaches the account: a Google account, with or
@@ -263,15 +309,14 @@ func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 //
 // Returns:
 //   - string: [signin.MethodGoogle], [signin.MethodCookies] or [signin.MethodNone].
-//   - error: always nil.
-func youTubeMethod(af *sourceflags.AddFlags) (string, error) {
+func youTubeMethod(af *sourceflags.AddFlags) string {
 	switch {
 	case af.Google:
-		return signin.MethodGoogle, nil
+		return signin.MethodGoogle
 	case af.Cookies != "":
-		return signin.MethodCookies, nil
+		return signin.MethodCookies
 	default:
-		return signin.MethodNone, nil
+		return signin.MethodNone
 	}
 }
 
