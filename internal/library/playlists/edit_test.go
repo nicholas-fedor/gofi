@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 )
 
 // TestCreate covers creating playlists:
@@ -21,7 +22,7 @@ func TestCreate(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	created, err := lib.Create(ctx, "  Road   Trip ")
 	require.NoError(t, err)
@@ -54,7 +55,7 @@ func TestCreateKeepsIDs(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	first, err := lib.Create(ctx, "One")
 	require.NoError(t, err)
@@ -76,7 +77,7 @@ func TestRename(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	_, err := lib.Create(ctx, "Road Trip")
 	require.NoError(t, err)
@@ -115,7 +116,7 @@ func TestDelete(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	for _, name := range []string{"A", "B"} {
 		_, err := lib.Create(ctx, name)

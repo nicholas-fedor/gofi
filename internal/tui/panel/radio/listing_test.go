@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -156,7 +157,7 @@ func TestStationRows(t *testing.T) {
 		},
 	}, rows, "the user's genre stays over the stream's")
 
-	favs := favorites.NewLibrary(db)
+	favs := favorites.NewLibrary(db, queuetest.Empty)
 	fav := favorites.FromStation(&paradise)
 	_, err = favs.Add(t.Context(), &fav)
 	require.NoError(t, err)
@@ -173,7 +174,7 @@ func TestStationRows(t *testing.T) {
 	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
 	require.NoError(t, err)
 
-	broken := favorites.NewLibrary(gone)
+	broken := favorites.NewLibrary(gone, queuetest.Empty)
 	require.NoError(t, gone.Close())
 
 	deps.Favorites = broken

@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -84,7 +85,7 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	lib := playlists.NewLibrary(db)
+	lib := playlists.NewLibrary(db, queuetest.Empty)
 	lib.UseChecker(goneTitles{"B": true})
 
 	for _, name := range names {
@@ -186,6 +187,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
+	_, err = newOwnPlaylists(playlists.NewLibrary(db, queuetest.Empty)).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
 	require.Error(t, err)
 }

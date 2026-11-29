@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -91,7 +92,7 @@ func TestSidebarName(t *testing.T) {
 		cloud := addAccount(t, db, accounts.KindSoundCloud)
 		episode := keepEpisode(t, db)
 
-		liked := favorites.NewLibrary(db)
+		liked := favorites.NewLibrary(db, queuetest.Empty)
 		for _, item := range []queue.Item{
 			{Source: home.Key(), Ref: "t1", Title: "Angel"},
 			{Source: cloud.Key(), Ref: "t2", Title: "Teardrop"},
@@ -108,7 +109,7 @@ func TestSidebarName(t *testing.T) {
 		srcs[1].Key, srcs[1].Name, srcs[1].Kind = home.Key(), "Home server", accounts.KindSubsonic
 
 		r := rig.New(t, &rig.Config{Settings: nil, Sources: srcs, Options: func(opts *assembly.Options) {
-			opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db), liked, history.NewLog(db)
+			opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty), liked, history.NewLog(db)
 			opts.SignIn = accountstest.NewAccounts(t)
 		}})
 		r.Start()

@@ -14,7 +14,7 @@ import (
 )
 
 // TestAddPicked covers adding from the queue the library reads:
-//   - a library given no queue has nothing playing and nothing queued.
+//   - an empty queue has nothing playing and nothing queued.
 //   - the current item or every item in play order goes to the playlist.
 //   - the failure to read the queue comes back as it is.
 func TestAddPicked(t *testing.T) {
@@ -30,7 +30,7 @@ func TestAddPicked(t *testing.T) {
 	require.ErrorIs(t, err, queue.ErrQueueEmpty)
 
 	queued := queue.Saved{Items: songs("A", "B", "C"), Order: []int{2, 0, 1}, Current: 0}
-	lib.UseQueue(func(context.Context) (queue.Saved, error) { return queued, nil })
+	lib.saved = func(context.Context) (queue.Saved, error) { return queued, nil }
 
 	added, err := lib.AddPicked(ctx, "Mix", queue.PickCurrent)
 	require.NoError(t, err)
@@ -41,7 +41,7 @@ func TestAddPicked(t *testing.T) {
 	assert.Equal(t, 3, added.Added)
 	assert.Equal(t, []string{"A", "C", "A", "B"}, titles(t, lib, "Mix"))
 
-	lib.UseQueue(func(context.Context) (queue.Saved, error) { return queue.Saved{}, errRefused })
+	lib.saved = func(context.Context) (queue.Saved, error) { return queue.Saved{}, errRefused }
 
 	_, err = lib.AddPicked(ctx, "Mix", queue.PickCurrent)
 	require.ErrorIs(t, err, errRefused)

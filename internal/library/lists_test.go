@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -69,10 +70,10 @@ func newListsRig(t *testing.T) *listsRig {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	own := playlists.NewLibrary(db)
+	own := playlists.NewLibrary(db, queuetest.Empty)
 	own.UseChecker(goneTitles{"B": true})
 
-	favs := favorites.NewLibrary(db)
+	favs := favorites.NewLibrary(db, queuetest.Empty)
 	favs.UseChecker(everyFavorite{})
 
 	return &listsRig{db: db, own: own, favs: favs, plays: history.NewLog(db)}

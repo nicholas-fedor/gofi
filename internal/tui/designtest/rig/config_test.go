@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -93,7 +94,7 @@ func TestNewFavorites(t *testing.T) {
 					require.NoError(t, err)
 					t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-					favs = favorites.NewLibrary(db)
+					favs = favorites.NewLibrary(db, queuetest.Empty)
 				}
 
 				r := New(t, &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10)), Favorites: favs})
@@ -282,7 +283,7 @@ func TestNewOwnLists(t *testing.T) {
 					require.NoError(t, err)
 					t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-					cfg.Playlists, cfg.History = playlists.NewLibrary(db), history.NewLog(db)
+					cfg.Playlists, cfg.History = playlists.NewLibrary(db, queuetest.Empty), history.NewLog(db)
 
 					_, err = cfg.Playlists.Create(t.Context(), "Late Night")
 					require.NoError(t, err)

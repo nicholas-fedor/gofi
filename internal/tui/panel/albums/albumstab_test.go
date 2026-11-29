@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -733,7 +734,7 @@ func favoritesOf(t *testing.T) *favorites.Library {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	favs := favorites.NewLibrary(db)
+	favs := favorites.NewLibrary(db, queuetest.Empty)
 	favs.UseChecker(everyFavorite{})
 
 	return favs

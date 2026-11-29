@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -265,7 +266,7 @@ func listsRig(t *testing.T) *rig.Rig {
 	lineup[0].Status = source.StatusConnected
 
 	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *assembly.Options) {
-		opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db), favorites.NewLibrary(db),
+		opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty), favorites.NewLibrary(db, queuetest.Empty),
 			history.NewLog(db)
 	}})
 	r.Size(120, 36)

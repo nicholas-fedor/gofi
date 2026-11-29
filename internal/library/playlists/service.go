@@ -75,27 +75,3 @@ func (l *Library) AddPicked(ctx context.Context, name string, pick queue.Pick) (
 
 	return l.Add(ctx, name, items)
 }
-
-// UseQueue names the queue [Library.AddPicked] takes its items from: the running gofi's, or the
-// saved queue a command reads without it. It is set before the library is used, and a library
-// given none adds from an empty queue.
-//
-// Parameters:
-//   - saved: reads the queue.
-func (l *Library) UseQueue(saved func(ctx context.Context) (queue.Saved, error)) {
-	l.saved = saved
-}
-
-// noQueue reads an empty queue, for a library that was given none.
-//
-// Parameters:
-//   - _: unused.
-//
-// Returns:
-//   - queue.Saved: a queue with no items and no current entry.
-//   - error: always nil.
-func noQueue(context.Context) (queue.Saved, error) {
-	return queue.Saved{
-		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: queue.RepeatOff, Shuffle: false,
-	}, nil
-}

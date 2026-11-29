@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -332,7 +333,7 @@ func keptRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, s
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	lib := &kept{own: playlists.NewLibrary(db), favs: favorites.NewLibrary(db), stations: stations.NewLibrary(db)}
+	lib := &kept{own: playlists.NewLibrary(db, queuetest.Empty), favs: favorites.NewLibrary(db, queuetest.Empty), stations: stations.NewLibrary(db)}
 
 	groove, err := lib.stations.AddStation(
 		t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{},

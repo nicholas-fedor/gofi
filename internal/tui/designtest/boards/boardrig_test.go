@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
@@ -162,7 +163,7 @@ func designConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
 	return &rig.Config{
-		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store),
+		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store, queuetest.Empty),
 		Accounts: accountstest.BoardSourceAdmin(), SignIn: designSignIn(t), HoldTimers: false,
 	}
 }

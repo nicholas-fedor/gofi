@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -73,7 +74,7 @@ func find(ctx context.Context, dataDir, name string) (playlists.Playlist, error)
 	var playlist playlists.Playlist
 
 	err := session.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
-		found, findErr := playlists.NewLibrary(sess.Store).Find(ctx, name)
+		found, findErr := playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store)).Find(ctx, name)
 
 		playlist = found
 

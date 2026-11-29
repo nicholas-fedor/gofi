@@ -123,17 +123,7 @@ func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
-		lib := playlists.NewLibrary(sess.Store)
-		lib.UseQueue(func(ctx context.Context) (queue.Saved, error) {
-			st, err := ctrl.State(ctx)
-			if err != nil {
-				return queue.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
-			}
-
-			return st.Saved(), nil
-		})
-
-		playlists.Serve(reg, lib, ctrl, playing)
+		playlists.Serve(reg, playlists.NewLibrary(sess.Store, queueOf(ctrl)), ctrl, playing)
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
@@ -173,21 +163,30 @@ func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
-		favs := favorites.NewLibrary(sess.Store)
-		favs.UseQueue(func(ctx context.Context) (queue.Saved, error) {
-			st, err := ctrl.State(ctx)
-			if err != nil {
-				return queue.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
-			}
-
-			return st.Saved(), nil
-		})
-
-		favorites.Serve(reg, favs)
+		favorites.Serve(reg, favorites.NewLibrary(sess.Store, queueOf(ctrl)))
 		history.Serve(reg, history.NewLog(sess.Store))
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
+}
+
+// queueOf returns what reads the queue of ctrl's snapshot, as the running gofi's libraries read
+// its controller's queue.
+//
+// Parameters:
+//   - ctrl: the controller.
+//
+// Returns:
+//   - func(context.Context) (queue.Saved, error): reads the queue.
+func queueOf(ctrl remote.Controller) func(ctx context.Context) (queue.Saved, error) {
+	return func(ctx context.Context) (queue.Saved, error) {
+		st, err := ctrl.State(ctx)
+		if err != nil {
+			return queue.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
+		}
+
+		return st.Saved(), nil
+	}
 }
 
 // serveSession opens a data directory's session and serves it on the directory's socket until

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	librarytest "github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -38,7 +39,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	assert.NotEqual(t, source.PlaylistsKey, set.PlaylistSources()[0].Key, "no gofi without its library")
 
-	set.Own(library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil), playlists.Sorts())
+	set.Own(library.NewLists(playlists.NewLibrary(testStore(t), queuetest.Empty), nil, nil), playlists.Sorts())
 
 	keys := make([]string, 0, len(set.list)+1)
 	for _, src := range set.PlaylistSources() {
@@ -72,7 +73,7 @@ func TestOwnSource(t *testing.T) {
 
 	assert.Nil(t, ownSource(nil, playlists.Sorts()))
 
-	lists, sorts := library.NewLists(playlists.NewLibrary(testStore(t)), nil, nil), playlists.Sorts()
+	lists, sorts := library.NewLists(playlists.NewLibrary(testStore(t), queuetest.Empty), nil, nil), playlists.Sorts()
 	src := ownSource(lists, sorts)
 	require.NotNil(t, src)
 	assert.Same(t, lists, src.Lists)

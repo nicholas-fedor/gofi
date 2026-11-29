@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -59,7 +60,7 @@ func TestNoAddressStored(t *testing.T) {
 	db, err := store.Open(ctx, filepath.Join(dir, "gofi.db"), store.Options{Migrations: nil})
 	require.NoError(t, err)
 
-	favs, plays := favorites.NewLibrary(db), history.NewLog(db)
+	favs, plays := favorites.NewLibrary(db, queuetest.Empty), history.NewLog(db)
 
 	stream := "https://radio.example/live?token=" + stationToken
 	_, err = stations.NewLibrary(db).AddStation(ctx, "Members Radio", stream, stations.Details{})

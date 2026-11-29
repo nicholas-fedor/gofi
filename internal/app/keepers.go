@@ -47,8 +47,8 @@ type keepers struct {
 // Parameters:
 //   - sess: the session with the settings and the store.
 //   - srcs: the registered sources, the secrets store startup opened, and the kinds of server.
-//   - ctrl: the controller, whose queue loses the songs of a removed source and gives an add to a
-//     playlist its items.
+//   - ctrl: the controller, whose queue loses the songs of a removed source and gives the
+//     favorites their current item and an add to a playlist its items.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - events: tell the TUI of each change.
 //   - log: the logger for what the rescans of the music folders found.
@@ -60,7 +60,7 @@ func newKeepers(
 	log *zerolog.Logger,
 ) *keepers {
 	creds, client := srcs.secrets, srcs.http
-	favs := favorites.NewLibrary(sess.Store)
+	favs := favorites.NewLibrary(sess.Store, ctrl.Saved)
 	keep := &keepers{
 		accounts: manager.New(&manager.Options{
 			Registry: srcs.registry, Removed: ctrl.RemoveSource, Creds: creds, HTTP: client, DB: sess.Store,
@@ -73,16 +73,14 @@ func newKeepers(
 			Scanned: events.Scanned,
 		}),
 		stations:  stations.NewLibrary(sess.Store),
-		playlists: playlists.NewLibrary(sess.Store),
+		playlists: playlists.NewLibrary(sess.Store, ctrl.Saved),
 		favorites: favs,
 		history:   history.NewLog(sess.Store),
 	}
 
 	keep.stations.OnChange(events.StationsChanged)
 	keep.playlists.OnChange(events.PlaylistsChanged)
-	keep.playlists.UseQueue(ctrl.Saved)
 	keep.favorites.OnChange(events.FavoritesChanged)
-	keep.favorites.UseQueue(ctrl.Saved)
 	keep.history.OnChange(events.HistoryChanged)
 
 	return keep

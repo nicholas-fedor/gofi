@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -177,7 +178,7 @@ func keepStations(t *testing.T, r *rig.Rig) {
 	_, err = kept.AddStation(t.Context(), mp3Station, "https://radio.example/mp3", details)
 	require.NoError(t, err)
 
-	favs := favorites.NewLibrary(r.Session.Store)
+	favs := favorites.NewLibrary(r.Session.Store, queuetest.Empty)
 
 	fav, err := favs.Station(t.Context(), aacStation)
 	require.NoError(t, err)
@@ -395,7 +396,7 @@ func TestRadioDeps(t *testing.T) {
 
 			opts.FFmpeg = &ffmpeg.Decoder{}
 			opts.Radio.Stations = editor
-			opts.Favorites = favorites.NewLibrary(sess.Store)
+			opts.Favorites = favorites.NewLibrary(sess.Store, queuetest.Empty)
 			opts.Radio.Directory = radio.NewDirectory(radio.BrowseStations())
 		}})
 		keepStations(t, r)

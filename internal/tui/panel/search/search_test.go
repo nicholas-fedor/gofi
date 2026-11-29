@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -290,7 +291,7 @@ func TestFindPlaylists(t *testing.T) {
 		assert.NotContains(t, frame, "VIDEOS")
 		assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 
-		own := playlistsRig(t, playlists.NewLibrary(ownStore(t)))
+		own := playlistsRig(t, playlists.NewLibrary(ownStore(t), queuetest.Empty))
 		own.Press(panelview.TabPlaylists.Key(), "f")
 		assert.False(t, showing(own), "gofi's own playlists have no find")
 	})

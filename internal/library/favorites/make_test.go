@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 )
 
 // TestFromItem covers the favorites of a queue item: the track with its snapshot, its album by
@@ -115,7 +116,7 @@ func TestCurrent(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	added, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)

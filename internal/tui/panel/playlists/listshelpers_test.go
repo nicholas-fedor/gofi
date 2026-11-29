@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -235,7 +236,7 @@ func ownLibrary(t *testing.T) *playlists.Library {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 
-	lib := playlists.NewLibrary(db)
+	lib := playlists.NewLibrary(db, queuetest.Empty)
 	lib.UseChecker(refChecker{})
 
 	return lib

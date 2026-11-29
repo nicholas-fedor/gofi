@@ -151,16 +151,6 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 	return fav, removed, nil
 }
 
-// UseQueue names the queue whose current item a target names: the running gofi's, or the saved
-// queue a command reads without it. It is set before the library is used. A library given none
-// reads an empty queue, so only a station can be marked through it.
-//
-// Parameters:
-//   - saved: reads the queue.
-func (l *Library) UseQueue(saved func(ctx context.Context) (queue.Saved, error)) {
-	l.saved = saved
-}
-
 // resolve returns the favorite a target names: a station by its name, or the current item of the
 // queue the library reads. It reads the queue only for a target that names no station.
 //
@@ -255,18 +245,4 @@ func listed(sub *Subject) (Favorite, error) {
 	default:
 		return Favorite{}, ErrBadKind
 	}
-}
-
-// noQueue reads an empty queue, for a library that was given none.
-//
-// Parameters:
-//   - _: unused.
-//
-// Returns:
-//   - queue.Saved: a queue with no items and no current entry.
-//   - error: always nil.
-func noQueue(context.Context) (queue.Saved, error) {
-	return queue.Saved{
-		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: queue.RepeatOff, Shuffle: false,
-	}, nil
 }

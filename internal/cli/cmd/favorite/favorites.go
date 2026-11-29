@@ -35,10 +35,7 @@ func withFavorites(
 	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) favorites.Service { return favorites.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) favorites.Service {
-			lib := favorites.NewLibrary(sess.Store)
-			lib.UseQueue(resume.LoadFrom(sess.Store))
-
-			return lib
+			return favorites.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
 		},
 		fn,
 	)

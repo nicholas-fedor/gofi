@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -35,13 +36,13 @@ func queueOf(queued queue.Saved, err error) func(context.Context) (queue.Saved, 
 // TestMark covers what a target marks and unmarks:
 //   - a station by its name, whatever the queue holds.
 //   - the queue's current item or its album.
-//   - nothing with no current item or a library given no queue.
+//   - nothing with no current item or with an empty queue.
 //   - a queue that cannot be read.
 func TestMark(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	_, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
@@ -53,11 +54,11 @@ func TestMark(t *testing.T) {
 	assert.Equal(t, "Groove Salad", fav.Title)
 
 	_, _, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
-	require.ErrorIs(t, err, queue.ErrNothingPlaying, "a library given no queue has no current item")
+	require.ErrorIs(t, err, queue.ErrNothingPlaying, "an empty queue has no current item")
 
-	lib.UseQueue(queueOf(queue.Saved{
+	lib.saved = queueOf(queue.Saved{
 		Items: []queue.Item{song("Angel"), song("Teardrop")}, Order: []int{0, 1}, Current: 1,
-	}, nil))
+	}, nil)
 
 	fav, added, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
 	require.NoError(t, err)
@@ -78,12 +79,12 @@ func TestMark(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, removed)
 
-	lib.UseQueue(queueOf(queue.Saved{Current: -1}, nil))
+	lib.saved = queueOf(queue.Saved{Current: -1}, nil)
 
 	_, _, err = lib.Unmark(ctx, Target{Station: "", Kind: KindTrack})
 	require.ErrorIs(t, err, queue.ErrNothingPlaying)
 
-	lib.UseQueue(queueOf(queue.Saved{}, errQueue))
+	lib.saved = queueOf(queue.Saved{}, errQueue)
 
 	_, _, err = lib.Mark(ctx, Target{Station: "", Kind: KindTrack})
 	require.ErrorIs(t, err, errQueue)
@@ -98,7 +99,7 @@ func TestResolve(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	angel := song("Angel")
 	held := FromAlbum(&catalog.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine"})
 
@@ -157,7 +158,7 @@ func TestCurrentIs(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	angel := song("Angel")
 
 	is, err := lib.CurrentIs(ctx, &angel)

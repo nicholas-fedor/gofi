@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	ownlists "github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -102,7 +103,7 @@ func listsConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 	t.Helper()
 
 	cfg := designConfig(t, srcs)
-	cfg.Playlists, cfg.History = ownlists.NewLibrary(cfg.Session.Store), history.NewLog(cfg.Session.Store)
+	cfg.Playlists, cfg.History = ownlists.NewLibrary(cfg.Session.Store, queuetest.Empty), history.NewLog(cfg.Session.Store)
 
 	return cfg
 }

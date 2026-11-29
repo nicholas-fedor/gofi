@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -64,7 +65,7 @@ func TestFrom(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	checker := &countingChecker{}
 	lib.UseChecker(checker)
 
@@ -101,7 +102,7 @@ func TestList(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	added(t, lib, song("Angel"), KindTrack)
 	added(t, lib, song("Angel"), KindAlbum)
@@ -145,7 +146,7 @@ func TestFavoriteStations(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	groove, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
@@ -173,7 +174,7 @@ func TestIs(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	raw := song("Angel")
 	raw.Ref = "/music/\xff\xfe.flac"
@@ -206,7 +207,7 @@ func TestIsStreams(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	groove, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)

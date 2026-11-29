@@ -102,14 +102,18 @@ var (
 // NewLibrary returns a library of the playlists in db, which tells which entries can still play
 // from what db records and the local files.
 //
+// [Library.AddPicked] takes its items from the queue saved reads. The running gofi passes its
+// controller's queue, and a command that runs without it passes the saved queue.
+//
 // Parameters:
 //   - db: the database.
+//   - saved: reads the queue an add of the current item or the queue takes from.
 //
 // Returns:
 //   - *Library: the library.
-func NewLibrary(db *store.Store) *Library {
+func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error)) *Library {
 	return &Library{
-		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue,
+		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, saved: saved,
 		most: maxEntries,
 	}
 }

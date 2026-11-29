@@ -60,13 +60,14 @@ func newStore(t *testing.T) *store.Store {
 //
 // Parameters:
 //   - t: the test.
+//   - saved: reads the queue whose current item a target names.
 //
 // Returns:
 //   - *Library: the library.
-func testLibrary(t *testing.T) *Library {
+func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, error)) *Library {
 	t.Helper()
 
-	lib := NewLibrary(newStore(t))
+	lib := NewLibrary(newStore(t), saved)
 	lib.UseChecker(everything{})
 
 	ticks := 0

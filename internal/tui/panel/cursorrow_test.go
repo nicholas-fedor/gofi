@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -181,7 +182,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = db.Close() })
 
-		favs, own := favorites.NewLibrary(db), playlists.NewLibrary(db)
+		favs, own := favorites.NewLibrary(db, queuetest.Empty), playlists.NewLibrary(db, queuetest.Empty)
 
 		r := rig.New(t, &rig.Config{
 			Sources: []source.Connection{youtube},

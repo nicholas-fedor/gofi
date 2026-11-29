@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -85,7 +86,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 
 	episode := episodes[0]
 
-	lib := playlists.NewLibrary(db)
+	lib := playlists.NewLibrary(db, queuetest.Empty)
 
 	_, err = lib.Create(ctx, "Members")
 	require.NoError(t, err)
@@ -141,7 +142,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 
 	episode := episodes[0]
 
-	lib := playlists.NewLibrary(db)
+	lib := playlists.NewLibrary(db, queuetest.Empty)
 
 	_, err = lib.Create(ctx, "Talk")
 	require.NoError(t, err)

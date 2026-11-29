@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	ownlists "github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -67,7 +68,7 @@ func addToPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	r := detailBuild(func(t *testing.T, cfg *rig.Config) {
 		t.Helper()
 
-		cfg.Playlists = ownlists.NewLibrary(cfg.Session.Store)
+		cfg.Playlists = ownlists.NewLibrary(cfg.Session.Store, queuetest.Empty)
 		keepOwnPlaylists(t, cfg)
 		keepCurrent(t, cfg, detailState())
 	})(t, board, width, height)

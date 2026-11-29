@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -130,10 +131,10 @@ func newListsRig(t *testing.T) *listsRig {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	own := playlists.NewLibrary(db)
+	own := playlists.NewLibrary(db, queuetest.Empty)
 	own.UseChecker(refChecker{})
 
-	favs := favorites.NewLibrary(db)
+	favs := favorites.NewLibrary(db, queuetest.Empty)
 	favs.UseChecker(everyFavorite{})
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)

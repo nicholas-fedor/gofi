@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -227,7 +228,7 @@ func newListsRig(t *testing.T) *listsRig {
 	t.Helper()
 
 	db := ownStore(t)
-	own, favs, plays := playlists.NewLibrary(db), favorites.NewLibrary(db), history.NewLog(db)
+	own, favs, plays := playlists.NewLibrary(db, queuetest.Empty), favorites.NewLibrary(db, queuetest.Empty), history.NewLog(db)
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 	files.Listing = library.BoardAlbums()

@@ -107,13 +107,17 @@ var (
 // NewLibrary returns the favorites of db, which tells which favorites can still play from what
 // db records and the local files.
 //
+// A target that names no station marks the current item of the queue saved reads. The running
+// gofi passes its controller's queue, and a command that runs without it passes the saved queue.
+//
 // Parameters:
 //   - db: the database.
+//   - saved: reads the queue whose current item a target names.
 //
 // Returns:
 //   - *Library: the favorites.
-func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: newChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue}
+func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error)) *Library {
+	return &Library{db: db, checker: newChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: saved}
 }
 
 // Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one kept

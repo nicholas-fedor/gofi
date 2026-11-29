@@ -30,10 +30,7 @@ func withPlaylists(
 	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) playlists.Service { return playlists.Remote{Client: client} },
 		func(_ context.Context, sess *session.Session) playlists.Service {
-			lib := playlists.NewLibrary(sess.Store)
-			lib.UseQueue(resume.LoadFrom(sess.Store))
-
-			return lib
+			return playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
 		},
 		fn,
 	)

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,7 +24,7 @@ func TestList(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	for i, name := range []string{"beta", "Alpha", "Gamma"} {
 		lib.now = func() time.Time { return testNow.Add(time.Duration(i) * time.Hour) }
@@ -58,7 +59,7 @@ func TestListOrders(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	// Late Night and Bristol Sound are created in the same second, Bristol Sound after it.
 	created := []struct {
@@ -146,7 +147,7 @@ func TestListOverlong(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	_, err := lib.Create(ctx, "endless")
 	require.NoError(t, err)
@@ -171,7 +172,7 @@ func TestFind(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	created, err := lib.Create(ctx, "Road Trip")
 	require.NoError(t, err)
@@ -197,7 +198,7 @@ func TestCheck(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	lib.UseChecker(gone{titles: map[string]bool{"B": true}, err: nil, short: false})
 
 	found, err := lib.Check(ctx, songs("A", "B"))
@@ -215,7 +216,7 @@ func TestReadsFail(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	require.NoError(t, lib.db.Close())
 
 	_, err := lib.List(ctx, DefaultSort)
@@ -238,7 +239,7 @@ func TestOnChange(t *testing.T) {
 
 	ctx := t.Context()
 	sent := 0
-	k := testLibrary(t)
+	k := testLibrary(t, queuetest.Empty)
 	k.OnChange(func() { sent++ })
 
 	_, err := k.Create(ctx, "Focus")

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -66,7 +67,7 @@ func newFavBrowseRig(t *testing.T, change func(opts *assembly.Options)) *favBrow
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	favs := favorites.NewLibrary(db)
+	favs := favorites.NewLibrary(db, queuetest.Empty)
 	favs.UseChecker(everyFavorite{})
 
 	found := radio.BrowseStations()

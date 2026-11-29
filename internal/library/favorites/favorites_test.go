@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -23,7 +24,7 @@ func TestAddRemove(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	fav := added(t, lib, song("Angel"), KindTrack)
 
 	again := fav
@@ -87,7 +88,7 @@ func TestAddRefuses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			lib := testLibrary(t)
+			lib := testLibrary(t, queuetest.Empty)
 
 			fresh, err := lib.Add(t.Context(), &tc.fav)
 			require.ErrorIs(t, err, tc.want)
@@ -102,7 +103,7 @@ func TestAddKeepsNoAlbumAddress(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	item := song("Angel")
 	item.AlbumRef = "https://music.example/album/1?token=secret"
@@ -119,7 +120,7 @@ func TestWritesFail(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	require.NoError(t, lib.db.Close())
 
 	fav, err := FromItem(new(song("Angel")), KindTrack)
@@ -145,7 +146,7 @@ func TestStationNewID(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 	lib.UseChecker(newChecker(lib.db, os.Stat))
 
 	drone, err := stations.NewLibrary(lib.db).AddStation(ctx, "Drone Zone", "https://ice.somafm.com/dronezone", stations.Details{})
@@ -192,7 +193,7 @@ func TestToggle(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	angel := song("Angel")
 	fav, err := FromItem(&angel, KindTrack)
@@ -227,7 +228,7 @@ func TestOnChange(t *testing.T) {
 
 	ctx := t.Context()
 	told := 0
-	favs := testLibrary(t)
+	favs := testLibrary(t, queuetest.Empty)
 	favs.OnChange(func() { told++ })
 
 	item := song("Angel")

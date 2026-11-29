@@ -76,11 +76,8 @@ func (firstMissing) Check(_ context.Context, items []queue.Item) ([]availability
 func newRPCRig(t *testing.T) *rpcRig {
 	t.Helper()
 
-	rig := &rpcRig{
-		lib: testLibrary(t), shuffler: mocks.NewMockShuffler(t), player: mocks.NewMockPlayer(t),
-		queue: queue.Saved{Current: -1},
-	}
-	rig.lib.UseQueue(rig.saved)
+	rig := &rpcRig{shuffler: mocks.NewMockShuffler(t), player: mocks.NewMockPlayer(t), queue: queue.Saved{Current: -1}}
+	rig.lib = testLibrary(t, rig.saved)
 
 	path := filepath.Join(t.TempDir(), "s")
 	ln, err := ipc.Listen(t.Context(), path)

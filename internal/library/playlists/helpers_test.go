@@ -60,13 +60,14 @@ func newStore(t *testing.T) *store.Store {
 //
 // Parameters:
 //   - t: the test.
+//   - saved: reads the queue an add of the current item or the queue takes from.
 //
 // Returns:
 //   - *Library: the library.
-func testLibrary(t *testing.T) *Library {
+func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, error)) *Library {
 	t.Helper()
 
-	lib := NewLibrary(newStore(t))
+	lib := NewLibrary(newStore(t), saved)
 	lib.UseChecker(everything{})
 	lib.now = func() time.Time { return testNow }
 

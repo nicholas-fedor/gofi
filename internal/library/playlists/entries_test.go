@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -41,7 +42,7 @@ func songs(names ...string) []queue.Item {
 func withPlaylist(t *testing.T, names ...string) *Library {
 	t.Helper()
 
-	lib := testLibrary(t)
+	lib := testLibrary(t, queuetest.Empty)
 
 	_, err := lib.Create(t.Context(), "Mix")
 	require.NoError(t, err)

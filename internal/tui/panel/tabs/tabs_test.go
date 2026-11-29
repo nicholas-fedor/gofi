@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -432,7 +433,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-		favs := favorites.NewLibrary(db)
+		favs := favorites.NewLibrary(db, queuetest.Empty)
 		favs.UseChecker(everyFavorite{})
 
 		files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
