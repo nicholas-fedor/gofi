@@ -20,12 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Players looks up the player of a source by its key, as the source registry does.
-type Players interface {
-	// Lookup returns the player registered under key.
-	Lookup(key string) (source.Player, error)
-}
-
 // Deps is what the scrobbler reaches the outside world through.
 type Deps struct {
 	// Store holds the scrobble queue, the linked services and the music servers.
@@ -39,7 +33,7 @@ type Deps struct {
 	// HTTP sends the requests.
 	HTTP *http.Client
 	// Players holds the player of each source, whose reporter tells its music server of plays.
-	Players Players
+	Players *source.Registry
 	// Log receives the failures.
 	Log *zerolog.Logger
 	// Report receives each of the scrobbler's reports without waiting, or is nil for a scrobbler

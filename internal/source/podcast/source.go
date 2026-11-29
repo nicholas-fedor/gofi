@@ -24,15 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// Locator finds the addresses of a podcast's cover art and of its episodes' audio. The database
-// keeps them for a public feed. A private feed's library finds them in the feed itself.
-type Locator interface {
-	// Enclosure returns the address of an episode's audio.
-	Enclosure(ctx context.Context, episode *podcasts.Episode) (string, error)
-	// Image returns the address of a podcast's cover art, or "" when it has none.
-	Image(ctx context.Context, podcast *podcasts.Podcast) (string, error)
-}
-
 // Source plays podcast episodes by their IDs, which are the refs of their queue items, and
 // lists and searches the podcasts in the database.
 type Source struct {
@@ -43,8 +34,9 @@ type Source struct {
 	// private fetches the private feeds' audio and cover art, passing their addresses to no
 	// other server.
 	private *http.Client
-	// locate finds the addresses of the audio and the cover art.
-	locate Locator
+	// locate finds the addresses of the audio and the cover art. The database keeps them for a
+	// public feed, and the library reads a private feed's from the feed itself.
+	locate *podcasts.Library
 }
 
 // enclosure is an episode's audio file, read by byte ranges.
@@ -71,7 +63,6 @@ var (
 	_ source.Source = (*Source)(nil)
 	_ source.Seeker = (*Source)(nil)
 	_ seek.Fetcher  = enclosure{client: nil, redact: nil, address: "", origin: ""}
-	_ Locator       = (*podcasts.Library)(nil)
 )
 
 // NewSource returns a source of the podcasts in db.
@@ -79,12 +70,12 @@ var (
 // Parameters:
 //   - db: the database.
 //   - client: the HTTP client, usually [httpx.NewClient].
-//   - locate: finds the addresses of the audio and the cover art, usually the
-//     [podcasts.Library] of db.
+//   - locate: the [podcasts.Library] of db, which finds the addresses of the audio and the
+//     cover art.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
+func NewSource(db *store.Store, client *http.Client, locate *podcasts.Library) *Source {
 	return &Source{db: db, http: client, private: httpx.Private(client), locate: locate}
 }
 

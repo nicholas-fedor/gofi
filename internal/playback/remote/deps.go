@@ -15,8 +15,18 @@ import (
 // Controller is the part of the playback controller the methods drive.
 type Controller interface {
 	Player
-	Queuer
+	Editor
 	playback.Subscriber
+	// State returns the playback state.
+	State(ctx context.Context) (playback.State, error)
+	// Play replaces the queue with items and plays the one at start.
+	Play(ctx context.Context, items []queue.Item, start int) error
+	// Add appends items to the queue.
+	Add(ctx context.Context, items []queue.Item) error
+	// Remove deletes a queue entry.
+	Remove(ctx context.Context, id uint64) error
+	// Jump plays a queue entry.
+	Jump(ctx context.Context, id uint64) error
 }
 
 // Player is the transport part of the playback controller.
@@ -41,21 +51,6 @@ type Player interface {
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
-}
-
-// Queuer is the queue part of the playback controller.
-type Queuer interface {
-	Editor
-	// State returns the playback state.
-	State(ctx context.Context) (playback.State, error)
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []queue.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []queue.Item) error
-	// Remove deletes a queue entry.
-	Remove(ctx context.Context, id uint64) error
-	// Jump plays a queue entry.
-	Jump(ctx context.Context, id uint64) error
 }
 
 // Editor rearranges the queue in place and leaves the current entry as it is. The playback

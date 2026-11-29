@@ -16,22 +16,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// Watcher reads what the running gofi plays: its state, once or as it changes, and its queue.
-type Watcher interface {
+// Player is the running gofi as the commands control it: its playback, its queue and the state
+// it streams.
+//
+//nolint:interfacebloat // The whole control surface every command takes, met by the running gofi.
+type Player interface {
+	remote.Player
+	remote.Editor
 	// Status returns the playback state.
 	Status(ctx context.Context) (remote.Status, error)
 	// Queue returns the whole queue in play order.
 	Queue(ctx context.Context) (remote.QueuePage, error)
 	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
 	Follow(ctx context.Context, fn func(st *remote.Status) error) error
-}
-
-// Player is the running gofi as the commands control it: its playback, its queue and the state
-// it streams.
-type Player interface {
-	remote.Player
-	remote.Editor
-	Watcher
 	// Play replaces the queue with files and folders and plays them from the first file.
 	Play(ctx context.Context, paths []string) error
 	// PlayLinks replaces the queue with what links name and plays it.

@@ -15,12 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Sources look up the player registered under a key, as the source registry does.
-type Sources interface {
-	// Lookup returns the player registered under key.
-	Lookup(key string) (source.Player, error)
-}
-
 // Recorder keeps what a live stream said about itself as it opened, such as the details of the
 // station that streams it.
 type Recorder interface {
@@ -48,7 +42,7 @@ type ItemOpener interface {
 // controller's opener.
 type Opener struct {
 	// sources look the items' sources up.
-	sources Sources
+	sources *source.Registry
 	// external decodes the formats gofi has no native decoder for, or is nil.
 	external decode.Decoder
 	// recorder keeps what live streams say about themselves, or is nil.
@@ -68,7 +62,7 @@ var _ ItemOpener = (*Opener)(nil)
 //
 // Returns:
 //   - *Opener: the opener.
-func New(srcs Sources, ff *ffmpeg.Decoder, rec Recorder) *Opener {
+func New(srcs *source.Registry, ff *ffmpeg.Decoder, rec Recorder) *Opener {
 	o := &Opener{sources: srcs, external: nil, recorder: rec}
 	if ff != nil {
 		o.external = ff
