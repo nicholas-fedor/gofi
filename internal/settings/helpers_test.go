@@ -12,11 +12,11 @@ import (
 // choices. So tests do not depend on the built-in settings.
 func testRegistry() *Registry {
 	return newRegistry([]Def{
-		{Key: "audio.rate", Kind: KindInt, Default: "44100", Choices: []string{"44100", "48000"}},
-		{Key: "audio.level", Kind: KindInt, Default: "5"},
-		{Key: "ui.mouse", Kind: KindBool, Default: "true"},
-		{Key: "ui.theme", Kind: KindString, Default: "gofi"},
-		{Key: "local.paths", Kind: KindPaths, Default: "[]"},
+		{Key: "audio.rate", Kind: kindInt, Default: "44100", Choices: []string{"44100", "48000"}},
+		{Key: "audio.level", Kind: kindInt, Default: "5"},
+		{Key: "ui.mouse", Kind: kindBool, Default: "true"},
+		{Key: "ui.theme", Kind: kindString, Default: "gofi"},
+		{Key: "local.paths", Kind: kindPaths, Default: "[]"},
 	})
 }
 

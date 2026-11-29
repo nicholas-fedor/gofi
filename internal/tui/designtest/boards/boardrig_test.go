@@ -163,7 +163,7 @@ func designConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
 	return &rig.Config{
-		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store, queuetest.Empty),
+		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store, queuetest.Empty, favorites.NewStoreChecker(sess.Store, os.Stat)),
 		Accounts: accountstest.BoardSourceAdmin(), SignIn: designSignIn(t), HoldTimers: false,
 	}
 }

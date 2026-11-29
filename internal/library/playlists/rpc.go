@@ -217,7 +217,7 @@ func play(
 	}
 
 	if len(items) == 0 {
-		return playedResult{}, ErrNothingToPlay
+		return playedResult{}, errNothingToPlay
 	}
 
 	start := 0

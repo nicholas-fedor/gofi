@@ -12,7 +12,8 @@ import (
 type jsonLimiter struct {
 	// r is the JSON.
 	r io.Reader
-	// err is [ErrTooManyValues] once the limit was passed, which every later read returns.
+	// err is the failure of too many values once the limit was passed, which every later read
+	// returns.
 	err error
 	// left is how many more objects and arrays may open.
 	left int
@@ -22,14 +23,16 @@ type jsonLimiter struct {
 	escaped bool
 }
 
-// ErrTooManyValues is returned by a reader [LimitJSON] returns once the JSON it passes on opens
+// errTooManyValues is returned by a reader [LimitJSON] returns once the JSON it passes on opens
 // more objects and arrays than its limit.
-var ErrTooManyValues = errors.New("response holds too many values")
+var errTooManyValues = errors.New("response holds too many values")
 
-// LimitJSON returns a reader of the JSON r holds that fails with [ErrTooManyValues] once more
-// than maxValues objects and arrays open in it. A byte limit alone leaves the decoded size free:
-// a body of empty objects decodes each three bytes into a whole struct, so a server could make a
-// small body fill the memory. Braces and brackets inside strings are not counted.
+// LimitJSON returns a reader of the JSON r holds that fails once more than maxValues objects and
+// arrays open in it.
+//
+// A byte limit alone leaves the decoded size free: a body of empty objects decodes each three bytes
+// into a whole struct, so a server could make a small body fill the memory. Braces and brackets
+// inside strings are not counted.
 //
 // Parameters:
 //   - r: the JSON, already limited in bytes.
@@ -48,7 +51,7 @@ func LimitJSON(r io.Reader, maxValues int) io.Reader {
 //
 // Returns:
 //   - int: how many bytes were read, all of them passed on unless the limit was passed.
-//   - error: the read failure, [io.EOF] at the end, or [ErrTooManyValues].
+//   - error: the read failure, [io.EOF] at the end, or the failure of too many values.
 func (l *jsonLimiter) Read(buf []byte) (int, error) {
 	if l.err != nil {
 		return 0, l.err
@@ -57,7 +60,7 @@ func (l *jsonLimiter) Read(buf []byte) (int, error) {
 	read, err := l.r.Read(buf)
 
 	if over := l.count(buf[:read]); over >= 0 {
-		l.err = ErrTooManyValues
+		l.err = errTooManyValues
 
 		return over, l.err
 	}

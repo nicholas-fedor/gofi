@@ -98,6 +98,14 @@ const (
 	maxResponse = 1 << 20
 )
 
+// ListenBrainz's documented bounds on one listen.
+const (
+	// maxListenSize is the most bytes one listen's JSON may take.
+	maxListenSize = 10240
+	// maxDurationMS is the longest track length a listen may give, 24 days, in milliseconds.
+	maxDurationMS = 2073600000
+)
+
 // Listen types.
 const (
 	// typePlayingNow is a listen that started just now.
@@ -113,13 +121,13 @@ var (
 	ErrBadURL = errors.New("ListenBrainz address must start with http:// or https://")
 	// ErrBadToken is returned when ListenBrainz refuses the token, which a new login fixes.
 	ErrBadToken = errors.New("ListenBrainz refused the token")
-	// ErrRejected is returned when ListenBrainz refuses the listens themselves, so sending them
+	// errRejected is returned when ListenBrainz refuses the listens themselves, so sending them
 	// again cannot succeed.
-	ErrRejected = errors.New("ListenBrainz refused the listens")
-	// ErrUnavailable is returned when ListenBrainz is busy or down, so a later try may succeed.
-	ErrUnavailable = errors.New("ListenBrainz is unavailable")
-	// ErrBadResponse is returned for an answer that is not what ListenBrainz sends.
-	ErrBadResponse = errors.New("not a ListenBrainz response")
+	errRejected = errors.New("ListenBrainz refused the listens")
+	// errUnavailable is returned when ListenBrainz is busy or down, so a later try may succeed.
+	errUnavailable = errors.New("ListenBrainz is unavailable")
+	// errBadResponse is returned for an answer that is not what ListenBrainz sends.
+	errBadResponse = errors.New("not a ListenBrainz response")
 )
 
 // newAPIClient returns a client for the server at rawURL.
@@ -152,7 +160,7 @@ func newAPIClient(rawURL string, client *http.Client) (*apiClient, error) {
 //   - now: the track, whose At is left out.
 //
 // Returns:
-//   - error: [ErrBadToken], [ErrRejected], [ErrUnavailable], [ErrBadResponse], or the redacted
+//   - error: [ErrBadToken], a refusal of the content, an outage, a malformed answer, or the redacted
 //     transport failure.
 func (c *apiClient) playingNow(ctx context.Context, token secrets.Secret, now *trackPlay) error {
 	entry := wire(now)
@@ -235,7 +243,7 @@ func (c *apiClient) send(
 //   - listens: the listens, at least one.
 //
 // Returns:
-//   - error: [ErrBadToken], [ErrRejected], [ErrUnavailable], [ErrBadResponse], or the redacted
+//   - error: [ErrBadToken], a refusal of the content, an outage, a malformed answer, or the redacted
 //     transport failure.
 func (c *apiClient) submit(ctx context.Context, token secrets.Secret, listens []trackPlay) error {
 	body := submission{ListenType: typeSingle, Payload: make([]listen, 0, len(listens))}
@@ -258,7 +266,7 @@ func (c *apiClient) submit(ctx context.Context, token secrets.Secret, listens []
 //
 // Returns:
 //   - string: the user name.
-//   - error: [ErrBadToken] for a token that does not work, [ErrUnavailable], [ErrBadResponse],
+//   - error: [ErrBadToken] for a token that does not work, an outage, a malformed answer,
 //     or the redacted transport failure.
 func (c *apiClient) validate(ctx context.Context, token secrets.Secret) (string, error) {
 	resp, err := c.send(ctx, http.MethodGet, "validate-token", token, nil)
@@ -272,7 +280,7 @@ func (c *apiClient) validate(ctx context.Context, token secrets.Secret) (string,
 
 	err = json.NewDecoder(io.LimitReader(resp.Body, maxResponse)).Decode(&result)
 	if err != nil {
-		return "", fmt.Errorf("validate token: %w", ErrBadResponse)
+		return "", fmt.Errorf("validate token: %w", errBadResponse)
 	}
 
 	if !result.Valid || result.UserName == "" {
@@ -288,20 +296,46 @@ func (c *apiClient) validate(ctx context.Context, token secrets.Secret) (string,
 //   - status: the HTTP status code.
 //
 // Returns:
-//   - error: nil for 2xx, [ErrRejected], [ErrBadToken], [ErrUnavailable] or [ErrBadResponse].
+//   - error: nil for 2xx, a refusal of the content, [ErrBadToken], an outage or a malformed answer.
 func statusError(status int) error {
 	switch {
 	case status >= http.StatusOK && status < http.StatusMultipleChoices:
 		return nil
 	case status == http.StatusBadRequest:
-		return ErrRejected
+		return errRejected
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return ErrBadToken
 	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
-		return fmt.Errorf("%w: HTTP %d", ErrUnavailable, status)
+		return fmt.Errorf("%w: HTTP %d", errUnavailable, status)
 	default:
-		return fmt.Errorf("%w: HTTP %d", ErrBadResponse, status)
+		return fmt.Errorf("%w: HTTP %d", errBadResponse, status)
 	}
+}
+
+// withinBounds reports whether a listen that counts keeps within the bounds ListenBrainz documents
+// for one listen.
+//
+// The listen gives a length of at most 24 days and takes at most 10,240 bytes of JSON. These are
+// the documented bounds, not what the server checks. The server measures the whole submission,
+// so a listen sent alone may be refused a little below 10,240 bytes. ListenBrainz also documents an
+// earliest start, 1 October 2002. No play gofi sends starts that early, since the queue drops a
+// play 14 days after it is heard.
+//
+// Parameters:
+//   - one: the listen.
+//
+// Returns:
+//   - bool: whether the listen keeps within the documented bounds.
+func withinBounds(one *trackPlay) bool {
+	entry := wire(one)
+	if entry.TrackMetadata.AdditionalInfo.DurationMS > maxDurationMS {
+		return false
+	}
+
+	// A listen holds only strings and numbers, so it always encodes.
+	raw, _ := json.Marshal(entry)
+
+	return len(raw) <= maxListenSize
 }
 
 // wire turns a listen into its wire form.

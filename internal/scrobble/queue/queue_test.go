@@ -23,6 +23,9 @@ const (
 	lastfm = "lastfm"
 )
 
+// testBatch is the most plays one read takes in the tests, as many as one Last.fm submission.
+const testBatch = 50
+
 // queueNow is the time the queue tests run at.
 var queueNow = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 
@@ -93,7 +96,7 @@ func TestQueueDue(t *testing.T) {
 	mustAdd(t, q, song, queueNow)
 	mustAdd(t, q, angel(lastfm, queueNow.Add(-time.Hour)), queueNow.Add(time.Minute))
 
-	plays, err := q.Due(ctx, listenBrainz, queueNow)
+	plays, err := q.Due(ctx, listenBrainz, queueNow, testBatch)
 	require.NoError(t, err)
 	require.Len(t, plays, 2)
 	assert.Equal(t, "Song", plays[0].Title, "the oldest play goes first")
@@ -102,7 +105,7 @@ func TestQueueDue(t *testing.T) {
 	want.ID = plays[1].ID
 	assert.Equal(t, *want, plays[1], "a queued play keeps what the services need")
 
-	plays, err = q.Due(ctx, lastfm, queueNow)
+	plays, err = q.Due(ctx, lastfm, queueNow, testBatch)
 	require.NoError(t, err)
 	assert.Empty(t, plays, "the Last.fm play is due in a minute")
 
@@ -128,11 +131,11 @@ func TestQueueBatch(t *testing.T) {
 		mustAdd(t, q, angel(lastfm, queueNow.Add(time.Duration(i)*time.Minute)), queueNow)
 	}
 
-	plays, err := q.Due(ctx, lastfm, queueNow)
+	plays, err := q.Due(ctx, lastfm, queueNow, testBatch)
 	require.NoError(t, err)
-	require.Len(t, plays, batchSize)
+	require.Len(t, plays, testBatch)
 	assert.True(t, plays[0].At.Equal(queueNow))
-	assert.True(t, plays[batchSize-1].At.Equal(queueNow.Add(49*time.Minute)))
+	assert.True(t, plays[testBatch-1].At.Equal(queueNow.Add(49*time.Minute)))
 }
 
 // TestQueueRetry covers putting plays off. Each failure counts. The next try waits a minute,
@@ -153,14 +156,14 @@ func TestQueueRetry(t *testing.T) {
 	at := queueNow
 
 	for i, wait := range waits {
-		plays, err := q.Due(ctx, listenBrainz, at)
+		plays, err := q.Due(ctx, listenBrainz, at, testBatch)
 		require.NoError(t, err)
 		require.Len(t, plays, 1, "try %d", i+1)
 		assert.Equal(t, i, plays[0].Attempts)
 
 		require.NoError(t, q.Retry(ctx, plays, at))
 
-		plays, err = q.Due(ctx, listenBrainz, at.Add(wait-time.Second))
+		plays, err = q.Due(ctx, listenBrainz, at.Add(wait-time.Second), testBatch)
 		require.NoError(t, err)
 		assert.Empty(t, plays, "a second before the wait of %s ends", wait)
 
@@ -185,7 +188,7 @@ func TestQueueExpire(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), dropped)
 
-	plays, err := q.Due(ctx, lastfm, queueNow)
+	plays, err := q.Due(ctx, lastfm, queueNow, testBatch)
 	require.NoError(t, err)
 	require.Len(t, plays, 1)
 	assert.True(t, plays[0].At.Equal(recent.At))
@@ -214,7 +217,7 @@ func TestQueueClosed(t *testing.T) {
 	play.ID = 1
 	require.Error(t, q.Retry(ctx, []Entry{*play}, queueNow))
 
-	_, err = q.Due(ctx, lastfm, queueNow)
+	_, err = q.Due(ctx, lastfm, queueNow, testBatch)
 	require.Error(t, err)
 
 	_, err = q.DueServices(ctx, queueNow)
@@ -249,7 +252,7 @@ func TestCounts(t *testing.T) {
 
 	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error { return Wake(ctx, tx, listenBrainz, queueNow) }))
 
-	plays, err := q.Due(ctx, listenBrainz, queueNow)
+	plays, err := q.Due(ctx, listenBrainz, queueNow, testBatch)
 	require.NoError(t, err)
 	assert.Len(t, plays, 2, "the woken plays are due")
 

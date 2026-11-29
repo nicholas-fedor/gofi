@@ -52,7 +52,7 @@ func TestBool(t *testing.T) {
 	assert.True(t, on)
 
 	_, err = Get(ctx, s, Key[bool]{name: "audio.rate"})
-	require.ErrorIs(t, err, ErrWrongKind)
+	require.ErrorIs(t, err, errWrongKind)
 
 	_, err = Get(ctx, s, Key[bool]{name: "nope"})
 	require.ErrorIs(t, err, ErrUnknownKey)
@@ -69,7 +69,7 @@ func TestBuiltinSearchLocal(t *testing.T) {
 
 	def, err := Builtin().Lookup("search.local")
 	require.NoError(t, err)
-	assert.Equal(t, KindBool, def.Kind)
+	assert.Equal(t, kindBool, def.Kind)
 	assert.NotEmpty(t, def.Doc)
 
 	on, err := Get(ctx, s, Key[bool]{name: "search.local"})
@@ -95,7 +95,7 @@ func TestBuiltinMouse(t *testing.T) {
 
 	def, err := Builtin().Lookup("ui.mouse")
 	require.NoError(t, err)
-	assert.Equal(t, KindBool, def.Kind)
+	assert.Equal(t, kindBool, def.Kind)
 	assert.True(t, def.Restart, "the mouse mode is set when gofi starts")
 	assert.NotEmpty(t, def.Doc)
 
@@ -123,7 +123,7 @@ func TestBuiltinFirstRun(t *testing.T) {
 
 	def, err := Builtin().Lookup("ui.first_run")
 	require.NoError(t, err)
-	assert.Equal(t, KindBool, def.Kind)
+	assert.Equal(t, kindBool, def.Kind)
 	assert.True(t, def.Restart, "the first run shows, or not, as gofi starts")
 	assert.NotEmpty(t, def.Doc)
 
@@ -157,7 +157,7 @@ func TestBuiltinNotificationsEnabled(t *testing.T) {
 
 	def, err := Builtin().Lookup("notifications.enabled")
 	require.NoError(t, err)
-	assert.Equal(t, KindBool, def.Kind)
+	assert.Equal(t, kindBool, def.Kind)
 	assert.NotEmpty(t, def.Doc)
 	assert.False(t, def.Restart)
 
@@ -185,13 +185,13 @@ func TestBuiltinLibraryWatch(t *testing.T) {
 
 	watch, err := Builtin().Lookup("local.watch")
 	require.NoError(t, err)
-	assert.Equal(t, KindBool, watch.Kind)
+	assert.Equal(t, kindBool, watch.Kind)
 	assert.False(t, watch.Restart)
 
 	poll, err := Builtin().Lookup("local.poll_minutes")
 	require.NoError(t, err)
-	assert.Equal(t, KindInt, poll.Kind)
-	assert.Equal(t, &Bounds{Min: 1, Max: 1440}, poll.Bounds)
+	assert.Equal(t, kindInt, poll.Kind)
+	assert.Equal(t, &bounds{Min: 1, Max: 1440}, poll.Bounds)
 	assert.False(t, poll.Restart)
 
 	on, err := Get(ctx, s, Key[bool]{name: "local.watch"})
@@ -225,7 +225,7 @@ func TestBuiltinScrobble(t *testing.T) {
 
 			def, err := Builtin().Lookup(key)
 			require.NoError(t, err)
-			assert.Equal(t, KindBool, def.Kind)
+			assert.Equal(t, kindBool, def.Kind)
 			assert.NotEmpty(t, def.Doc)
 			assert.False(t, def.Restart)
 
@@ -250,13 +250,13 @@ func TestBuiltinScrobble(t *testing.T) {
 func TestDisplay(t *testing.T) {
 	t.Parallel()
 
-	paths := Value{Def: Def{Kind: KindPaths}, Text: `["/a","/b"]`}
+	paths := Value{Def: Def{Kind: kindPaths}, Text: `["/a","/b"]`}
 	assert.Equal(t, "/a\n/b", paths.Display())
 
-	broken := Value{Def: Def{Kind: KindPaths}, Text: "oops"}
+	broken := Value{Def: Def{Kind: kindPaths}, Text: "oops"}
 	assert.Equal(t, "oops", broken.Display())
 
-	plain := Value{Def: Def{Kind: KindInt}, Text: "5"}
+	plain := Value{Def: Def{Kind: kindInt}, Text: "5"}
 	assert.Equal(t, "5", plain.Display())
 }
 

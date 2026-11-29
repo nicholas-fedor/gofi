@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
 // grooveSalad is what a station's stream says about itself.
@@ -97,8 +96,8 @@ func TestTickTakesTitles(t *testing.T) {
 
 	feed := new(audio.LiveFeed)
 	opener := &fakeOpener{frames: uniform(testRate*4, "station"), feeds: map[string]*audio.LiveFeed{"station": feed}}
-	eng := engine.NewEngine(testRate)
-	ctrl := New(audiotest.NewSink(eng, testRate, testAhead), eng, opener, Options{Rand: nil, Tick: time.Millisecond})
+	eng, sink := audiotest.OpenEngine(t, testRate, testAhead)
+	ctrl := New(sink, eng, opener, Options{Rand: nil, Tick: time.Millisecond})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})

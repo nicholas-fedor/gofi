@@ -199,13 +199,13 @@ func TestCheck(t *testing.T) {
 
 	ctx := t.Context()
 	lib := testLibrary(t, queuetest.Empty)
-	lib.UseChecker(gone{titles: map[string]bool{"B": true}, err: nil, short: false})
+	lib.checker = gone{titles: map[string]bool{"B": true}, err: nil, short: false}
 
 	found, err := lib.Check(ctx, songs("A", "B"))
 	require.NoError(t, err)
 	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone}, found)
 
-	lib.UseChecker(gone{titles: nil, err: errCheck, short: false})
+	lib.checker = gone{titles: nil, err: errCheck, short: false}
 
 	_, err = lib.Check(ctx, songs("A"))
 	require.ErrorIs(t, err, errCheck)

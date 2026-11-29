@@ -4,8 +4,10 @@
 package listenbrainz
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -115,6 +117,57 @@ func TestSubmit(t *testing.T) {
 	}, got[2].Listens[1])
 }
 
+// TestWithinBounds covers the bounds ListenBrainz documents for one listen.
+//
+// A listen keeps within them up to each bound and breaks them one past it, for its JSON's size
+// and its length.
+func TestWithinBounds(t *testing.T) {
+	t.Parallel()
+
+	// sized returns angel with a title that brings its JSON to size bytes.
+	sized := func(size int) trackPlay {
+		one := angel
+		// A listen holds only strings and numbers, so it always encodes.
+		raw, _ := json.Marshal(wire(&one))
+
+		one.Title += strings.Repeat("a", size-len(raw))
+
+		return one
+	}
+
+	tests := []struct {
+		listen trackPlay
+		name   string
+		want   bool
+	}{
+		{name: "a listen", listen: angel, want: true},
+		{name: "the largest listen", listen: sized(maxListenSize), want: true},
+		{name: "a byte too large", listen: sized(maxListenSize + 1), want: false},
+		{
+			name: "the longest length", want: true,
+			listen: trackPlay{
+				At: angel.At, Artist: "Air", Title: "Kelly", Album: "",
+				Length: maxDurationMS * time.Millisecond,
+			},
+		},
+		{
+			name: "a millisecond too long", want: false,
+			listen: trackPlay{
+				At: angel.At, Artist: "Air", Title: "Kelly", Album: "",
+				Length: (maxDurationMS + 1) * time.Millisecond,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, withinBounds(&tt.listen))
+		})
+	}
+}
+
 // TestSubmitErrors covers the failures a submission maps to:
 //   - a refused token.
 //   - refused listens.
@@ -133,11 +186,11 @@ func TestSubmitErrors(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadToken)
 
 	for status, want := range map[int]error{
-		http.StatusBadRequest:          ErrRejected,
-		http.StatusTooManyRequests:     ErrUnavailable,
-		http.StatusServiceUnavailable:  ErrUnavailable,
-		http.StatusTeapot:              ErrBadResponse,
-		http.StatusInternalServerError: ErrUnavailable,
+		http.StatusBadRequest:          errRejected,
+		http.StatusTooManyRequests:     errUnavailable,
+		http.StatusServiceUnavailable:  errUnavailable,
+		http.StatusTeapot:              errBadResponse,
+		http.StatusInternalServerError: errUnavailable,
 	} {
 		fake.Fail(status)
 

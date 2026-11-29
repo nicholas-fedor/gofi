@@ -85,7 +85,7 @@ func (k *Keyring) Check(ctx context.Context) error {
 //   - items: the item names.
 //
 // Returns:
-//   - error: [ErrBadItem], or [ErrUnavailable] or the keyring failure naming the item.
+//   - error: a bad item name, or [ErrUnavailable] or the keyring failure naming the item.
 func (k *Keyring) Delete(ctx context.Context, items ...string) error {
 	err := checkNames(items)
 	if err != nil {
@@ -110,7 +110,7 @@ func (k *Keyring) Delete(ctx context.Context, items ...string) error {
 //
 // Returns:
 //   - Secret: the value.
-//   - error: [ErrNotFound], [ErrBadItem], [ErrUnavailable] or the keyring failure.
+//   - error: [ErrNotFound], a bad item name, [ErrUnavailable] or the keyring failure.
 func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 	err := checkItem(item, Secret{})
 	if err != nil {
@@ -144,7 +144,7 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 //   - items: the credentials by item name.
 //
 // Returns:
-//   - error: [ErrBadItem], [ErrTooLarge], or [ErrUnavailable] or the keyring failure naming the
+//   - error: a bad item name, a value too large for one item, or [ErrUnavailable] or the keyring failure naming the
 //     item, joined with any failure to put an item back.
 func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
 	err := checkItems(items)
@@ -178,7 +178,7 @@ func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
 //   - fn: the call.
 //
 // Returns:
-//   - error: [ErrNotFound], [ErrTooLarge], or [ErrUnavailable] wrapping the cause.
+//   - error: [ErrNotFound], a value too large for one item, or [ErrUnavailable] wrapping the cause.
 func (k *Keyring) call(ctx context.Context, fn func() error) error {
 	ctx, cancel := context.WithTimeout(ctx, k.timeout)
 	defer cancel()
@@ -288,7 +288,7 @@ func keyringWith(provider keyringAPI, timeout time.Duration) *Keyring {
 //   - err: the go-keyring error, or nil.
 //
 // Returns:
-//   - error: nil, [ErrNotFound], [ErrTooLarge], or [ErrUnavailable] wrapping err.
+//   - error: nil, [ErrNotFound], a value too large for one item, or [ErrUnavailable] wrapping err.
 func keyringError(err error) error {
 	switch {
 	case err == nil:
@@ -296,7 +296,7 @@ func keyringError(err error) error {
 	case errors.Is(err, keyring.ErrNotFound):
 		return ErrNotFound
 	case errors.Is(err, keyring.ErrSetDataTooBig):
-		return ErrTooLarge
+		return errTooLarge
 	default:
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}

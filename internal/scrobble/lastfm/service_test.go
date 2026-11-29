@@ -16,10 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// TestLastfmService covers what Last.fm declares: its names, which are the ones the scrobbler
-// knows it by, its setting, its three credentials in the order its sender reads them, and the
-// plays it takes, which are those with an artist and a title that are no stream title. Its sender
-// needs a root it can call.
+// TestLastfmService covers what Last.fm declares: its names, which are the ones the scrobbler knows
+// it by, its setting, its three credentials in the order its sender reads them, the most plays one
+// submission takes, and the plays it takes, which are those with an artist and a title that are no
+// stream title.
+//
+// Its sender needs a root it can call.
 func TestLastfmService(t *testing.T) {
 	t.Parallel()
 
@@ -37,6 +39,7 @@ func TestLastfmService(t *testing.T) {
 	assert.Equal(t, []string{itemLastfmKey, itemLastfmSecret, itemLastfmSession}, service.Items())
 	assert.Equal(t, []string{"scrobble/lastfm/api-key", "scrobble/lastfm/secret", "scrobble/lastfm/session"},
 		service.Items(), "the items keep their names, so a link stays readable")
+	assert.Equal(t, 50, service.Batch(), "one track.scrobble call takes 50 plays")
 	assert.True(t, service.Takes(&angel))
 	assert.False(t, service.Takes(&scrobble.Track{Source: "radio", Artist: "Bonobo", Title: "Kiara", Radio: true}))
 	assert.False(t, service.Takes(&scrobble.Track{Source: "local", Artist: "Bonobo"}), "no title")

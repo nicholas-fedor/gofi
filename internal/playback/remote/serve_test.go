@@ -83,7 +83,7 @@ func TestClientQueueChanging(t *testing.T) {
 	})
 
 	_, err := client.Queue(t.Context())
-	require.ErrorIs(t, err, ErrQueueChanging)
+	require.ErrorIs(t, err, errQueueChanging)
 }
 
 // TestQueueListParams covers the pages the server refuses: a negative offset and a limit out of

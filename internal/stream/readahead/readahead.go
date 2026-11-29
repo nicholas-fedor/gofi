@@ -38,13 +38,14 @@ type Reader struct {
 
 // Read-ahead tuning.
 const (
-	// DefaultLimit is how much of a lossy stream is buffered: about 25 seconds of
+	// defaultLimit is how much of a lossy stream is buffered: about 25 seconds of
 	// 320 kbit/s MP3.
-	DefaultLimit = 1 << 20
-	// LosslessLimit is how much of a lossless stream is buffered. That is about 7 seconds of
-	// 24-bit 192 kHz WAV, the densest audio gofi plays. It holds 11 seconds or more of FLAC at
-	// that rate, and over a minute of CD quality FLAC.
-	LosslessLimit = 8 << 20
+	defaultLimit = 1 << 20
+	// losslessLimit is how much of a lossless stream is buffered.
+	//
+	// That is about 7 seconds of 24-bit 192 kHz WAV, the densest audio gofi plays. It holds 11
+	// seconds or more of FLAC at that rate, and over a minute of CD quality FLAC.
+	losslessLimit = 8 << 20
 	// chunk is how much the filler reads at a time.
 	chunk = 32 << 10
 )
@@ -59,13 +60,13 @@ var _ io.ReadCloser = (*Reader)(nil)
 //
 // Parameters:
 //   - body: the source to read.
-//   - limit: how much to buffer, or 0 for [DefaultLimit].
+//   - limit: how much to buffer, or 0 for 1 MiB.
 //
 // Returns:
 //   - *Reader: the reader.
 func New(body io.ReadCloser, limit int) *Reader {
 	if limit <= 0 {
-		limit = DefaultLimit
+		limit = defaultLimit
 	}
 
 	ahead := &Reader{
@@ -87,14 +88,14 @@ func New(body io.ReadCloser, limit int) *Reader {
 //   - codec: the stream's codec.
 //
 // Returns:
-//   - int: [LosslessLimit] for lossless audio, or [DefaultLimit].
+//   - int: 8 MiB for lossless audio, or 1 MiB.
 func LimitFor(codec audio.Codec) int {
 	switch codec {
 	case audio.CodecFLAC, audio.CodecWAV, audio.CodecAIF, audio.CodecAIFF, audio.CodecAPE, audio.CodecWavPack,
 		audio.CodecM4A:
-		return LosslessLimit
+		return losslessLimit
 	default:
-		return DefaultLimit
+		return defaultLimit
 	}
 }
 

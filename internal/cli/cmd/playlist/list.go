@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -35,7 +34,9 @@ func listPlaylists(ctx context.Context, out io.Writer, sess *session.Session, or
 		return err //nolint:wrapcheck // The refusal says which orders there are.
 	}
 
-	all, err := playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store)).List(ctx, sort)
+	lib := libraryOf(sess)
+
+	all, err := lib.List(ctx, sort)
 	if err != nil {
 		return err //nolint:wrapcheck // playlists errors already say what failed.
 	}

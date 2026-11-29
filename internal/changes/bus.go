@@ -94,42 +94,17 @@ func NewBus() *Bus {
 
 // FavoritesChanged tells that a command changed the favorites.
 func (b *Bus) FavoritesChanged() {
-	b.Publish(change(KindFavorites))
+	b.publish(change(KindFavorites))
 }
 
 // HistoryChanged tells that a play was recorded or a command changed the plays.
 func (b *Bus) HistoryChanged() {
-	b.Publish(change(KindHistory))
+	b.publish(change(KindHistory))
 }
 
 // PlaylistsChanged tells that a command changed gofi's own playlists.
 func (b *Bus) PlaylistsChanged() {
-	b.Publish(change(KindPlaylists))
-}
-
-// Publish hands a change to each subscription without waiting for any. A subscription that has
-// not taken the last change of the same kind holds this one in its place. For a search change,
-// that is the last change of the same source. Scan progress, watch status and how scrobbling
-// stands are also held for the next subscriptions.
-//
-// Parameters:
-//   - told: the change.
-func (b *Bus) Publish(told Change) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if told.Kind == KindProgress || told.Kind == KindWatch || told.Kind == KindScrobble {
-		b.held = merge(b.held, told)
-	}
-
-	for sub := range b.subs {
-		sub.pending = merge(sub.pending, told)
-
-		select {
-		case sub.wake <- struct{}{}:
-		default:
-		}
-	}
+	b.publish(change(KindPlaylists))
 }
 
 // ScanProgress tells how far a whole scan of the music folders has come.
@@ -142,7 +117,7 @@ func (b *Bus) ScanProgress(percent int, running bool) {
 
 	progress.Percent, progress.Running = percent, running
 
-	b.Publish(progress)
+	b.publish(progress)
 }
 
 // Scanned tells that a scan of the music folders ended.
@@ -154,7 +129,7 @@ func (b *Bus) Scanned(changed bool) {
 
 	scanned.Changed = changed
 
-	b.Publish(scanned)
+	b.publish(scanned)
 }
 
 // ScrobbleReport tells how scrobbling stands.
@@ -166,7 +141,7 @@ func (b *Bus) ScrobbleReport(report scrobble.Report) {
 
 	reported.Scrobble = report
 
-	b.Publish(reported)
+	b.publish(reported)
 }
 
 // SearchChanged tells that a command put a source in search or took it out.
@@ -179,12 +154,12 @@ func (b *Bus) SearchChanged(key string, on bool) {
 
 	search.Key, search.On = key, on
 
-	b.Publish(search)
+	b.publish(search)
 }
 
 // StationsChanged tells that a command changed the stations.
 func (b *Bus) StationsChanged() {
-	b.Publish(change(KindStations))
+	b.publish(change(KindStations))
 }
 
 // Subscribe follows the bus until ctx ends, then closes the channel. The channel first delivers
@@ -246,7 +221,7 @@ func (b *Bus) WatchStatus(status source.WatchStatus) {
 
 	watched.Watch = status
 
-	b.Publish(watched)
+	b.publish(watched)
 }
 
 // leave drops a subscription whose subscriber has gone.
@@ -258,6 +233,32 @@ func (b *Bus) leave(sub *subscription) {
 	defer b.mu.Unlock()
 
 	delete(b.subs, sub)
+}
+
+// publish hands a change to each subscription without waiting for any.
+//
+// A subscription that has not taken the last change of the same kind holds this one in its place.
+// For a search change, that is the last change of the same source. Scan progress, watch status and
+// how scrobbling stands are also held for the next subscriptions.
+//
+// Parameters:
+//   - told: the change.
+func (b *Bus) publish(told Change) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if told.Kind == KindProgress || told.Kind == KindWatch || told.Kind == KindScrobble {
+		b.held = merge(b.held, told)
+	}
+
+	for sub := range b.subs {
+		sub.pending = merge(sub.pending, told)
+
+		select {
+		case sub.wake <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // take takes the oldest change a subscription has not taken yet.

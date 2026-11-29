@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -33,7 +32,7 @@ import (
 // Returns:
 //   - error: a playlists error such as [playlists.ErrNoPlaylist], or the query or write failure.
 func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, name string) error {
-	lib := playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
+	lib := libraryOf(sess)
 
 	playlist, err := lib.Find(ctx, name)
 	if err != nil {

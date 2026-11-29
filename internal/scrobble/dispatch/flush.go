@@ -58,7 +58,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 	send, senderErr := d.resolve.sender(ctx, service)
 
 	for {
-		plays, err := d.queue.Due(ctx, service, now)
+		plays, err := d.queue.Due(ctx, service, now, d.deps.batch(service))
 		if err != nil {
 			d.deps.Log.Warn().Err(err).Msg("could not read the scrobble queue")
 

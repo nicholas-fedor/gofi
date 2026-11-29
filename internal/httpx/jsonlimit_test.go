@@ -40,7 +40,7 @@ func TestLimitJSON(t *testing.T) {
 
 			got, err := io.ReadAll(LimitJSON(strings.NewReader(tt.json), tt.limit))
 			if tt.fails {
-				require.ErrorIs(t, err, ErrTooManyValues)
+				require.ErrorIs(t, err, errTooManyValues)
 
 				return
 			}
@@ -65,7 +65,7 @@ func TestLimitJSONReader(t *testing.T) {
 	assert.Equal(t, content, string(got))
 
 	_, err = io.ReadAll(LimitJSON(iotest.OneByteReader(strings.NewReader(content)), 2))
-	require.ErrorIs(t, err, ErrTooManyValues)
+	require.ErrorIs(t, err, errTooManyValues)
 }
 
 // TestLimitJSONDecode covers a decoder over a limited body failing on too many values.
@@ -78,5 +78,5 @@ func TestLimitJSONDecode(t *testing.T) {
 	}
 
 	err := json.NewDecoder(LimitJSON(strings.NewReader(`[{},{},{}]`), 3)).Decode(&out)
-	require.ErrorIs(t, err, ErrTooManyValues)
+	require.ErrorIs(t, err, errTooManyValues)
 }

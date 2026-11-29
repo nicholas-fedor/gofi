@@ -94,8 +94,8 @@ const idShape = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 var (
 	// ErrNotFound is returned for a station UUID radio-browser does not list.
 	ErrNotFound = errors.New("radio-browser lists no station with that id")
-	// ErrBadID is returned for a station ID that is not a UUID.
-	ErrBadID = errors.New("station ids are UUIDs, such as 9617a958-0601-11e8-ae97-52543be04c81")
+	// errBadID is returned for a station ID that is not a UUID.
+	errBadID = errors.New("station ids are UUIDs, such as 9617a958-0601-11e8-ae97-52543be04c81")
 )
 
 // StreamURL returns the address to play: the resolved stream URL, which needs no playlist read,
@@ -181,11 +181,11 @@ func (c *Client) topVoted(ctx context.Context, limit int) ([]Station, error) {
 //
 // Returns:
 //   - station: the station.
-//   - error: [ErrBadID], [ErrNotFound], or the request failure, as [Client] describes it.
+//   - error: a refusal of an ID that is not a UUID, [ErrNotFound], or the request failure, as [Client] describes it.
 func (c *Client) station(ctx context.Context, id string) (Station, error) {
 	uuid, ok := normalID(id)
 	if !ok {
-		return Station{}, fmt.Errorf("%w: %q", ErrBadID, id)
+		return Station{}, fmt.Errorf("%w: %q", errBadID, id)
 	}
 
 	found, err := c.stations(ctx, "/json/stations/byuuid", url.Values{"uuids": {uuid}})
@@ -211,11 +211,11 @@ func (c *Client) station(ctx context.Context, id string) (Station, error) {
 //   - id: the station's UUID, in any case.
 //
 // Returns:
-//   - error: [ErrBadID], or the request failure, as [Client] describes it.
+//   - error: a refusal of an ID that is not a UUID, or the request failure, as [Client] describes it.
 func (c *Client) Click(ctx context.Context, id string) error {
 	uuid, ok := normalID(id)
 	if !ok {
-		return fmt.Errorf("%w: %q", ErrBadID, id)
+		return fmt.Errorf("%w: %q", errBadID, id)
 	}
 
 	err := c.getJSON(ctx, "/json/url/"+uuid, nil, nil)

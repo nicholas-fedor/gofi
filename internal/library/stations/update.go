@@ -42,12 +42,13 @@ type Change struct {
 //
 // Returns:
 //   - Station: the station as it is after the change.
-//   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrNoStation] for a name
-//     no station has, [ErrExists] for a new name another station has, or the write failure.
+//   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
+//     overlong genre, [ErrBadCountry], [ErrNoStation] for a name no station has, [ErrExists] for a
+//     new name another station has, or the write failure.
 func (l *Library) UpdateStation(ctx context.Context, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
 	if !validName(change.Name) {
-		return Station{}, ErrBadName
+		return Station{}, errBadName
 	}
 
 	change.URL = strings.TrimSpace(change.URL)
@@ -145,11 +146,11 @@ func updateRow(ctx context.Context, tx *sql.Tx, name string, change *Change, det
 // Returns:
 //   - Details: the details trimmed, with the country code and the codec in upper case and the
 //     UUID in lower case.
-//   - error: [ErrBadGenre], [ErrBadCountry] or [ErrBadDetails].
+//   - error: a refusal of an overlong genre, [ErrBadCountry] or a refusal of invalid details.
 func checkDetails(details Details) (Details, error) {
 	details.Genre = strings.TrimSpace(details.Genre)
 	if utf8.RuneCountInString(details.Genre) > maxName {
-		return Details{}, ErrBadGenre
+		return Details{}, errBadGenre
 	}
 
 	details.Country = strings.ToUpper(strings.TrimSpace(details.Country))
@@ -177,18 +178,18 @@ func checkDetails(details Details) (Details, error) {
 //   - details: the details, trimmed.
 //
 // Returns:
-//   - error: [ErrBadDetails] for an overlong codec, a bitrate out of range, a homepage that is
-//     not an http or https URL, or an ID that is not a UUID.
+//   - error: a refusal for an overlong codec, a bitrate out of range, a homepage that is not an
+//     http or https URL, or an ID that is not a UUID.
 func checkListing(details *Details) error {
 	switch {
 	case utf8.RuneCountInString(details.Codec) > maxName:
-		return fmt.Errorf("%w: codec %q", ErrBadDetails, details.Codec)
+		return fmt.Errorf("%w: codec %q", errBadDetails, details.Codec)
 	case details.Kbps < 0 || details.Kbps > maxKbps:
-		return fmt.Errorf("%w: bitrate %d", ErrBadDetails, details.Kbps)
+		return fmt.Errorf("%w: bitrate %d", errBadDetails, details.Kbps)
 	case details.Homepage != "" && !webAddress(details.Homepage):
-		return fmt.Errorf("%w: homepage %q", ErrBadDetails, details.Homepage)
+		return fmt.Errorf("%w: homepage %q", errBadDetails, details.Homepage)
 	case details.UUID != "" && !directory.ValidID(details.UUID):
-		return fmt.Errorf("%w: station id %q", ErrBadDetails, details.UUID)
+		return fmt.Errorf("%w: station id %q", errBadDetails, details.UUID)
 	default:
 		return nil
 	}

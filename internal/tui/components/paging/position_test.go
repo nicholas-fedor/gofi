@@ -123,8 +123,10 @@ func TestMoves(t *testing.T) {
 func storedWindow(total int, rows ...int) *catalog.Window[int] {
 	win := catalog.NewWindow[int](catalog.DefaultPageSize)
 
+	// With no rows to show, Missing at a page's first row asks for that page alone once the pages
+	// before it have landed.
 	for index, n := range rows {
-		win.Request(index)
+		win.Missing(index*catalog.DefaultPageSize, 0)
 		win.Store(index, catalog.Page[int]{Items: make([]int, n), Total: total})
 	}
 

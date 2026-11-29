@@ -33,8 +33,10 @@ type Options struct {
 	// starts at its live edge whatever Start says.
 	Start time.Duration
 	// Fragmented reads a playlist that ends whose segments are fragmented MP4, for ffmpeg to
-	// decode. The initialization section its EXT-X-MAP tag names goes first. Without it, such a
-	// stream is refused with [ErrFragmentedMP4].
+	// decode.
+	//
+	// The initialization section its EXT-X-MAP tag names goes first. Without it, such a stream is
+	// refused.
 	Fragmented bool
 }
 
@@ -124,10 +126,10 @@ const (
 )
 
 var (
-	// ErrRefused is returned when the server refuses a playlist or a segment.
-	ErrRefused = errors.New("the server refused the stream")
-	// ErrStale is returned once a live playlist stops gaining segments.
-	ErrStale = errors.New("the live playlist stopped growing")
+	// errRefused is returned when the server refuses a playlist or a segment.
+	errRefused = errors.New("the server refused the stream")
+	// errStale is returned once a live playlist stops gaining segments.
+	errStale = errors.New("the live playlist stopped growing")
 	// errClosed is returned by Read after Close.
 	errClosed = errors.New("hls stream closed")
 )
@@ -218,8 +220,9 @@ func (s *Stream) Length() time.Duration {
 //
 // Returns:
 //   - int: how many bytes were read.
-//   - error: a bare [io.EOF] after the last segment of a playlist that ends, [ErrStale],
-//     [ErrRefused], an error after Close, or the redacted request failure.
+//   - error: a bare [io.EOF] after the last segment of a playlist that ends, the failure of a live
+//     playlist that stopped growing, the server's refusal, an error after Close, or the redacted
+//     request failure.
 func (s *Stream) Read(dst []byte) (int, error) {
 	if len(dst) == 0 {
 		return 0, nil

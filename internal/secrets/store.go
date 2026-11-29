@@ -46,10 +46,10 @@ var (
 	// ErrUnavailable is returned when the store cannot be reached, such as a keyring with no
 	// session bus or a locked keychain.
 	ErrUnavailable = errors.New("secret store unavailable")
-	// ErrBadItem is returned for an item name outside the allowed form.
-	ErrBadItem = errors.New("bad secret item name")
-	// ErrTooLarge is returned for a value larger than one item may hold.
-	ErrTooLarge = errors.New("secret too large")
+	// errBadItem is returned for an item name outside the allowed form.
+	errBadItem = errors.New("bad secret item name")
+	// errTooLarge is returned for a value larger than one item may hold.
+	errTooLarge = errors.New("secret too large")
 	// ErrNotOpen is returned when the store was not opened as gofi started and cannot be opened
 	// while the TUI runs, so no credential can be stored or deleted.
 	ErrNotOpen = errors.New("the secrets store is not open")
@@ -77,14 +77,14 @@ func Item(sourceID int64, field string) string {
 //   - value: the value, or the zero Secret when only the name matters.
 //
 // Returns:
-//   - error: [ErrBadItem] or [ErrTooLarge].
+//   - error: a bad item name or a value too large for one item.
 func checkItem(item string, value Secret) error {
 	if !itemName.MatchString(item) {
-		return fmt.Errorf("%w: %q", ErrBadItem, item)
+		return fmt.Errorf("%w: %q", errBadItem, item)
 	}
 
 	if len(value.Reveal()) > maxValue {
-		return fmt.Errorf("%w: %s holds %d bytes, the limit is %d", ErrTooLarge, item, len(value.Reveal()), maxValue)
+		return fmt.Errorf("%w: %s holds %d bytes, the limit is %d", errTooLarge, item, len(value.Reveal()), maxValue)
 	}
 
 	return nil
@@ -96,7 +96,7 @@ func checkItem(item string, value Secret) error {
 //   - items: the values by item name.
 //
 // Returns:
-//   - error: [ErrBadItem] or [ErrTooLarge] for the first item that fails.
+//   - error: a bad item name or a value too large for one item, for the first item that fails.
 func checkItems(items map[string]Secret) error {
 	for _, item := range slices.Sorted(maps.Keys(items)) {
 		err := checkItem(item, items[item])
@@ -142,7 +142,7 @@ func heldValues(ctx context.Context, store Store, items []string) (map[string]Se
 //   - items: the item names.
 //
 // Returns:
-//   - error: [ErrBadItem] for the first name that fails.
+//   - error: a bad item name for the first name that fails.
 func checkNames(items []string) error {
 	for _, item := range items {
 		err := checkItem(item, Secret{})

@@ -61,8 +61,8 @@ var (
 	ErrNoPodcast = refusal.New("no podcast matches")
 	// ErrNoEpisode is returned for an episode no episode of the podcast is.
 	ErrNoEpisode = refusal.New("no episode matches")
-	// ErrAmbiguous is returned for a name that more than one podcast or episode matches.
-	ErrAmbiguous = refusal.New("more than one matches")
+	// errAmbiguous is returned for a name that more than one podcast or episode matches.
+	errAmbiguous = refusal.New("more than one matches")
 )
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else
@@ -78,8 +78,8 @@ var (
 //
 // Returns:
 //   - Podcast: the podcast.
-//   - error: [ErrNoPodcast], [ErrAmbiguous] naming the podcasts that match, or the query
-//     failure.
+//   - error: [ErrNoPodcast], a refusal naming the podcasts that match when more than one does, or
+//     the query failure.
 func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 	name = strings.TrimSpace(name)
 
@@ -175,7 +175,8 @@ func remove(ctx context.Context, db *store.Store, id int64) error {
 //
 // Returns:
 //   - T: the item.
-//   - error: none when no item matches, or [ErrAmbiguous] naming the items that do.
+//   - error: none when no item matches, or a refusal naming the items that match when more than
+//     one does.
 //
 //nolint:ireturn // T is the caller's own element type.
 func pick[T any](items []T, name string, text func(item *T) string, none error) (T, error) {
@@ -209,7 +210,7 @@ func pick[T any](items []T, name string, text func(item *T) string, none error) 
 			names = append(names, text(&items[i]))
 		}
 
-		return zero, fmt.Errorf("%w: %s", ErrAmbiguous, strings.Join(names, ", "))
+		return zero, fmt.Errorf("%w: %s", errAmbiguous, strings.Join(names, ", "))
 	}
 }
 

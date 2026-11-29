@@ -64,7 +64,12 @@ type Engine struct {
 	// want is the rate the output must switch to before the current track plays, or 0.
 	want int
 	mu   sync.Mutex
-	// follow reports whether each track plays at its own rate.
+	// follow reports whether each track plays at its own rate, for a sink that switches the
+	// output's rate between tracks.
+	//
+	// A track at a rate outside 8 kHz to 384 kHz then plays resampled to
+	// [output.DefaultSampleRate]. Tracks at one rate play gaplessly, and the output switches before
+	// a track at another rate.
 	follow bool
 }
 
@@ -78,8 +83,9 @@ var ErrNotCurrent = errors.New("track is not current")
 
 var _ output.FrameSource = (*Engine)(nil)
 
-// NewEngine returns an idle engine producing frames at rate.
-func NewEngine(rate int) *Engine {
+// newEngine returns an idle engine producing frames at rate, which plays every track at that
+// rate until [Open] has it follow the tracks' rates.
+func newEngine(rate int) *Engine {
 	return &Engine{
 		events:     make(chan struct{}, 1),
 		cur:        nil,

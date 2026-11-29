@@ -55,7 +55,7 @@ func TestNew(t *testing.T) {
 
 	for _, address := range []string{"ftp://last.fm", "ws.audioscrobbler.com", "https://", ":bad"} {
 		_, err := newAPIClient(address, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
-		require.ErrorIs(t, err, ErrBadURL, address)
+		require.ErrorIs(t, err, errBadURL, address)
 	}
 
 	_, err := newAPIClient(DefaultURL, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
@@ -185,11 +185,11 @@ func TestTrackCalls(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []int{0}, codes)
 
-	fake.Ignore(0, IgnoredTooOld)
+	fake.Ignore(0, ignoredTooOld)
 
 	codes, err = client.scrobble(ctx, session, []trackPlay{teardrop, angel})
 	require.NoError(t, err)
-	assert.Equal(t, []int{0, IgnoredTooOld}, codes)
+	assert.Equal(t, []int{0, ignoredTooOld}, codes)
 
 	assert.Equal(t, []lastfmtest.Scrobble{
 		{Artist: "Massive Attack", Track: "Angel", Album: "Mezzanine", Timestamp: "1790000000", Duration: "379"},
@@ -216,7 +216,7 @@ func TestTrackErrors(t *testing.T) {
 	for _, failure := range []struct {
 		want error
 		code int
-	}{{ErrUnavailable, 11}, {ErrUnavailable, 29}, {ErrRejected, 6}, {ErrSignIn, 26}} {
+	}{{errUnavailable, 11}, {errUnavailable, 29}, {errRejected, 6}, {ErrSignIn, 26}} {
 		fake.Fail(failure.code)
 
 		_, err = client.scrobble(ctx, secrets.New(testAccount.Session), play)
@@ -227,10 +227,10 @@ func TestTrackErrors(t *testing.T) {
 		}
 	}
 
-	var apiErr *APIError
+	var apiErr *apiError
 	require.ErrorAs(t, err, &apiErr)
 	assert.Equal(t, "Last.fm error 26: failing", apiErr.Error())
-	assert.NotErrorIs(t, &APIError{Message: "", Code: 99}, ErrSignIn)
+	assert.NotErrorIs(t, &apiError{Message: "", Code: 99}, ErrSignIn)
 }
 
 // TestDecodeErrors covers answers that are not Last.fm's:
@@ -246,12 +246,12 @@ func TestDecodeErrors(t *testing.T) {
 		want   error
 		status int
 	}{
-		"server error": {body: "<html>", want: ErrUnavailable, status: http.StatusBadGateway},
-		"redirect":     {body: "", want: ErrBadResponse, status: http.StatusFound},
-		"not JSON":     {body: "<html>", want: ErrBadResponse, status: http.StatusOK},
-		"no outcome":   {body: `{"scrobbles":{"scrobble":[]}}`, want: ErrBadResponse, status: http.StatusOK},
-		"bad code":     {body: `{"scrobbles":{"scrobble":{"ignoredMessage":{"code":"x"}}}}`, want: ErrBadResponse},
-		"empty token":  {body: `{"token":""}`, want: ErrBadResponse, status: http.StatusOK},
+		"server error": {body: "<html>", want: errUnavailable, status: http.StatusBadGateway},
+		"redirect":     {body: "", want: errBadResponse, status: http.StatusFound},
+		"not JSON":     {body: "<html>", want: errBadResponse, status: http.StatusOK},
+		"no outcome":   {body: `{"scrobbles":{"scrobble":[]}}`, want: errBadResponse, status: http.StatusOK},
+		"bad code":     {body: `{"scrobbles":{"scrobble":{"ignoredMessage":{"code":"x"}}}}`, want: errBadResponse},
+		"empty token":  {body: `{"token":""}`, want: errBadResponse, status: http.StatusOK},
 	}
 
 	for name, answer := range answers {

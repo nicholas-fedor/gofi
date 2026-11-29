@@ -15,7 +15,7 @@ import (
 //
 // It is pure data. The caller fetches the pages Missing names and reports each one back through
 // Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
-// through Missing or Request, and Store and Fail drop any other arrival.
+// through Missing, and Store and Fail drop any other arrival.
 type Window[T any] struct {
 	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
 	pages map[int][]T
@@ -258,21 +258,6 @@ func (w *Window[T]) Bound() int {
 	return length
 }
 
-// LastPage returns the page that holds the last row once the total is known. It marks nothing
-// in flight. For G, the caller moves the cursor to the last row and lets Missing ask for the
-// page.
-//
-// Returns:
-//   - int: the index of the last page, or 0 when there is none.
-//   - bool: whether the total is known and the listing holds any rows.
-func (w *Window[T]) LastPage() (int, bool) {
-	if w.total < 1 {
-		return 0, false
-	}
-
-	return (w.total - 1) / w.size, true
-}
-
 // Reset empties the window for a source switch or a refresh. It drops the loaded pages, the
 // in-flight marks, the total and the error. It keeps the page size.
 //
@@ -301,15 +286,6 @@ func (w *Window[T]) Err() error {
 //   - int: the page size.
 func (w *Window[T]) Size() int {
 	return w.size
-}
-
-// Request marks one page in flight. It is for a caller that fetches a page Missing did not name,
-// such as a test that lands pages in an order of its own. Store and Fail then take its arrival.
-//
-// Parameters:
-//   - index: the index of the page.
-func (w *Window[T]) Request(index int) {
-	w.loading[index] = struct{}{}
 }
 
 // land clears the in-flight mark of a page.

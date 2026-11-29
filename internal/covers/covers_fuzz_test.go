@@ -11,8 +11,10 @@ import (
 )
 
 // FuzzDecodeImage feeds corrupt bytes to the decode path a fetched cover takes and checks that
-// nothing panics. Every input either fails with [ErrBadImage] or decodes to an image within the
-// decoding limits. That image then shrinks to at most [source.ArtSize] pixels a side.
+// nothing panics.
+//
+// Every input either fails as a cover gofi cannot decode or decodes to an image within the decoding
+// limits. That image then shrinks to at most [source.ArtSize] pixels a side.
 //
 // The seed corpus holds:
 //   - the PNG, JPEG and WebP fixtures, each cut short and with its body flipped.
@@ -47,7 +49,7 @@ func FuzzDecodeImage(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) {
 		img, err := decodeImage(data, source.ArtLimit)
 		if err != nil {
-			if !errors.Is(err, ErrBadImage) {
+			if !errors.Is(err, errBadImage) {
 				t.Fatalf("decode failed without ErrBadImage: %v", err)
 			}
 

@@ -184,7 +184,7 @@ func TestRunRefresher(t *testing.T) {
 		require.NoError(t, setRefreshed(t, db, time.Now().Add(-48*time.Hour)))
 
 		stored := settings.New(db, settings.Builtin())
-		_, err = stored.Set(t.Context(), settings.PodcastRefreshKey, []string{"2"})
+		_, err = stored.Set(t.Context(), settings.PodcastRefresh.Name(), []string{"2"})
 		require.NoError(t, err)
 
 		cfg := &keysWatcher{Watcher: stored, keys: nil, mu: sync.Mutex{}}
@@ -201,7 +201,7 @@ func TestRunRefresher(t *testing.T) {
 		time.Sleep(5 * time.Hour)
 		synctest.Wait()
 
-		_, err = stored.Set(t.Context(), settings.PodcastRefreshKey, []string{"1"})
+		_, err = stored.Set(t.Context(), settings.PodcastRefresh.Name(), []string{"1"})
 		require.NoError(t, err)
 		time.Sleep(90 * time.Minute)
 		synctest.Wait()
@@ -215,7 +215,7 @@ func TestRunRefresher(t *testing.T) {
 			"added, at once, every 2 hours, then every hour once the setting changes")
 		assert.Equal(t, []time.Duration{0, 0, 2 * hour, 4 * hour, 5 * hour, 6 * hour}, feeds.times("broken.example"),
 			"a failed feed waits the interval too")
-		assert.Equal(t, [][]string{{settings.PodcastRefreshKey}}, cfg.followed())
+		assert.Equal(t, [][]string{{settings.PodcastRefresh.Name()}}, cfg.followed())
 	})
 }
 

@@ -286,7 +286,7 @@ func TestDelete(t *testing.T) {
 	require.Len(t, msgs, 1)
 	msg, ok = msgs[0].(ask.ToastMsg)
 	require.True(t, ok)
-	require.ErrorIs(t, msg.Err, library.ErrBadRef)
+	require.ErrorContains(t, msg.Err, "not a playlist reference")
 
 	assert.Nil(t, newRig(t, nil).s.delete(&row), "gofi keeps no playlists")
 }

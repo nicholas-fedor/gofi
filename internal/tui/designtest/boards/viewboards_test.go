@@ -58,10 +58,10 @@ func queueBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 	for _, entry := range st.Queue {
 		if slices.Contains(designtest.QueueFavorites, entry.Item.Title) {
-			fav, err := favorites.FromItem(&entry.Item, favorites.KindTrack)
+			fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &entry.Item})
 			require.NoError(t, err)
 
-			_, err = cfg.Favorites.Add(t.Context(), &fav)
+			_, err = cfg.Favorites.Toggle(t.Context(), &fav)
 			require.NoError(t, err)
 		}
 	}

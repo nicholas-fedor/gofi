@@ -18,8 +18,8 @@ import (
 // it.
 const queueTries = 5
 
-// ErrQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
-var ErrQueueChanging = errors.New("the queue kept changing while it was read")
+// errQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
+var errQueueChanging = errors.New("the queue kept changing while it was read")
 
 // Serve gives reg the playback and queue methods and the state subscription, which drive and
 // read deps' controller.

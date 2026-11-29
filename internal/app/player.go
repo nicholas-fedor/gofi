@@ -226,9 +226,12 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 		return playerDevices{}, fmt.Errorf("read sample rate: %w", err)
 	}
 
-	eng, sink, err := engine.Open(ctx, engine.OpenOptions{
-		AppName: build.Name, SampleRate: rate, Null: e2eenv.Read().NullAudio,
-	})
+	opts := engine.OpenOptions{AppName: build.Name, SampleRate: rate, Output: nil}
+	if e2eenv.Read().NullAudio {
+		opts.Output = engine.OutputOf(output.OpenNull)
+	}
+
+	eng, sink, err := engine.Open(ctx, opts)
 	if err != nil {
 		return playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
 	}

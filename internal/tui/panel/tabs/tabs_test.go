@@ -273,8 +273,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-		favs := favorites.NewLibrary(db, queuetest.Empty)
-		favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+		favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 		files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 		files.Listing = library.BoardAlbums()
@@ -293,10 +292,10 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 
 		item := queue.ItemOf(library.LocalTrack("Angel"))
 
-		fav, err := favorites.FromItem(&item, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 
-		_, err = favs.Add(t.Context(), &fav)
+		_, err = favs.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})

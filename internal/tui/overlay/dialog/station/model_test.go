@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -22,6 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
+
+// errRefusedURL is a refusal like the one the stations library gives for a stream URL it does
+// not take.
+var errRefusedURL = refusal.New("stream URL must start with http:// or https://")
 
 // deps returns the dialogs' dependencies over editor, with their calls run at once. The editor
 // adds, saves and removes stations.
@@ -180,7 +185,7 @@ func TestDialogKeyFailures(t *testing.T) {
 	d.Click(designtest.Control(t, d, streamURLCopy))
 	typeInto(d, "ftp://fip")
 
-	setup.AddErr = stations.ErrBadURL
+	setup.AddErr = errRefusedURL
 
 	first, _ := d.Key(keymap.Enter, "")
 	old := first()

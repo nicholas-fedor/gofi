@@ -12,7 +12,7 @@ import "context"
 //
 // Returns:
 //   - *Following: nil.
-//   - error: always [ErrNoFollowing].
+//   - error: always the failure of no such output.
 func OpenFollowing(context.Context, Options, FrameSource) (*Following, error) {
-	return nil, ErrNoFollowing
+	return nil, errNoFollowing
 }

@@ -192,10 +192,10 @@ func TestLimitFor(t *testing.T) {
 	t.Parallel()
 
 	for codec, want := range map[audio.Codec]int{
-		audio.CodecFLAC: LosslessLimit, audio.CodecWAV: LosslessLimit, audio.CodecAIF: LosslessLimit,
-		audio.CodecAIFF: LosslessLimit, audio.CodecWavPack: LosslessLimit, audio.CodecAPE: LosslessLimit,
-		audio.CodecM4A: LosslessLimit, audio.CodecMP3: DefaultLimit, audio.CodecOgg: DefaultLimit,
-		audio.CodecOpus: DefaultLimit, audio.CodecM4B: DefaultLimit, audio.CodecUnknown: DefaultLimit,
+		audio.CodecFLAC: losslessLimit, audio.CodecWAV: losslessLimit, audio.CodecAIF: losslessLimit,
+		audio.CodecAIFF: losslessLimit, audio.CodecWavPack: losslessLimit, audio.CodecAPE: losslessLimit,
+		audio.CodecM4A: losslessLimit, audio.CodecMP3: defaultLimit, audio.CodecOgg: defaultLimit,
+		audio.CodecOpus: defaultLimit, audio.CodecM4B: defaultLimit, audio.CodecUnknown: defaultLimit,
 	} {
 		assert.Equal(t, want, LimitFor(codec), codec.String())
 	}

@@ -6,6 +6,7 @@ package playlist
 import (
 	"bytes"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -144,7 +146,7 @@ func TestEditAlone(t *testing.T) {
 		"Moved entry 3 of Road Trip to 1.\n"+
 		"Renamed road trip to Night Drive.\n", out.String())
 
-	lib := playlists.NewLibrary(readOnly(t, data).Store, queuetest.Empty)
+	lib := playlists.NewLibrary(readOnly(t, data).Store, queuetest.Empty, availability.New(readOnly(t, data).Store, os.Stat))
 
 	playlist, err := lib.Find(ctx, "Night Drive")
 	require.NoError(t, err)
@@ -190,7 +192,7 @@ func TestEditRunning(t *testing.T) {
 	assert.Contains(t, out.String(), "Added 2 tracks to Mix. It holds 3 tracks.\n")
 	assert.Contains(t, out.String(), "Removed 2 entries from Mix. It holds 1 track.\n")
 
-	playlist, err := playlists.NewLibrary(sess.Store, queuetest.Empty).Find(ctx, "Mix 2")
+	playlist, err := playlists.NewLibrary(sess.Store, queuetest.Empty, availability.New(sess.Store, os.Stat)).Find(ctx, "Mix 2")
 	require.NoError(t, err)
 	assert.Equal(t, 1, playlist.Count)
 }

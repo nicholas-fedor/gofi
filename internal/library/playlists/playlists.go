@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 	"unicode"
@@ -88,19 +87,19 @@ var (
 	ErrChanged = refusal.New("the playlist changed after the question, so it was kept")
 	// ErrNoEntry is returned for a position outside the playlist.
 	ErrNoEntry = refusal.New("no entry at that position")
-	// ErrNothingToAdd is returned for an add of no items.
-	ErrNothingToAdd = refusal.New("nothing to add")
+	// errNothingToAdd is returned for an add of no items.
+	errNothingToAdd = refusal.New("nothing to add")
 	// ErrNotKept is returned for an add whose every item is one a playlist does not keep, such as a
 	// radio station. A radio station's ref is its stream's address.
 	ErrNotKept = refusal.New("radio stations are not kept in playlists")
-	// ErrFull is returned for an add past the most entries a playlist holds.
-	ErrFull = refusal.New("a playlist holds at most 100000 entries")
-	// ErrNothingToPlay is returned for a playlist with no entry that can play.
-	ErrNothingToPlay = refusal.New("nothing in the playlist can play")
+	// errFull is returned for an add past the most entries a playlist holds.
+	errFull = refusal.New("a playlist holds at most 100000 entries")
+	// errNothingToPlay is returned for a playlist with no entry that can play.
+	errNothingToPlay = refusal.New("nothing in the playlist can play")
 )
 
-// NewLibrary returns a library of the playlists in db, which tells which entries can still play
-// from what db records and the local files.
+// NewLibrary returns a library of the playlists in db, and checker tells which entries can still
+// play.
 //
 // [Library.AddPicked] takes its items from the queue saved reads. The running gofi passes its
 // controller's queue, and a command that runs without it passes the saved queue.
@@ -108,13 +107,13 @@ var (
 // Parameters:
 //   - db: the database.
 //   - saved: reads the queue an add of the current item or the queue takes from.
+//   - checker: tells which entries can still play, such as an [availability.Checker] of db.
 //
 // Returns:
 //   - *Library: the library.
-func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error)) *Library {
+func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error), checker Checker) *Library {
 	return &Library{
-		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, saved: saved,
-		most: maxEntries,
+		db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved, most: maxEntries,
 	}
 }
 
@@ -184,15 +183,6 @@ func (l *Library) List(ctx context.Context, order catalog.PlaylistSort) ([]Playl
 //   - changed: hears of each change.
 func (l *Library) OnChange(changed func()) {
 	l.changed = changed
-}
-
-// UseChecker replaces how the library tells which entries can still play, such as with a check
-// that also asks which sources the running gofi registered.
-//
-// Parameters:
-//   - checker: the check.
-func (l *Library) UseChecker(checker Checker) {
-	l.checker = checker
 }
 
 // playlist returns the playlist whose ID is id.

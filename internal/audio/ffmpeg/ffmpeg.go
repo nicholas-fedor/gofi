@@ -59,8 +59,8 @@ const (
 )
 
 var (
-	// ErrNotInstalled is returned by [Find] when ffmpeg is not installed.
-	ErrNotInstalled = errors.New("ffmpeg is not installed")
+	// errNotInstalled is returned by [Find] when ffmpeg is not installed.
+	errNotInstalled = errors.New("ffmpeg is not installed")
 	// errFFmpegClosed is reported by a stream used after Close.
 	errFFmpegClosed = errors.New("ffmpeg stream closed")
 	// ffmpegEnvKeys are the environment variables ffmpeg keeps.
@@ -107,11 +107,11 @@ var formatWhitelist = whitelist(demuxers)
 //
 // Returns:
 //   - *Decoder: the decoder.
-//   - error: [ErrNotInstalled] when ffmpeg is not on the PATH.
+//   - error: a failure when ffmpeg is not on the PATH.
 func Find(ctx context.Context, rate int) (*Decoder, error) {
 	path, err := exec.LookPath("ffmpeg")
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNotInstalled, err)
+		return nil, fmt.Errorf("%w: %w", errNotInstalled, err)
 	}
 
 	ff := &Decoder{path: path, rate: rate, soxr: false}
@@ -170,8 +170,7 @@ func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded,
 	}
 
 	return &decode.Decoded{
-		Stream:   stream,
-		Warnings: nil,
+		Stream: stream,
 		Format: beep.Format{
 			SampleRate: beep.SampleRate(stream.rate), NumChannels: check.Channels,
 			Precision: frameBytes / check.Channels,

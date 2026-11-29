@@ -13,10 +13,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
+
+// errRefusedURL is a refusal like the one the stations library gives for a stream URL it does
+// not take.
+var errRefusedURL = refusal.New("stream URL must start with http:// or https://")
 
 // TestImportStatus covers the status line of a playlist that could not be read: a file that is
 // not there in the dialog's words, and the reason of any other failure.
@@ -132,7 +137,7 @@ func TestImportCmdFails(t *testing.T) {
 
 	d.Key(keymap.ToggleAll, "a")
 
-	editor.ImportErr = stations.ErrBadURL
+	editor.ImportErr = errRefusedURL
 	cmd, _ = d.Key(keymap.Enter, "")
 	_, closed, _ := d.Land(cmd())
 	assert.False(t, closed)

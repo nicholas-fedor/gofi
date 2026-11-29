@@ -43,6 +43,9 @@ const (
 	itemLastfmSession = "scrobble/lastfm/session"
 )
 
+// maxScrobbles is the most plays one track.scrobble call takes.
+const maxScrobbles = 50
+
 var (
 	_ scrobble.Service = Service{root: "", poll: 0}
 	_ scrobble.Sender  = sender{client: nil, session: secrets.Secret{}}
@@ -58,6 +61,15 @@ var (
 //   - Service: the service.
 func NewService(root string) Service {
 	return Service{root: root, poll: pollEvery}
+}
+
+// Batch returns the most plays one submission takes, which is the 50 scrobbles one
+// track.scrobble call takes.
+//
+// Returns:
+//   - int: the most plays.
+func (Service) Batch() int {
+	return maxScrobbles
 }
 
 // Items names the items of the API key, the shared secret and the session key, in that order.
@@ -166,7 +178,7 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 	}
 
 	codes, err := s.client.scrobble(ctx, s.session, batch)
-	if errors.Is(err, ErrRejected) {
+	if errors.Is(err, errRejected) {
 		return nil, fmt.Errorf("%w: %w", scrobble.ErrRejected, err)
 	}
 
@@ -180,7 +192,7 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 		switch code {
 		case 0:
 			outcomes = append(outcomes, scrobble.OutcomeSent)
-		case IgnoredArtist, IgnoredTrack, IgnoredTooOld, IgnoredTooNew:
+		case ignoredArtist, ignoredTrack, ignoredTooOld, ignoredTooNew:
 			outcomes = append(outcomes, scrobble.OutcomeDropped)
 		default:
 			outcomes = append(outcomes, scrobble.OutcomeRetry)

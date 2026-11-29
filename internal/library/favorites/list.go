@@ -36,7 +36,7 @@ const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, yea
 func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error) {
 	keys := make([]Key, 0, len(ids))
 	for _, id := range ids {
-		keys = append(keys, StationKey(id))
+		keys = append(keys, stationKey(id))
 	}
 
 	found, err := l.Is(ctx, keys)

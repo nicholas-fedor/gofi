@@ -96,7 +96,7 @@ func TestExpandFolder(t *testing.T) {
 	require.ErrorIs(t, err, fs.ErrNotExist)
 
 	_, err = ExpandFolder(file)
-	require.ErrorIs(t, err, ErrNotFolder)
+	require.ErrorIs(t, err, errNotFolder)
 
 	_, err = ExpandFolder("")
 	require.ErrorIs(t, err, ErrInvalidValue)
@@ -162,7 +162,7 @@ func TestBuiltinReplayGain(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue)
 
 	_, err = Get(ctx, s, Key[int]{name: "audio.replaygain_preamp"})
-	require.ErrorIs(t, err, ErrWrongKind)
+	require.ErrorIs(t, err, errWrongKind)
 }
 
 // TestBuiltinDefaultsAreCanonical covers every built-in default reading back as itself, so a
@@ -171,7 +171,7 @@ func TestBuiltinDefaultsAreCanonical(t *testing.T) {
 	t.Parallel()
 
 	for _, def := range Builtin().Defs() {
-		if def.Kind == KindPaths {
+		if def.Kind == kindPaths {
 			continue
 		}
 

@@ -19,9 +19,9 @@ type Guarded struct {
 	err error
 }
 
-// ErrDecoderPanic is wrapped by the failure of a track whose decoder panicked, such as on a
+// errDecoderPanic is wrapped by the failure of a track whose decoder panicked, such as on a
 // malformed file.
-var ErrDecoderPanic = errors.New("the decoder panicked")
+var errDecoderPanic = errors.New("the decoder panicked")
 
 // Guard returns a streamer of src that turns its panic into its failure.
 //
@@ -63,7 +63,7 @@ func (g *Guarded) Stream(samples [][2]float64) (filled int, ok bool) {
 
 	defer func() {
 		if cause := recover(); cause != nil {
-			g.err = fmt.Errorf("%w: %v", ErrDecoderPanic, cause)
+			g.err = fmt.Errorf("%w: %v", errDecoderPanic, cause)
 			filled, ok = 0, false
 		}
 	}()
@@ -78,13 +78,13 @@ func (g *Guarded) Stream(samples [][2]float64) (filled int, ok bool) {
 //   - frame: the frame.
 //
 // Returns:
-//   - error: an error wrapping [ErrDecoderPanic], or the seek's failure.
+//   - error: a failure saying the decoder panicked, or the seek's failure.
 //
 //nolint:nonamedreturns // The deferred recover sets it.
 func SeekGuarded(stream beep.StreamSeeker, frame int) (err error) {
 	defer func() {
 		if cause := recover(); cause != nil {
-			err = fmt.Errorf("%w: %v", ErrDecoderPanic, cause)
+			err = fmt.Errorf("%w: %v", errDecoderPanic, cause)
 		}
 	}()
 

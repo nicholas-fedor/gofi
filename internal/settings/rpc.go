@@ -351,7 +351,7 @@ func canonicalArgs(def *Def, args []string) ([]string, error) {
 		return nil, err
 	}
 
-	if def.Kind != KindPaths {
+	if def.Kind != kindPaths {
 		return []string{text}, nil
 	}
 

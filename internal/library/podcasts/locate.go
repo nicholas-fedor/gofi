@@ -19,13 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// places are where a private feed's audio and cover art are, as a fetch of the feed gave them.
+// places are where a private feed's episodes' audio is, as a fetch of the feed gave it.
+//
 // They stay in memory and never reach the database.
 type places struct {
 	// audio maps each episode's GUID, as its row keeps it, to the address of its audio.
 	audio map[string]string
-	// image is the address of the cover art, or "".
-	image string
 }
 
 // memory keeps the places of the private feeds the library fetched, by podcast. It keeps them
@@ -89,37 +88,6 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 	return address, nil
 }
 
-// Image returns the address of a podcast's cover art. A public feed's is in the database. A
-// private feed's is not, so it comes from the library's last fetch of the feed, or else from a
-// fresh one. It stays in memory as [Library.Enclosure] keeps the episodes'.
-//
-// Parameters:
-//   - ctx: bounds the fetch.
-//   - podcast: the podcast.
-//
-// Returns:
-//   - string: the address, or "" when the feed gives no cover art.
-//   - error: [private.ErrNoSecrets], or the fetch failure, which does not show the feed's token.
-func (l *Library) Image(ctx context.Context, podcast *Podcast) (string, error) {
-	if !podcast.Private {
-		return podcast.ImageURL, nil
-	}
-
-	image, ok := l.places.imageOf(podcast.ID)
-	if ok {
-		return image, nil
-	}
-
-	err := l.fetchPlaces(ctx, podcast)
-	if err != nil {
-		return "", err
-	}
-
-	image, _ = l.places.imageOf(podcast.ID)
-
-	return image, nil
-}
-
 // ResumeAt returns where an episode resumes: where the user stopped it, as the progress follower
 // recorded it. These start from their start:
 //   - a finished episode.
@@ -156,7 +124,7 @@ func (l *Library) ResumeAt(ctx context.Context, item *queue.Item) (time.Duration
 }
 
 // fetchPlaces fetches a private podcast's whole feed, without asking whether it changed, and
-// keeps where its audio and cover art are.
+// keeps where its audio is.
 //
 // Parameters:
 //   - ctx: bounds the fetch.
@@ -181,10 +149,11 @@ func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 	return nil
 }
 
-// strip returns what a private feed's rows keep of it, and where its audio and cover art are,
-// which stay in memory. The rows keep the feed without the cover art's address and without its
-// episodes' audio addresses. Each episode keeps a sealed GUID, which is a hash for a GUID that is
-// an address.
+// strip returns what a private feed's rows keep of it, and where its audio is, which stays in
+// memory.
+//
+// The rows keep the feed without the cover art's address and without its episodes' audio addresses.
+// Each episode keeps a sealed GUID, which is a hash for a GUID that is an address.
 //
 // Parameters:
 //   - got: the feed, as it was fetched.
@@ -194,7 +163,7 @@ func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 //   - *places: the addresses, by the GUIDs the rows keep.
 func strip(got *feed.Feed) (*feed.Feed, *places) {
 	kept := &feed.Feed{Title: got.Title, Author: got.Author, Image: "", Items: make([]feed.Item, 0, len(got.Items))}
-	found := &places{audio: make(map[string]string, len(got.Items)), image: got.Image}
+	found := &places{audio: make(map[string]string, len(got.Items))}
 
 	for _, episode := range got.Items {
 		episode.GUID = private.SealGUID(episode.GUID)
@@ -247,26 +216,6 @@ func (m *memory) forget(podcastID int64) {
 	defer m.mu.Unlock()
 
 	delete(m.byPodcast, podcastID)
-}
-
-// imageOf returns the address of a podcast's cover art, when a fetch of its feed was made.
-//
-// Parameters:
-//   - podcastID: the podcast's ID.
-//
-// Returns:
-//   - string: the address, or "" when the feed gives none.
-//   - bool: whether the feed was fetched.
-func (m *memory) imageOf(podcastID int64) (string, bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	found, ok := m.byPodcast[podcastID]
-	if !ok {
-		return "", false
-	}
-
-	return found.image, true
 }
 
 // remember keeps the places a fetch of a private feed gave, in place of any earlier ones.

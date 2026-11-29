@@ -81,8 +81,8 @@ const (
 	SecretsBackendKey = "secrets.backend"
 	// SearchLocalKey is the setting that keeps the music folders in a search of every source.
 	SearchLocalKey = "search.local"
-	// PodcastRefreshKey is the hours between refreshes of the podcasts' feeds.
-	PodcastRefreshKey = "podcasts.refresh_hours"
+	// podcastRefreshKey is the hours between refreshes of the podcasts' feeds.
+	podcastRefreshKey = "podcasts.refresh_hours"
 	// ReportClicksKey is whether playing a station from radio-browser.info tells it the station started.
 	ReportClicksKey = "radio.report_clicks"
 )
@@ -111,13 +111,13 @@ const refreshHoursMax = 7 * 24
 // Returns:
 //   - []Def: the settings, in list order.
 func audioDefs() []Def {
-	gains := &Bounds{Min: -gainRange, Max: gainRange}
+	gains := &bounds{Min: -gainRange, Max: gainRange}
 
 	return []Def{
 		{
 			Key:     SampleRateKey,
 			Doc:     "Output sample rate: auto plays each track at its own rate, or a rate in Hz",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: textAuto,
 			Choices: []string{textAuto, "44100", "48000", "88200", "96000", "176400", "192000"},
 			Bounds:  nil,
@@ -126,7 +126,7 @@ func audioDefs() []Def {
 		{
 			Key:     ReplayGainKey,
 			Doc:     "ReplayGain: off, track, album, or auto for album gain next to a same-album track in play order",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: "off",
 			Choices: []string{"off", "track", "album", textAuto},
 			Bounds:  nil,
@@ -135,7 +135,7 @@ func audioDefs() []Def {
 		{
 			Key:     ReplayGainPreampKey,
 			Doc:     "Gain in dB added to each track's ReplayGain, from -15 to 15",
-			Kind:    KindFloat,
+			Kind:    kindFloat,
 			Default: "0",
 			Choices: nil,
 			Bounds:  gains,
@@ -144,7 +144,7 @@ func audioDefs() []Def {
 		{
 			Key:     ReplayGainClipKey,
 			Doc:     "Whether ReplayGain is lowered where it would make a track's peak clip",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -153,7 +153,7 @@ func audioDefs() []Def {
 		{
 			Key:     ReplayGainFallbackKey,
 			Doc:     "Gain in dB of tracks without ReplayGain data, from -15 to 15",
-			Kind:    KindFloat,
+			Kind:    kindFloat,
 			Default: "0",
 			Choices: nil,
 			Bounds:  gains,
@@ -183,7 +183,7 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 		return none, fmt.Errorf("read appearance: %w", err)
 	}
 
-	mouse, err := Get(ctx, s, Mouse)
+	takesMouse, err := Get(ctx, s, mouse)
 	if err != nil {
 		return none, fmt.Errorf("read mouse: %w", err)
 	}
@@ -193,7 +193,7 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 		return none, fmt.Errorf("read cover art: %w", err)
 	}
 
-	return Interface{Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: mouse}, nil
+	return Interface{Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: takesMouse}, nil
 }
 
 // FirstRunDue reports whether the settings ask for the first run: ui.first_run is on and gofi
@@ -207,7 +207,7 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 //   - bool: whether the settings ask for the first run.
 //   - error: the read failure.
 func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
-	on, err := Get(ctx, s, FirstRun)
+	on, err := Get(ctx, s, firstRun)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", FirstRunKey, err)
 	}
@@ -229,12 +229,12 @@ func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
 func podcastDefs() []Def {
 	return []Def{
 		{
-			Key:     PodcastRefreshKey,
+			Key:     podcastRefreshKey,
 			Doc:     "Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168",
-			Kind:    KindInt,
+			Kind:    kindInt,
 			Default: "6",
 			Choices: nil,
-			Bounds:  &Bounds{Min: 1, Max: refreshHoursMax},
+			Bounds:  &bounds{Min: 1, Max: refreshHoursMax},
 			Restart: false,
 		},
 	}
@@ -251,7 +251,7 @@ func radioDefs() []Def {
 		{
 			Key:     ReportClicksKey,
 			Doc:     "Whether playing a station from radio-browser.info tells radio-browser.info it started",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,

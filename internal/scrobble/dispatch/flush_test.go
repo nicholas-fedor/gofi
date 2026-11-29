@@ -27,7 +27,7 @@ func TestSettlePartial(t *testing.T) {
 		mustAdd(t, d.queue, "subsonic:3", &play, time.Now())
 	}
 
-	plays, err := d.queue.Due(t.Context(), "subsonic:3", time.Now())
+	plays, err := d.queue.Due(t.Context(), "subsonic:3", time.Now(), serverBatch)
 	require.NoError(t, err)
 
 	assert.False(t, d.settle(t.Context(), "subsonic:3", plays, []scrobble.Outcome{scrobble.OutcomeSent}, errDown))

@@ -74,7 +74,7 @@ func BenchmarkEngineStreamGain(b *testing.B) {
 			track, _ := seqTrack(1, 1<<30, output.DefaultSampleRate)
 			track.level.set(tc.gain)
 
-			e := NewEngine(output.DefaultSampleRate)
+			e := newEngine(output.DefaultSampleRate)
 			e.EnqueueAt(track, 0)
 
 			dst := make([][2]float64, 4*chunkFrames)

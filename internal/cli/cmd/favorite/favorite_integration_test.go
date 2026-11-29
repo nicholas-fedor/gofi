@@ -6,6 +6,7 @@ package favorite_test
 import (
 	"bytes"
 	"io"
+	"os"
 	"strconv"
 	"testing"
 	"time"
@@ -230,7 +231,7 @@ func TestFavoriteCommandsRunning(t *testing.T) {
 	require.ErrorAs(t, err, &wire)
 	assert.Contains(t, wire.Message, "no station with that name")
 
-	ok, err := favorites.NewLibrary(sess.Store, queuetest.Empty).Is(t.Context(), []favorites.Key{
+	ok, err := favorites.NewLibrary(sess.Store, queuetest.Empty, favorites.NewStoreChecker(sess.Store, os.Stat)).Is(t.Context(), []favorites.Key{
 		{Source: "radio", Ref: strconv.FormatInt(salad.ID, 10), Kind: favorites.KindStation},
 	})
 	require.NoError(t, err)

@@ -119,7 +119,7 @@ func TestPickEpisode(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEpisode)
 
 	_, err = pick("Part")
-	require.ErrorIs(t, err, ErrAmbiguous)
+	require.ErrorIs(t, err, errAmbiguous)
 
 	_, err = pick("missing")
 	require.ErrorIs(t, err, ErrNoEpisode)

@@ -56,7 +56,7 @@ func FuzzLimitJSON(f *testing.F) {
 			}
 
 			_, err = io.ReadAll(LimitJSON(wrap(bytes.NewReader(data)), opened-1))
-			if !errors.Is(err, ErrTooManyValues) {
+			if !errors.Is(err, errTooManyValues) {
 				t.Fatalf("a limit of %d passed %q, which opens %d", opened-1, data, opened)
 			}
 		}
@@ -242,7 +242,7 @@ func checkPrivate(t *testing.T, req *http.Request, via []*http.Request) {
 			t.Fatalf("followed %d redirects: %v", len(via), err)
 		}
 	case downgrade:
-		if !errors.Is(err, ErrDowngradeRedirect) {
+		if !errors.Is(err, errDowngradeRedirect) {
 			t.Fatalf("followed a redirect from https to %q: %v", req.URL, err)
 		}
 	case err != nil:

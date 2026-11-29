@@ -82,7 +82,7 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, []string{"A", "B", "C"}, titles(t, lib, "Mix"))
 
 	_, err = lib.Add(ctx, "Mix", nil)
-	require.ErrorIs(t, err, ErrNothingToAdd)
+	require.ErrorIs(t, err, errNothingToAdd)
 
 	_, err = lib.Add(ctx, "Mix", []queue.Item{station()})
 	require.ErrorIs(t, err, ErrNotKept)
@@ -101,7 +101,7 @@ func TestAddFull(t *testing.T) {
 	lib.most = 3
 
 	_, err := lib.Add(t.Context(), "Mix", songs("C", "D"))
-	require.ErrorIs(t, err, ErrFull)
+	require.ErrorIs(t, err, errFull)
 
 	_, err = lib.Add(t.Context(), "Mix", songs("C"))
 	require.NoError(t, err)

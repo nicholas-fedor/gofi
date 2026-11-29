@@ -4,11 +4,14 @@
 package app
 
 import (
+	"os"
+
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -60,7 +63,7 @@ func newKeepers(
 	log *zerolog.Logger,
 ) *keepers {
 	creds, client := srcs.secrets, srcs.http
-	favs := favorites.NewLibrary(sess.Store, ctrl.Saved)
+	favs := favorites.NewLibrary(sess.Store, ctrl.Saved, favorites.NewStoreChecker(sess.Store, os.Stat))
 	keep := &keepers{
 		accounts: manager.New(&manager.Options{
 			Registry: srcs.registry, Removed: ctrl.RemoveSource, Creds: creds, HTTP: client, DB: sess.Store,
@@ -73,7 +76,7 @@ func newKeepers(
 			Scanned: events.Scanned,
 		}),
 		stations:  stations.NewLibrary(sess.Store),
-		playlists: playlists.NewLibrary(sess.Store, ctrl.Saved),
+		playlists: playlists.NewLibrary(sess.Store, ctrl.Saved, availability.New(sess.Store, os.Stat)),
 		favorites: favs,
 		history:   history.NewLog(sess.Store),
 	}

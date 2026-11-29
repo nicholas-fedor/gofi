@@ -6,6 +6,7 @@ package marks
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -53,12 +54,14 @@ var (
 var errFake = errors.New("fake failure")
 
 // Current returns the favorite of a queue item, a queued stream's being a station's.
-func (*fakeLibrary) Current(_ context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error) {
+//
+// The marks ask only for a track's favorite, so the kind is not read.
+func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.Kind) (favorites.Favorite, error) {
 	if item.Source == source.RadioKey {
 		return favorites.FromStation(&stations.Station{ID: 9, Name: item.Title}), nil
 	}
 
-	return favorites.FromItem(item, kind)
+	return favorites.Resolve(ctx, nil, nil, &favorites.Subject{Play: item})
 }
 
 // Toggle marks a favorite, or unmarks it when it is one.
@@ -166,7 +169,8 @@ func TestFavoritesFound(t *testing.T) {
 
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 	f.Land(f.Toggle(&sub, found)())
-	assert.True(t, marks.is(favorites.StationKey(8)))
+	eight := favorites.FromStation(&stations.Station{ID: 8})
+	assert.True(t, marks.is(eight.Key()))
 
 	taken := NewFavorites(lib, fakeStations{err: stations.ErrExists}, &marks, now(t))
 	assert.Equal(t, ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: "dublab", Kind: ask.Info},
@@ -194,7 +198,8 @@ func TestFavoritesFails(t *testing.T) {
 	assert.Equal(t, []tea.Msg{ask.ToastMsg{
 		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
 	}}, asks(cmd))
-	fav := favorites.FromArtist(&row.Artist)
+	fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Artist: row.Artist, Kind: favorites.KindArtist})
+	require.NoError(t, err)
 	assert.False(t, marks.is(fav.Key()))
 
 	removed, _ := f.Land(f.Remove(fav)())
@@ -219,7 +224,7 @@ func TestFavoriteOf(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	favs, kept := favorites.NewLibrary(db, queuetest.Empty), stations.NewLibrary(db)
+	favs, kept := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), stations.NewLibrary(db)
 
 	station, err := kept.AddStation(ctx, "NTS Radio 1", "https://nts.example/1", stations.Details{})
 	require.NoError(t, err)
@@ -238,7 +243,8 @@ func TestFavoriteOf(t *testing.T) {
 
 	fav, err = favorites.Resolve(ctx, favs, kept, &row)
 	require.NoError(t, err)
-	assert.Equal(t, favorites.StationKey(station.ID), fav.Key())
+	want := favorites.FromStation(&stations.Station{ID: station.ID})
+	assert.Equal(t, want.Key(), fav.Key())
 
 	row.Play.Ref = "99"
 	_, err = favorites.Resolve(ctx, favs, kept, &row)

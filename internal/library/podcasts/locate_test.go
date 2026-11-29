@@ -38,10 +38,6 @@ func TestEnclosurePublic(t *testing.T) {
 
 	requests, _ := feeds.counts()
 	assert.Equal(t, 1, requests, "only the add fetched the feed")
-
-	image, err := lib.Image(t.Context(), &podcast)
-	require.NoError(t, err)
-	assert.Equal(t, "https://cdn.example/cover.jpg", image)
 }
 
 // TestEnclosurePrivate covers a private feed's episodes, whose audio addresses are found by
@@ -49,7 +45,6 @@ func TestEnclosurePublic(t *testing.T) {
 //   - the add's fetch gives them to its library.
 //   - another library fetches the whole feed once for the first of them. It finds the next in
 //     memory, the one without a GUID of its own too.
-//   - the cover art comes from the same fetch.
 func TestEnclosurePrivate(t *testing.T) {
 	t.Parallel()
 
@@ -79,15 +74,13 @@ func TestEnclosurePrivate(t *testing.T) {
 		assert.Equal(t, host.server.URL+want+"?sig="+testToken, address)
 	}
 
-	image, err := later.Image(ctx, &podcast)
-	require.NoError(t, err)
-	assert.Equal(t, host.server.URL+"/cover.jpg?sig="+testToken, image)
 	assert.Equal(t, 2, host.Requests(), "one fresh fetch gave every address")
 }
 
-// TestEnclosureNotInFeed covers an episode its private feed does not list anymore. A restarted
-// library, which keeps no address of the feed's audio, does not find it in a fresh fetch, so the
-// episode cannot play. It also covers a feed without cover art.
+// TestEnclosureNotInFeed covers an episode its private feed does not list anymore.
+//
+// A restarted library, which keeps no address of the feed's audio, does not find it in a fresh
+// fetch, so the episode cannot play.
 func TestEnclosureNotInFeed(t *testing.T) {
 	t.Parallel()
 
@@ -103,17 +96,13 @@ func TestEnclosureNotInFeed(t *testing.T) {
 	require.NoError(t, err)
 
 	gone := privateFeed[:strings.Index(privateFeed, "<item><title>Bonus One")] + "</channel></rss>"
-	host.set(strings.Replace(gone, `<itunes:image href="%[1]s/cover.jpg?sig=%[2]s"/>`, "", 1))
+	host.set(gone)
 
 	later := NewLibrary(db, httpx.NewClient())
 	shareMemory(later, creds)
 
 	_, err = later.Enclosure(ctx, &episodes[1])
 	require.ErrorIs(t, err, ErrNotInFeed)
-
-	image, err := later.Image(ctx, &podcast)
-	require.NoError(t, err)
-	assert.Empty(t, image)
 }
 
 // TestEnclosureFeedDown covers a private feed whose host fails. The library that fetched it keeps
@@ -165,9 +154,6 @@ func TestEnclosureWithoutStore(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = NewLibrary(db, httpx.NewClient()).Enclosure(ctx, &episodes[0])
-	require.ErrorIs(t, err, private.ErrNoSecrets)
-
-	_, err = NewLibrary(db, httpx.NewClient()).Image(ctx, &podcast)
 	require.ErrorIs(t, err, private.ErrNoSecrets)
 }
 

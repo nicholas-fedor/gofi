@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -265,8 +264,7 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer queue.Resumer) *harness {
 	t.Helper()
 
-	eng := engine.NewEngine(testRate)
-	sink := audiotest.NewSink(eng, testRate, testAhead)
+	eng, sink := audiotest.OpenEngine(t, testRate, testAhead)
 	opts := Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour, Resumer: resumer}
 	ctrl := New(sink, eng, opener, opts)
 

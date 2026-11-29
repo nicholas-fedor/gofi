@@ -112,11 +112,9 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(playliststest.EntryChecker{Gone: nil})
+	own := playlists.NewLibrary(db, queuetest.Empty, playliststest.EntryChecker{Gone: nil})
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+	favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	lists := &listsRig{r: nil, own: own, favs: favs, plays: history.NewLog(db), files: designFiles()}
 
@@ -286,7 +284,7 @@ func favor(t *testing.T, lists *listsRig, fav favorites.Favorite) {
 
 	time.Sleep(time.Second)
 
-	_, err := lists.favs.Add(t.Context(), &fav)
+	_, err := lists.favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 }
 
@@ -301,7 +299,7 @@ func favor(t *testing.T, lists *listsRig, fav favorites.Favorite) {
 func favoriteTrackOf(t *testing.T, item *queue.Item) favorites.Favorite {
 	t.Helper()
 
-	fav, err := favorites.FromItem(item, favorites.KindTrack)
+	fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: item})
 	require.NoError(t, err)
 
 	return fav
@@ -596,7 +594,11 @@ func TestAddToRows(t *testing.T) {
 		assert.Equal(t, []string{"Angel"}, entryTitles(t, lists, "Late Night"))
 
 		favor(t, lists, favorites.FromAlbum(&catalog.Album{Source: "subsonic:404", Ref: "al", Title: "Gone"}))
-		favor(t, lists, favorites.FromArtist(&catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}))
+		air, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{
+			Artist: catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}, Kind: favorites.KindArtist,
+		})
+		require.NoError(t, err)
+		favor(t, lists, air)
 		favor(t, lists, favoriteTrackOf(t, &angel))
 		favor(t, lists, favorites.FromAlbum(&lists.files.Listing[0]))
 

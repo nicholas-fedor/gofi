@@ -27,7 +27,7 @@ const (
 func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 	t.Parallel()
 
-	e := NewFollowingEngine(cdRate)
+	e := followingEngine(cdRate)
 	trackA, _ := seqTrack(1, 1500, cdRate)
 	trackB, _ := seqTrack(2, 700, hiRate)
 
@@ -68,7 +68,7 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 	t.Parallel()
 
-	e := NewFollowingEngine(hiRate)
+	e := followingEngine(hiRate)
 	trackA, _ := seqTrack(1, 1500, hiRate)
 	trackB, _ := seqTrack(2, 700, hiRate)
 
@@ -86,7 +86,7 @@ func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	t.Parallel()
 
-	e := NewFollowingEngine(cdRate)
+	e := followingEngine(cdRate)
 	track, _ := seqTrack(1, 5000, hiRate)
 
 	e.Load(track, 0)
@@ -107,7 +107,7 @@ func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 func TestFollowingEngineResamplesToTheOpenedRate(t *testing.T) {
 	t.Parallel()
 
-	e := NewFollowingEngine(cdRate)
+	e := followingEngine(cdRate)
 	track, _ := seqTrack(1, hiRate/10, hiRate)
 
 	e.Load(track, 0)
@@ -133,7 +133,7 @@ func TestFollowingEngineResamplesToTheOpenedRate(t *testing.T) {
 func TestFollowingEngineUnplayableRate(t *testing.T) {
 	t.Parallel()
 
-	e := NewFollowingEngine(cdRate)
+	e := followingEngine(cdRate)
 	track, _ := seqTrack(1, 100, 4000)
 
 	e.Load(track, 0)
@@ -146,7 +146,7 @@ func TestFollowingEngineUnplayableRate(t *testing.T) {
 func TestEngineFollowsNoRate(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(cdRate)
+	e := newEngine(cdRate)
 	track, _ := seqTrack(1, 100, hiRate)
 
 	e.Load(track, 0)

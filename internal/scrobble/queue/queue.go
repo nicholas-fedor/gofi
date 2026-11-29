@@ -57,8 +57,6 @@ const (
 	lastRetry = time.Hour
 	// maxAge is how old a play may grow in the queue, the oldest play Last.fm takes.
 	maxAge = 14 * 24 * time.Hour
-	// batchSize is the most plays one submission sends, the most Last.fm takes at once.
-	batchSize = 50
 )
 
 // New returns the scrobble queue of a database.
@@ -107,11 +105,12 @@ func (q *Queue) Add(ctx context.Context, play *Entry, now time.Time) (int64, err
 //   - ctx: bounds the query.
 //   - service: where the plays go.
 //   - now: the current time.
+//   - limit: the most plays to return, the most one submission to the service takes.
 //
 // Returns:
-//   - []Entry: up to 50 plays.
+//   - []Entry: up to limit plays.
 //   - error: the query failure.
-func (q *Queue) Due(ctx context.Context, service string, now time.Time) ([]Entry, error) {
+func (q *Queue) Due(ctx context.Context, service string, now time.Time, limit int) ([]Entry, error) {
 	scan := func(rows *sql.Rows) (Entry, error) {
 		var (
 			at, length int64
@@ -133,7 +132,7 @@ func (q *Queue) Due(ctx context.Context, service string, now time.Time) ([]Entry
 
 	plays, err := store.Rows(ctx, q.db.Read(), scan, `
 		SELECT id, played_at, artist, title, album, length, ref, attempts FROM scrobble_queue
-		WHERE service = ? AND next_try <= ? ORDER BY played_at, id LIMIT ?`, service, now.Unix(), batchSize)
+		WHERE service = ? AND next_try <= ? ORDER BY played_at, id LIMIT ?`, service, now.Unix(), limit)
 	if err != nil {
 		return nil, fmt.Errorf("read scrobble queue: %w", err)
 	}

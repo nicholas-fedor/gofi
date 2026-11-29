@@ -144,7 +144,7 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 //
 // Returns:
 //   - []Refreshed: what each refresh did, by title, with its failure.
-//   - error: [ErrNoPodcast], [ErrAmbiguous], or the lookup failure.
+//   - error: [ErrNoPodcast], a refusal of a name that more than one matches, or the lookup failure.
 func (l *Library) Refresh(ctx context.Context, name string) ([]Refreshed, error) {
 	if strings.TrimSpace(name) != "" {
 		podcast, err := Find(ctx, l.db, name)
@@ -173,7 +173,8 @@ func (l *Library) Refresh(ctx context.Context, name string) ([]Refreshed, error)
 //
 // Returns:
 //   - Podcast: the podcast removed.
-//   - error: [ErrNoPodcast], [ErrAmbiguous], [private.ErrNoSecrets], or the store or write failure.
+//   - error: [ErrNoPodcast], a refusal of a name that more than one matches,
+//     [private.ErrNoSecrets], or the store or write failure.
 func (l *Library) Remove(ctx context.Context, name string) (Podcast, error) {
 	podcast, err := Find(ctx, l.db, name)
 	if err != nil {
@@ -238,7 +239,7 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 // Returns:
 //   - Podcast: the podcast.
 //   - Episode: the episode.
-//   - error: [ErrNoPodcast], [ErrNoEpisode], [ErrAmbiguous], or the query failure.
+//   - error: [ErrNoPodcast], [ErrNoEpisode], a refusal of a name that more than one matches, or the query failure.
 func (l *Library) pick(ctx context.Context, name, episode string) (Podcast, Episode, error) {
 	podcast, err := Find(ctx, l.db, name)
 	if err != nil {

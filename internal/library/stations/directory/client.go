@@ -55,8 +55,8 @@ type Options struct {
 	Servers []string
 }
 
-// StatusError is a server's answer with an HTTP status other than 200 OK.
-type StatusError struct {
+// statusError is a server's answer with an HTTP status other than 200 OK.
+type statusError struct {
 	// Server is the server's base URL.
 	Server string
 	// Code is the HTTP status.
@@ -85,13 +85,14 @@ const (
 )
 
 var (
-	// ErrNoServers is returned when DNS names no radio-browser server.
-	ErrNoServers = errors.New("found no radio-browser servers")
+	// errNoServers is returned when DNS names no radio-browser server.
+	errNoServers = errors.New("found no radio-browser servers")
 	// ErrUnavailable is returned when every server failed.
 	ErrUnavailable = errors.New("no radio-browser server answered")
-	// ErrRateLimited is returned when a server asks gofi to slow down. The other servers are left
-	// alone too.
-	ErrRateLimited = errors.New("radio-browser asked gofi to slow down, try again later")
+	// errRateLimited is returned when a server asks gofi to slow down.
+	//
+	// The other servers are left alone too.
+	errRateLimited = errors.New("radio-browser asked gofi to slow down, try again later")
 )
 
 // New returns a client.
@@ -150,7 +151,7 @@ func NewDefault(server string) *Client {
 //
 // Returns:
 //   - string: the server and the status.
-func (e *StatusError) Error() string {
+func (e *statusError) Error() string {
 	return e.Server + " answered HTTP " + strconv.Itoa(e.Code)
 }
 
@@ -180,8 +181,8 @@ func (e *retryError) Unwrap() error {
 //   - out: receives the decoded answer, or nil to read and drop it.
 //
 // Returns:
-//   - error: [ErrRateLimited], a [*StatusError] for a refusal, or a *retryError for a failure of
-//     the server.
+//   - error: a server's request to slow down, an error carrying the status for a refusal, or a
+//     *retryError for a failure of the server.
 func (c *Client) attempt(ctx context.Context, server, path string, query url.Values, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, attemptTimeout)
 	defer cancel()
@@ -211,11 +212,11 @@ func (c *Client) attempt(ctx context.Context, server, path string, query url.Val
 	case resp.StatusCode == http.StatusOK:
 		return decode(server, io.LimitReader(resp.Body, maxBody), out)
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return fmt.Errorf("%w: %s", ErrRateLimited, server)
+		return fmt.Errorf("%w: %s", errRateLimited, server)
 	case resp.StatusCode >= http.StatusInternalServerError:
-		return &retryError{err: &StatusError{Server: server, Code: resp.StatusCode}}
+		return &retryError{err: &statusError{Server: server, Code: resp.StatusCode}}
 	default:
-		return &StatusError{Server: server, Code: resp.StatusCode}
+		return &statusError{Server: server, Code: resp.StatusCode}
 	}
 }
 
@@ -244,8 +245,8 @@ func (c *Client) forget() {
 //   - out: receives the decoded answer, or nil to read and drop it.
 //
 // Returns:
-//   - error: [ErrNoServers], [ErrRateLimited], a [*StatusError], or [ErrUnavailable] with each
-//     server's failure.
+//   - error: the failure to find a server, a server's request to slow down, an error carrying the
+//     status, or [ErrUnavailable] with each server's failure.
 func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
 	servers, err := c.serverList(ctx)
 	if err != nil {
@@ -310,7 +311,7 @@ func (c *Client) prefer(server string) {
 //
 // Returns:
 //   - []string: the servers' base URLs.
-//   - error: [ErrNoServers] with the lookup failures.
+//   - error: the failure to find a server, with the lookup failures.
 func (c *Client) serverList(ctx context.Context) ([]string, error) {
 	known := c.known()
 	if len(known) > 0 {

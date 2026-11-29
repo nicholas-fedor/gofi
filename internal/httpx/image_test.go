@@ -107,11 +107,11 @@ func TestReadImage(t *testing.T) {
 		},
 		{
 			name: "declared too large", contentType: "image/png", length: 9, body: strings.NewReader("x"),
-			want: "", wantErr: ErrImageTooLarge,
+			want: "", wantErr: errImageTooLarge,
 		},
 		{
 			name: "read too large", contentType: "image/png", length: -1, body: strings.NewReader("123456789"),
-			want: "", wantErr: ErrImageTooLarge,
+			want: "", wantErr: errImageTooLarge,
 		},
 		{
 			name: "read failure", contentType: "image/png", length: -1, body: iotest.ErrReader(errRead),

@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"strconv"
 	"time"
 
@@ -93,19 +92,18 @@ const (
 var (
 	// ErrBadKind is returned for a kind other than track, album, artist and station.
 	ErrBadKind = refusal.New("a favorite is a track, an album, an artist or a station")
-	// ErrNotKept is returned for an item that cannot be a favorite of its kind, such as one of no
+	// errNotKept is returned for an item that cannot be a favorite of its kind, such as one of no
 	// source, or a radio stream as a track.
-	ErrNotKept = refusal.New("that cannot be a favorite")
-	// ErrAddress is returned for a ref that is an address, which a favorite never keeps.
-	ErrAddress = refusal.New("a favorite never keeps an address")
+	errNotKept = refusal.New("that cannot be a favorite")
+	// errAddress is returned for a ref that is an address, which a favorite never keeps.
+	errAddress = refusal.New("a favorite never keeps an address")
 	// ErrNoAlbum is returned for the album of an item that names none.
 	ErrNoAlbum = refusal.New("the track names no album")
-	// ErrNoArtist is returned for the artist of an item that names none.
-	ErrNoArtist = refusal.New("the track names no artist")
+	// errNoArtist is returned for the artist of an item that names none.
+	errNoArtist = refusal.New("the track names no artist")
 )
 
-// NewLibrary returns the favorites of db, which tells which favorites can still play from what
-// db records and the local files.
+// NewLibrary returns the favorites of db, and checker tells which of them can still play.
 //
 // A target that names no station marks the current item of the queue saved reads. The running
 // gofi passes its controller's queue, and a command that runs without it passes the saved queue.
@@ -113,55 +111,12 @@ var (
 // Parameters:
 //   - db: the database.
 //   - saved: reads the queue whose current item a target names.
+//   - checker: tells which favorites can still play, such as a [StoreChecker] of db.
 //
 // Returns:
 //   - *Library: the favorites.
-func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error)) *Library {
-	return &Library{db: db, checker: newChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: saved}
-}
-
-// Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one kept
-// as it was. The exception is a station favorite whose station was removed and whose ID a station
-// added later took. Marking the later station replaces it as a fresh favorite.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - fav: the favorite, as [FromItem], [FromAlbum], [FromArtist] or [FromStation] make it.
-//
-// Returns:
-//   - bool: whether it was not a favorite before.
-//   - error: [ErrBadKind], [ErrNotKept], [ErrAddress], or the write failure.
-func (l *Library) Add(ctx context.Context, fav *Favorite) (bool, error) {
-	err := check(fav)
-	if err != nil {
-		return false, fmt.Errorf("add favorite: %w", err)
-	}
-
-	var added int64
-
-	err = l.db.Write(ctx, func(tx *sql.Tx) error {
-		var execErr error
-
-		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
-			album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (kind, source, ref) DO NOTHING`,
-			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, fav.Album, cleanRef(fav.AlbumRef),
-			fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
-		if execErr != nil {
-			return fmt.Errorf("insert favorite: %w", execErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return false, fmt.Errorf("add favorite: %w", err)
-	}
-
-	if added > 0 {
-		l.changed()
-	}
-
-	return added > 0, nil
+func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error), checker Checker) *Library {
+	return &Library{db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved}
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
@@ -231,18 +186,55 @@ func (l *Library) Toggle(ctx context.Context, fav *Favorite) (bool, error) {
 		return false, err
 	}
 
-	_, err = l.Add(ctx, fav)
+	_, err = l.add(ctx, fav)
 
 	return true, err
 }
 
-// UseChecker replaces how the library tells which favorites can still play, such as with a
-// check that also asks which sources the running gofi registered.
+// add marks a favorite, with the snapshot it carries.
+//
+// Marking a favorite again leaves the one kept as it was. The exception is a station favorite whose
+// station was removed and whose ID a station added later took. Marking the later station replaces
+// it as a fresh favorite.
 //
 // Parameters:
-//   - checker: the check.
-func (l *Library) UseChecker(checker Checker) {
-	l.checker = checker
+//   - ctx: bounds the write.
+//   - fav: the favorite, as [Resolve], [FromAlbum] or [FromStation] make it.
+//
+// Returns:
+//   - bool: whether it was not a favorite before.
+//   - error: [ErrBadKind], a refusal of what cannot be a favorite, a refusal of an address, or the write failure.
+func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
+	err := check(fav)
+	if err != nil {
+		return false, fmt.Errorf("add favorite: %w", err)
+	}
+
+	var added int64
+
+	err = l.db.Write(ctx, func(tx *sql.Tx) error {
+		var execErr error
+
+		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
+			album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (kind, source, ref) DO NOTHING`,
+			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, fav.Album, cleanRef(fav.AlbumRef),
+			fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
+		if execErr != nil {
+			return fmt.Errorf("insert favorite: %w", execErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return false, fmt.Errorf("add favorite: %w", err)
+	}
+
+	if added > 0 {
+		l.changed()
+	}
+
+	return added > 0, nil
 }
 
 // Key returns the favorite's kind, source and ref.
@@ -361,13 +353,13 @@ func (k Key) stream() bool {
 	return err != nil
 }
 
-// StationKey returns the key of a station the user added.
+// stationKey returns the key of a station the user added.
 //
 // Parameters:
 //   - id: the station's ID.
 //
 // Returns:
 //   - Key: the key.
-func StationKey(id int64) Key {
+func stationKey(id int64) Key {
 	return Key{Source: source.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: KindStation}
 }

@@ -4,8 +4,11 @@
 package audiotest
 
 import (
+	"context"
 	"sync"
+	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -52,6 +55,32 @@ func NewSink(src output.FrameSource, rate, ahead int) *Sink {
 		mu:      sync.Mutex{},
 		playing: false,
 	}
+}
+
+// OpenEngine opens an engine at rate, as the player opens one, that plays into a paused fake
+// sink.
+//
+// Parameters:
+//   - t: the test.
+//   - rate: the output sample rate the engine plays at.
+//   - ahead: how many frames the sink reads ahead of playback.
+//
+// Returns:
+//   - *engine.Engine: the engine.
+//   - *Sink: the sink it plays into.
+func OpenEngine(t *testing.T, rate, ahead int) (*engine.Engine, *Sink) {
+	t.Helper()
+
+	sink := NewSink(nil, rate, ahead)
+
+	opts := engine.OpenOptions{AppName: testBackend, SampleRate: rate, Output: engine.OutputOf(sink.open)}
+
+	eng, _, err := engine.Open(t.Context(), opts)
+	if err != nil {
+		t.Fatalf("open the engine: %v", err)
+	}
+
+	return eng, sink
 }
 
 // Advance plays count frames and returns them with the volume applied. A paused sink plays nothing
@@ -200,4 +229,21 @@ func (s *Sink) fill() {
 	s.src.Stream(frames)
 
 	s.buf = append(s.buf, frames...)
+}
+
+// open hands the sink the source it pulls from, as an output plays the engine that opens it.
+//
+// Parameters:
+//   - src: the frame source to pull from.
+//
+// Returns:
+//   - *Sink: the sink.
+//   - error: always nil.
+func (s *Sink) open(_ context.Context, _ output.Options, src output.FrameSource) (*Sink, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.src = src
+
+	return s, nil
 }

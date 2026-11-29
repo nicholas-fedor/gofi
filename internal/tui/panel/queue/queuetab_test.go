@@ -4,6 +4,7 @@
 package queue_test
 
 import (
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -160,12 +162,12 @@ func TestQueueFavorite(t *testing.T) {
 
 		r.Press(keymap.Down, keymap.Favorite)
 
-		station, err := lib.favs.Station(t.Context(), "Groove Salad")
+		stream, err := lib.stations.Station(t.Context(), "Groove Salad")
 		require.NoError(t, err)
 
-		found, err := lib.favs.Is(t.Context(), []favorites.Key{station.Key()})
+		found, err := lib.favs.CurrentIs(t.Context(), &stream)
 		require.NoError(t, err)
-		assert.True(t, found[station.Key()], "a queued stream is its station")
+		assert.True(t, found, "a queued stream is its station")
 		assert.Equal(t, style.GlyphFavorite, queueMark(t, r, "Groove Salad"))
 
 		require.NotContains(t, playerTitle(t, r), "Angel "+style.GlyphFavorite)
@@ -230,10 +232,10 @@ func TestQueueMarksLoad(t *testing.T) {
 		r, lib, groove := keptRig(t, nil)
 
 		angel := queue.ItemOf(library.LocalTrack("Angel"))
-		fav, err := favorites.FromItem(&angel, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &angel})
 		require.NoError(t, err)
 
-		_, err = lib.favs.Add(t.Context(), &fav)
+		_, err = lib.favs.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
@@ -244,7 +246,7 @@ func TestQueueMarksLoad(t *testing.T) {
 		require.NotContains(t, r.Frame(), "╭─ Queue ", "another view shows")
 
 		station := favorites.FromStation(&groove)
-		_, err = lib.favs.Add(t.Context(), &station)
+		_, err = lib.favs.Toggle(t.Context(), &station)
 		require.NoError(t, err)
 
 		openQueue(t, r)
@@ -330,7 +332,7 @@ func keptRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, s
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	lib := &kept{own: playlists.NewLibrary(db, queuetest.Empty), favs: favorites.NewLibrary(db, queuetest.Empty), stations: stations.NewLibrary(db)}
+	lib := &kept{own: playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), favs: favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), stations: stations.NewLibrary(db)}
 
 	groove, err := lib.stations.AddStation(
 		t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{},

@@ -9,24 +9,6 @@ import (
 
 var _ output.RateFollower = (*Engine)(nil)
 
-// NewFollowingEngine returns an idle engine that plays each track at its own rate, for a sink
-// that switches the output's rate between tracks. A track at a rate outside 8 kHz to 384 kHz
-// plays resampled to [output.DefaultSampleRate]. Tracks at one rate play gaplessly, and the output
-// switches before a track at another rate.
-//
-// Parameters:
-//   - rate: the rate the output runs at when the engine starts.
-//
-// Returns:
-//   - *Engine: the engine.
-func NewFollowingEngine(rate int) *Engine {
-	engine := NewEngine(rate)
-
-	engine.follow = true
-
-	return engine
-}
-
 // SetRate takes the rate the output runs at now. The current track that waited for the switch
 // starts being heard from the next frame. An output that opened at another rate than the one the
 // track wanted plays the track resampled to it.

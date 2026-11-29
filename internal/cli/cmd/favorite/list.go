@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -33,7 +32,7 @@ const unknown = "-"
 // Returns:
 //   - error: the query or write failure.
 func listFavorites(ctx context.Context, out io.Writer, sess *session.Session, kind favorites.Kind) error {
-	lib := favorites.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
+	lib := libraryOf(sess)
 
 	page, err := lib.List(ctx, kind, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {

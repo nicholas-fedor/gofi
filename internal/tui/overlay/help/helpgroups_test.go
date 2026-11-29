@@ -7,6 +7,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -266,7 +268,7 @@ func listsRig(t *testing.T) *rig.Rig {
 	lineup[0].Status = source.StatusConnected
 
 	r := rig.New(t, &rig.Config{Settings: nil, Sources: lineup, Options: func(opts *assembly.Options) {
-		opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty), favorites.NewLibrary(db, queuetest.Empty),
+		opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)),
 			history.NewLog(db)
 	}})
 	r.Size(120, 36)

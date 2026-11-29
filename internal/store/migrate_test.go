@@ -130,7 +130,7 @@ func TestMigrationErrors(t *testing.T) {
 			t.Parallel()
 
 			_, err := Open(t.Context(), awkwardPath(t), Options{Migrations: tt.files})
-			require.ErrorIs(t, err, ErrBadMigration)
+			require.ErrorIs(t, err, errBadMigration)
 		})
 	}
 }

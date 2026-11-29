@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
@@ -136,8 +135,7 @@ func TestUnavailableToTheEnd(t *testing.T) {
 func TestUnavailableWithout(t *testing.T) {
 	t.Parallel()
 
-	eng := engine.NewEngine(testRate)
-	sink := audiotest.NewSink(eng, testRate, testAhead)
+	eng, sink := audiotest.OpenEngine(t, testRate, testAhead)
 	fake := &fakeOpener{frames: uniform(10000, "a")}
 
 	plain := New(sink, eng, fake, Options{})

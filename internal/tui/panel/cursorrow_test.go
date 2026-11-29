@@ -4,6 +4,7 @@
 package panel_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -182,7 +184,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = db.Close() })
 
-		favs, own := favorites.NewLibrary(db, queuetest.Empty), playlists.NewLibrary(db, queuetest.Empty)
+		favs, own := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))
 
 		r := rig.New(t, &rig.Config{
 			Sources: []source.Connection{youtube},

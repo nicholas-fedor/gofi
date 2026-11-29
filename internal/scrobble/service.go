@@ -32,6 +32,8 @@ type Service interface {
 	Takes(track *Track) bool
 	// Items names the secrets store items that hold the service's credentials, one per field.
 	Items() []string
+	// Batch is the most plays one submission to the service takes.
+	Batch() int
 	// Open returns the sender that reports to the service with its credentials, read from its
 	// items in their order.
 	Open(creds []secrets.Secret, client *http.Client) (Sender, error)

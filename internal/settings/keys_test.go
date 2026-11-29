@@ -113,7 +113,7 @@ func TestBuiltinRadio(t *testing.T) {
 	def, err := Builtin().Lookup("radio.report_clicks")
 	require.NoError(t, err)
 	assert.False(t, def.Restart)
-	assert.Equal(t, KindBool, def.Kind)
+	assert.Equal(t, kindBool, def.Kind)
 
 	on, err := Get(ctx, s, Key[bool]{name: "radio.report_clicks"})
 	require.NoError(t, err)

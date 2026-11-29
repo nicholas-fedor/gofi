@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -193,6 +192,31 @@ func TestBatches(t *testing.T) {
 	assert.Empty(t, lb.Submissions(), "ListenBrainz is off")
 }
 
+// TestListenBrainzBatches covers a queue longer than a Last.fm batch going out to ListenBrainz in
+// one submission, since one submission to ListenBrainz takes up to 1,000 listens.
+func TestListenBrainzBatches(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.set(t, settings.LastfmKey, "false")
+
+	d := newDispatcher(r.deps)
+
+	for i := range 120 {
+		play := counted(angel, time.Now().Add(time.Duration(i-200)*time.Minute))
+		d.enqueue(t.Context(), &play)
+	}
+
+	d.flush(t.Context())
+
+	submissions := lb.Submissions()
+	require.Len(t, submissions, 1, "one submission takes every play")
+	assert.Len(t, submissions[0].Listens, 120)
+	assert.Zero(t, r.queued(t, scrobble.ListenBrainz))
+	assert.Empty(t, fm.Scrobbles(), "Last.fm is off")
+}
+
 // TestExpiry covers a play older than 14 days, which is dropped and logged rather than sent.
 func TestExpiry(t *testing.T) {
 	t.Parallel()
@@ -222,7 +246,7 @@ func TestRefused(t *testing.T) {
 	r := newRig(t, lb, fm)
 	d := newDispatcher(r.deps)
 
-	fm.Ignore(lastfm.IgnoredTooOld, lastfm.IgnoredDailyLimit)
+	fm.Ignore(lastfmtest.IgnoredTooOld, lastfmtest.IgnoredDailyLimit)
 	lb.Fail(http.StatusBadRequest)
 
 	d.handle(t.Context(), []event{counted(angel, time.Now().Add(-2*time.Hour)), counted(angel, time.Now())})

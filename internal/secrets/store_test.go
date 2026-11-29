@@ -29,11 +29,11 @@ func TestItem(t *testing.T) {
 	require.NoError(t, checkItem(Item(3, "token"), New("x")))
 
 	for _, bad := range []string{"", "Source/1", "source//1", "source/1/", "a b", "../x"} {
-		require.ErrorIs(t, checkItem(bad, Secret{}), ErrBadItem, bad)
+		require.ErrorIs(t, checkItem(bad, Secret{}), errBadItem, bad)
 	}
 
 	require.NoError(t, checkItem("x", New(strings.Repeat("a", maxValue))))
-	require.ErrorIs(t, checkItem("x", New(strings.Repeat("a", maxValue+1))), ErrTooLarge)
+	require.ErrorIs(t, checkItem("x", New(strings.Repeat("a", maxValue+1))), errTooLarge)
 }
 
 // TestReplace covers storing items with the write they belong with:

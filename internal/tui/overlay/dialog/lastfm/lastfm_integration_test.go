@@ -6,6 +6,7 @@ package lastfm_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -234,7 +235,7 @@ func TestStartFails(t *testing.T) {
 
 	linker := mocks.NewMockLinker(t)
 	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
-		Return(nil, &lastfm.APIError{Message: "Invalid API key", Code: 10}).Once()
+		Return(nil, fmt.Errorf("%w: Invalid API key", lastfm.ErrSignIn)).Once()
 
 	d := lastfmdialog.New(deps(t, linker))
 

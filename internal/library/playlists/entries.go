@@ -35,11 +35,11 @@ type Added struct {
 //
 // Returns:
 //   - Added: the playlist after the add, and how many items were added and left out.
-//   - error: [ErrNothingToAdd], [ErrNotKept] when every item was left out, [ErrNoPlaylist],
-//     [ErrFull], or the write failure.
+//   - error: a refusal of no items, [ErrNotKept] when every item was left out, [ErrNoPlaylist],
+//     a refusal of an add past the most entries, or the write failure.
 func (l *Library) Add(ctx context.Context, name string, items []queue.Item) (Added, error) {
 	if len(items) == 0 {
-		return Added{}, fmt.Errorf("add to playlist: %w", ErrNothingToAdd)
+		return Added{}, fmt.Errorf("add to playlist: %w", errNothingToAdd)
 	}
 
 	kept := slices.DeleteFunc(slices.Clone(items), func(item queue.Item) bool { return !keeps(&item) })
@@ -54,7 +54,7 @@ func (l *Library) Add(ctx context.Context, name string, items []queue.Item) (Add
 		}
 
 		if count+len(kept) > l.most {
-			return 0, ErrFull
+			return 0, errFull
 		}
 
 		for i := range kept {

@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -39,8 +38,7 @@ const forwardRate = 48000
 func runController(t *testing.T) (*playback.Controller, func()) {
 	t.Helper()
 
-	eng := engine.NewEngine(forwardRate)
-	sink := audiotest.NewSink(eng, forwardRate, 0)
+	eng, sink := audiotest.OpenEngine(t, forwardRate, 0)
 	ctrl := playback.New(sink, eng, open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -158,7 +156,7 @@ func TestForwardChanges(t *testing.T) {
 			bus.StationsChanged, bus.PlaylistsChanged, bus.FavoritesChanged, bus.HistoryChanged,
 			func() { bus.ScanProgress(40, true) }, func() { bus.Scanned(true) },
 			func() { bus.SearchChanged(source.LocalKey, false) }, func() { bus.WatchStatus(status) },
-			func() { bus.ScrobbleReport(report) }, func() { bus.Publish(changes.Change{}) },
+			func() { bus.ScrobbleReport(report) },
 		} {
 			publish()
 			synctest.Wait()
@@ -180,5 +178,11 @@ func TestForwardChanges(t *testing.T) {
 		}, sent)
 
 		forwardChanges(t.Context(), nil, func(tea.Msg) { t.Error("no subscription sends nothing") })
+
+		unknown := make(chan changes.Change, 1)
+		unknown <- changes.Change{}
+		close(unknown)
+
+		forwardChanges(t.Context(), unknown, func(tea.Msg) { t.Error("a change of no kind sends nothing") })
 	})
 }

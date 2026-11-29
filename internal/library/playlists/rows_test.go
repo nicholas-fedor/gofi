@@ -142,7 +142,7 @@ func TestItemsSkipUnavailable(t *testing.T) {
 
 	ctx := t.Context()
 	lib := withPlaylist(t, "A", "B", "C")
-	lib.UseChecker(gone{titles: map[string]bool{"B": true}, err: nil, short: false})
+	lib.checker = gone{titles: map[string]bool{"B": true}, err: nil, short: false}
 
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
@@ -171,12 +171,12 @@ func TestEntriesCheckFails(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
-	lib.UseChecker(gone{titles: nil, err: errCheck, short: false})
+	lib.checker = gone{titles: nil, err: errCheck, short: false}
 
 	_, _, err = lib.Items(ctx, playlist.ID)
 	require.ErrorIs(t, err, errCheck)
 
-	lib.UseChecker(gone{titles: nil, err: nil, short: true})
+	lib.checker = gone{titles: nil, err: nil, short: true}
 
 	page, err := lib.Entries(ctx, playlist.ID, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)

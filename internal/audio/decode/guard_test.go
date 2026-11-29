@@ -55,7 +55,7 @@ func TestGuardedStream(t *testing.T) {
 		filled, ok := guard.Stream(samples)
 		assert.Zero(t, filled)
 		assert.False(t, ok)
-		require.ErrorIs(t, guard.Err(), ErrDecoderPanic)
+		require.ErrorIs(t, guard.Err(), errDecoderPanic)
 	}
 
 	plain := Guard(&seqStream{id: 1, frames: 4, failAt: 2})

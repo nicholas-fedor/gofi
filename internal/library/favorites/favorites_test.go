@@ -30,7 +30,7 @@ func TestAddRemove(t *testing.T) {
 	again := fav
 	again.Title = "Angel (Remastered)"
 
-	fresh, err := lib.Add(ctx, &again)
+	fresh, err := lib.add(ctx, &again)
 	require.NoError(t, err)
 	assert.False(t, fresh, "a favorite marked again is no fresh one")
 
@@ -70,18 +70,18 @@ func TestAddRefuses(t *testing.T) {
 	}{
 		{name: "no kind", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: AnyKind}, want: ErrBadKind},
 		{name: "past the kinds", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: 9}, want: ErrBadKind},
-		{name: "no source", fav: Favorite{Source: "", Ref: "/a.flac", Kind: KindTrack}, want: ErrNotKept},
-		{name: "no ref", fav: Favorite{Source: "local", Ref: "", Kind: KindTrack}, want: ErrNotKept},
-		{name: "playlists", fav: Favorite{Source: "gofi", Ref: "1", Kind: KindTrack}, want: ErrNotKept},
+		{name: "no source", fav: Favorite{Source: "", Ref: "/a.flac", Kind: KindTrack}, want: errNotKept},
+		{name: "no ref", fav: Favorite{Source: "local", Ref: "", Kind: KindTrack}, want: errNotKept},
+		{name: "playlists", fav: Favorite{Source: "gofi", Ref: "1", Kind: KindTrack}, want: errNotKept},
 		{
 			name: "address", fav: Favorite{Source: "youtube:2", Ref: "https://example.com/?t=1", Kind: KindTrack},
-			want: ErrAddress,
+			want: errAddress,
 		},
-		{name: "stream", fav: Favorite{Source: "radio", Ref: "7", Kind: KindTrack}, want: ErrNotKept},
-		{name: "station name", fav: Favorite{Source: "radio", Ref: "Salad", Kind: KindStation}, want: ErrNotKept},
-		{name: "station zero", fav: Favorite{Source: "radio", Ref: "0", Kind: KindStation}, want: ErrNotKept},
-		{name: "station source", fav: Favorite{Source: "local", Ref: "7", Kind: KindStation}, want: ErrNotKept},
-		{name: "podcast album", fav: Favorite{Source: "podcast", Ref: "3", Kind: KindAlbum}, want: ErrNotKept},
+		{name: "stream", fav: Favorite{Source: "radio", Ref: "7", Kind: KindTrack}, want: errNotKept},
+		{name: "station name", fav: Favorite{Source: "radio", Ref: "Salad", Kind: KindStation}, want: errNotKept},
+		{name: "station zero", fav: Favorite{Source: "radio", Ref: "0", Kind: KindStation}, want: errNotKept},
+		{name: "station source", fav: Favorite{Source: "local", Ref: "7", Kind: KindStation}, want: errNotKept},
+		{name: "podcast album", fav: Favorite{Source: "podcast", Ref: "3", Kind: KindAlbum}, want: errNotKept},
 	}
 
 	for _, tc := range cases {
@@ -90,7 +90,7 @@ func TestAddRefuses(t *testing.T) {
 
 			lib := testLibrary(t, queuetest.Empty)
 
-			fresh, err := lib.Add(t.Context(), &tc.fav)
+			fresh, err := lib.add(t.Context(), &tc.fav)
 			require.ErrorIs(t, err, tc.want)
 			assert.False(t, fresh)
 		})
@@ -123,10 +123,10 @@ func TestWritesFail(t *testing.T) {
 	lib := testLibrary(t, queuetest.Empty)
 	require.NoError(t, lib.db.Close())
 
-	fav, err := FromItem(new(song("Angel")), KindTrack)
+	fav, err := fromItem(new(song("Angel")), KindTrack)
 	require.NoError(t, err)
 
-	_, err = lib.Add(ctx, &fav)
+	_, err = lib.add(ctx, &fav)
 	require.Error(t, err)
 
 	_, err = lib.Remove(ctx, fav.Key())
@@ -147,13 +147,13 @@ func TestStationNewID(t *testing.T) {
 
 	ctx := t.Context()
 	lib := testLibrary(t, queuetest.Empty)
-	lib.UseChecker(newChecker(lib.db, os.Stat))
+	lib.checker = NewStoreChecker(lib.db, os.Stat)
 
 	drone, err := stations.NewLibrary(lib.db).AddStation(ctx, "Drone Zone", "https://ice.somafm.com/dronezone", stations.Details{})
 	require.NoError(t, err)
 
 	old := FromStation(&drone)
-	fresh, err := lib.Add(ctx, &old)
+	fresh, err := lib.add(ctx, &old)
 	require.NoError(t, err)
 	require.True(t, fresh)
 
@@ -169,7 +169,7 @@ func TestStationNewID(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[Key]bool{old.Key(): true}, found, "the later station is no favorite")
 
-	fresh, err = lib.Add(ctx, &later)
+	fresh, err = lib.add(ctx, &later)
 	require.NoError(t, err)
 	assert.True(t, fresh)
 
@@ -196,7 +196,7 @@ func TestToggle(t *testing.T) {
 	lib := testLibrary(t, queuetest.Empty)
 
 	angel := song("Angel")
-	fav, err := FromItem(&angel, KindTrack)
+	fav, err := fromItem(&angel, KindTrack)
 	require.NoError(t, err)
 
 	now, err := lib.Toggle(ctx, &fav)
@@ -233,14 +233,14 @@ func TestOnChange(t *testing.T) {
 
 	item := song("Angel")
 
-	fav, err := FromItem(&item, KindAlbum)
+	fav, err := fromItem(&item, KindAlbum)
 	require.NoError(t, err)
 
-	added, err := favs.Add(ctx, &fav)
+	added, err := favs.add(ctx, &fav)
 	require.NoError(t, err)
 	assert.True(t, added)
 
-	added, err = favs.Add(ctx, &fav)
+	added, err = favs.add(ctx, &fav)
 	require.NoError(t, err)
 	assert.False(t, added)
 	assert.Equal(t, 1, told, "marking a favorite again changes nothing")
@@ -255,7 +255,7 @@ func TestOnChange(t *testing.T) {
 	assert.False(t, removed)
 	assert.Equal(t, 2, told, "unmarking what is no favorite changes nothing")
 
-	_, err = favs.Add(ctx, &Favorite{Kind: KindAlbum})
+	_, err = favs.add(ctx, &Favorite{Kind: KindAlbum})
 	require.Error(t, err)
 	assert.Equal(t, 2, told, "a refused change tells nothing")
 }
@@ -294,13 +294,13 @@ func TestKeys(t *testing.T) {
 	artist := catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 	angel := song("Angel")
 
-	track, err := FromItem(&angel, KindTrack)
+	track, err := fromItem(&angel, KindTrack)
 	require.NoError(t, err)
 
 	assert.Equal(t, track.Key(), TrackKey(angel.Source, angel.Ref))
 	assert.Equal(t, new(FromAlbum(&album)).Key(), AlbumKey(&album))
-	assert.Equal(t, new(FromArtist(&artist)).Key(), ArtistKey(&artist))
-	assert.Equal(t, Key{Source: source.RadioKey, Ref: "12", Kind: KindStation}, StationKey(12))
+	assert.Equal(t, new(fromArtist(&artist)).Key(), ArtistKey(&artist))
+	assert.Equal(t, Key{Source: source.RadioKey, Ref: "12", Kind: KindStation}, stationKey(12))
 	assert.Equal(t, Key{Source: source.RadioKey, Ref: "https://fip.example/s", Kind: KindStation},
 		StreamKey("https://fip.example/s"))
 }
@@ -311,6 +311,6 @@ func TestKeyStream(t *testing.T) {
 	t.Parallel()
 
 	assert.True(t, StreamKey("https://groove.example/stream").stream())
-	assert.False(t, StationKey(7).stream())
+	assert.False(t, stationKey(7).stream())
 	assert.False(t, TrackKey(source.LocalKey, "a.flac").stream())
 }

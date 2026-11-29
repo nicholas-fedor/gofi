@@ -64,7 +64,7 @@ func TestPlaylistItems(t *testing.T) {
 	assert.Equal(t, []queue.Item{entry}, items)
 
 	_, err = PlaylistItems(ctx, nil, nil, own, catalog.Origin{Source: source.PlaylistsKey, Ref: "nope"})
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 
 	_, err = PlaylistItems(ctx, nil, nil, ownItems{err: errRefused, items: nil}, mine)
 	require.ErrorIs(t, err, errRefused)

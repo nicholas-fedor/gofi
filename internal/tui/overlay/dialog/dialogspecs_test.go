@@ -107,11 +107,9 @@ func newListsRig(t *testing.T) *listsRig {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(available{})
+	own := playlists.NewLibrary(db, queuetest.Empty, available{})
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(favoritesAvailable{})
+	favs := favorites.NewLibrary(db, queuetest.Empty, favoritesAvailable{})
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 	files.Listing = library.BoardAlbums()
@@ -850,9 +848,9 @@ func TestWelcomeKeeps(t *testing.T) {
 
 		cfg := fr.Session.Settings
 
-		on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
+		firstRun, err := cfg.Get(t.Context(), settings.FirstRunKey)
 		require.NoError(t, err)
-		assert.False(t, on)
+		assert.Equal(t, "false", firstRun.Text)
 
 		appearance, err := cfg.Get(t.Context(), settings.AppearanceKey)
 		require.NoError(t, err)

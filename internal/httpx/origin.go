@@ -30,9 +30,9 @@ type startPoint struct {
 // originKey is the context key of a request's origin.
 type originKey struct{}
 
-// ErrPrivateAddress is returned for a request that an address from a public origin led to an
+// errPrivateAddress is returned for a request that an address from a public origin led to an
 // address on the user's own network, such as a station's redirect to a router's admin page.
-var ErrPrivateAddress = errors.New("refused an address on the local network that a public address led to")
+var errPrivateAddress = errors.New("refused an address on the local network that a public address led to")
 
 // proxyEnv names the variables that name the proxies [http.ProxyFromEnvironment] sends
 // requests through, which a request may always reach.
@@ -49,14 +49,15 @@ var (
 	sharedSpace = netip.MustParsePrefix("100.64.0.0/10")
 )
 
-// WithOrigin returns a context whose requests may reach the user's own network only when
-// rawURL is on it: an address on a private network or the loopback, a local name such as
-// nas.local, or a host that resolves to such an address. Requests to rawURL's own host are
-// always allowed. A request it leads to elsewhere is refused with [ErrPrivateAddress] when it
-// reaches such an address from a public origin. It leads elsewhere by a redirect or because a
+// WithOrigin returns a context whose requests may reach the user's own network only when rawURL is
+// on it: an address on a private network or the loopback, a local name such as nas.local, or a host
+// that resolves to such an address.
+//
+// Requests to rawURL's own host are always allowed. A request it leads to elsewhere is refused when
+// it reaches such an address from a public origin. It leads elsewhere by a redirect or because a
 // playlist or feed names the address. The check is made on each address dialed, so a name that
-// resolves to a private address is caught too. A connection the client already holds to a host
-// is reused unchecked.
+// resolves to a private address is caught too. A connection the client already holds to a host is
+// reused unchecked.
 //
 // Parameters:
 //   - ctx: the requests' context.
@@ -144,7 +145,7 @@ func (o *startPoint) control(toOrigin, toProxy bool) func(network, address strin
 		case toProxy, !private, o.local.Load():
 			return nil
 		default:
-			return ErrPrivateAddress
+			return errPrivateAddress
 		}
 	}
 }

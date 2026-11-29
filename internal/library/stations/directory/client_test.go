@@ -176,7 +176,7 @@ func TestClientStops(t *testing.T) {
 		want error
 	}{
 		"refused":      {status: http.StatusBadRequest, want: nil},
-		"rate limited": {status: http.StatusTooManyRequests, want: ErrRateLimited},
+		"rate limited": {status: http.StatusTooManyRequests, want: errRateLimited},
 	}
 
 	for name, tc := range tests {
@@ -192,7 +192,7 @@ func TestClientStops(t *testing.T) {
 			if tc.want != nil {
 				require.ErrorIs(t, err, tc.want)
 			} else {
-				var status *StatusError
+				var status *statusError
 
 				require.ErrorAs(t, err, &status)
 				assert.Equal(t, tc.status, status.Code)
@@ -233,7 +233,7 @@ func TestClientUnavailable(t *testing.T) {
 	_, err := client.Search(t.Context(), &Query{Name: "jazz"})
 	require.ErrorIs(t, err, ErrUnavailable)
 
-	var status *StatusError
+	var status *statusError
 
 	require.ErrorAs(t, err, &status)
 	assert.Equal(t, http.StatusInternalServerError, status.Code)
@@ -293,7 +293,7 @@ func TestClientNoServers(t *testing.T) {
 	client := New(Options{HTTP: nil, Resolver: resolver, Shuffle: nil, Servers: nil})
 
 	err := client.Click(t.Context(), directorytest.FIP)
-	require.ErrorIs(t, err, ErrNoServers)
+	require.ErrorIs(t, err, errNoServers)
 	require.ErrorIs(t, err, errLookup)
 }
 

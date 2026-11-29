@@ -70,11 +70,9 @@ func newListsRig(t *testing.T) *listsRig {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(goneTitles{"B": true})
+	own := playlists.NewLibrary(db, queuetest.Empty, goneTitles{"B": true})
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(everyFavorite{})
+	favs := favorites.NewLibrary(db, queuetest.Empty, everyFavorite{})
 
 	return &listsRig{db: db, own: own, favs: favs, plays: history.NewLog(db)}
 }
@@ -88,10 +86,10 @@ func newListsRig(t *testing.T) *listsRig {
 func (r *listsRig) favor(t *testing.T, item queue.Item, kind favorites.Kind) {
 	t.Helper()
 
-	fav, err := favorites.FromItem(&item, kind)
+	fav, err := r.favs.Current(t.Context(), &item, kind)
 	require.NoError(t, err)
 
-	_, err = r.favs.Add(t.Context(), &fav)
+	_, err = r.favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 }
 

@@ -251,7 +251,7 @@ func favorSearchBoard(t *testing.T, favs *favorites.Library) {
 	for _, album := range found.Albums {
 		if slices.Contains([]string{"Music Has the Right to Children", "Tomorrow’s Harvest"}, album.Title) {
 			fav := favorites.FromAlbum(&album)
-			_, err := favs.Add(t.Context(), &fav)
+			_, err := favs.Toggle(t.Context(), &fav)
 			require.NoError(t, err)
 		}
 	}
@@ -259,10 +259,10 @@ func favorSearchBoard(t *testing.T, favs *favorites.Library) {
 	for _, track := range found.Tracks {
 		if slices.Contains([]string{"Roygbiv", "Music Is Math"}, track.Title) {
 			item := queue.ItemOf(track)
-			fav, err := favorites.FromItem(&item, favorites.KindTrack)
+			fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 			require.NoError(t, err)
 
-			_, err = favs.Add(t.Context(), &fav)
+			_, err = favs.Toggle(t.Context(), &fav)
 			require.NoError(t, err)
 		}
 	}

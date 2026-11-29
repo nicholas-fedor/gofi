@@ -1,6 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//go:build linux
+
 package output_test
 
 import (
@@ -103,9 +105,8 @@ func TestFollowingOutputPlays(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(nil)
-		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, cdRate, cdRate)
-		out := output.OpenFake(ctx, t, device, eng, cdRate)
+		eng, out := openFollowing(ctx, t, device)
 
 		out.Flush(func() { eng.Load(track, 0) })
 
@@ -140,10 +141,9 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(nil)
-		eng := engine.NewFollowingEngine(cdRate)
 		first, _ := seqTrack(1, 100, cdRate)
 		second, _ := seqTrack(2, hiRate, hiRate)
-		out := output.OpenFake(ctx, t, device, eng, cdRate)
+		eng, out := openFollowing(ctx, t, device)
 
 		out.Flush(func() { eng.Load(first, 0) })
 		eng.EnqueueAt(second, 0)
@@ -181,9 +181,8 @@ func TestFollowingOutputRefusedRate(t *testing.T) {
 		defer cancel()
 
 		device := output.NewFakeDevice(map[int]bool{hiRate: true})
-		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, hiRate, hiRate)
-		out := output.OpenFake(ctx, t, device, eng, cdRate)
+		eng, out := openFollowing(ctx, t, device)
 
 		out.Flush(func() { eng.Load(track, 0) })
 		out.Play()
@@ -210,9 +209,8 @@ func TestFollowingOutputFlushAndFailure(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 
 		device := output.NewFakeDevice(nil)
-		eng := engine.NewFollowingEngine(cdRate)
 		track, _ := seqTrack(1, cdRate, cdRate)
-		out := output.OpenFake(ctx, t, device, eng, cdRate)
+		eng, out := openFollowing(ctx, t, device)
 
 		out.Flush(func() { eng.Load(track, 0) })
 		out.Play()
@@ -251,11 +249,11 @@ func TestNullOutputFollowsRates(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
-		eng := engine.NewFollowingEngine(output.DefaultSampleRate)
 		track, _ := seqTrack(1, 192_000*2, 192_000)
 
-		out, err := output.OpenNull(ctx, output.Options{AppName: "", SampleRate: output.DefaultSampleRate, DeviceBuffer: 0, StreamBuffer: 0},
-			eng)
+		eng, out, err := engine.Open(ctx, engine.OpenOptions{
+			AppName: "", SampleRate: 0, Output: engine.OutputOf(output.OpenNull),
+		})
 		require.NoError(t, err)
 
 		out.Flush(func() { eng.Load(track, 0) })
@@ -272,4 +270,32 @@ func TestNullOutputFollowsRates(t *testing.T) {
 		assert.Same(t, track, pos.Track)
 		assert.InDelta(t, time.Second.Seconds(), pos.Elapsed.Seconds(), 0.05, "a second of the track at its rate")
 	})
+}
+
+// openFollowing opens an engine in auto that plays into a following output on device, as the
+// player opens one where a sound server lets the rate change.
+//
+// Parameters:
+//   - ctx: the output's lifetime.
+//   - t: the test.
+//   - device: the fake device.
+//
+// Returns:
+//   - *engine.Engine: the engine, which follows the tracks' rates.
+//   - *output.Following: the output, at the default rate.
+func openFollowing(ctx context.Context, t *testing.T, device *output.FakeDevice) (*engine.Engine, *output.Following) {
+	t.Helper()
+
+	var out *output.Following
+
+	opener := func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error) {
+		out = output.OpenFake(ctx, t, device, src, opts.SampleRate)
+
+		return out, nil
+	}
+
+	eng, _, err := engine.Open(ctx, engine.OpenOptions{AppName: "", SampleRate: 0, Output: opener})
+	require.NoError(t, err)
+
+	return eng, out
 }

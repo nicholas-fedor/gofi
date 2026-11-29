@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -35,6 +34,9 @@ type sender struct {
 // itemListenBrainzToken is the secrets store item of the ListenBrainz user token.
 const itemListenBrainzToken = "scrobble/listenbrainz/token"
 
+// maxListens is the most listens one submit-listens request takes.
+const maxListens = 1000
+
 var (
 	_ scrobble.Service = Service{root: ""}
 	_ scrobble.Sender  = sender{client: nil, token: secrets.Secret{}}
@@ -49,6 +51,15 @@ var (
 //   - Service: the service.
 func NewService(root string) Service {
 	return Service{root: root}
+}
+
+// Batch returns the most plays one submission takes, which is the 1,000 listens one
+// submit-listens request takes.
+//
+// Returns:
+//   - int: the most plays.
+func (Service) Batch() int {
+	return maxListens
 }
 
 // Begin checks the user token with ListenBrainz when the flow's one step is taken.
@@ -190,25 +201,42 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 
 // Submit sends plays as one submission, which ListenBrainz takes or refuses whole.
 //
+// A play whose listen breaks the bounds ListenBrainz documents for one listen is dropped alone
+// and never sent, so it cannot get the whole submission refused.
+//
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - plays: the plays.
 //
 // Returns:
-//   - []scrobble.Outcome: every play sent.
+//   - []scrobble.Outcome: each play's outcome, sent or dropped.
 //   - error: the call failure. For listens ListenBrainz refuses, it matches
 //     [scrobble.ErrRejected], and for a token it refuses, [scrobble.ErrSignIn].
 func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.Outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
+	outcomes := make([]scrobble.Outcome, 0, len(plays))
 	listens := make([]trackPlay, 0, len(plays))
+
 	for i := range plays {
-		listens = append(listens, *listenOf(&plays[i]))
+		one := listenOf(&plays[i])
+		if !withinBounds(one) {
+			outcomes = append(outcomes, scrobble.OutcomeDropped)
+
+			continue
+		}
+
+		outcomes = append(outcomes, scrobble.OutcomeSent)
+		listens = append(listens, *one)
+	}
+
+	if len(listens) == 0 {
+		return outcomes, nil
 	}
 
 	err := s.client.submit(ctx, s.token, listens)
-	if errors.Is(err, ErrRejected) {
+	if errors.Is(err, errRejected) {
 		return nil, fmt.Errorf("%w: %w", scrobble.ErrRejected, err)
 	}
 
@@ -216,7 +244,7 @@ func (s sender) Submit(ctx context.Context, plays []scrobble.Play) ([]scrobble.O
 		return nil, listenBrainzFailure(err)
 	}
 
-	return slices.Repeat([]scrobble.Outcome{scrobble.OutcomeSent}, len(plays)), nil
+	return outcomes, nil
 }
 
 // listenOf returns a play as ListenBrainz takes it.

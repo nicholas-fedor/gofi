@@ -14,7 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	ownlists "github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -125,8 +127,9 @@ func ownListsBuild(keep func(t *testing.T, cfg *rig.Config), keys ...string) boa
 func keepOwnPlaylists(t *testing.T, cfg *rig.Config) {
 	t.Helper()
 
+	cfg.Playlists = ownlists.NewLibrary(cfg.Session.Store, queuetest.Empty,
+		playlists.EntryChecker{Gone: []string{playlists.GoneServerKey}})
 	lib, ctx := cfg.Playlists, t.Context()
-	lib.UseChecker(playlists.EntryChecker{Gone: []string{playlists.GoneServerKey}})
 
 	// The board shows Late Night's first 15 entries. The 12 after them last as long as the gofi
 	// board says the playlist lasts in all.
@@ -213,7 +216,8 @@ func keepFavorites(t *testing.T, cfg *rig.Config) {
 
 	favs := playlists.BoardFavorites()
 	missing := favs[slices.IndexFunc(favs, func(fav favorites.Favorite) bool { return fav.Title == "Svefn-g-englar" })]
-	cfg.Favorites.UseChecker(playlists.FavoriteChecker{Gone: []string{playlists.GoneServerKey}, Missing: []string{missing.Ref}})
+	cfg.Favorites = favorites.NewLibrary(cfg.Session.Store, queuetest.Empty,
+		playlists.FavoriteChecker{Gone: []string{playlists.GoneServerKey}, Missing: []string{missing.Ref}})
 
 	// The favorites list the newest first, and those added together the last added first.
 	for i, fav := range slices.Backward(favs) {
@@ -221,7 +225,7 @@ func keepFavorites(t *testing.T, cfg *rig.Config) {
 			fav.Source, fav.Ref = source.RadioKey, strconv.Itoa(i+1)
 		}
 
-		_, err := cfg.Favorites.Add(t.Context(), &fav)
+		_, err := cfg.Favorites.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 	}
 }
@@ -264,7 +268,7 @@ func keepOwnLists(t *testing.T, cfg *rig.Config) {
 
 	playing.Ref = "own-lists-" + playing.Ref
 
-	_, err = cfg.Favorites.Add(t.Context(), &playing)
+	_, err = cfg.Favorites.Toggle(t.Context(), &playing)
 	require.NoError(t, err)
 
 	recordPlays(t, cfg)
@@ -350,9 +354,9 @@ func keepPlaying(t *testing.T, cfg *rig.Config) {
 func keepTrack(t *testing.T, cfg *rig.Config, item *queue.Item) {
 	t.Helper()
 
-	fav, err := favorites.FromItem(item, favorites.KindTrack)
+	fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: item})
 	require.NoError(t, err)
 
-	_, err = cfg.Favorites.Add(t.Context(), &fav)
+	_, err = cfg.Favorites.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 }

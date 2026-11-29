@@ -183,7 +183,7 @@ func (r Remote) Prev(ctx context.Context) error {
 //
 // Returns:
 //   - QueuePage: the whole queue.
-//   - error: the call failure, or [ErrQueueChanging].
+//   - error: the call failure, or the failure of a queue that kept changing.
 func (r Remote) Queue(ctx context.Context) (QueuePage, error) {
 	for range queueTries {
 		var whole QueuePage
@@ -208,7 +208,7 @@ func (r Remote) Queue(ctx context.Context) (QueuePage, error) {
 		}
 	}
 
-	return QueuePage{}, ErrQueueChanging
+	return QueuePage{}, errQueueChanging
 }
 
 // Remove deletes the queue entry with id.

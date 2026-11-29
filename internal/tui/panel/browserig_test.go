@@ -67,8 +67,7 @@ func newFavBrowseRig(t *testing.T, change func(opts *assembly.Options)) *favBrow
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+	favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	found := radio.BrowseStations()
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
@@ -137,8 +136,10 @@ func (r *favBrowseRig) mark(t *testing.T, name string) string {
 func (r *favBrowseRig) isFavorite(t *testing.T, name string) bool {
 	t.Helper()
 
-	fav, err := r.favs.Station(t.Context(), name)
+	station, err := stations.Find(t.Context(), r.db, name)
 	require.NoError(t, err)
+
+	fav := favorites.FromStation(&station)
 
 	found, err := r.favs.Is(t.Context(), []favorites.Key{fav.Key()})
 	require.NoError(t, err)

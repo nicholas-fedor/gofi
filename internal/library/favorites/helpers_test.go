@@ -67,8 +67,7 @@ func newStore(t *testing.T) *store.Store {
 func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, error)) *Library {
 	t.Helper()
 
-	lib := NewLibrary(newStore(t), saved)
-	lib.UseChecker(everything{})
+	lib := NewLibrary(newStore(t), saved, everything{})
 
 	ticks := 0
 	lib.now = func() time.Time {
@@ -107,10 +106,10 @@ func song(title string) queue.Item {
 func added(t *testing.T, lib *Library, item queue.Item, kind Kind) Favorite {
 	t.Helper()
 
-	fav, err := FromItem(&item, kind)
+	fav, err := fromItem(&item, kind)
 	require.NoError(t, err)
 
-	fresh, err := lib.Add(t.Context(), &fav)
+	fresh, err := lib.add(t.Context(), &fav)
 	require.NoError(t, err)
 	require.True(t, fresh)
 

@@ -119,10 +119,10 @@ func TestUpdateRefusals(t *testing.T) {
 		want   error
 	}{
 		{"taken name", Change{Name: "b", URL: "http://radio.example/a"}, ErrExists},
-		{"empty name", Change{Name: " ", URL: "http://radio.example/a"}, ErrBadName},
-		{"long name", Change{Name: strings.Repeat("x", maxName+1), URL: "http://radio.example/a"}, ErrBadName},
-		{"bad URL", Change{Name: "a", URL: "ftp://radio.example/a"}, ErrBadURL},
-		{"long genre", Change{Name: "a", URL: "http://radio.example/a", Genre: strings.Repeat("x", maxName+1)}, ErrBadGenre},
+		{"empty name", Change{Name: " ", URL: "http://radio.example/a"}, errBadName},
+		{"long name", Change{Name: strings.Repeat("x", maxName+1), URL: "http://radio.example/a"}, errBadName},
+		{"bad URL", Change{Name: "a", URL: "ftp://radio.example/a"}, errBadURL},
+		{"long genre", Change{Name: "a", URL: "http://radio.example/a", Genre: strings.Repeat("x", maxName+1)}, errBadGenre},
 		{"bad country", Change{Name: "a", URL: "http://radio.example/a", Country: "USA"}, ErrBadCountry},
 	}
 
@@ -225,7 +225,7 @@ func TestDetailRefusals(t *testing.T) {
 
 	for name, details := range tests {
 		_, err := NewLibrary(db).AddStation(t.Context(), "a", "https://radio.example/a", details)
-		require.ErrorIs(t, err, ErrBadDetails, name)
+		require.ErrorIs(t, err, errBadDetails, name)
 	}
 
 	all, err := List(t.Context(), db)

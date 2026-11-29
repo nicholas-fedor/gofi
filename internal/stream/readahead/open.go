@@ -32,7 +32,7 @@ type shaped struct {
 //   - ctx: bounds the stream and its refetches, and carries the logger.
 //   - body: the response body.
 //   - resume: where the body starts and how to fetch the rest.
-//   - limit: how many bytes to read ahead, or 0 for [DefaultLimit].
+//   - limit: how many bytes to read ahead, or 0 for 1 MiB.
 //
 // Returns:
 //   - *Reader: the stream.
@@ -50,7 +50,7 @@ func Open(ctx context.Context, body io.ReadCloser, resume Resume, limit int) *Re
 //   - ctx: bounds the stream and its refetches, and carries the logger.
 //   - body: the response body.
 //   - resume: where the body starts and how to fetch the rest.
-//   - limit: how many bytes to read ahead, or 0 for [DefaultLimit].
+//   - limit: how many bytes to read ahead, or 0 for 1 MiB.
 //   - shape: reads the resumed body as the decoder needs it.
 //
 // Returns:

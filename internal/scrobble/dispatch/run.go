@@ -64,6 +64,11 @@ const (
 	logPlays = "plays"
 )
 
+// serverBatch is the most plays of a music server one read of the queue takes.
+//
+// A server hears of each play in a call of its own, so the batch only bounds the read.
+const serverBatch = 50
+
 // waitsForSecrets is the log message for a scrobbler that cannot open the secrets store at start.
 const waitsForSecrets = "scrobbling to ListenBrainz and Last.fm waits for the secrets store"
 
@@ -120,6 +125,22 @@ func Start(ctx context.Context, ctrl playback.Subscriber, deps *Deps, openNow se
 			deps.Log.Warn().Err(err).Msg("scrobbling stopped")
 		}
 	}
+}
+
+// batch returns the most plays one submission to a service takes.
+//
+// Parameters:
+//   - name: the service's name, or a music server's source key.
+//
+// Returns:
+//   - int: the service's batch, or the music servers' for a source key.
+func (d *Deps) batch(name string) int {
+	service, ok := d.service(name)
+	if !ok {
+		return serverBatch
+	}
+
+	return service.Batch()
 }
 
 // service returns the scrobbling service with a name.

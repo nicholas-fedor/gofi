@@ -112,7 +112,7 @@ func TestLevelRampTo(t *testing.T) {
 func TestEngineGain(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	first, _ := seqTrack(1, 100, testRate)
 	second, _ := seqTrack(2, 300, testRate)
 
@@ -153,14 +153,14 @@ func TestNewTrackGain(t *testing.T) {
 	unity, _ := seqTrack(1, 10, testRate)
 	track := NewTrack(unity.Decoded(), 2)
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	e.EnqueueAt(track, 0)
 
 	out := pull(e, 3)
 	assert.InDelta(t, 2, out[0][1], 0)
 	assert.InDelta(t, 2, out[1][0], 0)
 
-	assert.Equal(t, 2205, NewEngine(44100).rampFrames())
-	assert.Equal(t, 2400, NewEngine(48000).rampFrames())
-	assert.Equal(t, 1, NewEngine(1).rampFrames(), "a ramp takes at least one frame")
+	assert.Equal(t, 2205, newEngine(44100).rampFrames())
+	assert.Equal(t, 2400, newEngine(48000).rampFrames())
+	assert.Equal(t, 1, newEngine(1).rampFrames(), "a ramp takes at least one frame")
 }

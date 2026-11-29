@@ -5,6 +5,7 @@ package search_test
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -291,7 +293,7 @@ func TestFindPlaylists(t *testing.T) {
 		assert.NotContains(t, frame, "VIDEOS")
 		assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 
-		own := playlistsRig(t, playlists.NewLibrary(ownStore(t), queuetest.Empty))
+		own := playlistsRig(t, playlists.NewLibrary(ownStore(t), queuetest.Empty, availability.New(ownStore(t), os.Stat)))
 		own.Press(panelview.TabPlaylists.Key(), "f")
 		assert.False(t, showing(own), "gofi's own playlists have no find")
 	})

@@ -36,11 +36,11 @@ func TestSniff(t *testing.T) {
 		{name: "ts", head: tsPackets(1), want: containerTS, err: nil},
 		{name: "adts", head: adtsFrames(1), want: containerADTS, err: nil},
 		{name: "mp3", head: silentFrames(1), want: containerMP3, err: nil},
-		{name: "fmp4", head: []byte("\x00\x00\x00\x18ftypiso6"), want: 0, err: ErrFragmentedMP4},
-		{name: "moof", head: []byte("\x00\x00\x00\x18moof"), want: 0, err: ErrFragmentedMP4},
-		{name: "unknown", head: []byte("OggS\x00\x02\x00\x00"), want: 0, err: ErrUnknownSegment},
-		{name: "reserved layer", head: []byte{0xff, 0xe0}, want: 0, err: ErrUnknownSegment},
-		{name: "empty", head: nil, want: 0, err: ErrUnknownSegment},
+		{name: "fmp4", head: []byte("\x00\x00\x00\x18ftypiso6"), want: 0, err: errFragmentedMP4},
+		{name: "moof", head: []byte("\x00\x00\x00\x18moof"), want: 0, err: errFragmentedMP4},
+		{name: "unknown", head: []byte("OggS\x00\x02\x00\x00"), want: 0, err: errUnknownSegment},
+		{name: "reserved layer", head: []byte{0xff, 0xe0}, want: 0, err: errUnknownSegment},
+		{name: "empty", head: nil, want: 0, err: errUnknownSegment},
 	}
 
 	for _, tt := range tests {

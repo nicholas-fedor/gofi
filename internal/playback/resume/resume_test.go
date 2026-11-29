@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
-	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -51,8 +50,7 @@ type player struct {
 func newPlayer(t *testing.T) *player {
 	t.Helper()
 
-	eng := engine.NewEngine(output.DefaultSampleRate)
-	sink := audiotest.NewSink(eng, output.DefaultSampleRate, 4096)
+	eng, sink := audiotest.OpenEngine(t, output.DefaultSampleRate, 4096)
 
 	registry := source.NewRegistry()
 	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}})
@@ -386,8 +384,8 @@ func TestRunCanceledFirst(t *testing.T) {
 	t.Run("stopped", func(t *testing.T) {
 		t.Parallel()
 
-		eng := engine.NewEngine(output.DefaultSampleRate)
-		ctrl := playback.New(audiotest.NewSink(eng, output.DefaultSampleRate, 4096), eng,
+		eng, sink := audiotest.OpenEngine(t, output.DefaultSampleRate, 4096)
+		ctrl := playback.New(sink, eng,
 			open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
 
 		ctx, cancel := context.WithCancel(t.Context())

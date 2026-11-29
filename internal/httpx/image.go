@@ -26,8 +26,8 @@ var (
 	ErrNotImage = errors.New("the server did not send an image")
 	// ErrEmptyImage is returned by [ReadImage] for a response with an empty body.
 	ErrEmptyImage = errors.New("the server sent an empty image")
-	// ErrImageTooLarge is returned by [ReadImage] for a picture larger than its limit.
-	ErrImageTooLarge = errors.New("the image is too large")
+	// errImageTooLarge is returned by [ReadImage] for a picture larger than its limit.
+	errImageTooLarge = errors.New("the image is too large")
 )
 
 // ReadImage reads a picture response whole and closes its body, so the picture outlives the
@@ -41,7 +41,7 @@ var (
 //
 // Returns:
 //   - Image: the picture and its media type.
-//   - error: [ErrNotImage], [ErrEmptyImage], [ErrImageTooLarge], or the read failure.
+//   - error: [ErrNotImage], [ErrEmptyImage], the failure of an image past the limit, or the read failure.
 func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	defer func() { _ = resp.Body.Close() }()
 
@@ -52,7 +52,7 @@ func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	}
 
 	if resp.ContentLength > limit {
-		return Image{}, fmt.Errorf("%w: %d bytes", ErrImageTooLarge, resp.ContentLength)
+		return Image{}, fmt.Errorf("%w: %d bytes", errImageTooLarge, resp.ContentLength)
 	}
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
@@ -64,7 +64,7 @@ func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	case len(data) == 0:
 		return Image{}, ErrEmptyImage
 	case int64(len(data)) > limit:
-		return Image{}, fmt.Errorf("%w: over %d bytes", ErrImageTooLarge, limit)
+		return Image{}, fmt.Errorf("%w: over %d bytes", errImageTooLarge, limit)
 	default:
 		return Image{Type: contentType, Data: data}, nil
 	}

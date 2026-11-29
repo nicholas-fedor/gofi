@@ -67,17 +67,17 @@ func TestFrom(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t, queuetest.Empty)
 	checker := &countingChecker{}
-	lib.UseChecker(checker)
+	lib.checker = checker
 
 	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines", "Heligoland"} {
 		fav := FromAlbum(&catalog.Album{Source: source.LocalKey, Ref: title, Title: title, Duration: time.Hour})
 
-		_, err := lib.Add(ctx, &fav)
+		_, err := lib.add(ctx, &fav)
 		require.NoError(t, err)
 	}
 
 	other := FromAlbum(&catalog.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
-	_, err := lib.Add(ctx, &other)
+	_, err := lib.add(ctx, &other)
 	require.NoError(t, err)
 
 	added(t, lib, song("Angel"), KindTrack)
@@ -155,7 +155,7 @@ func TestFavoriteStations(t *testing.T) {
 	require.NoError(t, err)
 
 	fav := FromStation(&groove)
-	_, err = lib.Add(ctx, &fav)
+	_, err = lib.add(ctx, &fav)
 	require.NoError(t, err)
 
 	found, err := lib.FavoriteStations(ctx, []int64{groove.ID, dublab.ID})
@@ -216,7 +216,7 @@ func TestIsStreams(t *testing.T) {
 	require.NoError(t, err)
 
 	fav := FromStation(&groove)
-	_, err = lib.Add(ctx, &fav)
+	_, err = lib.add(ctx, &fav)
 	require.NoError(t, err)
 
 	found, err := lib.Is(ctx, []Key{

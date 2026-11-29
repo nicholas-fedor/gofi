@@ -44,7 +44,7 @@ func TestFind(t *testing.T) {
 		{name: "  Extra ", want: two.ID, err: nil},
 		{name: "radio", want: three.ID, err: nil},
 		{name: three.FeedURL, want: three.ID, err: nil},
-		{name: "Song", want: 0, err: ErrAmbiguous},
+		{name: "Song", want: 0, err: errAmbiguous},
 		{name: "nothing", want: 0, err: ErrNoPodcast},
 		{name: "", want: 0, err: ErrNoPodcast},
 	}

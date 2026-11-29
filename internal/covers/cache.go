@@ -91,13 +91,14 @@ const (
 )
 
 var (
-	// ErrNoDir is returned by [New] when [Options.Dir] is empty.
-	ErrNoDir = errors.New("the art cache has no directory")
-	// ErrBadImage is returned for a cover that is not a PNG, JPEG, GIF or WebP image gofi can
-	// decode, or one too large to decode. [Cache.Load] returns it wrapped with
-	// [source.ErrNoArt] and remembers the album as one without a cover, because fetching it
-	// again gives the same bytes.
-	ErrBadImage = errors.New("the cover is not an image gofi decodes")
+	// errNoDir is returned by [New] when [Options.Dir] is empty.
+	errNoDir = errors.New("the art cache has no directory")
+	// errBadImage is returned for a cover that is not a PNG, JPEG, GIF or WebP image gofi can
+	// decode, or one too large to decode.
+	//
+	// [Cache.Load] returns it wrapped with [source.ErrNoArt] and remembers the album as one without
+	// a cover, because fetching it again gives the same bytes.
+	errBadImage = errors.New("the cover is not an image gofi decodes")
 	// errPanic is returned when a fetch panics, so its waiters still get an answer.
 	errPanic = errors.New("the cover fetch panicked")
 	// errNotCached is returned when the cache holds no answer for a cover.
@@ -111,10 +112,10 @@ var (
 //
 // Returns:
 //   - *Cache: the cache.
-//   - error: [ErrNoDir].
+//   - error: a failure for an empty directory.
 func New(opts Options) (*Cache, error) {
 	if opts.Dir == "" {
-		return nil, ErrNoDir
+		return nil, errNoDir
 	}
 
 	return &Cache{
@@ -150,7 +151,7 @@ func New(opts Options) (*Cache, error) {
 //   - [image.Image]: the cover, an [*image.RGBA] at most [source.ArtSize] pixels a side. The
 //     callers that share a fetch share the image, so none may change it.
 //   - error: [source.ErrNoArt] for an album without a cover. For one whose image does not
-//     decode, it also matches [ErrBadImage]. Otherwise the context's end or the source's
+//     decode, it also says the image does not decode. Otherwise the context's end or the source's
 //     failure.
 func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
 	name := fileName(key, album)
@@ -225,7 +226,7 @@ func (c *Cache) Wait() {
 //
 // Returns:
 //   - [image.Image]: the scaled cover.
-//   - error: [ErrBadImage], or ctx's error.
+//   - error: the failure of a cover gofi cannot decode, or ctx's error.
 func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
 	select {
 	case c.decodes <- struct{}{}:
@@ -255,7 +256,7 @@ func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
 //
 // Returns:
 //   - [image.Image]: the scaled cover.
-//   - error: [source.ErrNoArt], [ErrBadImage], or the fetch failure.
+//   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
 func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, name, album string) (image.Image, error) {
 	body, mediaType, err := src.Art(ctx, album)
 	if err != nil {
@@ -274,7 +275,7 @@ func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, name, album st
 	}
 
 	small, err := c.decode(ctx, data)
-	if errors.Is(err, ErrBadImage) {
+	if errors.Is(err, errBadImage) {
 		c.remember(name)
 
 		return nil, fmt.Errorf("%w: %w (%q)", source.ErrNoArt, err, mediaType)

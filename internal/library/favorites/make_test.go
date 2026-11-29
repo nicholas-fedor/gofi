@@ -25,20 +25,20 @@ func TestFromItem(t *testing.T) {
 
 	item := song("Angel")
 
-	track, err := FromItem(&item, KindTrack)
+	track, err := fromItem(&item, KindTrack)
 	require.NoError(t, err)
 	assert.Equal(t, Key{Source: "local", Ref: "/music/Angel.flac", Kind: KindTrack}, track.Key())
 	assert.Equal(t, []any{"Angel", "Massive Attack", "Mezzanine", 1998, 6 * time.Minute},
 		[]any{track.Title, track.Artist, track.Album, track.Year, track.Duration})
 
-	album, err := FromItem(&item, KindAlbum)
+	album, err := fromItem(&item, KindAlbum)
 	require.NoError(t, err)
 	assert.Equal(t, Key{Source: "local", Ref: "Massive Attack\x1fMezzanine", Kind: KindAlbum}, album.Key())
 	assert.Equal(t, "Mezzanine", album.Title)
 	assert.Equal(t, "Massive Attack", album.Artist)
 	assert.Zero(t, album.Duration)
 
-	artist, err := FromItem(&item, KindArtist)
+	artist, err := fromItem(&item, KindArtist)
 	require.NoError(t, err)
 	assert.Equal(t, Key{Source: "local", Ref: "Massive Attack", Kind: KindArtist}, artist.Key())
 	assert.Equal(t, "Massive Attack", artist.Title)
@@ -59,18 +59,18 @@ func TestFromItem(t *testing.T) {
 		want error
 	}{
 		{name: "no album", item: bare, kind: KindAlbum, want: ErrNoAlbum},
-		{name: "no artist", item: bare, kind: KindArtist, want: ErrNoArtist},
-		{name: "station", item: item, kind: KindStation, want: ErrNotKept},
+		{name: "no artist", item: bare, kind: KindArtist, want: errNoArtist},
+		{name: "station", item: item, kind: KindStation, want: errNotKept},
 		{name: "any", item: item, kind: AnyKind, want: ErrBadKind},
 		{name: "past the kinds", item: item, kind: 9, want: ErrBadKind},
 		{
 			name: "podcast album",
 			item: queue.Item{Source: "podcast", Ref: "3", Title: "E", Album: "P", AlbumRef: "1"}, kind: KindAlbum,
-			want: ErrNotKept,
+			want: errNotKept,
 		},
 		{
 			name: "radio", item: queue.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Live"},
-			kind: KindTrack, want: ErrAddress,
+			kind: KindTrack, want: errAddress,
 		},
 	}
 
@@ -78,7 +78,7 @@ func TestFromItem(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := FromItem(&tc.item, tc.kind)
+			_, err := fromItem(&tc.item, tc.kind)
 			require.ErrorIs(t, err, tc.want)
 		})
 	}
@@ -97,7 +97,7 @@ func TestFromListings(t *testing.T) {
 	assert.Equal(t, []any{"Dummy", "Portishead", 1994, 49 * time.Minute},
 		[]any{album.Title, album.Artist, album.Year, album.Duration}, "an album keeps its length")
 
-	artist := FromArtist(&catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
+	artist := fromArtist(&catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
 	assert.Equal(t, Key{Source: "subsonic:3", Ref: "ar-9", Kind: KindArtist}, artist.Key())
 	assert.Equal(t, "Portishead", artist.Title)
 
@@ -135,7 +135,7 @@ func TestCurrent(t *testing.T) {
 	}
 
 	_, err = lib.Current(ctx, &stream, KindAlbum)
-	require.ErrorIs(t, err, ErrNotKept)
+	require.ErrorIs(t, err, errNotKept)
 
 	browsed := queue.Item{Source: "radio", Ref: "https://radio.example/live?token=secret", Title: "Live"}
 
@@ -143,11 +143,11 @@ func TestCurrent(t *testing.T) {
 	require.ErrorIs(t, err, stations.ErrNotAdded)
 	assert.NotContains(t, err.Error(), "secret")
 
-	fav, err = lib.Station(ctx, "Groove Salad")
+	fav, err = lib.station(ctx, "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, strconv.FormatInt(added.ID, 10), fav.Ref)
 
-	_, err = lib.Station(ctx, "Drone Zone")
+	_, err = lib.station(ctx, "Drone Zone")
 	require.ErrorIs(t, err, stations.ErrNoStation)
 }
 

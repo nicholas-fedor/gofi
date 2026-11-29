@@ -18,7 +18,7 @@ func TestEngineEnqueue(t *testing.T) {
 	t.Run("starts immediately when idle", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		pull(e, 50)
 
 		trackA, _ := seqTrack(1, 100, testRate)
@@ -32,7 +32,7 @@ func TestEngineEnqueue(t *testing.T) {
 	t.Run("replaces the queued track", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, _ := seqTrack(2, 100, testRate)
 		trackC, _ := seqTrack(3, 100, testRate)
@@ -52,7 +52,7 @@ func TestEngineEnqueue(t *testing.T) {
 	t.Run("nil drops the queued track", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, _ := seqTrack(2, 100, testRate)
 
@@ -74,7 +74,7 @@ func TestEngineEnqueue(t *testing.T) {
 	t.Run("nil when idle does nothing", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		e.EnqueueAt(nil, 0)
 
 		assert.Empty(t, e.TakeFinished())
@@ -91,7 +91,7 @@ func TestEngineEnqueueAt(t *testing.T) {
 	t.Run("starts immediately when idle", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, streamA := seqTrack(1, 5000, testRate)
 		streamA.pos = 2000
 
@@ -105,7 +105,7 @@ func TestEngineEnqueueAt(t *testing.T) {
 	t.Run("follows the current track", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, streamB := seqTrack(2, 5000, testRate)
 		streamB.pos = 2000
@@ -122,7 +122,7 @@ func TestEngineEnqueueAt(t *testing.T) {
 	t.Run("a track queued in its place starts from 0", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, _ := seqTrack(2, 5000, testRate)
 		trackC, _ := seqTrack(3, 5000, testRate)
@@ -145,7 +145,7 @@ func TestEngineSwap(t *testing.T) {
 	t.Run("replaces the current track and keeps the next", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 2000, testRate)
 		trackB, _ := seqTrack(2, 500, testRate)
 		reopened, _ := seqTrack(3, 1000, testRate)
@@ -173,7 +173,7 @@ func TestEngineSwap(t *testing.T) {
 	t.Run("rejects a track that is not current", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, _ := seqTrack(2, 100, testRate)
 		reopened, _ := seqTrack(3, 100, testRate)

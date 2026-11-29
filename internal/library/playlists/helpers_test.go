@@ -67,8 +67,7 @@ func newStore(t *testing.T) *store.Store {
 func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, error)) *Library {
 	t.Helper()
 
-	lib := NewLibrary(newStore(t), saved)
-	lib.UseChecker(everything{})
+	lib := NewLibrary(newStore(t), saved, everything{})
 	lib.now = func() time.Time { return testNow }
 
 	return lib

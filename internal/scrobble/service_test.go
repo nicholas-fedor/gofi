@@ -63,6 +63,9 @@ var (
 	_ signin.Flow = (*fakeFlow)(nil)
 )
 
+// fakeBatch is the most plays one submission to a fake service takes.
+const fakeBatch = 50
+
 // errBadToken is a fake service's refusal of a token.
 var errBadToken = errors.New("the token was refused")
 
@@ -129,6 +132,14 @@ func (*fakeService) Takes(track *Track) bool {
 //   - []string: the items.
 func (s *fakeService) Items() []string {
 	return s.items
+}
+
+// Batch is the most plays one submission takes.
+//
+// Returns:
+//   - int: the most plays.
+func (*fakeService) Batch() int {
+	return fakeBatch
 }
 
 // Open opens no sender, since the tests of the links send nothing.

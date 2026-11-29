@@ -69,8 +69,9 @@ func NewLibrary(db *store.Store) *Library {
 //
 // Returns:
 //   - Station: the station added.
-//   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrBadDetails],
-//     [ErrExists], or the write failure.
+//   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
+//     overlong genre, [ErrBadCountry], a refusal of invalid details, [ErrExists], or the write
+//     failure.
 func (l *Library) AddStation(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	station, err := l.add(ctx, name, rawURL, details)
 	if err != nil {

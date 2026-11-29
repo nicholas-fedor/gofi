@@ -64,12 +64,11 @@ var _ deviceStream = (*pulseStream)(nil)
 //
 // Returns:
 //   - *Following: the output.
-//   - error: an error wrapping [ErrNoFollowing] where no sound server answers, or the failure
-//     opening the first stream.
+//   - error: a failure where no sound server answers, or the failure opening the first stream.
 func OpenFollowing(ctx context.Context, opts Options, src FrameSource) (*Following, error) {
 	client, err := pulse.NewClient(pulse.ClientApplicationName(opts.AppName), pulse.ClientTimeout(pulseTimeout))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNoFollowing, err)
+		return nil, fmt.Errorf("%w: %w", errNoFollowing, err)
 	}
 
 	latency := opts.DeviceBuffer

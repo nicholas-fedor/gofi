@@ -47,8 +47,8 @@ const (
 	tokenLife = time.Hour
 )
 
-// ErrFlowClosed is returned by a sign-in whose flow was closed.
-var ErrFlowClosed = errors.New("the sign-in was dropped")
+// errFlowClosed is returned by a sign-in whose flow was closed.
+var errFlowClosed = errors.New("the sign-in was dropped")
 
 var _ signin.Flow = (*flow)(nil)
 
@@ -133,7 +133,7 @@ func (f *flow) Close() error {
 //
 // Returns:
 //   - signin.Step: the page, then [signin.Done] with the account and its credentials by item.
-//   - error: [ErrFlowClosed], the end of ctx or of the token's life, or a call failure other than
+//   - error: the failure of a dropped sign-in, the end of ctx or of the token's life, or a call failure other than
 //     the user not having allowed gofi yet.
 //
 //nolint:ireturn // Each step has its own type.
@@ -146,7 +146,7 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 	f.mu.Unlock()
 
 	if client == nil {
-		return nil, ErrFlowClosed
+		return nil, errFlowClosed
 	}
 
 	if !shown {
@@ -168,7 +168,7 @@ func (f *flow) Next(ctx context.Context) (signin.Step, error) {
 	defer f.mu.Unlock()
 
 	if f.client == nil {
-		return nil, ErrFlowClosed
+		return nil, errFlowClosed
 	}
 
 	return signin.Done{Result: signin.Result{

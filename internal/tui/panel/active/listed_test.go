@@ -4,6 +4,7 @@
 package active_test
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"testing/synctest"
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -92,16 +94,16 @@ func TestSidebarName(t *testing.T) {
 		cloud := addAccount(t, db, accounts.KindSoundCloud)
 		episode := keepEpisode(t, db)
 
-		liked := favorites.NewLibrary(db, queuetest.Empty)
+		liked := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 		for _, item := range []queue.Item{
 			{Source: home.Key(), Ref: "t1", Title: "Angel"},
 			{Source: cloud.Key(), Ref: "t2", Title: "Teardrop"},
 			episode,
 		} {
-			fav, err := favorites.FromItem(&item, favorites.KindTrack)
+			fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 			require.NoError(t, err)
 
-			_, err = liked.Add(t.Context(), &fav)
+			_, err = liked.Toggle(t.Context(), &fav)
 			require.NoError(t, err)
 		}
 
@@ -109,7 +111,7 @@ func TestSidebarName(t *testing.T) {
 		srcs[1].Key, srcs[1].Name, srcs[1].Kind = home.Key(), "Home server", accounts.KindSubsonic
 
 		r := rig.New(t, &rig.Config{Settings: nil, Sources: srcs, Options: func(opts *assembly.Options) {
-			opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty), liked, history.NewLog(db)
+			opts.Playlists, opts.Favorites, opts.History = playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), liked, history.NewLog(db)
 			opts.SignIn = accountstest.NewAccounts(t)
 		}})
 		r.Start()

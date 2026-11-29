@@ -19,9 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode/check"
 )
 
-// Warning flags a format quirk that still plays, but not exactly as mastered.
-type Warning int
-
 // Decoded is an open decoder for one track.
 type Decoded struct {
 	// Stream yields stereo frames at Format.SampleRate. Closing it closes the source.
@@ -29,8 +26,6 @@ type Decoded struct {
 	// Live carries what a live stream says about itself and has on air, for the player to show.
 	// It may be nil.
 	Live *audio.LiveFeed
-	// Warnings lists format quirks found while opening.
-	Warnings []Warning
 	// Format is the stream's native format.
 	Format beep.Format
 	// Frames is the stream length in frames at Format.SampleRate, or 0 when unknown.
@@ -38,14 +33,6 @@ type Decoded struct {
 	// Seekable reports whether Stream.Seek can be used.
 	Seekable bool
 }
-
-// Decode warnings.
-const (
-	// WarnFrontChannelsOnly means a surround file plays its front left and right channels only.
-	WarnFrontChannelsOnly Warning = iota + 1
-	// WarnUnknownLength means the stream does not declare its length, so it cannot be sought.
-	WarnUnknownLength
-)
 
 // chunkFrames bounds how many frames the live decoder moves under its lock at a time, as the
 // audio thread rules ask.
@@ -60,18 +47,6 @@ var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run 
 // errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate, or one
 // past the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
-
-// String describes the warning for display.
-func (w Warning) String() string {
-	switch w {
-	case WarnFrontChannelsOnly:
-		return "surround audio plays front left and right only"
-	case WarnUnknownLength:
-		return "length unknown, seeking disabled"
-	default:
-		return fmt.Sprintf("warning(%d)", int(w))
-	}
-}
 
 // Duration returns the track length, or 0 when unknown.
 func (d *Decoded) Duration() time.Duration {
@@ -125,7 +100,6 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 
 	dec := &Decoded{
 		Stream:   stream,
-		Warnings: nil,
 		Format:   format,
 		Frames:   max(stream.Len(), 0),
 		Seekable: false, Live: nil,
@@ -134,14 +108,6 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 	_, isSeeker := src.(io.Seeker)
 
 	dec.Seekable = isSeeker && dec.Frames > 0
-
-	if format.NumChannels > check.Channels {
-		dec.Warnings = append(dec.Warnings, WarnFrontChannelsOnly)
-	}
-
-	if dec.Frames == 0 {
-		dec.Warnings = append(dec.Warnings, WarnUnknownLength)
-	}
 
 	return dec, nil
 }

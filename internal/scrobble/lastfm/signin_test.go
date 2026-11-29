@@ -82,7 +82,7 @@ func TestLastfmSignIn(t *testing.T) {
 	assert.Equal(t, testAccount.Secret, result.Secrets[itemLastfmSecret].Reveal())
 
 	_, err = flow.Next(t.Context())
-	require.ErrorIs(t, err, ErrFlowClosed, "a finished flow is closed")
+	require.ErrorIs(t, err, errFlowClosed, "a finished flow is closed")
 }
 
 // TestLastfmSignInFailures covers the sign-ins that end without a result:
@@ -106,7 +106,7 @@ func TestLastfmSignInFailures(t *testing.T) {
 
 	_, err = Service{root: "ftp://example", poll: linkPoll}.Begin(t.Context(), scrobble.MethodAPIAccount,
 		accountInputs("k", "s"), http.DefaultClient)
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 
 	// refusing hands out a token, then refuses the signature of every session asked for it.
 	refusing := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
@@ -143,5 +143,5 @@ func TestLastfmSignInFailures(t *testing.T) {
 	require.NoError(t, flow.Close())
 
 	_, err = flow.Next(t.Context())
-	require.ErrorIs(t, err, ErrFlowClosed)
+	require.ErrorIs(t, err, errFlowClosed)
 }

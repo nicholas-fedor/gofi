@@ -65,8 +65,7 @@ func elapsedFrames(p engine.Position) int {
 func TestGaplessFLAC(t *testing.T) {
 	t.Parallel()
 
-	eng := engine.NewEngine(outRate)
-	sink := audiotest.NewSink(eng, outRate, readAhead)
+	eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
 	trackA := openTrack(t, "s16-44k-stereo.flac")
 	trackB := openTrack(t, "s16-44k-stereo.flac")
 
@@ -102,8 +101,7 @@ func TestGaplessFLAC(t *testing.T) {
 func TestResampledPlayback(t *testing.T) {
 	t.Parallel()
 
-	eng := engine.NewEngine(outRate)
-	sink := audiotest.NewSink(eng, outRate, readAhead)
+	eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
 	track := openTrack(t, "s24-96k-stereo.flac")
 
 	sink.Flush(func() { eng.Load(track, 0) })
@@ -128,8 +126,7 @@ func TestResampledPlayback(t *testing.T) {
 func TestSeekThroughFlush(t *testing.T) {
 	t.Parallel()
 
-	eng := engine.NewEngine(outRate)
-	sink := audiotest.NewSink(eng, outRate, readAhead)
+	eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
 	track := openTrack(t, "s16-44k-stereo.flac")
 
 	sink.Flush(func() { eng.Load(track, 0) })
@@ -158,8 +155,7 @@ func TestSeekThroughFlush(t *testing.T) {
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
-	eng := engine.NewEngine(outRate)
-	sink := audiotest.NewSink(eng, outRate, readAhead)
+	eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
 	sink.Play()
 
 	stop := make(chan struct{})

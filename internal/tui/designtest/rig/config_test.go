@@ -6,6 +6,7 @@ package rig
 import (
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -94,7 +96,7 @@ func TestNewFavorites(t *testing.T) {
 					require.NoError(t, err)
 					t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-					favs = favorites.NewLibrary(db, queuetest.Empty)
+					favs = favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 				}
 
 				r := New(t, &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10)), Favorites: favs})
@@ -283,7 +285,7 @@ func TestNewOwnLists(t *testing.T) {
 					require.NoError(t, err)
 					t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-					cfg.Playlists, cfg.History = playlists.NewLibrary(db, queuetest.Empty), history.NewLog(db)
+					cfg.Playlists, cfg.History = playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), history.NewLog(db)
 
 					_, err = cfg.Playlists.Create(t.Context(), "Late Night")
 					require.NoError(t, err)
@@ -388,9 +390,9 @@ func TestNewSession(t *testing.T) {
 
 		assert.Same(t, sess, r.Session)
 
-		mouse, err := settings.Get(t.Context(), sess.Settings, settings.Mouse)
+		ui, err := sess.Settings.Interface(t.Context())
 		require.NoError(t, err)
-		assert.False(t, mouse)
+		assert.False(t, ui.Mouse)
 		assert.NoError(t, sess.Close())
 	})
 }

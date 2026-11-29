@@ -12,25 +12,30 @@ import (
 
 // OpenOptions configure [Open].
 type OpenOptions struct {
+	// Output opens the output in place of the device's, in both of its roles: the output that
+	// follows the tracks' rates in auto, and the one at one rate otherwise.
+	//
+	// The end-to-end tests pass the null output, and other tests a fake sink. Nil plays through the
+	// device.
+	Output Opener
 	// AppName is the name the OS audio mixer shows for the output.
 	AppName string
 	// SampleRate is the rate the output plays at, or 0 for auto. Auto plays each track at its own
 	// rate where the sound server lets gofi change the rate.
 	SampleRate int
-	// Null plays into a null output that opens no device, as the end-to-end tests do.
-	Null bool
 }
 
-// opener opens an output that plays what src streams.
-type opener func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error)
+// Opener opens an output that plays what src streams, such as [output.OpenNull] through
+// [OutputOf].
+type Opener func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error)
 
 // outputs are the two outputs [Open] chooses between.
 type outputs struct {
 	// following opens an output that follows each track's rate, or fails where the sound server
 	// offers none.
-	following opener
+	following Opener
 	// fixed opens an output at one rate.
-	fixed opener
+	fixed Opener
 }
 
 // streamBuffer is how far the audio output reads ahead of the device.
@@ -42,7 +47,7 @@ const streamBuffer = 150 * time.Millisecond
 //
 // Parameters:
 //   - ctx: the output's lifetime.
-//   - opts: the rate, the name the mixer shows and whether to play into the null output.
+//   - opts: the rate, the name the mixer shows and the output to open in place of the device's.
 //
 // Returns:
 //   - *Engine: the engine, which follows the tracks' rates when its output does.
@@ -52,8 +57,8 @@ const streamBuffer = 150 * time.Millisecond
 //nolint:ireturn // The output that follows the tracks' rates and the one at one rate share the interface.
 func Open(ctx context.Context, opts OpenOptions) (*Engine, output.DeviceSink, error) {
 	outs := deviceOutputs()
-	if opts.Null {
-		outs = nullOutputs()
+	if opts.Output != nil {
+		outs = outputs{following: opts.Output, fixed: opts.Output}
 	}
 
 	return openOutput(ctx, opts.AppName, opts.SampleRate, outs)
@@ -82,28 +87,19 @@ func (e *Engine) DecodeRate() int {
 // Returns:
 //   - outputs: the outputs.
 func deviceOutputs() outputs {
-	return outputs{following: sinkOf(output.OpenFollowing), fixed: sinkOf(output.Open)}
+	return outputs{following: OutputOf(output.OpenFollowing), fixed: OutputOf(output.Open)}
 }
 
-// nullOutputs returns the null output in both roles. In auto it follows the tracks' rates, as a
-// sound server's output does. Otherwise it plays at the rate a setting fixes.
-//
-// Returns:
-//   - outputs: the outputs.
-func nullOutputs() outputs {
-	return outputs{following: sinkOf(output.OpenNull), fixed: sinkOf(output.OpenNull)}
-}
-
-// sinkOf turns the constructor of one output into an opener.
+// OutputOf turns the constructor of one output into an [Opener].
 //
 // Parameters:
-//   - open: the constructor.
+//   - open: the constructor, such as [output.OpenNull].
 //
 // Returns:
-//   - opener: the opener.
-func sinkOf[S output.DeviceSink](
+//   - Opener: the opener.
+func OutputOf[S output.DeviceSink](
 	open func(ctx context.Context, opts output.Options, src output.FrameSource) (S, error),
-) opener {
+) Opener {
 	return func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error) {
 		sink, err := open(ctx, opts, src)
 		if err != nil {
@@ -135,7 +131,9 @@ func openOutput(ctx context.Context, name string, rate int, outs outputs) (*Engi
 	if rate <= 0 {
 		opts.SampleRate = output.DefaultSampleRate
 
-		engine := NewFollowingEngine(opts.SampleRate)
+		engine := newEngine(opts.SampleRate)
+
+		engine.follow = true
 
 		// Where no output follows the rates, auto plays at the default rate.
 		sink, err := outs.following(ctx, opts, engine)
@@ -144,7 +142,7 @@ func openOutput(ctx context.Context, name string, rate int, outs outputs) (*Engi
 		}
 	}
 
-	engine := NewEngine(opts.SampleRate)
+	engine := newEngine(opts.SampleRate)
 
 	sink, err := outs.fixed(ctx, opts, engine)
 	if err != nil {

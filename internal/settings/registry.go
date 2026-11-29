@@ -10,15 +10,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
-// Kind is a setting's value type.
-type Kind int
+// kind is a setting's value type.
+type kind int
 
 // Def defines one setting. A setting never holds a credential, since gofi config prints and
 // exports the settings and the running gofi sends them to commands over its socket. Credentials
 // live in the secrets store.
 type Def struct {
 	// Bounds, when set, is the range a number must lie in.
-	Bounds *Bounds
+	Bounds *bounds
 	// Key is the dotted name, such as "audio.sample_rate".
 	Key string
 	// Doc is a one-line description.
@@ -28,13 +28,13 @@ type Def struct {
 	// Choices, when set, lists the only accepted canonical values.
 	Choices []string
 	// Kind is the value type.
-	Kind Kind
+	Kind kind
 	// Restart reports whether a change takes effect only after gofi restarts.
 	Restart bool
 }
 
-// Bounds is the range of a number setting, ends included.
-type Bounds struct {
+// bounds is the range of a number setting, ends included.
+type bounds struct {
 	// Min is the least value.
 	Min float64
 	// Max is the greatest value.
@@ -55,16 +55,18 @@ const pollMinutesMax = 24 * 60
 
 // Setting kinds.
 const (
-	// KindInt is an integer.
-	KindInt Kind = iota + 1
-	// KindBool is true or false.
-	KindBool
-	// KindString is free text, or one of Choices when they are set.
-	KindString
-	// KindPaths is a list of absolute paths. "~" and relative paths are expanded when set.
-	KindPaths
-	// KindFloat is a decimal number, such as a gain in dB, within Bounds when they are set.
-	KindFloat
+	// kindInt is an integer.
+	kindInt kind = iota + 1
+	// kindBool is true or false.
+	kindBool
+	// kindString is free text, or one of Choices when they are set.
+	kindString
+	// kindPaths is a list of absolute paths.
+	//
+	// "~" and relative paths are expanded when set.
+	kindPaths
+	// kindFloat is a decimal number, such as a gain in dB, within Bounds when they are set.
+	kindFloat
 )
 
 var (
@@ -98,7 +100,7 @@ func localDefs() []Def {
 		{
 			Key:     LocalPathsKey,
 			Doc:     "Folders scanned for music",
-			Kind:    KindPaths,
+			Kind:    kindPaths,
 			Default: "[]",
 			Choices: nil,
 			Bounds:  nil,
@@ -107,7 +109,7 @@ func localDefs() []Def {
 		{
 			Key:     LocalWatchKey,
 			Doc:     "Whether the running gofi watches the music folders for changes",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -116,16 +118,16 @@ func localDefs() []Def {
 		{
 			Key:     LocalPollKey,
 			Doc:     "Minutes between checks of a music folder gofi cannot watch, such as on a share, from 1 to 1440",
-			Kind:    KindInt,
+			Kind:    kindInt,
 			Default: "15",
 			Choices: nil,
-			Bounds:  &Bounds{Min: 1, Max: pollMinutesMax},
+			Bounds:  &bounds{Min: 1, Max: pollMinutesMax},
 			Restart: false,
 		},
 		{
 			Key:     SearchLocalKey,
 			Doc:     "Whether a search of every source includes the music folders",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -143,7 +145,7 @@ func interfaceDefs() []Def {
 		{
 			Key:     ThemeKey,
 			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: "gofi",
 			Choices: nil,
 			Bounds:  nil,
@@ -152,7 +154,7 @@ func interfaceDefs() []Def {
 		{
 			Key:     AppearanceKey,
 			Doc:     "Dark or light variant, or auto to follow the terminal",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: textAuto,
 			Choices: []string{textAuto, "dark", "light"},
 			Bounds:  nil,
@@ -161,7 +163,7 @@ func interfaceDefs() []Def {
 		{
 			Key:     MouseKey,
 			Doc:     "Whether gofi takes the mouse, or leaves it to the terminal's own selection",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -170,7 +172,7 @@ func interfaceDefs() []Def {
 		{
 			Key:     CoverArtKey,
 			Doc:     "How covers draw: auto picks kitty graphics or sixel where the terminal has them, else blocks",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: textAuto,
 			Choices: []string{textAuto, "kitty", "sixel", "blocks"},
 			Bounds:  nil,
@@ -179,7 +181,7 @@ func interfaceDefs() []Def {
 		{
 			Key:     FirstRunKey,
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -197,7 +199,7 @@ func desktopDefs() []Def {
 		{
 			Key:     NotificationsKey,
 			Doc:     "Whether a desktop notification shows when the track changes",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -207,7 +209,7 @@ func desktopDefs() []Def {
 		{
 			Key:     SecretsBackendKey,
 			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: "keyring",
 			Choices: []string{"keyring", "file"},
 			Bounds:  nil,
@@ -226,7 +228,7 @@ func serviceDefs() []Def {
 		{
 			Key:     TrayKey,
 			Doc:     "Whether gofi shows an icon with the player's controls in the system tray",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -235,7 +237,7 @@ func serviceDefs() []Def {
 		{
 			Key:     AutostartKey,
 			Doc:     "Whether gofi starts in the background when you log in, as its systemd user service",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextFalse,
 			Choices: nil,
 			Bounds:  nil,
@@ -244,7 +246,7 @@ func serviceDefs() []Def {
 		{
 			Key:     QActionKey,
 			Doc:     "What q does in the TUI: close it and keep gofi playing, or quit gofi",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: qCloses,
 			Choices: []string{qCloses, quitsServe},
 			Bounds:  nil,
@@ -253,7 +255,7 @@ func serviceDefs() []Def {
 		{
 			Key:     ResumeKey,
 			Doc:     "Whether the TUI of gofi serve opens as it was left, rather than afresh",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -263,7 +265,7 @@ func serviceDefs() []Def {
 			Key: TerminalKey,
 			Doc: "The terminal the tray icon and the widget open gofi in: empty for your default, " +
 				"a terminal's desktop entry such as kitty.desktop, or a command such as konsole -e",
-			Kind:    KindString,
+			Kind:    kindString,
 			Default: "",
 			Choices: nil,
 			Bounds:  nil,
@@ -283,7 +285,7 @@ func scrobbleDefs() []Def {
 		{
 			Key:     ListenBrainzKey,
 			Doc:     "Whether plays go to ListenBrainz once linked (with gofi scrobble listenbrainz login)",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -292,7 +294,7 @@ func scrobbleDefs() []Def {
 		{
 			Key:     LastfmKey,
 			Doc:     "Whether plays go to Last.fm once linked (with gofi scrobble lastfm login)",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,
@@ -301,7 +303,7 @@ func scrobbleDefs() []Def {
 		{
 			Key:     ScrobbleServersKey,
 			Doc:     "Whether music servers hear of the plays of their own tracks",
-			Kind:    KindBool,
+			Kind:    kindBool,
 			Default: TextTrue,
 			Choices: nil,
 			Bounds:  nil,

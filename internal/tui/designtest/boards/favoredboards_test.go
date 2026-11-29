@@ -208,7 +208,10 @@ func favoriteArtistsBoard(t *testing.T, board string, width, height int) *rig.Ri
 	for _, artist := range files.ArtistList {
 		if slices.Contains([]string{"Aphex Twin", "Björk", "Boards of Canada", "Massive Attack", "Radiohead", "Sigur Rós"},
 			artist.Name) {
-			keepFavorite(t, cfg, favorites.FromArtist(&artist))
+			fav, err := favorites.Resolve(t.Context(), nil, nil,
+				&favorites.Subject{Artist: artist, Kind: favorites.KindArtist})
+			require.NoError(t, err)
+			keepFavorite(t, cfg, fav)
 		}
 	}
 
@@ -274,6 +277,6 @@ func keepCurrent(t *testing.T, cfg *rig.Config, st playback.State) {
 func keepFavorite(t *testing.T, cfg *rig.Config, fav favorites.Favorite) {
 	t.Helper()
 
-	_, err := cfg.Favorites.Add(t.Context(), &fav)
+	_, err := cfg.Favorites.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 }

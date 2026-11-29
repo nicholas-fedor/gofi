@@ -115,7 +115,7 @@ func (f *File) Check(ctx context.Context) error {
 //   - items: the item names.
 //
 // Returns:
-//   - error: [ErrBadItem], the unlock failure, or the write failure.
+//   - error: a bad item name, the unlock failure, or the write failure.
 func (f *File) Delete(ctx context.Context, items ...string) error {
 	err := checkNames(items)
 	if err != nil || len(items) == 0 {
@@ -150,7 +150,7 @@ func (f *File) Delete(ctx context.Context, items ...string) error {
 //
 // Returns:
 //   - Secret: the value.
-//   - error: [ErrNotFound], [ErrBadItem], or the unlock failure.
+//   - error: [ErrNotFound], a bad item name, or the unlock failure.
 func (f *File) Get(ctx context.Context, item string) (Secret, error) {
 	err := checkItem(item, Secret{})
 	if err != nil {
@@ -182,7 +182,7 @@ func (f *File) Get(ctx context.Context, item string) (Secret, error) {
 //   - items: the credentials by item name.
 //
 // Returns:
-//   - error: [ErrBadItem], [ErrTooLarge], the unlock failure, or the write failure.
+//   - error: a bad item name, a value too large for one item, the unlock failure, or the write failure.
 func (f *File) Set(ctx context.Context, items map[string]Secret) error {
 	err := checkItems(items)
 	if err != nil || len(items) == 0 {

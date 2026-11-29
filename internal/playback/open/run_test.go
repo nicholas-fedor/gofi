@@ -259,7 +259,7 @@ func TestReopenGuarded(t *testing.T) {
 	item := queue.Item{Source: "local", Ref: "a"}
 
 	dec, start, err := reopenGuarded(t.Context(), &panicReopener{}, &item, time.Second)
-	require.ErrorIs(t, err, ErrPanic)
+	require.ErrorIs(t, err, errPanic)
 	assert.Nil(t, dec)
 	assert.Zero(t, start)
 }

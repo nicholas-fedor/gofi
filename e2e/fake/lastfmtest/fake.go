@@ -85,6 +85,14 @@ const (
 	codeUnauthorizedToken = 14
 )
 
+// Ignored codes a scrobble can come back with, for [Fake.Ignore].
+const (
+	// IgnoredTooOld means the play is older than Last.fm accepts.
+	IgnoredTooOld = 3
+	// IgnoredDailyLimit means the account reached its daily scrobble limit.
+	IgnoredDailyLimit = 5
+)
+
 // New starts a fake that knows account, closed when the test ends.
 //
 // Parameters:
@@ -158,7 +166,7 @@ func (f *Fake) Fail(codes ...int) {
 // of 0 accepts the scrobble.
 //
 // Parameters:
-//   - codes: the ignored codes, such as 3 for too old.
+//   - codes: the ignored codes, such as [IgnoredTooOld].
 func (f *Fake) Ignore(codes ...int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

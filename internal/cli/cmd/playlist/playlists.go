@@ -5,8 +5,10 @@ package playlist
 
 import (
 	"context"
+	"os"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -29,9 +31,21 @@ func withPlaylists(
 ) error {
 	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) playlists.Service { return playlists.Remote{Client: client} },
-		func(_ context.Context, sess *session.Session) playlists.Service {
-			return playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
-		},
+		func(_ context.Context, sess *session.Session) playlists.Service { return libraryOf(sess) },
 		fn,
 	)
+}
+
+// libraryOf returns the playlists of a session of the command's own.
+//
+// Its adds take from the saved queue gofi resumes. It tells which entries can still play from
+// what the session's database records and the local files.
+//
+// Parameters:
+//   - sess: the session.
+//
+// Returns:
+//   - *playlists.Library: the playlists.
+func libraryOf(sess *session.Session) *playlists.Library {
+	return playlists.NewLibrary(sess.Store, resume.LoadFrom(sess.Store), availability.New(sess.Store, os.Stat))
 }

@@ -35,7 +35,7 @@ func TestGet(t *testing.T) {
 	assert.Equal(t, 7, level)
 
 	_, err = Get(ctx, s, Key[bool]{name: "audio.level"})
-	require.ErrorIs(t, err, ErrWrongKind)
+	require.ErrorIs(t, err, errWrongKind)
 
 	_, err = Get(ctx, s, Key[int]{name: "audio.nothing"})
 	require.ErrorIs(t, err, ErrUnknownKey)
@@ -140,7 +140,7 @@ func TestWatchFailure(t *testing.T) {
 		s, _ := newSettings(t)
 		reading := <-Watch(t.Context(), s, Key[bool]{name: "audio.level"})
 
-		require.ErrorIs(t, reading.Err, ErrWrongKind)
+		require.ErrorIs(t, reading.Err, errWrongKind)
 		assert.False(t, reading.Value)
 	})
 }

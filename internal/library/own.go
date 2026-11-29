@@ -24,8 +24,8 @@ type ownPlaylists struct {
 // Owner is the owner of every playlist the source lists.
 const Owner = "gofi"
 
-// ErrBadRef is returned for a ref that is no playlist's.
-var ErrBadRef = errors.New("not a playlist reference")
+// errBadRef is returned for a ref that is no playlist's.
+var errBadRef = errors.New("not a playlist reference")
 
 // The user's playlists are a source's playlists.
 var _ source.PlaylistBrowser = (*ownPlaylists)(nil)
@@ -50,7 +50,7 @@ func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: [ErrBadRef], [playlists.ErrNoPlaylist], or the query failure.
+//   - error: a refusal of a ref that is no playlist's, [playlists.ErrNoPlaylist], or the query failure.
 func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	id, err := ParseRef(playlist)
 	if err != nil {
@@ -113,11 +113,11 @@ func (s *ownPlaylists) Playlists(
 //
 // Returns:
 //   - int64: the playlist's ID, for [playlists.Library.Entries] and [playlists.Library.Items].
-//   - error: [ErrBadRef].
+//   - error: a refusal of a ref that is no playlist's.
 func ParseRef(ref string) (int64, error) {
 	id, err := strconv.ParseInt(ref, 10, 64)
 	if err != nil || id <= 0 {
-		return 0, fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return 0, fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	return id, nil

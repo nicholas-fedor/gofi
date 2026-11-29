@@ -56,16 +56,14 @@ type ignoredMessage struct {
 
 // Reasons Last.fm ignores a scrobble for.
 const (
-	// IgnoredArtist means the artist is on Last.fm's ignore list.
-	IgnoredArtist = 1
-	// IgnoredTrack means the track is on Last.fm's ignore list.
-	IgnoredTrack = 2
-	// IgnoredTooOld means the play is older than Last.fm accepts.
-	IgnoredTooOld = 3
-	// IgnoredTooNew means the play is in the future.
-	IgnoredTooNew = 4
-	// IgnoredDailyLimit means the account reached its daily scrobble limit.
-	IgnoredDailyLimit = 5
+	// ignoredArtist means the artist is on Last.fm's ignore list.
+	ignoredArtist = 1
+	// ignoredTrack means the track is on Last.fm's ignore list.
+	ignoredTrack = 2
+	// ignoredTooOld means the play is older than Last.fm accepts.
+	ignoredTooOld = 3
+	// ignoredTooNew means the play is in the future.
+	ignoredTooNew = 4
 )
 
 // nowPlaying tells Last.fm that a track started playing.
@@ -76,7 +74,7 @@ const (
 //   - now: the track, whose At is left out.
 //
 // Returns:
-//   - error: an [*APIError] matching [ErrSignIn], [ErrRejected] or [ErrUnavailable], or the
+//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content or an outage, or the
 //     call failure.
 func (c *apiClient) nowPlaying(ctx context.Context, session secrets.Secret, now *trackPlay) error {
 	params := url.Values{"sk": {session.Reveal()}, "artist": {now.Artist}, "track": {now.Title}}
@@ -100,9 +98,9 @@ func (c *apiClient) nowPlaying(ctx context.Context, session secrets.Secret, now 
 //   - plays: the plays, from 1 to 50.
 //
 // Returns:
-//   - []int: for each play, in order, why Last.fm ignored it, such as [IgnoredTooOld], or 0 for
+//   - []int: for each play, in order, why Last.fm ignored it, such as 3 for a play too old, or 0 for
 //     accepted.
-//   - error: an [*APIError] matching [ErrSignIn], [ErrRejected] or [ErrUnavailable], or the
+//   - error: a Last.fm error matching [ErrSignIn], a refusal of the content or an outage, or the
 //     call failure.
 func (c *apiClient) scrobble(ctx context.Context, session secrets.Secret, plays []trackPlay) ([]int, error) {
 	params := url.Values{"sk": {session.Reveal()}}
@@ -141,7 +139,7 @@ func (c *apiClient) scrobble(ctx context.Context, session secrets.Secret, plays 
 //
 // Returns:
 //   - []int: each scrobble's ignored code, in order.
-//   - error: [ErrBadResponse] when the answer does not hold one outcome per scrobble.
+//   - error: a failure when the answer does not hold one outcome per scrobble.
 func (r *scrobbleResult) ignored(want int) ([]int, error) {
 	var outcomes []outcome
 
@@ -152,7 +150,7 @@ func (r *scrobbleResult) ignored(want int) ([]int, error) {
 
 	err := json.Unmarshal(raw, &outcomes)
 	if err != nil || len(outcomes) != want {
-		return nil, fmt.Errorf("track.scrobble: %w", ErrBadResponse)
+		return nil, fmt.Errorf("track.scrobble: %w", errBadResponse)
 	}
 
 	codes := make([]int, 0, want)
@@ -160,7 +158,7 @@ func (r *scrobbleResult) ignored(want int) ([]int, error) {
 	for i := range outcomes {
 		code, convErr := strconv.Atoi(strings.Trim(string(outcomes[i].IgnoredMessage.Code), `"`))
 		if convErr != nil {
-			return nil, fmt.Errorf("track.scrobble: %w", ErrBadResponse)
+			return nil, fmt.Errorf("track.scrobble: %w", errBadResponse)
 		}
 
 		codes = append(codes, code)

@@ -82,12 +82,12 @@ var (
 	Theme = Key[string]{name: ThemeKey}
 	// Appearance is the dark or light variant, or auto to follow the terminal.
 	Appearance = Key[string]{name: AppearanceKey}
-	// Mouse is whether gofi takes the mouse, or leaves it to the terminal's own selection.
-	Mouse = Key[bool]{name: MouseKey}
+	// mouse is whether gofi takes the mouse, or leaves it to the terminal's own selection.
+	mouse = Key[bool]{name: MouseKey}
 	// CoverArt is how covers draw.
 	CoverArt = Key[string]{name: CoverArtKey}
-	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
-	FirstRun = Key[bool]{name: FirstRunKey}
+	// firstRun is whether the first run shows while gofi has no music folders and no servers.
+	firstRun = Key[bool]{name: FirstRunKey}
 	// qAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
 	qAction = Key[string]{name: QActionKey}
 	// Resume is whether the TUI of gofi serve opens as it was left, rather than afresh.
@@ -98,7 +98,7 @@ var (
 	// SecretsBackend is where gofi keeps credentials: the keyring or an encrypted file.
 	SecretsBackend = Key[string]{name: SecretsBackendKey}
 	// PodcastRefresh is the hours between refreshes of the podcasts' feeds.
-	PodcastRefresh = Key[int]{name: PodcastRefreshKey}
+	PodcastRefresh = Key[int]{name: podcastRefreshKey}
 	// ListenBrainz is whether plays go to ListenBrainz.
 	ListenBrainz = Key[bool]{name: ListenBrainzKey}
 	// Lastfm is whether plays go to Last.fm.
@@ -124,7 +124,7 @@ func (k Key[T]) Name() string {
 //
 // Returns:
 //   - T: the value, or its default while it is unset.
-//   - error: [ErrWrongKind] when the setting's kind does not decode to T, or the read failure.
+//   - error: a failure when the setting's kind does not decode to T, or the read failure.
 //
 //nolint:ireturn // T is the concrete type the key names, not an interface.
 func Get[T any](ctx context.Context, cfg Reader, key Key[T]) (T, error) {
@@ -192,7 +192,7 @@ func Read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
 
 	typed, ok := decoded.(T)
 	if !ok {
-		return Reading[T]{Err: fmt.Errorf("%w: %s", ErrWrongKind, key.name), Value: zero, Default: false}
+		return Reading[T]{Err: fmt.Errorf("%w: %s", errWrongKind, key.name), Value: zero, Default: false}
 	}
 
 	return Reading[T]{Err: nil, Value: typed, Default: value.Default}

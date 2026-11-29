@@ -45,7 +45,7 @@ func TestOpenNull(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			engine, sink, err := Open(t.Context(), OpenOptions{AppName: "gofi", SampleRate: tt.rate, Null: true})
+			engine, sink, err := Open(t.Context(), OpenOptions{AppName: "gofi", SampleRate: tt.rate, Output: OutputOf(output.OpenNull)})
 			require.NoError(t, err)
 
 			assert.IsType(t, &output.Null{}, sink)
@@ -64,7 +64,7 @@ func TestOpenFallsBack(t *testing.T) {
 	refused := func(context.Context, output.Options, output.FrameSource) (output.DeviceSink, error) {
 		return nil, errNoServer
 	}
-	outs := outputs{following: refused, fixed: sinkOf(output.OpenNull)}
+	outs := outputs{following: refused, fixed: OutputOf(output.OpenNull)}
 
 	engine, sink, err := openOutput(t.Context(), "gofi", 0, outs)
 	require.NoError(t, err)

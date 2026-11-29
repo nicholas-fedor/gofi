@@ -199,8 +199,7 @@ func ownLibrary(t *testing.T) *playlists.Library {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 
-	lib := playlists.NewLibrary(db, queuetest.Empty)
-	lib.UseChecker(playliststest.RefChecker{})
+	lib := playlists.NewLibrary(db, queuetest.Empty, playliststest.RefChecker{})
 
 	return lib
 }

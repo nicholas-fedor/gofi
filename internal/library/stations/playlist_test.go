@@ -97,7 +97,7 @@ func TestAddAll(t *testing.T) {
 		{Name: "Bad", URL: "ftp://example.com/stream"},
 		{Name: "Never", URL: "https://example.com/never"},
 	})
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 	assert.Equal(t, Tally{Added: 1, Skipped: 0}, tally)
 
 	all, err := List(ctx, db)

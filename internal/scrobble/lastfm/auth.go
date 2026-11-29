@@ -47,7 +47,7 @@ type sessionBody struct {
 //
 // Returns:
 //   - string: the request token.
-//   - error: an [*APIError] matching [ErrSignIn] for a refused API key or shared secret, or the
+//   - error: a Last.fm error matching [ErrSignIn] for a refused API key or shared secret, or the
 //     call failure.
 func (c *apiClient) token(ctx context.Context) (string, error) {
 	var result tokenResult
@@ -58,7 +58,7 @@ func (c *apiClient) token(ctx context.Context) (string, error) {
 	}
 
 	if result.Token == "" {
-		return "", fmt.Errorf("auth.getToken: %w", ErrBadResponse)
+		return "", fmt.Errorf("auth.getToken: %w", errBadResponse)
 	}
 
 	return result.Token, nil
@@ -87,7 +87,7 @@ func (c *apiClient) authorizeURL(token string) secrets.Secret {
 //
 // Returns:
 //   - apiSession: the account and its session key.
-//   - error: an [*APIError] matching [ErrNotAllowed] while the user has not allowed the token,
+//   - error: a Last.fm error matching [ErrNotAllowed] while the user has not allowed the token,
 //     or the call failure.
 func (c *apiClient) session(ctx context.Context, token string) (apiSession, error) {
 	var result sessionResult
@@ -98,7 +98,7 @@ func (c *apiClient) session(ctx context.Context, token string) (apiSession, erro
 	}
 
 	if result.Session.Key == "" || result.Session.Name == "" {
-		return apiSession{}, fmt.Errorf("auth.getSession: %w", ErrBadResponse)
+		return apiSession{}, fmt.Errorf("auth.getSession: %w", errBadResponse)
 	}
 
 	return apiSession{Key: secrets.New(result.Session.Key), User: result.Session.Name}, nil

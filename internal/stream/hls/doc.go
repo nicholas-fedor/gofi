@@ -17,7 +17,7 @@
 // A caller that asks for it with [Options.Fragmented] also reads a playlist that ends whose
 // segments are fragmented MP4, such as an on-demand track's. The initialization section its
 // EXT-X-MAP tag names comes first, then the segments. ffmpeg reads them from a pipe as one
-// fragmented MP4 file. Other streams of fragmented MP4 are refused with [ErrFragmentedMP4].
+// fragmented MP4 file. Other streams of fragmented MP4 are refused.
 // [Options.Start] starts a playlist that ends at the segment that holds a time, for a seek.
 //
 // Every request runs on the goroutine that calls [Stream.Read], usually a read-ahead's. So the

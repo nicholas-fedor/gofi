@@ -115,7 +115,7 @@ func TestOpenRefuses(t *testing.T) {
 		}, err: playlist.ErrEncrypted},
 		{name: "fmp4 segment", pages: map[string]page{
 			"/index.m3u8": text(media), "/seg.bin": fixed([]byte("\x00\x00\x00\x18ftypiso6")),
-		}, err: ErrFragmentedMP4},
+		}, err: errFragmentedMP4},
 		{name: "plain m3u", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXTINF:-1,Groove Salad\nhttp://radio.example/groove.mp3\n"),
 		}, err: playlist.ErrNotHLS},
@@ -127,15 +127,15 @@ func TestOpenRefuses(t *testing.T) {
 		}, err: playlist.ErrBadPlaylist},
 		{name: "unknown segment", pages: map[string]page{
 			"/index.m3u8": text(media), "/seg.bin": fixed([]byte("OggS\x00\x02\x00\x00")),
-		}, err: ErrUnknownSegment},
-		{name: "playlist refused", pages: map[string]page{"/index.m3u8": status(http.StatusForbidden)}, err: ErrRefused},
-		{name: "segment refused", pages: map[string]page{"/index.m3u8": text(media)}, err: ErrRefused},
+		}, err: errUnknownSegment},
+		{name: "playlist refused", pages: map[string]page{"/index.m3u8": status(http.StatusForbidden)}, err: errRefused},
+		{name: "segment refused", pages: map[string]page{"/index.m3u8": text(media)}, err: errRefused},
 		{name: "empty master", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n"),
 		}, err: playlist.ErrNoAudio},
 		{name: "variant refused", pages: map[string]page{
 			"/index.m3u8": text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nvariant.m3u8\n"),
-		}, err: ErrRefused},
+		}, err: errRefused},
 	}
 
 	for _, tt := range tests {

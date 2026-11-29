@@ -132,10 +132,10 @@ func favorDub(t *testing.T, favs *favorites.Library) {
 		}
 
 		item := queue.ItemOf(track)
-		fav, err := favorites.FromItem(&item, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 
-		_, err = favs.Add(t.Context(), &fav)
+		_, err = favs.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 	}
 }

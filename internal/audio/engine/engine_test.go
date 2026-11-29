@@ -23,7 +23,7 @@ import (
 func TestEngineIdleIsSilent(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 
 	buf := [][2]float64{{1, 1}, {2, 2}}
 	e.Stream(buf)
@@ -42,7 +42,7 @@ func TestEngineIdleIsSilent(t *testing.T) {
 func TestEngineGapless(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, _ := seqTrack(1, 1500, testRate)
 	trackB, _ := seqTrack(2, 700, testRate)
 
@@ -90,7 +90,7 @@ func TestEngineGapless(t *testing.T) {
 func TestEnginePosition(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, _ := seqTrack(1, 1500, testRate)
 	trackB, _ := seqTrack(2, 700, testRate)
 
@@ -124,7 +124,7 @@ func TestEnginePosition(t *testing.T) {
 func TestEnginePositionStaleBuffered(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, _ := seqTrack(1, 1500, testRate)
 	trackB, _ := seqTrack(2, 700, testRate)
 
@@ -142,7 +142,7 @@ func TestEnginePositionStaleBuffered(t *testing.T) {
 func TestEngineLoadReplaces(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, _ := seqTrack(1, 1000, testRate)
 	trackB, _ := seqTrack(2, 1000, testRate)
 	trackC, streamC := seqTrack(3, 10000, testRate)
@@ -177,7 +177,7 @@ func TestEngineSeek(t *testing.T) {
 	t.Run("moves the current track", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 2000, testRate)
 
 		e.Load(trackA, 0)
@@ -193,7 +193,7 @@ func TestEngineSeek(t *testing.T) {
 	t.Run("clamps to the track length", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, streamA := seqTrack(1, 2000, testRate)
 
 		e.Load(trackA, 0)
@@ -207,7 +207,7 @@ func TestEngineSeek(t *testing.T) {
 	t.Run("rejects a track that is not current", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackB, _ := seqTrack(2, 100, testRate)
 
@@ -219,7 +219,7 @@ func TestEngineSeek(t *testing.T) {
 	t.Run("rejects a track that cannot seek", func(t *testing.T) {
 		t.Parallel()
 
-		e := NewEngine(testRate)
+		e := newEngine(testRate)
 		trackA, _ := seqTrack(1, 100, testRate)
 		trackA.dec.Seekable = false
 
@@ -233,7 +233,7 @@ func TestEngineSeek(t *testing.T) {
 func TestEngineResamples(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, _ := seqTrack(1, 500, testRate/2)
 
 	e.Load(trackA, 0)
@@ -257,7 +257,7 @@ func TestEngineResamples(t *testing.T) {
 func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, streamA := seqTrack(1, 1000, testRate)
 	trackB, _ := seqTrack(2, 1000, testRate)
 	streamA.failAt = 300
@@ -278,7 +278,7 @@ func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 func TestEngineStalledStreamDoesNotSpin(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	trackA, streamA := seqTrack(1, 1000, testRate)
 	streamA.stalled = true
 
@@ -294,7 +294,7 @@ func TestEngineStalledStreamDoesNotSpin(t *testing.T) {
 func TestEngineEventsNeverBlock(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	for id := range 5 {
 		track, _ := seqTrack(float64(id), 10, testRate)
 		e.EnqueueAt(track, 0)
@@ -342,7 +342,7 @@ func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
 func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	track, seq := seqTrack(1, 1000, testRate)
 	stream := &blockingStream{seqStream: seq, entered: make(chan struct{}), release: make(chan struct{}), once: sync.Once{}}
 	track.dec.Stream = stream
@@ -441,7 +441,7 @@ func panicTrack(after int) *Track {
 func TestEngineDecoderPanic(t *testing.T) {
 	t.Parallel()
 
-	e := NewEngine(testRate)
+	e := newEngine(testRate)
 	broken := panicTrack(300)
 	next, _ := seqTrack(2, 200, testRate)
 
@@ -455,11 +455,11 @@ func TestEngineDecoderPanic(t *testing.T) {
 	done := e.TakeFinished()
 	require.NotEmpty(t, done)
 	assert.Same(t, broken, done[0].Track)
-	require.ErrorIs(t, done[0].Err, decode.ErrDecoderPanic)
+	require.ErrorContains(t, done[0].Err, "the decoder panicked")
 
 	seeking := panicTrack(1000)
 	e.Load(seeking, 0)
-	require.ErrorIs(t, e.Seek(seeking, ms(10)), decode.ErrDecoderPanic)
+	require.ErrorContains(t, e.Seek(seeking, ms(10)), "the decoder panicked")
 
 	pull(e, 100)
 }

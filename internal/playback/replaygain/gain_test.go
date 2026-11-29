@@ -43,7 +43,7 @@ func TestParseGainMode(t *testing.T) {
 	}
 
 	_, err := parseMode("loud")
-	require.ErrorIs(t, err, ErrUnknownMode)
+	require.ErrorIs(t, err, errUnknownMode)
 	assert.Equal(t, "unknown", Mode(9).String())
 }
 

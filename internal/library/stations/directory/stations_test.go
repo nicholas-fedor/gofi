@@ -129,7 +129,7 @@ func TestStationByID(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.station(t.Context(), "56f6bfc1")
-	require.ErrorIs(t, err, ErrBadID)
+	require.ErrorIs(t, err, errBadID)
 	assert.Len(t, fake.Requests(), 3, "an ID that is not a UUID sends no request")
 }
 
@@ -145,9 +145,9 @@ func TestClick(t *testing.T) {
 	assert.Equal(t, 1, fake.Clicks(directorytest.GrooveSalad))
 	assert.Equal(t, "/json/url/"+directorytest.GrooveSalad, fake.Requests()[0].Path)
 
-	require.ErrorIs(t, client.Click(t.Context(), "groove"), ErrBadID)
+	require.ErrorIs(t, client.Click(t.Context(), "groove"), errBadID)
 
-	var status *StatusError
+	var status *statusError
 
 	require.ErrorAs(t, client.Click(t.Context(), "00000000-0000-4000-8000-000000000000"), &status)
 	assert.Equal(t, http.StatusNotFound, status.Code)

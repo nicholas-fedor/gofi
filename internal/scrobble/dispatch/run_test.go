@@ -246,6 +246,20 @@ func TestDepsSetting(t *testing.T) {
 	assert.Equal(t, settings.ScrobbleServers, deps.setting("subsonic:3"))
 }
 
+// TestDepsBatch covers the most plays one read of the queue takes for each service.
+//
+// A scrobbling service's read takes as many as one submission to it takes. A music server's
+// source key takes the servers' batch.
+func TestDepsBatch(t *testing.T) {
+	t.Parallel()
+
+	deps := &Deps{Services: builtin}
+
+	assert.Equal(t, 1000, deps.batch(scrobble.ListenBrainz))
+	assert.Equal(t, 50, deps.batch(scrobble.Lastfm))
+	assert.Equal(t, serverBatch, deps.batch("subsonic:3"))
+}
+
 // TestDepsTargets covers where a play goes. A YouTube video's goes to ListenBrainz and Last.fm, as
 // any track with an artist and a title does, and to no server, so no play waits for one. A
 // server's track goes to its server too. A title on a stream goes to ListenBrainz alone.

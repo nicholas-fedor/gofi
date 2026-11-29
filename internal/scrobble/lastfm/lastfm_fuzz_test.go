@@ -13,15 +13,12 @@ import (
 // run fast.
 const maxFuzzBody = 1 << 16
 
-// fuzzMaxBatch is the most scrobbles one track.scrobble call takes, which bounds the batches the
-// fuzz target asks for.
-const fuzzMaxBatch = 50
-
-// FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer. The
-// answer comes with any HTTP status, as Last.fm or a proxy in front of it can send. The target
-// then reads why each of a batch of scrobbles was ignored. It checks that every failure is an
-// [*APIError], [ErrUnavailable] or [ErrBadResponse]. It checks that a batch read without a
-// failure holds one code for each scrobble.
+// FuzzDecodeScrobble feeds arbitrary bytes to the answer decoder as a track.scrobble answer.
+//
+// The answer comes with any HTTP status, as Last.fm or a proxy in front of it can send. The target
+// then reads why each of a batch of scrobbles was ignored, in batches of up to the most one call
+// takes. It checks that every failure is a Last.fm error, an outage or a malformed answer. It
+// checks that a batch read without a failure holds one code for each scrobble.
 //
 // The seed corpus holds:
 //   - the answers of the fake Last.fm server for one scrobble and for several, with codes as
@@ -53,7 +50,7 @@ func FuzzDecodeScrobble(f *testing.F) {
 			return
 		}
 
-		want := int(batch)%fuzzMaxBatch + 1
+		want := int(batch)%maxScrobbles + 1
 
 		var result scrobbleResult
 
@@ -66,7 +63,7 @@ func FuzzDecodeScrobble(f *testing.F) {
 
 		codes, err := result.ignored(want)
 		if err != nil {
-			if !errors.Is(err, ErrBadResponse) {
+			if !errors.Is(err, errBadResponse) {
 				t.Fatalf("read the outcomes with %v", err)
 			}
 
@@ -87,9 +84,9 @@ func FuzzDecodeScrobble(f *testing.F) {
 func checkFailure(t *testing.T, err error) {
 	t.Helper()
 
-	_, sent := errors.AsType[*APIError](err)
+	_, sent := errors.AsType[*apiError](err)
 
-	if !sent && !errors.Is(err, ErrUnavailable) && !errors.Is(err, ErrBadResponse) {
+	if !sent && !errors.Is(err, errUnavailable) && !errors.Is(err, errBadResponse) {
 		t.Fatalf("failed with %v", err)
 	}
 }

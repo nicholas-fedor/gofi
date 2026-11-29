@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
@@ -100,6 +101,6 @@ func TestDeleteWithoutTerminal(t *testing.T) {
 	require.ErrorIs(t, err, errNeedsYes)
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
 
-	_, err = playlists.NewLibrary(readOnly(t, data).Store, queuetest.Empty).Find(ctx, "Mix")
+	_, err = playlists.NewLibrary(readOnly(t, data).Store, queuetest.Empty, availability.New(readOnly(t, data).Store, os.Stat)).Find(ctx, "Mix")
 	require.NoError(t, err, "the playlist stays")
 }

@@ -6,6 +6,7 @@ package ipctest
 import (
 	"context"
 	"net/http"
+	"os"
 	"sync"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -123,7 +125,8 @@ func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
-		playlists.Serve(reg, playlists.NewLibrary(sess.Store, queueOf(ctrl)), ctrl, playing)
+		own := playlists.NewLibrary(sess.Store, queueOf(ctrl), availability.New(sess.Store, os.Stat))
+		playlists.Serve(reg, own, ctrl, playing)
 	}
 
 	return serveSession(t, dataDir, ctrl, serve)
@@ -163,7 +166,8 @@ func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *sessi
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
-		favorites.Serve(reg, favorites.NewLibrary(sess.Store, queueOf(ctrl)))
+		favs := favorites.NewLibrary(sess.Store, queueOf(ctrl), favorites.NewStoreChecker(sess.Store, os.Stat))
+		favorites.Serve(reg, favs)
 		history.Serve(reg, history.NewLog(sess.Store))
 	}
 

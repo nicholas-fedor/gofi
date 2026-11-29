@@ -96,7 +96,7 @@ func TestGetRange(t *testing.T) {
 	require.ErrorIs(t, err, httpx.ErrNoRanges)
 
 	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/gone"), "", playlist.NewSegment()) //nolint:bodyclose // get closes it.
-	require.ErrorIs(t, err, ErrRefused)
+	require.ErrorIs(t, err, errRefused)
 	assert.Contains(t, err.Error(), "HTTP 410")
 }
 
@@ -187,8 +187,8 @@ func TestFragments(t *testing.T) {
 	}{
 		{name: "whole", pages: pages(ended, ranged), start: 0, want: "ftypmoof0moof1", err: nil},
 		{name: "partway", pages: pages(ended, ranged), start: 5 * time.Second, want: "ftypmoof1", err: nil},
-		{name: "live", pages: pages(fmp4, ranged), start: 0, want: "", err: ErrFragmentedMP4},
-		{name: "refused", pages: pages(ended, status(http.StatusForbidden)), start: 0, want: "", err: ErrRefused},
+		{name: "live", pages: pages(fmp4, ranged), start: 0, want: "", err: errFragmentedMP4},
+		{name: "refused", pages: pages(ended, status(http.StatusForbidden)), start: 0, want: "", err: errRefused},
 		{name: "too large", pages: pages(ended, func(int, *http.Request) (int, []byte) {
 			return http.StatusOK, bytes.Repeat([]byte("x"), maxInit+1)
 		}), start: 0, want: "", err: playlist.ErrBadPlaylist},
@@ -220,7 +220,7 @@ func TestFragments(t *testing.T) {
 
 	_, err := Open(t.Context(), newFake(pages(ended, ranged)).client(), fakeBase+"/index.m3u8",
 		Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
-	require.ErrorIs(t, err, ErrFragmentedMP4, "a stream that does not ask for fragmented MP4 refuses it")
+	require.ErrorIs(t, err, errFragmentedMP4, "a stream that does not ask for fragmented MP4 refuses it")
 }
 
 // failing fails every request, as a connection that cannot be made does.

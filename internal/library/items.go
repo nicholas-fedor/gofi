@@ -35,7 +35,7 @@ type OwnItems interface {
 //
 // Returns:
 //   - []queue.Item: the items, in playlist order.
-//   - error: the failure to load them, such as [ErrBadRef] for a ref no playlist of gofi's own
+//   - error: the failure to load them, such as a refusal of a ref no playlist of gofi's own
 //     has.
 func PlaylistItems(
 	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own OwnItems, from catalog.Origin,

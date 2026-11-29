@@ -457,11 +457,11 @@ func TestAlbumDetailMarks(t *testing.T) {
 		favs := favoritesOf(t)
 
 		favAlbum := favorites.FromAlbum(&album)
-		favTrack, err := favorites.FromItem(&item, favorites.KindTrack)
+		favTrack, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 
 		for _, fav := range []favorites.Favorite{favAlbum, favTrack} {
-			_, err = favs.Add(t.Context(), &fav)
+			_, err = favs.Toggle(t.Context(), &fav)
 			require.NoError(t, err)
 		}
 
@@ -587,9 +587,10 @@ func TestRandomSampleTotal(t *testing.T) {
 				1: {Items: []int{}, Total: catalog.TotalUnknown},
 			}
 
-			// Each page lands as a fetch that Missing asked for would.
+			// Missing asks for both pages, which then land in the order given.
+			require.Equal(t, []int{0, 1}, win.Missing(0, catalog.DefaultPageSize))
+
 			for _, index := range order {
-				win.Request(index)
 				win.Store(index, pages[index])
 			}
 
@@ -620,7 +621,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 		r.Size(120, 36)
 
 		fav := favorites.FromAlbum(&files.Listing[3])
-		_, err := favs.Add(t.Context(), &fav)
+		_, err := favs.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
@@ -708,8 +709,7 @@ func favoritesOf(t *testing.T) *favorites.Library {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+	favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	return favs
 }

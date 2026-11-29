@@ -177,7 +177,7 @@ func appendEntry(entries []Entry, name, rawURL string) []Entry {
 //
 // Returns:
 //   - Tally: how many were added and how many left out.
-//   - error: a stations error such as [ErrBadURL], or the write failure.
+//   - error: a stations refusal, such as of a URL that is not http or https, or the write failure.
 func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, error) {
 	var tally Tally
 

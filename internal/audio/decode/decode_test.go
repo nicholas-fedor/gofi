@@ -86,7 +86,6 @@ func TestDecodeFixtures(t *testing.T) {
 	tests := []struct {
 		file      string
 		codec     audio.Codec
-		warnings  []Warning
 		rate      int
 		frames    int
 		tolerance int
@@ -101,7 +100,6 @@ func TestDecodeFixtures(t *testing.T) {
 			rate:      48000,
 			frames:    24000,
 			precision: 2,
-			warnings:  []Warning{WarnFrontChannelsOnly},
 		},
 		{file: "no-seektable.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
 		// The LAME tag's encoder delay and padding are left out, so the file is exactly 0.5 s.
@@ -135,7 +133,6 @@ func TestDecodeFixtures(t *testing.T) {
 			assert.Equal(t, tt.precision, dec.Format.Precision)
 			assert.InDelta(t, tt.frames, dec.Frames, float64(tt.tolerance))
 			assert.True(t, dec.Seekable)
-			assert.Equal(t, tt.warnings, dec.Warnings)
 
 			total, peak := drain(t, dec)
 			assert.InDelta(t, dec.Frames, total, float64(tt.tolerance), "streamed frames")
@@ -252,12 +249,4 @@ func TestDecodeErrors(t *testing.T) {
 			}
 		})
 	}
-}
-
-// TestWarningStrings covers the String method of Warning, including values out of range.
-func TestWarningStrings(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "length unknown, seeking disabled", WarnUnknownLength.String())
-	assert.Equal(t, "warning(99)", Warning(99).String())
 }

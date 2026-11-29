@@ -58,7 +58,7 @@ var _ Resolver = (*net.Resolver)(nil)
 //
 // Returns:
 //   - []string: the servers' https base URLs, such as https://de1.api.radio-browser.info.
-//   - error: [ErrNoServers] with the lookup failures.
+//   - error: the failure to find a server, with the lookup failures.
 func discover(ctx context.Context, resolver Resolver) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, discoverTimeout)
 	defer cancel()
@@ -75,10 +75,10 @@ func discover(ctx context.Context, resolver Resolver) ([]string, error) {
 
 	failures := errors.Join(srvErr, hostErr)
 	if failures == nil {
-		return nil, ErrNoServers
+		return nil, errNoServers
 	}
 
-	return nil, fmt.Errorf("%w: %w", ErrNoServers, failures)
+	return nil, fmt.Errorf("%w: %w", errNoServers, failures)
 }
 
 // fromSRV reads the servers from the SRV record. A record whose target is not a radio-browser

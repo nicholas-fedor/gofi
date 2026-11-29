@@ -89,8 +89,8 @@ const (
 	unknownName = "unknown"
 )
 
-// ErrUnknownMode is returned for a ReplayGain setting that names no mode.
-var ErrUnknownMode = errors.New("unknown ReplayGain mode")
+// errUnknownMode is returned for a ReplayGain setting that names no mode.
+var errUnknownMode = errors.New("unknown ReplayGain mode")
 
 // parseMode returns the mode a name names.
 //
@@ -99,7 +99,7 @@ var ErrUnknownMode = errors.New("unknown ReplayGain mode")
 //
 // Returns:
 //   - Mode: the mode.
-//   - error: [ErrUnknownMode] for any other name.
+//   - error: a failure for any other name.
 func parseMode(name string) (Mode, error) {
 	for _, mode := range []Mode{ModeOff, ModeTrack, ModeAlbum, ModeAuto} {
 		if mode.String() == name {
@@ -107,7 +107,7 @@ func parseMode(name string) (Mode, error) {
 		}
 	}
 
-	return ModeOff, fmt.Errorf("%w: %q", ErrUnknownMode, name)
+	return ModeOff, fmt.Errorf("%w: %q", errUnknownMode, name)
 }
 
 // Multiplier returns the factor the gain multiplies each sample by.

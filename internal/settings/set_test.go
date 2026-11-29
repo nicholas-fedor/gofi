@@ -64,7 +64,7 @@ func TestSetGetReset(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKey)
 
 	_, err = Get(ctx, s, Key[[]string]{name: "audio.rate"})
-	require.ErrorIs(t, err, ErrWrongKind)
+	require.ErrorIs(t, err, errWrongKind)
 }
 
 // TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds

@@ -259,7 +259,7 @@ func TestLinkOf(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, LinkActive, state, "a new link clears the refusal")
 
-	due, err := q.Due(ctx, ListenBrainz, time.Now())
+	due, err := q.Due(ctx, ListenBrainz, time.Now(), named(t, ListenBrainz).Batch())
 	require.NoError(t, err)
 	assert.Len(t, due, 1, "a new link makes the waiting plays due")
 

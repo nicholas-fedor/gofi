@@ -135,7 +135,7 @@ func TestDecodeImage(t *testing.T) {
 			img, err := decodeImage(tt.data, tt.limit)
 
 			if tt.want == (image.Point{}) {
-				require.ErrorIs(t, err, ErrBadImage)
+				require.ErrorIs(t, err, errBadImage)
 				assert.Nil(t, img)
 
 				return
@@ -167,13 +167,14 @@ func TestDecodable(t *testing.T) {
 	assert.False(t, decodable(over), "16 bits a channel over half the limit")
 }
 
-// TestSafely covers a decoder that panics, which fails with [ErrBadImage]. It also covers one
-// that does not, whose result passes through.
+// TestSafely covers a decoder that panics, which fails as a cover gofi cannot decode.
+//
+// It also covers one that does not, whose result passes through.
 func TestSafely(t *testing.T) {
 	t.Parallel()
 
 	img, err := safely("PNG", func() (image.Image, error) { panic("index out of range") })
-	require.ErrorIs(t, err, ErrBadImage)
+	require.ErrorIs(t, err, errBadImage)
 	assert.Contains(t, err.Error(), "index out of range")
 	assert.Nil(t, img)
 

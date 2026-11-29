@@ -102,7 +102,8 @@ func playLength(segments []playlist.Segment) time.Duration {
 // can be opened again.
 //
 // Returns:
-//   - error: [ErrStale], an error after Close, or the failure to load the playlist.
+//   - error: the failure of a live playlist that stopped growing, an error after Close, or the
+//     failure to load the playlist.
 func (s *Stream) reload() error {
 	err := s.sleepUntil(s.loaded.Add(s.wait))
 	if err != nil {
@@ -125,7 +126,7 @@ func (s *Stream) reload() error {
 	s.wait = s.target / halfTarget
 
 	if !s.ended && s.loaded.Sub(s.grew) >= staleTargets*s.target {
-		return fmt.Errorf("%w: no new segment for %s", ErrStale, s.loaded.Sub(s.grew).Round(time.Second))
+		return fmt.Errorf("%w: no new segment for %s", errStale, s.loaded.Sub(s.grew).Round(time.Second))
 	}
 
 	return nil

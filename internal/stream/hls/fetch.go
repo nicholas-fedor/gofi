@@ -86,7 +86,7 @@ func (s *Stream) fetchMedia(target *url.URL) (*playlist.Media, error) {
 //   - list: the media playlist.
 //
 // Returns:
-//   - error: [ErrFragmentedMP4] for a stream that did not ask for fragmented MP4 or a live one,
+//   - error: a refusal for a stream that did not ask for fragmented MP4 or a live one,
 //     [playlist.ErrBadPlaylist] for a section over 1 MiB, or the request failure.
 func (s *Stream) fragments(list *playlist.Media) error {
 	if list.Init == nil {
@@ -94,7 +94,7 @@ func (s *Stream) fragments(list *playlist.Media) error {
 	}
 
 	if !s.opts.Fragmented || !list.Ended {
-		return ErrFragmentedMP4
+		return errFragmentedMP4
 	}
 
 	ctx, cancel := context.WithTimeout(s.ctx, playlistTimeout)
@@ -133,7 +133,7 @@ func (s *Stream) fragments(list *playlist.Media) error {
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
-//   - error: [ErrRefused] for another status, [httpx.ErrNoRanges] for a server that ignores
+//   - error: the server's refusal for another status, [httpx.ErrNoRanges] for a server that ignores
 //     the range, or the request failure.
 func get(
 	ctx context.Context, client *http.Client, target *url.URL, userAgent string, part playlist.Segment,
@@ -160,7 +160,7 @@ func get(
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", ErrRefused, resp.StatusCode)
+		return nil, fmt.Errorf("%w: HTTP %d", errRefused, resp.StatusCode)
 	}
 
 	if part.Length > 0 {

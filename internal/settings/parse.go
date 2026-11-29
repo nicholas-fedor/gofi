@@ -26,31 +26,31 @@ const gainRange = 15
 // rather than a command.
 const desktopEntrySuffix = ".desktop"
 
-// ErrNotFolder is returned for a path that names something other than a folder.
-var ErrNotFolder = errors.New("not a folder")
+// errNotFolder is returned for a path that names something other than a folder.
+var errNotFolder = errors.New("not a folder")
 
 // decode converts canonical text to a typed value: int, bool, string or []string.
 func (d *Def) decode(text string) (any, error) {
 	switch d.Kind {
-	case KindInt:
+	case kindInt:
 		n, err := strconv.Atoi(text)
 		if err != nil {
 			return nil, fmt.Errorf("%w: stored %s is not a number", ErrInvalidValue, d.Key)
 		}
 
 		return n, nil
-	case KindBool:
+	case kindBool:
 		b, err := strconv.ParseBool(text)
 		if err != nil {
 			return nil, fmt.Errorf("%w: stored %s is not a boolean", ErrInvalidValue, d.Key)
 		}
 
 		return b, nil
-	case KindString:
+	case kindString:
 		return text, nil
-	case KindFloat:
+	case kindFloat:
 		return d.decodeFloat(text)
-	case KindPaths:
+	case kindPaths:
 		var paths []string
 
 		err := json.Unmarshal([]byte(text), &paths)
@@ -67,7 +67,7 @@ func (d *Def) decode(text string) (any, error) {
 // Parse validates user input for the setting and returns its canonical text. Lists take one
 // argument per element. Every other kind takes exactly one argument.
 func (d *Def) Parse(args []string) (string, error) {
-	if d.Kind == KindPaths {
+	if d.Kind == kindPaths {
 		return parsePaths(args)
 	}
 
@@ -91,18 +91,18 @@ func (d *Def) Parse(args []string) (string, error) {
 // canonical normalizes a single value of the setting's kind.
 func (d *Def) canonical(arg string) (string, error) {
 	switch d.Kind {
-	case KindInt:
+	case kindInt:
 		return d.canonicalInt(arg)
-	case KindBool:
+	case kindBool:
 		b, err := strconv.ParseBool(arg)
 		if err != nil {
 			return "", fmt.Errorf("%w: %s must be true or false", ErrInvalidValue, d.Key)
 		}
 
 		return strconv.FormatBool(b), nil
-	case KindFloat:
+	case kindFloat:
 		return d.canonicalFloat(arg)
-	case KindString, KindPaths:
+	case kindString, kindPaths:
 		return arg, nil
 	default:
 		return "", fmt.Errorf("%w: %s has an unknown kind", ErrInvalidValue, d.Key)
@@ -171,7 +171,7 @@ func ExpandPath(path string) (string, error) {
 // Returns:
 //   - string: the absolute path.
 //   - error: what [ExpandPath] returns, a missing path as [os.ErrNotExist] reports it,
-//     [ErrNotFolder] for a path that names a file, or the failure to look the path up.
+//     a failure for a path that names a file, or the failure to look the path up.
 func ExpandFolder(path string) (string, error) {
 	root, err := ExpandPath(path)
 	if err != nil {
@@ -184,7 +184,7 @@ func ExpandFolder(path string) (string, error) {
 	case err != nil:
 		return root, fmt.Errorf("look up the folder: %w", err)
 	case !info.IsDir():
-		return root, fmt.Errorf("%w: %s", ErrNotFolder, root)
+		return root, fmt.Errorf("%w: %s", errNotFolder, root)
 	default:
 		return root, nil
 	}

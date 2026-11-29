@@ -84,10 +84,10 @@ func TestRPCStations(t *testing.T) {
 	assert.Equal(t, 128, groove.Kbps)
 
 	_, err = remote.AddStation(ctx, "a", "ftp://radio.example/a", Details{})
-	assert.Equal(t, &ipc.Error{Message: ErrBadURL.Error() + `: "ftp://radio.example/a"`, Code: ipc.CodeInvalidParams}, err)
+	assert.Equal(t, &ipc.Error{Message: errBadURL.Error() + `: "ftp://radio.example/a"`, Code: ipc.CodeInvalidParams}, err)
 
 	_, err = remote.AddStation(ctx, "b", "https://radio.example/b", Details{UUID: "x"})
-	assert.Equal(t, &ipc.Error{Message: ErrBadDetails.Error() + `: station id "x"`, Code: ipc.CodeInvalidParams}, err)
+	assert.Equal(t, &ipc.Error{Message: errBadDetails.Error() + `: station id "x"`, Code: ipc.CodeInvalidParams}, err)
 
 	tally, err := remote.ImportStations(ctx, []Entry{
 		{Name: "Groove Salad", URL: "https://ice.somafm.com/groovesalad-256-mp3"},
@@ -97,7 +97,7 @@ func TestRPCStations(t *testing.T) {
 	assert.Equal(t, Tally{Added: 1, Skipped: 1}, tally)
 
 	_, err = remote.ImportStations(ctx, []Entry{{Name: "Bad", URL: "ftp://radio.example/bad"}})
-	assert.Equal(t, &ipc.Error{Message: ErrBadURL.Error() + `: "ftp://radio.example/bad"`, Code: ipc.CodeInvalidParams}, err)
+	assert.Equal(t, &ipc.Error{Message: errBadURL.Error() + `: "ftp://radio.example/bad"`, Code: ipc.CodeInvalidParams}, err)
 
 	require.NoError(t, remote.RemoveStation(ctx, "Drone Zone"))
 

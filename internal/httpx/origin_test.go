@@ -55,7 +55,7 @@ func TestWithOrigin(t *testing.T) {
 	require.NoError(t, get(t, WithOrigin(t.Context(), "http://nas.local/feed.xml"), client, local.URL))
 
 	err := get(t, WithOrigin(t.Context(), "https://radio.example/stream"), NewClient(), local.URL)
-	require.ErrorIs(t, err, ErrPrivateAddress)
+	require.ErrorIs(t, err, errPrivateAddress)
 
 	assert.Equal(t, t.Context(), WithOrigin(t.Context(), "::not a url"), "an address that does not parse adds no origin")
 }
@@ -68,7 +68,7 @@ func TestOriginControl(t *testing.T) {
 
 	from := &startPoint{host: "music.example"}
 
-	require.ErrorIs(t, from.control(false, false)("tcp", "10.0.0.7:80", nil), ErrPrivateAddress)
+	require.ErrorIs(t, from.control(false, false)("tcp", "10.0.0.7:80", nil), errPrivateAddress)
 	require.NoError(t, from.control(false, false)("tcp", "93.184.216.34:443", nil))
 	require.NoError(t, from.control(false, true)("tcp", "127.0.0.1:3128", nil), "a proxy is always reached")
 

@@ -7,5 +7,6 @@
 //
 // A play is due at once when it is added. A submission that fails puts it off: the wait is a
 // minute at first and doubles each time, up to an hour. A play older than 14 days, the oldest
-// play Last.fm takes, is dropped. One read takes up to 50 plays, the most Last.fm takes at once.
+// play Last.fm takes, is dropped. One read takes up to the most plays one submission to the
+// service takes.
 package queue

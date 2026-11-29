@@ -4,6 +4,7 @@
 package radio
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -157,9 +158,9 @@ func TestStationRows(t *testing.T) {
 		},
 	}, rows, "the user's genre stays over the stream's")
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
+	favs := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 	fav := favorites.FromStation(&paradise)
-	_, err = favs.Add(t.Context(), &fav)
+	_, err = favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 
 	deps.Favorites = favs
@@ -174,7 +175,7 @@ func TestStationRows(t *testing.T) {
 	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
 	require.NoError(t, err)
 
-	broken := favorites.NewLibrary(gone, queuetest.Empty)
+	broken := favorites.NewLibrary(gone, queuetest.Empty, favorites.NewStoreChecker(gone, os.Stat))
 	require.NoError(t, gone.Close())
 
 	deps.Favorites = broken

@@ -30,26 +30,27 @@ type Checker interface {
 	Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error)
 }
 
-// storeChecker tells which favorites can still play, as an [availability.Checker] finds. A track
-// can play as a playlist entry can. An album or an artist can play while its source is there. A
-// station can play while the station the user added is there, under its ID.
-type storeChecker struct {
+// StoreChecker tells which favorites can still play, as an [availability.Checker] finds.
+//
+// A track can play as a playlist entry can. An album or an artist can play while its source is
+// there. A station can play while the station the user added is there, under its ID.
+type StoreChecker struct {
 	// found tells what can still play.
 	found *availability.Checker
 }
 
-var _ Checker = (*storeChecker)(nil)
+var _ Checker = (*StoreChecker)(nil)
 
-// newChecker returns the check of the favorites in db.
+// NewStoreChecker returns the check of the favorites in db.
 //
 // Parameters:
 //   - db: the database.
 //   - stat: reads a local file's details, such as [os.Stat].
 //
 // Returns:
-//   - *storeChecker: the check.
-func newChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *storeChecker {
-	return &storeChecker{found: availability.New(db, stat)}
+//   - *StoreChecker: the check.
+func NewStoreChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *StoreChecker {
+	return &StoreChecker{found: availability.New(db, stat)}
 }
 
 // Check returns whether each favorite can still play.
@@ -61,7 +62,7 @@ func newChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *s
 // Returns:
 //   - []availability.Availability: one per favorite.
 //   - error: the query failure.
-func (c *storeChecker) Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error) {
+func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error) {
 	keys, err := c.found.Sources(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The check says what it could not read.
@@ -94,7 +95,7 @@ func (c *storeChecker) Check(ctx context.Context, favs []Favorite) ([]availabili
 //
 // Returns:
 //   - error: the check failure.
-func (c *storeChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
+func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
 	var (
 		items  []queue.Item
 		places []int

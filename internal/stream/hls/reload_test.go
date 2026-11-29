@@ -195,7 +195,7 @@ func TestReloadStale(t *testing.T) {
 		readSegments(t, stream, 3, 2)
 
 		_, err = stream.Read(make([]byte, 16))
-		require.ErrorIs(t, err, ErrStale)
+		require.ErrorIs(t, err, errStale)
 		assert.False(t, stream.Ended())
 
 		loads := fake.times("/live.m3u8")
@@ -252,7 +252,7 @@ func TestReloadRefuses(t *testing.T) {
 		err error
 	}{
 		{name: "encrypted", reload: text(livePlaylist(1, 2, liveTarget) + "#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n"), err: playlist.ErrEncrypted},
-		{name: "gone", reload: status(http.StatusServiceUnavailable), err: ErrRefused},
+		{name: "gone", reload: status(http.StatusServiceUnavailable), err: errRefused},
 	}
 
 	for _, tt := range tests {

@@ -109,9 +109,9 @@ func TestFileFailures(t *testing.T) {
 
 	store := newFile(path, askWith("right", &asked), fastFile)
 	_, err := store.Get(ctx, "Bad")
-	require.ErrorIs(t, err, ErrBadItem)
-	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad": New("x"), "good": New("y")}), ErrBadItem)
-	require.ErrorIs(t, store.Delete(ctx, "good", "Bad"), ErrBadItem)
+	require.ErrorIs(t, err, errBadItem)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad": New("x"), "good": New("y")}), errBadItem)
+	require.ErrorIs(t, store.Delete(ctx, "good", "Bad"), errBadItem)
 
 	_, err = store.Get(ctx, "good")
 	require.ErrorIs(t, err, ErrNotFound, "a write with a bad name stores nothing")

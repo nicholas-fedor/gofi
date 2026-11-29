@@ -6,6 +6,7 @@ package favorite
 import (
 	"context"
 	"errors"
+	"os"
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/favorite"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -34,11 +35,23 @@ func withFavorites(
 ) error {
 	return session.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(client *ipc.Client) favorites.Service { return favorites.Remote{Client: client} },
-		func(_ context.Context, sess *session.Session) favorites.Service {
-			return favorites.NewLibrary(sess.Store, resume.LoadFrom(sess.Store))
-		},
+		func(_ context.Context, sess *session.Session) favorites.Service { return libraryOf(sess) },
 		fn,
 	)
+}
+
+// libraryOf returns the favorites of a session of the command's own.
+//
+// Its current item is the saved queue's. It tells which favorites can still play from what the
+// session's database records and the local files.
+//
+// Parameters:
+//   - sess: the session.
+//
+// Returns:
+//   - *favorites.Library: the favorites.
+func libraryOf(sess *session.Session) *favorites.Library {
+	return favorites.NewLibrary(sess.Store, resume.LoadFrom(sess.Store), favorites.NewStoreChecker(sess.Store, os.Stat))
 }
 
 // describe names a favorite as the CLI shows it.

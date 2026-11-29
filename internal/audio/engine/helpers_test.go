@@ -113,3 +113,18 @@ func pull(e *Engine, total int) [][2]float64 {
 func ms(frames int) time.Duration {
 	return time.Duration(frames) * time.Millisecond
 }
+
+// followingEngine returns an idle engine that plays each track at its own rate, as [Open] makes
+// one in auto.
+//
+// Parameters:
+//   - rate: the rate the output runs at when the engine starts.
+//
+// Returns:
+//   - *Engine: the engine.
+func followingEngine(rate int) *Engine {
+	engine := newEngine(rate)
+	engine.follow = true
+
+	return engine
+}

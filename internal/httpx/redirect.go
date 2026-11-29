@@ -38,9 +38,11 @@ var (
 	// ErrUnsafeRedirect is returned for a redirect that a [Guard] client refuses to follow,
 	// because it leads to another server or from https to plain http.
 	ErrUnsafeRedirect = errors.New("refused a redirect that would take credentials to another server or to plain http")
-	// ErrDowngradeRedirect is returned for a redirect from https to plain http that a [Private]
-	// client refuses to follow. It names neither address, since both can carry credentials.
-	ErrDowngradeRedirect = errors.New("refused a redirect from https to plain http")
+	// errDowngradeRedirect is returned for a redirect from https to plain http that a [Private]
+	// client refuses to follow.
+	//
+	// It names neither address, since both can carry credentials.
+	errDowngradeRedirect = errors.New("refused a redirect from https to plain http")
 	// errRedirectLoop is returned once a request has followed 10 redirects.
 	errRedirectLoop = errors.New("stopped after 10 redirects")
 )
@@ -213,7 +215,7 @@ func NoReferer(client *http.Client) *http.Client {
 //   - via: the requests made so far, oldest first.
 //
 // Returns:
-//   - error: [ErrDowngradeRedirect], a failure once the request has followed 10 redirects, or
+//   - error: a refusal of a redirect to plain http, a failure once the request has followed 10 redirects, or
 //     nil.
 func checkPrivateRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
@@ -225,7 +227,7 @@ func checkPrivateRedirect(req *http.Request, via []*http.Request) error {
 	}
 
 	if via[len(via)-1].URL.Scheme == schemeHTTPS && req.URL.Scheme != schemeHTTPS {
-		return ErrDowngradeRedirect
+		return errDowngradeRedirect
 	}
 
 	return nil

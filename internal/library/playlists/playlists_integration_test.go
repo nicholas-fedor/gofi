@@ -86,7 +86,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 
 	episode := episodes[0]
 
-	lib := playlists.NewLibrary(db, queuetest.Empty)
+	lib := playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))
 
 	_, err = lib.Create(ctx, "Members")
 	require.NoError(t, err)
@@ -142,7 +142,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 
 	episode := episodes[0]
 
-	lib := playlists.NewLibrary(db, queuetest.Empty)
+	lib := playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))
 
 	_, err = lib.Create(ctx, "Talk")
 	require.NoError(t, err)

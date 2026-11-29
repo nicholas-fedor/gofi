@@ -175,7 +175,7 @@ func TestCurrentIs(t *testing.T) {
 		stations.Details{})
 	require.NoError(t, err)
 
-	_, err = lib.Add(ctx, new(FromStation(&station)))
+	_, err = lib.add(ctx, new(FromStation(&station)))
 	require.NoError(t, err)
 
 	stream := queue.Item{Source: source.RadioKey, Ref: station.URL, Title: "Groove Salad"}

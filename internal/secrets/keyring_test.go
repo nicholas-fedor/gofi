@@ -200,13 +200,13 @@ func TestKeyringFailures(t *testing.T) {
 	store := keyringWith(os, time.Second)
 
 	_, err := store.Get(ctx, "Bad Name")
-	require.ErrorIs(t, err, ErrBadItem)
-	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad Name": New("x"), "good": New("y")}), ErrBadItem)
-	require.ErrorIs(t, store.Delete(ctx, "good", "Bad Name"), ErrBadItem)
+	require.ErrorIs(t, err, errBadItem)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"Bad Name": New("x"), "good": New("y")}), errBadItem)
+	require.ErrorIs(t, store.Delete(ctx, "good", "Bad Name"), errBadItem)
 	assert.Empty(t, os.entries, "a write with a bad name stores nothing")
 
 	os.refuse, os.refusals, os.refusal = "a", 1, keyring.ErrSetDataTooBig
-	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x")}), ErrTooLarge)
+	require.ErrorIs(t, store.Set(ctx, map[string]Secret{"a": New("x")}), errTooLarge)
 	assert.Empty(t, os.entries, "a refused write stores nothing")
 
 	os.fail = errFake

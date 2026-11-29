@@ -89,7 +89,7 @@ func TestAddRefusals(t *testing.T) {
 		"FM\u202egnp", "caf\xe9",
 	} {
 		_, err = NewLibrary(db).AddStation(ctx, name, "http://radio.example/c", Details{})
-		require.ErrorIs(t, err, ErrBadName)
+		require.ErrorIs(t, err, errBadName)
 	}
 
 	// The limit counts characters, so a name of 100 two-byte characters fits.
@@ -98,7 +98,7 @@ func TestAddRefusals(t *testing.T) {
 
 	for _, bad := range []string{"radio.example/a", "rtsp://radio.example/a", "http://"} {
 		_, err = NewLibrary(db).AddStation(ctx, "b", bad, Details{})
-		require.ErrorIs(t, err, ErrBadURL, bad)
+		require.ErrorIs(t, err, errBadURL, bad)
 	}
 
 	require.NoError(t, db.Close())
@@ -149,7 +149,7 @@ func TestAddDetailRefusals(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{Genre: strings.Repeat("x", maxName+1)})
-	require.ErrorIs(t, err, ErrBadGenre)
+	require.ErrorIs(t, err, errBadGenre)
 
 	for _, country := range []string{"USA", "U", "1A", "Ü1", "u s"} {
 		_, err = NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{Country: country})

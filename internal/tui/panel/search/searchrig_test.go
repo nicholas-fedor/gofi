@@ -5,6 +5,7 @@ package search_test
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -200,10 +202,13 @@ func TestSearchMarksLoad(t *testing.T) {
 		lr.favor(t, favorites.FromAlbum(&found.Albums[2]))
 
 		item := queue.ItemOf(found.Tracks[0])
-		fav, err := favorites.FromItem(&item, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 		lr.favor(t, fav)
-		lr.favor(t, favorites.FromArtist(&found.Artists[0]))
+		artist, err := favorites.Resolve(t.Context(), nil, nil,
+			&favorites.Subject{Artist: found.Artists[0], Kind: favorites.KindArtist})
+		require.NoError(t, err)
+		lr.favor(t, artist)
 
 		lr.searcher.Reply = library.AnswerWith(0, found, nil)
 		searched(t, lr.r, "boards")
@@ -228,7 +233,7 @@ func newListsRig(t *testing.T) *listsRig {
 	t.Helper()
 
 	db := ownStore(t)
-	own, favs, plays := playlists.NewLibrary(db, queuetest.Empty), favorites.NewLibrary(db, queuetest.Empty), history.NewLog(db)
+	own, favs, plays := playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat)), favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), history.NewLog(db)
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 	files.Listing = library.BoardAlbums()
@@ -285,7 +290,7 @@ func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 func (lr *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 	t.Helper()
 
-	_, err := lr.favs.Add(t.Context(), &fav)
+	_, err := lr.favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 
 	lr.r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})

@@ -71,11 +71,11 @@ const (
 )
 
 var (
-	// ErrFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did
+	// errFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did
 	// not ask to read with [Options.Fragmented], or a live one.
-	ErrFragmentedMP4 = errors.New("the stream sends fragmented MP4 segments, which gofi does not play")
-	// ErrUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
-	ErrUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
+	errFragmentedMP4 = errors.New("the stream sends fragmented MP4 segments, which gofi does not play")
+	// errUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
+	errUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
 )
 
 // mp4Boxes are the box types a fragmented MP4 segment starts with.
@@ -130,8 +130,8 @@ func (s *Stream) openNext() (*segmentBody, error) {
 //
 // Returns:
 //   - *segmentBody: the segment, after its ID3 tag.
-//   - error: [ErrRefused], [ErrFragmentedMP4], [ErrUnknownSegment], or the redacted request
-//     failure.
+//   - error: the server's refusal, a refusal of fragmented MP4, a refusal of an unknown segment
+//     format, or the redacted request failure.
 func (s *Stream) openSegment(next playlist.Segment) (*segmentBody, error) {
 	ctx, cancel := context.WithTimeout(s.ctx, segmentDeadline(s.target))
 
@@ -173,7 +173,7 @@ func (s *Stream) openSegment(next playlist.Segment) (*segmentBody, error) {
 //
 // Returns:
 //   - string: the title the segment's ID3 tag gives, or "".
-//   - error: [ErrFragmentedMP4], [ErrUnknownSegment], or the read failure.
+//   - error: a refusal of fragmented MP4, a refusal of an unknown segment format, or the read failure.
 func (s *Stream) prepare(body *segmentBody) (string, error) {
 	var title string
 
@@ -259,7 +259,7 @@ func readID3(reader *bufio.Reader) ([]byte, error) {
 //
 // Returns:
 //   - container: the format.
-//   - error: [ErrFragmentedMP4] or [ErrUnknownSegment].
+//   - error: a refusal of fragmented MP4 or a refusal of an unknown segment format.
 func sniff(head []byte) (container, error) {
 	switch {
 	case len(head) >= 1 && head[0] == tsSync:
@@ -269,9 +269,9 @@ func sniff(head []byte) (container, error) {
 	case isFrame(head) && (head[1]>>layerShift)&layerMask != 0:
 		return containerMP3, nil
 	case isMP4(head):
-		return 0, ErrFragmentedMP4
+		return 0, errFragmentedMP4
 	default:
-		return 0, ErrUnknownSegment
+		return 0, errUnknownSegment
 	}
 }
 

@@ -60,7 +60,7 @@ func TestNoAddressStored(t *testing.T) {
 	db, err := store.Open(ctx, filepath.Join(dir, "gofi.db"), store.Options{Migrations: nil})
 	require.NoError(t, err)
 
-	favs, plays := favorites.NewLibrary(db, queuetest.Empty), history.NewLog(db)
+	favs, plays := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat)), history.NewLog(db)
 
 	stream := "https://radio.example/live?token=" + stationToken
 	_, err = stations.NewLibrary(db).AddStation(ctx, "Members Radio", stream, stations.Details{})
@@ -111,9 +111,9 @@ func mark(t *testing.T, favs *favorites.Library, item *queue.Item) {
 	fav, err := favs.Current(t.Context(), item, favorites.KindTrack)
 	require.NoError(t, err)
 
-	fresh, err := favs.Add(t.Context(), &fav)
+	marked, err := favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
-	require.True(t, fresh)
+	require.True(t, marked)
 }
 
 // privateEpisode adds a private podcast, served by a test server, whose feed and episode addresses

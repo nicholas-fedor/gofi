@@ -28,8 +28,8 @@ import (
 // Returns:
 //   - *Stream: the stream, which the caller closes.
 //   - error: [playlist.ErrNotHLS], [playlist.ErrBadPlaylist], [playlist.ErrEncrypted],
-//     [playlist.ErrNoAudio], [ErrFragmentedMP4], [ErrUnknownSegment], [ErrRefused], or the
-//     redacted request failure.
+//     [playlist.ErrNoAudio], a refusal of fragmented MP4, a refusal of an unknown segment format,
+//     the server's refusal, or the redacted request failure.
 func Open(ctx context.Context, client *http.Client, rawURL string, opts Options) (*Stream, error) {
 	target, err := url.Parse(rawURL)
 	if err != nil {
@@ -103,7 +103,7 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 //   - parsed: the playlist the stream's address gave.
 //
 // Returns:
-//   - error: [ErrFragmentedMP4], or the failure to load the variant's playlist, the
+//   - error: a refusal of fragmented MP4, or the failure to load the variant's playlist, the
 //     initialization section or the first segment.
 func (s *Stream) play(parsed playlist.Playlist) error {
 	list := parsed.Media

@@ -64,7 +64,7 @@ func TestLoadMarks(t *testing.T) {
 
 		angel := library.LocalTrack("Angel")
 		item := queue.ItemOf(angel)
-		fav, err := favorites.FromItem(&item, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 		r.favor(t, fav)
 
@@ -144,8 +144,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = db.Close() })
 
-		favs := favorites.NewLibrary(db, queuetest.Empty)
-		favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+		favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 		lister := &warmLister{
 			AlbumsBrowser: rig.ListingBrowser(accountstest.YouTubeKey, 0, 0), gone: map[string]bool{},
@@ -167,10 +166,10 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 		require.Contains(t, r.Frame(), lister.playlists[0].Title, "the listing shows")
 
 		video := queue.ItemOf(lister.videos[0])
-		fav, err := favorites.FromItem(&video, favorites.KindTrack)
+		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &video})
 		require.NoError(t, err)
 
-		_, err = favs.Add(t.Context(), &fav)
+		_, err = favs.Toggle(t.Context(), &fav)
 		require.NoError(t, err)
 
 		r.Press(keymap.Enter)

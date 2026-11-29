@@ -111,15 +111,16 @@ func (l *Library) CurrentIs(ctx context.Context, item *queue.Item) (bool, error)
 // Returns:
 //   - Favorite: the favorite.
 //   - bool: whether it was not a favorite before.
-//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current],
-//     [Library.Station] and [Library.Add] return, or the failure to read the queue.
+//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current]
+//     returns, [stations.ErrNoStation], a refusal of what cannot be a favorite, or the failure to
+//     read the queue or to write.
 func (l *Library) Mark(ctx context.Context, target Target) (Favorite, bool, error) {
 	fav, err := l.resolve(ctx, target)
 	if err != nil {
 		return Favorite{}, false, err
 	}
 
-	added, err := l.Add(ctx, &fav)
+	added, err := l.add(ctx, &fav)
 	if err != nil {
 		return Favorite{}, false, err
 	}
@@ -160,11 +161,11 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current] and
-//     [Library.Station] return, or the failure to read the queue.
+//   - error: [queue.ErrNothingPlaying] with no current item, the errors [Library.Current]
+//     returns, [stations.ErrNoStation], or the failure to read the queue.
 func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) {
 	if target.Station != "" {
-		return l.Station(ctx, target.Station)
+		return l.station(ctx, target.Station)
 	}
 
 	queued, err := l.saved(ctx)
@@ -215,7 +216,7 @@ func Resolve(ctx context.Context, lib Currenter, kept StationFinder, sub *Subjec
 
 		return FromStation(&station), nil
 	case sub.Play != nil:
-		return FromItem(sub.Play, KindTrack)
+		return fromItem(sub.Play, KindTrack)
 	default:
 		return listed(sub)
 	}
@@ -235,13 +236,13 @@ func listed(sub *Subject) (Favorite, error) {
 	case KindAlbum:
 		return FromAlbum(&sub.Album), nil
 	case KindArtist:
-		return FromArtist(&sub.Artist), nil
+		return fromArtist(&sub.Artist), nil
 	case KindStation:
 		return FromStation(sub.Station), nil
 	case KindTrack, AnyKind:
 		item := queue.ItemOf(sub.Track)
 
-		return FromItem(&item, KindTrack)
+		return fromItem(&item, KindTrack)
 	default:
 		return Favorite{}, ErrBadKind
 	}

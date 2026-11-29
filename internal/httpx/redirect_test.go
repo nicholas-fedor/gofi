@@ -310,7 +310,7 @@ func TestPrivateRefusesDowngrade(t *testing.T) {
 		_ = resp.Body.Close()
 	}
 
-	require.ErrorIs(t, err, ErrDowngradeRedirect)
+	require.ErrorIs(t, err, errDowngradeRedirect)
 	assert.NotContains(t, Redact(err).Error(), testSecret)
 	assert.Zero(t, target.hits.Load(), "nothing reached the plain server")
 }

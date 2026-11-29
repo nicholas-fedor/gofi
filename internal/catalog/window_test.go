@@ -48,7 +48,7 @@ func sourcePage(index, length, reported int) Page[int] {
 //   - index: the index of the page.
 //   - page: the page the source returned.
 func deliver[T any](win *Window[T], index int, page Page[T]) {
-	win.Request(index)
+	win.loading[index] = struct{}{}
 	win.Store(index, page)
 }
 
@@ -99,8 +99,7 @@ func TestNewWindow(t *testing.T) {
 			assert.Zero(t, rows)
 			assert.True(t, more, "an unknown total may have rows to come")
 
-			_, ok := win.LastPage()
-			assert.False(t, ok)
+			assert.Equal(t, TotalUnknown, win.total)
 		})
 	}
 }
@@ -311,44 +310,9 @@ func TestWindowReset(t *testing.T) {
 	assert.Zero(t, length)
 	assert.True(t, more)
 
-	_, ok := win.LastPage()
-	assert.False(t, ok)
+	assert.Equal(t, TotalUnknown, win.total)
 
 	assert.Equal(t, []int{0, 1, 2, 3}, win.Missing(0, testVisible), "the total is unknown again")
-}
-
-// TestWindowLastPage covers the page G fetches: the page holding the last row once the total is
-// known, and none while the total is unknown or the listing is empty.
-func TestWindowLastPage(t *testing.T) {
-	t.Parallel()
-
-	// tests describe a listing by its first page, and the last page it has.
-	tests := []struct {
-		name     string
-		length   int
-		reported int
-		want     int
-		ok       bool
-	}{
-		{name: "unknown total", length: 1000, reported: TotalUnknown, want: 0, ok: false},
-		{name: "empty listing", length: 0, reported: 0, want: 0, ok: false},
-		{name: "one row", length: 1, reported: 1, want: 0, ok: true},
-		{name: "one full page", length: 100, reported: 100, want: 0, ok: true},
-		{name: "one row past a page", length: 101, reported: 101, want: 1, ok: true},
-		{name: "many pages", length: 1000, reported: 1000, want: 9, ok: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			win := loadedWindow(tt.length, tt.reported, 0)
-
-			got, ok := win.LastPage()
-			assert.Equal(t, tt.ok, ok)
-			assert.Equal(t, tt.want, got)
-		})
-	}
 }
 
 // TestWindowRow covers row lookups. Rows on loaded pages are found, including a short last page.

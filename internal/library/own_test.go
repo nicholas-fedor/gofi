@@ -5,6 +5,7 @@ package library
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -85,8 +86,7 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	lib := playlists.NewLibrary(db, queuetest.Empty)
-	lib.UseChecker(goneTitles{"B": true})
+	lib := playlists.NewLibrary(db, queuetest.Empty, goneTitles{"B": true})
 
 	for _, name := range names {
 		_, err = lib.Create(ctx, name)
@@ -158,7 +158,7 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, want.Disc, queue.ItemOf(tracks[0]).Disc)
 
 	_, err = src.PlaylistTracks(ctx, "nope")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 
 	_, err = src.PlaylistTracks(ctx, Ref(mix.ID+1))
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)
@@ -175,7 +175,7 @@ func TestRefs(t *testing.T) {
 
 	for _, ref := range []string{"", "0", "-3", "x"} {
 		_, err = ParseRef(ref)
-		require.ErrorIs(t, err, ErrBadRef, ref)
+		require.ErrorIs(t, err, errBadRef, ref)
 	}
 }
 
@@ -187,6 +187,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = newOwnPlaylists(playlists.NewLibrary(db, queuetest.Empty)).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
+	_, err = newOwnPlaylists(playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))).Playlists(t.Context(), catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistName})
 	require.Error(t, err)
 }

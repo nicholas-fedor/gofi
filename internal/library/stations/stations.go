@@ -90,22 +90,26 @@ var (
 	ErrExists = refusal.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
 	ErrNoStation = refusal.New("no station with that name")
-	// ErrBadName is returned for an empty or overlong name. It is also returned for a name that
-	// holds control characters, which would reach a terminal or a desktop as they are.
-	ErrBadName = refusal.New("station names must be 1 to 100 characters, without control characters")
-	// ErrBadURL is returned for a stream URL that is not http or https. It is also returned for
-	// one that holds a user name or password, which would be stored and shown with the station.
-	ErrBadURL = refusal.New("stream URL must start with http:// or https:// and hold no user name or password")
-	// ErrBadGenre is returned for an overlong genre.
-	ErrBadGenre = refusal.New("genres must be at most 100 characters")
+	// errBadName is returned for an empty or overlong name.
+	//
+	// It is also returned for a name that holds control characters, which would reach a terminal or
+	// a desktop as they are.
+	errBadName = refusal.New("station names must be 1 to 100 characters, without control characters")
+	// errBadURL is returned for a stream URL that is not http or https.
+	//
+	// It is also returned for one that holds a user name or password, which would be stored and
+	// shown with the station.
+	errBadURL = refusal.New("stream URL must start with http:// or https:// and hold no user name or password")
+	// errBadGenre is returned for an overlong genre.
+	errBadGenre = refusal.New("genres must be at most 100 characters")
 	// ErrBadCountry is returned for a country code that is not two letters.
 	ErrBadCountry = refusal.New("country codes must be two letters, such as US")
-	// ErrBadDetails is returned for any of these:
+	// errBadDetails is returned for any of these:
 	//   - an overlong codec.
 	//   - a homepage that is not an http or https URL.
 	//   - a station ID that is not a UUID.
 	//   - a bitrate out of range.
-	ErrBadDetails = refusal.New("invalid station details")
+	errBadDetails = refusal.New("invalid station details")
 )
 
 // add records a station with the details known of it, as [Library.AddStation] does, without
@@ -119,12 +123,13 @@ var (
 //
 // Returns:
 //   - Station: the recorded station.
-//   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrBadDetails],
-//     [ErrExists], or the write failure.
+//   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
+//     overlong genre, [ErrBadCountry], a refusal of invalid details, [ErrExists], or the write
+//     failure.
 func (l *Library) add(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
 	if !validName(name) {
-		return Station{}, ErrBadName
+		return Station{}, errBadName
 	}
 
 	err := checkURL(rawURL)
@@ -183,11 +188,11 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 //   - rawURL: the URL.
 //
 // Returns:
-//   - error: [ErrBadURL], or nil.
+//   - error: a refusal of a URL that is not http or https, or nil.
 func checkURL(rawURL string) error {
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil {
-		return fmt.Errorf("%w: %q", ErrBadURL, httpx.RedactURL(rawURL))
+		return fmt.Errorf("%w: %q", errBadURL, httpx.RedactURL(rawURL))
 	}
 
 	return nil

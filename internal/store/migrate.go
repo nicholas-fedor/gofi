@@ -30,8 +30,8 @@ const compactShare = 4
 var (
 	// ErrNewerSchema is returned when the database was written by a newer gofi.
 	ErrNewerSchema = errors.New("database was created by a newer gofi")
-	// ErrBadMigration is returned for a migration set that is not numbered 1, 2, 3 and so on.
-	ErrBadMigration = errors.New("invalid migration set")
+	// errBadMigration is returned for a migration set that is not numbered 1, 2, 3 and so on.
+	errBadMigration = errors.New("invalid migration set")
 )
 
 // apply runs steps in order, each in its own transaction that also bumps PRAGMA user_version.
@@ -157,12 +157,12 @@ func loadMigrations(migrations fs.FS) ([]migration, error) {
 	for _, name := range names {
 		prefix, _, ok := strings.Cut(path.Base(name), "_")
 		if !ok {
-			return nil, fmt.Errorf("%w: %s has no number prefix", ErrBadMigration, name)
+			return nil, fmt.Errorf("%w: %s has no number prefix", errBadMigration, name)
 		}
 
 		version, err := strconv.Atoi(prefix)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %s has no number prefix", ErrBadMigration, name)
+			return nil, fmt.Errorf("%w: %s has no number prefix", errBadMigration, name)
 		}
 
 		body, err := fs.ReadFile(migrations, name)
@@ -177,7 +177,7 @@ func loadMigrations(migrations fs.FS) ([]migration, error) {
 
 	for i, step := range steps {
 		if step.version != i+1 {
-			return nil, fmt.Errorf("%w: expected %d, found %s", ErrBadMigration, i+1, step.name)
+			return nil, fmt.Errorf("%w: expected %d, found %s", errBadMigration, i+1, step.name)
 		}
 	}
 

@@ -297,7 +297,7 @@ func TestRemotePlay(t *testing.T) {
 
 	ctx := t.Context()
 	rig := newRPCRig(t)
-	rig.lib.UseChecker(firstMissing{})
+	rig.lib.checker = firstMissing{}
 
 	_, err := rig.lib.Create(ctx, "Mix")
 	require.NoError(t, err)
@@ -341,7 +341,7 @@ func TestRemotePlayFails(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = rig.remote.Play(ctx, "Mix", false)
-	assert.Equal(t, &ipc.Error{Message: ErrNothingToPlay.Error(), Code: ipc.CodeInvalidParams}, err)
+	assert.Equal(t, &ipc.Error{Message: errNothingToPlay.Error(), Code: ipc.CodeInvalidParams}, err)
 
 	_, err = rig.lib.Add(ctx, "Mix", songs("A"))
 	require.NoError(t, err)

@@ -34,9 +34,9 @@ type openJob struct {
 // offset, 0 included, is where the entry starts, as a restart or a restored position asks.
 const AtResume time.Duration = -1
 
-// ErrPanic is wrapped by the failure of an entry whose source or decoder panicked while it
+// errPanic is wrapped by the failure of an entry whose source or decoder panicked while it
 // opened, such as on a malformed file.
-var ErrPanic = errors.New("opening the entry panicked")
+var errPanic = errors.New("opening the entry panicked")
 
 // openAt opens the job's entry from its start and moves it to offset. A decoder that cannot seek
 // stays at its start, and one whose seek fails opens again from its start.
@@ -175,13 +175,13 @@ func openError(entry *queue.Entry, err error) error {
 //   - cause: what recover returned, or nil.
 //
 // Returns:
-//   - error: an error wrapping [ErrPanic], or nil when nothing panicked.
+//   - error: a failure saying the open panicked, or nil when nothing panicked.
 func openPanic(cause any) error {
 	if cause == nil {
 		return nil
 	}
 
-	return fmt.Errorf("%w: %v", ErrPanic, cause)
+	return fmt.Errorf("%w: %v", errPanic, cause)
 }
 
 // reopenGuarded opens an item partway through. It turns a panic of its source or its decoder
@@ -196,7 +196,7 @@ func openPanic(cause any) error {
 // Returns:
 //   - *decode.Decoded: the decoder, or nil on failure.
 //   - [time.Duration]: where the decoder starts.
-//   - error: an error wrapping [ErrPanic], or the open's failure.
+//   - error: a failure saying the open panicked, or the open's failure.
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func reopenGuarded(

@@ -4,6 +4,7 @@
 package view_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -155,12 +156,9 @@ func keepStations(t *testing.T, r *rig.Rig) {
 	_, err = kept.AddStation(t.Context(), mp3Station, "https://radio.example/mp3", details)
 	require.NoError(t, err)
 
-	favs := favorites.NewLibrary(r.Session.Store, queuetest.Empty)
+	favs := favorites.NewLibrary(r.Session.Store, queuetest.Empty, favorites.NewStoreChecker(r.Session.Store, os.Stat))
 
-	fav, err := favs.Station(t.Context(), aacStation)
-	require.NoError(t, err)
-
-	_, err = favs.Add(t.Context(), &fav)
+	_, _, err = favs.Mark(t.Context(), favorites.Target{Station: aacStation, Kind: favorites.KindStation})
 	require.NoError(t, err)
 }
 
@@ -373,7 +371,7 @@ func TestRadioDeps(t *testing.T) {
 
 			opts.FFmpeg = &ffmpeg.Decoder{}
 			opts.Radio.Stations = editor
-			opts.Favorites = favorites.NewLibrary(sess.Store, queuetest.Empty)
+			opts.Favorites = favorites.NewLibrary(sess.Store, queuetest.Empty, favorites.NewStoreChecker(sess.Store, os.Stat))
 			opts.Radio.Directory = radio.NewDirectory(radio.BrowseStations())
 		}})
 		keepStations(t, r)

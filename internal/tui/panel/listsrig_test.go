@@ -68,11 +68,9 @@ func newListsRig(t *testing.T) *listsRig {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	own := playlists.NewLibrary(db, queuetest.Empty)
-	own.UseChecker(playliststest.RefChecker{})
+	own := playlists.NewLibrary(db, queuetest.Empty, playliststest.RefChecker{})
 
-	favs := favorites.NewLibrary(db, queuetest.Empty)
-	favs.UseChecker(playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+	favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
 
 	files := rig.ListingBrowser(source.LocalKey, 0, library.AlbumsCount)
 	files.Listing = library.BoardAlbums()
@@ -109,7 +107,7 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 
 	time.Sleep(time.Second)
 
-	_, err := r.favs.Add(t.Context(), &fav)
+	_, err := r.favs.Toggle(t.Context(), &fav)
 	require.NoError(t, err)
 
 	r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
@@ -180,12 +178,16 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 	require.NoError(t, err)
 
 	item := queue.ItemOf(library.LocalTrack("Angel"))
-	track, err := favorites.FromItem(&item, favorites.KindTrack)
+	track, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
+	require.NoError(t, err)
+
+	air, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{
+		Artist: catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}, Kind: favorites.KindArtist,
+	})
 	require.NoError(t, err)
 
 	for _, fav := range []favorites.Favorite{
-		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.Listing[1]),
-		favorites.FromArtist(&catalog.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
+		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.Listing[1]), air,
 	} {
 		r.favor(t, fav)
 	}

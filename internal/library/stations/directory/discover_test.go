@@ -80,7 +80,7 @@ func TestDiscoverNone(t *testing.T) {
 		resolver.EXPECT().LookupAddr(mock.Anything, "192.0.2.1").Return(nil, errDNS).Once()
 
 		_, err := discover(t.Context(), resolver)
-		require.ErrorIs(t, err, ErrNoServers)
+		require.ErrorIs(t, err, errNoServers)
 		require.ErrorIs(t, err, errDNS)
 	})
 
@@ -93,8 +93,8 @@ func TestDiscoverNone(t *testing.T) {
 		resolver.EXPECT().LookupHost(mock.Anything, mock.Anything).Return(nil, nil).Once()
 
 		_, err := discover(t.Context(), resolver)
-		require.ErrorIs(t, err, ErrNoServers)
-		assert.Equal(t, ErrNoServers.Error(), err.Error())
+		require.ErrorIs(t, err, errNoServers)
+		assert.Equal(t, errNoServers.Error(), err.Error())
 	})
 }
 

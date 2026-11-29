@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/queue"
 )
 
@@ -177,7 +177,7 @@ func TestDispatcherReports(t *testing.T) {
 	}, report.Services[0])
 
 	lb.Fail(http.StatusBadRequest)
-	fm.Ignore(lastfm.IgnoredTooOld)
+	fm.Ignore(lastfmtest.IgnoredTooOld)
 	d.handle(ctx, []event{playEvent(eventCounted, 9, at.Add(2*time.Minute))})
 	assert.Equal(t, map[string]scrobble.PlayState{scrobble.ListenBrainz: scrobble.PlayRefused, scrobble.Lastfm: scrobble.PlayRefused}, playsOf(new(got.latest(t))))
 

@@ -29,7 +29,7 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	_, err := New(Options{Dir: "", Budget: 0, MissTTL: 0, Timeout: 0})
-	require.ErrorIs(t, err, ErrNoDir)
+	require.ErrorIs(t, err, errNoDir)
 
 	cache, err := New(Options{Dir: "art", Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
@@ -61,7 +61,7 @@ func TestDecodeWaitsForSlot(t *testing.T) {
 
 	_, err = cache.decode(ctx, encodePNG(t, 10, 10))
 	require.ErrorIs(t, err, context.Canceled)
-	require.NotErrorIs(t, err, ErrBadImage, "a decode that never ran says nothing of the image")
+	require.NotErrorIs(t, err, errBadImage, "a decode that never ran says nothing of the image")
 
 	<-cache.decodes
 
@@ -145,7 +145,7 @@ func TestLoadBadImage(t *testing.T) {
 	src := &fakeFetcher{covers: map[string][]byte{"al-3": []byte("<html>not an image</html>")}}
 
 	_, err := cache.Load(t.Context(), src, testKey, "al-3")
-	require.ErrorIs(t, err, ErrBadImage)
+	require.ErrorIs(t, err, errBadImage)
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, err = cache.Load(t.Context(), src, testKey, "al-3")

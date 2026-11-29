@@ -258,7 +258,7 @@ func TestFindFFmpegMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	_, err := Find(t.Context(), testFFmpegRate)
-	require.ErrorIs(t, err, ErrNotInstalled)
+	require.ErrorIs(t, err, errNotInstalled)
 }
 
 // TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a

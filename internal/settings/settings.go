@@ -96,8 +96,8 @@ const (
 	TextFalse = "false"
 )
 
-// ErrWrongKind is returned by a typed getter used on a setting of another kind.
-var ErrWrongKind = errors.New("setting has a different type")
+// errWrongKind is returned by a typed getter used on a setting of another kind.
+var errWrongKind = errors.New("setting has a different type")
 
 // The settings of a database are read and changed as the commands ask, and stored one at a time
 // as the Settings view stores them.
@@ -149,7 +149,7 @@ func WithoutFolder(folders []string, folder string) []string {
 
 // Display formats the value for people. Path lists are shown one per line.
 func (v *Value) Display() string {
-	if v.Def.Kind != KindPaths {
+	if v.Def.Kind != kindPaths {
 		return v.Text
 	}
 

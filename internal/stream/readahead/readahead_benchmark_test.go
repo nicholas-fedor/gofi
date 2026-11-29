@@ -41,10 +41,10 @@ func (network) Close() error { return nil }
 // of one MP3 frame, about 418 bytes. The buffer is kept full. It reports the cost per megabyte
 // read.
 func BenchmarkReader(b *testing.B) {
-	ahead := New(network{}, DefaultLimit)
+	ahead := New(network{}, defaultLimit)
 	b.Cleanup(func() { _ = ahead.Close() })
 
-	require.NoError(b, ahead.Prime(b.Context(), DefaultLimit))
+	require.NoError(b, ahead.Prime(b.Context(), defaultLimit))
 
 	frame := make([]byte, 418)
 

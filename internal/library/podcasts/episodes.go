@@ -171,8 +171,8 @@ func MarkFinished(ctx context.Context, db *store.Store, id int64) error {
 //
 // Returns:
 //   - Episode: the episode.
-//   - error: [ErrNoEpisode], [ErrAmbiguous] naming the episodes that match, or the query
-//     failure.
+//   - error: [ErrNoEpisode], a refusal naming the episodes that match when more than one does, or
+//     the query failure.
 func pickEpisode(ctx context.Context, db *store.Store, podcast *Podcast, name string) (Episode, error) {
 	all, err := Episodes(ctx, db, podcast.ID, 0)
 	if err != nil {

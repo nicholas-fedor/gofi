@@ -67,15 +67,15 @@ const (
 //
 // Returns:
 //   - [image.Image]: the image, with at least one pixel.
-//   - error: [ErrBadImage].
+//   - error: the failure of a cover gofi cannot decode.
 func decodeImage(data []byte, limit int) (image.Image, error) {
 	if len(data) > limit {
-		return nil, fmt.Errorf("%w: over %d bytes", ErrBadImage, limit)
+		return nil, fmt.Errorf("%w: over %d bytes", errBadImage, limit)
 	}
 
 	format, ok := sniff(data)
 	if !ok {
-		return nil, fmt.Errorf("%w: unknown format", ErrBadImage)
+		return nil, fmt.Errorf("%w: unknown format", errBadImage)
 	}
 
 	return safely(format.name, func() (image.Image, error) { return format.read(data) })
@@ -88,24 +88,24 @@ func decodeImage(data []byte, limit int) (image.Image, error) {
 //
 // Returns:
 //   - [image.Image]: the image, with at least one pixel.
-//   - error: [ErrBadImage].
+//   - error: the failure of a cover gofi cannot decode.
 func (f codec) read(data []byte) (image.Image, error) {
 	cfg, err := f.config(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s header: %w", ErrBadImage, f.name, err)
+		return nil, fmt.Errorf("%w: %s header: %w", errBadImage, f.name, err)
 	}
 
 	if !decodable(cfg) {
-		return nil, fmt.Errorf("%w: %s of %dx%d", ErrBadImage, f.name, cfg.Width, cfg.Height)
+		return nil, fmt.Errorf("%w: %s of %dx%d", errBadImage, f.name, cfg.Width, cfg.Height)
 	}
 
 	img, err := f.decode(bytes.NewReader(data))
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrBadImage, f.name, err)
+		return nil, fmt.Errorf("%w: %s: %w", errBadImage, f.name, err)
 	}
 
 	if img.Bounds().Empty() {
-		return nil, fmt.Errorf("%w: empty %s", ErrBadImage, f.name)
+		return nil, fmt.Errorf("%w: empty %s", errBadImage, f.name)
 	}
 
 	return img, nil
@@ -155,7 +155,7 @@ func pixelLimit(model color.Model) int {
 //
 // Returns:
 //   - [image.Image]: the decoded image.
-//   - error: the decode's failure, or [ErrBadImage] when it panicked.
+//   - error: the decode's failure, or the failure of a cover gofi cannot decode when it panicked.
 func safely(name string, decode func() (image.Image, error)) (image.Image, error) {
 	var (
 		img image.Image
@@ -165,7 +165,7 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
-				img, err = nil, fmt.Errorf("%w: %s decoder failed: %v", ErrBadImage, name, r)
+				img, err = nil, fmt.Errorf("%w: %s decoder failed: %v", errBadImage, name, r)
 			}
 		}()
 
