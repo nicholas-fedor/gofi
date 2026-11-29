@@ -47,17 +47,17 @@ const (
 )
 
 var (
-	// ErrBadURL is returned by [New] for a server URL that is not http or https.
-	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// ErrBadCredentials is returned when the server refuses the login or the token. It matches
+	// errBadURL is returned by [New] for a server URL that is not http or https.
+	errBadURL = errors.New("server URL must start with http:// or https://")
+	// errBadCredentials is returned when the server refuses the login or the token. It matches
 	// [source.ErrSignIn] and [signin.ErrRefused].
-	ErrBadCredentials = signin.Failure(
+	errBadCredentials = signin.Failure(
 		"the server refused the user name, password or token", source.ErrSignIn, signin.ErrRefused,
 	)
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
-	// ErrBadResponse is returned for a response that is not what Jellyfin sends.
-	ErrBadResponse = errors.New("not a Jellyfin server response")
+	// errBadResponse is returned for a response that is not what Jellyfin sends.
+	errBadResponse = errors.New("not a Jellyfin server response")
 )
 
 // New returns a client for the server at rawURL.
@@ -71,11 +71,11 @@ var (
 //
 // Returns:
 //   - *Client: the client.
-//   - error: [ErrBadURL].
+//   - error: a refusal of an address that is not http or https.
 func New(rawURL, deviceID string, token secrets.Secret, client *http.Client) (*Client, error) {
 	base, err := url.Parse(rawURL)
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		return nil, ErrBadURL
+		return nil, errBadURL
 	}
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
@@ -111,8 +111,8 @@ func (c *Client) authorization() string {
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
-//     failure.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any) (*http.Response, error) {
 	return c.send(ctx, method, path, query, body, http.Header{"Accept": {jsonType}})
 }
@@ -150,8 +150,8 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, res
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
-//     failure.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
 func (c *Client) send(
 	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
 ) (*http.Response, error) {
@@ -218,11 +218,11 @@ func audioRange(first, last int64) http.Header {
 //   - result: where the response is decoded.
 //
 // Returns:
-//   - error: [ErrBadResponse] when the body is not the expected JSON.
+//   - error: a failure for a body that is not the JSON Jellyfin sends.
 func decodeResponse(body io.Reader, path string, result any) error {
 	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(result)
 	if err != nil {
-		return fmt.Errorf("%s: %w", path, ErrBadResponse)
+		return fmt.Errorf("%s: %w", path, errBadResponse)
 	}
 
 	return nil
@@ -234,16 +234,17 @@ func decodeResponse(body io.Reader, path string, result any) error {
 //   - status: the HTTP status code.
 //
 // Returns:
-//   - error: nil for 2xx, [ErrBadCredentials], [ErrNotFound], or [ErrBadResponse].
+//   - error: nil for 2xx, a refusal of the credentials, [ErrNotFound], or a failure for an answer
+//     that is not Jellyfin's.
 func statusError(status int) error {
 	switch {
 	case status >= http.StatusOK && status < http.StatusMultipleChoices:
 		return nil
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return ErrBadCredentials
+		return errBadCredentials
 	case status == http.StatusNotFound:
 		return ErrNotFound
 	default:
-		return fmt.Errorf("%w: HTTP %d", ErrBadResponse, status)
+		return fmt.Errorf("%w: HTTP %d", errBadResponse, status)
 	}
 }

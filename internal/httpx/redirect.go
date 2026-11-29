@@ -35,9 +35,9 @@ const (
 const refererHeader = "Referer"
 
 var (
-	// ErrUnsafeRedirect is returned for a redirect that a [Guard] client refuses to follow,
+	// errUnsafeRedirect is returned for a redirect that a [Guard] client refuses to follow,
 	// because it leads to another server or from https to plain http.
-	ErrUnsafeRedirect = errors.New("refused a redirect that would take credentials to another server or to plain http")
+	errUnsafeRedirect = errors.New("refused a redirect that would take credentials to another server or to plain http")
 	// errDowngradeRedirect is returned for a redirect from https to plain http that a [Private]
 	// client refuses to follow.
 	//
@@ -48,9 +48,11 @@ var (
 )
 
 // Guard returns a copy of client for a source that sends credentials, which follows a redirect
-// only on the server of the first request and never from https to plain http. A redirect may
-// keep or upgrade the scheme, so http://music.example may move to https://music.example. Every
-// other redirect fails with [ErrUnsafeRedirect] before anything is sent to its target.
+// only on the server of the first request and never from https to plain http.
+//
+// A redirect may keep or upgrade the scheme, so http://music.example may move to
+// https://music.example. Every other redirect fails before anything is sent to its target, with an
+// error naming both addresses.
 //
 // One rule covers every request, because a request's credentials can travel in ways net/http
 // does not strip from a redirect:
@@ -97,7 +99,7 @@ func Guard(client *http.Client) *http.Client {
 //   - via: the requests made so far, oldest first.
 //
 // Returns:
-//   - error: [ErrUnsafeRedirect] naming both addresses without their queries, a failure once
+//   - error: a refusal naming both addresses without their queries, a failure once
 //     the request has followed 10 redirects, or nil.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
@@ -113,7 +115,7 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	downgrade := last.Scheme == schemeHTTPS && target.Scheme != schemeHTTPS
 
 	if downgrade || originOf(target) != originOf(first) {
-		return fmt.Errorf("%w: %s to %s", ErrUnsafeRedirect,
+		return fmt.Errorf("%w: %s to %s", errUnsafeRedirect,
 			RedactURL(last.String()), RedactURL(target.String()))
 	}
 

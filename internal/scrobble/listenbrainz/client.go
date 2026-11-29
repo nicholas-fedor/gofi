@@ -117,8 +117,8 @@ const (
 )
 
 var (
-	// ErrBadURL is returned for a ListenBrainz address that is not http or https.
-	ErrBadURL = errors.New("ListenBrainz address must start with http:// or https://")
+	// errBadURL is returned for a ListenBrainz address that is not http or https.
+	errBadURL = errors.New("ListenBrainz address must start with http:// or https://")
 	// ErrBadToken is returned when ListenBrainz refuses the token, which a new login fixes.
 	ErrBadToken = errors.New("ListenBrainz refused the token")
 	// errRejected is returned when ListenBrainz refuses the listens themselves, so sending them
@@ -139,11 +139,11 @@ var (
 //
 // Returns:
 //   - *Client: the client.
-//   - error: [ErrBadURL].
+//   - error: a refusal of an address that is not http or https.
 func newAPIClient(rawURL string, client *http.Client) (*apiClient, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		return nil, ErrBadURL
+		return nil, errBadURL
 	}
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil

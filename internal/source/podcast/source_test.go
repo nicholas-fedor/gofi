@@ -33,7 +33,7 @@ func TestOpen(t *testing.T) {
 	src, _, episodes := subscribed(t, served)
 
 	for _, title := range []string{"Ranged", "Whole"} {
-		stream, err := src.Open(t.Context(), podcasts.Ref(episodes[title].ID))
+		stream, err := src.Open(t.Context(), refOf(t, src.db, episodes[title]))
 		require.NoError(t, err, title)
 
 		got, err := io.ReadAll(stream.Body)
@@ -45,7 +45,7 @@ func TestOpen(t *testing.T) {
 		assert.Nil(t, stream.Redial, "an episode ends with its file")
 	}
 
-	stream, err := src.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
+	stream, err := src.Open(t.Context(), refOf(t, src.db, episodes["Ranged"]))
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, 26*time.Second, stream.Length)
@@ -60,7 +60,7 @@ func TestOpenResumes(t *testing.T) {
 	src, _, episodes := subscribed(t, served)
 	served.dropOnce.Store(true)
 
-	stream, err := src.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
+	stream, err := src.Open(t.Context(), refOf(t, src.db, episodes["Ranged"]))
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
@@ -78,10 +78,10 @@ func TestOpenRefuses(t *testing.T) {
 
 	src, _, episodes := subscribed(t, newHost(t))
 
-	_, err := src.Open(t.Context(), podcasts.Ref(episodes["Mystery"].ID))
+	_, err := src.Open(t.Context(), refOf(t, src.db, episodes["Mystery"]))
 	require.ErrorIs(t, err, errUnknownFormat)
 
-	_, err = src.Open(t.Context(), podcasts.Ref(episodes["Gone"].ID))
+	_, err = src.Open(t.Context(), refOf(t, src.db, episodes["Gone"]))
 	require.ErrorIs(t, err, errRefused)
 
 	_, err = src.Open(t.Context(), "https://cdn.example/a.mp3")
@@ -103,7 +103,7 @@ func TestOpenAt(t *testing.T) {
 	served := newHost(t)
 	src, _, episodes := subscribed(t, served)
 
-	stream, err := src.OpenAt(t.Context(), podcasts.Ref(episodes["Ranged"].ID), 10*time.Second)
+	stream, err := src.OpenAt(t.Context(), refOf(t, src.db, episodes["Ranged"]), 10*time.Second)
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
@@ -120,13 +120,13 @@ func TestOpenAt(t *testing.T) {
 	}
 
 	for title, want := range refusals {
-		_, err = src.OpenAt(t.Context(), podcasts.Ref(episodes[title].ID), 10*time.Second)
+		_, err = src.OpenAt(t.Context(), refOf(t, src.db, episodes[title]), 10*time.Second)
 		require.ErrorIs(t, err, audio.ErrNotSeekable, title)
 		require.EqualError(t, err, want, title)
 		assert.NotContains(t, err.Error(), "secret", title)
 	}
 
-	_, err = src.OpenAt(t.Context(), podcasts.Ref(episodes["Gone"].ID), 10*time.Second)
+	_, err = src.OpenAt(t.Context(), refOf(t, src.db, episodes["Gone"]), 10*time.Second)
 	require.ErrorIs(t, err, errRefused)
 }
 
@@ -144,7 +144,7 @@ func TestOpenPrivate(t *testing.T) {
 	ranged := episodes["Ranged"]
 	require.Empty(t, ranged.EnclosureURL)
 
-	stream, err := src.Open(t.Context(), podcasts.Ref(ranged.ID))
+	stream, err := src.Open(t.Context(), refOf(t, src.db, ranged))
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
@@ -153,7 +153,7 @@ func TestOpenPrivate(t *testing.T) {
 	assert.Equal(t, served.audio, got)
 	assert.Equal(t, audio.CodecMP3, stream.Codec)
 
-	stream, err = src.OpenAt(t.Context(), podcasts.Ref(ranged.ID), 10*time.Second)
+	stream, err = src.OpenAt(t.Context(), refOf(t, src.db, ranged), 10*time.Second)
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.InDelta(t, 10*time.Second-spliceLead, stream.Start, float64(time.Millisecond))
@@ -170,14 +170,14 @@ func TestOpenPrivateHides(t *testing.T) {
 	served := newHost(t)
 	src, _, episodes := subscribedPrivate(t, served)
 
-	_, err := src.Open(t.Context(), podcasts.Ref(episodes["Gone"].ID))
+	_, err := src.Open(t.Context(), refOf(t, src.db, episodes["Gone"]))
 	require.ErrorIs(t, err, errRefused)
 	assert.NotContains(t, err.Error(), testToken)
 
 	served.server.Close()
 
 	for _, title := range []string{"Ranged", "Gone"} {
-		_, err = src.Open(t.Context(), podcasts.Ref(episodes[title].ID))
+		_, err = src.Open(t.Context(), refOf(t, src.db, episodes[title]))
 		require.Error(t, err, title)
 		assert.NotContains(t, err.Error(), testToken, title)
 		assert.Contains(t, err.Error(), "open episode", title)
@@ -194,7 +194,7 @@ func TestOpenPrivateNoStore(t *testing.T) {
 
 	bare := NewSource(src.db, httpx.NewClient(), podcasts.NewLibrary(src.db, httpx.NewClient()))
 
-	_, err := bare.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
+	_, err := bare.Open(t.Context(), refOf(t, src.db, episodes["Ranged"]))
 	require.ErrorIs(t, err, private.ErrNoSecrets)
 }
 
@@ -208,7 +208,7 @@ func TestRegistryResume(t *testing.T) {
 	registry := source.NewRegistry()
 	registry.Register(source.PodcastKey, source.Player{Open: src, Seek: src})
 
-	item := queue.Item{Source: source.PodcastKey, Ref: podcasts.Ref(episodes["Ranged"].ID), Title: "Ranged"}
+	item := queue.Item{Source: source.PodcastKey, Ref: refOf(t, src.db, episodes["Ranged"]), Title: "Ranged"}
 	require.True(t, open.New(registry, nil, nil).CanOpenAt(&item))
 
 	dec, start, err := open.New(registry, nil, nil).OpenAt(t.Context(), &item, 12*time.Second)

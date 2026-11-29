@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
 // errStoreDown is a failure of the secrets file other than its passphrase's.
@@ -49,6 +50,8 @@ func typedInput(t *testing.T, lines ...string) *os.File {
 func TestPassphrasePromptRun(t *testing.T) {
 	t.Parallel()
 
+	wrong := secretstest.WrongPassphrase(t)
+
 	// tests lists the keeper's failures, attempt by attempt, and how the prompt ends.
 	tests := []struct {
 		// want is the prompt's error.
@@ -63,8 +66,8 @@ func TestPassphrasePromptRun(t *testing.T) {
 		{name: "first try", fails: []error{nil}, want: nil, shown: 0},
 		{name: "repeat differs", fails: []error{secrets.ErrPassphraseMismatch, nil}, want: nil, shown: 1},
 		{
-			name: "out of tries", want: secrets.ErrWrongPassphrase, shown: 3,
-			fails: []error{secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase, secrets.ErrWrongPassphrase},
+			name: "out of tries", want: wrong, shown: 3,
+			fails: []error{wrong, secrets.ErrEmptyPassphrase, wrong},
 		},
 		{name: "store down", fails: []error{errStoreDown}, want: errStoreDown, shown: 0},
 	}

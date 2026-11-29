@@ -15,8 +15,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/podcasttest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	recorded "github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -267,11 +269,10 @@ func openStore(t *testing.T) *store.Store {
 func addAccount(t *testing.T, db *store.Store, kind string) accounts.Account {
 	t.Helper()
 
-	acct, err := accounts.Add(t.Context(), db, nil, &accounts.Account{
+	acct := recorded.Add(t, db, nil, &accounts.Account{
 		Added: time.Time{}, Kind: kind, Name: kind, URL: "https://music.example.com", User: "", Server: "",
 		Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 
 	return acct
 }
@@ -298,5 +299,5 @@ func keepEpisode(t *testing.T, db *store.Store) queue.Item {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	return podcasts.Item(&podcast, &episodes[0])
+	return ipctest.Played(t, db, podcast.Title, "1")
 }

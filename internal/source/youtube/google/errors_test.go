@@ -34,11 +34,11 @@ func TestOAuthFailure(t *testing.T) {
 		grant error
 		want  error
 	}{
-		{name: "denied", body: `{"error":"access_denied"}`, want: ErrDenied},
+		{name: "denied", body: `{"error":"access_denied"}`, want: errDenied},
 		{name: "expired", body: `{"error":"expired_token"}`, want: errCodeExpired},
 		{
 			name: "client", body: `{"error":"invalid_client","error_description":"Invalid client type."}`,
-			want: ErrInvalidClient,
+			want: errInvalidClient,
 		},
 		{name: "grant at refresh", body: `{"error":"invalid_grant"}`, grant: ErrSignedOut, want: ErrSignedOut},
 		{name: "grant at check", body: `{"error":"invalid_grant"}`, grant: errCodeExpired, want: errCodeExpired},
@@ -137,8 +137,8 @@ func TestCodeExpiredCategory(t *testing.T) {
 		text     string
 	}{
 		{errCodeExpired, signin.ErrCodeExpired, "the Google code expired"},
-		{ErrDenied, signin.ErrDenied, "the sign-in was refused in the Google account"},
-		{ErrInvalidClient, signin.ErrInvalidClient, "the OAuth client was refused: check the client ID and secret, " +
+		{errDenied, signin.ErrDenied, "the sign-in was refused in the Google account"},
+		{errInvalidClient, signin.ErrInvalidClient, "the OAuth client was refused: check the client ID and secret, " +
 			"and that the client's type is TVs and Limited Input devices"},
 		{errAPIDisabled, signin.ErrAPIDisabled, "the YouTube Data API v3 is not enabled in the Google Cloud project"},
 		{errQuota, signin.ErrQuota, "the Google Cloud project used up its YouTube Data API quota for today"},

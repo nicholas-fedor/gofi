@@ -137,7 +137,7 @@ func assertNoSecrets(t *testing.T, text string) {
 //   - redirect: the redirect address the sign-in used.
 //
 // Returns:
-//   - accounts.Account: the account, for [accounts.Add] to fill in.
+//   - accounts.Account: the account, for its sign-in to fill in.
 func newAccount(name, user, redirect string) accounts.Account {
 	return accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: home, User: user, Server: "",

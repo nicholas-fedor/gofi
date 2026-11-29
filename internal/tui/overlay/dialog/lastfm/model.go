@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Deps is what the dialog calls outside itself.
-type Deps struct {
+// lastfmDeps is what the dialog calls outside itself.
+type lastfmDeps struct {
 	// Parent is the context the wait derives from.
 	Parent context.Context //nolint:containedctx // The dialog's wait derives from the TUI's lifetime.
 	// Linker starts the sign-in and waits for it.
@@ -26,13 +26,6 @@ type Deps struct {
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
-
-// Dialog is the Link Last.fm dialog, which the account dialog runs. It asks for the user's own API
-// key and shared secret, masked. Then it shows the page where the user allows gofi while the
-// sign-in waits for it. Last, it shows the account it linked. The API account leaves its fields as
-// the sign-in starts. It stays inside the sign-in's flow until the sign-in is stored or the dialog
-// closes. The wait stops when the dialog closes.
-type Dialog = account.Dialog
 
 // Copy of the Link Last.fm dialog, from its boards.
 const (
@@ -60,18 +53,23 @@ const (
 	notAllowedCopy = "Last.fm did not allow gofi in time"
 )
 
-// New returns the dialog with empty fields and the focus on the API key. Its Continue starts the
+// newDialog returns the Link Last.fm dialog, which the account dialog runs, with empty fields and
+// the focus on the API key.
+//
+// The dialog asks for the user's own API key and shared secret, masked. Its Continue starts the
 // sign-in, and a refused API account goes back to the form to say why, with its fields empty
-// again. The page where the user allows gofi then shows while the sign-in waits, with Copy link.
-// The account linked shows with Done, and the Settings view reads the links again.
+// again. The API account leaves its fields as the sign-in starts. The page where the user allows
+// gofi then shows while the sign-in waits, with Copy link. The account linked shows with Done, and
+// the Settings view reads the links again. The dialog stays inside the sign-in's flow until the
+// sign-in is stored or the dialog closes. The wait stops when the dialog closes.
 //
 // Parameters:
 //   - deps: the linker that starts the sign-in and waits for it, the context the wait derives
 //     from, and how its calls run.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func New(deps Deps) *Dialog {
+//   - *account.Dialog: the dialog.
+func newDialog(deps lastfmDeps) *account.Dialog {
 	return account.New(account.Deps{
 		Parent: deps.Parent, Accounts: nil, Logins: nil, Tools: nil,
 		Target: link.Target(deps.Linker, lastfm.NewService(lastfm.DefaultURL)), Listed: nil, Run: deps.Run,

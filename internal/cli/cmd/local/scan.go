@@ -66,8 +66,8 @@ func sessionIndexer(ctx context.Context, sess *session.Session) *scan.Indexer {
 //   - dataDir: the data directory override, or "" for the default.
 //
 // Returns:
-//   - error: [scan.ErrNoFolders], or the connect, open, settings, scan or print failure, naming
-//     the command.
+//   - error: the refusal of a scan with no music folder, or the connect, open, settings, scan or
+//     print failure, naming the command.
 func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) error {
 	start := time.Now()
 	progress := newProgressPrinter(errOut, start)

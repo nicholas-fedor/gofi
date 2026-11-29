@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
@@ -55,5 +56,6 @@ func TestSubsonicLogins(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = wrong.Ping(t.Context())
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "ping: server error 40: Wrong username or password")
 }

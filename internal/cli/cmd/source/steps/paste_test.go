@@ -29,7 +29,7 @@ func TestApprovePasted(t *testing.T) {
 
 	errRefused := errors.New("refused")
 	paste := signin.Prompt{Paste: func(context.Context, string) error { return nil }, URL: "https://example.com"}
-	steps := Stepper{Prompt: func(prompt signin.Prompt) string { return prompt.URL + "\n" }, Several: nil}
+	steps := Stepper{Prompt: func(prompt signin.Prompt) string { return prompt.URL + "\n" }}
 	ended := func(string) secrets.Prompter {
 		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, errInputEnded }
 	}

@@ -98,14 +98,14 @@ func (r *Registry) Links(ctx context.Context, links []string) ([]catalog.Track, 
 //
 // Returns:
 //   - Player: the player.
-//   - error: [ErrUnknownSource] for a key that plays nothing.
+//   - error: a failure naming a key that plays nothing.
 func (r *Registry) Lookup(key string) (Player, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
 	player, ok := r.players[key]
 	if !ok {
-		return Player{}, fmt.Errorf("%w: %q", ErrUnknownSource, key)
+		return Player{}, fmt.Errorf("%w: %q", errUnknownSource, key)
 	}
 
 	return player, nil

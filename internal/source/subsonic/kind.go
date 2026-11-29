@@ -110,8 +110,8 @@ func (Kind) Begin(
 //
 // Returns:
 //   - signin.Result: what the login found.
-//   - error: an error for an account with no credentials, [errKeyHasNoUser] for an API key with a
-//     user, or a [api.LogIn] failure such as [api.ErrBadCredentials].
+//   - error: an error for an account with no credentials, a refusal for an API key with a
+//     user, or a [api.LogIn] failure such as a refusal matching [signin.ErrRefused].
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
 	client *http.Client,

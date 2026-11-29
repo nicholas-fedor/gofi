@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -29,14 +30,14 @@ var errFake = errors.New("fake failure")
 
 // deps returns the dialog's dependencies over linker, with its calls run at once under the
 // test's context.
-func deps(t *testing.T, linker link.Linker) Deps {
+func deps(t *testing.T, linker link.Linker) lastfmDeps {
 	t.Helper()
 
-	return Deps{Parent: t.Context(), Linker: linker, Run: designtest.Run(t)}
+	return lastfmDeps{Parent: t.Context(), Linker: linker, Run: designtest.Run(t)}
 }
 
 // typeAccount types the API account into the dialog's fields.
-func typeAccount(d *Dialog) {
+func typeAccount(d *account.Dialog) {
 	account := settings.LastfmAccount()
 
 	d.Paste(account.Key)
@@ -46,7 +47,7 @@ func typeAccount(d *Dialog) {
 
 // drawnLastfm draws the Link Last.fm dialog over the area above the 120x36 player and returns
 // its plain rows.
-func drawnLastfm(t *testing.T, d *Dialog) []string {
+func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -59,10 +60,10 @@ func drawnLastfm(t *testing.T, d *Dialog) []string {
 
 // waiting returns the dialog over linker with its sign-in started, waiting for the user to allow
 // gofi, and the wait's command, which the test runs when it chooses.
-func waiting(t *testing.T, linker link.Linker) (*Dialog, tea.Cmd) {
+func waiting(t *testing.T, linker link.Linker) (*account.Dialog, tea.Cmd) {
 	t.Helper()
 
-	d := New(deps(t, linker))
+	d := newDialog(deps(t, linker))
 	t.Cleanup(d.Release)
 
 	typeAccount(d)
@@ -83,7 +84,7 @@ func waiting(t *testing.T, linker link.Linker) (*Dialog, tea.Cmd) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 
 	assert.Equal(t, designtest.Control(t, d, apiKeyCopy), designtest.Focused(t, d))
 	assert.Equal(t, 1, designtest.Control(t, d, sharedSecretCopy))
@@ -104,7 +105,7 @@ func TestDialogLand(t *testing.T) {
 	linker := settings.NewLastfm()
 	linker.StartErr = errFake
 
-	d := New(deps(t, linker))
+	d := newDialog(deps(t, linker))
 	typeAccount(d)
 
 	first, _ := d.Key(keymap.Enter, "")
@@ -153,7 +154,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[15], "Done")
 	assert.Equal(t, []int{3, 1, 5}, d.Gaps())
 
-	form := New(deps(t, nil))
+	form := newDialog(deps(t, nil))
 	typeAccount(form)
 
 	rows = drawnLastfm(t, form)
@@ -176,7 +177,7 @@ func TestDialogDraw(t *testing.T) {
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, nil))
+	d := newDialog(deps(t, nil))
 
 	_, closed := d.Click(designtest.Control(t, d, sharedSecretCopy))
 	assert.False(t, closed)

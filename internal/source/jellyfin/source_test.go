@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
@@ -74,7 +75,8 @@ func TestServerDescribe(t *testing.T) {
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 2}, "wrong")
 
 	_, err = refused.Describe(ctx)
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	require.EqualError(t, err, "/System/Info: the server refused the user name, password or token")
 }
 
 // TestServerAlbums covers pages of the newest albums with the listing's total and an album
@@ -170,7 +172,8 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 1}, "wrong")
 
 	_, err = refused.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	require.EqualError(t, err, "albums: /Items: the server refused the user name, password or token")
 }
 
 // TestServerAlbumsSorted covers every order of the whole listing and of one album artist's

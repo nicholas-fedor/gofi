@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
@@ -577,7 +578,8 @@ func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
-			require.ErrorIs(t, err, api.ErrBadCredentials)
+			require.ErrorIs(t, err, signin.ErrRefused)
+			require.EqualError(t, err, "ping: server error 40: Wrong username or password")
 			assert.Nil(t, server.openSubsonic.Load(), "a failed ping records nothing")
 		}
 

@@ -84,12 +84,12 @@ func TestStepperTake(t *testing.T) {
 
 	picked := -1
 	done := signin.Done{Result: signin.Result{Summary: "Done", Albums: signin.UnknownCount}}
-	one := signin.Choose{Pick: func(index int) error { picked = index; return nil }, Options: []string{"Den"}}
-	two := signin.Choose{Pick: func(int) error { return nil }, Options: []string{"Den", "Attic"}}
 	errSeveral := errors.New("several")
-	steps := Stepper{
-		Prompt: func(prompt signin.Prompt) string { return "enter " + prompt.Code + "\n" }, Several: errSeveral,
+	one := signin.Choose{
+		Several: errSeveral, Pick: func(index int) error { picked = index; return nil }, Options: []string{"Den"},
 	}
+	two := signin.Choose{Several: errSeveral, Pick: func(int) error { return nil }, Options: []string{"Den", "Attic"}}
+	steps := Stepper{Prompt: func(prompt signin.Prompt) string { return "enter " + prompt.Code + "\n" }}
 	opts := &Options{Ask: nil, Wait: 0}
 
 	var out bytes.Buffer
@@ -108,7 +108,7 @@ func TestStepperTake(t *testing.T) {
 	flow = &scriptedFlow{steps: []signin.Step{two}}
 	_, err = steps.Take(t.Context(), &out, flow, opts)
 	require.ErrorIs(t, err, errSeveral)
-	require.ErrorContains(t, err, "Den, Attic")
+	require.EqualError(t, err, "several: Den, Attic")
 
 	_, err = steps.Take(t.Context(), &out, &scriptedFlow{err: errExpired}, opts)
 	require.ErrorIs(t, err, ErrNotApproved)
@@ -134,8 +134,8 @@ func TestStepperTake(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotErrorIs(t, err, ErrNotApproved, "a canceled sign-in did not run out of time")
 
-	unasked := Stepper{Prompt: nil, Several: nil}
-	_, err = unasked.Take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)
+	unasked := signin.Choose{Several: nil, Pick: two.Pick, Options: two.Options}
+	_, err = steps.Take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{unasked}}, opts)
 	require.ErrorIs(t, err, signin.ErrNeedsUser)
 }
 
@@ -145,7 +145,7 @@ func TestStepperTake(t *testing.T) {
 func TestStepperTakeWaits(t *testing.T) {
 	t.Parallel()
 
-	steps := Stepper{Prompt: func(signin.Prompt) string { return "" }, Several: nil}
+	steps := Stepper{Prompt: func(signin.Prompt) string { return "" }}
 	opts := &Options{Ask: nil, Wait: 0}
 
 	tests := []struct {
@@ -154,7 +154,7 @@ func TestStepperTakeWaits(t *testing.T) {
 		want   time.Duration
 	}{
 		{"expiry", signin.Prompt{Code: "4821", Expires: 15 * time.Minute}, 15 * time.Minute},
-		{"default", signin.Prompt{Code: "4821", Expires: 0}, signin.DefaultWait},
+		{"default", signin.Prompt{Code: "4821", Expires: 0}, 5 * time.Minute},
 	}
 
 	for _, tt := range tests {

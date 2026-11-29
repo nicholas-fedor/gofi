@@ -90,8 +90,8 @@ const (
 )
 
 var (
-	// ErrBadKind is returned for a kind other than track, album, artist and station.
-	ErrBadKind = refusal.New("a favorite is a track, an album, an artist or a station")
+	// errBadKind is returned for a kind other than track, album, artist and station.
+	errBadKind = refusal.New("a favorite is a track, an album, an artist or a station")
 	// errNotKept is returned for an item that cannot be a favorite of its kind, such as one of no
 	// source, or a radio stream as a track.
 	errNotKept = refusal.New("that cannot be a favorite")
@@ -203,7 +203,8 @@ func (l *Library) Toggle(ctx context.Context, fav *Favorite) (bool, error) {
 //
 // Returns:
 //   - bool: whether it was not a favorite before.
-//   - error: [ErrBadKind], a refusal of what cannot be a favorite, a refusal of an address, or the write failure.
+//   - error: a refusal of the kind, a refusal of what cannot be a favorite, a refusal of an
+//     address, or the write failure.
 func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	err := check(fav)
 	if err != nil {
@@ -260,7 +261,7 @@ func Kinds() []Kind {
 //
 // Returns:
 //   - Kind: the kind.
-//   - error: [ErrBadKind] for any other name.
+//   - error: a refusal of any other name.
 func ParseKind(name string) (Kind, error) {
 	for _, kind := range Kinds() {
 		if kind.String() == name {
@@ -268,7 +269,7 @@ func ParseKind(name string) (Kind, error) {
 		}
 	}
 
-	return AnyKind, fmt.Errorf("%w: %q", ErrBadKind, name)
+	return AnyKind, fmt.Errorf("%w: %q", errBadKind, name)
 }
 
 // String names a kind as the database, the IPC protocol and the CLI name it.

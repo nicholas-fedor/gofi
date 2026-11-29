@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -52,10 +53,9 @@ func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memo
 		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: plextest.Machine, tv.ExtraTV: fake.URL()},
 	}
 
-	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
+	added := accountstest.Add(t, db, creds, &acct, map[string]secrets.Secret{
 		tv.FieldToken: secrets.New(fake.ServerToken()), tv.FieldAccount: secrets.New("account-token-1"),
 	})
-	require.NoError(t, err)
 
 	return db, creds, added
 }

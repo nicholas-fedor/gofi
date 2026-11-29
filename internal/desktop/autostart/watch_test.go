@@ -172,16 +172,16 @@ func TestWatchUnset(t *testing.T) {
 	log := zerolog.Nop()
 
 	w := watcher{unit: unit, log: &log, applied: false, have: false}
-	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
+	w.apply(t.Context(), heard(t, cfg))
 	assert.Empty(t, unit.made())
 
 	_, err := cfg.Set(t.Context(), settings.AutostartKey, []string{"true"})
 	require.NoError(t, err)
-	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
+	w.apply(t.Context(), heard(t, cfg))
 
 	_, err = cfg.Set(t.Context(), settings.AutostartKey, []string{"false"})
 	require.NoError(t, err)
-	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
+	w.apply(t.Context(), heard(t, cfg))
 
 	assert.Equal(t, []string{"disable"}, unit.made(), "the unit was enabled already when the setting went on")
 }
@@ -212,13 +212,13 @@ func TestWatchLeavesAlone(t *testing.T) {
 		{checkErr: errBus, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false},
 	} {
 		w := watcher{unit: unit, log: &log, applied: false, have: false}
-		w.apply(t.Context(), settings.Read(t.Context(), on(), settings.Autostart))
+		w.apply(t.Context(), heard(t, on()))
 		assert.Empty(t, unit.made())
 	}
 
 	unreachable := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
 	w := watcher{unit: &enabledFails{fakeUnit: unreachable}, log: &log, applied: false, have: false}
-	w.apply(t.Context(), settings.Read(t.Context(), on(), settings.Autostart))
+	w.apply(t.Context(), heard(t, on()))
 	assert.Empty(t, unreachable.made())
 	assert.Contains(t, out.String(), "could not tell whether gofi starts at login")
 }
@@ -255,4 +255,21 @@ func TestWatchUnreadable(t *testing.T) {
 	Watch(ctx, cfg, unit, &log)
 	assert.Contains(t, out.String(), "could not read whether gofi starts at login")
 	assert.Empty(t, unit.made())
+}
+
+// heard reads the autostart setting once, as a watch of it hears it first.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: the settings.
+//
+// Returns:
+//   - settings.Reading[bool]: the setting and whether it is the default.
+func heard(t *testing.T, cfg *settings.Settings) settings.Reading[bool] {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	return <-settings.Watch(ctx, cfg, settings.Autostart)
 }

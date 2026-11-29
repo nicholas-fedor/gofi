@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
@@ -152,9 +154,8 @@ func privateEpisode(t *testing.T, db *store.Store, token string) queue.Item {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	episode := episodes[0]
-
-	item := podcasts.Item(&podcast, &episode)
+	item := ipctest.Played(t, db, podcast.Title, "1")
+	require.Equal(t, strconv.FormatInt(episodes[0].ID, 10), item.Ref, "the item names the episode by its ID")
 	require.NotContains(t, item.Ref, token)
 
 	return item

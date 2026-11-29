@@ -83,7 +83,7 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 //   - Favorite: the favorite.
 //   - error: [ErrNoAlbum] or a refusal for an item that names no album or no artist. A refusal for
 //     a radio stream, which is a station, for the album or artist of a podcast episode and for a
-//     station kind. [ErrBadKind] for any other kind.
+//     station kind. A refusal of any other kind.
 func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
@@ -109,9 +109,9 @@ func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	case KindStation:
 		return Favorite{}, fmt.Errorf("%w: only a radio stream is a station", errNotKept)
 	case AnyKind:
-		return Favorite{}, ErrBadKind
+		return Favorite{}, errBadKind
 	default:
-		return Favorite{}, ErrBadKind
+		return Favorite{}, errBadKind
 	}
 
 	err := check(&fav)
@@ -181,11 +181,12 @@ func FromStation(station *stations.Station) Favorite {
 //   - fav: the favorite.
 //
 // Returns:
-//   - error: [ErrBadKind], a refusal of an address or a refusal of what cannot be a favorite, or nil.
+//   - error: a refusal of the kind, a refusal of an address or a refusal of what cannot be a
+//     favorite, or nil.
 func check(fav *Favorite) error {
 	switch {
 	case fav.Kind < KindTrack || fav.Kind > KindStation:
-		return ErrBadKind
+		return errBadKind
 	case fav.Source == "" || fav.Source == source.PlaylistsKey || fav.Ref == "":
 		return fmt.Errorf("%w: it names no source", errNotKept)
 	case strings.Contains(fav.Ref, addressMark):

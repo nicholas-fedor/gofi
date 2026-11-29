@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -28,8 +29,7 @@ func TestListNotInSearch(t *testing.T) {
 		{Kind: accounts.KindSubsonic, Name: "attic", URL: "https://attic.example", User: "nick", InSearch: false},
 		{Kind: accounts.KindPlex, Name: "plex", URL: "https://plex.example", User: "", InSearch: false},
 	} {
-		_, err := accounts.Add(ctx, sess.Store, store, &acct, map[string]secrets.Secret{"apikey": secrets.New("k")})
-		require.NoError(t, err)
+		accountstest.Add(t, sess.Store, store, &acct, map[string]secrets.Secret{"apikey": secrets.New("k")})
 	}
 
 	var out bytes.Buffer

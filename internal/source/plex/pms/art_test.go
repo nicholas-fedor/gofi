@@ -42,7 +42,7 @@ func TestThumbFailures(t *testing.T) {
 	require.ErrorIs(t, err, ErrExpired)
 
 	_, err = cannedServer(t, http.StatusOK, `{"MediaContainer":{}}`).Thumb(t.Context(), "320")
-	require.ErrorIs(t, err, httpx.ErrNotImage)
+	require.EqualError(t, err, `library/metadata/320/thumb: the server did not send an image: "application/json"`)
 	assert.NotContains(t, err.Error(), testServerToken, "the token stays out of errors")
 }
 

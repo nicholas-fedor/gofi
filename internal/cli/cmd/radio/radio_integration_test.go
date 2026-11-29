@@ -62,7 +62,7 @@ func TestRadioCommands(t *testing.T) {
 	assert.Equal(t, "Added Groove Salad.\n", out)
 
 	_, err = gofi(t, data, "radio", "add", "Bad", "https://radio.example/bad", "--country", "USA")
-	require.ErrorIs(t, err, stations.ErrBadCountry)
+	require.EqualError(t, err, "country codes must be two letters, such as US: \"USA\"")
 
 	playlist := filepath.Join(t.TempDir(), "radio.pls")
 	require.NoError(t, os.WriteFile(playlist,

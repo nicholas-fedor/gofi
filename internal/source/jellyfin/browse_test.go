@@ -225,10 +225,10 @@ func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *coun
 	client, count := countingClient()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
-		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
+		Extra: map[string]string{extraUser: jellyfintest.CatalogUserID, extraDevice: "device-1"},
 	}
 
-	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.CatalogToken)},
+	server, err := newServer(&acct, map[string]secrets.Secret{fieldToken: secrets.New(jellyfintest.CatalogToken)},
 		client, api.StreamContainers)
 	require.NoError(t, err)
 

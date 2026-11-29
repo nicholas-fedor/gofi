@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
@@ -226,7 +225,7 @@ func TestLineupReport(t *testing.T) {
 	}{
 		{name: "success", key: "s1", err: nil, want: []source.Status{source.StatusUnchecked, source.StatusConnected}},
 		{
-			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", source.ErrSignIn, api.ErrBadCredentials),
+			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", source.ErrSignIn, accountstest.ErrRefused),
 			want: []source.Status{source.StatusUnchecked, source.StatusSignIn},
 		},
 		{

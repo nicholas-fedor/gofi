@@ -258,7 +258,7 @@ func (p *plexFlow) wait(ctx context.Context) (signin.Step, error) {
 		names = append(names, choices[i].Name)
 	}
 
-	return signin.Choose{Options: names, Pick: func(index int) error {
+	return signin.Choose{Several: nil, Options: names, Pick: func(index int) error {
 		if index < 0 || index >= len(choices) {
 			return fmt.Errorf("%w: %d", signin.ErrNoChoice, index)
 		}

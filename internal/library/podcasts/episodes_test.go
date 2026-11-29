@@ -48,11 +48,11 @@ func TestKept(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, all, 2)
 
-	gone := Ref(all[0].ID + all[1].ID)
+	gone := idRef(all[0].ID + all[1].ID)
 
-	kept, err := Kept(ctx, db, []string{Ref(all[0].ID), Ref(all[1].ID), gone, "not-an-episode"})
+	kept, err := Kept(ctx, db, []string{idRef(all[0].ID), idRef(all[1].ID), gone, "not-an-episode"})
 	require.NoError(t, err)
-	assert.Equal(t, map[string]bool{Ref(all[0].ID): true, Ref(all[1].ID): true}, kept)
+	assert.Equal(t, map[string]bool{idRef(all[0].ID): true, idRef(all[1].ID): true}, kept)
 
 	none, err := Kept(ctx, db, nil)
 	require.NoError(t, err)
@@ -60,7 +60,7 @@ func TestKept(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
-	_, err = Kept(ctx, db, []string{Ref(all[0].ID)})
+	_, err = Kept(ctx, db, []string{idRef(all[0].ID)})
 	require.Error(t, err)
 }
 

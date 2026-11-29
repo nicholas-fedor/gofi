@@ -69,7 +69,7 @@ func TestUpdateNewStream(t *testing.T) {
 		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
 	})
 	require.NoError(t, err)
-	require.NoError(t, Fill(ctx, db, ntsURL, grooveReport))
+	require.NoError(t, fill(ctx, db, ntsURL, grooveReport))
 
 	changed, err := NewLibrary(db).UpdateStation(ctx, "NTS Radio 1", Change{
 		Name: "NTS Radio 1", URL: ntsURL + "2", Genre: "Eclectic", Country: "GB",
@@ -88,7 +88,7 @@ func TestUpdateNewStream(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, id)
 
-	require.NoError(t, Fill(ctx, db, ntsURL+"2", grooveReport))
+	require.NoError(t, fill(ctx, db, ntsURL+"2", grooveReport))
 
 	filled, err := Find(ctx, db, "NTS Radio 1")
 	require.NoError(t, err)
@@ -123,7 +123,7 @@ func TestUpdateRefusals(t *testing.T) {
 		{"long name", Change{Name: strings.Repeat("x", maxName+1), URL: "http://radio.example/a"}, errBadName},
 		{"bad URL", Change{Name: "a", URL: "ftp://radio.example/a"}, errBadURL},
 		{"long genre", Change{Name: "a", URL: "http://radio.example/a", Genre: strings.Repeat("x", maxName+1)}, errBadGenre},
-		{"bad country", Change{Name: "a", URL: "http://radio.example/a", Country: "USA"}, ErrBadCountry},
+		{"bad country", Change{Name: "a", URL: "http://radio.example/a", Country: "USA"}, errBadCountry},
 	}
 
 	for _, tt := range tests {
@@ -162,7 +162,7 @@ func TestAddListedDetails(t *testing.T) {
 	assert.Equal(t, fipUUID, fip.UUID)
 	assert.Equal(t, "https://www.radiofrance.fr/fip", fip.Homepage)
 
-	require.NoError(t, Fill(ctx, db, fip.URL, grooveReport))
+	require.NoError(t, fill(ctx, db, fip.URL, grooveReport))
 
 	found, err := Find(ctx, db, "FIP")
 	require.NoError(t, err)
@@ -194,7 +194,7 @@ func TestVariableWithoutCodec(t *testing.T) {
 	lossless := grooveReport
 	lossless.Format.Codec, lossless.Variable = "FLAC", true
 
-	require.NoError(t, Fill(ctx, db, "https://radio.example/plain", lossless))
+	require.NoError(t, fill(ctx, db, "https://radio.example/plain", lossless))
 
 	plain, err := Find(ctx, db, "plain")
 	require.NoError(t, err)

@@ -95,11 +95,11 @@ func TestReadImage(t *testing.T) {
 		},
 		{
 			name: "html", contentType: "text/html; charset=utf-8", length: -1, body: strings.NewReader("<p>"),
-			want: "", wantErr: ErrNotImage,
+			want: "", wantErr: errNotImage,
 		},
 		{
 			name: "broken type", contentType: "image/;;", length: -1, body: strings.NewReader("x"),
-			want: "", wantErr: ErrNotImage,
+			want: "", wantErr: errNotImage,
 		},
 		{
 			name: "empty", contentType: "image/png", length: 0, body: strings.NewReader(""),

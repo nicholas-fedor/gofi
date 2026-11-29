@@ -27,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
@@ -262,9 +261,8 @@ func assertInfo(t *testing.T, input string) {
 }
 
 // TestOpenPipeStalls covers a download through yt-dlp that stops sending, as one does whose
-// server keeps the connection open and sends nothing. The read ends with
-// [readahead.ErrStalled] once the stream sent nothing for its idle limit, rather than waiting
-// on yt-dlp for good.
+// server keeps the connection open and sends nothing. The read ends with the stall once the
+// stream sent nothing for its idle limit, rather than waiting on yt-dlp for good.
 func TestOpenPipeStalls(t *testing.T) {
 	t.Parallel()
 
@@ -296,7 +294,7 @@ func TestOpenPipeStalls(t *testing.T) {
 
 	select {
 	case readErr := <-read:
-		require.ErrorIs(t, readErr, readahead.ErrStalled)
+		require.EqualError(t, readErr, "the stream stopped sending")
 	case <-time.After(10 * time.Second):
 		t.Fatal("the read waited on a download that sends nothing")
 	}

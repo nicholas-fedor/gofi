@@ -58,23 +58,23 @@ func TestCheckRedirect(t *testing.T) {
 		{name: "first request", via: nil, target: "https://music.example/a"},
 		{
 			name: "downgrade", via: []string{"https://music.example/a"}, target: "http://music.example/a",
-			want: ErrUnsafeRedirect,
+			want: errUnsafeRedirect,
 		},
 		{
 			name: "downgrade after an upgrade", via: []string{"http://music.example/a", "https://music.example/a"},
-			target: "http://music.example/a", want: ErrUnsafeRedirect,
+			target: "http://music.example/a", want: errUnsafeRedirect,
 		},
 		{
 			name: "another host", via: []string{"https://music.example/a"}, target: "https://other.example/a",
-			want: ErrUnsafeRedirect,
+			want: errUnsafeRedirect,
 		},
 		{
 			name: "another port", via: []string{"http://nas.lan:4533/a"}, target: "http://nas.lan:4534/a",
-			want: ErrUnsafeRedirect,
+			want: errUnsafeRedirect,
 		},
 		{
 			name: "upgrade to another port", via: []string{"http://nas.lan:8096/a"}, target: "https://nas.lan:8920/a",
-			want: ErrUnsafeRedirect,
+			want: errUnsafeRedirect,
 		},
 		{
 			name: "too many", via: strings.Fields(strings.Repeat("https://music.example/a ", maxRedirects)),
@@ -112,7 +112,7 @@ func TestCheckRedirectRedacts(t *testing.T) {
 	to := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://other.example/rest/ping?t="+testSecret, nil)
 
 	err := checkRedirect(to, []*http.Request{from})
-	require.ErrorIs(t, err, ErrUnsafeRedirect)
+	require.ErrorIs(t, err, errUnsafeRedirect)
 	assert.NotContains(t, err.Error(), testSecret)
 	assert.Contains(t, err.Error(), "https://music.example/rest/ping to http://other.example/rest/ping")
 }
@@ -140,7 +140,7 @@ func TestGuard(t *testing.T) {
 
 			guarded := tt.start(t, guardedRec.URL(), http.StatusFound)
 			refused, err := Guard(guarded.Client()).Do(credentialed(t, guarded.URL))
-			require.ErrorIs(t, err, ErrUnsafeRedirect)
+			require.ErrorIs(t, err, errUnsafeRedirect)
 			require.NotNil(t, refused, "net/http returns the redirect itself along with the error")
 			require.NoError(t, refused.Body.Close())
 			assert.NotContains(t, Redact(err).Error(), testSecret)

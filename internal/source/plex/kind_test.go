@@ -103,7 +103,7 @@ func chosen(t *testing.T, flow signin.Flow, err error) signin.Choose {
 // TestKindFlow covers a sign-in with the short code:
 //   - The code and the page to enter it on.
 //   - The account's server offered after the approval.
-//   - A choice outside the offer.
+//   - A choice outside the offer, and the refusal of a frontend that does not ask.
 //   - The result with both tokens and the server's summary.
 //   - No step after it.
 func TestKindFlow(t *testing.T) {
@@ -116,6 +116,8 @@ func TestKindFlow(t *testing.T) {
 	choose := chosen(t, flow, err)
 	assert.Equal(t, []string{plextest.ServerName}, choose.Options)
 	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
+	require.ErrorIs(t, choose.Several, signin.ErrSeveralChoices)
+	require.EqualError(t, choose.Several, "the Plex account has several servers", "the refusal of a frontend that does not ask")
 
 	step, err := flow.Next(t.Context())
 	require.NoError(t, err)

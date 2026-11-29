@@ -42,7 +42,7 @@ var _ signin.Flow = (*primed)(nil)
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
-	signer, err := m.connector.Kind(kind)
+	signer, err := m.connector.accountKind(kind)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin
 		return nil, err
 	}
 
-	signer, err := m.connector.Kind(acct.Kind)
+	signer, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) 
 		return signin.Result{}, err
 	}
 
-	kind, err := m.connector.Kind(acct.Kind)
+	kind, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -171,7 +171,7 @@ func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) 
 //   - signin.Result: what the sign-in found.
 //   - error: [ErrUnknownKind], [signin.ErrNeedsUser], or the sign-in's failure.
 func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
-	signer, err := m.connector.Kind(kind)
+	signer, err := m.connector.accountKind(kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -196,7 +196,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 //   - source.Connection: the source's connection, whose Err says why its server could not be built
 //     when that failed after the add.
 //   - signin.Result: what the sign-in found.
-//   - error: the secrets store failure, the sign-in's failure, a name [accounts.Add] refuses, or
+//   - error: the secrets store failure, the sign-in's failure, a name [accounts.Record] refuses, or
 //     the database or secrets failure. Nothing is stored then.
 func (m *Manager) Add(
 	ctx context.Context, kind, name string, flow signin.Flow,

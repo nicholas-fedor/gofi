@@ -10,10 +10,11 @@ import (
 	"time"
 )
 
-// StallGuard reads a response body and closes it when one read waits longer than its idle
-// limit. A server that keeps a connection open but stops sending then ends the read with
-// [ErrStalled]. A live station then redials and a track refetches its rest. A buffer that holds
-// all it may stops reading, so a paused stream never counts as stalled.
+// StallGuard reads a response body and closes it when one read waits longer than its idle limit.
+//
+// A server that keeps a connection open but stops sending then ends the read with a failure saying
+// the stream stopped sending. A live station then redials and a track refetches its rest. A buffer
+// that holds all it may stops reading, so a paused stream never counts as stalled.
 type StallGuard struct {
 	// body is the response body.
 	body io.ReadCloser
@@ -28,8 +29,8 @@ type StallGuard struct {
 // read-ahead runs out at low bitrates.
 const StreamIdle = 20 * time.Second
 
-// ErrStalled is returned by a read of a stream that sent nothing for its idle limit.
-var ErrStalled = errors.New("the stream stopped sending")
+// errStalled is returned by a read of a stream that sent nothing for its idle limit.
+var errStalled = errors.New("the stream stopped sending")
 
 // NewStallGuard returns a reader of body that ends a read waiting longer than idle.
 //
@@ -58,11 +59,11 @@ func (g *StallGuard) Close() error {
 //
 // Returns:
 //   - int: how many bytes were read.
-//   - error: [ErrStalled] for a read that waited too long, or the body's read failure, with a
-//     bare [io.EOF] at its end.
+//   - error: a failure saying the stream stopped sending for a read that waited too long, or the
+//     body's read failure, with a bare [io.EOF] at its end.
 func (g *StallGuard) Read(dst []byte) (int, error) {
 	if g.stalled.Load() {
-		return 0, ErrStalled
+		return 0, errStalled
 	}
 
 	timer := time.AfterFunc(g.idle, func() {
@@ -73,7 +74,7 @@ func (g *StallGuard) Read(dst []byte) (int, error) {
 
 	read, err := g.body.Read(dst)
 	if !timer.Stop() && g.stalled.Load() {
-		return read, ErrStalled
+		return read, errStalled
 	}
 
 	return read, err //nolint:wrapcheck // The body's io.EOF stays bare.

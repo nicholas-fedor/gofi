@@ -166,7 +166,7 @@ func TestLinkRefusals(t *testing.T) {
 	t.Parallel()
 
 	_, err := startAt(t.Context(), http.DefaultClient, "", secrets.New(" "), secrets.New("secret"), "127.0.0.1:0")
-	require.ErrorIs(t, err, ErrNoClient)
+	require.ErrorIs(t, err, errNoClient)
 
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
 	link := startLink(t, fake)

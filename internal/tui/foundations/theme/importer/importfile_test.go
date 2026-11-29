@@ -75,7 +75,7 @@ func TestImportFormats(t *testing.T) {
 	}
 
 	_, err = importData("notes.txt", []byte("shopping: milk\n"), taken)
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	_, err = importData("bad.yaml", []byte("base00: \"zz\"\n"), taken)
 	require.ErrorIs(t, err, theme.ErrInvalidTheme)
@@ -219,7 +219,7 @@ func TestReadImport(t *testing.T) {
 	require.NoError(t, os.WriteFile(notes, []byte("hello\n"), 0o600))
 
 	_, err = ReadImport(notes, nil)
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 }
 
 // TestReadTheme covers reading a theme file named from the home directory, which takes an ID

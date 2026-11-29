@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -92,10 +93,9 @@ func TestSearch(t *testing.T) {
 			sess, store, _ := fixture(t)
 
 			server := &accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: "https://music.example", InSearch: tt.start}
-			_, err := accounts.Add(ctx, sess.Store, store, server, map[string]secrets.Secret{"apikey": secrets.New("k")})
-			require.NoError(t, err)
+			accountstest.Add(t, sess.Store, store, server, map[string]secrets.Secret{"apikey": secrets.New("k")})
 
-			_, err = sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(tt.start)})
+			_, err := sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(tt.start)})
 			require.NoError(t, err)
 
 			store.SetDown(true)

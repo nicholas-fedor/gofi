@@ -87,7 +87,7 @@ func TestListsFailure(t *testing.T) {
 	client := newClient(t, fake.URL())
 
 	_, err := client.Languages(t.Context())
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, errUnavailable)
 	assert.Contains(t, err.Error(), "list languages")
 
 	languages, err := client.Languages(t.Context())

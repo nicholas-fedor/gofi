@@ -46,6 +46,10 @@ const (
 	boardAlbums = 2104
 )
 
+// ErrRefused is a Subsonic server's refusal of the user name or password, as its driver reports
+// it. It matches [source.ErrSignIn] and [signin.ErrRefused].
+var ErrRefused = signin.Failure("the server refused the user name or password", source.ErrSignIn, signin.ErrRefused)
+
 // NewSubsonic returns an adder whose logins report Navidrome 0.58 with 2,104 albums, as the Add
 // Navidrome / Subsonic board shows.
 //

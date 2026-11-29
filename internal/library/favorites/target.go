@@ -244,6 +244,6 @@ func listed(sub *Subject) (Favorite, error) {
 
 		return fromItem(&item, KindTrack)
 	default:
-		return Favorite{}, ErrBadKind
+		return Favorite{}, errBadKind
 	}
 }

@@ -221,7 +221,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 
 	// Each play waits on the snapshots until its episode opens, which the state shows done. The
 	// controller opens the first episode where it stopped, with no seek after the open.
-	resumed := podcasts.Item(&found, &episodes[0])
+	resumed := ipctest.Played(t, running.Store, found.Title, "1")
 
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
@@ -237,7 +237,8 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Playing Kerala from Song Exploder at 1:35.\n", out)
 
-	ctrl.EXPECT().Play(mock.Anything, []queue.Item{podcasts.Item(&found, &episodes[1])}, 0).Return(nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []queue.Item{ipctest.Played(t, running.Store, found.Title, "2")}, 0).
+		Return(nil).Twice()
 
 	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder", "--episode", "2")
 	require.NoError(t, err)

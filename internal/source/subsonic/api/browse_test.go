@@ -340,7 +340,7 @@ func TestBrowseErrors(t *testing.T) {
 			wantErr: ErrNotFound,
 		},
 		{
-			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: ErrBadCredentials,
+			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: errBadCredentials,
 		},
 		{
 			name: "not authorized", password: subsonictest.ServerPassword, status: http.StatusOK,

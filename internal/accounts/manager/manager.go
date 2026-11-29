@@ -132,7 +132,7 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 //   - error: [ErrUnknownKind], the kind's refusal that it is not ready, [accounts.ErrBadName],
 //     [accounts.ErrReservedName], [accounts.ErrExists], or the query failure.
 func (m *Manager) CheckNew(ctx context.Context, kind, name string) (string, error) {
-	signer, err := m.connector.Kind(kind)
+	signer, err := m.connector.accountKind(kind)
 	if err != nil {
 		return "", err
 	}
@@ -167,7 +167,7 @@ func (m *Manager) Declaration(kind string) (accounts.Declaration, error) {
 //   - string: the method, or "" for a kind that does not tell its methods apart or that the
 //     manager was not given.
 func (m *Manager) MethodOf(acct *accounts.Account) string {
-	signer, err := m.connector.Kind(acct.Kind)
+	signer, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
 		return ""
 	}
@@ -269,7 +269,7 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 }
 
 // enlist builds the source of an account and lists it in the registry with its player, as
-// [Connector.Enlist] does. The source takes the place of any with its key.
+// the connector does. The source takes the place of any with its key.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -279,7 +279,7 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 // Returns:
 //   - source.Connection: the account's connection, which carries why its server could not be built.
 func (m *Manager) enlist(ctx context.Context, creds secrets.Store, acct *accounts.Account) source.Connection {
-	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
+	return m.connector.enlist(ctx, creds, acct, m.registry, m.http)
 }
 
 // freeName returns base, or base with the first number from two on that no source has. A second

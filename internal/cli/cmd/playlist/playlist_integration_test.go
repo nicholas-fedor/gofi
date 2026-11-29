@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -95,9 +95,9 @@ func TestPlaylistCommands(t *testing.T) {
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &queue.Saved{
+	resumetest.Save(t, sess.Store, &queue.Saved{
 		Items: items, Order: []int{0, 1, 2}, Current: 0, Volume: 1, Repeat: queue.RepeatOff,
-	}))
+	})
 	require.NoError(t, sess.Close())
 
 	steps := []struct {

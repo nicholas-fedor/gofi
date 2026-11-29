@@ -966,11 +966,24 @@ linters:
             - "**/internal/tui/*.go"
             - "**/internal/tui/**/*.go"
             - "!**/internal/tui/panel/settings/*.go"
+            - "!**/internal/tui/panel/tablist/*.go"
             - "!$test"
             - "!**/mocks/**"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/settings/
-              desc: only the Settings view imports its sections, which reach it through pane.Host and share what they draw through pane
+              desc: only the Settings view imports its sections. They reach it through pane.Host and share what they draw through pane
+        # panel/tablist builds every view and its dependencies. So it imports the Appearance section
+        # alone, for the exporter contract that section names, and no other section.
+        settings-sections-in-tablist:
+          list-mode: lax
+          files:
+            - "**/internal/tui/panel/tablist/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/settings/
+              desc: panel/tablist builds the views and their dependencies. It imports the Appearance section for its exporter contract alone
         # A screen may import its own sub-screens, as the Radio view shows Browse in its list's place.
         screens-apart-radio:
           list-mode: lax
@@ -1485,6 +1498,37 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui$
               desc: the design fakes know no root model, and only designtest/rig runs the whole TUI
+        # The test-support packages hold fakes, fixtures and servers for tests. So only tests, the
+        # test support itself and the end-to-end tests import them.
+        test-support-in-tests:
+          list-mode: lax
+          files:
+            - $all
+            - "!$test"
+            - "!**/internal/**/*test/*.go"
+            - "!**/internal/tui/designtest/**/*.go"
+            - "!**/e2e/**/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/accounts/accountstest$
+              desc: test support stores the accounts a test starts from, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/audiotest$
+              desc: test support fakes the audio sink, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/dirs/dirstest$
+              desc: test support isolates the directories a test resolves, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/httpx/httpxtest$
+              desc: test support records and redirects requests, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ipc/ipctest$
+              desc: test support serves a running gofi for tests, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest$
+              desc: test support builds the queues tests start from, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest$
+              desc: test support leaves the saved queue tests start from, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/secrets/secretstest$
+              desc: test support fakes the secrets store, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/store/storetest$
+              desc: test support leaves databases as an older gofi left them, and production code never imports it
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest
+              desc: test support draws the design boards and fakes the TUI's services, and production code never imports it
         # The rig runs the whole TUI for tests, so only tests import it.
         rig-in-tests:
           list-mode: lax

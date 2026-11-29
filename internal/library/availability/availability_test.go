@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
@@ -40,17 +41,15 @@ func TestCheck(t *testing.T) {
 	dir := t.TempDir()
 	creds := secretstest.NewMemory()
 
-	kept, err := accounts.Add(ctx, db, creds, &accounts.Account{
+	kept := accountstest.Add(t, db, creds, &accounts.Account{
 		Added: testNow, Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick",
 		Server: "navidrome", Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 
-	removed, err := accounts.Add(ctx, db, creds, &accounts.Account{
+	removed := accountstest.Add(t, db, creds, &accounts.Account{
 		Added: testNow, Kind: "jellyfin", Name: "old", URL: "https://jf.example", User: "nick",
 		Server: "", Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 	require.NoError(t, accounts.Remove(ctx, db, creds, &removed))
 
 	exec(t, db, `INSERT INTO podcasts (id, feed_url, title, added) VALUES (1, 'https://feeds.example/a', 'A', 1);
@@ -131,11 +130,10 @@ func TestSourcesAndStations(t *testing.T) {
 	ctx := t.Context()
 	db := newStore(t)
 
-	kept, err := accounts.Add(ctx, db, secretstest.NewMemory(), &accounts.Account{
+	kept := accountstest.Add(t, db, secretstest.NewMemory(), &accounts.Account{
 		Added: testNow, Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick",
 		Server: "navidrome", Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 
 	exec(t, db, `INSERT INTO radio_stations (id, name, url, added) VALUES (3, 'FIP', 'https://fip.example/live', 1)`)
 

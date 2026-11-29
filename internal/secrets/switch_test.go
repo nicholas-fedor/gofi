@@ -122,7 +122,7 @@ func TestSwitchToFile(t *testing.T) {
 
 	ask, _ = answers(t, "wrong")
 	_, err = switchToFile(ctx, unlocked, path, ask, fastFile)
-	require.ErrorIs(t, err, ErrWrongPassphrase)
+	require.ErrorIs(t, err, errWrongPassphrase)
 	assert.Equal(t, BackendKeyring, unlocked.backend)
 
 	ask, asked = answers(t, "pw")
@@ -174,7 +174,7 @@ func TestPassphraseFailure(t *testing.T) {
 		name string
 	}{
 		{name: "mismatch", err: fmt.Errorf("create: %w", ErrPassphraseMismatch), want: ErrPassphraseMismatch},
-		{name: "wrong", err: fmt.Errorf("unlock: %w", ErrWrongPassphrase), want: ErrWrongPassphrase},
+		{name: "wrong", err: fmt.Errorf("unlock: %w", errWrongPassphrase), want: errWrongPassphrase},
 		{name: "empty", err: ErrEmptyPassphrase, want: ErrEmptyPassphrase},
 		{name: "other", err: ErrNotFound, want: nil},
 		{name: "none", err: nil, want: nil},

@@ -310,18 +310,18 @@ func TestBrowseErrors(t *testing.T) {
 		canceled bool
 	}{
 		{
-			want: ErrBadCredentials, answer: answerEmpty, name: "refused token", token: "wrong", canceled: false,
+			want: errBadCredentials, answer: answerEmpty, name: "refused token", token: "wrong", canceled: false,
 		},
 		{
-			want: ErrBadResponse, name: "server error", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadResponse, name: "server error", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) },
 		},
 		{
-			want: ErrBadResponse, name: "rejected ID", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadResponse, name: "rejected ID", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { http.Error(w, "Invalid parent id", http.StatusBadRequest) },
 		},
 		{
-			want: ErrBadResponse, name: "not JSON", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadResponse, name: "not JSON", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>")) },
 		},
 		{
@@ -672,10 +672,10 @@ func TestListingErrors(t *testing.T) {
 		canceled bool
 	}{
 		{
-			want: ErrBadCredentials, answer: answerEmpty, name: "refused token", token: "wrong", canceled: false,
+			want: errBadCredentials, answer: answerEmpty, name: "refused token", token: "wrong", canceled: false,
 		},
 		{
-			want: ErrBadCredentials, name: "forbidden", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadCredentials, name: "forbidden", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { w.WriteHeader(http.StatusForbidden) },
 		},
 		{
@@ -683,11 +683,11 @@ func TestListingErrors(t *testing.T) {
 			answer: func(w http.ResponseWriter) { w.WriteHeader(http.StatusNotFound) },
 		},
 		{
-			want: ErrBadResponse, name: "server error", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadResponse, name: "server error", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) },
 		},
 		{
-			want: ErrBadResponse, name: "not JSON", token: jellyfintest.ServerToken, canceled: false,
+			want: errBadResponse, name: "not JSON", token: jellyfintest.ServerToken, canceled: false,
 			answer: func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>")) },
 		},
 		{

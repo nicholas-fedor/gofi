@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
@@ -40,8 +41,7 @@ func TestEditRefusals(t *testing.T) {
 		{Kind: accounts.KindPlex, Name: "plex", URL: "https://plex.example", InSearch: true},
 		{Kind: accounts.KindYouTube, Name: "yt", URL: links.Home, InSearch: true},
 	} {
-		_, err := accounts.Add(ctx, sess.Store, nil, &acct, nil)
-		require.NoError(t, err)
+		accountstest.Add(t, sess.Store, nil, &acct, nil)
 	}
 
 	for _, tc := range []struct {
@@ -67,7 +67,6 @@ func TestEditRefusals(t *testing.T) {
 		{name: "google and forget it", source: "yt", edit: edit{Google: true, ForgetGoogle: true}, want: errYouTubeEditModes},
 		{name: "no cookies for jellyfin", source: "den", edit: edit{NoCookies: true}, want: errEditFlag},
 		{name: "unknown browser", source: "yt", edit: edit{Cookies: "netscape"}, want: browsers.ErrUnknown},
-		{name: "fork path", source: "yt", edit: edit{Cookies: "zen:/home/me/.zen/x"}, want: browsers.ErrForkProfilePath},
 	} {
 		var out bytes.Buffer
 
@@ -77,6 +76,10 @@ func TestEditRefusals(t *testing.T) {
 	}
 
 	var out bytes.Buffer
+
+	err := editSource(ctx, &out, sess, "yt", &edit{Cookies: "zen:/home/me/.zen/x"}, unused)
+	require.EqualError(t, err, "a Firefox fork's profile is a name its profiles.ini gives, not a path", "fork path")
+	assert.Empty(t, out.String(), "fork path")
 
 	require.NoError(t, editSource(ctx, &out, sess, "plex", &edit{Name: "Living-Room"}, unused),
 		"a rename opens no secrets store")

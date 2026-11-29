@@ -68,8 +68,8 @@ func TestAddRefuses(t *testing.T) {
 		// want is the error.
 		want error
 	}{
-		{name: "no kind", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: AnyKind}, want: ErrBadKind},
-		{name: "past the kinds", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: 9}, want: ErrBadKind},
+		{name: "no kind", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: AnyKind}, want: errBadKind},
+		{name: "past the kinds", fav: Favorite{Source: "local", Ref: "/a.flac", Kind: 9}, want: errBadKind},
 		{name: "no source", fav: Favorite{Source: "", Ref: "/a.flac", Kind: KindTrack}, want: errNotKept},
 		{name: "no ref", fav: Favorite{Source: "local", Ref: "", Kind: KindTrack}, want: errNotKept},
 		{name: "playlists", fav: Favorite{Source: "gofi", Ref: "1", Kind: KindTrack}, want: errNotKept},
@@ -281,7 +281,7 @@ func TestKinds(t *testing.T) {
 
 	for _, name := range []string{"any", "playlist", "", "Track"} {
 		_, err := ParseKind(name)
-		require.ErrorIs(t, err, ErrBadKind, name)
+		require.ErrorIs(t, err, errBadKind, name)
 	}
 }
 

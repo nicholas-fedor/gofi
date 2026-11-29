@@ -29,8 +29,8 @@ import (
 //   - opts: whether to keep the original colors.
 //
 // Returns:
-//   - error: [importer.ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme], or the read
-//     or write failure.
+//   - error: the refusal of a file that is no theme the importer reads, an error wrapping
+//     [theme.ErrInvalidTheme], or the read or write failure.
 func importTheme(out, errOut io.Writer, themesDir, path string, opts *themeflags.ImportFlags) error {
 	themes, err := loadThemes(errOut, themesDir)
 	if err != nil {

@@ -30,7 +30,7 @@ var errSignInDown = errors.New("down")
 func TestSignInFailed(t *testing.T) {
 	t.Parallel()
 
-	several := fmt.Errorf("pick: %w", errSeveralServers)
+	several := fmt.Errorf("pick: %w", signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices))
 
 	tests := []struct {
 		// err is the failure.

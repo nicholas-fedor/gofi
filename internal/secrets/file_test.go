@@ -97,7 +97,7 @@ func TestFileFailures(t *testing.T) {
 	require.NoError(t, createFile(path, New("right"), fastFile))
 	require.ErrorIs(t, createFile(filepath.Join(dir, "empty.age"), Secret{}, fastFile), ErrEmptyPassphrase)
 
-	require.ErrorIs(t, newFile(path, askWith("wrong", &asked), fastFile).Check(ctx), ErrWrongPassphrase)
+	require.ErrorIs(t, newFile(path, askWith("wrong", &asked), fastFile).Check(ctx), errWrongPassphrase)
 	require.ErrorIs(t, newFile(path, askWith("", &asked), fastFile).Check(ctx), ErrEmptyPassphrase)
 
 	refuse := func(context.Context) (Secret, error) { return Secret{}, errFake }

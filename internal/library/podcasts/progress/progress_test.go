@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -93,7 +94,7 @@ func oneEpisode(t *testing.T, db *store.Store) (queue.Item, int64) {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	return podcasts.Item(&podcast, &episodes[0]), episodes[0].ID
+	return ipctest.Played(t, db, podcast.Title, "1"), episodes[0].ID
 }
 
 // newStore opens a database in a temporary directory, closed when the test ends.

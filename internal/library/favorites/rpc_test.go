@@ -165,7 +165,7 @@ func TestRPCErrors(t *testing.T) {
 	}{
 		{target: Target{Station: "", Kind: KindTrack}, want: queue.ErrNothingPlaying},
 		{target: Target{Station: "nope", Kind: KindStation}, want: stations.ErrNoStation},
-		{target: Target{Station: "", Kind: AnyKind}, want: ErrBadKind},
+		{target: Target{Station: "", Kind: AnyKind}, want: errBadKind},
 	} {
 		_, _, err := rig.remote.Mark(ctx, tt.target)
 

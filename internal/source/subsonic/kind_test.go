@@ -215,7 +215,8 @@ func TestKindBegin(t *testing.T) {
 	}
 
 	_, err = signIn(t, server.URL, "wrong")
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: ping: server error 40: no")
 
 	noUser := passwordInputs(server.URL, subsonictest.ServerPassword)
 	noUser.Text[signin.FieldUser] = ""
@@ -262,7 +263,8 @@ func TestKindCheck(t *testing.T) {
 	other.User = "someone"
 
 	_, err = accounts.Check(ctx, creds, Kind{}, &other, httpx.NewClient())
-	require.ErrorIs(t, err, api.ErrBadCredentials, "the token belongs to its user")
+	require.ErrorIs(t, err, signin.ErrRefused, "the token belongs to its user")
+	require.EqualError(t, err, "log in: ping: server error 40: no")
 
 	keyed := api.APIKeyAuth(secrets.New("k3y"))
 
@@ -343,10 +345,12 @@ func TestKindThroughManager(t *testing.T) {
 	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
 
 	_, err = signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: ping: server error 40: no")
 
 	_, _, err = addThrough(t, accts, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: ping: server error 40: no")
 
 	all, err := accounts.List(ctx, db)
 	require.NoError(t, err)
@@ -399,7 +403,8 @@ func TestKindEdit(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrExists)
 
 	_, err = m.accts.Edit(ctx, key, "Other", signin.MethodPassword, passwordInputs(moved.URL, "wrong"))
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: ping: server error 40: no")
 
 	all, err := accounts.List(ctx, m.db)
 	require.NoError(t, err)
@@ -444,7 +449,8 @@ func TestKindConnect(t *testing.T) {
 	require.NoError(t, refused.Err)
 
 	_, err = refused.Browser.Albums(ctx, query)
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "getAlbumList2: server error 40: Wrong username or password")
 
 	none := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
 	require.ErrorIs(t, none.Err, source.ErrSignIn)
@@ -455,7 +461,7 @@ func TestKindConnect(t *testing.T) {
 	bad.URL = "music.example"
 
 	broken := Kind{}.Connect(ctx, &bad, storedFor(t, &bad, keyed), client)
-	require.ErrorIs(t, broken.Err, api.ErrBadURL)
+	require.ErrorIs(t, broken.Err, accounts.ErrBadURL)
 }
 
 // storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their

@@ -46,7 +46,8 @@ const (
 //
 // Returns:
 //   - *deviceSignIn: the sign-in, with the code to show the user.
-//   - error: [ErrInvalidClient], [errBadResponse], or the call failure.
+//   - error: a refusal of the OAuth client, a failure for an answer gofi cannot read, or the call
+//     failure.
 func (c *Client) startDevice(ctx context.Context) (*deviceSignIn, error) {
 	answer, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.DeviceAuthResponse, error) {
 		return c.config.DeviceAuth(ctx)
@@ -89,8 +90,9 @@ func (c *Client) startDevice(ctx context.Context) (*deviceSignIn, error) {
 //
 // Returns:
 //   - oauth.Token: the tokens, with the refresh token to keep.
-//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], [errBadResponse], the cause of
-//     ctx, or the call failure.
+//   - error: a failure for a sign-in the user denied, a failure for an expired code, a refusal of
+//     the OAuth client, a failure for an answer gofi cannot read, the cause of ctx, or the call
+//     failure.
 func (c *Client) waitDevice(ctx context.Context, device *deviceSignIn) (oauth.Token, error) {
 	// x/oauth2 ends the wait at Expiry, and checks once every Interval seconds.
 	auth := &oauth2.DeviceAuthResponse{

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -53,8 +54,14 @@ func TestCover(t *testing.T) {
 		require.ErrorIs(t, err, failure)
 	}
 
-	_, _, err = Cover(httpx.Image{Type: "", Data: nil}, httpx.ErrNotImage, errMissing)
-	require.ErrorIs(t, err, httpx.ErrNotImage)
+	page := httptest.NewRecorder()
+	page.Header().Set("Content-Type", "text/html")
+
+	_, notImage := httpx.ReadImage(page.Result(), 1<<10)
+	require.EqualError(t, notImage, `the server did not send an image: "text/html"`)
+
+	_, _, err = Cover(httpx.Image{Type: "", Data: nil}, notImage, errMissing)
+	require.ErrorIs(t, err, notImage)
 	require.NotErrorIs(t, err, ErrNoArt, "a page in place of an image is worth asking for again")
 }
 

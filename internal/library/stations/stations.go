@@ -102,8 +102,8 @@ var (
 	errBadURL = refusal.New("stream URL must start with http:// or https:// and hold no user name or password")
 	// errBadGenre is returned for an overlong genre.
 	errBadGenre = refusal.New("genres must be at most 100 characters")
-	// ErrBadCountry is returned for a country code that is not two letters.
-	ErrBadCountry = refusal.New("country codes must be two letters, such as US")
+	// errBadCountry is returned for a country code that is not two letters.
+	errBadCountry = refusal.New("country codes must be two letters, such as US")
 	// errBadDetails is returned for any of these:
 	//   - an overlong codec.
 	//   - a homepage that is not an http or https URL.
@@ -124,8 +124,8 @@ var (
 // Returns:
 //   - Station: the recorded station.
 //   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
-//     overlong genre, [ErrBadCountry], a refusal of invalid details, [ErrExists], or the write
-//     failure.
+//     overlong genre, a refusal of a country code that is not two letters, a refusal of invalid
+//     details, [ErrExists], or the write failure.
 func (l *Library) add(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
 	if !validName(name) {

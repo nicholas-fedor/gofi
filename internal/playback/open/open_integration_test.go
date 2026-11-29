@@ -69,7 +69,7 @@ func TestOpenerOpen(t *testing.T) {
 		t.Parallel()
 
 		_, err := open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "nowhere", Ref: "x"})
-		require.ErrorIs(t, err, source.ErrUnknownSource)
+		require.EqualError(t, err, "unknown source: \"nowhere\"")
 	})
 
 	t.Run("source error", func(t *testing.T) {

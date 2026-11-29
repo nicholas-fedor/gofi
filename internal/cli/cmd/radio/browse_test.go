@@ -10,8 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // TestBrowseList covers the tags, countries and languages with their station counts, most first,
@@ -53,6 +51,6 @@ func TestBrowseListRefusals(t *testing.T) {
 	assert.Empty(t, fake.Requests())
 
 	fake.Fail(http.StatusInternalServerError)
-	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listLanguages, 0), directory.ErrUnavailable)
+	require.EqualError(t, browseList(t.Context(), &out, finder.Client, listLanguages, 0), "list languages: no radio-browser server answered: "+fake.URL()+" answered HTTP 500")
 	assert.Empty(t, out.String())
 }

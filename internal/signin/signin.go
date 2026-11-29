@@ -63,6 +63,10 @@ type Prompt struct {
 // Choose is a step that asks the user to choose one of its options, such as one of the account's
 // servers. The caller records the choice with Pick, and the flow's next step goes on with it.
 type Choose struct {
+	// Several is the refusal a frontend that does not ask returns for a choice of several
+	// options, with their names, such as the account's several servers. It matches
+	// [ErrSeveralChoices], or is nil for a choice only a frontend that asks can take.
+	Several error
 	// Pick records the choice, by its index in Options.
 	Pick func(index int) error
 	// Options names what the user chooses from, in order.
@@ -108,9 +112,9 @@ type once struct {
 // UnknownCount is a count a service does not give.
 const UnknownCount = -1
 
-// DefaultWait is how long a sign-in waits for the user's approval when its service names no
+// defaultWait is how long a sign-in waits for the user's approval when its service names no
 // expiry, as Jellyfin's Quick Connect does not.
-const DefaultWait = 5 * time.Minute
+const defaultWait = 5 * time.Minute
 
 // The names of the fields most sign-in methods take.
 const (
@@ -137,7 +141,7 @@ var (
 // The step types.
 var (
 	_ Step = Prompt{Listening: nil, Paste: nil, Code: "", URL: "", Redirect: "", Expires: 0}
-	_ Step = Choose{Pick: nil, Options: nil}
+	_ Step = Choose{Several: nil, Pick: nil, Options: nil}
 	_ Step = Done{Result: Result{}}
 )
 
@@ -198,7 +202,7 @@ func ApprovalWait(prompt *Prompt) time.Duration {
 		return prompt.Expires
 	}
 
-	return DefaultWait
+	return defaultWait
 }
 
 // Expired reads the failure of a wait for approval whose time ran out as the expired code it is.

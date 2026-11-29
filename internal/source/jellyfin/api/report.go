@@ -43,8 +43,8 @@ const (
 //   - position: how far the item has played.
 //
 // Returns:
-//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
-//     failure.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
 func (c *Client) ReportProgress(ctx context.Context, itemID string, position time.Duration) error {
 	return c.report(ctx, "/Sessions/Playing/Progress", itemID, position)
 }
@@ -59,8 +59,8 @@ func (c *Client) ReportProgress(ctx context.Context, itemID string, position tim
 //   - position: where the item stopped.
 //
 // Returns:
-//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
-//     failure.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
 func (c *Client) ReportStopped(ctx context.Context, itemID string, position time.Duration) error {
 	return c.report(ctx, "/Sessions/Playing/Stopped", itemID, position)
 }
@@ -75,8 +75,8 @@ func (c *Client) ReportStopped(ctx context.Context, itemID string, position time
 //   - at: when the play started.
 //
 // Returns:
-//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
-//     failure.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
 func (c *Client) MarkPlayed(ctx context.Context, userID, itemID string, at time.Time) error {
 	query := url.Values{"userId": {userID}, "datePlayed": {at.UTC().Format(time.RFC3339)}}
 

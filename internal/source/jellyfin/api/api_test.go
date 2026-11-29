@@ -32,7 +32,7 @@ func TestLogin(t *testing.T) {
 
 	client := newClient(t, server, "")
 
-	login, err := client.Login(ctx, jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
+	login, err := client.authenticate(ctx, jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
 	require.NoError(t, err)
 	assert.Equal(t, jellyfintest.ServerToken, login.Token.Reveal())
 	assert.Equal(t, jellyfintest.CatalogUserID, login.UserID)
@@ -42,8 +42,8 @@ func TestLogin(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Info{Name: "den", Version: "10.11.0"}, info)
 
-	_, err = newClient(t, server, "").Login(ctx, jellyfintest.ServerUser, secrets.New("wrong"))
-	require.ErrorIs(t, err, ErrBadCredentials)
+	_, err = newClient(t, server, "").authenticate(ctx, jellyfintest.ServerUser, secrets.New("wrong"))
+	require.ErrorIs(t, err, errBadCredentials)
 }
 
 // TestLoginWithoutToken covers a server that accepts a login but sends no token.
@@ -55,15 +55,15 @@ func TestLoginWithoutToken(t *testing.T) {
 		writeJSON(w, `{"User":{"Id":""},"AccessToken":""}`)
 	})
 
-	_, err := newClient(t, server, "").Login(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err := newClient(t, server, "").authenticate(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
+	require.ErrorIs(t, err, errBadResponse)
 
 	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, `nope`)
 	})
 
-	_, err = newClient(t, server, "").Login(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = newClient(t, server, "").authenticate(t.Context(), jellyfintest.ServerUser, secrets.New(jellyfintest.ServerPassword))
+	require.ErrorIs(t, err, errBadResponse)
 }
 
 // TestItemAdded covers reading when the server added an item in the seven fractional digits

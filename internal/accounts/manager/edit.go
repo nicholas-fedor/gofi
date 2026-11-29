@@ -156,7 +156,7 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 		return signin.Result{}, err
 	}
 
-	kind, err := m.connector.Kind(acct.Kind)
+	kind, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -334,7 +334,7 @@ func keep(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 //
 //nolint:ireturn // The manager holds each kind by its contract.
 func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind, accounts.EditPlan, error) {
-	kind, err := m.connector.Kind(acct.Kind)
+	kind, err := m.connector.accountKind(acct.Kind)
 	if err != nil {
 		return nil, accounts.EditPlan{}, err
 	}

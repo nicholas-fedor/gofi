@@ -189,14 +189,34 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 		wait    time.Duration
 		down    bool
 		want    error
+		text    string
 	}{
-		{name: "desktop client", opts: googletest.Options{Desktop: true}, want: google.ErrInvalidClient},
-		{name: "denied", opts: googletest.Options{Deny: true}, want: google.ErrDenied},
-		{name: "expired", opts: googletest.Options{Expire: true}, want: steps.ErrNotApproved},
-		{name: "wait ran out", opts: googletest.Options{Pending: 100000}, wait: 30 * time.Millisecond, want: steps.ErrNotApproved},
-		{name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: google.ErrNoClient},
-		{name: "no answer", replies: []string{googletest.ClientID}, want: errNoAnswer},
-		{name: "store down", down: true, want: secrets.ErrUnavailable},
+		{
+			name: "desktop client", opts: googletest.Options{Desktop: true}, want: signin.ErrInvalidClient,
+			text: "sign in to Google: start the Google sign-in: the OAuth client was refused: check the client ID " +
+				"and secret, and that the client's type is TVs and Limited Input devices",
+		},
+		{
+			name: "denied", opts: googletest.Options{Deny: true}, want: signin.ErrDenied,
+			text: "sign in to Google: finish the Google sign-in: the sign-in was refused in the Google account",
+		},
+		{
+			name: "expired", opts: googletest.Options{Expire: true}, want: steps.ErrNotApproved,
+			text: "the sign-in was not approved in time, run the command again",
+		},
+		{
+			name: "wait ran out", opts: googletest.Options{Pending: 100000}, wait: 30 * time.Millisecond,
+			want: steps.ErrNotApproved, text: "the sign-in was not approved in time, run the command again",
+		},
+		{
+			name: "no client ID", replies: []string{" ", googletest.ClientSecret}, want: nil,
+			text: "sign in to Google: a client ID and a client secret are needed",
+		},
+		{
+			name: "no answer", replies: []string{googletest.ClientID}, want: errNoAnswer,
+			text: "ask for the client secret: no answer",
+		},
+		{name: "store down", down: true, want: secrets.ErrUnavailable, text: "secret store unavailable"},
 	}
 
 	for _, tc := range cases {
@@ -219,12 +239,13 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 				var out bytes.Buffer
 
 				err := addYouTube(t.Context(), &out, sess, "", sourceflags.AddFlags{Google: true}, opts)
-				require.ErrorIs(t, err, tc.want)
-				assertNoSecrets(t, out.String()+err.Error())
+				require.EqualError(t, err, tc.text)
 
-				if errors.Is(tc.want, google.ErrInvalidClient) {
-					assert.Contains(t, err.Error(), "TVs and Limited Input devices")
+				if tc.want != nil {
+					require.ErrorIs(t, err, tc.want)
 				}
+
+				assertNoSecrets(t, out.String()+err.Error())
 
 				store.SetDown(false)
 				assert.Empty(t, store.Items())

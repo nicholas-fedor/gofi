@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -142,9 +143,8 @@ func TestConnect(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	acct, err := accounts.Add(ctx, db, creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
+	acct := accountstest.Add(t, db, creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("tok")})
-	require.NoError(t, err)
 
 	var opened []string
 
@@ -183,21 +183,20 @@ func TestEnlist(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	acct, err := accounts.Add(ctx, db, creds, &accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example"},
+	acct := accountstest.Add(t, db, creds, &accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example"},
 		map[string]secrets.Secret{"token": secrets.New("key")})
-	require.NoError(t, err)
 
 	var opened []string
 
 	registry := source.NewRegistry()
 	conn := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: stubOpener(t, &opened)}).
-		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
+		enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.True(t, plays(registry, acct.Key()))
 
 	conn = NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: connectKind(refusingOpener)}).
-		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
+		enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	require.ErrorContains(t, conn.Err, "connect home")
 	assert.Equal(t, acct.Key(), conn.Key)
@@ -246,11 +245,11 @@ func TestConnectorKind(t *testing.T) {
 	given := &fakeKind{}
 	connector := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: given})
 
-	kind, err := connector.Kind(accounts.KindSubsonic)
+	kind, err := connector.accountKind(accounts.KindSubsonic)
 	require.NoError(t, err)
 	assert.Same(t, given, kind)
 
-	_, err = connector.Kind(accounts.KindPlex)
+	_, err = connector.accountKind(accounts.KindPlex)
 	require.ErrorIs(t, err, ErrUnknownKind)
 }
 

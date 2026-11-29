@@ -171,14 +171,14 @@ func TestItem(t *testing.T) {
 		Published: time.Date(2026, time.October, 9, 0, 0, 0, 0, time.UTC), Duration: 18 * time.Minute,
 	}
 
-	item := Item(&podcast, &episode)
+	item := episodeItem(&podcast, &episode)
 
 	assert.Equal(t, queue.Item{
 		Source: source.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
 		AlbumRef: "4", Format: audio.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
 	}, item)
 
-	unknown := Item(&podcast, &Episode{ID: 18, Title: "Untyped"})
+	unknown := episodeItem(&podcast, &Episode{ID: 18, Title: "Untyped"})
 	assert.Empty(t, unknown.Format.Codec)
 	assert.Zero(t, unknown.Year)
 }
@@ -187,7 +187,7 @@ func TestItem(t *testing.T) {
 func TestParseRef(t *testing.T) {
 	t.Parallel()
 
-	id, err := ParseRef(Ref(42))
+	id, err := ParseRef(idRef(42))
 	require.NoError(t, err)
 	assert.Equal(t, int64(42), id)
 
@@ -214,7 +214,7 @@ func TestResumeAt(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	item, id := Item(&podcast, &episodes[0]), episodes[0].ID
+	item, id := episodeItem(&podcast, &episodes[0]), episodes[0].ID
 
 	at, ok := lib.ResumeAt(t.Context(), &item)
 	assert.False(t, ok, "an episode never started")
@@ -233,7 +233,7 @@ func TestResumeAt(t *testing.T) {
 
 	// others lists items that start from their start whatever was saved.
 	others := []queue.Item{
-		{Source: source.PodcastKey, Ref: Ref(id + 100), Title: "Gone"},
+		{Source: source.PodcastKey, Ref: idRef(id + 100), Title: "Gone"},
 		{Source: source.PodcastKey, Ref: "not-an-id", Title: "Bad"},
 		{Source: "local", Ref: item.Ref, Title: "Song"},
 	}

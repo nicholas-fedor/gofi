@@ -16,13 +16,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -67,8 +67,7 @@ func TestServers(t *testing.T) {
 
 	creds := secretstest.NewMemory()
 	add := func(acct *accounts.Account, fields map[string]secrets.Secret) accounts.Account {
-		added, addErr := accounts.Add(ctx, db, creds, acct, fields)
-		require.NoError(t, addErr)
+		added := accountstest.Add(t, db, creds, acct, fields)
 
 		return added
 	}
@@ -78,8 +77,8 @@ func TestServers(t *testing.T) {
 	}, map[string]secrets.Secret{"apikey": secrets.New("key")})
 	add(&accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: "http://jellyfin.invalid",
-		Extra: map[string]string{jellyfin.ExtraDevice: "device-1"},
-	}, map[string]secrets.Secret{jellyfin.FieldToken: secrets.New("tok")})
+		Extra: map[string]string{"deviceId": "device-1"},
+	}, map[string]secrets.Secret{"token": secrets.New("tok")})
 	attic := add(&accounts.Account{
 		Kind: accounts.KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: accounts.KindPlex,
 		Extra: map[string]string{tv.ExtraClient: "client-1", tv.ExtraMachine: "machine-1"},

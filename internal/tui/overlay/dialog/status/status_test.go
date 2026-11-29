@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 )
@@ -32,7 +33,7 @@ func TestFailed(t *testing.T) {
 		{err: secrets.ErrUnavailable, want: noSecretsCopy},
 		{err: fmt.Errorf("open secrets: %w", secrets.ErrLocked), want: "The secrets file is locked"},
 		{err: fmt.Errorf("use secrets file: %w", secrets.ErrPassphraseMismatch), want: "The passphrases do not match"},
-		{err: fmt.Errorf("use secrets file: %w", secrets.ErrWrongPassphrase), want: "Wrong passphrase"},
+		{err: fmt.Errorf("use secrets file: %w", secretstest.WrongPassphrase(t)), want: "Wrong passphrase"},
 		{err: errors.New("élan vital"), want: "Élan vital"},
 		{err: fmt.Errorf("%w: Den", accounts.ErrExists), want: NameTakenCopy},
 		{err: accounts.ErrBadName, want: badNameCopy},

@@ -17,10 +17,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -120,14 +122,18 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 
 	auth := api.APIKeyAuth(secrets.New(navidromeKey))
 
-	acct, err := accounts.Add(t.Context(), r.deps.Store, r.creds, &accounts.Account{
+	acct := accountstest.Add(t, r.deps.Store, r.creds, &accounts.Account{
 		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,
 	}, auth.Fields())
-	require.NoError(t, err)
 
+	// The server connects without a request, as gofi connects its sources at startup.
+	open := func(context.Context) (secrets.Store, error) { return r.creds, nil }
+	log := zerolog.Nop()
 	connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
-	conn := connector.Enlist(t.Context(), r.creds, &acct, r.players, r.deps.HTTP)
-	require.NoError(t, conn.Err)
+	connector.Start(t.Context(), r.deps.Store, open, r.players, r.deps.HTTP, &log)
+
+	_, err := r.players.Lookup(acct.Key())
+	require.NoError(t, err, "the server plays")
 
 	return acct, acct.Key()
 }

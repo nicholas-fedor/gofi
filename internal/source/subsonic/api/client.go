@@ -136,12 +136,12 @@ const (
 )
 
 var (
-	// ErrBadURL is returned by [New] for a server URL that is not http or https. It is
+	// errBadURL is returned by [New] for a server URL that is not http or https. It is
 	// [accounts.ErrBadURL], the rule of every server address.
-	ErrBadURL = accounts.ErrBadURL
-	// ErrBadCredentials is returned when the server refuses the credentials. It matches
+	errBadURL = accounts.ErrBadURL
+	// errBadCredentials is returned when the server refuses the credentials. It matches
 	// [source.ErrSignIn] and [signin.ErrRefused].
-	ErrBadCredentials = signin.Failure(
+	errBadCredentials = signin.Failure(
 		"the server refused the user name or password", source.ErrSignIn, signin.ErrRefused,
 	)
 	// errTokenUnsupported is returned when the server cannot check salted tokens. It matches
@@ -176,11 +176,11 @@ var (
 //
 // Returns:
 //   - *Client: the client.
-//   - error: [ErrBadURL].
+//   - error: a refusal of an address that is not http or https.
 func New(rawURL string, auth Auth, client *http.Client) (*Client, error) {
 	base, err := url.Parse(rawURL)
 	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
-		return nil, ErrBadURL
+		return nil, errBadURL
 	}
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
@@ -210,7 +210,7 @@ func (e *APIError) Is(target error) bool {
 
 	switch e.Code {
 	case codeWrongCredentials, codeBadAPIKey:
-		known = ErrBadCredentials
+		known = errBadCredentials
 	case codeTokenUnsupported:
 		known = errTokenUnsupported
 	case codeMethodUnsupported:
@@ -380,8 +380,8 @@ func decodeResponse(body io.Reader, method string) (*response, error) {
 //   - method: the method name, for errors.
 //
 // Returns:
-//   - error: the [*APIError] the server sent, [ErrBadCredentials] for HTTP 401, or
-//     [errBadResponse] with the status.
+//   - error: the [*APIError] the server sent, a refusal of the credentials for HTTP 401, or a
+//     failure carrying the status for an answer that is not Subsonic's.
 func statusFailure(resp *http.Response, method string) error {
 	defer func() { _ = resp.Body.Close() }()
 
@@ -393,7 +393,7 @@ func statusFailure(resp *http.Response, method string) error {
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return fmt.Errorf("%s: %w: HTTP %d", method, ErrBadCredentials, resp.StatusCode)
+		return fmt.Errorf("%s: %w: HTTP %d", method, errBadCredentials, resp.StatusCode)
 	}
 
 	return fmt.Errorf("%s: %w: HTTP %d", method, errBadResponse, resp.StatusCode)

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
@@ -36,17 +37,15 @@ func TestStoreChecker(t *testing.T) {
 	file := filepath.Join(dir, "a.flac")
 	require.NoError(t, os.WriteFile(file, []byte("fLaC"), 0o600))
 
-	kept, err := accounts.Add(ctx, db, creds, &accounts.Account{
+	kept := accountstest.Add(t, db, creds, &accounts.Account{
 		Added: testNow, Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick",
 		Server: "navidrome", Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 
-	removed, err := accounts.Add(ctx, db, creds, &accounts.Account{
+	removed := accountstest.Add(t, db, creds, &accounts.Account{
 		Added: testNow, Kind: "jellyfin", Name: "old", URL: "https://jf.example", User: "nick",
 		Server: "", Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 	require.NoError(t, accounts.Remove(ctx, db, creds, &removed))
 
 	salad, err := stations.NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})

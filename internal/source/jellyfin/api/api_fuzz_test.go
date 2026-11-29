@@ -13,8 +13,9 @@ import (
 // keeps each run fast.
 const maxFuzzBody = 1 << 16
 
-// FuzzDecode feeds arbitrary bytes to the response decoder as a listing, as any server can
-// send. It checks that a failure wraps [ErrBadResponse], and that the items of a listing it
+// FuzzDecode feeds arbitrary bytes to the response decoder as a listing, as any server can send.
+//
+// It checks that a failure says the answer is not Jellyfin's, and that the items of a listing it
 // decodes give their details without a panic.
 //
 // The seed corpus holds an album listing, a track listing with its streams, a stream whose
@@ -45,8 +46,8 @@ func FuzzDecode(f *testing.F) {
 
 		err := decodeResponse(bytes.NewReader(data), "/Items", &result)
 		if err != nil {
-			if !errors.Is(err, ErrBadResponse) {
-				t.Fatalf("failed without ErrBadResponse: %v", err)
+			if !errors.Is(err, errBadResponse) {
+				t.Fatalf("failed without errBadResponse: %v", err)
 			}
 
 			return

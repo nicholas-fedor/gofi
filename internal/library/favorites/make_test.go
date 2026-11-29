@@ -61,8 +61,8 @@ func TestFromItem(t *testing.T) {
 		{name: "no album", item: bare, kind: KindAlbum, want: ErrNoAlbum},
 		{name: "no artist", item: bare, kind: KindArtist, want: errNoArtist},
 		{name: "station", item: item, kind: KindStation, want: errNotKept},
-		{name: "any", item: item, kind: AnyKind, want: ErrBadKind},
-		{name: "past the kinds", item: item, kind: 9, want: ErrBadKind},
+		{name: "any", item: item, kind: AnyKind, want: errBadKind},
+		{name: "past the kinds", item: item, kind: 9, want: errBadKind},
 		{
 			name: "podcast album",
 			item: queue.Item{Source: "podcast", Ref: "3", Title: "E", Album: "P", AlbumRef: "1"}, kind: KindAlbum,

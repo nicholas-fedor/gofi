@@ -162,8 +162,8 @@ const (
 	halfRound = 2
 )
 
-// Login trades a user name and password for an access token. The password is sent once and not
-// kept.
+// authenticate trades a user name and password for an access token. The password is sent once
+// and not kept.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -172,8 +172,8 @@ const (
 //
 // Returns:
 //   - Auth: the token and the user's ID.
-//   - error: [ErrBadCredentials], or the call failure.
-func (c *Client) Login(ctx context.Context, user string, password secrets.Secret) (Auth, error) {
+//   - error: a refusal of the credentials, or the call failure.
+func (c *Client) authenticate(ctx context.Context, user string, password secrets.Secret) (Auth, error) {
 	body := map[string]string{"Username": user, "Pw": password.Reveal()}
 
 	resp, err := c.do(ctx, http.MethodPost, "/Users/AuthenticateByName", nil, body)
@@ -191,7 +191,7 @@ func (c *Client) Login(ctx context.Context, user string, password secrets.Secret
 	}
 
 	if result.AccessToken == "" || result.User.ID == "" {
-		return Auth{}, fmt.Errorf("login: %w", ErrBadResponse)
+		return Auth{}, fmt.Errorf("login: %w", errBadResponse)
 	}
 
 	c.token = secrets.New(result.AccessToken)

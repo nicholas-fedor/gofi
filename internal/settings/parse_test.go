@@ -228,7 +228,7 @@ func TestSampleRate(t *testing.T) {
 
 	rate, err := s.SampleRate(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, SampleRateAuto, rate)
+	assert.Equal(t, sampleRateAuto, rate)
 
 	_, err = s.Set(ctx, SampleRateKey, []string{"192000"})
 	require.NoError(t, err)

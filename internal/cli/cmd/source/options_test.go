@@ -100,5 +100,5 @@ func TestOpenSecrets(t *testing.T) {
 	require.NoError(t, store.Check(ctx))
 
 	_, err = openSecrets(sess, answers("nope"))(ctx)
-	require.ErrorIs(t, err, secrets.ErrWrongPassphrase)
+	require.EqualError(t, err, "open secrets: wrong passphrase")
 }

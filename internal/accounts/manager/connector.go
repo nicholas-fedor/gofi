@@ -46,7 +46,7 @@ func NewConnector(kinds map[string]accounts.Kind) Connector {
 //   - accounts.Declaration: the declaration.
 //   - error: [ErrUnknownKind] for a kind the connector was not given.
 func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
-	signer, err := c.Kind(kind)
+	signer, err := c.accountKind(kind)
 	if err != nil {
 		return accounts.Declaration{}, err
 	}
@@ -54,30 +54,7 @@ func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
 	return signer.Declaration(), nil
 }
 
-// Enlist builds the source of one account and lists it in registry with its player. Startup
-// does this for each account. Adding a source while gofi runs does it for the new one. Building
-// the source sends the service no request.
-//
-// Parameters:
-//   - ctx: bounds the credential reads.
-//   - creds: the secrets store.
-//   - acct: the account.
-//   - registry: lists the source.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - source.Connection: the account's source, whose Err says why it could not be built and
-//     matches [source.ErrSignIn] when signing in again fixes it. It plays nothing then.
-func (c Connector) Enlist(
-	ctx context.Context, creds secrets.Store, acct *accounts.Account, registry *source.Registry, client *http.Client,
-) source.Connection {
-	conn := c.connect(ctx, creds, acct, client)
-	registry.Put(&conn)
-
-	return conn
-}
-
-// Kind returns the kind the connector builds the sources of a kind of account with, for what
+// accountKind returns the kind the connector builds the sources of a kind of account with, for what
 // signs in to one, such as a command that adds a source.
 //
 // Parameters:
@@ -88,7 +65,7 @@ func (c Connector) Enlist(
 //   - error: [ErrUnknownKind] for a kind the connector was not given.
 //
 //nolint:ireturn // Each kind is its own type behind the contract.
-func (c Connector) Kind(name string) (accounts.Kind, error) {
+func (c Connector) accountKind(name string) (accounts.Kind, error) {
 	kind, ok := c.kinds[name]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, name)
@@ -114,7 +91,7 @@ func (c Connector) Kind(name string) (accounts.Kind, error) {
 func (c Connector) connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) source.Connection {
-	kind, err := c.Kind(acct.Kind)
+	kind, err := c.accountKind(acct.Kind)
 	if err != nil {
 		return accounts.Served(acct, "", nil, nil, err)
 	}
@@ -122,7 +99,30 @@ func (c Connector) connect(
 	return kind.Connect(ctx, acct, creds, client)
 }
 
-// enlistAll builds the source of each account and lists it, as [Connector.Enlist] does.
+// enlist builds the source of one account and lists it in registry with its player. Startup
+// does this for each account. Adding a source while gofi runs does it for the new one. Building
+// the source sends the service no request.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - registry: lists the source.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Connection: the account's source, whose Err says why it could not be built and
+//     matches [source.ErrSignIn] when signing in again fixes it. It plays nothing then.
+func (c Connector) enlist(
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, registry *source.Registry, client *http.Client,
+) source.Connection {
+	conn := c.connect(ctx, creds, acct, client)
+	registry.Put(&conn)
+
+	return conn
+}
+
+// enlistAll builds the source of each account and lists it in registry with its player.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -138,7 +138,7 @@ func (c Connector) enlistAll(
 ) []source.Connection {
 	conns := make([]source.Connection, 0, len(all))
 	for i := range all {
-		conns = append(conns, c.Enlist(ctx, creds, &all[i], registry, client))
+		conns = append(conns, c.enlist(ctx, creds, &all[i], registry, client))
 	}
 
 	return conns

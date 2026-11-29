@@ -153,7 +153,7 @@ func TestAddDetailRefusals(t *testing.T) {
 
 	for _, country := range []string{"USA", "U", "1A", "Ü1", "u s"} {
 		_, err = NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{Country: country})
-		require.ErrorIs(t, err, ErrBadCountry, country)
+		require.ErrorIs(t, err, errBadCountry, country)
 	}
 
 	all, err := List(ctx, db)

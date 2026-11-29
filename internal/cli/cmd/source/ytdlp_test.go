@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -63,7 +64,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 		Current: 1,
 		Volume:  1,
 	}
-	require.NoError(t, resume.Save(ctx, sess.Store, &queued))
+	resumetest.Save(t, sess.Store, &queued)
 
 	out.Reset()
 	require.NoError(t, removeSource(ctx, &out, sess, "YouTube", opts))

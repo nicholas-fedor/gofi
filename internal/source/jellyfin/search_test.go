@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestServerSearch covers the three searches finding album artists, albums and tracks that
@@ -56,7 +56,14 @@ func TestServerSearch(t *testing.T) {
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 3}, "wrong")
 
 	_, err = refused.Search(ctx, "1", catalog.KindAll, 2)
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, source.ErrSignIn)
+
+	const refusal = "the server refused the user name, password or token"
+
+	assert.Contains(t, []string{
+		"search artists: /Artists/AlbumArtists: " + refusal, "search albums: /Items: " + refusal,
+		"search tracks: /Items: " + refusal,
+	}, err.Error(), "the first of the requests sent at once to fail")
 }
 
 // TestServerSearchKind covers a search of one kind sending the one request of that kind. That

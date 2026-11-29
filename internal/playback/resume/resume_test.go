@@ -130,7 +130,7 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	require.NoError(t, err)
 
 	saved := before.Saved()
-	require.NoError(t, Save(ctx, db, &saved))
+	require.NoError(t, saveQueue(ctx, db, &saved))
 
 	loaded, err := load(ctx, db)
 	require.NoError(t, err)
@@ -188,7 +188,7 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	}, refs(&before))
 
 	saved := before.Saved()
-	require.NoError(t, Save(ctx, db, &saved))
+	require.NoError(t, saveQueue(ctx, db, &saved))
 
 	loaded, err := load(ctx, db)
 	require.NoError(t, err)
@@ -446,7 +446,7 @@ func TestRestore(t *testing.T) {
 	require.NoError(t, err)
 
 	saved := before.Saved()
-	require.NoError(t, Save(ctx, db, &saved))
+	require.NoError(t, saveQueue(ctx, db, &saved))
 
 	second := newPlayer(t)
 	require.NoError(t, Restore(ctx, second.ctrl, db))

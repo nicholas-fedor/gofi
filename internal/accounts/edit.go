@@ -29,7 +29,7 @@ var (
 	// ErrBadURL is returned by [Revise], [RecordAgain] and [Readdress] for a server address that is
 	// not http or https with a host, which no server client accepts.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// errURLSecrets is returned by [Add], [Revise], [RecordAgain] and [Readdress] for a server
+	// errURLSecrets is returned by [Record], [Revise], [RecordAgain] and [Readdress] for a server
 	// address that holds a user name, a password, a query or a fragment. The database would keep the address
 	// as it is, while credentials belong in the secrets store.
 	errURLSecrets = errors.New("server URL must not hold a user name, password or query")

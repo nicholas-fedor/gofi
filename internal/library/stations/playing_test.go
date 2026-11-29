@@ -175,12 +175,12 @@ func TestFillKeepsUserDetails(t *testing.T) {
 	_, err = NewLibrary(db).AddStation(ctx, "Groove Salad again", grooveURL, Details{})
 	require.NoError(t, err)
 
-	require.NoError(t, Fill(ctx, db, grooveURL, grooveReport))
+	require.NoError(t, fill(ctx, db, grooveURL, grooveReport))
 
 	later := grooveReport
 	later.Genre, later.Description = "Electronic", "Changed"
 	later.Format.Codec, later.Format.Bitrate, later.Variable = "AAC", 64, true
-	require.NoError(t, Fill(ctx, db, grooveURL, later))
+	require.NoError(t, fill(ctx, db, grooveURL, later))
 
 	user, err := Find(ctx, db, "Groove Salad")
 	require.NoError(t, err)
@@ -213,7 +213,7 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
 		Format: audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
 	}
-	require.NoError(t, Fill(ctx, db, "https://radio.example/flac", silent))
+	require.NoError(t, fill(ctx, db, "https://radio.example/flac", silent))
 
 	station, err := Find(ctx, db, "Paradise")
 	require.NoError(t, err)
@@ -222,7 +222,7 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 
 	lossless := silent
 	lossless.Format.Codec, lossless.Format.Bitrate = "FLAC", 900
-	require.NoError(t, Fill(ctx, db, "https://radio.example/flac", lossless))
+	require.NoError(t, fill(ctx, db, "https://radio.example/flac", lossless))
 
 	station, err = Find(ctx, db, "Paradise")
 	require.NoError(t, err)
@@ -244,7 +244,7 @@ func TestFillCuts(t *testing.T) {
 
 	long := grooveReport
 	long.Genre, long.Description = strings.Repeat("é", maxName+5), strings.Repeat("ü", maxText+5)
-	require.NoError(t, Fill(ctx, db, grooveURL, long))
+	require.NoError(t, fill(ctx, db, grooveURL, long))
 
 	station, err := Find(ctx, db, "Long")
 	require.NoError(t, err)
@@ -252,7 +252,7 @@ func TestFillCuts(t *testing.T) {
 	assert.Equal(t, strings.Repeat("ü", maxText), station.Description)
 
 	require.NoError(t, db.Close())
-	require.Error(t, Fill(ctx, db, grooveURL, grooveReport))
+	require.Error(t, fill(ctx, db, grooveURL, grooveReport))
 }
 
 // TestRecorderRecord covers a station's details filled from what its stream said. It also covers

@@ -55,8 +55,8 @@ type appSignIn struct {
 }
 
 var (
-	// ErrNoClient is returned when the client ID or the client secret is empty.
-	ErrNoClient = errors.New("a client ID and a client secret are needed")
+	// errNoClient is returned when the client ID or the client secret is empty.
+	errNoClient = errors.New("a client ID and a client secret are needed")
 	// errNotApproved is returned when a link is asked for what only an approved one has.
 	errNotApproved = errors.New("the SoundCloud sign-in was not approved")
 )
@@ -77,13 +77,13 @@ var (
 //
 // Returns:
 //   - *appSignIn: the sign-in, which the caller closes.
-//   - error: [ErrNoClient].
+//   - error: a refusal of an empty client ID or secret.
 func startAt(
 	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret, listen string,
 ) (*appSignIn, error) {
 	id, secret = secrets.New(strings.TrimSpace(id.Reveal())), secrets.New(strings.TrimSpace(secret.Reveal()))
 	if id.Empty() || secret.Empty() {
-		return nil, ErrNoClient
+		return nil, errNoClient
 	}
 
 	redirect, err := auth.RedirectFor(listen)

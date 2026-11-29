@@ -12,7 +12,6 @@ import (
 
 	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -130,7 +129,7 @@ func TestLoginStatus(t *testing.T) {
 	unknown := signin.Result{Summary: "Subsonic API 1.16.1", Albums: signin.UnknownCount}
 	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).Text)
 
-	failed := loginStatus(api.ErrBadURL, &one)
+	failed := loginStatus(gofiaccounts.ErrBadURL, &one)
 	assert.Equal(t, form.Status{Text: "The server URL starts with http:// or https://", Tone: form.ToneFailed}, failed)
 }
 

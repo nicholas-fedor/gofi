@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // seekServer is a fake server's audio endpoints, which record their calls for the test. It
@@ -223,7 +222,8 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 		t.Cleanup(func() { _ = stream.Body.Close() })
 
 		got, err := io.ReadAll(stream.Body)
-		require.ErrorIs(t, err, readahead.ErrStalled)
+		require.EqualError(t, err, "stream ended at byte 4096: the stream stopped sending\n"+
+			"the server does not send byte ranges: HTTP 200")
 		require.ErrorIs(t, err, httpx.ErrNoRanges)
 		assert.Len(t, got, 4096)
 

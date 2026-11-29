@@ -132,8 +132,8 @@ func TestApprovalWait(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, 10*time.Minute, ApprovalWait(&Prompt{Expires: 10 * time.Minute}))
-	assert.Equal(t, DefaultWait, ApprovalWait(&Prompt{Expires: 0}))
-	assert.Equal(t, 5*time.Minute, DefaultWait)
+	assert.Equal(t, defaultWait, ApprovalWait(&Prompt{Expires: 0}))
+	assert.Equal(t, 5*time.Minute, defaultWait)
 }
 
 // TestExpired covers a wait for approval that ran out, whose failure reads as an expired code, and

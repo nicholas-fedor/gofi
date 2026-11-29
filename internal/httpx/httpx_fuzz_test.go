@@ -213,7 +213,7 @@ func checkGuarded(t *testing.T, req *http.Request, via []*http.Request, raw stri
 		if len(via) < maxRedirects {
 			t.Fatalf("stopped after %d redirects", len(via))
 		}
-	case errors.Is(err, ErrUnsafeRedirect):
+	case errors.Is(err, errUnsafeRedirect):
 		for _, marker := range []string{queryMarker, passwordMarker, fragmentMarker} {
 			if strings.Contains(err.Error(), marker) && !strings.Contains(raw, marker) {
 				t.Fatalf("named a credential in %q", err)

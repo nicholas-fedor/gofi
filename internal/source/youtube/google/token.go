@@ -34,7 +34,7 @@ var _ oauth.Refresher = (*Client)(nil)
 // Returns:
 //   - oauth.Token: the new access token, with refresh, or the refresh token Google replaced it with.
 //   - error: [ErrSignedOut] for an empty refresh token or one Google no longer accepts,
-//     [ErrInvalidClient], [errBadResponse], or the call failure.
+//     a refusal of the OAuth client, a failure for an answer gofi cannot read, or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	return oauth.Renew(ctx, c.http, c.config, service, refresh, ErrSignedOut, oauthFailure)
 }

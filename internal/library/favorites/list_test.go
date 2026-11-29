@@ -137,7 +137,7 @@ func TestList(t *testing.T) {
 	assert.Zero(t, none.Total)
 
 	_, err = lib.List(ctx, Kind(9), catalog.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, ErrBadKind)
+	require.ErrorIs(t, err, errBadKind)
 }
 
 // TestFavoriteStations covers telling which stations are favorites by their IDs: a favorite

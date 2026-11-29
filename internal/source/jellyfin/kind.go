@@ -119,7 +119,7 @@ func (k Kind) Begin(
 // Returns:
 //   - signin.Result: what the server reported, with the account's token and details.
 //   - error: [accounts.ErrMissingDetails], a bad URL, or the call failure, such as
-//     [api.ErrBadCredentials] for a token the server refuses.
+//     a refusal matching [signin.ErrRefused] for a token the server refuses.
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
 	client *http.Client,
@@ -322,7 +322,7 @@ func (q *quickConnect) Close() error {
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, then [signin.Done] with what the sign-in found.
-//   - error: [api.ErrBadURL], an error for a server with quick connect off, the cancellation of
+//   - error: a bad URL, an error for a server with quick connect off, the cancellation of
 //     ctx, the call failure, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
@@ -361,8 +361,8 @@ func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {
 //   - string: the device ID.
 //   - error: the random source failure.
 func device(existing *accounts.Account) (string, error) {
-	if existing != nil && existing.Extra[ExtraDevice] != "" {
-		return existing.Extra[ExtraDevice], nil
+	if existing != nil && existing.Extra[extraDevice] != "" {
+		return existing.Extra[extraDevice], nil
 	}
 
 	return accounts.NewDeviceID() //nolint:wrapcheck // accounts errors already say what failed.
@@ -378,8 +378,8 @@ func device(existing *accounts.Account) (string, error) {
 //   - signin.Result: the result.
 func result(login *api.Login) signin.Result {
 	return signin.Result{
-		Secrets: map[string]secrets.Secret{FieldToken: login.Auth.Token},
-		Extra:   map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID},
+		Secrets: map[string]secrets.Secret{fieldToken: login.Auth.Token},
+		Extra:   map[string]string{extraUser: login.Auth.UserID, extraDevice: login.DeviceID},
 		Name:    name, URL: login.URL, User: login.Auth.UserName, Software: accounts.KindJellyfin,
 		Summary: summary(&login.Info), Albums: signin.UnknownCount,
 	}

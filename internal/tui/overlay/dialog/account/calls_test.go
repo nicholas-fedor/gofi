@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
@@ -126,7 +125,7 @@ func TestDialogFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
 	d = filledDialog(t, subsonicOver(t, adder))
-	adder.TestErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
+	adder.TestErr = fmt.Errorf("log in: %w", accountstest.ErrRefused)
 	d.focus.At = d.control(testControl)
 
 	cmd, _ = d.Key(keymap.Enter, "")
@@ -218,7 +217,7 @@ func TestEditTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
 	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
-		Return(signin.Result{}, api.ErrBadCredentials).Once()
+		Return(signin.Result{}, accountstest.ErrRefused).Once()
 
 	stale := d.test()
 	assert.False(t, designtest.Landed(t, d, d.test()))
@@ -245,9 +244,9 @@ func TestStartFailures(t *testing.T) {
 
 	accts.EXPECT().CheckNew(mock.Anything, accounts.KindSubsonic, "").Return("", nil).Once()
 	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, signin.MethodPassword, mock.Anything).
-		Return(nil, api.ErrBadCredentials).Once()
+		Return(nil, accountstest.ErrRefused).Once()
 	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
-		Return(nil, api.ErrBadCredentials).Once()
+		Return(nil, accountstest.ErrRefused).Once()
 
 	d := filledDialog(t, accts)
 	add := d.submit()

@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
@@ -182,10 +183,12 @@ func TestServerSearchFailure(t *testing.T) {
 	assert.Equal(t, "subsonic:3", server.key, "a server that has not said what it runs is keyed by its kind")
 
 	_, err = server.Search(t.Context(), "album", catalog.KindAll, 5)
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "search3: server error 40: Wrong username or password")
 
 	_, err = server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "getAlbumList2: server error 40: Wrong username or password")
 }
 
 // TestServerServerTrack covers a song keeping its album's ID as its album ref. Its replay gain

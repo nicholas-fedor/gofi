@@ -23,7 +23,7 @@ func TestRelink(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{
 		"token": secrets.New("old-token"), "salt": secrets.New("old-salt"),
 	})
 	require.NoError(t, err)
@@ -68,7 +68,7 @@ func TestRelinkFails(t *testing.T) {
 	_, err := relink(ctx, db, creds, gone, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.ErrorIs(t, err, ErrNoAccount)
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
 	require.NoError(t, err)
 
 	leaky := added
@@ -102,7 +102,7 @@ func TestRelinkRowFails(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
@@ -122,7 +122,7 @@ func TestForget(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{
 		"token": secrets.New("t"), "salt": secrets.New("s"),
 	})
 	require.NoError(t, err)

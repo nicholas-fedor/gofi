@@ -41,7 +41,7 @@ func Forget(ctx context.Context, db *store.Store, key string) error {
 		return nil
 	}
 
-	err = Save(ctx, db, &kept)
+	err = saveQueue(ctx, db, &kept)
 	if err != nil {
 		return fmt.Errorf("forget %s: %w", key, err)
 	}

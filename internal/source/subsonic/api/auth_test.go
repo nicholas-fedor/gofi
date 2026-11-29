@@ -107,8 +107,8 @@ func TestLogIn(t *testing.T) {
 	assert.Equal(t, catalog.TotalUnknown, login.Albums)
 
 	_, err = LogIn(ctx, subsonictest.NewTokenServer(t, "").URL, passwordAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, errBadCredentials)
 
 	_, err = LogIn(ctx, "music.example", passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 }

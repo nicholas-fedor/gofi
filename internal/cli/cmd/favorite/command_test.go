@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -48,11 +48,11 @@ func saveCurrent(t *testing.T, data string) {
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &queue.Saved{
+	resumetest.Save(t, sess.Store, &queue.Saved{
 		Items: []queue.Item{{
 			Source: "local", Ref: "/music/Roads.flac", Title: "Roads", Artist: "Portishead", Album: "Dummy",
 			Duration: 5 * time.Minute,
 		}}, Order: []int{0}, Current: 0, Volume: 1, Repeat: queue.RepeatOff,
-	}))
+	})
 	require.NoError(t, sess.Close())
 }

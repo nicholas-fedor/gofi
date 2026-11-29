@@ -125,13 +125,13 @@ func TestKindPassword(t *testing.T) {
 
 	found, err := signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
-	assert.Equal(t, map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.SignInToken)}, found.Secrets)
+	assert.Equal(t, map[string]secrets.Secret{fieldToken: secrets.New(jellyfintest.SignInToken)}, found.Secrets)
 	assert.Equal(t, name, found.Name)
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, "nick", found.User)
-	assert.NotEmpty(t, found.Extra[ExtraDevice])
+	assert.NotEmpty(t, found.Extra[extraDevice])
 
-	existing := accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}}
+	existing := accounts.Account{Extra: map[string]string{extraDevice: "device-1"}}
 
 	flow, err = Kind{Poll: testPoll}.Begin(t.Context(), signin.MethodPassword,
 		passwordInputs(server.URL, jellyfintest.ServerPassword), &existing, nil, httpx.NewClient())
@@ -139,7 +139,7 @@ func TestKindPassword(t *testing.T) {
 
 	found, err = signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
-	assert.Equal(t, "device-1", found.Extra[ExtraDevice], "a sign-in again keeps the device")
+	assert.Equal(t, "device-1", found.Extra[extraDevice], "a sign-in again keeps the device")
 
 	_, err = Kind{Poll: testPoll}.Begin(t.Context(), "pin", urlInputs(server.URL), nil, nil, nil)
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
@@ -160,7 +160,7 @@ func TestKindQuickConnect(t *testing.T) {
 
 	done, ok := step.(signin.Done)
 	require.True(t, ok)
-	assert.Equal(t, jellyfintest.SignInToken, done.Result.Secrets[FieldToken].Reveal())
+	assert.Equal(t, jellyfintest.SignInToken, done.Result.Secrets[fieldToken].Reveal())
 
 	_, err = flow.Next(t.Context())
 	require.ErrorIs(t, err, signin.ErrFlowDone)
@@ -181,10 +181,11 @@ func TestKindCheck(t *testing.T) {
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, added.Extra, found.Extra)
 
-	revoked := map[string]secrets.Secret{FieldToken: secrets.New("revoked")}
+	revoked := map[string]secrets.Secret{fieldToken: secrets.New("revoked")}
 
 	_, err = Kind{Poll: testPoll}.Check(ctx, &added, revoked, nil, httpx.NewClient())
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: /System/Info: the server refused the user name, password or token")
 }
 
 // TestKindThroughManager covers the accounts manager signing in to Jellyfin servers. A Quick
@@ -222,7 +223,7 @@ func TestKindThroughManager(t *testing.T) {
 	stored, err := accts.ByKey(ctx, key)
 	require.NoError(t, err)
 
-	device := stored.Extra[ExtraDevice]
+	device := stored.Extra[extraDevice]
 
 	flow, err = accts.BeginAgain(ctx, key, signin.MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
@@ -233,10 +234,11 @@ func TestKindThroughManager(t *testing.T) {
 
 	stored, err = accts.ByKey(ctx, key)
 	require.NoError(t, err)
-	assert.Equal(t, device, stored.Extra[ExtraDevice], "the server keeps one device for gofi")
+	assert.Equal(t, device, stored.Extra[extraDevice], "the server keeps one device for gofi")
 
 	_, err = accts.BeginAgain(ctx, key, signin.MethodPassword, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, api.ErrBadCredentials, "a sign-in again takes its first step as it starts")
+	require.ErrorIs(t, err, signin.ErrRefused, "a sign-in again takes its first step as it starts")
+	require.EqualError(t, err, "log in: /Users/AuthenticateByName: the server refused the user name, password or token")
 
 	_, err = accts.BeginAgain(ctx, "jellyfin:99", signin.MethodPassword, passwordInputs(server.URL, jellyfintest.ServerPassword))
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
@@ -294,7 +296,8 @@ func TestKindEdit(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrReservedName)
 
 	_, err = accts.Edit(ctx, key, "Attic", signin.MethodPassword, passwordInputs(server.URL, "wrong"))
-	require.ErrorIs(t, err, api.ErrBadCredentials)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in: /Users/AuthenticateByName: the server refused the user name, password or token")
 }
 
 // TestDevice covers the device a sign-in ties its token to: a new one for a new server or one
@@ -310,7 +313,7 @@ func TestDevice(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, fresh, none)
 
-	kept, err := device(&accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}})
+	kept, err := device(&accounts.Account{Extra: map[string]string{extraDevice: "device-1"}})
 	require.NoError(t, err)
 	assert.Equal(t, "device-1", kept)
 }
@@ -324,9 +327,9 @@ func TestKindConnect(t *testing.T) {
 	ctx := t.Context()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
-		Extra: map[string]string{ExtraUser: "u1", ExtraDevice: "d1"},
+		Extra: map[string]string{extraUser: "u1", extraDevice: "d1"},
 	}
-	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
+	fields := map[string]secrets.Secret{fieldToken: secrets.New("tok")}
 
 	for ffmpeg, want := range map[bool]string{false: api.StreamContainers, true: api.FFmpegContainers} {
 		conn := Kind{FFmpeg: ffmpeg}.Connect(ctx, &acct, storedFor(t, &acct, fields), httpx.NewClient())
@@ -344,7 +347,7 @@ func TestKindConnect(t *testing.T) {
 	bad := acct
 	bad.URL = "jf.example"
 	conn = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), httpx.NewClient())
-	require.ErrorIs(t, conn.Err, api.ErrBadURL)
+	require.EqualError(t, conn.Err, "connect den: den: server URL must start with http:// or https://")
 }
 
 // storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
@@ -424,7 +427,7 @@ func TestKindDeclaration(t *testing.T) {
 	assert.True(t, decl.UserSignsIn)
 	assert.Equal(t, Kind{}.Methods(), decl.Methods)
 	assert.Contains(t, decl.EditFields, signin.MethodQuickConnect)
-	assert.Equal(t, "token", FieldToken)
+	assert.Equal(t, "token", fieldToken)
 
 	password, err := signin.MethodNamed(decl.Methods, signin.MethodPassword)
 	require.NoError(t, err)

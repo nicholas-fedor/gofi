@@ -4,8 +4,6 @@
 package tablist
 
 import (
-	"context"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -14,17 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/nowplaying"
 	settingsview "github.com/nicholas-fedor/gofi/internal/tui/panel/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// ThemeExporter writes a theme as gofi TOML, as gofi theme export does, for the Settings view's
-// Export.
-//
-// Its calls run outside the update loop.
-type ThemeExporter interface {
-	// ExportTheme writes th and returns the path of the file.
-	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
-}
 
 // SettingsThemes are the themes the Settings view picks from, and the pick it applies and keeps.
 type SettingsThemes interface {
@@ -43,7 +33,7 @@ type SettingsThemes interface {
 // SettingsDeps is what the Settings view opens over beyond the other views.
 type SettingsDeps struct {
 	// Exporter writes the themes the Appearance section exports, or is nil to export none.
-	Exporter ThemeExporter
+	Exporter appearance.Exporter
 	// Themes are the themes the Appearance section picks from.
 	Themes SettingsThemes
 	// Settings keep what the view changes, or are nil to keep the picks for the session only.

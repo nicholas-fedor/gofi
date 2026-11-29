@@ -59,8 +59,8 @@ func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 //
 // Returns:
 //   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
-//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
-//     HTTP 401, [errBadResponse], or the request failure.
+//   - error: an [*APIError] when the server answered with an error, a refusal of the credentials
+//     for HTTP 401, a failure for an answer that is not Subsonic's, or the request failure.
 func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*http.Response, error) {
 	return c.streamRange(ctx, url.Values{"id": {id}, "format": {"raw"}}, first, last)
 }
@@ -80,8 +80,8 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 //
 // Returns:
 //   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
-//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
-//     HTTP 401, [errBadResponse], or the request failure.
+//   - error: an [*APIError] when the server answered with an error, a refusal of the credentials
+//     for HTTP 401, a failure for an answer that is not Subsonic's, or the request failure.
 func (c *Client) StreamAt(ctx context.Context, id string, seconds, first int64) (*http.Response, error) {
 	params := url.Values{
 		"id": {id}, "format": {transcodeFormat}, "maxBitRate": {transcodeKbps},
@@ -101,8 +101,8 @@ func (c *Client) StreamAt(ctx context.Context, id string, seconds, first int64) 
 //
 // Returns:
 //   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
-//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
-//     HTTP 401, [errBadResponse], or the request failure.
+//   - error: an [*APIError] when the server answered with an error, a refusal of the credentials
+//     for HTTP 401, a failure for an answer that is not Subsonic's, or the request failure.
 func (c *Client) streamRange(ctx context.Context, params url.Values, first, last int64) (*http.Response, error) {
 	header := http.Header{"Range": {httpx.RangeHeader(first, last)}}
 

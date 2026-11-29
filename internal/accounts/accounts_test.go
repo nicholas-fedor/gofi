@@ -4,6 +4,7 @@
 package accounts
 
 import (
+	"context"
 	"database/sql"
 	"path/filepath"
 	"testing"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -45,6 +47,37 @@ func navidrome() *Account {
 	}
 }
 
+// keepAccount stores acct with its credentials through [Record], as a sign-in that found them does,
+// then leaves it out of search when acct is.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - acct: the account, whose kind, name, address, user, software and details are kept.
+//   - fields: the credential values by field name.
+//
+// Returns:
+//   - Account: the account as stored.
+//   - error: [Record]'s failure, or that of leaving it out of search.
+func keepAccount(
+	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
+) (Account, error) {
+	found := signin.Result{
+		Secrets: fields, Extra: acct.Extra, Name: acct.Name, URL: acct.URL, User: acct.User,
+		Software: acct.Server, Summary: "", Albums: signin.UnknownCount,
+	}
+
+	added, err := Record(ctx, db, creds, acct.Kind, acct.Name, &found)
+	if err != nil || acct.InSearch {
+		return added, err
+	}
+
+	added.InSearch = false
+
+	return added, SetInSearch(ctx, db, added.ID, false)
+}
+
 // TestAccountLifecycle covers a source from add to removal:
 //   - adding it keeps its credentials only in the secrets store.
 //   - finding and listing it show the server software recorded on add.
@@ -57,7 +90,7 @@ func TestAccountLifecycle(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{
 		"token": secrets.New("t0k3n-v4lu3"), "salt": secrets.New("s4lt-v4lu3"),
 	})
 	require.NoError(t, err)
@@ -90,7 +123,7 @@ func TestAccountLifecycle(t *testing.T) {
 	_, err = Find(ctx, db, "home")
 	require.ErrorIs(t, err, ErrNoAccount)
 
-	again, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"apikey": secrets.New("k")})
+	again, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"apikey": secrets.New("k")})
 	require.NoError(t, err)
 	assert.Greater(t, again.ID, added.ID, "a removed source's ID is never given out again")
 }
@@ -104,25 +137,25 @@ func TestAddRefusals(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	fields := map[string]secrets.Secret{"apikey": secrets.New("k")}
 
-	_, err := Add(ctx, db, creds, navidrome(), fields)
+	_, err := keepAccount(ctx, db, creds, navidrome(), fields)
 	require.NoError(t, err)
 
-	_, err = Add(ctx, db, creds, navidrome(), fields)
+	_, err = keepAccount(ctx, db, creds, navidrome(), fields)
 	require.ErrorIs(t, err, ErrExists)
 
 	bad := navidrome()
 	bad.Name = "my server"
-	_, err = Add(ctx, db, creds, bad, fields)
+	_, err = keepAccount(ctx, db, creds, bad, fields)
 	require.ErrorIs(t, err, ErrBadName)
 
 	secretURL := navidrome()
 	secretURL.Name, secretURL.URL = "secret", "https://bob:pw@music.example"
-	_, err = Add(ctx, db, creds, secretURL, fields)
+	_, err = keepAccount(ctx, db, creds, secretURL, fields)
 	require.ErrorIs(t, err, errURLSecrets)
 
 	reserved := navidrome()
 	reserved.Name = "Local"
-	_, err = Add(ctx, db, creds, reserved, fields)
+	_, err = keepAccount(ctx, db, creds, reserved, fields)
 	require.ErrorIs(t, err, ErrReservedName)
 	assert.Len(t, creds.Items(), 1, "a refused name stores no credentials")
 
@@ -130,7 +163,7 @@ func TestAddRefusals(t *testing.T) {
 
 	other := navidrome()
 	other.Name = "work"
-	_, err = Add(ctx, db, creds, other, fields)
+	_, err = keepAccount(ctx, db, creds, other, fields)
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	_, err = Find(ctx, db, "work")
@@ -148,12 +181,12 @@ func TestNamesIgnoreCase(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	fields := map[string]secrets.Secret{"apikey": secrets.New("k")}
 
-	_, err := Add(ctx, db, creds, navidrome(), fields)
+	_, err := keepAccount(ctx, db, creds, navidrome(), fields)
 	require.NoError(t, err)
 
 	shouted := navidrome()
 	shouted.Name = "HOME"
-	_, err = Add(ctx, db, creds, shouted, fields)
+	_, err = keepAccount(ctx, db, creds, shouted, fields)
 	require.ErrorIs(t, err, ErrExists)
 	assert.Len(t, creds.Items(), 1, "a refused name stores no credentials")
 
@@ -188,12 +221,12 @@ func TestSetInSearch(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	fields := map[string]secrets.Secret{"apikey": secrets.New("k")}
 
-	home, err := Add(ctx, db, creds, navidrome(), fields)
+	home, err := keepAccount(ctx, db, creds, navidrome(), fields)
 	require.NoError(t, err)
 
 	mirror := navidrome()
 	mirror.Name, mirror.InSearch = "plex", false
-	_, err = Add(ctx, db, creds, mirror, fields)
+	_, err = keepAccount(ctx, db, creds, mirror, fields)
 	require.NoError(t, err)
 
 	// inSearch returns whether each source is in search, by name, as Find and List read it.
@@ -234,7 +267,7 @@ func TestRemoveKeepsSourceWhenSecretsDown(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"apikey": secrets.New("k")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"apikey": secrets.New("k")})
 	require.NoError(t, err)
 
 	creds.SetDown(true)
@@ -256,7 +289,7 @@ func TestClosedStore(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	require.NoError(t, db.Close())
 
-	_, err := Add(ctx, db, creds, navidrome(), nil)
+	_, err := keepAccount(ctx, db, creds, navidrome(), nil)
 	require.Error(t, err)
 
 	_, err = List(ctx, db)

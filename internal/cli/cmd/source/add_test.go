@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -321,8 +321,10 @@ func TestAddSubsonicRefusals(t *testing.T) {
 
 	sess, store, opts := fixture(t, "wrong", password)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{}, opts), errNoUser)
-	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), api.ErrBadCredentials)
-	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", "music.example", user, opts), api.ErrBadURL)
+	err := addSubsonic(ctx, &out, sess, "home", server.URL, user, opts)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "add home: log in: ping: server error 40: no")
+	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", "music.example", user, opts), accounts.ErrBadURL)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), errNoAnswer)
 
 	keyless := sourceflags.AddFlags{User: "", APIKey: true}
@@ -331,7 +333,7 @@ func TestAddSubsonicRefusals(t *testing.T) {
 	store.SetDown(true)
 	require.ErrorIs(t, addSubsonic(ctx, &out, sess, "home", server.URL, user, opts), secrets.ErrUnavailable)
 
-	_, err := accounts.Find(ctx, sess.Store, "home")
+	_, err = accounts.Find(ctx, sess.Store, "home")
 	require.ErrorIs(t, err, accounts.ErrNoAccount, "nothing was added")
 }
 

@@ -20,14 +20,19 @@ type pinned struct {
 	allow func(target *url.URL) bool
 }
 
-// ErrOffHost is returned for a request a [Pinned] client refuses, because its address is off the
+// errOffHost is returned for a request a [Pinned] client refuses, because its address is off the
 // hosts the service serves its media from.
-var ErrOffHost = errors.New("refused an address off the hosts the service serves its media from")
+var errOffHost = errors.New("refused an address off the hosts the service serves its media from")
 
-// Pinned returns a copy of client that sends a request only to an address allow takes, and
-// refuses any other with [ErrOffHost] before anything is sent. The check covers every request
-// the client sends: the first, each redirect it follows, and each one a playlist names. It is
-// for a service's own media, such as its covers and its streams' playlists and segments.
+// Pinned returns a copy of client that sends a request only to an address allow takes.
+//
+// Any other address is refused before anything is sent, with an error naming its host. The check
+// covers every request the client sends:
+//   - the first.
+//   - each redirect it follows.
+//   - each one a playlist names.
+//
+// It is for a service's own media, such as its covers and its streams' playlists and segments.
 //
 // Parameters:
 //   - client: the HTTP client.
@@ -72,14 +77,14 @@ func InDomains(host string, domains []string) bool {
 //
 // Returns:
 //   - *[http.Response]: the response.
-//   - error: [ErrOffHost] naming the refused host, or the next transport's failure.
+//   - error: a refusal naming the refused host, or the next transport's failure.
 func (p pinned) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !p.allow(req.URL) {
 		if req.Body != nil {
 			_ = req.Body.Close()
 		}
 
-		return nil, fmt.Errorf("%w: %s", ErrOffHost, req.URL.Hostname())
+		return nil, fmt.Errorf("%w: %s", errOffHost, req.URL.Hostname())
 	}
 
 	return p.next.RoundTrip(req) //nolint:wrapcheck // The next transport's failure is the request's own.

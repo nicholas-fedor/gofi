@@ -17,7 +17,7 @@ import (
 
 // TestStallGuard covers a stream that sends, then goes quiet:
 //   - reads that get bytes in time pass them on.
-//   - a read that waits past the idle limit closes the body and fails with ErrStalled.
+//   - a read that waits past the idle limit closes the body and fails with errStalled.
 //   - every read after it fails the same way.
 func TestStallGuard(t *testing.T) {
 	t.Parallel()
@@ -47,11 +47,11 @@ func TestStallGuard(t *testing.T) {
 		start := time.Now()
 
 		_, err = guard.Read(buf)
-		require.ErrorIs(t, err, ErrStalled)
+		require.ErrorIs(t, err, errStalled)
 		assert.Equal(t, time.Second, time.Since(start))
 
 		_, err = guard.Read(buf)
-		require.ErrorIs(t, err, ErrStalled)
+		require.ErrorIs(t, err, errStalled)
 		require.NoError(t, guard.Close())
 	})
 }

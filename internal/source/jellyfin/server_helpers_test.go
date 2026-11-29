@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -65,10 +66,10 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 	client, count := countingClient()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
-		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
+		Extra: map[string]string{extraUser: jellyfintest.CatalogUserID, extraDevice: "device-1"},
 	}
 
-	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(token)}, client, api.StreamContainers)
+	server, err := newServer(&acct, map[string]secrets.Secret{fieldToken: secrets.New(token)}, client, api.StreamContainers)
 	require.NoError(t, err)
 
 	return server, count
@@ -89,9 +90,9 @@ func sourceOf(t *testing.T, url string, client *http.Client) *player {
 
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: url, ID: 7,
-		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: jellyfintest.ServerDevice},
+		Extra: map[string]string{extraUser: jellyfintest.CatalogUserID, extraDevice: jellyfintest.ServerDevice},
 	}
-	fields := map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.ServerToken)}
+	fields := map[string]secrets.Secret{fieldToken: secrets.New(jellyfintest.ServerToken)}
 
 	server, err := newServer(&acct, fields, client, api.StreamContainers)
 	require.NoError(t, err)
@@ -125,13 +126,12 @@ func jellyfinFixture(t *testing.T, url, token string) (*store.Store, *secretstes
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: url, Server: accounts.KindJellyfin,
-		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: "device-1"},
+		Extra: map[string]string{extraUser: jellyfintest.CatalogUserID, extraDevice: "device-1"},
 	}
 
-	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
-		FieldToken: secrets.New(token),
+	added := accountstest.Add(t, db, creds, &acct, map[string]secrets.Secret{
+		fieldToken: secrets.New(token),
 	})
-	require.NoError(t, err)
 
 	return db, creds, added
 }

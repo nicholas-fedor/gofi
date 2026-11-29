@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
@@ -59,4 +60,14 @@ func TestSubsonic(t *testing.T) {
 	require.Len(t, adder.Forms, 5)
 	assert.Equal(t, SubsonicForm{Password: password, URL: "https://music.home.lan", User: designtest.ServerKey}, adder.Forms[2])
 	assert.Equal(t, adder.Forms[2], adder.Forms[4])
+}
+
+// TestErrRefused covers the refusal a Subsonic server's driver reports, which falls in both
+// categories the frontends read and keeps its text.
+func TestErrRefused(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrRefused, source.ErrSignIn)
+	require.ErrorIs(t, ErrRefused, signin.ErrRefused)
+	assert.EqualError(t, ErrRefused, "the server refused the user name or password")
 }

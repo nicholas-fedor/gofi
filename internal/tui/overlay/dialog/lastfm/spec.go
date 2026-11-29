@@ -30,7 +30,7 @@ func Spec(linker link.Linker) dialog.Spec {
 			case linker == nil:
 				return nil, nil, true
 			default:
-				return New(Deps{Parent: rt.Ctx, Linker: linker, Run: rt.Run}), nil, true
+				return newDialog(lastfmDeps{Parent: rt.Ctx, Linker: linker, Run: rt.Run}), nil, true
 			}
 		},
 		Land:  nil,

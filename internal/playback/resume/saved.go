@@ -20,8 +20,8 @@ const queueInsert = `
 	INSERT INTO queue (seq, play_pos, ` + store.TrackColumns + `, track_count, from_source, from_ref)
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?, ?)`
 
-// Save writes saved to the store, replacing what was there.
-func Save(ctx context.Context, db *store.Store, saved *queue.Saved) error {
+// saveQueue writes saved to the store, replacing what was there.
+func saveQueue(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error {
 		err := writeQueue(ctx, tx, saved)
 		if err != nil {

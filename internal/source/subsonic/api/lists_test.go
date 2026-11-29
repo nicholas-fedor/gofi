@@ -188,7 +188,7 @@ func TestArtistsErrors(t *testing.T) {
 			wantErr: source.ErrNotAllowed,
 		},
 		{
-			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: ErrBadCredentials,
+			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: errBadCredentials,
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",
@@ -573,7 +573,7 @@ func TestSongsErrors(t *testing.T) {
 			wantErr: ErrNotFound,
 		},
 		{
-			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: ErrBadCredentials,
+			name: "refused login", password: "wrong", status: http.StatusOK, body: "", wantErr: errBadCredentials,
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",

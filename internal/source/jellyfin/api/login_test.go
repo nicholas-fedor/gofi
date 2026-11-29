@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/e2e/fixture"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -37,13 +38,13 @@ func TestLogIn(t *testing.T) {
 	assert.Equal(t, "dev-1", login.DeviceID)
 
 	_, err = LogIn(ctx, server.URL, "dev-1", "nick", secrets.New("wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, errBadCredentials)
 
 	_, err = LogIn(ctx, "jf.example", "dev-1", "nick", secrets.New(jellyfintest.ServerPassword), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 
 	_, err = StartQuickConnect(ctx, "jf.example", "dev-1", httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 }
 
 // TestServerQuickConnect covers a Quick Connect sign-in. It covers its code and a wait that
@@ -174,23 +175,23 @@ func TestQuickConnect(t *testing.T) {
 
 	ctx := t.Context()
 
-	qc, err := client.StartQuickConnect(ctx)
+	qc, err := client.initiateQuickConnect(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, qcCode, qc.Code)
 	assert.Equal(t, qcSecret, qc.Secret.Reveal())
 
-	_, err = client.FinishQuickConnect(ctx, &qc)
-	require.ErrorIs(t, err, ErrBadCredentials, "a sign-in not approved yet trades for nothing")
+	_, err = client.finishQuickConnect(ctx, &qc)
+	require.ErrorIs(t, err, errBadCredentials, "a sign-in not approved yet trades for nothing")
 
-	approved, err := client.CheckQuickConnect(ctx, &qc)
+	approved, err := client.checkQuickConnect(ctx, &qc)
 	require.NoError(t, err)
 	assert.False(t, approved)
 
-	approved, err = client.CheckQuickConnect(ctx, &qc)
+	approved, err = client.checkQuickConnect(ctx, &qc)
 	require.NoError(t, err)
 	assert.True(t, approved)
 
-	login, err := client.FinishQuickConnect(ctx, &qc)
+	login, err := client.finishQuickConnect(ctx, &qc)
 	require.NoError(t, err)
 	assert.Equal(t, jellyfintest.ServerToken, login.Token.Reveal())
 	assert.Equal(t, jellyfintest.CatalogUserID, login.UserID)
@@ -206,15 +207,17 @@ func TestQuickConnectOff(t *testing.T) {
 	client, err := New(fake.server.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
-	_, err = client.StartQuickConnect(t.Context())
+	_, err = client.initiateQuickConnect(t.Context())
 	require.ErrorIs(t, err, errQuickConnectOff)
 
-	_, err = client.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
+	_, err = client.checkQuickConnect(t.Context(), &quickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, errQuickConnectOff)
 }
 
-// TestQuickConnectBadReplies covers a server whose start names no code and whose trade names
-// no token. Both fail with [ErrBadResponse]. It also covers a server that refuses to start.
+// TestQuickConnectBadReplies covers a server whose start names no code and whose trade names no
+// token.
+//
+// Both fail as answers that are not Jellyfin's. It also covers a server that refuses to start.
 func TestQuickConnectBadReplies(t *testing.T) {
 	t.Parallel()
 
@@ -232,11 +235,11 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	client, err := New(server.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
-	_, err = client.StartQuickConnect(t.Context())
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = client.initiateQuickConnect(t.Context())
+	require.ErrorIs(t, err, errBadResponse)
 
-	_, err = client.FinishQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = client.finishQuickConnect(t.Context(), &quickConnectCode{Secret: noToken(), Code: ""})
+	require.ErrorIs(t, err, errBadResponse)
 
 	refusing := handlerServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == quickConnectEnabledPath {
@@ -251,7 +254,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	other, err := New(refusing.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
-	_, err = other.StartQuickConnect(t.Context())
+	_, err = other.initiateQuickConnect(t.Context())
 	require.ErrorIs(t, err, errQuickConnectOff)
 
 	broken := handlerServer(t, func(w http.ResponseWriter, _ *http.Request) {
@@ -261,14 +264,14 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	failing, err := New(broken.URL, jellyfintest.ServerDevice, noToken(), httpx.NewClient())
 	require.NoError(t, err)
 
-	_, err = failing.StartQuickConnect(t.Context())
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = failing.initiateQuickConnect(t.Context())
+	require.ErrorIs(t, err, errBadResponse)
 
-	_, err = failing.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = failing.checkQuickConnect(t.Context(), &quickConnectCode{Secret: noToken(), Code: ""})
+	require.ErrorIs(t, err, errBadResponse)
 
-	_, err = failing.FinishQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
-	require.ErrorIs(t, err, ErrBadResponse)
+	_, err = failing.finishQuickConnect(t.Context(), &quickConnectCode{Secret: noToken(), Code: ""})
+	require.ErrorIs(t, err, errBadResponse)
 }
 
 // TestQuickConnectOffCategory covers Quick Connect turned off reading as a sign-in method the
@@ -277,4 +280,66 @@ func TestQuickConnectOffCategory(t *testing.T) {
 	t.Parallel()
 
 	require.ErrorIs(t, errQuickConnectOff, signin.ErrMethodOff)
+}
+
+// TestJellyfinSignIns covers the client's sign-ins against the end-to-end Jellyfin fake:
+//   - a wrong password is refused.
+//   - a right one hands out the token the server then accepts.
+//   - a revoked token is refused.
+//   - a Quick Connect sign-in stays pending until approved, for its own secret only. Then it
+//     hands out a new token.
+func TestJellyfinSignIns(t *testing.T) {
+	t.Parallel()
+
+	server := jellyfintest.New(fixture.RemoteLibrary())
+	t.Cleanup(server.Close)
+
+	client, err := New(server.URL(), "e2e-device", secrets.Secret{}, httpx.NewClient())
+	require.NoError(t, err)
+
+	ctx := t.Context()
+
+	_, err = client.authenticate(ctx, server.User, secrets.New("wrong"))
+	require.ErrorIs(t, err, errBadCredentials)
+
+	login, err := client.authenticate(ctx, server.User, secrets.New(server.Password))
+	require.NoError(t, err)
+	assert.Equal(t, server.Token(), login.Token.Reveal())
+
+	info, err := client.Info(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, Info{Name: "E2e", Version: "10.11.0"}, info)
+
+	server.Revoke()
+
+	_, err = client.Info(ctx)
+	require.ErrorIs(t, err, errBadCredentials)
+
+	qc, err := client.initiateQuickConnect(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, server.Code, qc.Code)
+
+	approved, err := client.checkQuickConnect(ctx, &qc)
+	require.NoError(t, err)
+	assert.False(t, approved)
+
+	_, err = client.finishQuickConnect(ctx, &qc)
+	require.ErrorIs(t, err, errBadCredentials, "a sign-in not approved yet is refused")
+
+	_, err = client.checkQuickConnect(ctx, &quickConnectCode{Secret: secrets.New("other"), Code: ""})
+	require.ErrorIs(t, err, ErrNotFound)
+
+	server.Approve()
+
+	approved, err = client.checkQuickConnect(ctx, &qc)
+	require.NoError(t, err)
+	assert.True(t, approved)
+
+	again, err := client.finishQuickConnect(ctx, &qc)
+	require.NoError(t, err)
+	assert.NotEqual(t, login.Token.Reveal(), again.Token.Reveal())
+	assert.Equal(t, server.Token(), again.Token.Reveal())
+
+	_, err = client.Info(ctx)
+	require.NoError(t, err)
 }

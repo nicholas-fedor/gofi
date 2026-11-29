@@ -167,7 +167,7 @@ func (f *googleFlow) Close() error {
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code and the page to enter it on, then
 //     [signin.Done] with the OAuth client, the refresh token and the channel.
-//   - error: [toolchain.ErrNoYtdlp], [google.ErrNoClient], the call failure, such as a sign-in the user
+//   - error: [toolchain.ErrNoYtdlp], the refusal of an empty client, the call failure, such as a sign-in the user
 //     refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.

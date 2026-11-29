@@ -47,8 +47,8 @@ var (
 	ErrNoFile = errors.New("no secrets file (run gofi auth init --backend file)")
 	// ErrFileExists is returned when the secrets file already exists.
 	ErrFileExists = errors.New("secrets file already exists")
-	// ErrWrongPassphrase is returned when the passphrase does not unlock the file.
-	ErrWrongPassphrase = errors.New("wrong passphrase")
+	// errWrongPassphrase is returned when the passphrase does not unlock the file.
+	errWrongPassphrase = errors.New("wrong passphrase")
 	// ErrEmptyPassphrase is returned for an empty passphrase.
 	ErrEmptyPassphrase = errors.New("empty passphrase")
 	// ErrLocked is returned when the secrets file cannot be opened while the TUI runs, since its
@@ -99,7 +99,7 @@ func createFile(path string, passphrase Secret, opts FileOptions) error {
 //   - ctx: bounds asking for the passphrase.
 //
 // Returns:
-//   - error: [ErrNoFile], [ErrWrongPassphrase], or the read failure.
+//   - error: [ErrNoFile], the failure of a wrong passphrase, or the read failure.
 func (f *File) Check(ctx context.Context) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -211,7 +211,8 @@ func (f *File) Set(ctx context.Context, items map[string]Secret) error {
 //   - ctx: bounds asking for the passphrase.
 //
 // Returns:
-//   - error: [ErrNoFile], [ErrEmptyPassphrase], [ErrWrongPassphrase], or the read failure.
+//   - error: [ErrNoFile], [ErrEmptyPassphrase], the failure of a wrong passphrase, or the read
+//     failure.
 func (f *File) load(ctx context.Context) error {
 	if f.items != nil {
 		return nil

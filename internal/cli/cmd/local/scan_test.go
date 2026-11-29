@@ -21,10 +21,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
 )
 
@@ -62,7 +63,7 @@ func TestScanErrors(t *testing.T) {
 		t.Parallel()
 
 		var out bytes.Buffer
-		require.ErrorIs(t, scanSession(t, &out, openSession(t)), scan.ErrNoFolders)
+		require.EqualError(t, scanSession(t, &out, openSession(t)), "no music folders, set local.paths with gofi config set")
 		assert.Empty(t, out.String())
 	})
 
@@ -122,7 +123,7 @@ func TestScanNoMusicDir(t *testing.T) {
 
 	t.Cleanup(func() { xdg.UserDirs.Music = saved })
 
-	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), scan.ErrNoFolders)
+	require.EqualError(t, scanSession(t, &bytes.Buffer{}, openSession(t)), "no music folders, set local.paths with gofi config set")
 }
 
 // TestScanWithoutInstance covers local scan without a running gofi, which opens the data
@@ -160,7 +161,7 @@ func TestScanWithInstance(t *testing.T) {
 				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
 			}, nil
 		}).Once()
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrNoFolders).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, errNoFolders).Once()
 
 	ipctest.ServeScan(t, data, scanner)
 
@@ -171,9 +172,16 @@ func TestScanWithInstance(t *testing.T) {
 		`not found, tracks kept: /gone\nerror: read /music/broken.flac: bad header\n$`, out.String())
 
 	err := scanLibrary(t.Context(), &out, io.Discard, data)
-	require.Error(t, err)
-	assert.Equal(t, "local scan: "+scan.ErrNoFolders.Error(), err.Error())
+	require.EqualError(t, err, "local scan: "+errNoFolders.Error())
+
+	var rpcErr *ipc.Error
+
+	require.ErrorAs(t, err, &rpcErr)
+	assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code, "the refusal crosses the socket as one")
 }
+
+// errNoFolders is the scanner's refusal of a scan with no music folder.
+var errNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
 
 // TestPrintResult covers the summary, missing folder, error and overflow lines.
 func TestPrintResult(t *testing.T) {

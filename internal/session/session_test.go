@@ -45,7 +45,7 @@ func TestOpen(t *testing.T) {
 
 	rate, err := sess.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.SampleRateAuto, rate)
+	assert.Zero(t, rate, "auto")
 
 	require.NoError(t, sess.Close())
 

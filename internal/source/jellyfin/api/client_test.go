@@ -34,7 +34,7 @@ func TestNew(t *testing.T) {
 
 	for _, bad := range []string{"jf.example", "ftp://jf.example", "https://", "::"} {
 		_, err = New(bad, jellyfintest.ServerDevice, secrets.Secret{}, httpx.NewClient())
-		require.ErrorIs(t, err, ErrBadURL, bad)
+		require.ErrorIs(t, err, errBadURL, bad)
 	}
 }
 
@@ -71,18 +71,18 @@ func TestStatusErrors(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := newClient(t, server, "wrong").Info(ctx)
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, errBadCredentials)
 
 	client := newClient(t, server, jellyfintest.ServerToken)
 
 	_, err = client.Info(ctx)
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	_, _, err = client.Albums(ctx, jellyfintest.CatalogUserID, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortAdded})
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.Stream(ctx, jellyfintest.CatalogUserID, "s1", StreamContainers)
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	server.Close()
 
@@ -91,11 +91,14 @@ func TestStatusErrors(t *testing.T) {
 	assert.NotContains(t, err.Error(), jellyfintest.ServerToken)
 }
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheCredentials covers a server that redirects every request to another
 // server, query and body included. The redirect goes over plain http or from https to plain
 // http. A call with the token, a login with the password and a Quick Connect check with its
-// secret each fail with httpx.ErrUnsafeRedirect. The other server hears nothing, and no error
-// holds a credential.
+// secret each fail with a refusal naming both addresses. The other server hears nothing, and no
+// error holds a credential.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -116,18 +119,21 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = signedIn.Info(t.Context())
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		require.EqualError(t, err, fmt.Sprintf(`/System/Info: Get "%[2]s/System/Info": %[3]s: %[1]s/System/Info to %[2]s/System/Info`,
+			origin.URL, rec.URL(), redirectRefusal))
 		assert.NotContains(t, err.Error(), jellyfintest.ServerToken)
 
 		fresh, err := New(origin.URL, jellyfintest.ServerDevice, secrets.Secret{}, origin.Client())
 		require.NoError(t, err)
 
-		_, err = fresh.Login(t.Context(), "nick", secrets.New(password))
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		_, err = fresh.authenticate(t.Context(), "nick", secrets.New(password))
+		require.EqualError(t, err, fmt.Sprintf(`/Users/AuthenticateByName: Post "%[2]s/Users/AuthenticateByName": %[3]s: %[1]s/Users/AuthenticateByName to %[2]s/Users/AuthenticateByName`,
+			origin.URL, rec.URL(), redirectRefusal))
 		assert.NotContains(t, err.Error(), password)
 
-		_, err = fresh.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: secrets.New(qcSecret), Code: "123456"})
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		_, err = fresh.checkQuickConnect(t.Context(), &quickConnectCode{Secret: secrets.New(qcSecret), Code: "123456"})
+		require.EqualError(t, err, fmt.Sprintf(`/QuickConnect/Connect: Get "%[2]s/QuickConnect/Connect": %[3]s: %[1]s/QuickConnect/Connect to %[2]s/QuickConnect/Connect`,
+			origin.URL, rec.URL(), redirectRefusal))
 		assert.NotContains(t, err.Error(), qcSecret)
 
 		assert.Empty(t, rec.Requests(), "the other server hears nothing")
@@ -150,7 +156,7 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 
-	for err, signIn := range map[error]bool{ErrBadCredentials: true, ErrNotFound: false, ErrBadResponse: false} {
+	for err, signIn := range map[error]bool{errBadCredentials: true, ErrNotFound: false, errBadResponse: false} {
 		assert.Equal(t, signIn, errors.Is(fmt.Errorf("info: %w", err), source.ErrSignIn), "%v", err)
 	}
 }
@@ -160,6 +166,6 @@ func TestErrorsSignIn(t *testing.T) {
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrBadCredentials, source.ErrSignIn)
-	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
+	require.ErrorIs(t, errBadCredentials, source.ErrSignIn)
+	require.ErrorIs(t, errBadCredentials, signin.ErrRefused)
 }

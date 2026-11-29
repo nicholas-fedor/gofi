@@ -18,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
@@ -149,8 +148,7 @@ func TestLibraryErrors(t *testing.T) {
 		t.Parallel()
 
 		err := runTo(t, t.TempDir(), io.Discard, "local", "scan")
-		require.ErrorIs(t, err, scan.ErrNoFolders)
-		assert.Contains(t, err.Error(), "local scan")
+		require.EqualError(t, err, "local scan: no music folders, set local.paths with gofi config set")
 	})
 
 	t.Run("unopenable data directory", func(t *testing.T) {

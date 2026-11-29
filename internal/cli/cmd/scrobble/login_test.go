@@ -83,10 +83,10 @@ func TestLoginListenBrainzRefused(t *testing.T) {
 
 	opts.secrets = func(context.Context) (secrets.Store, error) { return creds, nil }
 	term.answers = []string{lbToken}
-	require.ErrorIs(t, login(ctx, &out, sess, service(t, &options{
+	require.EqualError(t, login(ctx, &out, sess, service(t, &options{
 		secrets: nil, ask: nil, http: nil,
 		services: servicesAt("ftp://listenbrainz", lastfm.DefaultURL),
-	}, scrobble.ListenBrainz), opts), listenbrainz.ErrBadURL)
+	}, scrobble.ListenBrainz), opts), "listenbrainz: ListenBrainz address must start with http:// or https://")
 
 	assert.Empty(t, creds.Items())
 	assert.Empty(t, out.String())

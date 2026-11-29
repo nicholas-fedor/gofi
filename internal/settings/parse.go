@@ -15,9 +15,9 @@ import (
 	"strings"
 )
 
-// SampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
+// sampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
 // its own rate.
-const SampleRateAuto = 0
+const sampleRateAuto = 0
 
 // gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
 const gainRange = 15
@@ -196,7 +196,7 @@ func ExpandFolder(path string) (string, error) {
 //   - ctx: bounds the read.
 //
 // Returns:
-//   - int: the rate in Hz, or [SampleRateAuto].
+//   - int: the rate in Hz, or 0 for auto, which plays each track at its own rate.
 //   - error: the read failure.
 func (s *Settings) SampleRate(ctx context.Context) (int, error) {
 	value, err := s.Get(ctx, SampleRateKey)
@@ -214,11 +214,11 @@ func (s *Settings) SampleRate(ctx context.Context) (int, error) {
 //   - text: the setting's text, such as auto or 96000.
 //
 // Returns:
-//   - int: the rate in Hz, or [SampleRateAuto].
+//   - int: the rate in Hz, or 0 for auto, which plays each track at its own rate.
 //   - error: [ErrInvalidValue] for text that is neither.
 func ParseSampleRate(text string) (int, error) {
 	if text == textAuto {
-		return SampleRateAuto, nil
+		return sampleRateAuto, nil
 	}
 
 	rate, err := strconv.Atoi(text)

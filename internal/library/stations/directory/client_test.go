@@ -231,7 +231,7 @@ func TestClientUnavailable(t *testing.T) {
 	})
 
 	_, err := client.Search(t.Context(), &Query{Name: "jazz"})
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, errUnavailable)
 
 	var status *statusError
 
@@ -239,7 +239,7 @@ func TestClientUnavailable(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, status.Code)
 
 	_, err = client.Tags(t.Context())
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, errUnavailable)
 	assert.Equal(t, 2, shuffles, "the servers are found again after every one failed")
 }
 

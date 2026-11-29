@@ -40,8 +40,7 @@ func TestAddStation(t *testing.T) {
 	require.NoError(t, addStation(ctx, &out, data, "a", "http://radio.example/a", &radioflags.AddFlags{}))
 	require.ErrorIs(t, addStation(ctx, &out, data, "a", "http://radio.example/a", &radioflags.AddFlags{}),
 		stations.ErrExists)
-	require.ErrorIs(t, addStation(ctx, &out, data, "b", "http://radio.example/b",
-		&radioflags.AddFlags{Country: "USA"}), stations.ErrBadCountry)
+	require.EqualError(t, addStation(ctx, &out, data, "b", "http://radio.example/b", &radioflags.AddFlags{Country: "USA"}), "country codes must be two letters, such as US: \"USA\"")
 
 	groove, err := stations.Find(ctx, openSession(t, data).Store, "Groove Salad")
 	require.NoError(t, err)
@@ -136,7 +135,7 @@ func TestAddPickedRefusals(t *testing.T) {
 
 	err = addPicked(t.Context(), &out, finder, data, "",
 		&radioflags.AddFlags{FromBrowser: "00000000-0000-4000-8000-000000000000"})
-	require.ErrorIs(t, err, directory.ErrNotFound)
+	require.EqualError(t, err, "radio-browser lists no station with that id: 00000000-0000-4000-8000-000000000000")
 	assert.Contains(t, listed(t, data), "No stations yet", "nothing is added")
 }
 

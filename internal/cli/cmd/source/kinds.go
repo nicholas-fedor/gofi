@@ -94,9 +94,6 @@ const (
 )
 
 var (
-	// errSeveralServers is returned for a Plex account with several servers, when --server names
-	// none of them.
-	errSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
 	// errAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
 	// socket, so the running gofi's Sources view adds its sources.
 	errAddWhileRunning = errors.New("already running: add sources from its Sources view, or quit it first")
@@ -127,7 +124,7 @@ var additions = []addition{
 			signin.FieldAPIKey:   {Prompt: "API key: ", Failure: "ask for API key"},
 		},
 		missing: map[string]error{signin.FieldUser: errNoUser},
-		steps:   steps.Stepper{Prompt: nil, Several: nil}, prepare: nil, note: nil,
+		steps:   steps.Stepper{Prompt: nil}, prepare: nil, note: nil,
 		failure: addingFailure, again: "", added: addedSummary,
 	},
 	{
@@ -140,8 +137,7 @@ var additions = []addition{
 		questions: map[string]steps.Question{signin.FieldPassword: passwordQuestion},
 		missing:   map[string]error{signin.FieldUser: errNoJellyfinUser},
 		steps: steps.Stepper{
-			Prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
-			Several: nil,
+			Prompt: func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
 		},
 		prepare: nil, note: nil, failure: "log in to %s", again: "log in", added: addedSummary,
 	},
@@ -153,8 +149,7 @@ var additions = []addition{
 		method:    func(*sourceflags.AddFlags) string { return signin.MethodLink },
 		questions: nil, missing: nil,
 		steps: steps.Stepper{
-			Prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
-			Several: errSeveralServers,
+			Prompt: func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
 		},
 		prepare: nil, note: nil, failure: addingFailure, again: "", added: addedPlex,
 	},
@@ -171,7 +166,6 @@ var additions = []addition{
 			Prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
 			},
-			Several: nil,
 		},
 		prepare: prepareYouTube, note: ytdlpVersion, failure: addingFailure, again: googleFailure,
 		added: addedYouTube,
@@ -188,7 +182,6 @@ var additions = []addition{
 			Prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
 			},
-			Several: nil,
 		},
 		prepare: nil, note: nil, failure: addingFailure, again: "sign in to SoundCloud",
 		added: addedSoundCloud,
@@ -329,7 +322,7 @@ func youTubeMethod(af *sourceflags.AddFlags) string {
 //   - values: the text fields, which take the browser and the profile.
 //
 // Returns:
-//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile] or [browsers.ErrForkProfilePath],
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile] or the refusal of a fork profile path,
 //     with the source's name.
 func prepareYouTube(name string, af *sourceflags.AddFlags, values map[string]string) error {
 	if af.Cookies == "" {

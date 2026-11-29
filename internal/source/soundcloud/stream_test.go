@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -312,5 +311,6 @@ func TestPinnedMedia(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = src.media.Do(req) //nolint:bodyclose // A refused request has no response.
-	require.ErrorIs(t, err, httpx.ErrOffHost)
+	require.EqualError(t, err, `Get "https://segments.example/1.aac": `+
+		"refused an address off the hosts the service serves its media from: segments.example")
 }

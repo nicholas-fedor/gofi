@@ -128,7 +128,7 @@ func (k Key[T]) Name() string {
 //
 //nolint:ireturn // T is the concrete type the key names, not an interface.
 func Get[T any](ctx context.Context, cfg Reader, key Key[T]) (T, error) {
-	reading := Read(ctx, cfg, key)
+	reading := read(ctx, cfg, key)
 
 	return reading.Value, reading.Err
 }
@@ -152,7 +152,7 @@ func Watch[T any](ctx context.Context, cfg Watcher, key Key[T]) <-chan Reading[T
 		defer close(readings)
 
 		for {
-			offer(readings, Read(ctx, cfg, key))
+			offer(readings, read(ctx, cfg, key))
 
 			select {
 			case <-ctx.Done():
@@ -168,7 +168,7 @@ func Watch[T any](ctx context.Context, cfg Watcher, key Key[T]) <-chan Reading[T
 	return readings
 }
 
-// Read reads a typed setting once, with whether it is the default.
+// read reads a typed setting once, with whether it is the default.
 //
 // Parameters:
 //   - ctx: bounds the read.
@@ -177,7 +177,7 @@ func Watch[T any](ctx context.Context, cfg Watcher, key Key[T]) <-chan Reading[T
 //
 // Returns:
 //   - Reading[T]: the value and whether it is the default, or the failure.
-func Read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
+func read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
 	var zero T
 
 	value, err := cfg.Get(ctx, key.name)

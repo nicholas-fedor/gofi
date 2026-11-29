@@ -82,8 +82,8 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 //
 // Returns:
 //   - *File: the file's store.
-//   - error: [ErrPassphraseMismatch], [ErrWrongPassphrase], [ErrEmptyPassphrase], or the
-//     prompt, file or choice failure.
+//   - error: [ErrPassphraseMismatch], the failure of a wrong passphrase, [ErrEmptyPassphrase], or
+//     the prompt, file or choice failure.
 func switchToFile(ctx context.Context, choice Choice, path string, ask Asker, opts FileOptions) (*File, error) {
 	_, err := os.Lstat(path)
 
@@ -132,10 +132,10 @@ func KeepInFile(choice Choice, path string) func(ctx context.Context, ask Asker)
 //   - err: the failure.
 //
 // Returns:
-//   - error: [ErrPassphraseMismatch], [ErrWrongPassphrase] or [ErrEmptyPassphrase], or nil for
-//     nil or any other failure.
+//   - error: [ErrPassphraseMismatch], the failure of a wrong passphrase or [ErrEmptyPassphrase], or
+//     nil for nil or any other failure.
 func PassphraseFailure(err error) error {
-	for _, reason := range []error{ErrPassphraseMismatch, ErrWrongPassphrase, ErrEmptyPassphrase} {
+	for _, reason := range []error{ErrPassphraseMismatch, errWrongPassphrase, ErrEmptyPassphrase} {
 		if errors.Is(err, reason) {
 			return reason
 		}

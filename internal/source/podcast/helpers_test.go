@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -19,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -228,4 +230,28 @@ func episodesOf(t *testing.T, db *store.Store, podcastID int64) map[string]podca
 	}
 
 	return byTitle
+}
+
+// refOf returns the ref of an episode in db, as a play of it hands the player its item.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - episode: the episode.
+//
+// Returns:
+//   - string: the ref.
+func refOf(t *testing.T, db *store.Store, episode podcasts.Episode) string {
+	t.Helper()
+
+	podcast, err := podcasts.Get(t.Context(), db, episode.PodcastID)
+	require.NoError(t, err)
+
+	episodes, err := podcasts.Episodes(t.Context(), db, podcast.ID, 0)
+	require.NoError(t, err)
+
+	number := slices.IndexFunc(episodes, func(listed podcasts.Episode) bool { return listed.ID == episode.ID })
+	require.GreaterOrEqual(t, number, 0, "the podcast lists the episode")
+
+	return ipctest.Played(t, db, podcast.Title, strconv.Itoa(number+1)).Ref
 }

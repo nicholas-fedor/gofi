@@ -304,5 +304,5 @@ func (f *Flow) wait(ctx context.Context) (signin.Step, error) {
 
 	f.choices, f.stage = choices, stageReach
 
-	return signin.Choose{Pick: f.pick, Options: names}, nil
+	return signin.Choose{Several: errSeveralServers, Pick: f.pick, Options: names}, nil
 }

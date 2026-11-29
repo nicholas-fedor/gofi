@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -76,8 +77,7 @@ func TestStartServers(t *testing.T) {
 		{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
 		{Kind: accounts.KindPlex, Name: "attic", URL: "https://plex.example"},
 	} {
-		_, err := accounts.Add(ctx, f.db, f.creds, &acct, map[string]secrets.Secret{"token": secrets.New("tok")})
-		require.NoError(t, err)
+		accountstest.Add(t, f.db, f.creds, &acct, map[string]secrets.Secret{"token": secrets.New("tok")})
 	}
 
 	var opened []string
@@ -104,8 +104,7 @@ func TestStartWithoutCredentials(t *testing.T) {
 
 	f := newStartFixture(t)
 
-	_, err := accounts.Add(t.Context(), f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
-	require.NoError(t, err)
+	accountstest.Add(t, f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
 
 	var opened []string
 
@@ -129,17 +128,14 @@ func TestStartLocked(t *testing.T) {
 	f := newStartFixture(t)
 	ctx := t.Context()
 
-	_, err := accounts.Add(ctx, f.db, f.creds, &accounts.Account{
+	accountstest.Add(t, f.db, f.creds, &accounts.Account{
 		Kind: accounts.KindYouTube, Name: "yt", URL: "https://www.youtube.com", Extra: map[string]string{"mode": "google"},
 	}, map[string]secrets.Secret{"client_id": secrets.New("id")})
-	require.NoError(t, err)
 
-	_, err = accounts.Add(ctx, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
+	accountstest.Add(t, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("tok")})
-	require.NoError(t, err)
 
-	_, err = accounts.Add(ctx, f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "tube", URL: "https://www.youtube.com"}, nil)
-	require.NoError(t, err)
+	accountstest.Add(t, f.db, nil, &accounts.Account{Kind: accounts.KindYouTube, Name: "tube", URL: "https://www.youtube.com"}, nil)
 
 	locked := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrNoFile }
 

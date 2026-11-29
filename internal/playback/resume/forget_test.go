@@ -184,7 +184,7 @@ func TestForget(t *testing.T) {
 		Items: fiveQueued(), Order: []int{0, 1, 2, 3, 4}, Current: 3, Position: time.Minute, Volume: 0.4,
 		Repeat: queue.RepeatOne, Shuffle: false,
 	}
-	require.NoError(t, Save(ctx, db, &saved))
+	require.NoError(t, saveQueue(ctx, db, &saved))
 
 	require.NoError(t, Forget(ctx, db, forgotten))
 

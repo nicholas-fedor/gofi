@@ -74,31 +74,6 @@ const (
 	finishTimeout = 2 * time.Minute
 )
 
-// Record stores the account a sign-in found under name, with its credentials in the secrets
-// store, as [Add] does.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - db: the store.
-//   - creds: the secrets store.
-//   - kind: the account's kind, such as [KindSubsonic].
-//   - name: the account's name.
-//   - found: what the sign-in found.
-//
-// Returns:
-//   - Account: the account as stored.
-//   - error: the failure of [Add].
-func Record(
-	ctx context.Context, db *store.Store, creds secrets.Store, kind, name string, found *signin.Result,
-) (Account, error) {
-	acct := Account{
-		Added: time.Time{}, Kind: kind, Name: name, URL: found.URL, User: found.User, Server: found.Software,
-		Extra: found.Extra, Fields: nil, ID: 0, InSearch: true,
-	}
-
-	return Add(ctx, db, creds, &acct, found.Secrets)
-}
-
 // RecordAgain stores what a sign-in to an account again found, as [relink] does. That is the
 // account's credentials, address, user and details. The account keeps its ID and name.
 //

@@ -4,7 +4,6 @@
 package youtube
 
 import (
-	"errors"
 	"testing"
 	"testing/synctest"
 
@@ -18,10 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback/open"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -188,9 +186,9 @@ func cookieInputs(browser, profile string) *signin.Inputs {
 func holds(t *testing.T, registry *source.Registry, key string) bool {
 	t.Helper()
 
-	_, err := open.New(registry, nil, nil).Open(t.Context(), &queue.Item{Source: key, Ref: ""})
+	_, err := registry.Lookup(key)
 
-	return !errors.Is(err, source.ErrUnknownSource)
+	return err == nil
 }
 
 // TestKindAdd covers adding a source with no account and one with a browser's cookies, with no
@@ -200,13 +198,11 @@ func TestKindAdd(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t, &googletest.Options{})
-	ctx := t.Context()
 	f.manager = f.with(secrets.NewHolder(nil, nil, nil), readyYtdlp(t))
 
-	_, err := accounts.Add(ctx, f.db, nil, &accounts.Account{
+	accountstest.Add(t, f.db, nil, &accounts.Account{
 		Kind: accounts.KindYouTube, Name: "youtube", URL: links.Home, InSearch: true,
 	}, nil)
-	require.NoError(t, err)
 
 	anon := f.add(t, signin.MethodNone, cookieInputs("firefox", ""))
 	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
@@ -243,7 +239,6 @@ func TestKindBeginRefusals(t *testing.T) {
 	}{
 		{name: "no browser", method: signin.MethodCookies, in: none, want: browsers.ErrUnknown},
 		{name: "unknown browser", method: signin.MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
-		{name: "fork path", method: signin.MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
 		{name: "unknown method", method: "oauth", in: none, want: signin.ErrUnknownMethod},
 	}
 
@@ -255,6 +250,13 @@ func TestKindBeginRefusals(t *testing.T) {
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
+
+	t.Run("fork path", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := Kind{}.Begin(t.Context(), signin.MethodCookies, cookieInputs("zen", "/x/.zen/a"), nil, nil, nil)
+		require.EqualError(t, err, "a Firefox fork's profile is a name its profiles.ini gives, not a path")
+	})
 }
 
 // TestKindWithoutYtdlp covers an add being refused before it asks anything, signs in, records

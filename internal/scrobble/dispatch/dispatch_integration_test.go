@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/lastfmtest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -232,17 +233,21 @@ func TestSecretsNeverLeak(t *testing.T) {
 		})
 
 		auth := api.APIKeyAuth(secrets.New(leakServerKey))
-		acct, err := accounts.Add(ctx, db, creds, &accounts.Account{
+		acct := accountstest.Add(t, db, creds, &accounts.Account{
 			Kind: accounts.KindSubsonic, Name: "den", URL: "http://navidrome.invalid", Server: "navidrome",
 			InSearch: true,
 		}, auth.Fields())
-		require.NoError(t, err)
 
 		// The server connects without a request, as gofi connects its sources at startup. Its
 		// reports then fail against an address that cannot be reached.
 		players := source.NewRegistry()
+		open := func(context.Context) (secrets.Store, error) { return creds, nil }
+		nop := zerolog.Nop()
 		connector := manager.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
-		require.NoError(t, connector.Enlist(ctx, creds, &acct, players, client).Err)
+		connector.Start(ctx, db, open, players, client, &nop)
+
+		_, err = players.Lookup(acct.Key())
+		require.NoError(t, err, "the server plays")
 
 		lb.Fail(http.StatusServiceUnavailable)
 		fm.Fail(9, 9)

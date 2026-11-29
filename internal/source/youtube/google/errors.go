@@ -65,15 +65,15 @@ const (
 const DevicePage = "https://www.google.com/device"
 
 var (
-	// ErrInvalidClient is returned when Google does not accept the OAuth client. That is a
+	// errInvalidClient is returned when Google does not accept the OAuth client. That is a
 	// mistyped client ID or secret, or a client of another type that the device flow refuses,
 	// such as Desktop app.
-	ErrInvalidClient = signin.Failure(
+	errInvalidClient = signin.Failure(
 		"the OAuth client was refused: check the client ID and secret, and that the client's type is "+
 			"TVs and Limited Input devices", signin.ErrInvalidClient,
 	)
-	// ErrDenied is returned when the user refused the sign-in in the Google account.
-	ErrDenied = signin.Failure("the sign-in was refused in the Google account", signin.ErrDenied)
+	// errDenied is returned when the user refused the sign-in in the Google account.
+	errDenied = signin.Failure("the sign-in was refused in the Google account", signin.ErrDenied)
 	// errCodeExpired is returned when the device code expired, or was used, before the user
 	// approved it. It matches [signin.ErrCodeExpired].
 	errCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
@@ -145,12 +145,13 @@ func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 //
 // Parameters:
 //   - err: the call's failure, as [oauth2.Config] returns it for an answer.
-//   - grant: the error invalid_grant becomes: [errCodeExpired] for a device code, and
-//     [ErrSignedOut] for a refresh token.
+//   - grant: what the error invalid_grant becomes. That is the failure for an expired code when a
+//     device code is traded, and [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], grant, or a [*oauthError] for an
-//     error answer, or [errBadResponse] for an answer gofi cannot read.
+//   - error: a failure for a sign-in the user denied, a failure for an expired code, a refusal of
+//     the OAuth client, grant, or an error carrying Google's answer for an error answer, or a
+//     failure for an answer gofi cannot read.
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
@@ -163,11 +164,11 @@ func oauthFailure(err, grant error) error {
 
 	switch failure.Code {
 	case codeDenied:
-		return ErrDenied
+		return errDenied
 	case codeExpired:
 		return errCodeExpired
 	case codeInvalidClient:
-		return ErrInvalidClient
+		return errInvalidClient
 	case codeInvalidGrant:
 		return grant
 	default:

@@ -282,7 +282,7 @@ func playEpisode(ctx context.Context, lib *Library, player Player, params playPa
 		return playedResult{}, ipc.Fail("find episode", err)
 	}
 
-	st, err := player.Play(ctx, []queue.Item{Item(&podcast, &episode)}, 0)
+	st, err := player.Play(ctx, []queue.Item{episodeItem(&podcast, &episode)}, 0)
 	if err != nil {
 		return playedResult{}, err //nolint:wrapcheck // The player says what failed.
 	}
@@ -324,7 +324,7 @@ func resumedAt(st *playback.State, episode *Episode) time.Duration {
 	}
 
 	item := st.Queue[idx].Item
-	if item.Source != source.PodcastKey || item.Ref != Ref(episode.ID) || st.Position < episode.Position {
+	if item.Source != source.PodcastKey || item.Ref != idRef(episode.ID) || st.Position < episode.Position {
 		return 0
 	}
 

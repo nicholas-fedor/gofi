@@ -100,7 +100,7 @@ func TestCodeWaits(t *testing.T) {
 		expires time.Duration
 		want    time.Duration
 	}{
-		{"quick connect", 0, signin.DefaultWait},
+		{"quick connect", 0, 5 * time.Minute},
 		{"expiring code", 50 * time.Millisecond, 50 * time.Millisecond},
 	}
 

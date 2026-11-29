@@ -40,7 +40,7 @@ var ErrUnknownBackend = errors.New("unknown secrets backend")
 // Returns:
 //   - Store: the open store.
 //   - error: [ErrUnavailable] when the keyring cannot be reached, [ErrNoFile] for a missing
-//     secrets file, [ErrWrongPassphrase], or the failure to read the choice.
+//     secrets file, the failure of a wrong passphrase, or the failure to read the choice.
 //
 //nolint:ireturn // The backend is chosen at run time.
 func OpenChosen(ctx context.Context, choice Choice, path string, ask Asker) (Store, error) {

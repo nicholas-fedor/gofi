@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -188,7 +189,7 @@ func TestGateLand(t *testing.T) {
 		askMsg{err: secrets.ErrPassphraseMismatch, then: waiting, choice: fileControl},
 	}, delivered(cmd))
 
-	cmd, _ = land(rt, keptMsg{err: secrets.ErrWrongPassphrase, then: waiting, picked: false})
+	cmd, _ = land(rt, keptMsg{err: secretstest.WrongPassphrase(t), then: waiting, picked: false})
 	assert.Equal(t, waiting, delivered(cmd)[1], "a file the user did not pick opens the flow to say it is locked")
 
 	cmd, _ = land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: fileControl})

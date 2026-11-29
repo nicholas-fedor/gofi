@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -93,7 +93,7 @@ func saveQueue(t *testing.T, data string, current int, items ...queue.Item) {
 		Shuffle: false,
 	}
 
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &saved))
+	resumetest.Save(t, sess.Store, &saved)
 	require.NoError(t, sess.Close())
 }
 

@@ -70,7 +70,6 @@ func TestCoverArt(t *testing.T) {
 		{id: "missing", wantErr: ErrNotFound},
 		{id: "gone", wantErr: ErrNotFound},
 		{id: "down", wantErr: errBadResponse},
-		{id: "page", wantErr: httpx.ErrNotImage},
 		{id: "odd", wantErr: errBadResponse},
 	}
 
@@ -83,6 +82,13 @@ func TestCoverArt(t *testing.T) {
 			assert.Contains(t, err.Error(), "getCoverArt")
 		})
 	}
+
+	t.Run("page", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := client.CoverArt(t.Context(), "page", 300)
+		require.EqualError(t, err, `getCoverArt: the server did not send an image: "text/html"`)
+	})
 }
 
 // TestCoverArtRedactsCredentials covers a server that cannot be reached: the failure names the

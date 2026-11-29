@@ -275,7 +275,7 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	assert.False(t, New(reg, nil, nil).CanOpenAt(unknown))
 
 	_, _, err = New(reg, nil, nil).OpenAt(t.Context(), unknown, time.Second)
-	require.ErrorIs(t, err, source.ErrUnknownSource)
+	require.EqualError(t, err, "unknown source: \"nowhere\"")
 }
 
 // TestOpenerOpenLive covers a live stream. It plays its first connection, then plays the next

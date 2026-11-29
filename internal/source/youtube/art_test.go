@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ranged"
@@ -280,14 +279,28 @@ func TestArtHosts(t *testing.T) {
 		require.NoError(t, image.Close())
 	}
 
-	for ref, target := range map[string]string{
-		"foreignHost": "https://images.example/x.jpg",
-		"lookalike00": "https://i.ytimg.com.example/x.jpg",
-		"plainHttp00": "http://i.ytimg.com/vi/plainHttp00/hqdefault.jpg",
+	for ref, refused := range map[string]struct {
+		// target is the thumbnail's address.
+		target string
+		// want is the refusal, naming the address without its path and the host.
+		want string
+	}{
+		"foreignHost": {
+			target: "https://images.example/x.jpg",
+			want:   `fetch thumbnail: Get "https://images.example": ` + offHost + ": images.example",
+		},
+		"lookalike00": {
+			target: "https://i.ytimg.com.example/x.jpg",
+			want:   `fetch thumbnail: Get "https://i.ytimg.com.example": ` + offHost + ": i.ytimg.com.example",
+		},
+		"plainHttp00": {
+			target: "http://i.ytimg.com/vi/plainHttp00/hqdefault.jpg",
+			want:   `fetch thumbnail: Get "http://i.ytimg.com": ` + offHost + ": i.ytimg.com",
+		},
 	} {
-		src.thumbs.keep(ref, []thumbnail{{URL: target}})
+		src.thumbs.keep(ref, []thumbnail{{URL: refused.target}})
 
 		_, _, err := src.Art(t.Context(), ref)
-		require.ErrorIs(t, err, httpx.ErrOffHost, target)
+		require.EqualError(t, err, refused.want, refused.target)
 	}
 }

@@ -31,9 +31,9 @@ var (
 	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
 	// control character or yt-dlp's container mark, ::.
 	ErrBadProfile = errors.New("a browser profile cannot start with a dash, or hold control characters or a :: mark")
-	// ErrForkProfilePath is returned for a Firefox fork's profile given as a path. gofi finds a
+	// errForkProfilePath is returned for a Firefox fork's profile given as a path. gofi finds a
 	// fork's profiles itself, by the names its profiles.ini gives them.
-	ErrForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
+	errForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
 )
 
 // NewCookies checks a browser and a profile that yt-dlp reads cookies from. The browser is one
@@ -47,7 +47,7 @@ var (
 //
 // Returns:
 //   - Cookies: the browser in lower case, and the profile without its surrounding space.
-//   - error: [ErrUnknown], [ErrBadProfile] or [ErrForkProfilePath].
+//   - error: [ErrUnknown], [ErrBadProfile] or a refusal of a fork profile given as a path.
 func NewCookies(browser, profile string) (Cookies, error) {
 	browser = strings.ToLower(strings.TrimSpace(browser))
 
@@ -65,7 +65,7 @@ func NewCookies(browser, profile string) (Cookies, error) {
 	}
 
 	if fork && strings.ContainsAny(profile, `/\`) {
-		return Cookies{}, ErrForkProfilePath
+		return Cookies{}, errForkProfilePath
 	}
 
 	return Cookies{Browser: browser, Profile: profile}, nil

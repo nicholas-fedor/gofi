@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -25,6 +26,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
@@ -91,7 +93,8 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	_, err = lib.Create(ctx, "Members")
 	require.NoError(t, err)
 
-	addressed := podcasts.Item(&podcast, &episode)
+	played := ipctest.Played(t, db, podcast.Title, "1")
+	addressed := played
 	addressed.Source, addressed.Ref = "youtube:4", host.URL+"/audio/1.mp3?sig="+token
 	radio := queue.Item{
 		Source: "radio", Ref: host.URL + "/live?token=" + token, Title: "Live", Artist: "", Album: "", AlbumRef: "",
@@ -99,7 +102,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 
-	added, err := lib.Add(ctx, "Members", []queue.Item{podcasts.Item(&podcast, &episode), addressed, radio})
+	added, err := lib.Add(ctx, "Members", []queue.Item{played, addressed, radio})
 	require.NoError(t, err)
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 2, added.Skipped)
@@ -108,7 +111,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, source.PodcastKey, page.Items[0].Item.Source)
-	assert.Equal(t, podcasts.Ref(episode.ID), page.Items[0].Item.Ref, "the entry keeps the episode's ID")
+	assert.Equal(t, strconv.FormatInt(episode.ID, 10), page.Items[0].Item.Ref, "the entry keeps the episode's ID")
 	assert.Equal(t, availability.Available, page.Items[0].Availability)
 
 	require.NoError(t, db.Close())
@@ -140,14 +143,12 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	episode := episodes[0]
-
 	lib := playlists.NewLibrary(db, queuetest.Empty, availability.New(db, os.Stat))
 
 	_, err = lib.Create(ctx, "Talk")
 	require.NoError(t, err)
 
-	added, err := lib.Add(ctx, "Talk", []queue.Item{podcasts.Item(&podcast, &episode)})
+	added, err := lib.Add(ctx, "Talk", []queue.Item{ipctest.Played(t, db, podcast.Title, "1")})
 	require.NoError(t, err)
 
 	_, err = pods.Remove(ctx, podcast.Title)

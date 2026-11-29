@@ -57,13 +57,13 @@ func TestRename(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
 
 	other := navidrome()
 	other.Name = "den"
 
-	_, err = Add(ctx, db, creds, other, nil)
+	_, err = keepAccount(ctx, db, creds, other, nil)
 	require.NoError(t, err)
 
 	renamed, err := Rename(ctx, db, &added, "music")
@@ -123,7 +123,7 @@ func TestUpdate(t *testing.T) {
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
 
 	moved := added
@@ -172,7 +172,7 @@ func TestRevise(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
 
 	same := &signin.Inputs{Text: map[string]string{signin.FieldURL: added.URL, signin.FieldUser: "nick"}, Secrets: nil}
@@ -254,7 +254,7 @@ func TestReviseDetails(t *testing.T) {
 	db, creds := openStore(t), secretstest.NewMemory()
 	kind := detailKind{fakeKind: &fakeKind{err: errRefused, users: nil, checked: nil, found: signin.Result{}}}
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	added, err := keepAccount(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
 
 	cookies := &signin.Inputs{Text: map[string]string{"mode": "cookies"}, Secrets: nil}

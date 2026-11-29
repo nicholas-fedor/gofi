@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -32,7 +33,7 @@ type Account struct {
 	// User is the account name on the server, or "".
 	User string
 	// Server is the server software the source reported when added, such as navidrome, or "".
-	// Only [Add] records it.
+	// Only [Record] records it.
 	Server string
 	// Extra holds details the source needs that are not credentials, such as a user ID.
 	Extra map[string]string
@@ -69,7 +70,7 @@ const (
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 
 var (
-	// ErrExists is returned by [Add] for a name already in use, in any case.
+	// ErrExists is returned by [Record] for a name already in use, in any case.
 	ErrExists = errors.New("a source with that name already exists")
 	// ErrMissingDetails is returned for a source whose stored details are incomplete, such as a
 	// Jellyfin source without its user ID.
@@ -80,38 +81,44 @@ var (
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )
 
-// Add records a source under a name no source has in any case. Its address must be http or https
-// with a host, and carry no credentials or query. Add then stores the source's credentials. When
-// they cannot be stored, the source is removed again, so a source never exists without them.
+// Record stores the account a sign-in found under name, with its credentials in the secrets
+// store.
+//
+// The name is one no source has in any case. The address must be http or https with a host, and
+// carry no credentials or query. When the credentials cannot be stored, the account is removed
+// again, so an account never exists without them. A new account is in search.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
 //   - db: the database.
 //   - creds: the secrets store.
-//   - acct: the source. ID, Added and Fields are filled in.
-//   - fields: the credential values by field name.
+//   - kind: the account's kind, such as [KindSubsonic].
+//   - name: the account's name.
+//   - found: what the sign-in found.
 //
 // Returns:
-//   - Account: the recorded source.
-//   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], [errURLSecrets], [ErrExists], or the
-//     database or secrets failure.
-func Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
+//   - Account: the account as stored, with its ID, the time it was added and its credential
+//     fields.
+//   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], a refusal of an address holding
+//     credentials or a query, [ErrExists], or the database or secrets failure.
+func Record(
+	ctx context.Context, db *store.Store, creds secrets.Store, kind, name string, found *signin.Result,
 ) (Account, error) {
-	nameErr := CheckName(acct.Name)
+	nameErr := CheckName(name)
 	if nameErr != nil {
 		return Account{}, nameErr
 	}
 
-	_, urlErr := checkURL(acct.URL)
+	_, urlErr := checkURL(found.URL)
 	if urlErr != nil {
 		return Account{}, urlErr
 	}
 
-	added := *acct
-
-	added.Added = time.Now().Truncate(time.Second)
-	added.Fields = slices.Sorted(maps.Keys(fields))
+	added := Account{
+		Added: time.Now().Truncate(time.Second), Kind: kind, Name: name, URL: found.URL, User: found.User,
+		Server: found.Software, Extra: found.Extra, Fields: slices.Sorted(maps.Keys(found.Secrets)), ID: 0,
+		InSearch: true,
+	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
 		var exists int
@@ -136,7 +143,7 @@ func Add(
 		return Account{}, fmt.Errorf("add source: %w", err)
 	}
 
-	err = storeCredentials(ctx, creds, added.ID, fields)
+	err = storeCredentials(ctx, creds, added.ID, found.Secrets)
 	if err != nil {
 		return Account{}, errors.Join(fmt.Errorf("store credentials: %w", err), rollback(ctx, db, &added))
 	}
@@ -144,7 +151,7 @@ func Add(
 	return added, nil
 }
 
-// Find returns the source with name, ignoring case. [Add] refuses two names that differ only in
+// Find returns the source with name, ignoring case. [Record] refuses two names that differ only in
 // case. When two sources have such names anyway, the one with name in its own case comes first,
 // then the one added first.
 //

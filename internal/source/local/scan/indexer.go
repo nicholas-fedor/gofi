@@ -73,9 +73,9 @@ type IndexerOptions struct {
 // errNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
 var errNoAudio = refusal.New("no audio files")
 
-// ErrNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder: the settings
+// errNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder: the settings
 // hold none and the OS music folder is not there. It is the caller's mistake.
-var ErrNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
+var errNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
 
 // NewIndexer returns the indexer of the music folders, with no scan running.
 //
@@ -271,7 +271,8 @@ func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: [errScanning], [ErrNoFolders], or the settings, count or scan failure.
+//   - error: a refusal while a scan runs, a refusal for no music folder, or the settings, count or
+//     scan failure.
 func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	roots, err := ix.MusicRoots(ctx)
 	if err != nil {
@@ -279,7 +280,7 @@ func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total i
 	}
 
 	if len(roots) == 0 {
-		return source.ScanResult{}, ErrNoFolders
+		return source.ScanResult{}, errNoFolders
 	}
 
 	res, err := ix.scanOnce(ctx, roots, newMeter(ix.progress, progress))

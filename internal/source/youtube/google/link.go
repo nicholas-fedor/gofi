@@ -40,8 +40,8 @@ type Link struct {
 }
 
 var (
-	// ErrNoClient is returned when the client ID or the client secret is empty.
-	ErrNoClient = errors.New("a client ID and a client secret are needed")
+	// errNoClient is returned when the client ID or the client secret is empty.
+	errNoClient = errors.New("a client ID and a client secret are needed")
 	// errNotApproved is returned when a link is asked for what only an approved one has.
 	errNotApproved = errors.New("the Google sign-in was not approved")
 )
@@ -58,10 +58,11 @@ var (
 //
 // Returns:
 //   - *Link: the sign-in, whose code the user enters on the page Google names.
-//   - error: [ErrNoClient], [ErrInvalidClient], or the call failure.
+//   - error: a refusal of an empty client ID or secret, a refusal of the OAuth client, or the call
+//     failure.
 func Start(ctx context.Context, client *http.Client, base string, id, secret secrets.Secret) (*Link, error) {
 	if strings.TrimSpace(id.Reveal()) == "" || strings.TrimSpace(secret.Reveal()) == "" {
-		return nil, ErrNoClient
+		return nil, errNoClient
 	}
 
 	id, secret = secrets.New(strings.TrimSpace(id.Reveal())), secrets.New(strings.TrimSpace(secret.Reveal()))
@@ -91,8 +92,8 @@ func Start(ctx context.Context, client *http.Client, base string, id, secret sec
 //
 // Returns:
 //   - *Link: the sign-in.
-//   - error: [secrets.ErrNotFound] for a client the store does not hold, [ErrNoClient],
-//     [ErrInvalidClient], or the call failure.
+//   - error: [secrets.ErrNotFound] for a client the store does not hold, a refusal of an empty
+//     client ID or secret, a refusal of the OAuth client, or the call failure.
 func StartAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*Link, error) {
@@ -170,7 +171,8 @@ func (l *Link) Page() string {
 //   - ctx: bounds the wait and the call.
 //
 // Returns:
-//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], [errAPIDisabled], the cause of
+//   - error: a failure for a sign-in the user denied, a failure for an expired code, a refusal of
+//     the OAuth client, a failure for the YouTube Data API turned off in the project, the cause of
 //     ctx, or the call failure.
 func (l *Link) Wait(ctx context.Context) error {
 	token, err := l.client.waitDevice(ctx, l.device)

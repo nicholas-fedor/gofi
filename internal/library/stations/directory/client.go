@@ -87,8 +87,8 @@ const (
 var (
 	// errNoServers is returned when DNS names no radio-browser server.
 	errNoServers = errors.New("found no radio-browser servers")
-	// ErrUnavailable is returned when every server failed.
-	ErrUnavailable = errors.New("no radio-browser server answered")
+	// errUnavailable is returned when every server failed.
+	errUnavailable = errors.New("no radio-browser server answered")
 	// errRateLimited is returned when a server asks gofi to slow down.
 	//
 	// The other servers are left alone too.
@@ -246,7 +246,7 @@ func (c *Client) forget() {
 //
 // Returns:
 //   - error: the failure to find a server, a server's request to slow down, an error carrying the
-//     status, or [ErrUnavailable] with each server's failure.
+//     status, or a failure saying no server answered, with each server's failure.
 func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
 	servers, err := c.serverList(ctx)
 	if err != nil {
@@ -276,7 +276,7 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out
 
 	c.forget()
 
-	return fmt.Errorf("%w: %w", ErrUnavailable, errors.Join(failures...))
+	return fmt.Errorf("%w: %w", errUnavailable, errors.Join(failures...))
 }
 
 // known returns the servers found so far.

@@ -47,7 +47,7 @@ func TestLibraryStations(t *testing.T) {
 	_, err = NewLibrary(db).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", Details{})
 	require.NoError(t, err)
 
-	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", audio.Live{
+	require.NoError(t, fill(t.Context(), db, "https://kexp.example/stream", audio.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
 		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
@@ -269,7 +269,7 @@ func TestLibraryStation(t *testing.T) {
 	assert.Equal(t, "Groove Salad", item.Title)
 	assert.Equal(t, audio.Format{}, item.Format, "nothing is known of the stream before it plays")
 
-	require.NoError(t, Fill(t.Context(), db, groove, audio.Live{
+	require.NoError(t, fill(t.Context(), db, groove, audio.Live{
 		Name: "", Genre: "", Description: "",
 		Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
 	}))

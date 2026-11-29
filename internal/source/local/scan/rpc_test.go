@@ -115,7 +115,7 @@ func TestRPCScan(t *testing.T) {
 			}, nil
 		},
 		func(context.Context, func(found, total int)) (source.ScanResult, error) {
-			return source.ScanResult{}, fmt.Errorf("%w: none set", ErrNoFolders)
+			return source.ScanResult{}, fmt.Errorf("%w: none set", errNoFolders)
 		},
 		func(context.Context, func(found, total int)) (source.ScanResult, error) {
 			return source.ScanResult{}, errScanDown
@@ -145,7 +145,7 @@ func TestRPCScan(t *testing.T) {
 	require.EqualError(t, res.Errors[0], "read /music/broken.flac: bad header")
 
 	_, err = remote.ScanLibrary(ctx, func(int, int) {})
-	assert.Equal(t, &ipc.Error{Message: ErrNoFolders.Error() + ": none set", Code: ipc.CodeInvalidParams}, err)
+	assert.Equal(t, &ipc.Error{Message: errNoFolders.Error() + ": none set", Code: ipc.CodeInvalidParams}, err)
 
 	_, err = remote.ScanLibrary(ctx, func(int, int) {})
 	var rpcErr *ipc.Error

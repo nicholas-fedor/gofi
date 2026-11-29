@@ -146,10 +146,10 @@ func (l *Library) From(ctx context.Context, kind Kind, key string, query catalog
 //
 // Returns:
 //   - catalog.Page[Favorite]: the favorites, with how many of the kind there are as the total.
-//   - error: [ErrBadKind], or the query or check failure.
+//   - error: a refusal of the kind, or the query or check failure.
 func (l *Library) List(ctx context.Context, kind Kind, query catalog.ListQuery) (catalog.Page[Favorite], error) {
 	if kind < AnyKind || kind > KindStation {
-		return catalog.Page[Favorite]{}, ErrBadKind
+		return catalog.Page[Favorite]{}, errBadKind
 	}
 
 	// AnyKind matches every row, as ?1 = 'any' holds for each.

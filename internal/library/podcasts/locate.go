@@ -230,8 +230,8 @@ func (m *memory) remember(podcastID int64, found *places) {
 	m.byPodcast[podcastID] = found
 }
 
-// Item returns the queue item that plays an episode. Its ref is the episode's ID, which holds no
-// address. Its album is the podcast, and its artist is the podcast's author.
+// episodeItem returns the queue item that plays an episode. Its ref is the episode's ID, which
+// holds no address. Its album is the podcast, and its artist is the podcast's author.
 //
 // Parameters:
 //   - podcast: the episode's podcast.
@@ -239,7 +239,7 @@ func (m *memory) remember(podcastID int64, found *places) {
 //
 // Returns:
 //   - queue.Item: the item.
-func Item(podcast *Podcast, episode *Episode) queue.Item {
+func episodeItem(podcast *Podcast, episode *Episode) queue.Item {
 	codec := audio.CodecForMIME(episode.EnclosureType).String()
 
 	year := 0
@@ -248,8 +248,8 @@ func Item(podcast *Podcast, episode *Episode) queue.Item {
 	}
 
 	return queue.Item{
-		Source: source.PodcastKey, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
-		Album: podcast.Title, AlbumRef: Ref(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
+		Source: source.PodcastKey, Ref: idRef(episode.ID), Title: episode.Title, Artist: podcast.Author,
+		Album: podcast.Title, AlbumRef: idRef(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Gain:   audio.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
 	}
@@ -272,13 +272,13 @@ func ParseRef(ref string) (int64, error) {
 	return id, nil
 }
 
-// Ref returns the ref of an episode or a podcast: its ID in decimal.
+// idRef returns the ref of an episode or a podcast: its ID in decimal.
 //
 // Parameters:
 //   - id: the ID.
 //
 // Returns:
 //   - string: the ref.
-func Ref(id int64) string {
+func idRef(id int64) string {
 	return strconv.FormatInt(id, 10)
 }

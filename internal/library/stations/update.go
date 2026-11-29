@@ -43,8 +43,8 @@ type Change struct {
 // Returns:
 //   - Station: the station as it is after the change.
 //   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
-//     overlong genre, [ErrBadCountry], [ErrNoStation] for a name no station has, [ErrExists] for a
-//     new name another station has, or the write failure.
+//     overlong genre, a refusal of a country code that is not two letters, [ErrNoStation] for a
+//     name no station has, [ErrExists] for a new name another station has, or the write failure.
 func (l *Library) UpdateStation(ctx context.Context, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
 	if !validName(change.Name) {
@@ -146,7 +146,8 @@ func updateRow(ctx context.Context, tx *sql.Tx, name string, change *Change, det
 // Returns:
 //   - Details: the details trimmed, with the country code and the codec in upper case and the
 //     UUID in lower case.
-//   - error: a refusal of an overlong genre, [ErrBadCountry] or a refusal of invalid details.
+//   - error: a refusal of an overlong genre, a refusal of a country code that is not two letters or
+//     a refusal of invalid details.
 func checkDetails(details Details) (Details, error) {
 	details.Genre = strings.TrimSpace(details.Genre)
 	if utf8.RuneCountInString(details.Genre) > maxName {
@@ -157,7 +158,7 @@ func checkDetails(details Details) (Details, error) {
 
 	letters := strings.IndexFunc(details.Country, func(r rune) bool { return r < 'A' || r > 'Z' }) < 0
 	if details.Country != "" && (len(details.Country) != countryLength || !letters) {
-		return Details{}, fmt.Errorf("%w: %q", ErrBadCountry, details.Country)
+		return Details{}, fmt.Errorf("%w: %q", errBadCountry, details.Country)
 	}
 
 	details.Codec = strings.ToUpper(strings.TrimSpace(details.Codec))

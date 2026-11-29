@@ -267,5 +267,5 @@ func TestFavoriteOf(t *testing.T) {
 	unknown := favorites.Subject{Kind: favorites.Kind(9)}
 
 	_, err = favorites.Resolve(ctx, favs, kept, &unknown)
-	require.ErrorIs(t, err, favorites.ErrBadKind)
+	require.EqualError(t, err, "a favorite is a track, an album, an artist or a station")
 }

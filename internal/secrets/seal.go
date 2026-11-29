@@ -23,7 +23,8 @@ import (
 //
 // Returns:
 //   - map[string]string: the items.
-//   - error: [ErrEmptyPassphrase], [ErrWrongPassphrase], or the decrypt or decode failure.
+//   - error: [ErrEmptyPassphrase], the failure of a wrong passphrase, or the decrypt or decode
+//     failure.
 func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
 	if passphrase.Empty() {
 		return nil, ErrEmptyPassphrase
@@ -40,7 +41,7 @@ func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
 
 	switch {
 	case errors.As(err, &noMatch), errors.Is(err, age.ErrIncorrectIdentity):
-		return nil, ErrWrongPassphrase
+		return nil, errWrongPassphrase
 	case err != nil:
 		return nil, fmt.Errorf("unlock secrets file: %w", err)
 	default:

@@ -4,6 +4,7 @@
 package themeimport
 
 import (
+	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	themekeeper "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -56,7 +56,7 @@ func TestDialogReads(t *testing.T) {
 	d.Land(read())
 	assert.Equal(t, []string{"ab", "abc"}, keeper.Reads)
 
-	keeper.ReadErr = importer.ErrUnknownFormat
+	keeper.ReadErr = errUnknownFormat
 	read, _ = d.Key(keymap.Enter, "")
 	d.Land(read())
 	assert.Nil(t, d.imported)
@@ -139,3 +139,6 @@ func TestCalls(t *testing.T) {
 	assert.False(t, current, "an earlier call")
 	assert.True(t, mine)
 }
+
+// errUnknownFormat is the importer's refusal of a file that is no theme it reads.
+var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")

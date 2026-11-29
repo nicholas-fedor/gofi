@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
@@ -34,7 +33,7 @@ func TestOpenReadOnlyNoDatabase(t *testing.T) {
 
 	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.SampleRateAuto, rate, "the default")
+	assert.Zero(t, rate, "the default, auto")
 
 	_, err = reader.Settings.Set(t.Context(), "audio.sample_rate", []string{"48000"})
 	require.ErrorIs(t, err, store.ErrReadOnly)
@@ -100,7 +99,7 @@ func TestOpenReadOnlyAfterInstance(t *testing.T) {
 
 	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, settings.SampleRateAuto, rate, "the default")
+	assert.Zero(t, rate, "the default, auto")
 
 	next, err := Open(t.Context(), data)
 	require.NoError(t, err, "a read holds no lock")

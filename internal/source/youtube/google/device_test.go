@@ -51,13 +51,13 @@ func TestDeviceFlow(t *testing.T) {
 	}{
 		{name: "approved after pending", opts: googletest.Options{Pending: 2}, checks: 3, elapsed: 3 * time.Second},
 		{name: "slow down", opts: googletest.Options{SlowDowns: 2}, checks: 3, elapsed: (1 + 6 + 11) * time.Second},
-		{name: "access denied", opts: googletest.Options{Deny: true}, wait: ErrDenied, checks: 1, elapsed: time.Second},
+		{name: "access denied", opts: googletest.Options{Deny: true}, wait: errDenied, checks: 1, elapsed: time.Second},
 		{
 			name: "expired token", opts: googletest.Options{Expire: true}, wait: errCodeExpired, checks: 1,
 			elapsed: time.Second,
 		},
-		{name: "wrong secret", secret: "wrong", wait: ErrInvalidClient, checks: 1, elapsed: time.Second},
-		{name: "desktop client", opts: googletest.Options{Desktop: true}, start: ErrInvalidClient},
+		{name: "wrong secret", secret: "wrong", wait: errInvalidClient, checks: 1, elapsed: time.Second},
+		{name: "desktop client", opts: googletest.Options{Desktop: true}, start: errInvalidClient},
 	}
 
 	for _, tc := range cases {
@@ -153,7 +153,7 @@ func TestDeviceUnknownClient(t *testing.T) {
 	client := NewClient(fake.Client(), "", secrets.New("typo"), secrets.New(googletest.ClientSecret))
 
 	_, err := client.startDevice(t.Context())
-	require.ErrorIs(t, err, ErrInvalidClient)
+	require.ErrorIs(t, err, errInvalidClient)
 }
 
 // TestWaitEnds covers a wait that ends before the user approves: a code past its expiry, which

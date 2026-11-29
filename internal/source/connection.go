@@ -166,9 +166,9 @@ const (
 	StatusOffline
 )
 
-// ErrUnknownSource is returned for an item of a source that does not play, such as one that is
+// errUnknownSource is returned for an item of a source that does not play, such as one that is
 // not registered or could not be built.
-var ErrUnknownSource = errors.New("unknown source")
+var errUnknownSource = errors.New("unknown source")
 
 // ErrSignIn is matched by every failure that signing in to a source again fixes, such as
 // credentials missing from the secrets store, credentials the service refuses, or a sign-in the

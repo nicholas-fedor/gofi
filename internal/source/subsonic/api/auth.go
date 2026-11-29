@@ -162,8 +162,8 @@ func (a *Auth) apply(query url.Values) error {
 //
 // Returns:
 //   - Login: what the server reports.
-//   - error: [ErrBadURL], a login failure such as [ErrBadCredentials], or the
-//     call failure.
+//   - error: a refusal of an address that is not http or https, a login failure such as a refusal
+//     of the credentials, or the call failure.
 func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (Login, error) {
 	server, err := New(rawURL, auth, client)
 	if err != nil {

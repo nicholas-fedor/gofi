@@ -14,7 +14,6 @@ import (
 
 	themeflags "github.com/nicholas-fedor/gofi/internal/cli/flags/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
@@ -92,5 +91,5 @@ func TestImport(t *testing.T) {
 	require.Len(t, kept, 2)
 
 	err = importTheme(&out, &errOut, dir, writeFile(t, "notes.txt", "milk\n"), &themeflags.ImportFlags{KeepOriginal: false})
-	require.ErrorIs(t, err, importer.ErrUnknownFormat)
+	require.EqualError(t, err, "import notes.txt: not a gofi, Ghostty, base16 or base24 theme")
 }

@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -35,8 +34,8 @@ func TestYouTubeFailures(t *testing.T) {
 	}{
 		{err: fmt.Errorf("add YouTube: %w", toolchain.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
-		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
-		{err: google.ErrDenied, want: googleDeniedCopy},
+		{err: fmt.Errorf("start the Google sign-in: %w", signin.ErrInvalidClient), want: badClientCopy},
+		{err: signin.ErrDenied, want: googleDeniedCopy},
 		{err: signin.ErrCodeExpired, want: status.CodeExpiredCopy},
 		{err: signin.ErrAPIDisabled, want: apiDisabledCopy},
 		{err: signin.ErrQuota, want: quotaCopy},

@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link/mocks"
@@ -76,16 +77,22 @@ func (f closingOnce) Close() error {
 	return f.Flow.Close()
 }
 
-// deps returns the dialog's dependencies over linker, with its calls run at once under the
-// test's context.
-func deps(t *testing.T, linker link.Linker) lastfmdialog.Deps {
+// opened opens the dialog over linker through its spec, as a view's ask to link Last.fm opens it,
+// with its calls run at once under the test's context.
+func opened(t *testing.T, linker link.Linker) *account.Dialog {
 	t.Helper()
 
-	return lastfmdialog.Deps{Parent: t.Context(), Linker: linker, Run: designtest.Run(t)}
+	rt := &dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}
+	d, _ := designtest.Opened(t, lastfmdialog.Spec(linker), rt, ask.LinkScrobbleMsg{Service: scrobble.Lastfm})
+
+	linked, ok := d.(*account.Dialog)
+	require.True(t, ok, "the account dialog runs Link Last.fm")
+
+	return linked
 }
 
 // typeAccount types the API account into the dialog's fields.
-func typeAccount(d *lastfmdialog.Dialog) {
+func typeAccount(d *account.Dialog) {
 	account := settings.LastfmAccount()
 
 	d.Paste(account.Key)
@@ -95,7 +102,7 @@ func typeAccount(d *lastfmdialog.Dialog) {
 
 // drawnLastfm draws the Link Last.fm dialog over the area above the 120x36 player and returns
 // its plain rows.
-func drawnLastfm(t *testing.T, d *lastfmdialog.Dialog) []string {
+func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -108,10 +115,10 @@ func drawnLastfm(t *testing.T, d *lastfmdialog.Dialog) []string {
 
 // waiting returns the dialog over linker with its sign-in started, waiting for the user to allow
 // gofi, and the wait's command, which the test runs when it chooses.
-func waiting(t *testing.T, linker link.Linker) (*lastfmdialog.Dialog, tea.Cmd) {
+func waiting(t *testing.T, linker link.Linker) (*account.Dialog, tea.Cmd) {
 	t.Helper()
 
-	d := lastfmdialog.New(deps(t, linker))
+	d := opened(t, linker)
 	t.Cleanup(d.Release)
 
 	typeAccount(d)
@@ -145,7 +152,7 @@ func TestLinks(t *testing.T) {
 		})).Return(flow, nil).Once()
 	linker.EXPECT().Link(mock.Anything, scrobble.Lastfm, flow).Return(settings.BoardUser, nil).Once()
 
-	d := lastfmdialog.New(deps(t, linker))
+	d := opened(t, linker)
 	typeAccount(d)
 
 	cmd, closed := d.Key(keymap.Enter, "")
@@ -193,7 +200,7 @@ func TestLinks(t *testing.T) {
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
-	d := lastfmdialog.New(deps(t, nil))
+	d := opened(t, mocks.NewMockLinker(t))
 	d.Click(designtest.Control(t, d, box.ContinueCopy))
 	require.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 
@@ -237,7 +244,7 @@ func TestStartFails(t *testing.T) {
 	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
 		Return(nil, fmt.Errorf("%w: Invalid API key", lastfm.ErrSignIn)).Once()
 
-	d := lastfmdialog.New(deps(t, linker))
+	d := opened(t, linker)
 
 	d.Click(designtest.Control(t, d, box.ContinueCopy))
 	assert.Equal(t, form.Status{Text: "Enter the API key", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
@@ -315,7 +322,7 @@ func TestStartShowsNoPage(t *testing.T) {
 	linker.EXPECT().Begin(mock.Anything, scrobble.Lastfm, scrobble.MethodAPIAccount, mock.Anything).
 		Return(flow, nil).Once()
 
-	d := lastfmdialog.New(deps(t, linker))
+	d := opened(t, linker)
 	typeAccount(d)
 
 	cmd, _ := d.Key(keymap.Enter, "")

@@ -176,9 +176,12 @@ func TestFlexBool(t *testing.T) {
 	require.Error(t, flag.UnmarshalJSON([]byte(`nope`)))
 }
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheToken covers the account token staying with plex.tv. A redirect of plex.tv
-// to another server reaches nothing and fails with [httpx.ErrUnsafeRedirect]. That holds over
-// plain http and from https to plain http.
+// to another server reaches nothing and fails with a refusal naming both addresses. That holds
+// over plain http and from https to plain http.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +197,8 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = tv.Servers(t.Context(), token)
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		require.EqualError(t, err, fmt.Sprintf(`/api/v2/resources: Get "%[2]s/api/v2/resources": %[3]s: %[1]s/api/v2/resources to %[2]s/api/v2/resources`,
+			origin.URL, rec.URL(), redirectRefusal))
 		assert.NotContains(t, err.Error(), testServerToken)
 		assert.Empty(t, rec.Requests(), "the other server never hears from gofi")
 	}

@@ -53,7 +53,7 @@ func TestRegistry(t *testing.T) {
 	assert.Equal(t, silent{name: "second"}, player.Open)
 
 	_, err = registry.Lookup("nowhere")
-	require.ErrorIs(t, err, ErrUnknownSource)
+	require.ErrorIs(t, err, errUnknownSource)
 	assert.Empty(t, registry.All(), "a registered player lists nowhere")
 }
 
@@ -91,7 +91,7 @@ func TestRegistryListed(t *testing.T) {
 	registry.Put(&refused)
 
 	_, err := registry.Lookup("subsonic:2")
-	require.ErrorIs(t, err, ErrUnknownSource, "a source that could not be built plays nothing")
+	require.ErrorIs(t, err, errUnknownSource, "a source that could not be built plays nothing")
 	assert.Len(t, registry.All(), 4, "it still lists")
 	require.ErrorIs(t, registry.All()[3].Err, ErrSignIn)
 
@@ -112,7 +112,7 @@ func TestRegistryListed(t *testing.T) {
 	registry.Remove("nowhere")
 
 	_, err = registry.Lookup("subsonic:1")
-	require.ErrorIs(t, err, ErrUnknownSource)
+	require.ErrorIs(t, err, errUnknownSource)
 	assert.Equal(t, []string{LocalKey, "plex:4", "subsonic:2"}, keysOf(registry.All()))
 }
 

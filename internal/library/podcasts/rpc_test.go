@@ -247,7 +247,7 @@ func TestServePlay(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, episodes, 1)
 
-	item := Item(&podcast, &episodes[0])
+	item := episodeItem(&podcast, &episodes[0])
 
 	rig.player.EXPECT().Play(mock.Anything, []queue.Item{item}, 0).Return(openedAt(&item, 0), nil).Once()
 
@@ -351,7 +351,7 @@ func TestResumedAt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			item := Item(&podcast, &tt.episode)
+			item := episodeItem(&podcast, &tt.episode)
 
 			playing := &item
 			if tt.playing != nil {

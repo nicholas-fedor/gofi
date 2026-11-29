@@ -328,8 +328,8 @@ func (f *linkFlow) Close() error {
 //
 // Returns:
 //   - signin.Step: [signin.Prompt], then [signin.Done].
-//   - error: [ErrNoClient], the secrets failure of a stored app, the wait's or the trade's
-//     failure, or [signin.ErrFlowDone] once the result was handed out.
+//   - error: a refusal of an empty client ID or secret, the secrets failure of a stored app, the
+//     wait's or the trade's failure, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {

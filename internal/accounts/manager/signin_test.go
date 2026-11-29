@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -326,8 +327,7 @@ func TestManagerTestEdit(t *testing.T) {
 	manager, creds, _ := signInFixture(t, kind)
 	ctx := t.Context()
 
-	added, err := accounts.Add(ctx, manager.db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t")})
-	require.NoError(t, err)
+	added := accountstest.Add(t, manager.db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t")})
 
 	given := passwordIn("other")
 	given.Secrets = map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")}
@@ -357,8 +357,7 @@ func TestManagerTestEdit(t *testing.T) {
 	other := navidrome()
 	other.Kind, other.Name = accounts.KindPlex, "plex"
 
-	plex, err := accounts.Add(ctx, manager.db, creds, other, nil)
-	require.NoError(t, err)
+	plex := accountstest.Add(t, manager.db, creds, other, nil)
 
 	_, err = manager.TestEdit(ctx, plex.Key(), signin.FieldPassword, moved)
 	require.ErrorIs(t, err, ErrUnknownKind)

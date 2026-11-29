@@ -14,6 +14,7 @@ import (
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 )
 
 // TestSourceLifecycle covers adding a server with a password, which leaves only a token in the
@@ -53,7 +54,7 @@ func TestSourceLifecycle(t *testing.T) {
 		Current: 1,
 		Volume:  1,
 	}
-	require.NoError(t, resume.Save(ctx, sess.Store, &queued))
+	resumetest.Save(t, sess.Store, &queued)
 
 	out.Reset()
 	require.NoError(t, removeSource(ctx, &out, sess, "home", opts))

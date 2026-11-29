@@ -5,6 +5,7 @@ package listenbrainz
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -59,7 +60,7 @@ func TestNew(t *testing.T) {
 
 	for _, address := range []string{"ftp://lb", "lb.example", "http://", ":bad"} {
 		_, err := newAPIClient(address, httpx.NewClient())
-		require.ErrorIs(t, err, ErrBadURL, address)
+		require.ErrorIs(t, err, errBadURL, address)
 	}
 
 	client, err := newAPIClient(DefaultURL, httpx.NewClient())
@@ -213,10 +214,13 @@ func TestSubmitErrors(t *testing.T) {
 	assert.NotContains(t, err.Error(), testToken)
 }
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheToken covers a server that redirects every request, body included, to
 // another server over plain http or from https to plain http. A check of the token and a
-// submission each fail with httpx.ErrUnsafeRedirect. The other server hears nothing, and no
-// error holds the token.
+// submission each fail with a refusal naming both addresses. The other server hears nothing,
+// and no error holds the token.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -230,11 +234,17 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = client.validate(t.Context(), secrets.New(testToken))
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		require.EqualError(t, err, fmt.Sprintf(
+			`validate-token: Get "%[2]s/1/validate-token": %[3]s: %[1]s/1/validate-token to %[2]s/1/validate-token`,
+			origin.URL, rec.URL(), redirectRefusal,
+		))
 		assert.NotContains(t, err.Error(), testToken)
 
 		err = client.submit(t.Context(), secrets.New(testToken), []trackPlay{angel})
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		require.EqualError(t, err, fmt.Sprintf(
+			`submit-listens: Post "%[2]s/1/submit-listens": %[3]s: %[1]s/1/submit-listens to %[2]s/1/submit-listens`,
+			origin.URL, rec.URL(), redirectRefusal,
+		))
 		assert.NotContains(t, err.Error(), testToken)
 
 		assert.Empty(t, rec.Requests(), "the other server hears nothing")

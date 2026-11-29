@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 	radioflags "github.com/nicholas-fedor/gofi/internal/cli/flags/radio"
-	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // searchDefaults returns the search flags of gofi radio search when none is given.
@@ -139,7 +138,7 @@ func TestSearchRefusals(t *testing.T) {
 
 	fake.Fail(http.StatusServiceUnavailable)
 
-	require.ErrorIs(t, search("fip", searchDefaults()), directory.ErrUnavailable)
+	require.EqualError(t, search("fip", searchDefaults()), "find stations: no radio-browser server answered: "+fake.URL()+" answered HTTP 503")
 }
 
 // TestShorten covers long names and tags ending in an ellipsis within their column.

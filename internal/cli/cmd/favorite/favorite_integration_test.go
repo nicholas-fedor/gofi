@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume/resumetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -79,9 +79,9 @@ func TestFavoriteCommands(t *testing.T) {
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)
-	require.NoError(t, resume.Save(t.Context(), sess.Store, &queue.Saved{
+	resumetest.Save(t, sess.Store, &queue.Saved{
 		Items: []queue.Item{angel()}, Order: []int{0}, Current: 0, Volume: 1, Repeat: queue.RepeatOff,
-	}))
+	})
 	_, err = stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 	require.NoError(t, sess.Close())
@@ -188,7 +188,7 @@ func TestFavoriteArgs(t *testing.T) {
 	}
 
 	_, err := gofi(t, data, "favorite", "list", "--kind", "playlist")
-	require.ErrorIs(t, err, favorites.ErrBadKind)
+	require.EqualError(t, err, "favorite list: a favorite is a track, an album, an artist or a station: \"playlist\"")
 }
 
 // TestFavoriteCommandsRunning covers the favorite commands while gofi runs. Add and remove go

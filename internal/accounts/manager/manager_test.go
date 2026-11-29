@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -110,7 +111,6 @@ func (r *removals) tell(_ context.Context, key string) error {
 func newManagerFixture(t *testing.T) *managerFixture {
 	t.Helper()
 
-	ctx := t.Context()
 	db := openStore(t)
 	creds := secretstest.NewMemory()
 	keys := make([]string, 0, 2)
@@ -119,8 +119,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 		{Kind: accounts.KindSubsonic, Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Server: "navidrome"},
 		{Kind: accounts.KindJellyfin, Name: "Jellyfin", URL: "https://jellyfin.home.lan", User: "", Server: ""},
 	} {
-		added, err := accounts.Add(ctx, db, creds, &acct, map[string]secrets.Secret{"token": secrets.New("t")})
-		require.NoError(t, err)
+		added := accountstest.Add(t, db, creds, &acct, map[string]secrets.Secret{"token": secrets.New("t")})
 
 		keys = append(keys, added.Key())
 	}
@@ -180,9 +179,8 @@ func TestManagerFreeName(t *testing.T) {
 		assert.Equal(t, want, name, base)
 	}
 
-	_, err := accounts.Add(ctx, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "Jellyfin-2", URL: "https://jf.example"},
+	accountstest.Add(t, f.db, f.creds, &accounts.Account{Kind: accounts.KindJellyfin, Name: "Jellyfin-2", URL: "https://jf.example"},
 		map[string]secrets.Secret{"token": secrets.New("t")})
-	require.NoError(t, err)
 
 	name, err := f.manager.freeName(ctx, "Jellyfin")
 	require.NoError(t, err)
@@ -307,12 +305,11 @@ func TestManagerRemoveYouTube(t *testing.T) {
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 
 	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com", InSearch: true}
-	added, err := accounts.Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)
-	require.NoError(t, err)
+	added := accountstest.Add(t, f.db, secretstest.NewMemory(), &acct, nil)
 
 	require.NoError(t, f.manager.Remove(t.Context(), added.Key()))
 
-	_, err = accounts.Find(t.Context(), f.db, "youtube")
+	_, err := accounts.Find(t.Context(), f.db, "youtube")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 

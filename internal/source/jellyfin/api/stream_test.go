@@ -76,8 +76,7 @@ func TestPrimaryImageFailures(t *testing.T) {
 	}{
 		{name: "no image", id: "bare", token: jellyfintest.ServerToken, wantErr: ErrNotFound},
 		{name: "empty ID", id: "", token: jellyfintest.ServerToken, wantErr: ErrNotFound},
-		{name: "refused token", id: "bare", token: "stale", wantErr: ErrBadCredentials},
-		{name: "not an image", id: "page", token: jellyfintest.ServerToken, wantErr: httpx.ErrNotImage},
+		{name: "refused token", id: "bare", token: "stale", wantErr: errBadCredentials},
 	}
 
 	for _, tt := range tests {
@@ -90,4 +89,12 @@ func TestPrimaryImageFailures(t *testing.T) {
 			assert.NotContains(t, err.Error(), tt.token, "the token stays out of errors")
 		})
 	}
+
+	t.Run("not an image", func(t *testing.T) {
+		t.Parallel()
+
+		img, err := newClient(t, server, jellyfintest.ServerToken).PrimaryImage(t.Context(), "page", 300)
+		require.EqualError(t, err, `/Items/page/Images/Primary: the server did not send an image: "application/json"`)
+		assert.Empty(t, img.Data)
+	})
 }

@@ -4,11 +4,13 @@
 package radio
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -16,7 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -125,14 +129,19 @@ func TestStationRows(t *testing.T) {
 	paradise, err := lib.AddStation(t.Context(), "Radio Paradise", "https://rp.example/flac", stations.Details{})
 	require.NoError(t, err)
 
-	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", audio.Live{
+	var failures bytes.Buffer
+
+	log := zerolog.New(&failures)
+	heard := stations.NewRecorder(db, &log)
+	heard.Record(t.Context(), &queue.Item{Source: source.RadioKey, Ref: "https://kexp.example/stream"}, audio.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
 		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
-	}))
-	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", audio.Live{
+	})
+	heard.Record(t.Context(), &queue.Item{Source: source.RadioKey, Ref: "https://rp.example/flac"}, audio.Live{
 		Name: "", Genre: "", Description: "",
 		Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
-	}))
+	})
+	assert.Empty(t, failures.String(), "each stream's report fills its station")
 
 	rows, err := stationRows(t.Context(), deps)
 	require.NoError(t, err)

@@ -218,7 +218,7 @@ func TestIndexerScanLibrary(t *testing.T) {
 	require.NoError(t, indexer.KeepFolders(ctx, nil))
 
 	_, err = indexer.ScanLibrary(ctx, nil)
-	require.ErrorIs(t, err, ErrNoFolders, "the test's OS music folder is not there")
+	require.ErrorIs(t, err, errNoFolders, "the test's OS music folder is not there")
 }
 
 // TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi local scan builds it

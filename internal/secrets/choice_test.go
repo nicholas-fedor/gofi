@@ -93,7 +93,7 @@ func TestOpenChosen(t *testing.T) {
 	require.NoError(t, store.Check(ctx))
 
 	_, err = OpenChosen(ctx, choice, path, answer("nope"))
-	require.ErrorIs(t, err, ErrWrongPassphrase)
+	require.ErrorIs(t, err, errWrongPassphrase)
 
 	_, err = OpenChosen(ctx, chosen("vault"), path, answer("pw"))
 	require.ErrorIs(t, err, ErrUnknownBackend)

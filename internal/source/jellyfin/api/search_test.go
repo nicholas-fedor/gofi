@@ -188,8 +188,8 @@ func TestSearchFailure(t *testing.T) {
 		// status is the HTTP status the failing request gets.
 		status int
 	}{
-		{want: ErrBadResponse, failing: kindArtists, status: http.StatusInternalServerError},
-		{want: ErrBadCredentials, failing: kindAlbums, status: http.StatusUnauthorized},
+		{want: errBadResponse, failing: kindArtists, status: http.StatusInternalServerError},
+		{want: errBadCredentials, failing: kindAlbums, status: http.StatusUnauthorized},
 		{want: ErrNotFound, failing: kindTracks, status: http.StatusNotFound},
 	}
 

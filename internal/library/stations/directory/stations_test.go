@@ -126,7 +126,7 @@ func TestStationByID(t *testing.T) {
 	assert.False(t, silent.LastCheckOK)
 
 	_, err = client.station(t.Context(), "00000000-0000-4000-8000-000000000000")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 
 	_, err = client.station(t.Context(), "56f6bfc1")
 	require.ErrorIs(t, err, errBadID)

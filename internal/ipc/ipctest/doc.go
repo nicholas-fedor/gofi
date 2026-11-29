@@ -5,4 +5,7 @@
 // socket. It holds a data directory's instance lock and serves the directory's socket, as the
 // running gofi does. A command that takes the lock to change the database itself then fails. A
 // command that only reads the database still works.
+//
+// It also hands a test the queue item a podcast play gives the player, as the play method makes
+// it on a socket of its own.
 package ipctest

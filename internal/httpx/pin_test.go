@@ -14,9 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPinned covers a pinned client: a request its allow takes is sent, and one it refuses
-// fails with [ErrOffHost] before anything is sent. A redirect to a refused address is refused
-// too.
+// TestPinned covers a pinned client, which sends only the requests its allow takes.
+//
+// A request it refuses fails before anything is sent, with a refusal naming the host. A redirect
+// to a refused address is refused too.
 func TestPinned(t *testing.T) {
 	t.Parallel()
 
@@ -58,13 +59,13 @@ func TestPinned(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.Do(req) //nolint:bodyclose // A refused request has no response.
-	require.ErrorIs(t, err, ErrOffHost)
+	require.ErrorIs(t, err, errOffHost)
 	require.ErrorContains(t, err, "elsewhere.example")
 
 	before := hits.Load()
 
 	_, err = get(client, "/away") //nolint:bodyclose // A refused redirect has no response.
-	require.ErrorIs(t, err, ErrOffHost)
+	require.ErrorIs(t, err, errOffHost)
 	assert.Equal(t, before+1, hits.Load(), "the redirect's target is never sent")
 }
 

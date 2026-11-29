@@ -92,8 +92,8 @@ const (
 const idShape = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 
 var (
-	// ErrNotFound is returned for a station UUID radio-browser does not list.
-	ErrNotFound = errors.New("radio-browser lists no station with that id")
+	// errNotFound is returned for a station UUID radio-browser does not list.
+	errNotFound = errors.New("radio-browser lists no station with that id")
 	// errBadID is returned for a station ID that is not a UUID.
 	errBadID = errors.New("station ids are UUIDs, such as 9617a958-0601-11e8-ae97-52543be04c81")
 )
@@ -181,7 +181,8 @@ func (c *Client) topVoted(ctx context.Context, limit int) ([]Station, error) {
 //
 // Returns:
 //   - station: the station.
-//   - error: a refusal of an ID that is not a UUID, [ErrNotFound], or the request failure, as [Client] describes it.
+//   - error: a refusal of an ID that is not a UUID, a failure for an ID the directory does not
+//     list, or the request failure, as [Client] describes it.
 func (c *Client) station(ctx context.Context, id string) (Station, error) {
 	uuid, ok := normalID(id)
 	if !ok {
@@ -199,7 +200,7 @@ func (c *Client) station(ctx context.Context, id string) (Station, error) {
 		}
 	}
 
-	return Station{}, fmt.Errorf("%w: %s", ErrNotFound, uuid)
+	return Station{}, fmt.Errorf("%w: %s", errNotFound, uuid)
 }
 
 // Click tells radio-browser that the user started the station with a UUID, as the directory

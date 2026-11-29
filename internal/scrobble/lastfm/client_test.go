@@ -289,10 +289,13 @@ func TestDecodeErrors(t *testing.T) {
 	require.Error(t, err)
 }
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a
 // 307 or a 308. Those send the form body with the API key, the signature and the session key
-// again, over plain http or from https to plain http. Each call fails with
-// httpx.ErrUnsafeRedirect. The other server hears nothing, and no error holds a key.
+// again, over plain http or from https to plain http. Each call fails with a refusal naming
+// both addresses. The other server hears nothing, and no error holds a key.
 func TestRedirectsKeepTheKeys(t *testing.T) {
 	t.Parallel()
 
@@ -310,7 +313,10 @@ func TestRedirectsKeepTheKeys(t *testing.T) {
 			_, err = client.scrobble(t.Context(), secrets.New(testAccount.Session), []trackPlay{{
 				At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
 			}})
-			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+			require.EqualError(t, err, fmt.Sprintf(
+				`track.scrobble: Post "%[2]s/2.0/": %[3]s: %[1]s/2.0/ to %[2]s/2.0/`,
+				origin.URL, rec.URL(), redirectRefusal,
+			))
 
 			for _, key := range []string{testAccount.Key, testAccount.Session} {
 				assert.NotContains(t, err.Error(), key)

@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 
 	"github.com/stretchr/testify/assert"
@@ -217,6 +216,9 @@ func TestConnect(t *testing.T) {
 	require.NoError(t, signedOut(nil))
 }
 
+// offHost is how a pinned client words an address off the hosts it may reach.
+const offHost = "refused an address off the hosts the service serves its media from"
+
 // TestMediaClientPinned covers the client the source fetches audio with: it reaches YouTube's
 // media hosts over https and refuses any other address before anything is sent, as a redirect
 // could name. The end-to-end tests' loopback media is reached only when the endpoints allow it.
@@ -241,8 +243,10 @@ func TestMediaClientPinned(t *testing.T) {
 	src := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
 
 	require.NoError(t, get(src, "https://rr3---sn-abc.googlevideo.com/videoplayback"))
-	require.ErrorIs(t, get(src, "https://media.example/videoplayback"), httpx.ErrOffHost)
-	require.ErrorIs(t, get(src, "http://127.0.0.1:8080/media"), httpx.ErrOffHost)
+	require.EqualError(t, get(src, "https://media.example/videoplayback"),
+		`request audio: Get "https://media.example": `+offHost+": media.example")
+	require.EqualError(t, get(src, "http://127.0.0.1:8080/media"),
+		`request audio: Get "http://127.0.0.1:8080": `+offHost+": 127.0.0.1")
 
 	loopback := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))

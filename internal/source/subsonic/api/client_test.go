@@ -32,7 +32,7 @@ func TestNew(t *testing.T) {
 
 	for _, bad := range []string{"music.example", "ftp://music.example", "https://", "::"} {
 		_, err = New(bad, Auth{}, httpx.NewClient())
-		require.ErrorIs(t, err, ErrBadURL, bad)
+		require.ErrorIs(t, err, errBadURL, bad)
 	}
 }
 
@@ -52,7 +52,7 @@ func TestPing(t *testing.T) {
 	assert.Equal(t, Software{Type: "navidrome", Version: "0.53.3", API: "1.16.1", OpenSubsonic: true}, got)
 
 	_, err = newClient(t, server, "wrong").Ping(t.Context())
-	require.ErrorIs(t, err, ErrBadCredentials)
+	require.ErrorIs(t, err, errBadCredentials)
 
 	keyed, err := New(server.URL, APIKeyAuth(secrets.New(subsonictest.CatalogKey)), httpx.NewClient())
 	require.NoError(t, err)
@@ -140,9 +140,9 @@ func TestStatusFailure(t *testing.T) {
 		// status is the HTTP status.
 		status int
 	}{
-		{name: "bare 401", status: http.StatusUnauthorized, body: "", want: ErrBadCredentials},
+		{name: "bare 401", status: http.StatusUnauthorized, body: "", want: errBadCredentials},
 		{
-			name: "401 with code 40", status: http.StatusUnauthorized, want: ErrBadCredentials,
+			name: "401 with code 40", status: http.StatusUnauthorized, want: errBadCredentials,
 			body: `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"wrong"}}}`,
 		},
 		{
@@ -150,7 +150,7 @@ func TestStatusFailure(t *testing.T) {
 			body: `{"subsonic-response":{"status":"failed","error":{"code":41,"message":"no tokens"}}}`,
 		},
 		{
-			name: "invalid API key", status: http.StatusOK, want: ErrBadCredentials,
+			name: "invalid API key", status: http.StatusOK, want: errBadCredentials,
 			body: `{"subsonic-response":{"status":"failed","error":{"code":44,"message":"bad key"}}}`,
 		},
 		{name: "forbidden", status: http.StatusForbidden, body: "<html>", want: errBadResponse},
@@ -182,9 +182,12 @@ func TestStatusFailure(t *testing.T) {
 	}
 }
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheCredentials covers a server that redirects every request to another
 // server, query and all. The redirect goes over plain http or from https to plain http. The
-// request fails with httpx.ErrUnsafeRedirect, and the other server hears nothing. The error
+// request fails with a refusal naming both addresses, and the other server hears nothing. The error
 // holds no credential, for a salted token and for an API key.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
@@ -203,10 +206,12 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 			require.NoError(t, err)
 
 			_, err = client.FileRange(t.Context(), "s1", 0, -1) //nolint:bodyclose // The call fails, with no body.
-			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+			require.EqualError(t, err, fmt.Sprintf(`stream: Get "%[2]s/rest/stream": %[3]s: %[1]s/rest/stream to %[2]s/rest/stream`,
+				origin.URL, rec.URL(), redirectRefusal))
 
 			_, err = client.Ping(t.Context())
-			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+			require.EqualError(t, err, fmt.Sprintf(`ping: Get "%[2]s/rest/ping": %[3]s: %[1]s/rest/ping to %[2]s/rest/ping`,
+				origin.URL, rec.URL(), redirectRefusal))
 
 			for _, secret := range []secrets.Secret{auth.Token, auth.Salt, auth.APIKey} {
 				if !secret.Empty() {
@@ -239,7 +244,7 @@ func TestErrorsSignIn(t *testing.T) {
 
 	for err, signIn := range map[error]bool{
 		errNoCredentials:                       true,
-		ErrBadCredentials:                      true,
+		errBadCredentials:                      true,
 		errTokenUnsupported:                    true,
 		&APIError{Code: 40, Message: "wrong"}:  true,
 		&APIError{Code: 41, Message: "token"}:  true,
@@ -265,8 +270,8 @@ func TestErrorsSignIn(t *testing.T) {
 func TestClientErrorCategories(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrBadCredentials, source.ErrSignIn)
-	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
+	require.ErrorIs(t, errBadCredentials, source.ErrSignIn)
+	require.ErrorIs(t, errBadCredentials, signin.ErrRefused)
 	require.ErrorIs(t, errTokenUnsupported, source.ErrSignIn)
 	require.NotErrorIs(t, errTokenUnsupported, signin.ErrRefused)
 	require.ErrorIs(t, &APIError{Code: 40, Message: "wrong"}, signin.ErrRefused)
@@ -276,6 +281,6 @@ func TestClientErrorCategories(t *testing.T) {
 	require.ErrorIs(t, &APIError{Code: 43, Message: "both"}, errMethodConflict)
 	require.ErrorIs(t, errMethodConflict, source.ErrSignIn)
 	require.NotErrorIs(t, errMethodConflict, signin.ErrRefused)
-	require.ErrorIs(t, ErrBadURL, accounts.ErrBadURL)
+	require.ErrorIs(t, errBadURL, accounts.ErrBadURL)
 	require.ErrorIs(t, &APIError{Code: 50, Message: "role"}, source.ErrNotAllowed)
 }

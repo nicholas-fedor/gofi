@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -28,8 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
@@ -130,8 +129,8 @@ func TestJellyfinLifecycle(t *testing.T) {
 
 	acct, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
-	assert.Equal(t, "u1", acct.Extra[jellyfin.ExtraUser])
-	assert.True(t, strings.HasPrefix(acct.Extra[jellyfin.ExtraDevice], "gofi-"))
+	assert.Equal(t, "u1", acct.Extra["userId"])
+	assert.True(t, strings.HasPrefix(acct.Extra["deviceId"], "gofi-"))
 
 	out.Reset()
 	require.NoError(t, testAccount(ctx, &out, sess, "den", opts))
@@ -150,11 +149,13 @@ func TestAddJellyfinRefusals(t *testing.T) {
 	var out bytes.Buffer
 
 	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", server.URL, sourceflags.AddFlags{}, opts), errNoJellyfinUser)
-	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts), api.ErrBadCredentials)
+	err := addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts)
+	require.ErrorIs(t, err, signin.ErrRefused)
+	require.EqualError(t, err, "log in to den: log in: /Users/AuthenticateByName: the server refused the user name, password or token")
 	require.Error(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts), "no answers left")
 
 	_, _, opts = fixture(t, password)
-	require.ErrorIs(t, addJellyfin(ctx, &out, sess, "den", "jf.example", nickLogin(), opts), api.ErrBadURL)
+	require.EqualError(t, addJellyfin(ctx, &out, sess, "den", "jf.example", nickLogin(), opts), "log in to den: server URL must start with http:// or https://")
 
 	store.SetDown(true)
 
@@ -162,7 +163,7 @@ func TestAddJellyfinRefusals(t *testing.T) {
 	downStore.SetDown(true)
 	require.Error(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), downOpts))
 
-	_, err := accounts.Find(ctx, sess.Store, "den")
+	_, err = accounts.Find(ctx, sess.Store, "den")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
@@ -323,7 +324,7 @@ func TestAdditions(t *testing.T) {
 		t.Run(add.kind, func(t *testing.T) {
 			t.Parallel()
 
-			kind, err := connector.Kind(add.kind)
+			declared, err := connector.Declaration(add.kind)
 			require.NoError(t, err)
 
 			taken := map[string]bool{}
@@ -331,10 +332,10 @@ func TestAdditions(t *testing.T) {
 			for j := range flags {
 				method := add.method(&flags[j])
 
-				declared, declErr := signin.MethodNamed(kind.Methods(), method)
-				require.NoError(t, declErr)
+				named, namedErr := signin.MethodNamed(declared.Methods, method)
+				require.NoError(t, namedErr)
 
-				for _, field := range declared.Fields {
+				for _, field := range named.Fields {
 					taken[field.Name] = true
 
 					if field.Secret {
@@ -362,7 +363,7 @@ func TestAdditionFill(t *testing.T) {
 	t.Parallel()
 
 	add := *additionOf(accounts.KindSubsonic)
-	add.missing = map[string]error{signin.FieldUser: errNoUser, signin.FieldServer: errSeveralServers}
+	add.missing = map[string]error{signin.FieldUser: errNoUser, signin.FieldServer: errors.New("name a server")}
 	method := &signin.Method{Name: signin.MethodPassword, Label: "", Page: "", Redirect: "", Fields: []signin.Field{
 		{Name: signin.FieldUser, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false},
 		{Name: signin.FieldServer, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
@@ -465,7 +466,7 @@ func TestAddSoundCloudRefusals(t *testing.T) {
 
 	empty := *opts
 	empty.Ask = answers("", "")
-	require.ErrorIs(t, addSoundCloud(t.Context(), &out, sess, "", &empty), soundcloud.ErrNoClient)
+	require.EqualError(t, addSoundCloud(t.Context(), &out, sess, "", &empty), "add SoundCloud: a client ID and a client secret are needed")
 
 	user.steps = []func(*soundCloudUser) string{paste}
 	require.NoError(t, addSoundCloud(t.Context(), &out, sess, "", opts))

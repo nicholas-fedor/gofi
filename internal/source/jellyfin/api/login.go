@@ -35,17 +35,17 @@ type QuickConnect struct {
 	// client talks to the server as the device that started the sign-in.
 	client *Client
 	// qc is the sign-in.
-	qc QuickConnectCode
+	qc quickConnectCode
 	// url is the server address.
 	url string
 	// deviceID is the device the sign-in belongs to.
 	deviceID string
 }
 
-// QuickConnectCode is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
+// quickConnectCode is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
 // It belongs to the device ID of the client that started it, which the token it brings is tied
 // to.
-type QuickConnectCode struct {
+type quickConnectCode struct {
 	// Secret trades for an access token once the code is approved.
 	Secret secrets.Secret
 	// Code is what the user enters in Jellyfin to approve the sign-in.
@@ -93,7 +93,8 @@ var errQuickConnectOff = signin.Failure("quick connect is turned off on the serv
 //
 // Returns:
 //   - Login: the login.
-//   - error: [ErrBadURL], [ErrBadCredentials], or the call failure.
+//   - error: a refusal of an address that is not http or https, a refusal of the credentials, or
+//     the call failure.
 func LogIn(
 	ctx context.Context, rawURL, deviceID, user string, password secrets.Secret, client *http.Client,
 ) (Login, error) {
@@ -105,7 +106,7 @@ func LogIn(
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	login, err := jf.Login(ctx, user, password)
+	login, err := jf.authenticate(ctx, user, password)
 	if err != nil {
 		return Login{}, fmt.Errorf("log in: %w", err)
 	}
@@ -124,7 +125,8 @@ func LogIn(
 //
 // Returns:
 //   - *QuickConnect: the sign-in.
-//   - error: [ErrBadURL], [errQuickConnectOff], or the call failure.
+//   - error: a refusal of an address that is not http or https, a failure for Quick Connect turned
+//     off, or the call failure.
 func StartQuickConnect(
 	ctx context.Context, rawURL, deviceID string, client *http.Client,
 ) (*QuickConnect, error) {
@@ -136,7 +138,7 @@ func StartQuickConnect(
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	qc, err := jf.StartQuickConnect(ctx)
+	qc, err := jf.initiateQuickConnect(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("start quick connect: %w", err)
 	}
@@ -186,7 +188,7 @@ func (q *QuickConnect) Wait(ctx context.Context, poll time.Duration) (Login, err
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	login, err := q.client.FinishQuickConnect(ctx, &q.qc)
+	login, err := q.client.finishQuickConnect(ctx, &q.qc)
 	if err != nil {
 		return Login{}, fmt.Errorf("finish quick connect: %w", err)
 	}
@@ -206,7 +208,7 @@ func (q *QuickConnect) check(ctx context.Context) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	approved, err := q.client.CheckQuickConnect(ctx, &q.qc)
+	approved, err := q.client.checkQuickConnect(ctx, &q.qc)
 	if err != nil {
 		return false, fmt.Errorf("check quick connect: %w", err)
 	}
@@ -237,7 +239,7 @@ func describe(
 	return Login{Auth: *login, Info: info, URL: rawURL, DeviceID: deviceID}, nil
 }
 
-// CheckQuickConnect reports whether the user approved a Quick Connect code.
+// checkQuickConnect reports whether the user approved a Quick Connect code.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -245,12 +247,12 @@ func describe(
 //
 // Returns:
 //   - bool: whether the code was approved.
-//   - error: [errQuickConnectOff], or the call failure.
-func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (bool, error) {
+//   - error: a failure for Quick Connect turned off, or the call failure.
+func (c *Client) checkQuickConnect(ctx context.Context, qc *quickConnectCode) (bool, error) {
 	var state quickConnectResult
 
 	err := c.getJSON(ctx, quickConnectStatePath, url.Values{"secret": {qc.Secret.Reveal()}}, &state)
-	if errors.Is(err, ErrBadCredentials) {
+	if errors.Is(err, errBadCredentials) {
 		return false, fmt.Errorf("%s: %w", quickConnectStatePath, errQuickConnectOff)
 	}
 
@@ -261,7 +263,7 @@ func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (b
 	return state.Authenticated, nil
 }
 
-// FinishQuickConnect trades an approved Quick Connect sign-in for an access token, which the
+// finishQuickConnect trades an approved Quick Connect sign-in for an access token, which the
 // client then sends.
 //
 // Parameters:
@@ -270,8 +272,8 @@ func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (b
 //
 // Returns:
 //   - Auth: the token and the user's ID and name.
-//   - error: [ErrBadCredentials] for a sign-in not approved, or the call failure.
-func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (Auth, error) {
+//   - error: a refusal of a sign-in not approved, or the call failure.
+func (c *Client) finishQuickConnect(ctx context.Context, qc *quickConnectCode) (Auth, error) {
 	resp, err := c.do(ctx, http.MethodPost, quickConnectAuthPath, nil, map[string]string{"Secret": qc.Secret.Reveal()})
 	if err != nil {
 		return Auth{}, err
@@ -287,7 +289,7 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (
 	}
 
 	if result.AccessToken == "" || result.User.ID == "" {
-		return Auth{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
+		return Auth{}, fmt.Errorf("quick connect: %w", errBadResponse)
 	}
 
 	c.token = secrets.New(result.AccessToken)
@@ -295,34 +297,34 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (
 	return Auth{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
 }
 
-// StartQuickConnect starts a Quick Connect sign-in, which the user approves by entering its
+// initiateQuickConnect starts a Quick Connect sign-in, which the user approves by entering its
 // code in Jellyfin. No password reaches gofi.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - QuickConnectCode: the sign-in, with the code to show.
-//   - error: [errQuickConnectOff], or the call failure.
-func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error) {
+//   - quickConnectCode: the sign-in, with the code to show.
+//   - error: a failure for Quick Connect turned off, or the call failure.
+func (c *Client) initiateQuickConnect(ctx context.Context) (quickConnectCode, error) {
 	var enabled bool
 
 	err := c.getJSON(ctx, quickConnectEnabledPath, nil, &enabled)
 	if err != nil {
-		return QuickConnectCode{}, err
+		return quickConnectCode{}, err
 	}
 
 	if !enabled {
-		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, errQuickConnectOff)
+		return quickConnectCode{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, errQuickConnectOff)
 	}
 
 	resp, err := c.do(ctx, http.MethodPost, quickConnectInitiatePath, nil, nil)
-	if errors.Is(err, ErrBadCredentials) {
-		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, errQuickConnectOff)
+	if errors.Is(err, errBadCredentials) {
+		return quickConnectCode{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, errQuickConnectOff)
 	}
 
 	if err != nil {
-		return QuickConnectCode{}, err
+		return quickConnectCode{}, err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
@@ -331,12 +333,12 @@ func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error
 
 	err = decodeResponse(resp.Body, quickConnectInitiatePath, &started)
 	if err != nil {
-		return QuickConnectCode{}, err
+		return quickConnectCode{}, err
 	}
 
 	if started.Secret == "" || started.Code == "" {
-		return QuickConnectCode{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
+		return quickConnectCode{}, fmt.Errorf("quick connect: %w", errBadResponse)
 	}
 
-	return QuickConnectCode{Secret: secrets.New(started.Secret), Code: started.Code}, nil
+	return quickConnectCode{Secret: secrets.New(started.Secret), Code: started.Code}, nil
 }

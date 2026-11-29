@@ -115,7 +115,7 @@ func TestFinderStation(t *testing.T) {
 	assert.Equal(t, directorytest.Arte, station.UUID)
 
 	_, err = finder.Station(t.Context(), "00000000-0000-4000-8000-000000000000")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 }
 
 // TestResolve covers the IDs a pick takes:
@@ -203,5 +203,5 @@ func TestFinderSearchFailure(t *testing.T) {
 	fake.Fail(http.StatusServiceUnavailable)
 
 	_, err := finder.Search(t.Context(), &Query{Name: "fip", Order: OrderVotes, Limit: 20, Reverse: true})
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, errUnavailable)
 }

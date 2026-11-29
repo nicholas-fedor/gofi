@@ -46,12 +46,12 @@ type server struct {
 
 // Jellyfin source details.
 const (
-	// FieldToken is the credential field holding the access token.
-	FieldToken = "token"
-	// ExtraUser is the extra detail holding the user's ID.
-	ExtraUser = "userId"
-	// ExtraDevice is the extra detail holding gofi's device ID on the server.
-	ExtraDevice = "deviceId"
+	// fieldToken is the credential field holding the access token.
+	fieldToken = "token"
+	// extraUser is the extra detail holding the user's ID.
+	extraUser = "userId"
+	// extraDevice is the extra detail holding gofi's device ID on the server.
+	extraDevice = "deviceId"
 )
 
 // errUnknownFormat is returned for a stream whose media type gofi cannot decode.
@@ -112,8 +112,8 @@ func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 func newServer(
 	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client, containers string,
 ) (*server, error) {
-	token := fields[FieldToken]
-	userID, deviceID := acct.Extra[ExtraUser], acct.Extra[ExtraDevice]
+	token := fields[fieldToken]
+	userID, deviceID := acct.Extra[extraUser], acct.Extra[extraDevice]
 
 	if token.Empty() || userID == "" || deviceID == "" {
 		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)

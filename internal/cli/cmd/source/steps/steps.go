@@ -30,9 +30,6 @@ type Stepper struct {
 	// Prompt returns the text that shows a step asking the user to act outside gofi, such as a
 	// code to enter. It is nil for a kind whose sign-in shows none.
 	Prompt func(prompt signin.Prompt) string
-	// Several is the failure for a choice of several options, which the terminal does not ask
-	// about. It is nil for [signin.ErrNeedsUser].
-	Several error
 }
 
 // Question is how the terminal asks for one secret field of a sign-in.
@@ -104,8 +101,8 @@ func AskSecrets(
 // Returns:
 //   - signin.Flow: a flow whose only step is what the sign-in found.
 //   - error: [ErrNotApproved] when the wait ran out or the code expired, the output failure,
-//     Several for a choice of several options, [signin.ErrNeedsUser] for a step the terminal
-//     cannot take, or the sign-in's failure.
+//     the choice's own refusal for a choice of several options, [signin.ErrNeedsUser] for a step
+//     the terminal cannot take, or the sign-in's failure.
 //
 //nolint:ireturn // The accounts manager takes the result as a flow, as every sign-in hands it out.
 func (s *Stepper) Take(ctx context.Context, out io.Writer, flow signin.Flow, opts *Options) (signin.Flow, error) {
@@ -123,14 +120,14 @@ func (s *Stepper) Take(ctx context.Context, out io.Writer, flow signin.Flow, opt
 //   - choice: the choice.
 //
 // Returns:
-//   - error: Several with the options' names for a choice of several, [signin.ErrNeedsUser]
-//     when Several is nil, or the pick's failure.
+//   - error: the choice's Several refusal with the options' names for a choice of several,
+//     [signin.ErrNeedsUser] when it has none, or the pick's failure.
 func (s *Stepper) choose(choice *signin.Choose) error {
 	switch {
 	case len(choice.Options) == 1:
 		return choice.Pick(0) //nolint:wrapcheck // The sign-in's failure says what failed.
-	case s.Several != nil:
-		return fmt.Errorf("%w: %s", s.Several, strings.Join(choice.Options, ", "))
+	case choice.Several != nil:
+		return fmt.Errorf("%w: %s", choice.Several, strings.Join(choice.Options, ", "))
 	default:
 		return signin.ErrNeedsUser
 	}

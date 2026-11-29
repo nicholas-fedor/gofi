@@ -4,6 +4,7 @@
 package pms
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,16 +15,17 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
+// redirectRefusal is how a guarded client words a redirect it refuses to follow.
+const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
+
 // TestRedirectsKeepTheToken covers the token staying on the server it was meant for. A redirect
-// of a server to another server reaches nothing and fails with
-// [httpx.ErrUnsafeRedirect]. That holds over plain http and from https to plain http. A
-// redirect on the same server is followed. The client passed in keeps following redirects
-// anywhere.
+// of a server to another server reaches nothing and fails with a refusal naming both addresses.
+// That holds over plain http and from https to plain http. A redirect on the same server is
+// followed. The client passed in keeps following redirects anywhere.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -39,7 +41,8 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		require.NoError(t, err)
 
 		_, _, err = pms.Identity(t.Context())
-		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		require.EqualError(t, err, fmt.Sprintf(`/identity: Get "%[2]s/identity": %[3]s: %[1]s/identity to %[2]s/identity`,
+			origin.URL, rec.URL(), redirectRefusal))
 
 		assert.NotContains(t, err.Error(), testServerToken)
 		assert.Empty(t, rec.Requests(), "the other server never hears from gofi")

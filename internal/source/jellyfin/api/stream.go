@@ -81,8 +81,8 @@ func (c *Client) StreamAt(
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.
-//   - error: [ErrNotFound] for an item without a primary image, [ErrBadCredentials], or the
-//     request failure. An empty ID returns [ErrNotFound] without a request.
+//   - error: [ErrNotFound] for an item without a primary image, a refusal of the credentials, or
+//     the request failure. An empty ID returns [ErrNotFound] without a request.
 func (c *Client) PrimaryImage(ctx context.Context, id string, size int) (httpx.Image, error) {
 	if id == "" {
 		return httpx.Image{}, fmt.Errorf("primary image: %w", ErrNotFound)

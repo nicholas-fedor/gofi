@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -485,7 +484,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil)
-		fr.adder.AddErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
+		fr.adder.AddErr = fmt.Errorf("log in: %w", accountstest.ErrRefused)
 
 		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 		require.Contains(t, fr.Frame(), subsonicTitle)

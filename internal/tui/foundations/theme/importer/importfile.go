@@ -44,8 +44,8 @@ const (
 	firstSuffix = 2
 )
 
-// ErrUnknownFormat is returned for a file that is not a theme in a format gofi imports.
-var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
+// errUnknownFormat is returned for a file that is not a theme in a format gofi imports.
+var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
 // importData reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by what
 // the file holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
@@ -63,7 +63,8 @@ var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 //
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: [ErrUnknownFormat], or an error wrapping [theme.ErrInvalidTheme].
+//   - error: a refusal of a file that is no theme it reads, or an error wrapping
+//     [theme.ErrInvalidTheme].
 func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, error) {
 	th, format, err := parseAny(data)
 	if err != nil {
@@ -96,8 +97,8 @@ func importData(fileName string, data []byte, taken []*theme.Theme) (*Imported, 
 //
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: a failure for a file over 1 MiB, [ErrUnknownFormat], an error wrapping
-//     [theme.ErrInvalidTheme], or the read failure.
+//   - error: a failure for a file over 1 MiB, a refusal of a file that is no theme it reads, an
+//     error wrapping [theme.ErrInvalidTheme], or the read failure.
 func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 	data, err := theme.ReadCapped(path)
 	if err != nil {
@@ -122,7 +123,8 @@ func ReadImport(path string, taken []*theme.Theme) (*Imported, error) {
 //
 // Returns:
 //   - *Imported: the theme, its adjusted copy and what changed.
-//   - error: [ErrUnknownFormat], an error wrapping [theme.ErrInvalidTheme], or the read failure.
+//   - error: a refusal of a file that is no theme it reads, an error wrapping
+//     [theme.ErrInvalidTheme], or the read failure.
 func ReadTheme(_ context.Context, path string, taken []*theme.Theme) (*Imported, error) {
 	expanded, err := theme.ExpandHome(path)
 	if err != nil {
@@ -140,7 +142,8 @@ func ReadTheme(_ context.Context, path string, taken []*theme.Theme) (*Imported,
 // Returns:
 //   - *theme.Theme: the theme, named as the file names it, or "" when it gives no name.
 //   - string: the format.
-//   - error: [ErrUnknownFormat], or an error wrapping [theme.ErrInvalidTheme].
+//   - error: a refusal of a file that is no theme it reads, or an error wrapping
+//     [theme.ErrInvalidTheme].
 func parseAny(data []byte) (*theme.Theme, string, error) {
 	if theme.HasColors(data) {
 		th, err := theme.Parse(theme.FallbackID, data)
@@ -174,7 +177,7 @@ func parseAny(data []byte) (*theme.Theme, string, error) {
 
 		return th, FormatGhostty, nil
 	default:
-		return nil, "", ErrUnknownFormat
+		return nil, "", errUnknownFormat
 	}
 }
 

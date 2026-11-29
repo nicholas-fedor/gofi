@@ -117,7 +117,7 @@ func (f Finder) Search(ctx context.Context, query *Query) ([]Station, error) {
 // Returns:
 //   - Station: the station.
 //   - error: [ErrUnknownID], [ErrAmbiguousID], the memory file's read failure, or the
-//     directory's failure, such as [ErrNotFound].
+//     directory's failure, such as one for an ID it does not list.
 func (f Finder) Station(ctx context.Context, id string) (Station, error) {
 	uuid, err := f.resolve(id)
 	if err != nil {

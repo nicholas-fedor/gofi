@@ -35,7 +35,7 @@ func TestStatusOf(t *testing.T) {
 		{name: "not allowed", err: fmt.Errorf("stream: %w", ErrNotAllowed), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
-		{name: "unknown source", err: ErrUnknownSource, want: StatusOffline},
+		{name: "unknown source", err: errUnknownSource, want: StatusOffline},
 	}
 
 	for _, tt := range tests {

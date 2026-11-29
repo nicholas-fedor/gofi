@@ -79,7 +79,7 @@ func EpisodeByID(ctx context.Context, db *store.Store, id int64) (Episode, error
 // Parameters:
 //   - ctx: bounds the query.
 //   - db: the database.
-//   - refs: the refs, as [Ref] makes them.
+//   - refs: the refs, each an episode's ID in decimal.
 //
 // Returns:
 //   - map[string]bool: true for the ref of each episode gofi keeps.
@@ -115,7 +115,7 @@ func Kept(ctx context.Context, db *store.Store, refs []string) (map[string]bool,
 	}
 
 	for _, id := range found {
-		kept[Ref(id)] = true
+		kept[idRef(id)] = true
 	}
 
 	return kept, nil

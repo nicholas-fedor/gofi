@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including:
+// TestSaveLoadRoundTrip covers that Load returns exactly what a save wrote, including:
 //   - non-UTF-8 refs.
 //   - a track's format.
 //   - the refs of the albums local and server tracks belong to.
@@ -24,7 +24,7 @@ import (
 //   - gain data with every value given and with some missing.
 //   - every player setting.
 //
-// It also covers that a second Save replaces the first queue.
+// It also covers that a second save replaces the first queue.
 func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -62,14 +62,14 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		Shuffle:  true,
 	}
 
-	require.NoError(t, Save(t.Context(), db, &saved))
+	require.NoError(t, saveQueue(t.Context(), db, &saved))
 
 	loaded, err := load(t.Context(), db)
 	require.NoError(t, err)
 	assert.Equal(t, saved, loaded)
 
 	saved.Items, saved.Order, saved.Current = saved.Items[:1], []int{0}, 0
-	require.NoError(t, Save(t.Context(), db, &saved), "saving again replaces the queue")
+	require.NoError(t, saveQueue(t.Context(), db, &saved), "saving again replaces the queue")
 
 	loaded, err = load(t.Context(), db)
 	require.NoError(t, err)

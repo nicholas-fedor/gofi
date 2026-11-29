@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -172,10 +171,10 @@ func TestYouTubeGoogleFails(t *testing.T) {
 		want  string
 	}{
 		{
-			name: "client", start: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient),
+			name: "client", start: fmt.Errorf("start the Google sign-in: %w", signin.ErrInvalidClient),
 			want: "Wrong client, or not the TVs and Limited Input type",
 		},
-		{name: "denied", wait: google.ErrDenied, want: "The Google account denied access"},
+		{name: "denied", wait: signin.ErrDenied, want: "The Google account denied access"},
 		{
 			name: "api", wait: fmt.Errorf("read the channel: %w", signin.ErrAPIDisabled),
 			want: "Enable the YouTube Data API v3 in the Cloud project",

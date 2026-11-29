@@ -419,16 +419,17 @@ func TestGoogleLinkFails(t *testing.T) {
 		api := googletest.New(t, &googletest.Options{Channel: "nick"})
 
 		_, err := google.Start(t.Context(), api.Client(), "", secrets.New(" "), secrets.New("x"))
-		require.ErrorIs(t, err, google.ErrNoClient)
+		require.EqualError(t, err, "a client ID and a client secret are needed")
 
 		_, err = google.Start(t.Context(), api.Client(), "", secrets.New("x"), secrets.Secret{})
-		require.ErrorIs(t, err, google.ErrNoClient)
+		require.EqualError(t, err, "a client ID and a client secret are needed")
 
 		desktop := googletest.New(t, &googletest.Options{Desktop: true})
 
 		_, err = google.Start(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
 			secrets.New(googletest.ClientSecret))
-		require.ErrorIs(t, err, google.ErrInvalidClient)
+		require.ErrorIs(t, err, signin.ErrInvalidClient)
+		require.EqualError(t, err, "start the Google sign-in: the OAuth client was refused: check the client ID and secret, and that the client's type is TVs and Limited Input devices")
 
 		expiring := googletest.New(t, &googletest.Options{Expire: true})
 

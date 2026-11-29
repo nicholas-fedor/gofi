@@ -107,7 +107,7 @@ func Current(st *playback.State) (queue.Item, bool) {
 	return item, true
 }
 
-// Fill records what a station's stream said about itself in the details that are still unknown
+// fill records what a station's stream said about itself in the details that are still unknown
 // for every station with that stream URL. Details the user gave, or an earlier report filled,
 // stay as they are.
 //
@@ -119,7 +119,7 @@ func Current(st *playback.State) (queue.Item, bool) {
 //
 // Returns:
 //   - error: the write failure.
-func Fill(ctx context.Context, db *store.Store, rawURL string, stream audio.Live) error {
+func fill(ctx context.Context, db *store.Store, rawURL string, stream audio.Live) error {
 	// Whether the bitrate varies follows from the codec, so it is known only with the codec.
 	var variable any
 
@@ -178,7 +178,7 @@ func (r *Recorder) Record(ctx context.Context, item *queue.Item, live audio.Live
 		return
 	}
 
-	err := Fill(ctx, r.db, item.Ref, live)
+	err := fill(ctx, r.db, item.Ref, live)
 	if err != nil && ctx.Err() == nil {
 		r.log.Warn().Err(err).Msg("could not record what the station's stream reported")
 	}

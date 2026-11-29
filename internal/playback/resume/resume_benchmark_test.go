@@ -75,7 +75,7 @@ func BenchmarkSave(b *testing.B) {
 			b.ReportAllocs()
 
 			for b.Loop() {
-				require.NoError(b, Save(b.Context(), db, &saved))
+				require.NoError(b, saveQueue(b.Context(), db, &saved))
 			}
 		})
 	}

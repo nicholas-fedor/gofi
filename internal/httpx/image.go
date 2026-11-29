@@ -21,9 +21,9 @@ type Image struct {
 }
 
 var (
-	// ErrNotImage is returned by [ReadImage] for a response that is a document, such as an HTML
+	// errNotImage is returned by [ReadImage] for a response that is a document, such as an HTML
 	// page or a JSON error, rather than a picture.
-	ErrNotImage = errors.New("the server did not send an image")
+	errNotImage = errors.New("the server did not send an image")
 	// ErrEmptyImage is returned by [ReadImage] for a response with an empty body.
 	ErrEmptyImage = errors.New("the server sent an empty image")
 	// errImageTooLarge is returned by [ReadImage] for a picture larger than its limit.
@@ -41,14 +41,15 @@ var (
 //
 // Returns:
 //   - Image: the picture and its media type.
-//   - error: [ErrNotImage], [ErrEmptyImage], the failure of an image past the limit, or the read failure.
+//   - error: a refusal of an answer that is no picture, [ErrEmptyImage], the failure of an image
+//     past the limit, or the read failure.
 func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	contentType := resp.Header.Get("Content-Type")
 
 	if !pictureType(contentType) {
-		return Image{}, fmt.Errorf("%w: %q", ErrNotImage, contentType)
+		return Image{}, fmt.Errorf("%w: %q", errNotImage, contentType)
 	}
 
 	if resp.ContentLength > limit {

@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -194,9 +195,8 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	acct := accounts.Account{
 		Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true,
 	}
-	_, err = accounts.Add(t.Context(), running.Store, secretstest.NewMemory(), &acct,
+	accountstest.Add(t, running.Store, secretstest.NewMemory(), &acct,
 		map[string]secrets.Secret{"apikey": secrets.New("k")})
-	require.NoError(t, err)
 
 	out, err = gofi(t, data, "source", "list")
 	require.NoError(t, err, "the list reads alongside the running gofi")
@@ -315,8 +315,7 @@ func TestSourceEditCommand(t *testing.T) {
 
 	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "YouTube", URL: links.Home, InSearch: true}
 
-	_, err = accounts.Add(t.Context(), sess.Store, nil, &acct, nil)
-	require.NoError(t, err)
+	accountstest.Add(t, sess.Store, nil, &acct, nil)
 	require.NoError(t, sess.Close())
 
 	out, err := gofi(t, data, "source", "edit", "YouTube", "--cookies-from-browser", "zen:Work", "--name", "yt")
