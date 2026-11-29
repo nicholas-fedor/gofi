@@ -82,7 +82,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *firstRun) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, title, boxWidth, chrome+folderStride*len(d.folders), pal)
 	col := rect.Col + indent
 	focus := d.focused()
@@ -149,7 +149,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog) Gaps() []int {
+func (d *firstRun) Gaps() []int {
 	// The rows of the count, the server buttons, the theme row and Skip and Start, as draw lays
 	// them out below the folders.
 	count := foldersRow + 1 + folderStride*len(d.folders)
@@ -168,7 +168,7 @@ func (d *Dialog) Gaps() []int {
 //
 // Returns:
 //   - dialog.BeneathZone: the zone, at the control's place in the focus order.
-func (d *Dialog) zoneOf(control control) dialog.BeneathZone {
+func (d *firstRun) zoneOf(control control) dialog.BeneathZone {
 	return dialog.BeneathZone{Index: slices.Index(d.controls(), control)}
 }
 
@@ -179,7 +179,7 @@ func (d *Dialog) zoneOf(control control) dialog.BeneathZone {
 //   - col: the first column.
 //   - row: the row of the first folder.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palette) {
+func (d *firstRun) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palette) {
 	for i := range d.folders {
 		place := layout.Rect{Col: col, Row: row + i*folderStride, Width: folderWidth, Height: 1}
 		form.DrawField(cv, &place, &form.Field{
@@ -198,7 +198,7 @@ func (d *Dialog) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palette
 //   - row: the row.
 //   - focus: the control in focus.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal *style.Palette) {
+func (d *firstRun) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal *style.Palette) {
 	name := d.pick.Name
 	if chosen, ok := d.deps.Resolve(d.pick); ok {
 		name = chosen.Name

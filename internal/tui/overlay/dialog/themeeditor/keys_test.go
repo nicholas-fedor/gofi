@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 )
 
 // TestThemeEditorList covers the token list:
@@ -133,9 +133,10 @@ func TestThemeEditorCancel(t *testing.T) {
 		_, closed = editor.Key(keymap.Esc, "")
 		assert.False(t, closed)
 		require.NotNil(t, editor.confirm)
-		assert.Equal(t, discardTitle, editor.confirm.Title())
-		assert.Equal(t, "gofi Dark copy · 1 colour changed", editor.confirm.Lines()[0].Text) //nolint:misspell // The board spells it so.
-		assert.Equal(t, confirmdialog.ActionControl, editor.confirm.Focus(), "the focus starts on Discard")
+		assert.Equal(t, discardTitle, designtest.Title(t, editor.confirm))
+		assert.Equal(t, "gofi Dark copy · 1 colour changed", designtest.Rows(t, editor.confirm)[0]) //nolint:misspell // The board spells it so.
+		assert.Equal(t, designtest.Control(t, editor.confirm, discardCopy), designtest.Focused(t, editor.confirm),
+			"the focus starts on Discard")
 
 		_, closed = editor.Key(back, "")
 		assert.False(t, closed, "%s goes back", back)
@@ -155,7 +156,7 @@ func TestThemeEditorCancel(t *testing.T) {
 			return shut
 		},
 		"click": func(editor *Dialog) bool {
-			_, shut := editor.Click(confirmdialog.ActionControl)
+			_, shut := editor.Click(designtest.Control(t, editor.confirm, discardCopy))
 
 			return shut
 		},
@@ -165,7 +166,10 @@ func TestThemeEditorCancel(t *testing.T) {
 		assert.True(t, discard(editor), "%s discards", name)
 	}
 
+	asking := editorBoard(t, settings.BoardAccent)
+	asking.Key(keymap.Esc, "")
+
 	editor := editorBoard(t, settings.BoardAccent)
-	_, closed = editor.Click(confirmdialog.ActionControl)
+	_, closed = editor.Click(designtest.Control(t, asking.confirm, discardCopy))
 	assert.False(t, closed, "a click on the confirm's place does nothing while it is closed")
 }

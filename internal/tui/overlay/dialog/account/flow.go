@@ -268,7 +268,7 @@ func (d *Dialog) failed(line form.Status) {
 		d.paste.Hide()
 
 		d.focus = form.Focus{At: 0, Count: d.controls()}
-		d.focus.At = d.Control(ActionControl)
+		d.focus.At = d.control(actionControl)
 	case d.paste.Shown():
 		d.pending.Cancel()
 	default:
@@ -300,14 +300,14 @@ func (d *Dialog) closeFlow() {
 //   - err: why the store did not open.
 //
 // Returns:
-//   - tea.Cmd: the ask, which delivers a [SecretsMsg].
+//   - tea.Cmd: the ask, which delivers the hand-off to the secrets store.
 func (d *Dialog) handOver(err error) tea.Cmd {
 	d.closeFlow()
 	d.pending.Stop()
 
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
-	msg := SecretsMsg{Err: err, held: nil, src: d.src, Key: d.key, kind: d.kind, mode: d.mode}
+	msg := secretsMsg{Err: err, held: nil, src: d.src, Key: d.key, kind: d.kind, mode: d.mode}
 	if d.own != nil {
 		msg.held = d.own.Held()
 	}

@@ -47,16 +47,16 @@ func CellStyle(t *testing.T, row string, col int) string {
 // first. It fails the test for a column past the row's cells.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test.
 //   - row: a row of [canvas.Canvas.Render] or [canvas.Canvas.Plain].
 //   - col: the cell's column.
 //
 // Returns:
 //   - string: the character, with any marks that combine with it.
-func CellText(t *testing.T, row string, col int) string {
-	t.Helper()
+func CellText(tb testing.TB, row string, col int) string {
+	tb.Helper()
 
-	return cellAt(t, row, col).text
+	return cellAt(tb, row, col).text
 }
 
 // SGR returns the escape sequence a rendered canvas starts a run of a style with.
@@ -118,23 +118,23 @@ func StyleCode(t *testing.T, paint canvas.Style) string {
 // row's cells.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test.
 //   - row: a row of [canvas.Canvas.Render] or [canvas.Canvas.Plain].
 //   - col: the cell's column.
 //
 // Returns:
 //   - cell: the cell.
-func cellAt(t *testing.T, row string, col int) cell {
-	t.Helper()
+func cellAt(tb testing.TB, row string, col int) cell {
+	tb.Helper()
 
-	require.GreaterOrEqual(t, col, 0, "the column is on the row")
+	require.GreaterOrEqual(tb, col, 0, "the column is on the row")
 
 	rest, active, at := row, "", 0
 
 	for rest != "" {
 		if strings.HasPrefix(rest, escapeStart) {
 			end := strings.IndexByte(rest, 'm')
-			require.GreaterOrEqual(t, end, 0, "an escape sequence on the row ends")
+			require.GreaterOrEqual(tb, end, 0, "an escape sequence on the row ends")
 
 			active, rest = rest[:end+1], rest[end+1:]
 
@@ -149,7 +149,7 @@ func cellAt(t *testing.T, row string, col int) cell {
 		at, rest = at+width, rest[len(cluster):]
 	}
 
-	require.Failf(t, "column past the row", "column %d is past the row's %d cells", col, at)
+	require.Failf(tb, "column past the row", "column %d is past the row's %d cells", col, at)
 
 	return cell{paint: "", text: ""}
 }

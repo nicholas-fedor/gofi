@@ -120,11 +120,11 @@ func (d *removeDialog) Release() {}
 // remove starts removing the station, outside the update loop.
 //
 // Returns:
-//   - tea.Cmd: the removal, which delivers a [RemovedMsg].
+//   - tea.Cmd: the removal, which delivers its outcome.
 func (d *removeDialog) remove() tea.Cmd {
 	stations, name := d.deps.Remover, d.station.Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		return RemovedMsg{Err: stations.RemoveStation(ctx, name), Name: name}
+		return removedMsg{Err: stations.RemoveStation(ctx, name), Name: name}
 	})
 }

@@ -50,12 +50,12 @@ const (
 	countingCopy = "Counting audio files…"
 )
 
-// Count starts counting the folders as the dialog opens. The count runs under a context of its
+// startCount starts counting the folders as the dialog opens. The count runs under a context of its
 // own, which the next change of the folders cancels.
 //
 // Returns:
 //   - tea.Cmd: the count, which delivers its outcome to Land, or nil when no folder is given.
-func (d *Dialog) Count() tea.Cmd {
+func (d *firstRun) startCount() tea.Cmd {
 	d.stopCount()
 
 	folders := d.folderTexts()
@@ -83,7 +83,7 @@ func (d *Dialog) Count() tea.Cmd {
 //
 // Parameters:
 //   - msg: the outcome.
-func (d *Dialog) landCount(msg *countedMsg) {
+func (d *firstRun) landCount(msg *countedMsg) {
 	if msg.gen != d.gen {
 		return
 	}
@@ -105,7 +105,7 @@ func (d *Dialog) landCount(msg *countedMsg) {
 //
 // Returns:
 //   - tea.Cmd: the pause, which delivers a tickMsg.
-func (d *Dialog) recount() tea.Cmd {
+func (d *firstRun) recount() tea.Cmd {
 	d.stopCount()
 
 	d.gen++
@@ -118,7 +118,7 @@ func (d *Dialog) recount() tea.Cmd {
 }
 
 // stopCount stops the count in flight, if any.
-func (d *Dialog) stopCount() {
+func (d *firstRun) stopCount() {
 	if d.cancel != nil {
 		d.cancel()
 

@@ -46,7 +46,7 @@ func TestDrawBoxCenters(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "     ╭─ A v… ─╮     ", rows[3], "the title is cut to the box")
 
-	found, ok := Box(cv)
+	found, ok := drawnBox(cv)
 	require.True(t, ok)
 	assert.Equal(t, box, found)
 }
@@ -57,6 +57,6 @@ func TestBoxNone(t *testing.T) {
 
 	pal := gofiPalette(t)
 
-	_, ok := Box(canvas.New(4, 4, pal.Base))
+	_, ok := drawnBox(canvas.New(4, 4, pal.Base))
 	assert.False(t, ok)
 }

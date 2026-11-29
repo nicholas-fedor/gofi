@@ -5,7 +5,7 @@
 // which it declares for the account dialog to run, and the dialog that asks before a station is
 // removed. Their calls run outside the update loop
 // through the adder, the editor and the remover the TUI hands them. The station added, saved or
-// removed comes back as an [AddedMsg], a saved station's message or a [RemovedMsg]. The TUI takes
-// these in whether the dialog still shows or not. Edit station's Remove asks for the remove
+// removed comes back as a message of its own, which the TUI takes
+// in whether the dialog still shows or not. Edit station's Remove asks for the remove
 // dialog.
 package station

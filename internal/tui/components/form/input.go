@@ -147,14 +147,6 @@ func (f *Input) Insert(text string) {
 	f.cursor += len(added)
 }
 
-// Masked reports whether the field shows a bullet for each character, as a password field does.
-//
-// Returns:
-//   - bool: whether the field is masked.
-func (f *Input) Masked() bool {
-	return f.masked
-}
-
 // Shown returns the field's text as it is drawn: the text, or a bullet for each character of a
 // masked field, split at the cursor.
 //

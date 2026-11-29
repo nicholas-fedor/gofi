@@ -100,18 +100,6 @@ func (w *Wait) Hold(flow signin.Flow) {
 	w.flow = flow
 }
 
-// Left returns how long the code stays valid, by the wait's clock.
-//
-// Returns:
-//   - [time.Duration]: the time left, or zero or less for a code that expired or names no expiry.
-func (w *Wait) Left() time.Duration {
-	if w.expires.IsZero() {
-		return 0
-	}
-
-	return w.expires.Sub(w.now())
-}
-
 // Start shows a sign-in's code and starts the wait for its approval.
 //
 // The wait lasts as long as the code stays valid, or five minutes when the service names no expiry,
@@ -151,7 +139,7 @@ func (w *Wait) Status(line form.Status, waiting string) form.Status {
 	}
 
 	return form.Status{
-		Text: waiting + style.Separator + signindialog.ExpiresCopy + format.Countdown(w.Left()), Tone: form.ToneBusy,
+		Text: waiting + style.Separator + signindialog.ExpiresCopy + format.Countdown(w.left()), Tone: form.ToneBusy,
 	}
 }
 
@@ -182,4 +170,16 @@ func (w *Wait) Take() signin.Flow { //nolint:ireturn // The accounts manager han
 //   - bool: whether it runs.
 func (w *Wait) Waiting() bool {
 	return w.cancel != nil
+}
+
+// left returns how long the code stays valid, by the wait's clock.
+//
+// Returns:
+//   - [time.Duration]: the time left, or zero or less for a code that expired or names no expiry.
+func (w *Wait) left() time.Duration {
+	if w.expires.IsZero() {
+		return 0
+	}
+
+	return w.expires.Sub(w.now())
 }

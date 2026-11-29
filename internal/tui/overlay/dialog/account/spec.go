@@ -52,12 +52,12 @@ type Ended interface {
 	End() (string, error)
 }
 
-// SecretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
+// secretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
 // answer or is locked.
 //
 // Once the store opens, it asks for the dialog to open again for its mode, with what its own form
 // held.
-type SecretsMsg struct {
+type secretsMsg struct {
 	// Err is why the store did not open.
 	Err error
 	// held is what the dialog's own form held, or nil.
@@ -87,7 +87,7 @@ type opensMsg struct {
 // store is open.
 type reopensMsg struct {
 	// ask is the dialog's hand-off.
-	ask SecretsMsg
+	ask secretsMsg
 }
 
 // Spec returns the spec of the account dialog, which adds a source of a kind, signs in to one
@@ -115,7 +115,7 @@ func Spec(base Deps) dialog.Spec {
 			return opened(&deps, msg)
 		},
 		Land: func(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
-			handOff, ok := msg.(SecretsMsg)
+			handOff, ok := msg.(secretsMsg)
 			if !ok {
 				return nil, false
 			}
@@ -125,8 +125,10 @@ func Spec(base Deps) dialog.Spec {
 	}
 }
 
-// reopened returns the dialog a [SecretsMsg] asks for once the secrets store opens: the dialog that
-// asked, as it opens for its mode, with what its own form held.
+// reopened returns the dialog a hand-off to the secrets store asks for once the secrets store
+// opens.
+//
+// It is the dialog that asked, as it opens for its mode, with what its own form held.
 //
 // Parameters:
 //   - deps: the accounts the dialog calls, and how their calls run.
@@ -136,14 +138,14 @@ func Spec(base Deps) dialog.Spec {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func reopened(deps Deps, msg *SecretsMsg, src *ask.Source) *Dialog {
+func reopened(deps Deps, msg *secretsMsg, src *ask.Source) *Dialog {
 	var dlg *Dialog
 
 	switch msg.mode {
 	case modeEdit:
 		dlg = newEdit(deps, msg.kind, src)
 	case modeSignIn:
-		dlg = NewSignIn(deps, msg.kind, src)
+		dlg = newSignIn(deps, msg.kind, src)
 	default:
 		dlg = New(deps, msg.kind)
 	}
@@ -204,7 +206,7 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 
 	switch {
 	case msg.mode == modeSignIn && d.Accounts != nil:
-		dlg = NewSignIn(*d, msg.kind, msg.src)
+		dlg = newSignIn(*d, msg.kind, msg.src)
 	case msg.mode == modeSignIn, !d.serves(&msg.kind):
 		return nil, nil, true
 	case msg.mode == modeEdit:
@@ -213,7 +215,7 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 		dlg = New(*d, msg.kind)
 	}
 
-	opening := dlg.Open()
+	opening := dlg.open()
 
 	return dlg, opening, true
 }
@@ -230,14 +232,14 @@ func (d *Deps) open(msg *opensMsg) (dialog.Dialog, tea.Cmd, bool) {
 //   - bool: always true.
 //
 //nolint:ireturn // A spec opens dialogs of many types, held as dialog.Dialog.
-func (d *Deps) reopen(handOff *SecretsMsg) (dialog.Dialog, tea.Cmd, bool) {
+func (d *Deps) reopen(handOff *secretsMsg) (dialog.Dialog, tea.Cmd, bool) {
 	gone := handOff.Key != "" && d.Listed != nil && !d.Listed(handOff.Key)
 	if d.Accounts == nil || gone {
 		return nil, nil, true
 	}
 
 	dlg := reopened(*d, handOff, handOff.src)
-	opening := dlg.Open()
+	opening := dlg.open()
 
 	return dlg, opening, true
 }

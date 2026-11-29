@@ -320,7 +320,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 			r.Press(panelview.TabSources.Key())
 			require.NotContains(t, r.Frame(), "Edit "+youtubeName)
 
-			r.Send(ask.EditSourceMsg{Kind: kind.YouTube().Name, Source: src})
+			r.Send(ask.EditSourceMsg{Kind: accounts.KindYouTube, Source: src})
 			require.Contains(t, r.Frame(), "Edit "+youtubeName, "the Edit dialog opens")
 
 			assert.Equal(t, kept, strings.Contains(adder.Called(), "client "+key), key)

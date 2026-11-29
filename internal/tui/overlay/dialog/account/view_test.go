@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
@@ -16,12 +18,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
+
+// plainWarning is the warning under a server address that sends credentials unencrypted.
+const plainWarning = "× Not encrypted · use https"
 
 // board returns the dialog its board shows. The server's address and user are filled in, and the
 // twelve characters of the password are typed with the focus on it. A test connected to Navidrome
@@ -30,12 +35,12 @@ func board(t *testing.T) *Dialog {
 	t.Helper()
 
 	adder := accounts.NewSubsonic()
-	d := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
+	d := New(deps(t, subsonicOver(t, adder)), named(t, gofiaccounts.KindSubsonic))
 
 	*d.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
 	*d.inputs.Input(userField) = form.NewInput("nick")
 	d.inputs.Input(passwordField).Insert(designtest.BoardPassword)
-	d.focus.At = d.Control(signin.FieldPassword)
+	d.focus.At = d.control(signin.FieldPassword)
 	d.status = loginStatus(nil, &adder.Found)
 
 	return d
@@ -77,13 +82,13 @@ func TestDrawAPIKey(t *testing.T) {
 	t.Parallel()
 
 	adder := accounts.NewSubsonic()
-	add := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
+	add := New(deps(t, subsonicOver(t, adder)), named(t, gofiaccounts.KindSubsonic))
 	*add.inputs.Input(urlField) = form.NewInput("https://music.home.lan")
 	add.pressLeft(switchControl)
 	add.inputs.Input(signin.FieldAPIKey).Insert(strings.Repeat("k", 20))
 	add.status = loginStatus(nil, &adder.Found)
 
-	edit := newEdit(deps(t, nil), kind.Subsonic(), keyServer())
+	edit := newEdit(deps(t, nil), named(t, gofiaccounts.KindSubsonic), keyServer())
 
 	for _, tt := range []struct {
 		d     *Dialog
@@ -138,8 +143,8 @@ func TestPlainWarning(t *testing.T) {
 	dim := designtest.Palette(t).Style(theme.TextDim, theme.Surface, false)
 
 	for address, want := range map[string]string{
-		"http://music.example.com:4533": form.PlainWarningCopy,
-		"http://203.0.113.7":            form.PlainWarningCopy,
+		"http://music.example.com:4533": plainWarning,
+		"http://203.0.113.7":            plainWarning,
 		"https://music.example.com":     "",
 		"http://192.168.1.5:4533":       "",
 		"http://music.home.lan":         "",
@@ -154,7 +159,7 @@ func TestPlainWarning(t *testing.T) {
 			assert.Equal(t, dim, paint, "the warning is dim")
 		}
 
-		d.focus.At = d.Control(signin.FieldURL)
+		d.focus.At = d.control(signin.FieldURL)
 
 		text, _ = designtest.WarningRow(t, d, box.FormWidth, d.fields())
 		assert.Equal(t, strings.Repeat(style.GlyphUnderline, box.FormWidth-box.Insets), text,
@@ -180,7 +185,7 @@ func TestEditDraw(t *testing.T) {
 	assert.Contains(t, plain, "Edit Navidrome")
 	assert.Contains(t, plain, "•••")
 	assert.NotContains(t, plain, form.UnchangedCopy)
-	assert.Contains(t, plain, strings.TrimSpace(form.PlainWarningCopy))
+	assert.Contains(t, plain, plainWarning)
 }
 
 // TestEditDrawUnchanged covers an edit's empty password away from the focus, which reads
@@ -195,7 +200,7 @@ func TestEditDrawUnchanged(t *testing.T) {
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 	assert.Contains(t, cv.Plain(), form.UnchangedCopy)
 
-	d.focus.At = d.Control(signin.FieldPassword)
+	d.focus.At = d.control(signin.FieldPassword)
 
 	cv = canvas.New(80, 30, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
@@ -207,7 +212,7 @@ func TestEditDrawUnchanged(t *testing.T) {
 func TestRenameDraw(t *testing.T) {
 	t.Parallel()
 
-	d := newEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud(), boardSoundCloud())
+	d := newEdit(deps(t, soundcloudOver(t, newSoundCloud(t))), named(t, gofiaccounts.KindSoundCloud), boardSoundCloud())
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)
@@ -219,4 +224,86 @@ func TestRenameDraw(t *testing.T) {
 	assert.Contains(t, plain, "Cancel    Save")
 	assert.NotContains(t, plain, signindialog.ClientIDCopy)
 	assert.Equal(t, form.Gaps(1), d.Gaps())
+}
+
+// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
+// its border in each of its states.
+//
+// So leaving the row out of a short area loses nothing. The states cover these:
+//   - the fields and buttons in focus.
+//   - a warning under the address.
+//   - details read.
+//   - both modes of Add Jellyfin.
+//   - both phases of Link Plex.
+func TestDialogGapsAreBlank(t *testing.T) {
+	t.Parallel()
+
+	password := jellyfinBoard(t)
+	password.Key(keymap.Enter, "")
+
+	for name, shown := range map[string]*Dialog{
+		"subsonic":                subsonicWith(t, "https://music.home.lan", signin.FieldPassword),
+		"subsonic with a warning": subsonicWith(t, "http://music.example.org", signin.FieldUser),
+		"subsonic on the address": subsonicWith(t, "https://music.home.lan", signin.FieldURL),
+		"quick connect":           jellyfinBoard(t), "jellyfin password": password,
+		"plex code": plexBoard(t), "plex servers": choosing(t, accounts.NewPlex(t), "Den", "Attic"),
+		"plex many servers": choosing(t, accounts.NewPlex(t), "1", "2", "3", "4", "5", "6"),
+	} {
+		designtest.GapsBlank(t, name, shown)
+	}
+}
+
+// subsonicWith returns the Add Navidrome / Subsonic dialog its board shows, with the address given.
+//
+// It gets there through the keys and clicks a user would give it:
+//   - the server's address and user filled in.
+//   - the twelve characters of the password typed.
+//   - a test that connected to Navidrome 0.58 with 2,104 albums.
+//   - the focus on the control given, by its name.
+func subsonicWith(t *testing.T, address, focus string) *Dialog {
+	t.Helper()
+
+	d := New(Deps{Accounts: accounts.NewAccounts(t), Run: designtest.Run(t)}, named(t, gofiaccounts.KindSubsonic))
+
+	d.Paste(address)
+	d.Click(d.control(signin.FieldUser))
+	d.Paste("nick")
+	d.Click(d.control(signin.FieldPassword))
+	d.Paste(designtest.BoardPassword)
+
+	test, _ := d.Click(d.control(testControl))
+	require.NotNil(t, test)
+
+	_, _, ok := d.Land(test())
+	require.True(t, ok)
+
+	d.Click(d.control(focus))
+
+	return d
+}
+
+// jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows.
+//
+// It holds the server's address and the code waiting for approval, with the focus on Use password.
+func jellyfinBoard(t *testing.T) *Dialog {
+	t.Helper()
+
+	accts := accounts.NewAccounts(t)
+	accts.Jellyfin.Hold = true
+
+	d := New(Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t)}, named(t, gofiaccounts.KindJellyfin))
+	d.Paste(accounts.BoardJellyfinURL)
+
+	start, _ := d.Key(keymap.Enter, "")
+	require.NotNil(t, start)
+
+	_, _, ok := d.Land(start())
+	require.True(t, ok)
+	require.Contains(t, drawn(t, d).Plain(), "4 8 2 1 9 3", "the code shows")
+
+	d.Key(keymap.NextFocus, "")
+
+	t.Cleanup(d.Release)
+
+	return d
 }

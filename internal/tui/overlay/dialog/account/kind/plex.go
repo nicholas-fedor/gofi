@@ -19,7 +19,7 @@ const (
 	linkAgainCopy = "Link again"
 )
 
-// Plex returns the declaration of the dialogs of a Plex server.
+// plex returns the declaration of the dialogs of a Plex server.
 //
 // The user enters its code at the page Plex declares, and the code shows alone with its countdown.
 // Then the account's servers show to choose from when it owns several. Its edit renames the server,
@@ -27,7 +27,7 @@ const (
 //
 // Returns:
 //   - Kind: the declaration.
-func Plex() Kind {
+func plex() Kind {
 	return Kind{
 		Name: accounts.KindPlex, Label: "", Intro: nil,
 		Title: plexTitle, Action: "", Busy: "", LinkedAs: "", Relink: linkAgainCopy, Width: signindialog.CodeWidth,

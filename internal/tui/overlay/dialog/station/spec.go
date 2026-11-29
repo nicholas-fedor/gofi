@@ -93,11 +93,11 @@ func landed(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 	changed := ask.Ask(ask.ChangedMsg{Kind: changes.KindStations})
 
 	switch msg := msg.(type) {
-	case AddedMsg:
+	case addedMsg:
 		return keptOr(msg.Err, "could not add the station", changed), true
 	case savedMsg:
 		return keptOr(msg.Err, "could not save the station", changed), true
-	case RemovedMsg:
+	case removedMsg:
 		if msg.Err == nil {
 			return changed, true
 		}

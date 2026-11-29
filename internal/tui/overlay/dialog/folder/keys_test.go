@@ -8,7 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -23,7 +24,7 @@ func TestDialogKey(t *testing.T) {
 	assert.True(t, closed)
 
 	d.Key(keymap.NextFocus, "")
-	assert.Equal(t, form.EntryCancel, d.entry.Focus.At)
+	assert.Equal(t, designtest.Control(t, d, box.CancelCopy), d.entry.Focus.At)
 
 	d.Paste("ignored")
 	assert.True(t, d.entry.Input.Empty(), "the paste reaches no button")

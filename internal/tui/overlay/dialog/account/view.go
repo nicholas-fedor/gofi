@@ -179,14 +179,14 @@ func (d *Dialog) drawInPlace(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 // button returns one of the dialog's buttons.
 //
 // Parameters:
-//   - name: the button, as [Dialog.Control] names it.
+//   - name: the button, by the name the dialog finds its place by.
 //   - label: what the button reads.
 //   - drawn: how the button draws.
 //
 // Returns:
 //   - form.Button: the button.
 func (d *Dialog) button(name, label string, drawn form.ButtonKind) form.Button {
-	at := d.Control(name)
+	at := d.control(name)
 
 	return form.Button{Tag: dialog.ControlZone{Index: at}, Label: label, Kind: drawn, Focused: d.focus.At == at}
 }
@@ -205,11 +205,11 @@ func (d *Dialog) leftButtons() []form.Button {
 		switch name {
 		case relinkControl:
 			label = d.kind.Relink
-		case CopyControl:
+		case copyControl:
 			label = signindialog.CopyLinkCopy
 		case switchControl:
 			label = d.shown().Switch
-		case RemoveControl:
+		case removeControl:
 			label = box.RemoveCopy
 		default:
 			label = caption.TestCopy
@@ -228,12 +228,12 @@ func (d *Dialog) leftButtons() []form.Button {
 //   - []form.Button: the buttons.
 func (d *Dialog) rightButtons() []form.Button {
 	if d.linked {
-		return []form.Button{d.button(DoneControl, doneCopy, form.ButtonPrimary)}
+		return []form.Button{d.button(doneControl, doneCopy, form.ButtonPrimary)}
 	}
 
-	right := []form.Button{d.button(CancelControl, box.CancelCopy, form.ButtonPlain)}
-	if _, shown := d.buttonAt(ActionControl); shown {
-		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
+	right := []form.Button{d.button(cancelControl, box.CancelCopy, form.ButtonPlain)}
+	if _, shown := d.buttonAt(actionControl); shown {
+		right = append(right, d.button(actionControl, d.action, form.ButtonPrimary))
 	}
 
 	return right

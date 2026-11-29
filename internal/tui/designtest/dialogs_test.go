@@ -5,18 +5,19 @@ package designtest
 
 import (
 	"context"
+	"fmt"
+	"runtime"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
@@ -29,6 +30,17 @@ type keyDialog struct {
 
 // done is the message that closes a keyDialog.
 type done struct{}
+
+// recordingTB is a test that records the failures it is told of.
+//
+// FailNow ends the goroutine that calls it, as it does for a test. A test can then check how an
+// assertion fails.
+type recordingTB struct {
+	testing.TB
+
+	// failures are the failures it was told of.
+	failures []string
+}
 
 // The fake is a dialog.
 var _ dialog.Dialog = (*keyDialog)(nil)
@@ -101,21 +113,73 @@ func TestNow(t *testing.T) {
 	assert.Equal(t, time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC), Now())
 }
 
-// warnDialog is a dialog of a form of three fields that writes a warning under its first field.
-type warnDialog struct{}
-
-// Draw draws the box and the warning.
-func (warnDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	rect := box.DrawBox(cv, area, "Warn", box.FormWidth, form.Height(3), pal)
-
-	cv.Text(rect.Col+box.Inset, rect.Row+form.Top+form.Stride-1, "plain http", pal.Style(theme.TextDim, theme.Surface, false), -1)
-}
-
-// TestWarningRow covers the row under a form's first field, as a dialog draws it at 120x36.
-func TestWarningRow(t *testing.T) {
+// TestMasks covers telling an empty password field from an empty plain one, which stay empty.
+func TestMasks(t *testing.T) {
 	t.Parallel()
 
-	text, paint := WarningRow(t, warnDialog{}, box.FormWidth, 3)
-	assert.Equal(t, "plain http", text)
-	assert.Equal(t, Palette(t).Style(theme.TextDim, theme.Surface, false), paint)
+	plain := form.NewInput("")
+	assert.False(t, Masks(t, plain))
+	assert.True(t, plain.Empty(), "the field asked about keeps no text")
+
+	password := form.NewMaskedInput()
+	assert.True(t, Masks(t, password))
+	assert.True(t, password.Empty())
+}
+
+// Errorf records a failure.
+//
+// Parameters:
+//   - format: the failure's format.
+//   - args: the values the format takes.
+func (r *recordingTB) Errorf(format string, args ...any) {
+	r.failures = append(r.failures, fmt.Sprintf(format, args...))
+}
+
+// FailNow ends the goroutine that calls it.
+func (*recordingTB) FailNow() {
+	runtime.Goexit()
+}
+
+// TestAssertSignIn covers the check of an ask for a sign-in again against the key of its source.
+//
+// A sign-in to the source passes. A sign-in to another source fails once. A message that asks for
+// no sign-in fails at once, before the key is checked.
+func TestAssertSignIn(t *testing.T) {
+	t.Parallel()
+
+	signIn := func(key string) ask.SignInSourceMsg {
+		return ask.SignInSourceMsg{
+			Kind: "plex", Source: ask.Source{Key: key, Name: "", URL: "", User: "", Method: ""},
+		}
+	}
+
+	tests := []struct {
+		msg      tea.Msg
+		name     string
+		failures int
+	}{
+		{name: "sign-in to the source", msg: signIn("plex:1"), failures: 0},
+		{name: "sign-in to another source", msg: signIn("plex:2"), failures: 1},
+		{name: "no sign-in", msg: ask.AgainMsg{Key: "plex:1"}, failures: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			recorder := &recordingTB{TB: t, failures: nil}
+			done := make(chan struct{})
+
+			go func() {
+				defer close(done)
+
+				//nolint:testifylint // The recorder takes the failures, and its FailNow ends this goroutine.
+				AssertSignIn(recorder, "plex:1", tt.msg)
+			}()
+
+			<-done
+
+			assert.Len(t, recorder.failures, tt.failures)
+		})
+	}
 }

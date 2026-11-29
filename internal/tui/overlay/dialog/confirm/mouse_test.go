@@ -19,12 +19,12 @@ func TestDialogClick(t *testing.T) {
 	taken := 0
 	ask := confirmed(&taken)
 
-	cmd, closed := ask.Click(ActionControl)
+	cmd, closed := ask.Click(actionControl)
 	assert.Nil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, 1, taken)
 
-	_, closed = ask.Click(CancelControl)
+	_, closed = ask.Click(cancelControl)
 	assert.True(t, closed)
 
 	_, closed = ask.Click(controls)

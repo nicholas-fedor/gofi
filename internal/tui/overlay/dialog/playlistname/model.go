@@ -46,10 +46,10 @@ type Dialog struct {
 // Copy of the name dialogs, from the New playlist and Rename playlist boards. The status lines
 // show on no board.
 const (
-	// NewTitle titles the New playlist dialog.
-	NewTitle = "New playlist"
-	// RenameTitle titles the Rename playlist dialog.
-	RenameTitle = "Rename playlist"
+	// newTitle titles the New playlist dialog.
+	newTitle = "New playlist"
+	// renameTitle titles the Rename playlist dialog.
+	renameTitle = "Rename playlist"
 	// createCopy is the New playlist dialog's button.
 	createCopy = "Create"
 	// creatingCopy is the New playlist dialog's status line while it creates.
@@ -73,7 +73,7 @@ var (
 // Returns:
 //   - *Dialog: the dialog.
 func newCreate(deps Deps) *Dialog {
-	return newDialog(deps, NewTitle, createCopy, creatingCopy, "")
+	return newDialog(deps, newTitle, createCopy, creatingCopy, "")
 }
 
 // newRename returns the Rename playlist dialog of a playlist, its name in the field and in
@@ -86,7 +86,7 @@ func newCreate(deps Deps) *Dialog {
 // Returns:
 //   - *Dialog: the dialog.
 func newRename(deps Deps, name string) *Dialog {
-	return newDialog(deps, RenameTitle, box.SaveCopy, status.SavingCopy, name)
+	return newDialog(deps, renameTitle, box.SaveCopy, status.SavingCopy, name)
 }
 
 // Land takes in the save. A name kept closes the dialog and starts what follows it. A name

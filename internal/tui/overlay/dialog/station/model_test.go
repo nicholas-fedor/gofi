@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -85,17 +85,17 @@ func TestNew(t *testing.T) {
 	add := newAdd(deps(t, radio.NewStations()))
 	_, rows := drawnStation(t, add)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+addStationCopy)
-	assert.Equal(t, add.Control(fieldName), add.Focus())
-	assert.Equal(t, 5, add.Control(account.ActionControl), "four fields, Cancel and Add station")
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, add.Status())
+	assert.Equal(t, designtest.Control(t, add, form.NameCopy), designtest.Focused(t, add))
+	assert.Equal(t, 5, designtest.Control(t, add, addStationCopy), "four fields, Cancel and Add station")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, designtest.StatusLine(t, add))
 
 	station := ntsRadio()
 	edit := newEdit(deps(t, radio.NewStations()), &station)
 	_, rows = drawnStation(t, edit)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+editStationCopy)
 	assert.Contains(t, strings.Join(rows, "\n"), "NTS Radio 1")
-	assert.Equal(t, 4, edit.Control(account.RemoveControl), "Remove, Cancel and Save follow the fields")
-	assert.Equal(t, 6, edit.Control(account.ActionControl))
+	assert.Equal(t, 4, designtest.Control(t, edit, box.RemoveCopy), "Remove, Cancel and Save follow the fields")
+	assert.Equal(t, 6, designtest.Control(t, edit, box.SaveCopy))
 
 	_, _, ok := edit.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
@@ -122,7 +122,7 @@ func TestDialogKeyAdd(t *testing.T) {
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
-	assert.Equal(t, form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
@@ -166,18 +166,18 @@ func TestDialogKeyFailures(t *testing.T) {
 	setup := radio.NewStations()
 	d := newAdd(deps(t, setup))
 
-	cmd, _ := d.Click(d.Control(account.ActionControl))
+	cmd, _ := d.Click(designtest.Control(t, d, addStationCopy))
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the station name", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Enter the station name", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(fieldName))
+	d.Click(designtest.Control(t, d, form.NameCopy))
 	typeInto(d, "FIP")
 
-	cmd, _ = d.Click(d.Control(account.ActionControl))
+	cmd, _ = d.Click(designtest.Control(t, d, addStationCopy))
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the stream URL", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Enter the stream URL", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(fieldURL))
+	d.Click(designtest.Control(t, d, streamURLCopy))
 	typeInto(d, "ftp://fip")
 
 	setup.AddErr = stations.ErrBadURL
@@ -187,7 +187,7 @@ func TestDialogKeyFailures(t *testing.T) {
 
 	_, closed, _ := d.Land(old)
 	assert.False(t, closed)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 
 	setup.AddErr = nil
 
@@ -204,12 +204,12 @@ func TestDialogKeyFailures(t *testing.T) {
 	d.Land(second())
 
 	d = newAdd(deps(t, setup))
-	d.Click(d.Control(account.ActionControl))
-	d.Click(d.Control(fieldURL))
+	d.Click(designtest.Control(t, d, addStationCopy))
+	d.Click(designtest.Control(t, d, streamURLCopy))
 	typeInto(d, "x")
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(account.CancelControl) - 1)
+	d.Click(designtest.Control(t, d, box.CancelCopy) - 1)
 	d.Key(keymap.NextFocus, "")
 	d.Paste("x")
 
@@ -240,7 +240,7 @@ func TestEditKey(t *testing.T) {
 
 	d.Key(keymap.End, "")
 	typeInto(d, "!")
-	d.Click(d.Control(fieldCountry))
+	d.Click(designtest.Control(t, d, countryCopy))
 
 	for range len("UK") {
 		d.Key(keymap.Backspace, "")
@@ -249,17 +249,17 @@ func TestEditKey(t *testing.T) {
 	typeInto(d, "GB")
 
 	cmd, _ := d.Key(keymap.Enter, "")
-	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
 	editor.UpdateErr = stations.ErrExists
 
 	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 
 	editor.UpdateErr = nil
-	cmd, _ = d.Click(d.Control(account.ActionControl))
+	cmd, _ = d.Click(designtest.Control(t, d, box.SaveCopy))
 
 	_, closed, _ = d.Land(cmd())
 	assert.True(t, closed)
@@ -268,21 +268,21 @@ func TestEditKey(t *testing.T) {
 	assert.Equal(t, stations.Change{Name: "NTS Radio 1!", URL: station.URL, Genre: "Eclectic", Country: "GB"},
 		editor.Updates[1].Change)
 
-	cmd, closed = d.Click(d.Control(account.RemoveControl))
+	cmd, closed = d.Click(designtest.Control(t, d, box.RemoveCopy))
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, removeAskMsg{station: station}, cmd())
 
-	cmd, closed = d.Click(d.Control(account.CancelControl))
+	cmd, closed = d.Click(designtest.Control(t, d, box.CancelCopy))
 	assert.Nil(t, cmd)
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	cmd, closed = d.Click(d.Control(fieldName))
+	cmd, closed = d.Click(designtest.Control(t, d, form.NameCopy))
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on a field focuses it")
-	assert.Equal(t, d.Control(fieldName), d.Focus())
+	assert.Equal(t, designtest.Control(t, d, form.NameCopy), designtest.Focused(t, d))
 
-	cmd, closed = d.Click(d.Control(account.ActionControl) + 1)
+	cmd, closed = d.Click(designtest.Control(t, d, box.SaveCopy) + 1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click past the controls does nothing")
 }
@@ -296,12 +296,12 @@ func TestDialogClick(t *testing.T) {
 
 	d := newAdd(deps(t, radio.NewStations()))
 
-	cmd, closed := d.Click(d.Control(fieldURL))
+	cmd, closed := d.Click(designtest.Control(t, d, streamURLCopy))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, d.Control(fieldURL), d.Focus())
+	assert.Equal(t, designtest.Control(t, d, streamURLCopy), designtest.Focused(t, d))
 
-	cmd, closed = d.Click(d.Control(account.ActionControl) + 1)
+	cmd, closed = d.Click(designtest.Control(t, d, addStationCopy) + 1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click past the controls does nothing")
 
@@ -309,7 +309,7 @@ func TestDialogClick(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click before the controls does nothing")
 
-	cmd, closed = d.Click(d.Control(account.CancelControl))
+	cmd, closed = d.Click(designtest.Control(t, d, box.CancelCopy))
 	assert.Nil(t, cmd)
 	assert.True(t, closed, "Cancel closes the dialog")
 }
@@ -338,11 +338,11 @@ func TestDialogDraw(t *testing.T) {
 	assert.Equal(t, form.Gaps(3), d.Gaps())
 
 	tags := zoneTags(cv)
-	for at := range d.Control(account.ActionControl) + 1 {
+	for at := range designtest.Control(t, d, addStationCopy) + 1 {
 		assert.Contains(t, tags, dialog.ControlZone{Index: at})
 	}
 
-	assert.NotContains(t, tags, dialog.ControlZone{Index: d.Control(account.ActionControl) + 1})
+	assert.NotContains(t, tags, dialog.ControlZone{Index: designtest.Control(t, d, addStationCopy) + 1})
 }
 
 // TestEditDraw covers the Edit station dialog with its title and its fields filled in. Remove

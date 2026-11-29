@@ -41,6 +41,6 @@ func TestDialogDraw(t *testing.T) {
 		tags = append(tags, zone.Tag)
 	}
 
-	assert.Contains(t, tags, dialog.ControlZone{Index: CancelControl})
-	assert.Contains(t, tags, dialog.ControlZone{Index: ActionControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: cancelControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: actionControl})
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -18,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -28,15 +28,15 @@ import (
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, accounts.NewAccounts(t)), kind.Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindSubsonic))
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.Key(keymap.PrevFocus, "")
-	assert.Equal(t, d.Control(ActionControl), d.focus.At)
+	assert.Equal(t, d.control(actionControl), d.focus.At)
 	d.Key(keymap.PrevFocus, "")
-	assert.Equal(t, d.Control(CancelControl), d.focus.At)
+	assert.Equal(t, d.control(cancelControl), d.focus.At)
 
 	d.Key("x", "x")
 	d.Paste("pasted")
@@ -84,20 +84,20 @@ func TestDialogClick(t *testing.T) {
 
 	d := filledDialog(t, accounts.NewAccounts(t))
 
-	cmd, closed := d.Click(d.Control(signin.FieldUser))
+	cmd, closed := d.Click(d.control(signin.FieldUser))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, d.Control(signin.FieldUser), d.Focus())
+	assert.Equal(t, d.control(signin.FieldUser), designtest.Focused(t, d))
 
-	cmd, _ = d.Click(d.Control(TestControl))
+	cmd, _ = d.Click(d.control(testControl))
 	require.NotNil(t, cmd)
 
 	cmd, closed = d.Click(d.controls())
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a place past the controls clicks nothing")
-	assert.Equal(t, d.Control(TestControl), d.Focus())
+	assert.Equal(t, d.control(testControl), designtest.Focused(t, d))
 
-	_, closed = d.Click(d.Control(CancelControl))
+	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)
 }
 
@@ -108,7 +108,7 @@ func TestEditClick(t *testing.T) {
 
 	d := editDialog(t, nil)
 
-	cmd, closed := d.Click(d.Control(signin.FieldUser))
+	cmd, closed := d.Click(d.control(signin.FieldUser))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Same(t, d.inputs.Input(userField), d.field())
@@ -117,7 +117,7 @@ func TestEditClick(t *testing.T) {
 	assert.False(t, closed)
 	assert.Same(t, d.inputs.Input(userField), d.field())
 
-	_, closed = d.Click(d.Control(CancelControl))
+	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)
 }
 
@@ -127,10 +127,10 @@ func TestEditClick(t *testing.T) {
 func TestRelink(t *testing.T) {
 	t.Parallel()
 
-	d := newEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex())
+	d := newEdit(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindPlex), boardPlex())
 	assert.Equal(t, "Edit Plex", d.title)
-	assert.Equal(t, d.Control(nameControl), d.focus.At)
-	assert.Equal(t, 1, d.Control(relinkControl), "Link again follows the name")
+	assert.Equal(t, d.control(nameControl), d.focus.At)
+	assert.Equal(t, 1, d.control(relinkControl), "Link again follows the name")
 
 	frame := drawn(t, d).Plain()
 	for _, want := range []string{"╭─ Edit Plex ─", form.NameCopy, "Link again", "Cancel    Save"} {
@@ -142,7 +142,7 @@ func TestRelink(t *testing.T) {
 	designtest.Keys(t, d, "-", "2")
 	assert.Equal(t, "Plex-2", d.name.Text())
 
-	cmd, closed := d.Click(d.Control(relinkControl))
+	cmd, closed := d.Click(d.control(relinkControl))
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, ask.AgainMsg{Key: accounts.PlexKey}, cmd())
@@ -155,15 +155,15 @@ func TestRelink(t *testing.T) {
 func TestPasteFormKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), kind.SoundCloud())
+	d := New(deps(t, soundcloudOver(t, newSoundCloud(t))), named(t, gofiaccounts.KindSoundCloud))
 	t.Cleanup(d.Release)
 
-	id, secret := d.Control(signin.FieldClientID), d.Control(signin.FieldClientSecret)
-	cancel, add := d.Control(CancelControl), d.Control(ActionControl)
+	id, secret := d.control(signin.FieldClientID), d.control(signin.FieldClientSecret)
+	cancel, add := d.control(cancelControl), d.control(actionControl)
 
 	assert.Equal(t, "Add SoundCloud", d.title)
 	assert.Equal(t, id, d.focus.At)
-	assert.Equal(t, -1, d.Control(TestControl), "a method that waits for the browser has no Test")
+	assert.Equal(t, -1, d.control(testControl), "a method that waits for the browser has no Test")
 
 	d.Key("a", "a")
 	assert.Equal(t, "a", d.inputs.Input(signin.FieldClientID).Text())
@@ -224,7 +224,7 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.Equal(t, "http", d.paste.Address().Text())
 
 	d.Key(keymap.NextFocus, "")
-	assert.Equal(t, d.Control(CopyControl), d.focus.At)
+	assert.Equal(t, d.control(copyControl), d.focus.At)
 
 	copied, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
@@ -232,7 +232,7 @@ func TestPasteWaitKeys(t *testing.T) {
 	assert.Equal(t, tea.SetClipboard(d.paste.Prompt().URL)(), copied(), "Copy link copies the sign-in page's link")
 
 	d.Key(keymap.NextFocus, "")
-	assert.Equal(t, d.Control(CancelControl), d.focus.At)
+	assert.Equal(t, d.control(cancelControl), d.focus.At)
 
 	cmd, closed, ok := d.Land(ask.ServerAddedMsg{
 		Err: nil, Owner: d, Conn: source.Connection{}, Albums: ask.NoCount, Gen: d.gen - 1, Relinked: false,
@@ -260,9 +260,9 @@ func TestRenameKeys(t *testing.T) {
 	t.Parallel()
 
 	adder := newSoundCloud(t)
-	d := newEdit(deps(t, soundcloudOver(t, adder)), kind.SoundCloud(), boardSoundCloud())
+	d := newEdit(deps(t, soundcloudOver(t, adder)), named(t, gofiaccounts.KindSoundCloud), boardSoundCloud())
 
-	assert.Equal(t, []string{CancelControl, ActionControl}, d.buttons())
+	assert.Equal(t, []string{cancelControl, actionControl}, d.buttons())
 	assert.Equal(t, 1, d.fields())
 
 	d.Paste("-work")

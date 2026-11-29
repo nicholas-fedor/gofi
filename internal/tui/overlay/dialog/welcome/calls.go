@@ -49,14 +49,14 @@ type countedMsg struct {
 //   - ok: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *firstRun) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	switch msg := msg.(type) {
 	case tickMsg:
 		if msg.gen != d.gen {
 			return nil, false, true
 		}
 
-		return d.Count(), false, true
+		return d.startCount(), false, true
 	case countedMsg:
 		d.landCount(&msg)
 
@@ -72,7 +72,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 // Returns:
 //   - tea.Cmd: the write, which delivers a dismissedMsg, or nil when the dialog dismisses for the
 //     session only.
-func (d *Dialog) dismiss() tea.Cmd {
+func (d *firstRun) dismiss() tea.Cmd {
 	store := d.deps.Settings
 	if store == nil {
 		return nil
@@ -95,7 +95,7 @@ func (d *Dialog) dismiss() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the work, which delivers an [ask.ScannedMsg].
-func (d *Dialog) keep(folders []string) tea.Cmd {
+func (d *firstRun) keep(folders []string) tea.Cmd {
 	setup := d.deps.Setup
 
 	return d.rt.Run(func(ctx context.Context) tea.Msg {
@@ -115,7 +115,7 @@ func (d *Dialog) keep(folders []string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command that records the first run dismissed, or nil.
-func (d *Dialog) skip() tea.Cmd {
+func (d *firstRun) skip() tea.Cmd {
 	d.stopCount()
 
 	kept := d.deps.Kept()
@@ -130,7 +130,7 @@ func (d *Dialog) skip() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands that record the first run dismissed and keep the theme, and the one
 //     that keeps the folders and scans them.
-func (d *Dialog) start() tea.Cmd {
+func (d *firstRun) start() tea.Cmd {
 	d.stopCount()
 
 	folders := d.folderTexts()

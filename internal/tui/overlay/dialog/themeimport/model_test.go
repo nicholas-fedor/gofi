@@ -27,7 +27,7 @@ func TestMain(m *testing.M) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, settings.NewThemeKeeper(nil)), nil)
+	d := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(nil)), nil)
 
 	assert.True(t, d.file.Empty())
 	assert.Nil(t, d.imported)

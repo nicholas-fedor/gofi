@@ -31,7 +31,7 @@ type rig struct {
 	// setErr fails the record of the dismissal when set.
 	setErr error
 	// dialog is the dialog.
-	dialog *Dialog
+	dialog *firstRun
 	// found is what the counts find.
 	found source.FileCount
 	// held is the pick the settings hold.
@@ -89,7 +89,7 @@ func newRig(t *testing.T) *rig {
 	rt := &dialog.Runtime{Ctx: t.Context(), Run: func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}}
-	r.dialog = New(rt, &Deps{
+	r.dialog = newFirstRun(rt, &Deps{
 		Setup: r, Settings: r,
 		Apply:   func(name, mode string) { r.applied = append(r.applied, name+"/"+mode) },
 		Resolve: func(pick theme.Pick) (*theme.Theme, bool) { return resolve(themes, pick) },
@@ -207,7 +207,7 @@ func TestWelcomeRelease(t *testing.T) {
 	d := newRig(t).dialog
 	d.Beneath()
 
-	require.NotNil(t, d.Count())
+	require.NotNil(t, d.startCount())
 	require.NotNil(t, d.cancel)
 
 	d.Release()

@@ -40,7 +40,7 @@ func TestDialogTest(t *testing.T) {
 	adder := accountstest.NewSubsonic()
 	d := filledDialog(t, subsonicOver(t, adder))
 
-	d.focus.At = d.Control(TestControl)
+	d.focus.At = d.control(testControl)
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -57,7 +57,7 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
 	assert.Equal(t, designtest.BoardPassword, d.inputs.Input(passwordField).Text(), "a test keeps the password for the add")
 
-	d.focus.At = d.Control(signin.FieldUser)
+	d.focus.At = d.control(signin.FieldUser)
 	d.Key(keymap.Backspace, "")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
@@ -80,7 +80,7 @@ func TestDialogAdd(t *testing.T) {
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status(),
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status,
 		"the wiped password reads as no empty field while the add runs")
 
 	msg := cmd()
@@ -98,7 +98,7 @@ func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := accountstest.NewSubsonic()
-	d := NewSignIn(deps(t, subsonicOver(t, adder)), kind.Subsonic(), boardServer())
+	d := newSignIn(deps(t, subsonicOver(t, adder)), named(t, accounts.KindSubsonic), boardServer())
 	d.Paste(designtest.BoardPassword)
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -118,21 +118,21 @@ func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
 	adder := accountstest.NewSubsonic()
-	d := New(deps(t, subsonicOver(t, adder)), kind.Subsonic())
+	d := New(deps(t, subsonicOver(t, adder)), named(t, accounts.KindSubsonic))
 
-	d.focus.At = d.Control(ActionControl)
+	d.focus.At = d.control(actionControl)
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
 	d = filledDialog(t, subsonicOver(t, adder))
 	adder.TestErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
-	d.focus.At = d.Control(TestControl)
+	d.focus.At = d.control(testControl)
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	stale := cmd()
 
-	d.focus.At = d.Control(TestControl)
+	d.focus.At = d.control(testControl)
 	cmd, _ = d.Key(keymap.Enter, "")
 
 	_, _, ok := d.Land(stale)
@@ -143,7 +143,7 @@ func TestDialogFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 
 	adder.AddErr = secrets.ErrNotOpen
-	d.focus.At = d.Control(ActionControl)
+	d.focus.At = d.control(actionControl)
 	cmd, _ = d.Key(keymap.Enter, "")
 
 	_, closed, _ := d.Land(cmd())
@@ -166,7 +166,7 @@ func TestEditSave(t *testing.T) {
 	d := editDialog(t, editor)
 
 	d.name = form.NewInput(" ")
-	d.focus.At = d.Control(ActionControl)
+	d.focus.At = d.control(actionControl)
 	cmd, closed := d.press()
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
@@ -195,7 +195,7 @@ func TestEditSave(t *testing.T) {
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", signin.MethodPassword, mock.Anything).
 		Return(source.Connection{}, nil).Once()
 
-	d.focus.At = d.Control(signin.FieldPassword)
+	d.focus.At = d.control(signin.FieldPassword)
 	cmd, _ = d.press()
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved edit closes the dialog")
 }
@@ -211,7 +211,7 @@ func TestEditTest(t *testing.T) {
 	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, signin.MethodPassword, mock.Anything).
 		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
 
-	d.focus.At = d.Control(TestControl)
+	d.focus.At = d.control(testControl)
 	cmd, _ := d.press()
 	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 	assert.False(t, designtest.Landed(t, d, cmd))
@@ -225,7 +225,7 @@ func TestEditTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 	assert.NotNil(t, stale)
 
-	d.focus.At = d.Control(CancelControl)
+	d.focus.At = d.control(cancelControl)
 	_, closed := d.press()
 	assert.True(t, closed)
 }
@@ -255,7 +255,7 @@ func TestStartFailures(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, add))
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 
-	again := NewSignIn(deps(t, accts), kind.Subsonic(), boardServer())
+	again := newSignIn(deps(t, accts), named(t, accounts.KindSubsonic), boardServer())
 	again.Paste(designtest.BoardPassword)
 
 	cmd, _ := again.Key(keymap.Enter, "")
@@ -270,9 +270,9 @@ func TestRename(t *testing.T) {
 	t.Parallel()
 
 	editor := mocks.NewMockAccounts(t)
-	d := newEdit(deps(t, editor), kind.Plex(), boardPlex())
+	d := newEdit(deps(t, editor), named(t, accounts.KindPlex), boardPlex())
 
-	cmd, closed := d.Click(d.Control(ActionControl))
+	cmd, closed := d.Click(d.control(actionControl))
 	assert.Nil(t, cmd)
 	assert.True(t, closed, "an unchanged name closes the dialog")
 
@@ -296,7 +296,7 @@ func TestRename(t *testing.T) {
 
 	editor.EXPECT().Rename(mock.Anything, accountstest.PlexKey, "Den").Return(accounts.Account{}, nil).Once()
 
-	d.focus.At = d.Control(nameControl)
+	d.focus.At = d.control(nameControl)
 	cmd, _ = d.press()
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved name closes the dialog")
 }
@@ -305,7 +305,7 @@ func TestRename(t *testing.T) {
 func TestPastedCall(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Accounts: nil, Run: nil}, kind.SoundCloud())
+	d := New(Deps{Accounts: nil, Run: nil}, named(t, accounts.KindSoundCloud))
 
 	owner, gen := paste.PastedMsg{Err: nil, Owner: d, Gen: 4}.Call()
 	assert.Same(t, d, owner)
@@ -434,20 +434,20 @@ func TestTargetSubmit(t *testing.T) {
 	d := New(targetDeps(t, target), targetKind())
 	t.Cleanup(d.Release)
 
-	assert.Equal(t, -1, d.Control(TestControl), "a target tests nothing")
+	assert.Equal(t, -1, d.control(testControl), "a target tests nothing")
 	assert.Equal(t, "Link", d.action)
 
 	d.Paste("secret")
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 	assert.True(t, d.inputs.Input("token").Empty(), "the secret leaves its field")
 
 	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, form.Status{Text: "Refused", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Refused", Tone: form.ToneFailed}, d.status)
 
 	fails = false
 
@@ -489,7 +489,7 @@ func TestTargetFlow(t *testing.T) {
 	d := New(targetDeps(t, target), declared)
 	t.Cleanup(d.Release)
 
-	start := d.Open()
+	start := d.open()
 	require.NotNil(t, start)
 
 	wait, _, ok := d.Land(start())

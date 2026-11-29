@@ -49,7 +49,7 @@ func TestWaitStart(t *testing.T) {
 	assert.True(t, wait.Waiting())
 	assert.Equal(t, "K7Q4", wait.Code())
 	assert.Same(t, flow, wait.Flow())
-	assert.Equal(t, 15*time.Minute, wait.Left())
+	assert.Equal(t, 15*time.Minute, wait.left())
 
 	idle := form.Status{Text: "", Tone: form.ToneNone}
 	assert.Equal(t, form.Status{Text: "Waiting · expires in 15:00", Tone: form.ToneBusy}, wait.Status(idle, "Waiting"))
@@ -66,7 +66,7 @@ func TestWaitStart(t *testing.T) {
 	wait.Stop()
 	assert.Empty(t, wait.Code())
 	assert.Nil(t, wait.Flow())
-	assert.Zero(t, wait.Left())
+	assert.Zero(t, wait.left())
 	assert.False(t, wait.Expired())
 	assert.False(t, flow.closed, "the call that waits closes the sign-in")
 }
@@ -82,7 +82,7 @@ func TestWaitNoExpiry(t *testing.T) {
 	line := form.Status{Text: "Waiting", Tone: form.ToneBusy}
 	assert.Equal(t, line, wait.Status(line, "Waiting"))
 	assert.False(t, wait.Expired())
-	assert.Zero(t, wait.Left())
+	assert.Zero(t, wait.left())
 }
 
 // TestWaitHold covers a sign-in that waits for the browser.

@@ -25,7 +25,7 @@ import (
 func (d *Dialog) Key(key, _ string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Confirm:
-		return d.Click(ActionControl)
+		return d.Click(actionControl)
 	case keymap.Cancel, keymap.Esc:
 		return nil, true
 	case keymap.Enter:

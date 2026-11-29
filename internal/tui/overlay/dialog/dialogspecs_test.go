@@ -33,15 +33,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -319,7 +322,7 @@ func TestNewPlaylist(t *testing.T) {
 		r.openOwnLists(t)
 
 		r.Press("n")
-		require.Contains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
+		require.Contains(t, r.Frame(), "╭─ "+newPlaylistTitle)
 
 		r.Press(keymap.Enter)
 		assert.Contains(t, r.Frame(), status.MissingCopy+status.NameWhatCopy)
@@ -329,18 +332,18 @@ func TestNewPlaylist(t *testing.T) {
 		assert.Contains(t, r.Frame(), status.NameTakenCopy, "a name another playlist has in any case is taken")
 
 		r.Press(keymap.Esc)
-		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
+		assert.NotContains(t, r.Frame(), "╭─ "+newPlaylistTitle)
 
 		r.Press(keymap.Down, keymap.Down, keymap.Down)
 		require.Equal(t, []string{"+ New playlist"}, r.CursorTexts("Playlists"),
 			"the cursor is on the row that creates a playlist")
 		r.Press(keymap.Enter)
-		require.Contains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
+		require.Contains(t, r.Frame(), "╭─ "+newPlaylistTitle)
 
 		r.Press(strings.Split("Trip Hop", "")...)
 		r.Press(keymap.Enter)
 
-		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.NewTitle)
+		assert.NotContains(t, r.Frame(), "╭─ "+newPlaylistTitle)
 		assert.Equal(t, []string{"Trip Hop", "Late Night"}, ownNames(t, r), "the newest first")
 		assert.Contains(t, r.Frame(), "Trip Hop")
 	})
@@ -359,13 +362,13 @@ func TestRenameDeletePlaylist(t *testing.T) {
 		r.openOwnLists(t)
 
 		r.Press("e")
-		assert.NotContains(t, r.Frame(), "╭─ "+playlistname.RenameTitle, "Favorites keeps its name")
+		assert.NotContains(t, r.Frame(), "╭─ "+renamePlaylistTitle, "Favorites keeps its name")
 
 		r.Press("x")
 		assert.NotContains(t, r.Frame(), "╭─ Delete", "Favorites stays")
 
 		r.Press(keymap.Down, keymap.Down, "e")
-		require.Contains(t, r.Frame(), "╭─ "+playlistname.RenameTitle)
+		require.Contains(t, r.Frame(), "╭─ "+renamePlaylistTitle)
 		assert.Contains(t, fieldRow(t, r.Rig, "Name"), "Late Night"+cursor)
 
 		r.Press(strings.Split(" 2", "")...)
@@ -412,7 +415,7 @@ func TestEditOwnPlaylist(t *testing.T) {
 		assert.Equal(t, []string{"Teardrop", "Exchange"}, detailTitles(r.Rig))
 
 		r.Press("e")
-		require.Contains(t, r.Frame(), "╭─ "+playlistname.RenameTitle)
+		require.Contains(t, r.Frame(), "╭─ "+renamePlaylistTitle)
 		r.Press(keymap.Esc)
 
 		r.Press("X")
@@ -460,12 +463,74 @@ func TestDialogLand(t *testing.T) {
 		r := rig.New(t, &rig.Config{HoldTimers: true})
 		r.Size(120, 36)
 
-		r.Send(stationdialog.RemovedMsg{Err: errFake, Name: "FIP"})
+		editor := radiotest.NewStations()
+		editor.RemoveErr, editor.Playlist = errFake, radiotest.ImportPlaylist()
+		rt := &dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}
+
+		r.Send(removedStation(t, editor, rt))
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Could not remove station", Body: ask.LogBody})
 
-		r.Send(stationimport.ImportedMsg{Err: nil, Owner: nil, Tally: stations.Tally{Added: 4}, Gen: 0})
+		r.Send(importedStations(t, editor, rt))
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Stations imported", Body: "4 stations added"})
 	})
+}
+
+// removedStation removes FIP through the Edit station dialog's Remove and the question that
+// follows, over editor, and returns the outcome the question's command delivers.
+//
+// Parameters:
+//   - t: the test.
+//   - editor: the stations, which remove the station.
+//   - rt: the runtime the dialogs run their work with.
+//
+// Returns:
+//   - tea.Msg: the outcome.
+func removedStation(t *testing.T, editor *radiotest.Stations, rt *dialog.Runtime) tea.Msg {
+	t.Helper()
+
+	spec := stationdialog.Spec(editor)
+
+	edit, _ := designtest.Opened(t, spec, rt, ask.EditStationMsg{
+		Name: "FIP", URL: "https://fip.example/stream", Genre: "", Country: "",
+	})
+
+	asked, _ := edit.Click(designtest.Control(t, edit, box.RemoveCopy))
+	require.NotNil(t, asked)
+
+	question, _ := designtest.Opened(t, spec, rt, asked())
+
+	removed, closed := question.Key(keymap.Enter, "")
+	require.True(t, closed)
+	require.NotNil(t, removed)
+
+	return removed()
+}
+
+// importedStations imports the board's playlist through the Import M3U/PLS dialog over editor,
+// with the two stations the Radio board lists known, and returns the outcome the import delivers.
+//
+// Parameters:
+//   - t: the test.
+//   - editor: the stations, which read the playlist and import it.
+//   - rt: the runtime the dialog runs its work with.
+//
+// Returns:
+//   - tea.Msg: the outcome, which counts four stations added.
+func importedStations(t *testing.T, editor *radiotest.Stations, rt *dialog.Runtime) tea.Msg {
+	t.Helper()
+
+	known := radiotest.ImportPlaylist()[4:]
+	importer, _ := designtest.Opened(t, stationimport.Spec(editor), rt, ask.ImportStationsMsg{Known: known})
+	importer.Paste(radiotest.ImportPath)
+
+	read, _ := importer.Key(keymap.Enter, "")
+	require.False(t, designtest.Landed(t, importer, read))
+
+	imported, closed := importer.Key(keymap.Enter, "")
+	require.False(t, closed)
+	require.NotNil(t, imported)
+
+	return imported()
 }
 
 // TestScrobbleLinkDialogs covers what the ask to link a scrobbling service opens:
@@ -636,7 +701,19 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 		assert.NotContains(t, fr.Frame(), "╭─ Add station")
 		assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, fr.stations.Added)
 
-		fr.Send(stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})
+		failing := radiotest.NewStations()
+		failing.AddErr = errFake
+
+		add, _ := designtest.Opened(t, stationdialog.Spec(failing),
+			&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}, ask.AddStationMsg{})
+		add.Paste("FIP")
+		add.Key(keymap.Enter, "")
+		add.Paste("https://icecast.radiofrance.fr/fip-hifi.aac")
+
+		added, _ := add.Key(keymap.Enter, "")
+		require.NotNil(t, added)
+
+		fr.Send(added())
 		assert.Contains(t, fr.log.String(), "could not add the station")
 	})
 }

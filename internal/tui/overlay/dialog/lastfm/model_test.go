@@ -12,16 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
-
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -87,9 +85,9 @@ func TestNew(t *testing.T) {
 
 	d := New(deps(t, nil))
 
-	assert.Equal(t, d.Control(scrobble.FieldAPIKey), d.Focus())
-	assert.Equal(t, 1, d.Control(scrobble.FieldSharedSecret))
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.Equal(t, designtest.Control(t, d, apiKeyCopy), designtest.Focused(t, d))
+	assert.Equal(t, 1, designtest.Control(t, d, sharedSecretCopy))
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, designtest.StatusLine(t, d))
 
 	typeAccount(d)
 
@@ -122,7 +120,7 @@ func TestDialogLand(t *testing.T) {
 
 	_, _, ok := d.Land(old)
 	assert.True(t, ok, "an old call is the dialog's, and is dropped")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
 	_, _, ok = d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
@@ -180,13 +178,13 @@ func TestDialogClick(t *testing.T) {
 
 	d := New(deps(t, nil))
 
-	_, closed := d.Click(d.Control(scrobble.FieldSharedSecret))
+	_, closed := d.Click(designtest.Control(t, d, sharedSecretCopy))
 	assert.False(t, closed)
-	assert.Equal(t, d.Control(scrobble.FieldSharedSecret), d.Focus())
+	assert.Equal(t, designtest.Control(t, d, sharedSecretCopy), designtest.Focused(t, d))
 
-	_, closed = d.Click(d.Control(account.ActionControl) + 1)
+	_, closed = d.Click(designtest.Control(t, d, box.ContinueCopy) + 1)
 	assert.False(t, closed)
 
-	_, closed = d.Click(d.Control(account.CancelControl))
+	_, closed = d.Click(designtest.Control(t, d, box.CancelCopy))
 	assert.True(t, closed)
 }

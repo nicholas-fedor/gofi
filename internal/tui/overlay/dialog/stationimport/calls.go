@@ -33,9 +33,9 @@ type readMsg struct {
 	gen uint64
 }
 
-// ImportedMsg delivers the outcome of the Import dialog's import. The stations added
+// importedMsg delivers the outcome of the Import dialog's import. The stations added
 // show in the Radio view whether the dialog still shows or not.
-type ImportedMsg struct {
+type importedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Owner is the dialog that asked, which alone takes the outcome.
@@ -49,7 +49,7 @@ type ImportedMsg struct {
 // The outcomes of the Import dialog's calls name the dialog that asked.
 var (
 	_ dialog.Outcome = readMsg{}
-	_ dialog.Outcome = ImportedMsg{}
+	_ dialog.Outcome = importedMsg{}
 )
 
 // Call returns the dialog that asked for an import of stations, and the call's number.
@@ -57,7 +57,7 @@ var (
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m ImportedMsg) Call() (any, uint64) {
+func (m importedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
@@ -90,7 +90,7 @@ func (d *Dialog) checked() []stations.Entry {
 // is read, it reads the playlist instead.
 //
 // Returns:
-//   - tea.Cmd: the call, which delivers a ImportedMsg or a readMsg, or nil.
+//   - tea.Cmd: the call, which delivers the import's outcome or the read's, or nil.
 func (d *Dialog) importCmd() tea.Cmd {
 	if d.entries == nil {
 		return d.readCmd()
@@ -115,7 +115,7 @@ func (d *Dialog) importCmd() tea.Cmd {
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		tally, err := editor.ImportStations(ctx, picked)
 
-		return ImportedMsg{Err: err, Owner: d, Tally: tally, Gen: gen}
+		return importedMsg{Err: err, Owner: d, Tally: tally, Gen: gen}
 	})
 }
 

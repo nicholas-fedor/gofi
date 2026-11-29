@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -22,7 +24,8 @@ import (
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
-	plex := kind.Plex()
+	plex, named := kind.Named(accounts.KindPlex)
+	require.True(t, named)
 	state, _ := offered("Den", "Attic")
 	look := kind.Look{
 		Method: &plex.Methods[0], Name: nil, Input: nil, Status: form.Status{Text: "", Tone: form.ToneNone},

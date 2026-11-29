@@ -75,10 +75,10 @@ func TestAddRefuses(t *testing.T) {
 
 	for _, path := range []string{"/no/such/folder", file} {
 		d.entry.Input.Wipe()
-		d.entry.Focus.At = form.EntryField
+		d.entry.Focus.At = designtest.Control(t, d, labelCopy)
 		d.Paste(path)
 
-		cmd, _ = d.Click(form.EntryAction)
+		cmd, _ = d.Click(designtest.Control(t, d, addCopy))
 		require.NotNil(t, cmd, path)
 
 		_, closed, ok := d.Land(cmd())
@@ -89,7 +89,7 @@ func TestAddRefuses(t *testing.T) {
 
 	assert.Empty(t, *kept)
 
-	d.entry.Focus.At = form.EntryField
+	d.entry.Focus.At = designtest.Control(t, d, labelCopy)
 	d.Key("a", "a")
 	assert.Equal(t, form.ToneNone, d.entry.Status.Tone, "an edit clears the status")
 }

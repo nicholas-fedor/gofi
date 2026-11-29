@@ -27,7 +27,7 @@ func TestWelcomeCount(t *testing.T) {
 	r := newRig(t)
 	d := r.dialog
 
-	first := d.Count()
+	first := d.startCount()
 	require.NotNil(t, first)
 	assert.Equal(t, countRunning, d.count.state)
 	assert.Equal(t, countingCopy, d.count.countText())
@@ -71,19 +71,19 @@ func TestWelcomeCountOutcomes(t *testing.T) {
 	d := r.dialog
 
 	r.found = source.FileCount{Missing: nil, Files: 1}
-	d.Land(d.Count()())
+	d.Land(d.startCount()())
 	assert.Equal(t, "1 audio file found", d.count.countText())
 
 	r.found = source.FileCount{Missing: []string{"~/Music"}, Files: 0}
-	d.Land(d.Count()())
+	d.Land(d.startCount()())
 	assert.Equal(t, status.FolderMissingCopy, d.count.countText())
 
 	r.countErr = context.DeadlineExceeded
-	d.Land(d.Count()())
+	d.Land(d.startCount()())
 	assert.Empty(t, d.count.countText())
 
 	d.folders = []form.Input{form.NewInput(" ")}
-	assert.Nil(t, d.Count())
+	assert.Nil(t, d.startCount())
 	assert.Equal(t, countNone, d.count.state)
 
 	d.skip()

@@ -223,7 +223,7 @@ func TestYouTubeFits(t *testing.T) {
 		cv := canvas.New(120, tt.room, pal.Base)
 		box.DrawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: tt.room}, titled(tt.f), pal)
 
-		rect, ok := box.Box(cv)
+		rect, ok := designtest.Box(cv)
 		require.True(t, ok, tt.name)
 		assert.Equal(t, len(tt.want), rect.Height, tt.name)
 

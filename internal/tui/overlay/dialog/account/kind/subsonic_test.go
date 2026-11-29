@@ -20,7 +20,7 @@ import (
 func TestSubsonic(t *testing.T) {
 	t.Parallel()
 
-	kind := Subsonic()
+	kind := subsonic()
 	require.Len(t, kind.Methods, 2)
 
 	password, key := kind.Methods[0], kind.Methods[1]

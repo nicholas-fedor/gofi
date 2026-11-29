@@ -10,12 +10,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -54,35 +53,6 @@ func Run(t *testing.T) func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(t.Context()) }
 	}
-}
-
-// WarningRow draws a dialog over the rows above the player at 120x36. Server URL is the first
-// field of a form. WarningRow returns the row under that field and the style of the row's first
-// cell inside the dialog.
-//
-// Parameters:
-//   - t: the test.
-//   - shown: the dialog.
-//   - width: the dialog's width.
-//   - fields: how many fields the dialog's form asks for, which give it its height.
-//
-// Returns:
-//   - string: the row's text inside the dialog, trimmed.
-//   - canvas.Style: the style of its first cell.
-func WarningRow(t *testing.T, shown box.Drawer, width, fields int) (string, canvas.Style) {
-	t.Helper()
-
-	pal := Palette(t)
-	area := DialogArea()
-	cv := canvas.New(area.Width, area.Height, pal.Base)
-
-	shown.Draw(cv, &area, pal)
-
-	col := (area.Width-width)/layout.Halves + box.Inset
-	row := (area.Height-form.Height(fields))/layout.Halves + form.Top + form.Stride - 1
-	line := []rune(strings.Split(cv.Plain(), "\n")[row])
-
-	return strings.TrimSpace(string(line[col : col+width-box.Insets])), cv.StyleAt(col, row)
 }
 
 // Keys hands each key to a dialog, with the text a key of one character types.
@@ -125,6 +95,32 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 	return closed
 }
 
+// Masks reports whether an empty field shows a bullet for each character typed into it, as a
+// password field does.
+//
+// It types an x into a copy of the field. A field that masks shows no x however it is drawn. The
+// field must be empty, since a copy of a field with text shares the text the typing overwrites.
+// So Masks fails the test for a field that holds text.
+//
+// Parameters:
+//   - tb: the test.
+//   - field: the field.
+//
+// Returns:
+//   - bool: whether the field masks what is typed into it.
+func Masks(tb testing.TB, field form.Input) bool {
+	tb.Helper()
+
+	before, after := field.Shown()
+	require.Empty(tb, before+after, "the field holds no text")
+
+	field.Insert("x")
+
+	before, after = field.Shown()
+
+	return !strings.Contains(before+after, "x")
+}
+
 // Now returns the time the boards' clocks read, from which their countdowns and the ages they
 // show count.
 //
@@ -132,4 +128,20 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 //   - [time.Time]: the time.
 func Now() time.Time {
 	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
+}
+
+// AssertSignIn checks that msg asks for the sign-in to the source with key again.
+//
+// It fails the test at once when msg asks for no sign-in.
+//
+// Parameters:
+//   - tb: the test.
+//   - key: the source's key.
+//   - msg: the message.
+func AssertSignIn(tb testing.TB, key string, msg tea.Msg) {
+	tb.Helper()
+
+	asked, ok := msg.(ask.SignInSourceMsg)
+	require.True(tb, ok, "%T asks for no sign-in", msg)
+	assert.Equal(tb, key, asked.Source.Key)
 }

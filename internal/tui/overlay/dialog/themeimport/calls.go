@@ -67,7 +67,7 @@ func (m tickMsg) Call() (any, uint64) {
 //
 // Returns:
 //   - tea.Cmd: the pause, which delivers a tickMsg.
-func (d *Dialog) edited() tea.Cmd {
+func (d *importTheme) edited() tea.Cmd {
 	d.gen++
 
 	d.imported, d.status = nil, form.Status{Text: "", Tone: form.ToneNone}
@@ -84,7 +84,7 @@ func (d *Dialog) edited() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers an [ask.ThemeKeptMsg], or nil.
-func (d *Dialog) keep(th *theme.Theme) tea.Cmd {
+func (d *importTheme) keep(th *theme.Theme) tea.Cmd {
 	if d.busy {
 		return nil
 	}
@@ -102,7 +102,7 @@ func (d *Dialog) keep(th *theme.Theme) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a readMsg, or nil.
-func (d *Dialog) read() tea.Cmd {
+func (d *importTheme) read() tea.Cmd {
 	if d.file.Empty() {
 		return nil
 	}

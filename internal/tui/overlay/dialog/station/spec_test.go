@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -63,13 +64,13 @@ func TestSpecLand(t *testing.T) {
 	land := Spec(nil).Land
 	changed := ask.ChangedMsg{Kind: changes.KindStations}
 
-	for _, done := range []tea.Msg{AddedMsg{}, savedMsg{}, RemovedMsg{}} {
+	for _, done := range []tea.Msg{addedMsg{}, savedMsg{}, removedMsg{}} {
 		cmd, ok := land(nil, done)
 		require.True(t, ok, "%T", done)
 		assert.Equal(t, changed, cmd(), "%T", done)
 	}
 
-	cmd, ok := land(nil, AddedMsg{Err: errSpec})
+	cmd, ok := land(nil, addedMsg{Err: errSpec})
 	require.True(t, ok)
 	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not add the station"}, cmd())
 
@@ -77,7 +78,7 @@ func TestSpecLand(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, ask.LogMsg{Err: errSpec, Msg: "could not save the station"}, cmd())
 
-	cmd, ok = land(nil, RemovedMsg{Err: errSpec, Name: "FIP"})
+	cmd, ok = land(nil, removedMsg{Err: errSpec, Name: "FIP"})
 	require.True(t, ok)
 
 	batch, isBatch := cmd().(tea.BatchMsg)
@@ -91,4 +92,19 @@ func TestSpecLand(t *testing.T) {
 
 	_, ok = land(nil, tea.KeyPressMsg{})
 	assert.False(t, ok)
+}
+
+// TestDialogGapsAreBlank covers every row the Add station dialog names among its gaps holding
+// nothing inside its border, as its spec opens it for the Radio view's ask.
+//
+// So leaving the row out of a short area loses nothing.
+func TestDialogGapsAreBlank(t *testing.T) {
+	t.Parallel()
+
+	opened, _, ok := Spec(radio.NewStations()).Open(
+		&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}, ask.AddStationMsg{},
+	)
+	require.True(t, ok)
+
+	designtest.GapsBlank(t, "station", opened)
 }

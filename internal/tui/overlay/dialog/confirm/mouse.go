@@ -15,9 +15,9 @@ import tea "charm.land/bubbletea/v2"
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	switch at {
-	case ActionControl:
+	case actionControl:
 		return d.confirm(), true
-	case CancelControl:
+	case cancelControl:
 		return nil, true
 	default:
 		return nil, false

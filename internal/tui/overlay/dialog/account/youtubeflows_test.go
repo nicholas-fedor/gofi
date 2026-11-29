@@ -4,6 +4,7 @@
 package account
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -12,14 +13,18 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -72,7 +77,7 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	ytClick(t, d, googleLabel)
 	ytClick(t, d, googleLabel)
 	designtest.Keys(t, d, keymap.NextFocus, keymap.NextFocus)
-	require.Equal(t, ytControl(t, d, addLabel), d.Focus())
+	require.Equal(t, ytControl(t, d, addLabel), designtest.Focused(t, d))
 
 	add, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -93,7 +98,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
-	d := ytChecked(t, New(withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "firefox", "-work", "work"), kind.YouTube()),
+	d := ytChecked(t, New(withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "firefox", "-work", "work"), named(t, gofiaccounts.KindYouTube)),
 		youtubelogin.ModeNone)
 	landOpen(t, d)
 	ytClick(t, d, cookiesLabel)
@@ -109,7 +114,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	_, closed := land(t, d, ytSubmit(d))
 	assert.False(t, closed)
 	assert.True(t, d.ownShows())
-	assert.Equal(t, ytControl(t, d, addLabel), d.Focus())
+	assert.Equal(t, ytControl(t, d, addLabel), designtest.Focused(t, d))
 	assert.Equal(t, form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "cookies firefox:work", adder.Called())
 }
@@ -142,9 +147,15 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	require.NotNil(t, wait)
 	assert.True(t, d.alone())
 	assert.Equal(t, googletest.UserCode, d.pending.Code())
-	assert.Equal(t, d.Control(CopyControl), d.Focus())
-	assert.Equal(t, []string{CopyControl, CancelControl}, d.buttons())
-	assert.InDelta(t, float64(30*time.Minute), float64(d.pending.Left()), float64(time.Minute))
+	assert.Equal(t, d.control(copyControl), designtest.Focused(t, d))
+	assert.Equal(t, []string{copyControl, cancelControl}, d.buttons())
+	_, countdown, found := strings.Cut(designtest.StatusLine(t, d).Text, signindialog.ExpiresCopy)
+	require.True(t, found, "the status line counts the code down")
+
+	minutes, seconds, _ := strings.Cut(countdown, ":")
+	left, err := time.ParseDuration(minutes + "m" + seconds + "s")
+	require.NoError(t, err)
+	assert.InDelta(t, float64(30*time.Minute), float64(left), float64(time.Minute))
 
 	batch, ok := wait().(tea.BatchMsg)
 	require.True(t, ok, "the wait and the countdown's tick")
@@ -164,7 +175,7 @@ func TestYouTubeAddBoth(t *testing.T) {
 	dep := withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "brave", "-work")
 	dep.Tools.Probe = adder.Probe
 
-	d := ytChecked(t, New(dep, kind.YouTube()), youtubelogin.ModeNone)
+	d := ytChecked(t, New(dep, named(t, gofiaccounts.KindYouTube)), youtubelogin.ModeNone)
 	landOpen(t, d)
 	ytClick(t, d, cookiesLabel)
 	ytClient(t, d)
@@ -303,4 +314,73 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 	assert.True(t, approveGoogle(t, client, ytSubmit(client)))
 	assert.Equal(t, "probe\nclient "+key+"\nstart "+accounts.BoardClientID+" "+accounts.BoardClientSecret+"\n"+
 		"edit google "+key+" YouTube brave", again.Called())
+}
+
+// TestYouTubeFitsCompact covers the code step fitted to the 10 rows of a short area.
+//
+// The dialog leaves out its blank rows first. So the page, the code, the status line and Copy link
+// still show inside its borders.
+func TestYouTubeFitsCompact(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	code := canvas.New(signindialog.CodeWidth, 10, pal.Base)
+	box.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: signindialog.CodeWidth, Height: 10}, youtubeCodeBoard(t), pal)
+
+	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", signindialog.CopyLinkCopy, "╰──"} {
+		assert.Contains(t, code.Plain(), text)
+	}
+}
+
+// TestYouTubeMenuOverShortArea covers the menu of a dialog fitted to a short area.
+//
+// It hangs from the picker as the fitted box shows it and keeps to the area. The menu of a dialog
+// whose picker row the area leaves out does not show.
+func TestYouTubeMenuOverShortArea(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	d := browserMenuBoard(t)
+	area := dialog.Area(120, 26)
+
+	cv := canvas.New(120, 26, pal.Base)
+	box.DrawFitted(cv, &area, d, pal)
+
+	lines := strings.Split(cv.Plain(), "\n")
+	rect, ok := designtest.Box(cv)
+	require.True(t, ok)
+
+	entry := -1
+
+	for row, line := range lines {
+		if strings.Contains(line, "│ Whale     │") {
+			entry = row
+		}
+	}
+
+	require.GreaterOrEqual(t, entry, 0, "the menu shows")
+	assert.Less(t, entry, area.Row+area.Height)
+	assert.GreaterOrEqual(t, rect.Height, 0)
+
+	gone := canvas.New(120, 36, pal.Base)
+	tall := dialog.Area(120, 36)
+	d.DrawOver(gone, &tall, &layout.Rect{Col: 28, Row: 0, Width: box.FormWidth, Height: 3}, pal)
+	assert.NotContains(t, gone.Plain(), "Whale")
+}
+
+// browserMenuBoard returns the Add YouTube dialog of the browser menu board.
+//
+// It gets there through the keys a user would give it. The Browser cookies row is checked with the
+// browsers found, and the browser picker's menu is open.
+func browserMenuBoard(t *testing.T) *Dialog {
+	t.Helper()
+
+	d := New(ytDeps(t, newFakeYouTube(t), youtubelogin.Login{}), named(t, gofiaccounts.KindYouTube))
+	landOpen(t, d)
+
+	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
+
+	t.Cleanup(d.Release)
+
+	return d
 }

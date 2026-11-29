@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -46,7 +47,8 @@ func TestDraw(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	jellyfin := kind.Jellyfin()
+	jellyfin, named := kind.Named(accounts.KindJellyfin)
+	require.True(t, named)
 	address := form.NewInput("https://jellyfin.home.lan")
 	look := kind.Look{
 		Method: &jellyfin.Methods[0], Name: nil, Input: func(string) *form.Input { return &address },
@@ -61,7 +63,8 @@ func TestDraw(t *testing.T) {
 		assert.Contains(t, cv.Plain(), want)
 	}
 
-	plex := kind.Declare(nil, kind.Plex())
+	plex, named := kind.Named(accounts.KindPlex)
+	require.True(t, named)
 	plex.Methods[0].Code.Link = "https://plex.tv/link"
 	look.Method, look.Title, look.Width = &plex.Methods[0], "Link Plex", plex.Width
 
@@ -76,6 +79,6 @@ func TestDraw(t *testing.T) {
 		assert.Contains(t, alone.Plain(), want)
 	}
 
-	_, ok := box.Box(alone)
+	_, ok := designtest.Box(alone)
 	assert.True(t, ok)
 }

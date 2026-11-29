@@ -7,12 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -24,28 +22,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	radiotest "github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
-	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -98,6 +88,10 @@ const (
 	keyringTitle = "No keyring available"
 	// welcomeTitle is the title of the first run's Welcome dialog.
 	welcomeTitle = "Welcome to gofi"
+	// newPlaylistTitle is the title of the New playlist dialog.
+	newPlaylistTitle = "New playlist"
+	// renamePlaylistTitle is the title of the Rename playlist dialog.
+	renamePlaylistTitle = "Rename playlist"
 	// cursor is the cursor a field in focus shows.
 	cursor = "▏"
 )
@@ -407,7 +401,7 @@ func TestFlowDialogKeys(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil)
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 
 		assert.Equal(t, tea.QuitMsg{}, fr.Pressed("ctrl+c"))
 
@@ -492,7 +486,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil)
 		fr.adder.AddErr = fmt.Errorf("log in: %w", api.ErrBadCredentials)
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 		require.Contains(t, fr.Frame(), subsonicTitle)
 
 		fr.Send(tea.PasteMsg{Content: "https://music.home.lan"})
@@ -523,7 +517,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withoutSignIn)
 		before := fr.Frame()
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 		assert.Equal(t, before, fr.Frame())
 	})
 }
@@ -536,13 +530,13 @@ func TestOpenJellyfin(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr, _, _ := signInRig(t)
 
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Jellyfin().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindJellyfin})
 		assert.Contains(t, fr.Frame(), "╭─ Add Jellyfin")
 
 		without, _, _ := signInRig(t, withoutSignIn)
 		before := without.Frame()
 
-		openFlow(without.Rig, ask.AddSourceMsg{Kind: kind.Jellyfin().Name})
+		openFlow(without.Rig, ask.AddSourceMsg{Kind: accounts.KindJellyfin})
 		assert.Equal(t, before, without.Frame())
 	})
 }
@@ -555,14 +549,14 @@ func TestOpenPlex(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr, _, _ := signInRig(t)
 
-		assert.NotNil(t, openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Plex().Name}),
+		assert.NotNil(t, openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindPlex}),
 			"Link Plex asks for a code as it opens")
 		assert.Contains(t, fr.Frame(), "╭─ Link Plex")
 
 		without, _, _ := signInRig(t, withoutSignIn)
 		before := without.Frame()
 
-		assert.Nil(t, openFlow(without.Rig, ask.AddSourceMsg{Kind: kind.Plex().Name}))
+		assert.Nil(t, openFlow(without.Rig, ask.AddSourceMsg{Kind: accounts.KindPlex}))
 		assert.Equal(t, before, without.Frame())
 	})
 }
@@ -581,9 +575,9 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// title is the title of the dialog the flow opens.
 		title string
 	}{
-		{name: "navidrome", then: ask.AddSourceMsg{Kind: kind.Subsonic().Name}, title: subsonicTitle},
-		{name: "jellyfin", then: ask.AddSourceMsg{Kind: kind.Jellyfin().Name}, title: "Add Jellyfin"},
-		{name: "plex", then: ask.AddSourceMsg{Kind: kind.Plex().Name}, title: "Link Plex"},
+		{name: "navidrome", then: ask.AddSourceMsg{Kind: accounts.KindSubsonic}, title: subsonicTitle},
+		{name: "jellyfin", then: ask.AddSourceMsg{Kind: accounts.KindJellyfin}, title: "Add Jellyfin"},
+		{name: "plex", then: ask.AddSourceMsg{Kind: accounts.KindPlex}, title: "Link Plex"},
 		{name: "sign in", then: signInAsk(accounts.KindSubsonic, "zed:9", "Zed"), title: "Sign in to Zed"},
 	}
 
@@ -617,17 +611,18 @@ func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		jellyfin := ask.AddSourceMsg{Kind: kind.Jellyfin().Name}
+		jellyfin := ask.AddSourceMsg{Kind: accounts.KindJellyfin}
 		keeper := &fakeKeeper{err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)}
 
 		fr := newFlowRig(t, nil, false, nil, withKeeper(keeper))
 		fr.Send(gated(jellyfin))
 
 		require.Contains(t, fr.Frame(), keyringTitle)
-		assert.Contains(t, fr.Frame(), "× "+keyringdialog.WordsFor(runtime.GOOS).Status)
+		assert.Contains(t, fr.Frame(), "× No ", "the status line opens with a failure mark and No")
 		assert.Contains(t, fr.Frame(), "● Encrypted file")
 
-		fr.Send(keyringdialog.PickedMsg[tea.Msg]{Flow: jellyfin, Choice: keyringdialog.RetryControl})
+		// Tab picks the retry, and enter carries it out.
+		fr.Press("tab", "enter")
 
 		require.Contains(t, fr.Frame(), keyringTitle)
 		assert.Contains(t, fr.Frame(), "● Unlock a keyring, then retry")
@@ -639,7 +634,13 @@ func TestWithSecretsFails(t *testing.T) {
 
 		fr.Press("esc")
 		before := fr.Frame()
-		fr.Send(keyringdialog.PickedMsg[tea.Msg]{Flow: jellyfin, Choice: keyringdialog.SkipControl})
+
+		keeper.err = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
+		fr.Send(gated(jellyfin))
+		require.Contains(t, fr.Frame(), keyringTitle)
+
+		// Two tabs pick the skip, and enter carries it out.
+		fr.Press("tab", "tab", "enter")
 		assert.Equal(t, before, fr.Frame())
 
 		fr = newFlowRig(t, nil, false, nil, withKeeper(&fakeKeeper{err: errFake}))
@@ -780,150 +781,6 @@ func withYouTube(adder *accountstest.YouTube) flowOption {
 	}
 }
 
-// youtubeDeps returns the account dialog's dependencies over adder, with their calls run at once
-// and the countdown counted by now.
-//
-// Parameters:
-//   - t: the test.
-//   - adder: the adder.
-//   - now: the clock.
-//
-// Returns:
-//   - accountdialog.Deps: the dependencies.
-func youtubeDeps(t *testing.T, adder *accountstest.YouTube, now func() time.Time) accountdialog.Deps {
-	t.Helper()
-
-	accts := accountstest.NewAccounts(t)
-	accts.YouTube = adder
-
-	return accountdialog.Deps{
-		Parent: t.Context(), Accounts: accts, Logins: nil, Listed: nil,
-		Tools: &youtube.Tools{Probe: adder.Probe, Browsers: adder.Browsers}, Run: designtest.Run(t), Now: now,
-	}
-}
-
-// landOpen runs the calls an account dialog starts as it opens and lands what they deliver.
-//
-// Parameters:
-//   - t: the test.
-//   - d: the dialog.
-func landOpen(t *testing.T, d *accountdialog.Dialog) {
-	t.Helper()
-
-	cmd := d.Open()
-	require.NotNil(t, cmd)
-
-	msgs := []tea.Msg{cmd()}
-	if batch, ok := msgs[0].(tea.BatchMsg); ok {
-		msgs = msgs[:0]
-
-		for _, each := range batch {
-			if each != nil {
-				msgs = append(msgs, each())
-			}
-		}
-	}
-
-	for _, msg := range msgs {
-		_, _, ok := d.Land(msg)
-		require.True(t, ok)
-	}
-}
-
-// typeGoogleClient checks the Google account row of an Add YouTube dialog that opened on the
-// Browser cookies row.
-//
-// It types the boards' client ID and secret into its fields, leaving the focus on the secret.
-//
-// Parameters:
-//   - d: the dialog.
-func typeGoogleClient(d *accountdialog.Dialog) {
-	d.Key(keymap.NextFocus, "")
-	d.Key(keymap.Space, " ")
-	d.Key(keymap.NextFocus, "")
-	d.Paste(accountstest.BoardClientID)
-	d.Key(keymap.NextFocus, "")
-	d.Paste(accountstest.BoardClientSecret)
-}
-
-// youtubeCodeBoard returns the Add YouTube dialog its Google code board shows.
-//
-// The code waits for approval with 29:41 left, and the focus is on Copy link. The dialog counts the
-// code down by the clock from the time Google gave it. So the board's clock moves on to leave 29:41
-// and half a second, which the countdown shows whole.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *accountdialog.Dialog: the dialog.
-func youtubeCodeBoard(t *testing.T) *accountdialog.Dialog {
-	t.Helper()
-
-	adder := newFakeYouTube(t)
-	adder.Hold = true
-
-	at := library.BoardNow()
-	d := accountdialog.New(youtubeDeps(t, adder, func() time.Time { return at }), kind.YouTube())
-	typeGoogleClient(d)
-
-	start, _ := d.Key(keymap.Enter, "")
-	require.NotNil(t, start)
-
-	_, _, ok := d.Land(start())
-	require.True(t, ok)
-
-	at = at.Add(accountstest.GoogleCodeLife - accountstest.BoardGoogleLeft - time.Second/2)
-	require.Contains(t, drawnDialog(t, d), "expires in 29:41")
-
-	t.Cleanup(d.Release)
-
-	return d
-}
-
-// browserMenuBoard returns the Add YouTube dialog of the browser menu board.
-//
-// It gets there through the keys a user would give it. The Browser cookies row is checked with the
-// browsers found, and the browser picker's menu is open.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *accountdialog.Dialog: the dialog.
-func browserMenuBoard(t *testing.T) *accountdialog.Dialog {
-	t.Helper()
-
-	d := accountdialog.New(youtubeDeps(t, newFakeYouTube(t), library.BoardNow), kind.YouTube())
-	landOpen(t, d)
-
-	designtest.Keys(t, d, keymap.Space, keymap.NextFocus, keymap.Enter)
-
-	t.Cleanup(d.Release)
-
-	return d
-}
-
-// drawnDialog draws a dialog over the rows above the player at 120x36, and returns what it shows.
-//
-// Parameters:
-//   - t: the test.
-//   - d: the dialog.
-//
-// Returns:
-//   - string: the text, one line per row.
-func drawnDialog(t *testing.T, d box.Drawer) string {
-	t.Helper()
-
-	pal := designtest.Palette(t)
-	area := dialog.Area(120, 36)
-	cv := canvas.New(area.Width, area.Height, pal.Base)
-
-	d.Draw(cv, &area, pal)
-
-	return cv.Plain()
-}
-
 // youTubeMode returns the ways to reach the account a YouTube dialog's form shows checked, as its
 // rows' check boxes draw them.
 //
@@ -955,8 +812,7 @@ func youTubeMode(shown string) youtubelogin.Mode {
 // shorter than it.
 //
 // The dialog leaves out its blank rows first, as in a short area of the full layout. So the status
-// line, every way, the fields and the buttons still show inside its borders. They do on the form
-// and on the code step.
+// line, every way, the fields and the buttons of the form still show inside its borders.
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
 
@@ -966,7 +822,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withYouTube(newFakeYouTube(t)))
 		fr.Size(80, 24)
-		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.YouTube().Name}))
+		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindYouTube}))
 
 		plain := fr.Frame()
 		for _, text := range []string{
@@ -978,50 +834,6 @@ func TestYouTubeFitsCompact(t *testing.T) {
 			assert.Contains(t, plain, text)
 		}
 	})
-
-	pal := designtest.Palette(t)
-	code := canvas.New(signindialog.CodeWidth, 10, pal.Base)
-	box.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: signindialog.CodeWidth, Height: 10}, youtubeCodeBoard(t), pal)
-
-	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", signindialog.CopyLinkCopy, "╰──"} {
-		assert.Contains(t, code.Plain(), text)
-	}
-}
-
-// TestYouTubeMenuOverShortArea covers the menu of a dialog fitted to a short area.
-//
-// It hangs from the picker as the fitted box shows it and keeps to the area. The menu of a dialog
-// whose picker row the area leaves out does not show.
-func TestYouTubeMenuOverShortArea(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	d := browserMenuBoard(t)
-	area := dialog.Area(120, 26)
-
-	cv := canvas.New(120, 26, pal.Base)
-	box.DrawFitted(cv, &area, d, pal)
-
-	lines := strings.Split(cv.Plain(), "\n")
-	rect, ok := box.Box(cv)
-	require.True(t, ok)
-
-	entry := -1
-
-	for row, line := range lines {
-		if strings.Contains(line, "│ Whale     │") {
-			entry = row
-		}
-	}
-
-	require.GreaterOrEqual(t, entry, 0, "the menu shows")
-	assert.Less(t, entry, area.Row+area.Height)
-	assert.GreaterOrEqual(t, rect.Height, 0)
-
-	gone := canvas.New(120, 36, pal.Base)
-	tall := dialog.Area(120, 36)
-	d.DrawOver(gone, &tall, &layout.Rect{Col: 28, Row: 0, Width: box.FormWidth, Height: 3}, pal)
-	assert.NotContains(t, gone.Plain(), "Whale")
 }
 
 // TestYouTubeKeyringFlow covers a Google account's add while no keyring answers.
@@ -1037,7 +849,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 		adder.StartErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
 
 		fr := newFlowRig(t, nil, false, nil, withYouTube(adder), withKeeper(&fakeKeeper{err: nil}))
-		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.YouTube().Name}))
+		fr.Run(openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindYouTube}))
 		require.Contains(t, fr.Frame(), "╭─ Add YouTube")
 
 		// Both rows checked, then the client typed into the Google account's fields.
@@ -1211,9 +1023,8 @@ func TestReopenAccount(t *testing.T) {
 		handover := fr.Update(start())
 		require.NotNil(t, handover)
 
-		msg, ok := handover().(accountdialog.SecretsMsg)
-		require.True(t, ok, "the save hands over to the secrets store")
-		assert.Equal(t, accountstest.YouTubeKey, msg.Key)
+		msg := handover()
+		require.Equal(t, "account.secretsMsg", fmt.Sprintf("%T", msg), "the save hands over to the secrets store")
 		assert.Contains(t, fr.Frame(), "╭─ Edit YouTube")
 		assert.Equal(t, typed, fieldRow(t, fr.Rig, "Client secret"), "the dialog stays until the flow opens it again")
 
@@ -1226,11 +1037,11 @@ func TestReopenAccount(t *testing.T) {
 		assert.NotEqual(t, typed, fieldRow(t, fr.Rig, "Client secret"), "the flow opens a dialog anew")
 		assert.Equal(t, youtubelogin.ModeBoth, youTubeMode(again))
 
-		gone := msg
-		gone.Key = "youtube:99"
+		fr.Remove(accountstest.YouTubeKey)
+		gone := fr.Frame()
 
-		openFlow(fr.Rig, gone)
-		assert.Equal(t, again, fr.Frame(), "a source the sources do not list opens nothing")
+		openFlow(fr.Rig, msg)
+		assert.Equal(t, gone, fr.Frame(), "a source the sources do not list opens nothing")
 	})
 }
 
@@ -1414,54 +1225,4 @@ func TestOpenYouTubeEdit(t *testing.T) {
 		assert.Contains(t, shown, "╭─ Edit YouTube")
 		assert.Equal(t, youtubelogin.ModeCookies, youTubeMode(shown))
 	})
-}
-
-// plexChoices returns the Link Plex dialog once the user approved its code for an account with
-// the servers named, listed to choose from.
-//
-// Parameters:
-//   - t: the test.
-//   - names: the servers' names.
-//
-// Returns:
-//   - *accountdialog.Dialog: the dialog.
-func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
-	t.Helper()
-
-	accts := accountstest.NewAccounts(t)
-	accts.Plex.Choices = make([]tv.Resource, 0, len(names))
-
-	for _, name := range names {
-		accts.Plex.Choices = append(accts.Plex.Choices, tv.Resource{Name: name})
-	}
-
-	d := accountdialog.New(accountdialog.Deps{
-		Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: library.BoardNow,
-	}, kind.Plex())
-
-	wait, _, ok := d.Land(d.Open()())
-	require.True(t, ok)
-
-	calls, batched := wait().(tea.BatchMsg)
-	require.True(t, batched)
-
-	_, _, ok = d.Land(calls[0]())
-	require.True(t, ok)
-	require.Contains(t, drawnDialog(t, d), "Choose a server:")
-
-	t.Cleanup(d.Release)
-
-	return d
-}
-
-// keyringOnContinue returns the board's dialog with the focus on Continue and the encrypted file
-// still chosen, as shift+tab leaves it.
-//
-// Returns:
-//   - *keyringdialog.Dialog[tea.Msg]: the dialog.
-func keyringOnContinue() *keyringdialog.Dialog[tea.Msg] {
-	d := keyringBoard()
-	d.Key(keymap.PrevFocus, "")
-
-	return d
 }

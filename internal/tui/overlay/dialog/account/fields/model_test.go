@@ -9,7 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
@@ -19,7 +21,8 @@ import (
 func subsonic(t *testing.T) (Set, kind.Kind) {
 	t.Helper()
 
-	k := kind.Subsonic()
+	k, named := kind.Named(accounts.KindSubsonic)
+	require.True(t, named)
 	set := New(k.Fields())
 	set.Fill(&ask.Source{Key: "subsonic:1", Name: "Navidrome", URL: "https://music.home.lan", User: "nick"})
 
@@ -31,11 +34,12 @@ func subsonic(t *testing.T) (Set, kind.Kind) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	soundCloud := kind.SoundCloud()
+	soundCloud, named := kind.Named(accounts.KindSoundCloud)
+	require.True(t, named)
 	set := New(soundCloud.Fields())
 	assert.True(t, set.Input(signin.FieldClientID).Empty())
-	assert.False(t, set.Input(signin.FieldClientID).Masked(), "the client ID shows as it is typed")
-	assert.True(t, set.Input(signin.FieldClientSecret).Masked())
+	assert.False(t, designtest.Masks(t, *set.Input(signin.FieldClientID)), "the client ID shows as it is typed")
+	assert.True(t, designtest.Masks(t, *set.Input(signin.FieldClientSecret)))
 	assert.Nil(t, set.Input(signin.FieldURL))
 }
 
@@ -96,7 +100,8 @@ func TestFilled(t *testing.T) {
 func TestGiven(t *testing.T) {
 	t.Parallel()
 
-	k := kind.Jellyfin()
+	k, named := kind.Named(accounts.KindJellyfin)
+	require.True(t, named)
 	set := New(k.Fields())
 
 	in, missing := set.Given(k.Methods[0].Fields)

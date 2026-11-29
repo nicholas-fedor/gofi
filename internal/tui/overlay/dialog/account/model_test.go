@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -23,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
 // TestMain points the home and XDG directories at a temporary directory.
@@ -38,14 +38,14 @@ func TestMain(m *testing.M) {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, accounts.NewAccounts(t)), kind.Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindSubsonic))
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
 	assert.Equal(t, caption.AddSourceLabel, d.action)
 	assert.True(t, d.inputs.Input(urlField).Empty())
-	assert.True(t, d.inputs.Input(passwordField).Masked())
-	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+	assert.True(t, designtest.Masks(t, *d.inputs.Input(passwordField)))
+	assert.Equal(t, d.control(signin.FieldURL), designtest.Focused(t, d))
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
 
 // TestNewSignIn covers the dialog that signs in to a server again. It is titled for the server,
@@ -53,13 +53,13 @@ func TestNew(t *testing.T) {
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
-	d := NewSignIn(deps(t, accounts.NewAccounts(t)), kind.Subsonic(), boardServer())
+	d := newSignIn(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindSubsonic), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
 	assert.Equal(t, caption.SignInCopy, d.action)
 	assert.Equal(t, "https://music.home.lan", d.inputs.Input(urlField).Text())
 	assert.Equal(t, "nick", d.inputs.Input(userField).Text())
-	assert.Equal(t, d.Control(signin.FieldPassword), d.Focus())
+	assert.Equal(t, d.control(signin.FieldPassword), designtest.Focused(t, d))
 	assert.Equal(t, designtest.ServerKey, d.key)
 }
 
@@ -86,7 +86,7 @@ func TestReleasePaste(t *testing.T) {
 	t.Parallel()
 
 	d, _ := soundcloudStarted(t, newSoundCloud(t))
-	require.Equal(t, 0, d.Focus(), "the address field has focus")
+	require.Equal(t, 0, designtest.Focused(t, d), "the address field has focus")
 
 	d.Paste("http://127.0.0.1:8765/callback?code=secret")
 	require.False(t, d.paste.Address().Empty())
@@ -107,7 +107,7 @@ func TestNewEdit(t *testing.T) {
 	assert.Equal(t, "https://music.home.lan", d.inputs.Input(urlField).Text())
 	assert.Equal(t, "nick", d.inputs.Input(userField).Text())
 	assert.True(t, d.inputs.Input(passwordField).Empty())
-	assert.True(t, d.inputs.Input(passwordField).Masked())
+	assert.True(t, designtest.Masks(t, *d.inputs.Input(passwordField)))
 	assert.Same(t, &d.name, d.field())
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }
@@ -141,21 +141,21 @@ func TestEditLand(t *testing.T) {
 func TestControlPlaces(t *testing.T) {
 	t.Parallel()
 
-	add := New(deps(t, nil), kind.Subsonic())
+	add := New(deps(t, nil), named(t, gofiaccounts.KindSubsonic))
 
 	assert.Equal(t, []int{0, 1, 2, 3, 4, 5, 6}, []int{
-		add.Control(signin.FieldURL), add.Control(signin.FieldUser), add.Control(signin.FieldPassword),
-		add.Control(TestControl), add.Control(switchControl), add.Control(CancelControl),
-		add.Control(ActionControl),
+		add.control(signin.FieldURL), add.control(signin.FieldUser), add.control(signin.FieldPassword),
+		add.control(testControl), add.control(switchControl), add.control(cancelControl),
+		add.control(actionControl),
 	})
-	assert.Equal(t, -1, add.Control(nameControl), "an add has no name field")
-	assert.Equal(t, -1, add.Control("server"))
+	assert.Equal(t, -1, add.control(nameControl), "an add has no name field")
+	assert.Equal(t, -1, add.control("server"))
 
 	edit := editDialog(t, nil)
 
 	assert.Equal(t, []int{0, 1, 4, 5, 7}, []int{
-		edit.Control(nameControl), edit.Control(signin.FieldURL), edit.Control(TestControl),
-		edit.Control(switchControl), edit.Control(ActionControl),
+		edit.control(nameControl), edit.control(signin.FieldURL), edit.control(testControl),
+		edit.control(switchControl), edit.control(actionControl),
 	})
 }
 
@@ -164,7 +164,7 @@ func TestControlPlaces(t *testing.T) {
 func TestLandOtherMode(t *testing.T) {
 	t.Parallel()
 
-	add := New(deps(t, nil), kind.Subsonic())
+	add := New(deps(t, nil), named(t, gofiaccounts.KindSubsonic))
 
 	_, _, ok := add.Land(ask.SourceEditedMsg{Err: nil, Owner: add, Conn: source.Connection{}, Gen: 0})
 	assert.False(t, ok, "an add takes no edit's outcome")

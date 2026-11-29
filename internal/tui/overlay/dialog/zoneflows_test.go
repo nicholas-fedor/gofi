@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -21,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/themeeditor"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -59,7 +59,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withSettings(t, map[string]string{settings.MouseKey: "true"}))
 		fr.Press(panelview.TabSources.Key())
-		openFlow(fr.Rig, ask.AddSourceMsg{Kind: kind.Subsonic().Name})
+		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 		require.Contains(t, fr.Frame(), subsonicTitle)
 		require.Contains(t, fieldRow(t, fr.Rig, "Server URL"), cursor, "the dialog opens on the address")
 

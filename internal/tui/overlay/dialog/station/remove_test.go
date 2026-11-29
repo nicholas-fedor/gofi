@@ -33,7 +33,7 @@ func TestRemoveKey(t *testing.T) {
 
 		cmd, closed := d.Key(key, "")
 		require.True(t, closed, key)
-		assert.Equal(t, RemovedMsg{Err: nil, Name: "NTS Radio 1"}, cmd(), key)
+		assert.Equal(t, removedMsg{Err: nil, Name: "NTS Radio 1"}, cmd(), key)
 		assert.Equal(t, []string{"NTS Radio 1"}, editor.Removed, key)
 	}
 
@@ -51,7 +51,7 @@ func TestRemoveKey(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Empty(t, editor.Removed)
 
-	_, _, ok := d.Land(RemovedMsg{Err: nil, Name: "NTS Radio 1"})
+	_, _, ok := d.Land(removedMsg{Err: nil, Name: "NTS Radio 1"})
 	assert.False(t, ok, "the dialog waits for no outcome")
 	assert.Nil(t, d.Paste("x"))
 	d.Release()

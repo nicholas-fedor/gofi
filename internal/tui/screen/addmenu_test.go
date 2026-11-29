@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -30,11 +29,8 @@ import (
 // on either side and the borders.
 const addMenuWidth = 24
 
-// The add source menu's kinds, in its order, with the dialog each opens.
-var addKinds = []kind.Kind{
-	kind.Jellyfin(), kind.Subsonic(), kind.Plex(), kind.SoundCloud(),
-	kind.YouTube(),
-}
+// addTitles are the titles of the dialogs the add source menu's kinds open, in its order.
+var addTitles = []string{"Add Jellyfin", "Add Navidrome / Subsonic", "Link Plex", "Add SoundCloud", "Add YouTube"}
 
 // addingRig returns a mouse rig at a window size with the sign-ins of every kind of source, on the
 // Sources view.
@@ -116,9 +112,9 @@ func TestAddMenuBoard(t *testing.T) {
 				r.ClickAlone(tt.col, top+1)
 				assert.True(t, addMenuShows(r.Rig), "the box's border is a zone of its own")
 
-				for i, kind := range addKinds {
+				for i, title := range addTitles {
 					time.Sleep(rig.ClickApart)
-					openFlow(t, r.Rig, tea.MouseClickMsg{X: tt.col + 2, Y: top + 2 + i, Button: tea.MouseLeft, Mod: 0}, kind.Title)
+					openFlow(t, r.Rig, tea.MouseClickMsg{X: tt.col + 2, Y: top + 2 + i, Button: tea.MouseLeft, Mod: 0}, title)
 					assert.Nil(t, r.Update(tea.MouseReleaseMsg{X: tt.col + 2, Y: top + 2 + i, Button: tea.MouseLeft, Mod: 0}))
 
 					r.Press("esc", "n")
@@ -183,16 +179,16 @@ func TestAddMenuKeys(t *testing.T) {
 		assert.Equal(t, tea.QuitMsg{}, cmd(), "q quits from the menu")
 	})
 
-	// kinds lists each entry with the dialog it opens.
+	// kinds lists each entry with the title of the dialog it opens.
 	kinds := []struct {
-		want kind.Kind
-		name string
+		name  string
+		title string
 	}{
-		{name: "Jellyfin", want: kind.Jellyfin()},
-		{name: "Navidrome / Subsonic", want: kind.Subsonic()},
-		{name: "Plex", want: kind.Plex()},
-		{name: "SoundCloud", want: kind.SoundCloud()},
-		{name: "YouTube", want: kind.YouTube()},
+		{name: "Jellyfin", title: "Add Jellyfin"},
+		{name: "Navidrome / Subsonic", title: "Add Navidrome / Subsonic"},
+		{name: "Plex", title: "Link Plex"},
+		{name: "SoundCloud", title: "Add SoundCloud"},
+		{name: "YouTube", title: "Add YouTube"},
 	}
 
 	for i, kind := range kinds {
@@ -210,7 +206,7 @@ func TestAddMenuKeys(t *testing.T) {
 				}
 
 				// The flow opens as the view's ask lands, before any of its calls run.
-				openFlow(t, r.Rig, r.Key("enter"), kind.want.Title)
+				openFlow(t, r.Rig, r.Key("enter"), kind.title)
 				assert.False(t, addMenuShows(r.Rig), "the menu closes as the flow opens")
 			})
 		})
@@ -327,7 +323,7 @@ func menuCursor(t *testing.T, r *mouseRig) int {
 	rows := r.Rows()
 	selected := designtest.SGR(designtest.Palette(t).Style(theme.SelectionFg, theme.SelectionBg, true))
 
-	for i := range addKinds {
+	for i := range addTitles {
 		if designtest.CellStyle(t, rows[top+2+i], menuCol+2) == selected {
 			return i
 		}

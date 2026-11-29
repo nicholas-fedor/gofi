@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -58,7 +58,7 @@ func TestDialogKey(t *testing.T) {
 
 	_, closed := d.Key(keymap.NextFocus, "")
 	assert.False(t, closed)
-	assert.Equal(t, form.EntryCancel, d.entry.Focus.At)
+	assert.Equal(t, designtest.Control(t, d, box.CancelCopy), d.entry.Focus.At)
 
 	_, closed = d.Key(keymap.NextFocus, "")
 	assert.False(t, closed)

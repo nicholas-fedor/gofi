@@ -182,13 +182,13 @@ func TestDrawPlainWarning(t *testing.T) {
 
 	cv := canvas.New(60, Height(3), pal.Base)
 	DrawPlainWarning(cv, &places[0], pal)
-	assert.Equal(t, PlainWarningCopy, strings.TrimSpace(strings.Split(cv.Plain(), "\n")[Top+plainWarningRow]))
+	assert.Equal(t, plainWarningCopy, strings.TrimSpace(strings.Split(cv.Plain(), "\n")[Top+plainWarningRow]))
 
 	cv = canvas.New(60, Height(3), pal.Base)
 	DrawPlainWarning(cv, &places[1], pal)
 
 	row := Top + Stride + plainWarningRow
-	assert.Equal(t, canvas.Fit(PlainWarningCopy, 20), strings.TrimSpace(strings.Split(cv.Plain(), "\n")[row]),
+	assert.Equal(t, canvas.Fit(plainWarningCopy, 20), strings.TrimSpace(strings.Split(cv.Plain(), "\n")[row]),
 		"the warning fits its field's width")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(3, row))
 

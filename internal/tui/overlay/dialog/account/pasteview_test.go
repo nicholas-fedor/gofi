@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
@@ -32,7 +32,7 @@ func drawnBox(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	cv := canvas.New(120, 30, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
-	rect, ok := box.Box(cv)
+	rect, ok := designtest.Box(cv)
 	require.True(t, ok)
 
 	return cv, rect
@@ -52,7 +52,7 @@ func TestDrawHeader(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 
 	assert.Equal(t, 15, rect.Height)
-	assert.Equal(t, kind.SoundCloud().Width, rect.Width)
+	assert.Equal(t, named(t, gofiaccounts.KindSoundCloud).Width, rect.Width)
 	assert.Contains(t, rows[rect.Row], "╭─ Add SoundCloud ─")
 	assert.Contains(t, rows[rect.Row+2], "Your own app from soundcloud.com/you/apps.")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(rect.Col+box.Inset, rect.Row+2))
@@ -104,11 +104,11 @@ func TestDrawPaste(t *testing.T) {
 	assert.Contains(t, rows[rect.Row+10], "Cancel  │")
 	assert.Equal(t, []int{9, 1, 5, 11}, d.Gaps())
 
-	cmd, closed := d.Click(d.Control(CopyControl))
+	cmd, closed := d.Click(d.control(copyControl))
 	assert.NotNil(t, cmd, "a click on Copy link copies")
 	assert.False(t, closed)
 
-	cmd, closed = d.Click(d.Control(pasteControl))
+	cmd, closed = d.Click(d.control(pasteControl))
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on the field focuses it")
 	assert.Equal(t, 0, d.focus.At)
@@ -116,6 +116,6 @@ func TestDrawPaste(t *testing.T) {
 	_, closed = d.Click(d.controls())
 	assert.False(t, closed, "a place past the controls does nothing")
 
-	_, closed = d.Click(d.Control(CancelControl))
+	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)
 }

@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -63,7 +65,8 @@ func TestDraw(t *testing.T) {
 func TestDrawHeader(t *testing.T) {
 	t.Parallel()
 
-	k := kind.SoundCloud()
+	k, named := kind.Named(accounts.KindSoundCloud)
+	require.True(t, named)
 	set := New(k.Fields())
 	header := kind.Header{Note: "Your own app.", Label: "Redirect URI ", Value: "http://127.0.0.1:8765/callback"}
 	look := kind.Look{

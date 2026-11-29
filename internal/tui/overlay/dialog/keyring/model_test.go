@@ -23,13 +23,13 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(boardFlow, RetryControl, WordsFor("linux"))
+	d := newNoKeyring(boardFlow, retryControl, wordsFor("linux"))
 
 	assert.Equal(t, form.Status{Text: noSecretServiceCopy, Tone: form.ToneFailed}, d.status)
-	assert.Equal(t, RetryControl, d.choice)
-	assert.Equal(t, RetryControl, d.focus.At)
-	assert.Equal(t, SkipControl, New(boardFlow, 9, d.words).choice, "a choice past the last is the last")
-	assert.Equal(t, FileControl, New(boardFlow, -1, d.words).choice, "a choice before the first is the first")
+	assert.Equal(t, retryControl, d.choice)
+	assert.Equal(t, retryControl, d.focus.At)
+	assert.Equal(t, skipControl, newNoKeyring(boardFlow, 9, d.words).choice, "a choice past the last is the last")
+	assert.Equal(t, fileControl, newNoKeyring(boardFlow, -1, d.words).choice, "a choice before the first is the first")
 
 	_, closed, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, closed)
@@ -43,9 +43,9 @@ func TestNew(t *testing.T) {
 func TestNewFailed(t *testing.T) {
 	t.Parallel()
 
-	d := newFailed(boardFlow, WordsFor("linux"), secrets.ErrLocked)
+	d := newFailed(boardFlow, wordsFor("linux"), secrets.ErrLocked)
 
-	assert.Equal(t, FileControl, d.choice)
+	assert.Equal(t, fileControl, d.choice)
 	assert.Equal(t, status.Failed(secrets.ErrLocked), d.status)
 }
 
@@ -63,14 +63,14 @@ func TestWordsFor(t *testing.T) {
 		// goos is the OS, as runtime.GOOS names it.
 		goos string
 		// want are its words.
-		want Words
+		want osWords
 	}{
-		{goos: "linux", want: Words{Status: noSecretServiceCopy, RetryNote: retryKeyringNote}},
-		{goos: "freebsd", want: Words{Status: noSecretServiceCopy, RetryNote: retryKeyringNote}},
-		{goos: "darwin", want: Words{Status: "No Keychain on this session.", RetryNote: "Keychain Access"}},
+		{goos: "linux", want: osWords{Status: noSecretServiceCopy, RetryNote: retryKeyringNote}},
+		{goos: "freebsd", want: osWords{Status: noSecretServiceCopy, RetryNote: retryKeyringNote}},
+		{goos: "darwin", want: osWords{Status: "No Keychain on this session.", RetryNote: "Keychain Access"}},
 		{
 			goos: "windows",
-			want: Words{Status: "No Credential Manager on this session.", RetryNote: "Windows Credential Manager"},
+			want: osWords{Status: "No Credential Manager on this session.", RetryNote: "Windows Credential Manager"},
 		},
 	}
 
@@ -78,9 +78,9 @@ func TestWordsFor(t *testing.T) {
 		t.Run(tt.goos, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, WordsFor(tt.goos))
+			assert.Equal(t, tt.want, wordsFor(tt.goos))
 
-			d := New(boardFlow, FileControl, WordsFor(tt.goos))
+			d := newNoKeyring(boardFlow, fileControl, wordsFor(tt.goos))
 			_, rows := drawnKeyring(t, d)
 
 			assert.Contains(t, rows[8], "× "+tt.want.Status)

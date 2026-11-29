@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+func (d *importTheme) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
@@ -47,7 +47,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the pause, or nil.
-func (d *Dialog) Paste(text string) tea.Cmd {
+func (d *importTheme) Paste(text string) tea.Cmd {
 	if d.focus.At != fileControl {
 		return nil
 	}
@@ -65,7 +65,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the read or the keep, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) press() (tea.Cmd, bool) {
+func (d *importTheme) press() (tea.Cmd, bool) {
 	switch d.focus.At {
 	case fileControl:
 		return d.read(), false

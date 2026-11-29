@@ -28,12 +28,9 @@ func TestNew(t *testing.T) {
 
 	lines[0].Text = "changed"
 
-	assert.Equal(t, "Remove ~/Music", ask.Title())
-	assert.Equal(t, []Line{{Text: noScanCopy, Tone: theme.TextMuted}}, ask.Lines())
-	assert.Equal(t, ActionControl, ask.Focus())
-
-	ask.Lines()[0].Text = "changed"
-	assert.Equal(t, noScanCopy, ask.Lines()[0].Text, "the lines returned are a copy")
+	assert.Equal(t, "Remove ~/Music", ask.title)
+	assert.Equal(t, []Line{{Text: noScanCopy, Tone: theme.TextMuted}}, ask.lines, "the dialog keeps a copy of the lines")
+	assert.Equal(t, actionControl, ask.focus.At)
 
 	_, closed, ok := ask.Land(tea.KeyPressMsg{})
 	assert.False(t, closed)

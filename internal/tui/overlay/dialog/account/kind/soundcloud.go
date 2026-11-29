@@ -42,7 +42,7 @@ const (
 // borders included.
 const soundCloudWidth = 64
 
-// SoundCloud returns the declaration of the dialogs of a SoundCloud source. Its form asks for the
+// soundCloud returns the declaration of the dialogs of a SoundCloud source. Its form asks for the
 // user's own app, its client ID and its client secret, below the redirect address SoundCloud
 // declares, to register with it. Then it waits for the user to allow gofi on SoundCloud. The browser coming back
 // approves the sign-in, as does the address it ended on, pasted by hand. Its edit renames the
@@ -50,7 +50,7 @@ const soundCloudWidth = 64
 //
 // Returns:
 //   - Kind: the declaration.
-func SoundCloud() Kind {
+func soundCloud() Kind {
 	return Kind{
 		Name: accounts.KindSoundCloud, Label: "",
 		Title: soundCloudTitle, Action: "", Busy: "", LinkedAs: "", Relink: "", Width: soundCloudWidth, Rows: 0,

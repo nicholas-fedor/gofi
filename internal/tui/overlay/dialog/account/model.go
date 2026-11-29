@@ -148,7 +148,7 @@ func newEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	return dlg
 }
 
-// NewSignIn returns the dialog that signs in to a source of kind again: on the method the source
+// newSignIn returns the dialog that signs in to a source of kind again: on the method the source
 // signs in with, when the kind has it, with its address and user filled in, and the focus on its
 // first secret.
 //
@@ -159,7 +159,7 @@ func newEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
+func newSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	dlg := newDialog(deps, sourceKind)
 
 	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, caption.SignInCopy
@@ -223,18 +223,6 @@ func newDialog(deps Deps, sourceKind kind.Kind) *Dialog {
 	return dlg
 }
 
-// Focus returns the control in focus, on the kind's own form while it shows.
-//
-// Returns:
-//   - int: the control's place in the focus order.
-func (d *Dialog) Focus() int {
-	if d.ownShows() {
-		return d.own.Focus()
-	}
-
-	return d.focus.At
-}
-
 // Land takes in the outcome of the dialog's test, add, sign-in or save, or of its target's call.
 // An outcome the dialog stopped waiting for is dropped.
 //
@@ -280,29 +268,6 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Open starts what the dialog starts as it opens, which is one of these:
-//   - what the kind's own form starts.
-//   - the sign-in of a method that waits on a code and needs nothing typed, so the code shows as
-//     soon as the service gives it.
-//   - the sign-in again of a method that waits for the browser, which signs in with what the
-//     source keeps.
-//
-// Returns:
-//   - tea.Cmd: the own form's lookups, or the start, which delivers a [call.StartedMsg], or nil for a
-//     dialog that starts nothing.
-func (d *Dialog) Open() tea.Cmd {
-	if d.own != nil {
-		return d.own.Open()
-	}
-
-	method := d.shown()
-	if !d.paste.Shown() && (d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0) {
-		return nil
-	}
-
-	return d.start()
-}
-
 // Release runs as the dialog closes. It stops the wait for a code's approval and drops a sign-in
 // the dialog still holds. It wipes the secrets.
 func (d *Dialog) Release() {
@@ -314,14 +279,6 @@ func (d *Dialog) Release() {
 	if d.own != nil {
 		d.own.Release()
 	}
-}
-
-// Status returns the status line.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) Status() form.Status {
-	return d.status
 }
 
 // account returns what the dialog's calls reach: the source it signs in to again or edits, a new
@@ -350,6 +307,29 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 	}
 
 	return d.gen
+}
+
+// open starts what the dialog starts as it opens, which is one of these:
+//   - what the kind's own form starts.
+//   - the sign-in of a method that waits on a code and needs nothing typed, so the code shows as
+//     soon as the service gives it.
+//   - the sign-in again of a method that waits for the browser, which signs in with what the
+//     source keeps.
+//
+// Returns:
+//   - tea.Cmd: the own form's lookups, or the start, which delivers a [call.StartedMsg], or nil for a
+//     dialog that starts nothing.
+func (d *Dialog) open() tea.Cmd {
+	if d.own != nil {
+		return d.own.Open()
+	}
+
+	method := d.shown()
+	if !d.paste.Shown() && (d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0) {
+		return nil
+	}
+
+	return d.start()
 }
 
 // ownFailed moves the focus of the kind's own form to its action once a call failed.

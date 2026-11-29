@@ -99,7 +99,7 @@ func TestImportCmd(t *testing.T) {
 
 	msg := cmd()
 
-	_, _, ok := d.Land(ImportedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: d.gen - 1})
+	_, _, ok := d.Land(importedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: d.gen - 1})
 	assert.True(t, ok, "an older import's outcome is the dialog's")
 
 	_, closed, ok = d.Land(msg)
@@ -150,7 +150,7 @@ func TestCalls(t *testing.T) {
 	assert.Same(t, d, owner)
 	assert.Equal(t, uint64(3), gen)
 
-	owner, gen = ImportedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: 4}.Call()
+	owner, gen = importedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: 4}.Call()
 	assert.Same(t, d, owner)
 	assert.Equal(t, uint64(4), gen)
 }

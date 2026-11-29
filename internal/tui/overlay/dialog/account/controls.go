@@ -10,51 +10,52 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// The controls besides the fields, by the names [Dialog.Control] takes, and the name field of an
-// edit.
+// The controls besides the fields, by the names the dialog finds their places by, and the name
+// field of an edit.
 const (
 	// nameControl is an edit's Name field.
 	nameControl = "name"
 	// pasteControl is the field the browser's address is pasted in, which the wait for the
 	// browser shows.
 	pasteControl = "paste"
-	// TestControl is the Test button, which a method shows at the left unless its switch takes its
+	// testControl is the Test button, which a method shows at the left unless its switch takes its
 	// place.
-	TestControl = "test"
-	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
-	CopyControl = "copy"
+	testControl = "test"
+	// copyControl is the Copy link button, which a code that shows alone shows at the left.
+	copyControl = "copy"
 	// relinkControl is the button at the left of the edit of a kind that relinks.
 	relinkControl = "relink"
 	// switchControl is the button at the left that switches to the next method.
 	switchControl = "switch"
-	// CancelControl is the Cancel button.
-	CancelControl = "cancel"
-	// ActionControl is the button that adds, signs in or saves.
-	ActionControl = "action"
-	// DoneControl is the Done button, which closes the dialog once it names the account a link
+	// cancelControl is the Cancel button.
+	cancelControl = "cancel"
+	// actionControl is the button that adds, signs in or saves.
+	actionControl = "action"
+	// doneControl is the Done button, which closes the dialog once it names the account a link
 	// linked.
-	DoneControl = "done"
-	// RemoveControl is the Remove button, which a dialog over a target that removes shows at the
+	doneControl = "done"
+	// removeControl is the Remove button, which a dialog over a target that removes shows at the
 	// left.
-	RemoveControl = "remove"
+	removeControl = "remove"
 )
 
 // actionButtons is the most buttons the dialog shows below its fields: Test and the switch at the
 // left, Cancel and the action.
 const actionButtons = 4
 
-// Control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
-// dialog's [dialog.ControlZone] tags count. A field goes by its sign-in name, by "name" for an
-// edit's Name or by "paste" for the address the browser ended on. The buttons at the left go by
-// [TestControl], "switch", [CopyControl], "relink" or [RemoveControl], whichever the dialog shows.
-// The others go by [CancelControl], [ActionControl] and [DoneControl].
+// control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
+// dialog's [dialog.ControlZone] tags count.
+//
+// A field goes by its sign-in name, by "name" for an edit's Name or by "paste" for the address the
+// browser ended on. The buttons at the left go by "test", "switch", "copy", "relink" or "remove",
+// whichever the dialog shows. The others go by "cancel", "action" and "done".
 //
 // Parameters:
 //   - name: the field or the button.
 //
 // Returns:
 //   - int: the place, or -1 for a control the dialog has not.
-func (d *Dialog) Control(name string) int {
+func (d *Dialog) control(name string) int {
 	if (name == nameControl && d.offset() == 1) || (name == pasteControl && d.pastes()) {
 		return 0
 	}
@@ -72,8 +73,7 @@ func (d *Dialog) Control(name string) int {
 	return -1
 }
 
-// buttonAt returns the place in the focus order of a button the dialog shows, by the name
-// [Dialog.Control] takes.
+// buttonAt returns the place in the focus order of a button the dialog shows, by its name.
 //
 // Parameters:
 //   - name: the button.
@@ -100,23 +100,23 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 // Once the dialog names the account a link linked, Done alone shows.
 //
 // Returns:
-//   - []string: the names, as [Dialog.Control] takes them.
+//   - []string: the names, by which the dialog finds each place.
 func (d *Dialog) buttons() []string {
 	switch {
 	case d.linked:
-		return []string{DoneControl}
+		return []string{doneControl}
 	case d.paste.Shown():
-		return []string{CopyControl, CancelControl}
+		return []string{copyControl, cancelControl}
 	default:
 	}
 
 	names := make([]string, 0, actionButtons)
 
 	names = append(names, d.leftNames()...)
-	names = append(names, CancelControl)
+	names = append(names, cancelControl)
 
 	if !d.alone() && (d.shown().Code == nil || d.mode == modeEdit) {
-		names = append(names, ActionControl)
+		names = append(names, actionControl)
 	}
 
 	return names
@@ -131,15 +131,15 @@ func (d *Dialog) buttons() []string {
 //   - the shown method's own, as [kind.Method] lays them out.
 //
 // Returns:
-//   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
+//   - []string: the buttons' names, by which the dialog finds each place, or nil.
 func (d *Dialog) leftNames() []string {
 	switch {
 	case d.paste.Shown(), d.alone():
-		return []string{CopyControl}
+		return []string{copyControl}
 	case d.renames() && d.kind.Decl.Relink:
 		return []string{relinkControl}
 	case d.deps.Target != nil && d.deps.Target.Remove != nil:
-		return []string{RemoveControl}
+		return []string{removeControl}
 	case d.renames(), d.deps.Target != nil:
 		return nil
 	default:
@@ -293,16 +293,16 @@ func (d *Dialog) offset() int {
 //   - method: the method.
 //
 // Returns:
-//   - []string: the buttons' names, as [Dialog.Control] takes them, or nil.
+//   - []string: the buttons' names, by which the dialog finds each place, or nil.
 func leftNames(method *kind.Method) []string {
 	switch {
 	case method.Paste != nil, method.Page != nil:
 		return nil
 	case method.Switch != "" && method.BesideTest:
-		return []string{TestControl, switchControl}
+		return []string{testControl, switchControl}
 	case method.Switch != "":
 		return []string{switchControl}
 	default:
-		return []string{TestControl}
+		return []string{testControl}
 	}
 }

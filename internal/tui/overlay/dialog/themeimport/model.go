@@ -24,8 +24,8 @@ type Keeper interface {
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 }
 
-// Deps is what the dialog calls outside itself.
-type Deps struct {
+// deps is what the dialog calls outside itself.
+type deps struct {
 	// Keeper keeps the theme.
 	Keeper Keeper
 	// Read reads a theme file for import, with an ID and a name no theme of taken has, as
@@ -35,17 +35,17 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog is the Import theme dialog, which shows over the Settings view. It asks for the file to
+// importTheme is the Import theme dialog, which shows over the Settings view. It asks for the file to
 // import. Once the file is read, the dialog shows its format, name and variant and its colors.
 // It also says whether the theme reads well, with the colors the contrast policy changed. Import
 // & apply keeps the adjusted theme, and Keep original the file's colors. Either one then paints
 // the screen with it.
 //
-// A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
+// An importTheme holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
-type Dialog struct {
+type importTheme struct {
 	// deps reads the file and keeps the theme.
-	deps Deps
+	deps deps
 	// imported is the file read, or nil before it is.
 	imported *importer.Imported
 	// taken are the themes there are, whose IDs and names the import must not take.
@@ -62,7 +62,7 @@ type Dialog struct {
 	busy bool
 }
 
-// Controls of the Import theme dialog in focus order. [Dialog.Click] and the dialog's
+// Controls of the Import theme dialog in focus order. [importTheme.Click] and the dialog's
 // [dialog.ControlZone] tags count in this order.
 const (
 	// fileControl is the File field.
@@ -93,20 +93,20 @@ const (
 
 // The dialog is an open dialog that names its blank rows.
 var (
-	_ dialog.Dialog = (*Dialog)(nil)
-	_ box.GapLister = (*Dialog)(nil)
+	_ dialog.Dialog = (*importTheme)(nil)
+	_ box.GapLister = (*importTheme)(nil)
 )
 
-// New returns the dialog with its field empty and in focus.
+// newImportTheme returns the dialog with its field empty and in focus.
 //
 // Parameters:
 //   - deps: the keeper that reads the file and keeps the theme, and how its calls run.
 //   - taken: the themes there are.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func New(deps Deps, taken []*theme.Theme) *Dialog {
-	return &Dialog{
+//   - *importTheme: the dialog.
+func newImportTheme(deps deps, taken []*theme.Theme) *importTheme {
+	return &importTheme{
 		deps: deps, imported: nil, taken: taken, status: form.Status{Text: "", Tone: form.ToneNone},
 		file: form.NewInput(""), focus: form.Focus{At: fileControl, Count: controls}, gen: 0, busy: false,
 	}
@@ -128,7 +128,7 @@ func New(deps Deps, taken []*theme.Theme) *Dialog {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *importTheme) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -161,4 +161,4 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // Release drops nothing, since the dialog holds no credentials.
-func (d *Dialog) Release() {}
+func (d *importTheme) Release() {}

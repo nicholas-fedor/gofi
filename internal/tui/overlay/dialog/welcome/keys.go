@@ -29,7 +29,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+func (d *firstRun) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return d.skip(), true
@@ -49,7 +49,7 @@ func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the pause before the count, or nil while no folder has focus.
-func (d *Dialog) Paste(text string) tea.Cmd {
+func (d *firstRun) Paste(text string) tea.Cmd {
 	field := d.folder()
 	if field == nil {
 		return nil
@@ -70,7 +70,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the pause before the count, or nil.
-func (d *Dialog) edit(key, text string) tea.Cmd {
+func (d *firstRun) edit(key, text string) tea.Cmd {
 	if d.focused() == themeControl && (key == keymap.Left || key == keymap.Right) {
 		d.cycleTheme(key)
 
@@ -96,7 +96,7 @@ func (d *Dialog) edit(key, text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) press() (tea.Cmd, bool) {
+func (d *firstRun) press() (tea.Cmd, bool) {
 	control := d.focused()
 
 	if cmd, ok := serverAsk(control); ok {
@@ -155,7 +155,7 @@ func serverAsk(control control) (tea.Cmd, bool) {
 //
 // Returns:
 //   - string: the value, or the picked one for a control the appearance row does not hold.
-func (d *Dialog) appearanceOf(control control) string {
+func (d *firstRun) appearanceOf(control control) string {
 	at := int(control - autoControl)
 	if at < 0 || at >= len(d.appearances) {
 		return d.pick.Mode
@@ -169,7 +169,7 @@ func (d *Dialog) appearanceOf(control control) string {
 //
 // Parameters:
 //   - key: the arrow.
-func (d *Dialog) cycleTheme(key string) {
+func (d *firstRun) cycleTheme(key string) {
 	families := theme.Families()
 	at := slices.IndexFunc(families, func(family theme.Family) bool { return family.ID == d.pick.Name })
 
@@ -192,7 +192,7 @@ func (d *Dialog) cycleTheme(key string) {
 //
 // Parameters:
 //   - pick: the theme and appearance.
-func (d *Dialog) repaint(pick theme.Pick) {
+func (d *firstRun) repaint(pick theme.Pick) {
 	d.pick = pick
 	d.deps.Apply(pick.Name, pick.Mode)
 }

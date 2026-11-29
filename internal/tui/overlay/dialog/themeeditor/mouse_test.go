@@ -9,11 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
-	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 )
 
 // TestThemeEditorPress covers clicks on the editor's controls:
@@ -69,19 +70,22 @@ func TestThemeEditorPress(t *testing.T) {
 func TestThemeEditorClick(t *testing.T) {
 	t.Parallel()
 
+	asking := editorBoard(t, settings.BoardAccent)
+	asking.Key(keymap.Esc, "")
+
 	editor := editorBoard(t, settings.BoardAccent)
 
-	_, closed := editor.Click(confirmdialog.ActionControl)
+	_, closed := editor.Click(designtest.Control(t, asking.confirm, discardCopy))
 	assert.False(t, closed, "no confirm shows")
 
 	editor.Key(keymap.Esc, "")
 	require.NotNil(t, editor.confirm)
 
-	_, closed = editor.Click(confirmdialog.CancelControl)
+	_, closed = editor.Click(designtest.Control(t, editor.confirm, box.CancelCopy))
 	assert.False(t, closed)
 	assert.Nil(t, editor.confirm, "Cancel goes back to the editor")
 
 	editor.Key(keymap.Esc, "")
-	_, closed = editor.Click(confirmdialog.ActionControl)
+	_, closed = editor.Click(designtest.Control(t, editor.confirm, discardCopy))
 	assert.True(t, closed, "Discard closes the editor")
 }

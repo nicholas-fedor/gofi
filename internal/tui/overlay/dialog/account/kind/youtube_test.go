@@ -43,7 +43,7 @@ func TestYouTubeFailures(t *testing.T) {
 		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
 	}
 
-	kind := YouTube()
+	kind := youTube()
 
 	for _, tt := range tests {
 		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, kind.Failures.Word(tt.err), "%v", tt.err)

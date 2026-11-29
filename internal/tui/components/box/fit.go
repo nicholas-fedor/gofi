@@ -52,7 +52,7 @@ func DrawFitted(cv *canvas.Canvas, area *layout.Rect, shown Drawer, pal *style.P
 	off := canvas.New(cv.Width(), tall.Height, pal.Base)
 	shown.Draw(off, &tall, pal)
 
-	box, ok := Box(off)
+	box, ok := drawnBox(off)
 	if !ok || box.Height <= area.Height {
 		shown.Draw(cv, area, pal)
 

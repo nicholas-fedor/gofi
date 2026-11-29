@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -24,10 +25,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
+
+// boardPlexElapsed is how long the Link Plex board's clock has run since plex.tv gave its code,
+// which leaves 14:32.
+const boardPlexElapsed = plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft
 
 // errFake is a failure the tests hand the dialog.
 var errFake = errors.New("fake failure")
@@ -47,19 +51,34 @@ func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *ti
 	given := deps(t, plexOver(t, linker))
 	given.Now = func() time.Time { return at }
 
-	d := New(given, kind.Plex())
+	d := New(given, named(t, gofiaccounts.KindPlex))
 	if src != nil {
-		d = NewSignIn(given, kind.Plex(), src)
+		d = newSignIn(given, named(t, gofiaccounts.KindPlex), src)
 	}
 
 	t.Cleanup(d.Release)
 
-	next, _ := land(t, d, d.Open())
+	next, _ := land(t, d, d.open())
 
 	batch, ok := next().(tea.BatchMsg)
 	require.True(t, ok, "the wait and the countdown's tick")
 
 	return d, &at, batch
+}
+
+// plexBoard returns the Link Plex dialog its board shows. The code waits for approval with 14:32
+// left by [library.BoardNow], and the focus is on Copy link.
+func plexBoard(t *testing.T) *Dialog {
+	t.Helper()
+
+	held := accounts.NewPlex(t)
+	held.Hold = true
+
+	d, at, _ := linking(t, held, nil)
+	*at = at.Add(boardPlexElapsed)
+	require.Contains(t, drawn(t, d).Plain(), "expires in 14:32")
+
+	return d
 }
 
 // drawn draws the dialog over the rows above the player at 120x36 and returns the frame.
@@ -86,9 +105,9 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, plextest.LinkCode, d.pending.Code())
 	assert.Equal(t, []string{"start"}, linker.Calls)
 
-	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Jellyfin()).Open(), "Quick Connect needs the address")
-	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), kind.Subsonic()).Open())
-	assert.Nil(t, newEdit(deps(t, accounts.NewAccounts(t)), kind.Plex(), boardPlex()).Open())
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindJellyfin)).open(), "Quick Connect needs the address")
+	assert.Nil(t, New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindSubsonic)).open())
+	assert.Nil(t, newEdit(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindPlex), boardPlex()).open())
 }
 
 // TestCountdown covers the status line counting down how long the code stays valid. It covers
@@ -103,19 +122,19 @@ func TestCountdown(t *testing.T) {
 
 	assert.Equal(t, "Waiting for approval · expires in 15:00", d.pending.Status(d.status, d.shown().Code.Waiting).Text)
 
-	*at = at.Add(plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft)
+	*at = at.Add(boardPlexElapsed)
 
 	next, _, ok := d.Land(code.TickMsg{Owner: d, Gen: d.gen})
 	require.True(t, ok)
 	assert.NotNil(t, next)
 	assert.Equal(t, "Waiting for approval · expires in 14:32", d.pending.Status(d.status, d.shown().Code.Waiting).Text)
 
-	*at = at.Add(d.pending.Left())
+	*at = at.Add(accounts.BoardPlexLeft)
 
 	next, _, _ = d.Land(code.TickMsg{Owner: d, Gen: d.gen})
 	assert.Nil(t, next)
 	assert.Empty(t, d.pending.Code())
-	assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.status)
 
 	assert.Nil(t, d.tick(), "the wait ended")
 }
@@ -126,19 +145,19 @@ func TestCopyLink(t *testing.T) {
 	t.Parallel()
 
 	d, _, _ := linking(t, accounts.NewPlex(t), nil)
-	require.Equal(t, d.Control(CopyControl), d.focus.At)
-	assert.Equal(t, -1, d.Control(ActionControl), "the code waits on its own")
+	require.Equal(t, d.control(copyControl), d.focus.At)
+	assert.Equal(t, -1, d.control(actionControl), "the code waits on its own")
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.Contains(t, strings.ToLower(fmt.Sprintf("%T", cmd())), "clipboard")
 
-	cmd, closed = d.Click(d.Control(CopyControl))
+	cmd, closed = d.Click(d.control(copyControl))
 	assert.NotNil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.Click(d.Control(CancelControl))
+	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)
 }
 
@@ -149,14 +168,14 @@ func TestCopyLink(t *testing.T) {
 func TestDrawAlone(t *testing.T) {
 	t.Parallel()
 
-	starting := New(deps(t, accounts.NewAccounts(t)), kind.Plex())
+	starting := New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindPlex))
 	starting.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 	frame := drawn(t, starting).Plain()
 	assert.Contains(t, frame, "╭─ Link Plex ─")
 	assert.Contains(t, frame, "Open plex.tv/link and enter:")
 	assert.Contains(t, frame, "◐ "+status.ConnectingCopy)
-	plex := kind.Plex().Methods[0].Code
+	plex := named(t, gofiaccounts.KindPlex).Methods[0].Code
 	assert.Equal(t, code.Gaps(plex.StatusRow, plex.LabelRow+1+signindialog.CodeRows), starting.Gaps())
 
 	held := accounts.NewPlex(t)
@@ -174,5 +193,5 @@ func TestDrawAlone(t *testing.T) {
 	none.Choices = nil
 	empty, _, cmds := linking(t, none, nil)
 	land(t, empty, cmds[0])
-	assert.Equal(t, status.Failed(tv.ErrNoServer), empty.Status())
+	assert.Equal(t, status.Failed(tv.ErrNoServer), empty.status)
 }

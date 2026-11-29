@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -22,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
@@ -54,10 +55,10 @@ func TestNew(t *testing.T) {
 
 	d := newDialog(deps(t, nil))
 
-	assert.Equal(t, 0, d.Control(scrobble.FieldToken))
-	assert.Equal(t, d.Control(scrobble.FieldToken), d.Focus())
-	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
-	assert.Equal(t, -1, d.Control(account.TestControl), "the dialog tests nothing")
+	assert.Equal(t, 0, designtest.Control(t, d, userTokenCopy))
+	assert.Equal(t, designtest.Control(t, d, userTokenCopy), designtest.Focused(t, d))
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, designtest.StatusLine(t, d))
+	assert.NotContains(t, strings.Join(drawn(t, d), "\n"), caption.TestCopy, "the dialog tests nothing")
 }
 
 // TestLink covers linking ListenBrainz. The token, typed masked, leaves its field for the link.
@@ -86,16 +87,16 @@ func TestLink(t *testing.T) {
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.NotContains(t, drawn(t, d)[13], style.GlyphMask, "the token left its field")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
-	again, _ := d.Click(d.Control(account.ActionControl))
+	again, _ := d.Click(designtest.Control(t, d, linkCopy))
 	assert.Nil(t, again, "one link at a time")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status(),
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d),
 		"a second press leaves the link's status line")
 
 	again, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, again)
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
 	next, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
@@ -116,13 +117,13 @@ func TestLinkFails(t *testing.T) {
 
 	d := newDialog(deps(t, linker))
 
-	cmd, _ := d.Click(d.Control(account.ActionControl))
+	cmd, _ := d.Click(designtest.Control(t, d, linkCopy))
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: "Enter the user token", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Enter the user token", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(scrobble.FieldToken))
+	d.Click(designtest.Control(t, d, userTokenCopy))
 	d.Paste("wrong-token")
-	assert.Equal(t, form.ToneNone, d.Status().Tone, "a paste clears the status")
+	assert.Equal(t, form.ToneNone, designtest.StatusLine(t, d).Tone, "a paste clears the status")
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
@@ -130,7 +131,7 @@ func TestLinkFails(t *testing.T) {
 	_, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, form.Status{Text: badTokenCopy, Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: badTokenCopy, Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
 	d.Paste("wrong-again")
 
@@ -149,12 +150,12 @@ func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
 	d := newDialog(deps(t, nil))
-	d.Click(d.Control(account.ActionControl))
-	require.Equal(t, form.ToneFailed, d.Status().Tone)
+	d.Click(designtest.Control(t, d, linkCopy))
+	require.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 
-	d.Click(d.Control(scrobble.FieldToken))
+	d.Click(designtest.Control(t, d, userTokenCopy))
 	d.Key("a", "a")
-	assert.Equal(t, form.ToneNone, d.Status().Tone)
+	assert.Equal(t, form.ToneNone, designtest.StatusLine(t, d).Tone)
 
 	d.Key(keymap.NextFocus, "")
 	d.Paste("ignored")
@@ -238,15 +239,15 @@ func TestDialogClick(t *testing.T) {
 	d := newDialog(deps(t, nil))
 	d.Key(keymap.NextFocus, "")
 	d.Key(keymap.NextFocus, "")
-	require.Equal(t, d.Control(account.ActionControl), d.Focus())
+	require.Equal(t, designtest.Control(t, d, linkCopy), designtest.Focused(t, d))
 
-	_, closed := d.Click(d.Control(scrobble.FieldToken))
+	_, closed := d.Click(designtest.Control(t, d, userTokenCopy))
 	assert.False(t, closed, "a click on the field focuses it")
-	assert.Equal(t, d.Control(scrobble.FieldToken), d.Focus())
+	assert.Equal(t, designtest.Control(t, d, userTokenCopy), designtest.Focused(t, d))
 
-	_, closed = d.Click(d.Control(account.ActionControl) + 1)
+	_, closed = d.Click(designtest.Control(t, d, linkCopy) + 1)
 	assert.False(t, closed)
 
-	_, closed = d.Click(d.Control(account.CancelControl))
+	_, closed = d.Click(designtest.Control(t, d, box.CancelCopy))
 	assert.True(t, closed)
 }

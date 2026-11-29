@@ -34,12 +34,12 @@ func Spec(deps Deps) dialog.Spec {
 			case ask.SecretsMsg:
 				return nil, deps.gate(rt, &msg), true
 			case askMsg:
-				words := WordsFor(runtime.GOOS)
+				words := wordsFor(runtime.GOOS)
 				if msg.err != nil {
 					return newFailed(msg.then, words, msg.err), nil, true
 				}
 
-				return New(msg.then, msg.choice, words), nil, true
+				return newNoKeyring(msg.then, msg.choice, words), nil, true
 			default:
 				return nil, nil, false
 			}

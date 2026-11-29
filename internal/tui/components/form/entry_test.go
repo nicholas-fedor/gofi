@@ -26,7 +26,7 @@ func TestNewEntry(t *testing.T) {
 	assert.Equal(t, "Folder", e.Label)
 	assert.Equal(t, "Add", e.Action)
 	assert.Equal(t, "~/Music", e.Input.Text())
-	assert.Equal(t, Focus{At: EntryField, Count: entryControls}, e.Focus)
+	assert.Equal(t, Focus{At: entryField, Count: entryControls}, e.Focus)
 	assert.Equal(t, Gaps(1), e.Gaps())
 }
 
@@ -47,7 +47,7 @@ func TestEntryKey(t *testing.T) {
 	assert.Equal(t, PressAction, e.Key(keymap.Enter, ""))
 
 	assert.Equal(t, PressNone, e.Key(keymap.NextFocus, ""))
-	assert.Equal(t, EntryCancel, e.Focus.At)
+	assert.Equal(t, entryCancel, e.Focus.At)
 	assert.Equal(t, PressNone, e.Key("b", "b"))
 	assert.Equal(t, "a", e.Input.Text(), "a key on a button types nothing")
 	assert.Equal(t, PressCancel, e.Key(keymap.Enter, ""))
@@ -68,7 +68,7 @@ func TestEntryPaste(t *testing.T) {
 	assert.Equal(t, "/music", e.Input.Text())
 	assert.Equal(t, ToneNone, e.Status.Tone)
 
-	e.Focus.At = EntryAction
+	e.Focus.At = entryAction
 	e.Paste("/more")
 	assert.Equal(t, "/music", e.Input.Text(), "a paste on a button goes nowhere")
 }
@@ -82,14 +82,14 @@ func TestEntryClick(t *testing.T) {
 
 	e := NewEntry("Add folder", "Folder", "Add", "", zoneTag)
 
-	assert.Equal(t, PressCancel, e.Click(EntryCancel))
-	assert.Equal(t, PressAction, e.Click(EntryAction))
-	assert.Equal(t, EntryAction, e.Focus.At)
+	assert.Equal(t, PressCancel, e.Click(entryCancel))
+	assert.Equal(t, PressAction, e.Click(entryAction))
+	assert.Equal(t, entryAction, e.Focus.At)
 	assert.Equal(t, PressNone, e.Click(entryControls))
 	assert.Equal(t, PressNone, e.Click(-1))
-	assert.Equal(t, EntryAction, e.Focus.At, "a click past the controls focuses nothing")
-	assert.Equal(t, PressAction, e.Click(EntryField), "a click on the field acts as enter in it")
-	assert.Equal(t, EntryField, e.Focus.At)
+	assert.Equal(t, entryAction, e.Focus.At, "a click past the controls focuses nothing")
+	assert.Equal(t, PressAction, e.Click(entryField), "a click on the field acts as enter in it")
+	assert.Equal(t, entryField, e.Focus.At)
 }
 
 // zoneTag tags a control's zone with its place in the focus order.
@@ -125,5 +125,5 @@ func TestEntryDraw(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, map[any]bool{EntryField: true, EntryCancel: true, EntryAction: true}, tags)
+	assert.Equal(t, map[any]bool{entryField: true, entryCancel: true, entryAction: true}, tags)
 }

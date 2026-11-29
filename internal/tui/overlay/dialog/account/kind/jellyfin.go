@@ -35,12 +35,12 @@ const (
 	quickStatusRow = 11
 )
 
-// Jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the
+// jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the
 // Quick Connect code the user approves in Jellyfin, or its address, user and password.
 //
 // Returns:
 //   - Kind: the declaration.
-func Jellyfin() Kind {
+func jellyfin() Kind {
 	return Kind{
 		Name: accounts.KindJellyfin, Label: "", Intro: nil,
 		Title: jellyfinTitle, Action: "", Busy: "", LinkedAs: "", Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,

@@ -53,7 +53,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[F]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *noKeyring[F]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, title, boxWidth, boxHeight, pal)
 	col, width := rect.Col+box.Inset, rect.Width-box.Insets
 	text := col + textIndent
@@ -93,7 +93,7 @@ func (d *Dialog[F]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palett
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog[F]) Gaps() []int {
+func (d *noKeyring[F]) Gaps() []int {
 	// The blank rows below the first two choices, and the two between the last choice and the
 	// buttons.
 	below := choicesRow + choiceRows
@@ -112,7 +112,7 @@ func (d *Dialog[F]) Gaps() []int {
 //   - index: the choice's control.
 //   - choice: the choice.
 //   - pal: the styles to draw with.
-func (d *Dialog[F]) drawChoice(
+func (d *noKeyring[F]) drawChoice(
 	cv *canvas.Canvas, place *layout.Rect, index int, choice *option, pal *style.Palette,
 ) {
 	mark, fill := style.GlyphNotChosen, theme.Surface
@@ -141,7 +141,7 @@ func (d *Dialog[F]) drawChoice(
 //
 // Returns:
 //   - []option: the secrets file, the retry and the skip.
-func choiceList(words *Words) []option {
+func choiceList(words *osWords) []option {
 	return []option{
 		{name: encryptedFileChoiceCopy, note: encryptedFileNote},
 		{name: retryKeyringCopy, note: words.RetryNote},

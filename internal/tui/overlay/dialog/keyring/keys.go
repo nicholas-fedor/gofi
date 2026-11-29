@@ -20,7 +20,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[F]) Key(key, _ string) (tea.Cmd, bool) {
+func (d *noKeyring[F]) Key(key, _ string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
@@ -41,20 +41,20 @@ func (d *Dialog[F]) Key(key, _ string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog[F]) Paste(string) tea.Cmd { return nil }
+func (d *noKeyring[F]) Paste(string) tea.Cmd { return nil }
 
 // press presses the control in focus. The gofi doctor button copies the command that checks the
 // keyring. A choice or Continue closes the dialog and asks the TUI to carry out the choice.
 //
 // Returns:
-//   - tea.Cmd: the copy, or the command that delivers a [PickedMsg].
+//   - tea.Cmd: the copy, or the command that asks the TUI to carry out the choice.
 //   - bool: whether the dialog closed.
-func (d *Dialog[F]) press() (tea.Cmd, bool) {
+func (d *noKeyring[F]) press() (tea.Cmd, bool) {
 	if d.focus.At == doctorControl {
 		return tea.SetClipboard(doctorCopy), false
 	}
 
 	flow, choice := d.flow, d.choice
 
-	return func() tea.Msg { return PickedMsg[F]{Flow: flow, Choice: choice} }, true
+	return func() tea.Msg { return pickedMsg[F]{Flow: flow, Choice: choice} }, true
 }

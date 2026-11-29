@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"runtime"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
@@ -127,19 +129,21 @@ func TestGateOpen(t *testing.T) {
 	require.NoError(t, checked.err)
 
 	_, cmd, _ = spec.Open(rt, ask.SecretsMsg{Then: waitingMsg{}, Err: secrets.ErrUnavailable})
-	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waitingMsg{}, choice: FileControl}}, delivered(cmd))
+	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waitingMsg{}, choice: fileControl}}, delivered(cmd))
 
-	opened, _, ok := spec.Open(rt, askMsg{err: nil, then: waitingMsg{}, choice: RetryControl})
+	opened, _, ok := spec.Open(rt, askMsg{err: nil, then: waitingMsg{}, choice: retryControl})
 	require.True(t, ok)
 
-	keyring, isKeyring := opened.(*Dialog[tea.Msg])
+	keyring, isKeyring := opened.(*noKeyring[tea.Msg])
 	require.True(t, isKeyring)
-	assert.Equal(t, RetryControl, keyring.choice)
+	assert.Equal(t, retryControl, keyring.choice)
 	assert.Equal(t, tea.Msg(waitingMsg{}), keyring.flow)
+	assert.Equal(t, form.Status{Text: wordsFor(runtime.GOOS).Status, Tone: form.ToneFailed}, keyring.status,
+		"the dialog names the keyring in this OS's words")
 
-	opened, _, _ = spec.Open(rt, askMsg{err: secrets.ErrPassphraseMismatch, then: waitingMsg{}, choice: FileControl})
+	opened, _, _ = spec.Open(rt, askMsg{err: secrets.ErrPassphraseMismatch, then: waitingMsg{}, choice: fileControl})
 
-	failed, isKeyring := opened.(*Dialog[tea.Msg])
+	failed, isKeyring := opened.(*noKeyring[tea.Msg])
 	require.True(t, isKeyring)
 	assert.Equal(t, "The passphrases do not match", failed.status.Text)
 
@@ -160,19 +164,19 @@ func TestGateLand(t *testing.T) {
 	land := Spec(Deps{Keeper: &fakeKeeper{err: secrets.ErrUnavailable}, Refused: nil}).Land
 	waiting := waitingMsg{}
 
-	cmd, ok := land(rt, checkedMsg{err: nil, then: waiting, choice: FileControl})
+	cmd, ok := land(rt, checkedMsg{err: nil, then: waiting, choice: fileControl})
 	require.True(t, ok)
 	assert.Equal(t, []tea.Msg{waiting}, delivered(cmd))
 
-	cmd, _ = land(rt, checkedMsg{err: fmt.Errorf("open: %w", secrets.ErrUnavailable), then: waiting, choice: RetryControl})
-	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waiting, choice: RetryControl}}, delivered(cmd))
+	cmd, _ = land(rt, checkedMsg{err: fmt.Errorf("open: %w", secrets.ErrUnavailable), then: waiting, choice: retryControl})
+	assert.Equal(t, []tea.Msg{askMsg{err: nil, then: waiting, choice: retryControl}}, delivered(cmd))
 
 	for _, err := range []error{secrets.ErrLocked, secrets.ErrNoFile} {
-		cmd, _ = land(rt, checkedMsg{err: err, then: waiting, choice: FileControl})
+		cmd, _ = land(rt, checkedMsg{err: err, then: waiting, choice: fileControl})
 		assert.True(t, isPrompt(cmd), "%v asks for the passphrase", err)
 	}
 
-	cmd, _ = land(rt, checkedMsg{err: errGate, then: waiting, choice: FileControl})
+	cmd, _ = land(rt, checkedMsg{err: errGate, then: waiting, choice: fileControl})
 	assert.Equal(t, []tea.Msg{ask.LogMsg{Err: errGate, Msg: "the secrets store did not open"}, waiting}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: nil, then: waiting, picked: true})
@@ -181,22 +185,22 @@ func TestGateLand(t *testing.T) {
 	cmd, _ = land(rt, keptMsg{err: secrets.ErrPassphraseMismatch, then: waiting, picked: true})
 	assert.Equal(t, []tea.Msg{
 		ask.LogMsg{Err: secrets.ErrPassphraseMismatch, Msg: "could not keep credentials in the secrets file"},
-		askMsg{err: secrets.ErrPassphraseMismatch, then: waiting, choice: FileControl},
+		askMsg{err: secrets.ErrPassphraseMismatch, then: waiting, choice: fileControl},
 	}, delivered(cmd))
 
 	cmd, _ = land(rt, keptMsg{err: secrets.ErrWrongPassphrase, then: waiting, picked: false})
 	assert.Equal(t, waiting, delivered(cmd)[1], "a file the user did not pick opens the flow to say it is locked")
 
-	cmd, _ = land(rt, PickedMsg[tea.Msg]{Flow: waiting, Choice: FileControl})
+	cmd, _ = land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: fileControl})
 	assert.True(t, isPrompt(cmd))
 
-	cmd, _ = land(rt, PickedMsg[tea.Msg]{Flow: waiting, Choice: RetryControl})
+	cmd, _ = land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: retryControl})
 
 	again, isChecked := cmd().(checkedMsg)
 	require.True(t, isChecked)
-	assert.Equal(t, RetryControl, again.choice)
+	assert.Equal(t, retryControl, again.choice)
 
-	cmd, ok = land(rt, PickedMsg[tea.Msg]{Flow: waiting, Choice: SkipControl})
+	cmd, ok = land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: skipControl})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
@@ -214,8 +218,8 @@ func TestGateLandWithoutStore(t *testing.T) {
 	land := Spec(Deps{Keeper: nil, Refused: nil}).Land
 	waiting := waitingMsg{}
 
-	for _, choice := range []int{RetryControl, FileControl} {
-		cmd, ok := land(rt, PickedMsg[tea.Msg]{Flow: waiting, Choice: choice})
+	for _, choice := range []int{retryControl, fileControl} {
+		cmd, ok := land(rt, pickedMsg[tea.Msg]{Flow: waiting, Choice: choice})
 		require.True(t, ok)
 		assert.Equal(t, []tea.Msg{waiting}, delivered(cmd), "choice %d", choice)
 	}

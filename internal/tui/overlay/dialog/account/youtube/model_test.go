@@ -159,7 +159,7 @@ func TestNewYouTubeForm(t *testing.T) {
 	assert.Equal(t, cookiesControl, f.Focus())
 	assert.Equal(t, "firefox", f.browserName(), "Firefox until the browsers on the computer are known")
 	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, f.probe)
-	assert.True(t, f.clientSecret.Masked())
+	assert.True(t, designtest.Masks(t, f.clientSecret))
 }
 
 // TestNewYouTubeEdit covers the form as an edit opens it.

@@ -49,10 +49,10 @@ type Panel struct {
 // Buttons of a confirm dialog in focus order. [Dialog.Click] and the dialog's
 // [dialog.ControlZone] tags count in this order.
 const (
-	// CancelControl is the Cancel button.
-	CancelControl = iota
-	// ActionControl is the action's button.
-	ActionControl
+	// cancelControl is the Cancel button.
+	cancelControl = iota
+	// actionControl is the action's button.
+	actionControl
 	// controls is how many controls take focus.
 	controls
 )
@@ -77,16 +77,8 @@ var (
 func New(title, action string, lines []Line, confirm func() tea.Cmd) *Dialog {
 	return &Dialog{
 		confirm: confirm, title: title, action: action, lines: slices.Clone(lines),
-		focus: form.Focus{At: ActionControl, Count: controls},
+		focus: form.Focus{At: actionControl, Count: controls},
 	}
-}
-
-// Focus returns the button in focus.
-//
-// Returns:
-//   - int: the button's place in the focus order.
-func (d *Dialog) Focus() int {
-	return d.focus.At
 }
 
 // Land takes in no outcome, since the dialog makes no call of its own.
@@ -101,24 +93,8 @@ func (d *Dialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// Lines returns the rows of text.
-//
-// Returns:
-//   - []Line: a copy of the rows.
-func (d *Dialog) Lines() []Line {
-	return slices.Clone(d.lines)
-}
-
 // Release drops nothing, since the dialog holds nothing that must not outlive it.
 func (d *Dialog) Release() {}
-
-// Title returns the title in the top border.
-//
-// Returns:
-//   - string: the title.
-func (d *Dialog) Title() string {
-	return d.title
-}
 
 // OverPanel marks the dialog as one that shows over the main panel.
 func (Panel) OverPanel() {}

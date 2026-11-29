@@ -24,13 +24,13 @@ const (
 // methods their height.
 const subsonicRows = 3
 
-// Subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
+// subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
 // address, user and password, or its address and an API key. Both methods keep Test, with the
 // switch to the other after it.
 //
 // Returns:
 //   - Kind: the declaration.
-func Subsonic() Kind {
+func subsonic() Kind {
 	return Kind{
 		Name: accounts.KindSubsonic, Label: subsonicLabelCopy, Title: "Add " + subsonicLabelCopy, Action: "",
 		Busy: "", LinkedAs: "", Relink: "", Width: 0, Rows: subsonicRows, Intro: nil, Header: nil, Failures: nil,

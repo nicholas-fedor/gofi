@@ -17,7 +17,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+func (d *firstRun) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= len(d.controls()) {
 		return nil, false
 	}

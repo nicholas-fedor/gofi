@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -63,7 +64,7 @@ func TestSpec(t *testing.T) {
 	require.True(t, ok)
 	created, isName := opened.(*Dialog)
 	require.True(t, isName)
-	assert.Equal(t, NewTitle, created.entry.Title)
+	assert.Equal(t, newTitle, created.entry.Title)
 
 	opened, _, ok = spec.Open(rt, ask.RenamePlaylistMsg{Name: "Late Night"})
 	require.True(t, ok)
@@ -76,8 +77,8 @@ func TestSpec(t *testing.T) {
 
 	question, isPanel := opened.(confirm.Panel)
 	require.True(t, isPanel)
-	assert.Equal(t, "Delete Late Night", question.Title())
-	assert.Equal(t, "3 tracks · 9 min", question.Lines()[0].Text)
+	assert.Equal(t, "Delete Late Night", designtest.Title(t, question))
+	assert.Equal(t, "3 tracks · 9 min", designtest.Rows(t, question)[0])
 
 	opened, _, ok = Spec(nil).Open(rt, ask.RenamePlaylistMsg{Name: "Late Night"})
 	assert.True(t, ok, "the ask is taken")

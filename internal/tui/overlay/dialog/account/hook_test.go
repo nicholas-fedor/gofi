@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/googletest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -27,7 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/code"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
@@ -35,14 +36,14 @@ import (
 
 // handedOver runs the dialog's add or save, which must hand over to the secrets store, and
 // returns the ask.
-func handedOver(t *testing.T, d *Dialog) SecretsMsg {
+func handedOver(t *testing.T, d *Dialog) secretsMsg {
 	t.Helper()
 
 	handover, closed := land(t, d, ytSubmit(d))
 	require.False(t, closed)
 	require.NotNil(t, handover)
 
-	msg, ok := handover().(SecretsMsg)
+	msg, ok := handover().(secretsMsg)
 	require.True(t, ok)
 
 	return msg
@@ -53,7 +54,7 @@ func handedOver(t *testing.T, d *Dialog) SecretsMsg {
 func TestServes(t *testing.T) {
 	t.Parallel()
 
-	youTube, subsonic := kind.YouTube(), kind.Subsonic()
+	youTube, subsonic := named(t, gofiaccounts.KindYouTube), named(t, gofiaccounts.KindSubsonic)
 	none := deps(t, nil)
 	none.Accounts = nil
 	accts := deps(t, accounts.NewAccounts(t))
@@ -86,7 +87,7 @@ func TestHandOver(t *testing.T) {
 	require.False(t, closed)
 	require.NotNil(t, handover)
 
-	msg, ok := handover().(SecretsMsg)
+	msg, ok := handover().(secretsMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, secrets.ErrLocked)
 	assert.Nil(t, msg.held)
@@ -108,7 +109,7 @@ func TestDrawOverWithoutForm(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	before := cv.Plain()
 
-	d := New(deps(t, accounts.NewAccounts(t)), kind.Subsonic())
+	d := New(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindSubsonic))
 	d.DrawOver(cv, &area, &area, pal)
 	assert.Equal(t, before, cv.Plain())
 
@@ -146,9 +147,9 @@ func TestYouTubeEditAlone(t *testing.T) {
 	require.True(t, d.alone())
 
 	assert.Equal(t, 0, d.offset(), "the name hides while the code shows")
-	assert.Equal(t, -1, d.Control(nameControl))
+	assert.Equal(t, -1, d.control(nameControl))
 	assert.Nil(t, d.field())
-	assert.Equal(t, []string{CopyControl, CancelControl}, d.buttons())
+	assert.Equal(t, []string{copyControl, cancelControl}, d.buttons())
 
 	frame := drawn(t, d).Plain()
 	assert.Contains(t, frame, "╭─ Edit YouTube")
@@ -203,7 +204,7 @@ func TestYouTubeGoogleFails(t *testing.T) {
 
 			assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.status)
 			assert.True(t, d.ownShows())
-			assert.Equal(t, ytControl(t, d, addLabel), d.Focus())
+			assert.Equal(t, ytControl(t, d, addLabel), designtest.Focused(t, d))
 
 			adder.StartErr, adder.Err = nil, nil
 
@@ -214,43 +215,58 @@ func TestYouTubeGoogleFails(t *testing.T) {
 }
 
 // TestYouTubeCountdown covers the code's countdown. Each tick moves it on while the code is
-// valid. Once it runs out, the wait stops and the form says so with the focus on Add source. A
-// later tick then does nothing.
+// valid, up to its last second. Once it runs out, the wait stops and the form says so with the
+// focus on Add source. A later tick then does nothing.
+//
+// The bubble's clock stands still while the code is asked for, so the code stays valid for
+// exactly as long as Google says.
 func TestYouTubeCountdown(t *testing.T) {
 	t.Parallel()
 
-	now := designtest.Now()
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	clocked := ytDeps(t, adder, youtubelogin.Login{})
-	clocked.Now = func() time.Time { return now }
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
 
-	d := ytChecked(t, New(clocked, kind.YouTube()), youtubelogin.ModeGoogle)
-	ytClient(t, d)
+		clocked := ytDeps(t, adder, youtubelogin.Login{})
+		clocked.Now = func() time.Time { return now }
 
-	_, _ = land(t, d, ytSubmit(d))
-	require.True(t, d.alone())
+		d := ytChecked(t, New(clocked, named(t, gofiaccounts.KindYouTube)), youtubelogin.ModeGoogle)
+		ytClient(t, d)
 
-	tick := code.TickMsg{Owner: d, Gen: d.gen}
+		_, _ = land(t, d, ytSubmit(d))
+		require.True(t, d.alone())
 
-	next, _, ok := d.Land(tick)
-	require.True(t, ok)
-	assert.NotNil(t, next, "the countdown moves on")
+		tick := code.TickMsg{Owner: d, Gen: d.gen}
 
-	now = now.Add(d.pending.Left())
+		next, _, ok := d.Land(tick)
+		require.True(t, ok)
+		assert.NotNil(t, next, "the countdown moves on")
 
-	next, _, ok = d.Land(tick)
-	require.True(t, ok)
-	assert.Nil(t, next)
-	assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.status)
-	assert.True(t, d.ownShows())
-	assert.Equal(t, ytControl(t, d, addLabel), d.Focus())
-	assert.False(t, d.pending.Waiting(), "the wait stopped")
+		now = now.Add(accounts.GoogleCodeLife - time.Second)
 
-	next, _, ok = d.Land(tick)
-	require.True(t, ok)
-	assert.Nil(t, next, "a tick after the wait does nothing")
+		next, _, ok = d.Land(tick)
+		require.True(t, ok)
+		assert.NotNil(t, next, "the code is valid for its last second")
+		assert.True(t, d.pending.Waiting(), "the wait goes on")
+
+		now = now.Add(time.Second)
+
+		next, _, ok = d.Land(tick)
+		require.True(t, ok)
+		assert.Nil(t, next)
+		assert.Equal(t, form.Status{Text: status.CodeExpiredCopy, Tone: form.ToneFailed}, d.status)
+		assert.True(t, d.ownShows())
+		assert.Equal(t, ytControl(t, d, addLabel), designtest.Focused(t, d))
+		assert.False(t, d.pending.Waiting(), "the wait stopped")
+
+		next, _, ok = d.Land(tick)
+		require.True(t, ok)
+		assert.Nil(t, next, "a tick after the wait does nothing")
+
+		d.Release()
+	})
 }
 
 // TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or
@@ -323,7 +339,7 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	designtest.Keys(t, d, keymap.Space, "a")
 	assert.True(t, d.alone())
 
-	copied, closed := d.Click(d.Control(CopyControl))
+	copied, closed := d.Click(d.control(copyControl))
 	assert.False(t, closed)
 	assert.NotNil(t, copied)
 
@@ -331,7 +347,7 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.Click(d.Control(CancelControl))
+	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)
 
 	esc := youtubeCodeBoard(t)

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
@@ -21,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -45,7 +45,7 @@ func TestPasteStart(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, wait)
 	assert.True(t, d.paste.Shown())
-	assert.Equal(t, d.Control(pasteControl), d.focus.At)
+	assert.Equal(t, d.control(pasteControl), d.focus.At)
 	assert.Equal(t, soundcloudtest.ClientSecret, d.inputs.Input(signin.FieldClientSecret).Text(),
 		"the fields keep what was typed")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID}, adder.Called())
@@ -166,7 +166,7 @@ func TestPasteCancelCloses(t *testing.T) {
 			redirect := d.paste.Prompt().Redirect
 			require.True(t, accounts.Listening(t, redirect))
 
-			d.focus.At = d.Control(CancelControl)
+			d.focus.At = d.control(cancelControl)
 
 			_, closed := d.Key(key, "")
 			require.True(t, closed)
@@ -254,7 +254,7 @@ func TestPasteSignInStops(t *testing.T) {
 	require.False(t, closed)
 	assert.False(t, d.paste.Shown())
 	assert.Equal(t, form.Status{Text: "The SoundCloud account denied access", Tone: form.ToneFailed}, d.status)
-	assert.Equal(t, d.Control(ActionControl), d.focus.At)
+	assert.Equal(t, d.control(actionControl), d.focus.At)
 	assert.Equal(t, soundcloudtest.ClientID, d.inputs.Input(signin.FieldClientID).Text(), "the fields keep what was typed")
 	assert.Equal(t, soundcloudtest.ClientSecret, d.inputs.Input(signin.FieldClientSecret).Text())
 	assert.False(t, accounts.Listening(t, redirect))
@@ -265,7 +265,7 @@ func TestPasteSignInStops(t *testing.T) {
 func TestFailure(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Accounts: nil, Run: nil}, kind.SoundCloud())
+	d := New(Deps{Accounts: nil, Run: nil}, named(t, gofiaccounts.KindSoundCloud))
 
 	tests := []struct {
 		err  error
@@ -296,12 +296,12 @@ func TestPasteSignInAgain(t *testing.T) {
 	t.Parallel()
 
 	adder := newSoundCloud(t)
-	d := NewSignIn(deps(t, soundcloudOver(t, adder)), kind.SoundCloud(), boardSoundCloud())
+	d := newSignIn(deps(t, soundcloudOver(t, adder)), named(t, gofiaccounts.KindSoundCloud), boardSoundCloud())
 	t.Cleanup(d.Release)
 
 	assert.Equal(t, "Sign in to SoundCloud", d.title)
 
-	start := d.Open()
+	start := d.open()
 	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 
 	wait, _, _ := d.Land(start())
@@ -318,19 +318,19 @@ func TestPasteSignInAgain(t *testing.T) {
 
 	failing := newSoundCloud(t)
 	failing.StartErr = errors.New("no app")
-	again := NewSignIn(deps(t, soundcloudOver(t, failing)), kind.SoundCloud(), boardSoundCloud())
+	again := newSignIn(deps(t, soundcloudOver(t, failing)), named(t, gofiaccounts.KindSoundCloud), boardSoundCloud())
 
-	_, closed, _ = again.Land(again.Open()())
+	_, closed, _ = again.Land(again.open()())
 	assert.False(t, closed)
 	assert.Equal(t, form.Status{Text: "No app", Tone: form.ToneFailed}, again.status, "a sign-in again keeps its step")
 
 	denied := newSoundCloud(t)
 	denied.Fake.Change(func(opts *soundcloudtest.Options) { opts.Deny = true })
 
-	kept := NewSignIn(deps(t, soundcloudOver(t, denied)), kind.SoundCloud(), boardSoundCloud())
+	kept := newSignIn(deps(t, soundcloudOver(t, denied)), named(t, gofiaccounts.KindSoundCloud), boardSoundCloud())
 	t.Cleanup(kept.Release)
 
-	wait, _, _ = kept.Land(kept.Open()())
+	wait, _, _ = kept.Land(kept.open()())
 	require.NotNil(t, wait)
 
 	_, closed, _ = kept.Land(accounts.ApprovedWait(t, denied.Fake, kept.paste.Prompt().URL, wait))

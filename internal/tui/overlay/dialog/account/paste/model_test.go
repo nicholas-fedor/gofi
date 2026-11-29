@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -38,7 +39,7 @@ func TestShow(t *testing.T) {
 
 	wait := New()
 	assert.False(t, wait.Shown())
-	assert.True(t, wait.Address().Masked())
+	assert.True(t, designtest.Masks(t, *wait.Address()))
 
 	wait.Show(&signin.Prompt{URL: "https://secure.soundcloud.com/authorize"})
 	assert.True(t, wait.Shown())

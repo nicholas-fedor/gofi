@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
@@ -151,15 +152,15 @@ func TestLinks(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.NotContains(t, strings.Join(drawnLastfm(t, d), "\n"), style.GlyphMask, "the API account left its fields")
 
-	again, _ := d.Click(d.Control(account.ActionControl))
+	again, _ := d.Click(designtest.Control(t, d, box.ContinueCopy))
 	assert.Nil(t, again, "one start at a time")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
 
 	wait, _, ok := d.Land(cmd())
 	require.True(t, ok)
 	require.NotNil(t, wait)
-	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.Status())
-	assert.Equal(t, d.Control(account.CopyControl), d.Focus())
+	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, designtest.StatusLine(t, d))
+	assert.Equal(t, designtest.Control(t, d, signindialog.CopyLinkCopy), designtest.Focused(t, d))
 
 	d.Paste("ignored")
 	assert.NotContains(t, strings.Join(drawnLastfm(t, d), "\n"), "ignored", "no field takes keys while the sign-in waits")
@@ -172,14 +173,14 @@ func TestLinks(t *testing.T) {
 	require.True(t, ok)
 	assert.False(t, closed)
 	assert.Equal(t, ask.LinkedMsg{}, told())
-	assert.Equal(t, form.Status{Text: "Linked as nick", Tone: form.ToneDone}, d.Status())
+	assert.Equal(t, form.Status{Text: "Linked as nick", Tone: form.ToneDone}, designtest.StatusLine(t, d))
 	assert.True(t, flow.closed.Load(), "the sign-in is dropped once it is stored")
-	assert.Equal(t, 0, d.Control(account.DoneControl))
+	assert.Equal(t, 0, designtest.Control(t, d, "Done"))
 
 	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Done closes the dialog")
 
-	_, closed = d.Click(d.Control(account.DoneControl))
+	_, closed = d.Click(designtest.Control(t, d, "Done"))
 	assert.True(t, closed, "a click on Done closes the dialog")
 }
 
@@ -192,17 +193,17 @@ func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
 	d := lastfmdialog.New(deps(t, nil))
-	d.Click(d.Control(account.ActionControl))
-	require.Equal(t, form.ToneFailed, d.Status().Tone)
+	d.Click(designtest.Control(t, d, box.ContinueCopy))
+	require.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 
-	d.Click(d.Control(scrobble.FieldAPIKey))
+	d.Click(designtest.Control(t, d, "API key"))
 	d.Key("a", "a")
-	assert.Equal(t, form.ToneNone, d.Status().Tone)
+	assert.Equal(t, form.ToneNone, designtest.StatusLine(t, d).Tone)
 
 	d.Key(keymap.Enter, "")
-	assert.Equal(t, d.Control(scrobble.FieldSharedSecret), d.Focus(), "enter moves on from the API key")
+	assert.Equal(t, designtest.Control(t, d, "Shared secret"), designtest.Focused(t, d), "enter moves on from the API key")
 
-	_, closed := d.Click(d.Control(account.CancelControl))
+	_, closed := d.Click(designtest.Control(t, d, box.CancelCopy))
 	assert.True(t, closed)
 
 	_, closed = d.Key(keymap.Esc, "")
@@ -217,7 +218,7 @@ func TestDialogKey(t *testing.T) {
 
 	_, closed = held.Key("down", "")
 	assert.False(t, closed)
-	assert.Equal(t, held.Control(account.CancelControl), held.Focus())
+	assert.Equal(t, designtest.Control(t, held, box.CancelCopy), designtest.Focused(t, held))
 
 	_, closed = held.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the waiting dialog")
@@ -237,15 +238,15 @@ func TestStartFails(t *testing.T) {
 
 	d := lastfmdialog.New(deps(t, linker))
 
-	d.Click(d.Control(account.ActionControl))
-	assert.Equal(t, form.Status{Text: "Enter the API key", Tone: form.ToneFailed}, d.Status())
+	d.Click(designtest.Control(t, d, box.ContinueCopy))
+	assert.Equal(t, form.Status{Text: "Enter the API key", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(scrobble.FieldAPIKey))
+	d.Click(designtest.Control(t, d, "API key"))
 	d.Paste("k-wrong")
-	d.Click(d.Control(account.ActionControl))
-	assert.Equal(t, form.Status{Text: "Enter the shared secret", Tone: form.ToneFailed}, d.Status())
+	d.Click(designtest.Control(t, d, box.ContinueCopy))
+	assert.Equal(t, form.Status{Text: "Enter the shared secret", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
 
-	d.Click(d.Control(scrobble.FieldSharedSecret))
+	d.Click(designtest.Control(t, d, "Shared secret"))
 	d.Paste("s-wrong")
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -255,8 +256,8 @@ func TestStartFails(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, again)
 	assert.Contains(t, drawnLastfm(t, d)[9], "Create an API account", "the form shows again")
-	assert.Equal(t, form.Status{Text: "Wrong API key or shared secret", Tone: form.ToneFailed}, d.Status())
-	assert.Equal(t, d.Control(scrobble.FieldAPIKey), d.Focus())
+	assert.Equal(t, form.Status{Text: "Wrong API key or shared secret", Tone: form.ToneFailed}, designtest.StatusLine(t, d))
+	assert.Equal(t, designtest.Control(t, d, "API key"), designtest.Focused(t, d))
 }
 
 // TestWaitEnds covers the wait ending without a link:
@@ -293,7 +294,7 @@ func TestWaitEnds(t *testing.T) {
 			require.True(t, ok)
 			assert.False(t, closed)
 			assert.Nil(t, told)
-			assert.Equal(t, tt.want, d.Status())
+			assert.Equal(t, tt.want, designtest.StatusLine(t, d))
 			assert.Contains(t, drawnLastfm(t, d)[12], "Open last.fm/api/auth", "the page stays")
 		})
 	}
@@ -321,7 +322,7 @@ func TestStartShowsNoPage(t *testing.T) {
 
 	_, _, ok := d.Land(cmd())
 	require.True(t, ok)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, designtest.StatusLine(t, d).Tone)
 	assert.True(t, closed.Load(), "the flow is closed")
 	assert.Contains(t, drawnLastfm(t, d)[9], "Create an API account", "the form shows again")
 }

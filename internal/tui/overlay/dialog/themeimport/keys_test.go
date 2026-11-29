@@ -17,22 +17,22 @@ import (
 
 // board returns the Import theme dialog as its board shows it. The file is named and read, and
 // the field has focus.
-func board(t *testing.T) *Dialog {
+func board(t *testing.T) *importTheme {
 	t.Helper()
 
-	d := New(deps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
+	d := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
 	d.file = form.NewInput(settings.BoardThemeFile)
 	d.imported = settings.ThemeImport(t)
 
 	return d
 }
 
-// deps returns the dialog's dependencies over keeper, which reads the files and keeps the
+// keeperDeps returns the dialog's dependencies over keeper, which reads the files and keeps the
 // themes, with its calls run at once.
-func deps(t *testing.T, keeper *settings.ThemeKeeper) Deps {
+func keeperDeps(t *testing.T, keeper *settings.ThemeKeeper) deps {
 	t.Helper()
 
-	return Deps{Keeper: keeper, Read: keeper.ReadTheme, Run: designtest.Run(t)}
+	return deps{Keeper: keeper, Read: keeper.ReadTheme, Run: designtest.Run(t)}
 }
 
 // TestDialogKey covers the dialog's other input:

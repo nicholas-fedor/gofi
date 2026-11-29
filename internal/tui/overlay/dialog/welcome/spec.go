@@ -62,10 +62,10 @@ func Spec(deps *Deps) dialog.Spec {
 				return nil, nil, true
 			}
 
-			opened := New(rt, deps)
-			count := opened.Count()
+			opened := newFirstRun(rt, deps)
+			counting := opened.startCount()
 
-			return opened, count, true
+			return opened, counting, true
 		},
 		Land: func(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 			dismissed, ok := msg.(dismissedMsg)

@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/playlistname"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -38,6 +37,8 @@ const (
 	gridLabel = "▦ Grid"
 	// otherToast is the title of a toast a test asks for, which asks for no dialog.
 	otherToast = "Other news"
+	// renameTitle is the title of the Rename playlist dialog.
+	renameTitle = "Rename playlist"
 )
 
 // TestPlaylistDetailZones covers the clicks on the playlist detail's zones on the Playlists view.
@@ -186,7 +187,7 @@ func TestOwnLists(t *testing.T) {
 
 		r.Press(keymap.Esc)
 		r.Send(ask.RenamePlaylistMsg{Name: "Late Night"})
-		assert.NotContains(t, r.Frame(), playlistname.RenameTitle, "no library reaches the view as no interface at all")
+		assert.NotContains(t, r.Frame(), renameTitle, "no library reaches the view as no interface at all")
 
 		lib := ownLibrary(t)
 
@@ -198,7 +199,7 @@ func TestOwnLists(t *testing.T) {
 		assert.Contains(t, r.Frame(), "Late Night", "the view lists gofi's playlists")
 
 		r.Send(ask.RenamePlaylistMsg{Name: "Late Night"})
-		require.Contains(t, r.Frame(), playlistname.RenameTitle)
+		require.Contains(t, r.Frame(), renameTitle)
 
 		r.Press(keymap.Space, "2", keymap.Enter)
 
@@ -264,7 +265,7 @@ func TestPlaylistsMsgs(t *testing.T) {
 		assert.Contains(t, r.Frame(), otherToast, "a message that asks for no dialog is left to the others")
 
 		r.Send(ask.RenamePlaylistMsg{Name: "Late Night"})
-		assert.NotContains(t, r.Frame(), playlistname.RenameTitle, "gofi keeps no playlists to rename")
+		assert.NotContains(t, r.Frame(), renameTitle, "gofi keeps no playlists to rename")
 	})
 }
 

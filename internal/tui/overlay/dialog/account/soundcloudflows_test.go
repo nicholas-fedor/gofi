@@ -14,13 +14,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -92,7 +93,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 		require.NotContains(t, flow.Frame(), soundcloudName, "no source is named SoundCloud yet")
 
 		flow.Press("n", "j", "j", "j", "enter")
-		require.Contains(t, flow.Frame(), kind.SoundCloud().Title)
+		require.Contains(t, flow.Frame(), "Add SoundCloud")
 
 		flow.Send(tea.PasteMsg{Content: soundcloudtest.ClientID})
 		flow.Press("tab")
@@ -109,7 +110,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 		flow.Send(only(t, wait))
 
 		shown := flow.Frame()
-		assert.NotContains(t, shown, kind.SoundCloud().Title, "the add closed the dialog")
+		assert.NotContains(t, shown, "Add SoundCloud", "the add closed the dialog")
 		assert.NotContains(t, shown, "and allow gofi.", "the add closed the dialog")
 		assert.Contains(t, shown, "● SoundCloud", "the sidebar lists the new source")
 		assert.Contains(t, shown, "─ SoundCloud ─ SoundCloud ─", "the Sources view shows the new source's card")
@@ -128,8 +129,8 @@ func TestAddSoundCloudGate(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		flow := ask.AddSourceMsg{Kind: kind.SoundCloud().Name}
-		title := kind.SoundCloud().Title
+		flow := ask.AddSourceMsg{Kind: accounts.KindSoundCloud}
+		title := "Add SoundCloud"
 
 		open := gateRig(t, soundcloudAccounts(t), nil)
 
@@ -242,10 +243,12 @@ func TestSoundCloudOutcomes(t *testing.T) {
 			Err: nil, Owner: nil, Key: soundcloudKey, Name: "", Gen: 0,
 		}), "a source the TUI no longer lists keeps nothing to rename")
 
-		closedDialog := account.NewSignIn(account.Deps{
-			Parent: t.Context(), Accounts: flow.accts, Run: designtest.Run(t),
-		}, kind.SoundCloud(), &ask.Source{Key: soundcloudKey, Name: soundcloudName, URL: "", User: "", Method: ""})
-		start := closedDialog.Open()
+		_, start := designtest.Opened(t, account.Spec(account.Deps{Accounts: flow.accts}),
+			&dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil},
+			ask.SignInSourceMsg{
+				Kind:   accounts.KindSoundCloud,
+				Source: ask.Source{Key: soundcloudKey, Name: soundcloudName, URL: "", User: "", Method: ""},
+			})
 		require.NotNil(t, start)
 
 		started := start()

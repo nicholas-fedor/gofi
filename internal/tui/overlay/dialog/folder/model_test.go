@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
 // TestNew covers the dialog as it opens: an empty path in focus and no status line.
@@ -19,7 +20,7 @@ func TestNew(t *testing.T) {
 	d := newDialog(Deps{Check: nil, Keep: nil, Run: nil})
 
 	assert.True(t, d.entry.Input.Empty())
-	assert.Equal(t, form.EntryField, d.entry.Focus.At)
+	assert.Equal(t, designtest.Control(t, d, labelCopy), d.entry.Focus.At)
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.entry.Status)
 
 	d.Release()

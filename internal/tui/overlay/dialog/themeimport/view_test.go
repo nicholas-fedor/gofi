@@ -8,11 +8,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -26,7 +28,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: the rows as text.
-func drawnThemeImport(t *testing.T, d *Dialog) (*canvas.Canvas, []string) {
+func drawnThemeImport(t *testing.T, d *importTheme) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	area := designtest.DialogArea()
@@ -65,7 +67,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(37, 12), "the name is bold")
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(29, 18))
 
-	empty := New(deps(t, settings.NewThemeKeeper(nil)), nil)
+	empty := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(nil)), nil)
 	_, rows = drawnThemeImport(t, empty)
 	assert.NotContains(t, strings.Join(rows, "\n"), "Format")
 }
@@ -86,4 +88,28 @@ func TestReadStatus(t *testing.T) {
 
 	imported.Unmet = []theme.Rule{{FG: theme.Text, BG: theme.Background, Min: 7}}
 	assert.Equal(t, form.Status{Text: "Hard to read · 1 pair below the contrast policy", Tone: form.ToneFailed}, readStatus(imported))
+}
+
+// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
+// its border, before a file is read and as its board shows it.
+//
+// The board's dialog gets there through the keys a user would give it. The file is named and read,
+// with the field in focus. So leaving the row out of a short area loses nothing.
+func TestDialogGapsAreBlank(t *testing.T) {
+	t.Parallel()
+
+	read := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(settings.ThemeImport(t))), settings.BuiltinThemes(t))
+	read.Paste(settings.BoardThemeFile)
+
+	cmd, _ := read.Key(keymap.Enter, "")
+	require.NotNil(t, cmd)
+
+	_, _, ok := read.Land(cmd())
+	require.True(t, ok)
+
+	unread := newImportTheme(keeperDeps(t, settings.NewThemeKeeper(nil)), nil)
+
+	for name, shown := range map[string]*importTheme{"theme read": read, "theme unread": unread} {
+		designtest.GapsBlank(t, name, shown)
+	}
 }

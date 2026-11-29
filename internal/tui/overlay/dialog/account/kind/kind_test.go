@@ -74,19 +74,19 @@ func TestDeclare(t *testing.T) {
 
 	accts := accountstest.NewAccounts(t)
 
-	plex := Declare(accts, Plex())
-	assert.Equal(t, "https://plex.tv/link", plex.Methods[0].Code.Link)
-	assert.True(t, plex.Decl.Renames)
-	assert.Empty(t, Plex().Methods[0].Code.Link, "the static table stays as it is")
+	declaredPlex := Declare(accts, plex())
+	assert.Equal(t, "https://plex.tv/link", declaredPlex.Methods[0].Code.Link)
+	assert.True(t, declaredPlex.Decl.Renames)
+	assert.Empty(t, plex().Methods[0].Code.Link, "the static table stays as it is")
 
-	soundCloud := Declare(accts, SoundCloud())
-	assert.Equal(t, "http://127.0.0.1:8765/callback", soundCloud.Header.Value)
+	declaredSoundCloud := Declare(accts, soundCloud())
+	assert.Equal(t, "http://127.0.0.1:8765/callback", declaredSoundCloud.Header.Value)
 
-	jellyfin := Declare(accts, Jellyfin())
-	assert.True(t, jellyfin.Decl.UserSignsIn)
-	assert.Empty(t, jellyfin.Methods[0].Code.Link, "Quick Connect's code shows under its field")
+	declaredJellyfin := Declare(accts, jellyfin())
+	assert.True(t, declaredJellyfin.Decl.UserSignsIn)
+	assert.Empty(t, declaredJellyfin.Methods[0].Code.Link, "Quick Connect's code shows under its field")
 
-	assert.Equal(t, Plex(), Declare(nil, Plex()))
+	assert.Equal(t, plex(), Declare(nil, plex()))
 }
 
 // TestRule covers a kind taking which fields are secret from the rules of its methods. A field the
@@ -95,7 +95,7 @@ func TestDeclare(t *testing.T) {
 func TestRule(t *testing.T) {
 	t.Parallel()
 
-	declared := SoundCloud()
+	declared := soundCloud()
 	ruled := Rule(declared, []signin.Method{{
 		Name: signin.MethodApp, Label: "", Page: "", Redirect: "",
 		Fields: []signin.Field{{

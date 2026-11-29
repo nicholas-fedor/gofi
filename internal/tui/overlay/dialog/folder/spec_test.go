@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
@@ -43,8 +44,8 @@ func TestSpec(t *testing.T) {
 
 	question, isConfirm := opened.(*confirm.Dialog)
 	require.True(t, isConfirm)
-	assert.Equal(t, "Remove /srv/music", question.Title())
-	assert.Equal(t, droppedTracksCopy, question.Lines()[1].Text)
+	assert.Equal(t, "Remove /srv/music", designtest.Title(t, question))
+	assert.Equal(t, droppedTracksCopy, designtest.Rows(t, question)[1])
 
 	question.Key("y", "")
 	assert.True(t, removed, "yes removes the folder")
@@ -53,7 +54,7 @@ func TestSpec(t *testing.T) {
 	opened, _, _ = Spec().Open(rt, remove)
 	last, isConfirm := opened.(*confirm.Dialog)
 	require.True(t, isConfirm)
-	assert.Equal(t, keptTracksCopy, last.Lines()[1].Text, "the last folder's tracks stay")
+	assert.Equal(t, keptTracksCopy, designtest.Rows(t, last)[1], "the last folder's tracks stay")
 
 	opened, cmd, ok = Spec().Open(rt, tea.KeyPressMsg{})
 	assert.False(t, ok)

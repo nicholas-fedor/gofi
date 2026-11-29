@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -32,7 +31,7 @@ func TestDrawLinked(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	DrawLinked(cv, &area, &look, pal)
 
-	rect, ok := box.Box(cv)
+	rect, ok := designtest.Box(cv)
 	assert.True(t, ok)
 	assert.Equal(t, 7, rect.Height)
 

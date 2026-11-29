@@ -185,7 +185,7 @@ type Look struct {
 // Returns:
 //   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
 func served() []Kind {
-	return []Kind{Jellyfin(), Subsonic(), Plex(), SoundCloud(), YouTube()}
+	return []Kind{jellyfin(), subsonic(), plex(), soundCloud(), youTube()}
 }
 
 // Declare returns kind with what it declares of itself, as by hands it out.

@@ -59,7 +59,7 @@ func TestChooseOne(t *testing.T) {
 	add, _ := land(t, d, cmds[0])
 	require.NotNil(t, add)
 	assert.Nil(t, d.pending.Flow(), "the add closes the sign-in")
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 
 	_, closed := land(t, d, add)
 	assert.True(t, closed)
@@ -111,13 +111,13 @@ func TestChooseFailures(t *testing.T) {
 	d, _, cmds := linking(t, failing, nil)
 
 	land(t, d, cmds[0])
-	assert.Equal(t, form.Status{Text: "Fake failure", Tone: form.ToneFailed}, d.Status())
+	assert.Equal(t, form.Status{Text: "Fake failure", Tone: form.ToneFailed}, d.status)
 	assert.Nil(t, d.pending.Flow())
 
 	refused := choosing(t, accounts.NewPlex(t), "Den", "Attic")
 	assert.Nil(t, refused.choose(2))
 	assert.False(t, refused.options.Showing())
-	assert.Equal(t, form.ToneFailed, refused.Status().Tone)
+	assert.Equal(t, form.ToneFailed, refused.status.Tone)
 
 	held := accounts.NewPlex(t)
 	held.Hold = true
@@ -126,7 +126,7 @@ func TestChooseFailures(t *testing.T) {
 
 	_, _, ok := stopped.Land(cmds[0]())
 	assert.True(t, ok)
-	assert.Equal(t, form.ToneBusy, stopped.Status().Tone, "the dialog's own stop says nothing")
+	assert.Equal(t, form.ToneBusy, stopped.status.Tone, "the dialog's own stop says nothing")
 
 	_, _, ok = stopped.Land(choose.ApprovedMsg{Err: nil, Owner: nil, Choose: signin.Choose{Pick: nil, Options: nil}, Gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not this one's")

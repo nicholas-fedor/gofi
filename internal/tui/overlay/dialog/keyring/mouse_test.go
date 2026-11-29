@@ -19,18 +19,18 @@ func TestDialogClick(t *testing.T) {
 
 	d := board()
 
-	cmd, closed := d.Click(SkipControl)
+	cmd, closed := d.Click(skipControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, SkipControl, d.choice)
+	assert.Equal(t, skipControl, d.choice)
 
 	cmd, closed = d.Click(continueControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 
-	picked, ok := cmd().(PickedMsg[string])
+	picked, ok := cmd().(pickedMsg[string])
 	require.True(t, ok)
-	assert.Equal(t, SkipControl, picked.Choice)
+	assert.Equal(t, skipControl, picked.Choice)
 
 	cmd, closed = d.Click(controls)
 	assert.Nil(t, cmd)

@@ -30,7 +30,7 @@ func TestDialogReads(t *testing.T) {
 	t.Parallel()
 
 	keeper := settings.NewThemeKeeper(settings.ThemeImport(t))
-	d := New(deps(t, keeper), nil)
+	d := newImportTheme(keeperDeps(t, keeper), nil)
 
 	cmd, closed := d.Key("a", "a")
 	assert.False(t, closed)
@@ -62,7 +62,7 @@ func TestDialogReads(t *testing.T) {
 	assert.Nil(t, d.imported)
 	assert.Equal(t, form.ToneFailed, d.status.Tone)
 
-	empty := New(deps(t, keeper), nil)
+	empty := newImportTheme(keeperDeps(t, keeper), nil)
 	cmd, _ = empty.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "an empty path reads nothing")
 }
@@ -110,7 +110,7 @@ func TestDialogKeeps(t *testing.T) {
 	assert.False(t, closed)
 	assert.Equal(t, form.ToneFailed, failing.status.Tone)
 
-	unread := New(deps(t, keeper), nil)
+	unread := newImportTheme(keeperDeps(t, keeper), nil)
 	unread.focus.At = importControl
 
 	cmd, _ = unread.press()
@@ -124,7 +124,7 @@ func TestDialogKeeps(t *testing.T) {
 func TestCalls(t *testing.T) {
 	t.Parallel()
 
-	d, other := &Dialog{gen: 2}, &Dialog{gen: 2}
+	d, other := &importTheme{gen: 2}, &importTheme{gen: 2}
 
 	for _, msg := range []tea.Msg{tickMsg{owner: d, gen: 2}, readMsg{owner: d, gen: 2}, ask.ThemeKeptMsg{Owner: d, Gen: 2}} {
 		current, mine := dialog.Claim(d, 2, msg)

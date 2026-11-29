@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - []string: the frame's rows as text.
-func drawnKeyring(t *testing.T, d *Dialog[string]) (*canvas.Canvas, []string) {
+func drawnKeyring(t *testing.T, d *noKeyring[string]) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	area := designtest.DialogArea()
@@ -83,4 +83,20 @@ func TestDialogGaps(t *testing.T) {
 	buttons := boxHeight - form.ButtonsToBottom - 1
 
 	assert.Equal(t, []int{buttons - 1, 1, chooseRow + 1, 13, 7, 10, buttons + 1}, board().Gaps())
+}
+
+// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
+// its border, as its board shows it and with the focus on Continue and the encrypted file still
+// chosen, as shift+tab leaves it.
+//
+// So leaving the row out of a short area loses nothing.
+func TestDialogGapsAreBlank(t *testing.T) {
+	t.Parallel()
+
+	onContinue := board()
+	onContinue.Key(keymap.PrevFocus, "")
+
+	for name, shown := range map[string]*noKeyring[string]{"keyring": board(), "keyring on continue": onContinue} {
+		designtest.GapsBlank(t, name, shown)
+	}
 }

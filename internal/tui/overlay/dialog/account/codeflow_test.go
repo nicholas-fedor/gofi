@@ -14,16 +14,17 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	gofiaccounts "github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	signinmocks "github.com/nicholas-fedor/gofi/internal/signin/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
@@ -110,7 +111,7 @@ func TestCodeWaits(t *testing.T) {
 			accts := mocks.NewMockAccounts(t)
 			flow := &heldFlow{prompt: signin.Prompt{Code: "123456", Expires: tt.expires}, shown: false}
 
-			accts.EXPECT().CheckNew(mock.Anything, kind.Jellyfin().Name, "").Return("Den", nil).Once()
+			accts.EXPECT().CheckNew(mock.Anything, gofiaccounts.KindJellyfin, "").Return("Den", nil).Once()
 			accts.EXPECT().Begin(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(flow, nil).Once()
 			accts.EXPECT().Add(mock.Anything, mock.Anything, "Den", mock.Anything).RunAndReturn(
 				func(ctx context.Context, _, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
@@ -128,7 +129,7 @@ func TestCodeWaits(t *testing.T) {
 				},
 			).Once()
 
-			d := New(deps(t, accts), kind.Jellyfin())
+			d := New(deps(t, accts), named(t, gofiaccounts.KindJellyfin))
 			d.Paste(accounts.BoardJellyfinURL)
 
 			start, _ := d.Key(keymap.Enter, "")
@@ -145,7 +146,7 @@ func TestCodeWaits(t *testing.T) {
 			assert.False(t, closed)
 
 			if tt.expires > 0 {
-				assert.Equal(t, status.CodeExpiredCopy, d.Status().Text, "a wait that runs out reads as an expired code")
+				assert.Equal(t, status.CodeExpiredCopy, d.status.Text, "a wait that runs out reads as an expired code")
 			}
 		})
 	}
@@ -158,20 +159,20 @@ func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	adder := accounts.NewJellyfin(t)
-	d := New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), named(t, gofiaccounts.KindJellyfin))
 
 	start, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, start, "no address, no start")
-	assert.Equal(t, status.MissingCopy+"server URL", d.Status().Text)
+	assert.Equal(t, status.MissingCopy+"server URL", d.status.Text)
 
 	d.Paste(accounts.BoardJellyfinURL)
 
 	start, _ = d.Key(keymap.Enter, "")
 	wait, _ := land(t, d, start)
 	assert.Equal(t, accounts.BoardQuickCode, d.pending.Code())
-	assert.Equal(t, "Waiting for approval in Jellyfin", d.Status().Text)
+	assert.Equal(t, "Waiting for approval in Jellyfin", d.status.Text)
 	assert.Contains(t, drawn(t, d).Plain(), "Waiting for approval in Jellyfin")
-	assert.Equal(t, -1, d.Control(ActionControl), "an add that waits on a code has no action button")
+	assert.Equal(t, -1, d.control(actionControl), "an add that waits on a code has no action button")
 
 	_, closed := land(t, d, wait)
 	assert.True(t, closed)
@@ -179,14 +180,14 @@ func TestQuickConnect(t *testing.T) {
 
 	refused := accounts.NewJellyfin(t)
 	refused.Err = errRefused
-	d = New(deps(t, jellyfinOver(t, refused)), kind.Jellyfin())
+	d = New(deps(t, jellyfinOver(t, refused)), named(t, gofiaccounts.KindJellyfin))
 	d.Paste(accounts.BoardJellyfinURL)
 
 	start, _ = d.Key(keymap.Enter, "")
 	wait, _ = land(t, d, start)
 	_, closed = land(t, d, wait)
 	assert.False(t, closed)
-	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 	assert.Empty(t, d.pending.Code(), "a failure stops the wait")
 }
 
@@ -197,7 +198,7 @@ func TestQuickConnectStops(t *testing.T) {
 
 	adder := accounts.NewJellyfin(t)
 	adder.Hold = true
-	d := New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), named(t, gofiaccounts.KindJellyfin))
 	d.Paste(accounts.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -209,7 +210,7 @@ func TestQuickConnectStops(t *testing.T) {
 
 	_, _, ok := d.Land(wait())
 	assert.True(t, ok)
-	assert.Empty(t, d.Status().Text, "the stopped wait changes nothing")
+	assert.Empty(t, d.status.Text, "the stopped wait changes nothing")
 
 	start, _ = d.Key(keymap.Enter, "")
 	_, _ = land(t, d, start)
@@ -225,12 +226,12 @@ func TestSwitchMethod(t *testing.T) {
 	t.Parallel()
 
 	adder := accounts.NewJellyfin(t)
-	d := New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), named(t, gofiaccounts.KindJellyfin))
 	d.Paste(accounts.BoardJellyfinURL)
 
-	d.Click(d.Control(switchControl))
-	assert.Equal(t, d.Control(signin.FieldUser), d.Focus())
-	assert.Equal(t, -1, d.Control(TestControl), "the switch stands where Test does")
+	d.Click(d.control(switchControl))
+	assert.Equal(t, d.control(signin.FieldUser), designtest.Focused(t, d))
+	assert.Equal(t, -1, d.control(testControl), "the switch stands where Test does")
 
 	d.Paste("nick")
 	d.Key(keymap.Enter, "")
@@ -241,12 +242,12 @@ func TestSwitchMethod(t *testing.T) {
 	assert.True(t, closed)
 	assert.Equal(t, []string{"password nick secret", "add"}, adder.Calls)
 
-	d = New(deps(t, jellyfinOver(t, adder)), kind.Jellyfin())
-	d.Click(d.Control(switchControl))
-	d.Click(d.Control(signin.FieldPassword))
+	d = New(deps(t, jellyfinOver(t, adder)), named(t, gofiaccounts.KindJellyfin))
+	d.Click(d.control(switchControl))
+	d.Click(d.control(signin.FieldPassword))
 	d.Paste("secret")
-	d.Click(d.Control(switchControl))
-	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
+	d.Click(d.control(switchControl))
+	assert.Equal(t, d.control(signin.FieldURL), designtest.Focused(t, d))
 	assert.True(t, d.inputs.Input(signin.FieldPassword).Empty(), "Quick Connect asks no password")
 }
 
@@ -257,36 +258,36 @@ func TestJellyfinEdit(t *testing.T) {
 	t.Parallel()
 
 	editor := accounts.NewJellyfin(t)
-	d := newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
+	d := newEdit(deps(t, jellyfinOver(t, editor)), named(t, gofiaccounts.KindJellyfin), boardJellyfin())
 
-	save, closed := d.Click(d.Control(ActionControl))
+	save, closed := d.Click(d.control(actionControl))
 	assert.False(t, closed)
 
 	_, closed = land(t, d, save)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"edit " + accounts.JellyfinKey + " Jellyfin"}, editor.Calls)
 
-	d = newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
-	d.Click(d.Control(switchControl))
-	d.Click(d.Control(signin.FieldUser))
+	d = newEdit(deps(t, jellyfinOver(t, editor)), named(t, gofiaccounts.KindJellyfin), boardJellyfin())
+	d.Click(d.control(switchControl))
+	d.Click(d.control(signin.FieldUser))
 	d.Key("x", "x")
 
-	refused, _ := d.Click(d.Control(ActionControl))
+	refused, _ := d.Click(d.control(actionControl))
 	assert.Nil(t, refused)
-	assert.Equal(t, status.NewUserSignsInCopy, d.Status().Text)
+	assert.Equal(t, status.NewUserSignsInCopy, d.status.Text)
 
-	d.Click(d.Control(signin.FieldPassword))
+	d.Click(d.control(signin.FieldPassword))
 	d.Paste("secret")
 
-	edit, _ := d.Click(d.Control(ActionControl))
-	assert.Equal(t, status.ConnectingCopy, d.Status().Text)
+	edit, _ := d.Click(d.control(actionControl))
+	assert.Equal(t, status.ConnectingCopy, d.status.Text)
 
 	_, closed = land(t, d, edit)
 	assert.True(t, closed)
 	assert.Contains(t, editor.Calls, "edit-password "+accounts.JellyfinKey+" nickx secret")
 
-	d = newEdit(deps(t, jellyfinOver(t, editor)), kind.Jellyfin(), boardJellyfin())
-	d.Click(d.Control(signin.FieldURL))
+	d = newEdit(deps(t, jellyfinOver(t, editor)), named(t, gofiaccounts.KindJellyfin), boardJellyfin())
+	d.Click(d.control(signin.FieldURL))
 
 	start, _ := d.Key(keymap.Enter, "")
 	wait, _ := land(t, d, start)
@@ -302,8 +303,8 @@ func TestJellyfinSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := accounts.NewJellyfin(t)
-	d := NewSignIn(deps(t, jellyfinOver(t, adder)), kind.Jellyfin(), boardJellyfin())
-	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
+	d := newSignIn(deps(t, jellyfinOver(t, adder)), named(t, gofiaccounts.KindJellyfin), boardJellyfin())
+	assert.Equal(t, d.control(signin.FieldURL), designtest.Focused(t, d))
 
 	start, _ := d.Key(keymap.Enter, "")
 	wait, _ := land(t, d, start)

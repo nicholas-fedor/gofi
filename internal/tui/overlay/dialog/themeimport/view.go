@@ -60,7 +60,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *importTheme) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, title, boxWidth, boxHeight, pal)
 	col, width := rect.Col+box.Inset, rect.Width-box.Insets
 	at := d.focus.At
@@ -108,7 +108,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog) Gaps() []int {
+func (d *importTheme) Gaps() []int {
 	// The line of the colors changed sits below the status line. Two rows lie between it and the
 	// buttons.
 	changes := statusRow + 1
@@ -126,7 +126,7 @@ func (d *Dialog) Gaps() []int {
 //   - cv: the canvas to draw on.
 //   - inside: the dialog's columns inside its insets, from the dialog's top row.
 //   - pal: the styles to draw with.
-func (d *Dialog) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
+func (d *importTheme) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
 	label, value := pal.Style(theme.TextMuted, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
 	room := inside.Width - labelCells
 	kept := d.imported.Adjusted

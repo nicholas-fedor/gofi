@@ -65,9 +65,9 @@ const (
 
 // The plain http warning of the Add dialogs.
 const (
-	// PlainWarningCopy warns that a server address sends credentials unencrypted. No board
+	// plainWarningCopy warns that a server address sends credentials unencrypted. No board
 	// shows it.
-	PlainWarningCopy = style.GlyphFailed + " Not encrypted" + style.Separator + "use https"
+	plainWarningCopy = style.GlyphFailed + " Not encrypted" + style.Separator + "use https"
 	// plainWarningRow is how far the warning's row sits below its field's label. It is the row
 	// under the field's fill, which holds the field's line while it has focus.
 	plainWarningRow = 2
@@ -276,7 +276,7 @@ func (r *Focus) prev() {
 func DrawPlainWarning(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
 
-	cv.Text(place.Col, place.Row+plainWarningRow, canvas.Fit(PlainWarningCopy, place.Width), dim, place.Width)
+	cv.Text(place.Col, place.Row+plainWarningRow, canvas.Fit(plainWarningCopy, place.Width), dim, place.Width)
 }
 
 // DrawUnchanged writes unchanged in text-dim in an empty password field away from the focus,

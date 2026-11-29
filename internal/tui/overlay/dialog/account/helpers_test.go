@@ -64,6 +64,17 @@ func deps(t *testing.T, accts call.Accounts) Deps {
 	}
 }
 
+// named returns the declaration of the kind the accounts manager names name, as the account dialog
+// serves it.
+func named(t *testing.T, name string) kind.Kind {
+	t.Helper()
+
+	declared, ok := kind.Named(name)
+	require.True(t, ok, name)
+
+	return declared
+}
+
 // subsonicOver returns a manager whose Subsonic calls reach fake, and whose other kinds' calls
 // reach a new fake of theirs.
 func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
@@ -125,7 +136,7 @@ func boardSoundCloud() *ask.Source {
 func soundcloudForm(t *testing.T, fake *accounts.SoundCloud) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, soundcloudOver(t, fake)), kind.SoundCloud())
+	d := New(deps(t, soundcloudOver(t, fake)), named(t, gofiaccounts.KindSoundCloud))
 	t.Cleanup(d.Release)
 
 	d.Paste(soundcloudtest.ClientID)
@@ -176,7 +187,7 @@ func typeInto(d *Dialog, text string) {
 func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, adder), kind.Subsonic())
+	d := New(deps(t, adder), named(t, gofiaccounts.KindSubsonic))
 
 	typeInto(d, "https://music.home.lan")
 	d.Key(keymap.Enter, "")
@@ -184,7 +195,7 @@ func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 	d.Key(keymap.NextFocus, "")
 	d.Paste(designtest.BoardPassword)
 
-	require.Equal(t, d.Control(signin.FieldPassword), d.focus.At)
+	require.Equal(t, d.control(signin.FieldPassword), d.focus.At)
 
 	return d
 }
@@ -194,5 +205,5 @@ func filledDialog(t *testing.T, adder call.Accounts) *Dialog {
 func editDialog(t *testing.T, editor call.Accounts) *Dialog {
 	t.Helper()
 
-	return newEdit(deps(t, editor), kind.Subsonic(), boardServer())
+	return newEdit(deps(t, editor), named(t, gofiaccounts.KindSubsonic), boardServer())
 }

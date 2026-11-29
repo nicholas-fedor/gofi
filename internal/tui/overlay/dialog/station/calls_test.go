@@ -11,10 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
@@ -38,9 +38,9 @@ func TestSubmit(t *testing.T) {
 		d.Key(keymap.NextFocus, "")
 	}
 
-	cmd, _ := d.Click(d.Control(account.ActionControl))
+	cmd, _ := d.Click(designtest.Control(t, d, addStationCopy))
 	require.NotNil(t, cmd)
-	assert.Equal(t, AddedMsg{Err: nil, Owner: d, Gen: 1}, cmd())
+	assert.Equal(t, addedMsg{Err: nil, Owner: d, Gen: 1}, cmd())
 	assert.Equal(t, []string{"FIP=https://fip.example/live"}, editor.Added)
 	assert.Equal(t, stations.Details{
 		Genre: "Jazz", Country: "fr", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
@@ -71,7 +71,7 @@ func TestCalls(t *testing.T) {
 
 	d := &Dialog{}
 
-	current, mine := dialog.Claim(d, 2, AddedMsg{Err: nil, Owner: d, Gen: 2})
+	current, mine := dialog.Claim(d, 2, addedMsg{Err: nil, Owner: d, Gen: 2})
 	assert.True(t, current)
 	assert.True(t, mine)
 
@@ -79,7 +79,7 @@ func TestCalls(t *testing.T) {
 	assert.False(t, current, "an earlier save is dropped")
 	assert.True(t, mine)
 
-	account, err := AddedMsg{Err: errSpec, Owner: d, Gen: 1}.End()
+	account, err := addedMsg{Err: errSpec, Owner: d, Gen: 1}.End()
 	assert.Empty(t, account)
 	require.ErrorIs(t, err, errSpec)
 

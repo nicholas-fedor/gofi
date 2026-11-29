@@ -235,9 +235,9 @@ func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	}
 
 	switch buttons[button] {
-	case CancelControl, DoneControl:
+	case cancelControl, doneControl:
 		return nil, true
-	case ActionControl:
+	case actionControl:
 		return d.pressAction()
 	default:
 		return d.pressLeft(buttons[button])
@@ -272,7 +272,7 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 // remove what the dialog edits. Test tests the login.
 //
 // Parameters:
-//   - name: the button, as [Dialog.Control] takes it.
+//   - name: the button, by the name the dialog finds its place by.
 //
 // Returns:
 //   - tea.Cmd: the hand-over, the copy or the test, or nil.
@@ -283,13 +283,13 @@ func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 		key := d.key
 
 		return func() tea.Msg { return ask.AgainMsg{Key: key} }, true
-	case CopyControl:
+	case copyControl:
 		return d.copyLink(), false
 	case switchControl:
 		d.switchMethod()
 
 		return nil, false
-	case RemoveControl:
+	case removeControl:
 		return d.deps.Target.Remove, false
 	default:
 		return d.test(), false

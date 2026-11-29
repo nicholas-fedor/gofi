@@ -40,7 +40,7 @@ func Spec(
 				return nil, nil, true
 			}
 
-			return New(Deps{Keeper: keeper, Read: read, Run: rt.Run}, slices.Clone(themes())), nil, true
+			return newImportTheme(deps{Keeper: keeper, Read: read, Run: rt.Run}, slices.Clone(themes())), nil, true
 		},
 		Land:  nil,
 		Stray: nil,

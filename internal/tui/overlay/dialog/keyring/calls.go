@@ -65,12 +65,12 @@ type askMsg struct {
 	choice int
 }
 
-// PickedMsg asks the TUI to carry out the No keyring available dialog's choice for its flow.
-type PickedMsg[F any] struct {
+// pickedMsg asks the TUI to carry out the No keyring available dialog's choice for its flow.
+type pickedMsg[F any] struct {
 	// Flow is the flow that waits for the store.
 	Flow F
-	// Choice is the control of the choice picked: [FileControl], [RetryControl] or
-	// [SkipControl].
+	// Choice is the control of the choice picked, which is the encrypted file, the retry or the
+	// skip.
 	Choice int
 }
 
@@ -140,13 +140,13 @@ func (d Deps) gate(rt *dialog.Runtime, msg *ask.SecretsMsg) tea.Cmd {
 
 	switch {
 	case msg.Err != nil:
-		cmd, _ := d.land(rt, checkedMsg{err: msg.Err, then: msg.Then, choice: FileControl})
+		cmd, _ := d.land(rt, checkedMsg{err: msg.Err, then: msg.Then, choice: fileControl})
 
 		return cmd
 	case d.Keeper == nil:
 		return ask.Ask(msg.Then)
 	default:
-		return d.check(rt, msg.Then, FileControl)
+		return d.check(rt, msg.Then, fileControl)
 	}
 }
 
@@ -165,12 +165,12 @@ func (d Deps) land(rt *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
 		return d.checked(rt, &msg), true
 	case keptMsg:
 		return kept(&msg), true
-	case PickedMsg[tea.Msg]:
+	case pickedMsg[tea.Msg]:
 		switch msg.Choice {
-		case FileControl:
+		case fileControl:
 			return d.prompt(rt, keptMsg{err: nil, then: msg.Flow, picked: true}), true
-		case RetryControl:
-			return d.check(rt, msg.Flow, RetryControl), true
+		case retryControl:
+			return d.check(rt, msg.Flow, retryControl), true
 		default:
 			return nil, true
 		}
@@ -218,7 +218,7 @@ func kept(msg *keptMsg) tea.Cmd {
 	logged := ask.Ask(ask.LogMsg{Err: msg.err, Msg: "could not keep credentials in the secrets file"})
 
 	if msg.picked {
-		return tea.Batch(logged, ask.Ask(askMsg{err: msg.err, then: msg.then, choice: FileControl}))
+		return tea.Batch(logged, ask.Ask(askMsg{err: msg.err, then: msg.then, choice: fileControl}))
 	}
 
 	return tea.Batch(logged, ask.Ask(msg.then))

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -20,11 +21,11 @@ import (
 //   - ~/Music counted at 8,412 audio files.
 //   - gofi's theme following the terminal, which is dark.
 //   - the folder in focus.
-func board(t *testing.T) *Dialog {
+func board(t *testing.T) *firstRun {
 	t.Helper()
 
 	d := newRig(t).dialog
-	d.Land(d.Count()())
+	d.Land(d.startCount()())
 
 	return d
 }
@@ -90,6 +91,31 @@ func TestWelcomeDrawFocus(t *testing.T) {
 
 		assert.Equal(t, tt.want, cv.StyleAt(tt.col, tt.row), "control %d", tt.control)
 		assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(51, 18), "Dark is picked")
+	}
+}
+
+// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
+// its border, as its board shows it, with a second folder and with the focus on Skip.
+//
+// So leaving the row out of a short area loses nothing.
+func TestDialogGapsAreBlank(t *testing.T) {
+	t.Parallel()
+
+	twoFolders := board(t)
+	twoFolders.Key(keymap.NextFocus, "")
+	twoFolders.Key(keymap.Enter, "")
+	twoFolders.Paste("/srv/music")
+	twoFolders.Key(keymap.PrevFocus, "")
+	twoFolders.Land(twoFolders.startCount()())
+
+	onSkip := board(t)
+	onSkip.Key(keymap.PrevFocus, "")
+	onSkip.Key(keymap.PrevFocus, "")
+
+	for name, shown := range map[string]*firstRun{
+		"welcome": board(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
+	} {
+		designtest.GapsBlank(t, name, shown)
 	}
 }
 

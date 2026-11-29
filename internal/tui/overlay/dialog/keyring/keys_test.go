@@ -19,8 +19,8 @@ const boardFlow = "jellyfin"
 
 // board returns the No keyring available dialog as its board shows it: for adding a Jellyfin
 // server, with the encrypted file chosen.
-func board() *Dialog[string] {
-	return New(boardFlow, FileControl, WordsFor("linux"))
+func board() *noKeyring[string] {
+	return newNoKeyring(boardFlow, fileControl, wordsFor("linux"))
 }
 
 // TestDialogKey covers the focus picking each choice as it lands on it. The focus leaves the
@@ -30,31 +30,31 @@ func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
 	d := board()
-	assert.Equal(t, FileControl, d.choice)
+	assert.Equal(t, fileControl, d.choice)
 
 	_, closed := d.Key(keymap.Down, "")
 	assert.False(t, closed)
-	assert.Equal(t, RetryControl, d.choice)
+	assert.Equal(t, retryControl, d.choice)
 
 	d.Key(keymap.Down, "")
 	d.Key(keymap.Down, "")
 	assert.Equal(t, doctorControl, d.focus.At)
-	assert.Equal(t, SkipControl, d.choice, "the buttons pick nothing")
+	assert.Equal(t, skipControl, d.choice, "the buttons pick nothing")
 
 	d.Key(keymap.Down, "")
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, PickedMsg[string]{Flow: boardFlow, Choice: SkipControl}, cmd())
+	assert.Equal(t, pickedMsg[string]{Flow: boardFlow, Choice: skipControl}, cmd())
 
 	d = board()
 	cmd, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
-	picked, ok := cmd().(PickedMsg[string])
+	picked, ok := cmd().(pickedMsg[string])
 	require.True(t, ok)
-	assert.Equal(t, FileControl, picked.Choice)
+	assert.Equal(t, fileControl, picked.Choice)
 }
 
 // TestDialogKeyOthers covers the keys that pick no choice:

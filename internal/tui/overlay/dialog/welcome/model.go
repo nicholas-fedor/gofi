@@ -66,12 +66,12 @@ type Deps struct {
 	Folder string
 }
 
-// Dialog is the Welcome dialog of the first run: the music folders and how many audio files they
+// firstRun is the Welcome dialog of the first run: the music folders and how many audio files they
 // hold, the servers to add, and the theme.
 //
-// A Dialog holds no lock, so only the update loop may use it. Its counts run outside the loop
+// A firstRun holds no lock, so only the update loop may use it. Its counts run outside the loop
 // and hand their outcome back as messages for Land.
-type Dialog struct {
+type firstRun struct {
 	// rt is the runtime the dialog's counts and writes run under.
 	rt *dialog.Runtime
 	// deps counts, previews and keeps.
@@ -122,11 +122,11 @@ const (
 
 // The Welcome dialog is a dialog that names its blank rows, so a short area leaves those out first.
 var (
-	_ dialog.Dialog = (*Dialog)(nil)
-	_ box.GapLister = (*Dialog)(nil)
+	_ dialog.Dialog = (*firstRun)(nil)
+	_ box.GapLister = (*firstRun)(nil)
 )
 
-// New returns the Welcome dialog with the focus on the first folder and the theme the settings
+// newFirstRun returns the Welcome dialog with the focus on the first folder and the theme the settings
 // hold picked. The first folder holds the folder deps names.
 //
 // Parameters:
@@ -134,9 +134,9 @@ var (
 //   - deps: the folders' setup, the theme, and what previews and keeps.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func New(rt *dialog.Runtime, deps *Deps) *Dialog {
-	opened := &Dialog{
+//   - *firstRun: the dialog.
+func newFirstRun(rt *dialog.Runtime, deps *Deps) *firstRun {
+	opened := &firstRun{
 		rt: rt, deps: *deps, cancel: nil, appearances: appearances(), pick: deps.Kept(),
 		folders: []form.Input{form.NewInput(deps.Folder)}, count: folderCount{files: 0, state: countNone},
 		focus: form.Focus{At: 0, Count: 0}, gen: 0,
@@ -149,10 +149,10 @@ func New(rt *dialog.Runtime, deps *Deps) *Dialog {
 
 // Beneath marks the Welcome dialog as one that shows in place of the open tab, beneath the other
 // dialogs, which open over it and close back to it. Its controls mark [dialog.BeneathZone] zones.
-func (*Dialog) Beneath() {}
+func (*firstRun) Beneath() {}
 
 // Release stops the count in flight, if any.
-func (d *Dialog) Release() {
+func (d *firstRun) Release() {
 	d.stopCount()
 }
 
@@ -161,7 +161,7 @@ func (d *Dialog) Release() {
 //
 // Returns:
 //   - []control: the controls.
-func (d *Dialog) controls() []control {
+func (d *firstRun) controls() []control {
 	controls := slices.Repeat([]control{folderControl}, len(d.folders))
 
 	return append(
@@ -174,7 +174,7 @@ func (d *Dialog) controls() []control {
 //
 // Returns:
 //   - control: the control.
-func (d *Dialog) focused() control {
+func (d *firstRun) focused() control {
 	controls := d.controls()
 
 	return controls[min(max(d.focus.At, 0), len(controls)-1)]
@@ -184,7 +184,7 @@ func (d *Dialog) focused() control {
 //
 // Returns:
 //   - *form.Input: the field, or nil while another control has focus.
-func (d *Dialog) folder() *form.Input {
+func (d *firstRun) folder() *form.Input {
 	if d.focus.At < 0 || d.focus.At >= len(d.folders) {
 		return nil
 	}
@@ -196,7 +196,7 @@ func (d *Dialog) folder() *form.Input {
 //
 // Returns:
 //   - []string: the folders, in order.
-func (d *Dialog) folderTexts() []string {
+func (d *firstRun) folderTexts() []string {
 	texts := make([]string, 0, len(d.folders))
 
 	for i := range d.folders {

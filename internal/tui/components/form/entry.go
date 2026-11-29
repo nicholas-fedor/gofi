@@ -48,12 +48,12 @@ const (
 
 // Places of an entry's controls in focus order.
 const (
-	// EntryField is the field.
-	EntryField = iota
-	// EntryCancel is the Cancel button.
-	EntryCancel
-	// EntryAction is the action.
-	EntryAction
+	// entryField is the field.
+	entryField = iota
+	// entryCancel is the Cancel button.
+	entryCancel
+	// entryAction is the action.
+	entryAction
 	// entryControls is how many controls take focus.
 	entryControls
 )
@@ -72,7 +72,7 @@ const (
 func NewEntry(title, label, action, text string, tag func(control int) any) Entry {
 	return Entry{
 		Tag: tag, Status: Status{Text: "", Tone: ToneNone}, Input: NewInput(text), Title: title, Label: label,
-		Action: action, Focus: Focus{At: EntryField, Count: entryControls},
+		Action: action, Focus: Focus{At: entryField, Count: entryControls},
 	}
 }
 
@@ -105,16 +105,16 @@ func (e *Entry) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	at := e.Focus.At
 
 	Draw(cv, &rect, []Field{{
-		Tag: e.Tag(EntryField), Input: &e.Input, Label: e.Label, Focused: at == EntryField,
+		Tag: e.Tag(entryField), Input: &e.Input, Label: e.Label, Focused: at == entryField,
 		Width: 0, Beside: false,
 	}}, &e.Status, nil, []Button{
 		{
-			Tag: e.Tag(EntryCancel), Label: box.CancelCopy, Kind: ButtonPlain,
-			Focused: at == EntryCancel,
+			Tag: e.Tag(entryCancel), Label: box.CancelCopy, Kind: ButtonPlain,
+			Focused: at == entryCancel,
 		},
 		{
-			Tag: e.Tag(EntryAction), Label: e.Action, Kind: ButtonPrimary,
-			Focused: at == EntryAction,
+			Tag: e.Tag(entryAction), Label: e.Action, Kind: ButtonPrimary,
+			Focused: at == entryAction,
 		},
 	}, pal)
 }
@@ -147,7 +147,7 @@ func (e *Entry) Key(key, text string) Press {
 		return e.press()
 	case e.Focus.Move(key):
 		return PressNone
-	case e.Focus.At == EntryField:
+	case e.Focus.At == entryField:
 		if !e.Input.CursorKey(key) && e.Input.Edit(key, text) {
 			e.Status = Status{Text: "", Tone: ToneNone}
 		}
@@ -163,7 +163,7 @@ func (e *Entry) Key(key, text string) Press {
 // Parameters:
 //   - text: the text.
 func (e *Entry) Paste(text string) {
-	if e.Focus.At == EntryField {
+	if e.Focus.At == entryField {
 		e.Input.Insert(text)
 
 		e.Status = Status{Text: "", Tone: ToneNone}
@@ -177,7 +177,7 @@ func (e *Entry) Paste(text string) {
 // Returns:
 //   - Press: what the press asks of the dialog.
 func (e *Entry) press() Press {
-	if e.Focus.At == EntryCancel {
+	if e.Focus.At == entryCancel {
 		return PressCancel
 	}
 

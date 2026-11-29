@@ -162,7 +162,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		d.read(msg.entries)
 
 		return nil, false, true
-	case ImportedMsg:
+	case importedMsg:
 		d.busy = false
 
 		if msg.Err == nil {

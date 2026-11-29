@@ -7,8 +7,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -23,7 +24,8 @@ import (
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
-	soundCloud := kind.SoundCloud()
+	soundCloud, named := kind.Named(accounts.KindSoundCloud)
+	require.True(t, named)
 	wait := New()
 	look := kind.Look{
 		Method: &soundCloud.Methods[0], Name: nil, Input: nil,
@@ -36,7 +38,7 @@ func TestDraw(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	wait.Draw(cv, &area, &look, pal)
 
-	rect, ok := box.Box(cv)
+	rect, ok := designtest.Box(cv)
 	assert.True(t, ok)
 	assert.Equal(t, 13, rect.Height)
 
@@ -70,7 +72,7 @@ func TestDrawPage(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	DrawPage(cv, &area, &look, pal)
 
-	rect, ok := box.Box(cv)
+	rect, ok := designtest.Box(cv)
 	assert.True(t, ok)
 	assert.Equal(t, 9, rect.Height)
 

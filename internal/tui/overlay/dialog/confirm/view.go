@@ -42,12 +42,12 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		Col: rect.Col + box.Inset, Row: rect.Row + rect.Height - 1 - box.ButtonsUp, Width: textWidth, Height: 1,
 	}, nil, []form.Button{
 		{
-			Tag: dialog.ControlZone{Index: CancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
-			Focused: d.focus.At == CancelControl,
+			Tag: dialog.ControlZone{Index: cancelControl}, Label: box.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus.At == cancelControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: ActionControl}, Label: d.action, Kind: form.ButtonPrimary,
-			Focused: d.focus.At == ActionControl,
+			Tag: dialog.ControlZone{Index: actionControl}, Label: d.action, Kind: form.ButtonPrimary,
+			Focused: d.focus.At == actionControl,
 		},
 	}, pal)
 }

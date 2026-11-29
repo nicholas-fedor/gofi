@@ -45,7 +45,7 @@ func Spec(importer Importer) dialog.Spec {
 			}
 		},
 		Land: func(_ *dialog.Runtime, msg tea.Msg) (tea.Cmd, bool) {
-			done, ok := msg.(ImportedMsg)
+			done, ok := msg.(importedMsg)
 			if !ok {
 				return nil, false
 			}
@@ -62,7 +62,7 @@ func Spec(importer Importer) dialog.Spec {
 //
 // Returns:
 //   - tea.Cmd: the asks the outcome makes of the TUI, or nil.
-func imported(msg *ImportedMsg) tea.Cmd {
+func imported(msg *importedMsg) tea.Cmd {
 	var logged tea.Cmd
 
 	if msg.Err != nil {

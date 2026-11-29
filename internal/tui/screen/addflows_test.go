@@ -22,7 +22,6 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -120,11 +119,11 @@ func TestAddMenuSecretsGate(t *testing.T) {
 
 		r.Press(panelview.TabSources.Key(), "n", "enter")
 		require.Contains(t, r.Frame(), "No keyring available", "the check opens the keyring dialog in the flow's place")
-		require.NotContains(t, r.Frame(), kind.Jellyfin().Title)
+		require.NotContains(t, r.Frame(), "Add Jellyfin")
 
 		keeper.err = nil
 		r.Press("down", "enter")
-		assert.Contains(t, r.Frame(), kind.Jellyfin().Title)
+		assert.Contains(t, r.Frame(), "Add Jellyfin")
 	})
 }
 
@@ -145,7 +144,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 		r.Press(panelview.TabSources.Key(), "n", "j", "j", "j", "j", "enter")
 
 		require.NotContains(t, r.Frame(), "No keyring available", "the dialog opens in place of the keyring dialog")
-		require.Contains(t, r.Frame(), kind.YouTube().Title)
+		require.Contains(t, r.Frame(), "Add YouTube")
 		assert.Equal(t, youtubelogin.ModeNone, youTubeMode(r.Rig))
 		assert.Equal(t, "probe", accts.YouTube.Called())
 		assert.Contains(t, r.Frame(), "yt-dlp 2026.08.19 · deno 2.9.7", "the check of yt-dlp landed")
@@ -198,11 +197,11 @@ func TestAddYouTubeFlow(t *testing.T) {
 		r := rigOver(t, 120, 36, files, files, signingIn(accts, nil))
 
 		r.Press(panelview.TabSources.Key(), "n", "j", "j", "j", "j", "enter")
-		require.Contains(t, r.Frame(), kind.YouTube().Title)
+		require.Contains(t, r.Frame(), "Add YouTube")
 		assert.Contains(t, r.Frame(), "✓ yt-dlp", "the check landed")
 
 		r.Press("shift+tab", "enter")
-		assert.NotContains(t, r.Frame(), kind.YouTube().Title, "the add closed the dialog")
+		assert.NotContains(t, r.Frame(), "Add YouTube", "the add closed the dialog")
 
 		_, card := r.cellOf(t, "╭─ YouTube", fullTop)
 		assert.Contains(t, r.Lines()[card], "● connected", "the source joined the sources, and the test answered")

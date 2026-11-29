@@ -26,7 +26,7 @@ func TestSpec(t *testing.T) {
 
 	opened, cmd, ok := spec.Open(r.dialog.rt, ask.WelcomeMsg{})
 	require.True(t, ok)
-	assert.IsType(t, &Dialog{}, opened)
+	assert.IsType(t, &firstRun{}, opened)
 	require.NotNil(t, cmd, "the folder is counted as the dialog opens")
 	assert.Equal(t, countedMsg{err: nil, files: boardFiles, gen: 0, missing: false}, cmd())
 

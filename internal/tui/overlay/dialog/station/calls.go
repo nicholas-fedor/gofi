@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// AddedMsg delivers the outcome of adding a station. A station that was added shows in the Radio
+// addedMsg delivers the outcome of adding a station. A station that was added shows in the Radio
 // view whether its dialog still shows or not.
-type AddedMsg struct {
+type addedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Owner is the dialog that asked, which alone takes the outcome.
@@ -43,9 +43,9 @@ type removeAskMsg struct {
 	station listedStation
 }
 
-// RemovedMsg delivers the outcome of removing a station. The Radio view lists the stations again
+// removedMsg delivers the outcome of removing a station. The Radio view lists the stations again
 // whether it succeeded or not.
-type RemovedMsg struct {
+type removedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Name is the station's name.
@@ -54,7 +54,7 @@ type RemovedMsg struct {
 
 // The outcomes of an add and of a save end the call of the dialog that asked.
 var (
-	_ account.Ended = AddedMsg{}
+	_ account.Ended = addedMsg{}
 	_ account.Ended = savedMsg{}
 )
 
@@ -65,7 +65,7 @@ var (
 //   - adder: adds the station.
 //
 // Returns:
-//   - *kind.Target: the target, whose add delivers an [AddedMsg].
+//   - *kind.Target: the target, whose add delivers the outcome of the add.
 func added(adder adder) *kind.Target {
 	return &kind.Target{
 		Done: nil,
@@ -77,7 +77,7 @@ func added(adder adder) *kind.Target {
 
 			_, err := adder.AddStation(ctx, in.Text[fieldName], in.Text[fieldURL], details)
 
-			return AddedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
+			return addedMsg{Err: err, Owner: call.Owner, Gen: call.Gen}
 		},
 		Begin: nil, Finish: nil, Remove: nil, Methods: rules(),
 	}
@@ -135,7 +135,7 @@ func rules() []signin.Method {
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m AddedMsg) Call() (any, uint64) {
+func (m addedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
@@ -153,7 +153,7 @@ func (m savedMsg) Call() (any, uint64) {
 // Returns:
 //   - string: always "".
 //   - error: the failure, or nil.
-func (m AddedMsg) End() (string, error) {
+func (m addedMsg) End() (string, error) {
 	return "", m.Err
 }
 

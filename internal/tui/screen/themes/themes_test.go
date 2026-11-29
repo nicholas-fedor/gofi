@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	gofisettings "github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
@@ -32,7 +33,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	themekeeper "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
-	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 	keyringmocks "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/themes"
@@ -946,7 +946,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 		assert.NotContains(t, r.Frame(), "╭─ Add station", "the Add station dialog does not open")
 		assert.Len(t, shownToasts(t, r.Rig, draft), 1, "the refusal raises the same warning")
 
-		r.Send(ask.SecretsMsg{Then: ask.AddSourceMsg{Kind: kind.Subsonic().Name}, Err: nil})
+		r.Send(ask.SecretsMsg{Then: ask.AddSourceMsg{Kind: accounts.KindSubsonic}, Err: nil})
 		assert.Len(t, shownToasts(t, r.Rig, draft), 1, "the gate raises the same warning")
 
 		r.Size(120, 36)
