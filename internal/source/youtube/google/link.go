@@ -68,7 +68,7 @@ func Start(ctx context.Context, client *http.Client, base string, id, secret sec
 
 	app := NewClient(client, base, id, secret)
 
-	device, err := app.StartDevice(ctx)
+	device, err := app.startDevice(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func (l *Link) Page() string {
 //   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrAPIDisabled], the cause of
 //     ctx, or the call failure.
 func (l *Link) Wait(ctx context.Context) error {
-	token, err := l.client.Wait(ctx, l.device)
+	token, err := l.client.waitDevice(ctx, l.device)
 	if err != nil {
 		return err
 	}

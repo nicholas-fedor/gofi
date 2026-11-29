@@ -9,9 +9,9 @@
 // out. SoundCloud answers every renewal that way.
 //
 // [Call] makes a call of golang.org/x/oauth2 to a service's OAuth endpoints, bounds each of its
-// requests, and words its failures without quoting an answer. [NewToken] and [TokenOf] read the
-// tokens of a token endpoint's answer. [Seconds] reads the counts of seconds an answer gives, so
-// no server's number wraps into a time already past.
+// requests, and words its failures without quoting an answer. [Renew] spends a refresh token
+// through it. [TokenOf] reads the tokens of a token endpoint's answer, and reads the count of
+// seconds the answer gives so no server's number wraps into a time already past.
 //
 // Every token travels as a [secrets.Secret]. An access token lives in memory alone.
 package oauth

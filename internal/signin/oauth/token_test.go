@@ -4,12 +4,18 @@
 package oauth
 
 import (
+	"errors"
 	"math"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // TestNewToken covers the tokens of a token endpoint's answer. The access token lasts the
@@ -35,7 +41,7 @@ func TestNewToken(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			token := NewToken("a-1", tt.refresh, tt.expiresIn)
+			token := newToken("a-1", tt.refresh, tt.expiresIn)
 			assert.Equal(t, "a-1", token.Access.Reveal())
 			assert.Equal(t, tt.refresh, token.Refresh.Reveal())
 			assert.Equal(t, tt.refresh == "", token.Refresh.Empty())
@@ -64,7 +70,7 @@ func TestSeconds(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, Seconds(tt.count, time.Minute))
+			assert.Equal(t, tt.want, seconds(tt.count, time.Minute))
 		})
 	}
 }
@@ -100,4 +106,38 @@ func TestTokenOf(t *testing.T) {
 			assert.WithinDuration(t, time.Now().Add(tt.life), token.Expires, time.Minute)
 		})
 	}
+}
+
+// TestRenew covers spending a refresh token. An empty one sends nothing and names the service's
+// signed-out error. A new access token keeps the refresh token sent when the answer gives none,
+// and takes the one it gives. An error answer reaches the service's reading with the signed-out
+// error as the grant's, and the failure says it renewed the service's sign-in.
+func TestRenew(t *testing.T) {
+	t.Parallel()
+
+	signedOut := errors.New("signed out")
+	grantOf := func(_, grant error) error { return grant }
+
+	_, err := Renew(t.Context(), answering(http.StatusOK, strings.NewReader("")), testConfig(), "Service",
+		secrets.Secret{}, signedOut, grantOf)
+	require.ErrorIs(t, err, signedOut)
+	assert.Equal(t, "renew the Service sign-in: signed out: no refresh token", err.Error())
+
+	kept, err := Renew(t.Context(), answering(http.StatusOK, strings.NewReader(`{"access_token":"a","expires_in":60}`)),
+		testConfig(), "Service", secrets.New("r"), signedOut, grantOf)
+	require.NoError(t, err)
+	assert.Equal(t, "a", kept.Access.Reveal())
+	assert.Equal(t, "r", kept.Refresh.Reveal())
+	assert.WithinDuration(t, time.Now().Add(time.Minute), kept.Expires, 10*time.Second)
+
+	replaced, err := Renew(t.Context(),
+		answering(http.StatusOK, strings.NewReader(`{"access_token":"a","refresh_token":"r2"}`)),
+		testConfig(), "Service", secrets.New("r"), signedOut, grantOf)
+	require.NoError(t, err)
+	assert.Equal(t, "r2", replaced.Refresh.Reveal())
+
+	_, err = Renew(t.Context(), answering(http.StatusBadRequest, strings.NewReader(`{"error":"invalid_grant"}`)),
+		testConfig(), "Service", secrets.New("r"), signedOut, grantOf)
+	require.ErrorIs(t, err, signedOut)
+	assert.Equal(t, "renew the Service sign-in: signed out", err.Error())
 }

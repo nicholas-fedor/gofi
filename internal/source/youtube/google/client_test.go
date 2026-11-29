@@ -48,7 +48,7 @@ func TestRequestFailuresRedacted(t *testing.T) {
 		secrets.New(googletest.ClientSecret))
 	ctx := t.Context()
 
-	_, err := client.StartDevice(ctx)
+	_, err := client.startDevice(ctx)
 	require.ErrorIs(t, err, errUnreachable)
 	assertClean(t, err)
 
@@ -92,13 +92,13 @@ func TestBadAnswers(t *testing.T) {
 		client.config.Endpoint.DeviceAuthURL = "http://fake/device/code"
 		client.config.Endpoint.TokenURL, client.api = "http://fake/token", "http://fake"
 
-		_, err := client.StartDevice(t.Context())
+		_, err := client.startDevice(t.Context())
 		require.ErrorIs(t, err, ErrBadResponse)
 		assertClean(t, err)
 
 		client.config.Endpoint.DeviceAuthURL = "http://fake/code"
 
-		_, err = client.StartDevice(t.Context())
+		_, err = client.startDevice(t.Context())
 		require.ErrorIs(t, err, ErrBadResponse)
 
 		_, err = client.Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
@@ -109,7 +109,7 @@ func TestBadAnswers(t *testing.T) {
 			interval: time.Second,
 		}
 
-		_, err = client.Wait(t.Context(), device)
+		_, err = client.waitDevice(t.Context(), device)
 		require.ErrorIs(t, err, ErrBadResponse, "a sign-in without a refresh token")
 		assertClean(t, err)
 	})

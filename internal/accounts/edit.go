@@ -26,11 +26,11 @@ type rowQuerier interface {
 }
 
 var (
-	// ErrBadURL is returned by [Update], [Relink] and [CheckURL] for a server address that is not
-	// http or https with a host, which no server client accepts.
+	// ErrBadURL is returned by [Update] and [Relink] for a server address that is not http or
+	// https with a host, which no server client accepts.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// ErrURLSecrets is returned by [Add], [Update], [Relink] and [CheckURL] for a server address
-	// that holds a user name, a password, a query or a fragment. The database would keep the address
+	// ErrURLSecrets is returned by [Add], [Update] and [Relink] for a server address that holds a
+	// user name, a password, a query or a fragment. The database would keep the address
 	// as it is, while credentials belong in the secrets store.
 	ErrURLSecrets = errors.New("server URL must not hold a user name, password or query")
 	// ErrNewUserSignsIn is returned for an edit that gives a server a new user without a new
@@ -38,7 +38,7 @@ var (
 	ErrNewUserSignsIn = errors.New("a new user signs in again")
 )
 
-// CheckURL checks a server address as the server clients do when a source is added: http or
+// checkURL checks a server address as the server clients do when a source is added: http or
 // https, with a host. It refuses an address that carries credentials or a query, which would be
 // stored with it.
 //
@@ -48,7 +48,7 @@ var (
 // Returns:
 //   - string: the address without its surrounding space.
 //   - error: [ErrBadURL] or [ErrURLSecrets].
-func CheckURL(rawURL string) (string, error) {
+func checkURL(rawURL string) (string, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
 	parsed, err := url.Parse(rawURL)
@@ -124,8 +124,8 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 }
 
 // Update records an account's address, user and details. It keeps the account's ID, name and
-// credentials. The address passes [CheckURL]. Update checks nothing with the service, so the
-// callers sign in at a new address first.
+// credentials. The address must be http or https with a host, and carry no credentials or query.
+// Update checks nothing with the service, so the callers sign in at a new address first.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -136,7 +136,7 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 //   - Account: the account as stored.
 //   - error: [ErrBadURL], [ErrURLSecrets], [ErrNoAccount], or the database failure.
 func Update(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
-	checked, err := CheckURL(acct.URL)
+	checked, err := checkURL(acct.URL)
 	if err != nil {
 		return Account{}, err
 	}
@@ -252,7 +252,7 @@ func Readdress(acct *Account, in *signin.Inputs) (Account, error) {
 	edited := *acct
 
 	if rawURL, ok := in.Text[signin.FieldURL]; ok {
-		checked, err := CheckURL(rawURL)
+		checked, err := checkURL(rawURL)
 		if err != nil {
 			return Account{}, err
 		}

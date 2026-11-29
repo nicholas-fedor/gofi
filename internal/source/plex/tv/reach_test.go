@@ -87,22 +87,22 @@ func TestReach(t *testing.T) {
 		},
 	}
 
-	best, err := Reach(ctx, client, testClient, &server)
+	best, err := bestAddress(ctx, client, testClient, &server)
 	require.NoError(t, err)
 	assert.Equal(t, relay.URL, best, "the https relay beats plain http")
 
 	server.Connections = server.Connections[1:]
-	best, err = Reach(ctx, client, testClient, &server)
+	best, err = bestAddress(ctx, client, testClient, &server)
 	require.NoError(t, err)
 	assert.Equal(t, ok, best, "the closed port and the impostor are passed over")
 
 	server.Connections = server.Connections[:2]
-	_, err = Reach(ctx, client, testClient, &server)
+	_, err = bestAddress(ctx, client, testClient, &server)
 	require.ErrorIs(t, err, ErrUnreachable)
 	require.NotErrorIs(t, err, pms.ErrInsecure, "no connection was left out")
 
 	server.Connections = []Connection{{URI: "ftp://den", Protocol: "ftp"}}
-	_, err = Reach(ctx, client, testClient, &server)
+	_, err = bestAddress(ctx, client, testClient, &server)
 	require.ErrorIs(t, err, ErrUnreachable)
 	require.NotErrorIs(t, err, pms.ErrInsecure, "ftp is not plain http")
 }
@@ -195,7 +195,7 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 				Connections: slices.Clone(all), HTTPSRequired: flexBool(test.required),
 			}
 
-			best, err := Reach(t.Context(), rec.Client(), testClient, &server)
+			best, err := bestAddress(t.Context(), rec.Client(), testClient, &server)
 			if test.wantErr != nil {
 				require.ErrorIs(t, err, test.wantErr)
 				require.ErrorIs(t, err, ErrUnreachable)

@@ -142,7 +142,6 @@ func TestRunnerVersion(t *testing.T) {
 	version, err := yt.Runner().Version(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "2026.08.19", version)
-	assert.Equal(t, "/fake/yt-dlp", yt.Runner().Path())
 
 	missing := ytdlp.NewRunner("/no/such/yt-dlp", exec.CommandContext)
 

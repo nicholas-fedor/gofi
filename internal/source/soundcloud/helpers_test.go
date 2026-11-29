@@ -69,7 +69,7 @@ func connected(t *testing.T, fake *soundcloudtest.Fake) (*Source, *secretstest.M
 	creds := signedIn(t, fake)
 	acct := testAccount()
 
-	src, err := Connect(t.Context(), creds, &acct, fake.Client(), "")
+	src, err := connect(t.Context(), creds, &acct, fake.Client(), "")
 	require.NoError(t, err)
 
 	return src, creds

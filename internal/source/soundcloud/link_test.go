@@ -29,10 +29,10 @@ import (
 //
 // Returns:
 //   - *Link: the sign-in, closed when the test ends.
-func startLink(t *testing.T, fake *soundcloudtest.Fake) *Link {
+func startLink(t *testing.T, fake *soundcloudtest.Fake) *appSignIn {
 	t.Helper()
 
-	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+	link, err := startAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
 	require.NoError(t, err)
 
@@ -51,13 +51,13 @@ func startLink(t *testing.T, fake *soundcloudtest.Fake) *Link {
 //
 // Returns:
 //   - string: the address the browser ends on.
-func browse(t *testing.T, fake *soundcloudtest.Fake, link *Link) string {
+func browse(t *testing.T, fake *soundcloudtest.Fake, link *appSignIn) string {
 	t.Helper()
 
 	browser := fake.Client()
 	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, link.URL(), http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, link.pageURL(), http.NoBody)
 	require.NoError(t, err)
 
 	resp, err := browser.Do(req)
@@ -79,12 +79,12 @@ func TestLinkWait(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	link := startLink(t, fake)
 
-	require.NoError(t, link.Listening())
-	assert.Equal(t, link.Redirect(), mustQuery(t, link.URL()).Get("redirect_uri"))
+	require.NoError(t, link.listening())
+	assert.Equal(t, link.redirectAddress(), mustQuery(t, link.pageURL()).Get("redirect_uri"))
 
 	done := make(chan error, 1)
 
-	go func() { done <- link.Wait(t.Context()) }()
+	go func() { done <- link.wait(t.Context()) }()
 
 	back := browse(t, fake, link)
 
@@ -96,8 +96,8 @@ func TestLinkWait(t *testing.T) {
 	require.NoError(t, resp.Body.Close())
 
 	require.NoError(t, <-done)
-	assert.Equal(t, "nick", link.User())
-	require.NoError(t, link.Paste(t.Context(), back), "a paste after approval changes nothing")
+	assert.Equal(t, "nick", link.username())
+	require.NoError(t, link.paste(t.Context(), back), "a paste after approval changes nothing")
 }
 
 // TestLinkPaste covers the browser on another machine. A pasted address from another sign-in or
@@ -110,16 +110,16 @@ func TestLinkPaste(t *testing.T) {
 	link := startLink(t, fake)
 	waiting := make(chan error, 1)
 
-	go func() { waiting <- link.Wait(t.Context()) }()
+	go func() { waiting <- link.wait(t.Context()) }()
 
 	back := browse(t, fake, link)
 
-	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?code=x&state=other"), auth.ErrState)
-	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?state="+mustQuery(t, back).Get("state")),
+	require.ErrorIs(t, link.paste(t.Context(), link.redirectAddress()+"?code=x&state=other"), auth.ErrState)
+	require.ErrorIs(t, link.paste(t.Context(), link.redirectAddress()+"?state="+mustQuery(t, back).Get("state")),
 		auth.ErrNoCode)
-	require.ErrorIs(t, link.Paste(t.Context(), "http://127.0.0.1:1/elsewhere"), auth.ErrNotRedirect)
+	require.ErrorIs(t, link.paste(t.Context(), "http://127.0.0.1:1/elsewhere"), auth.ErrNotRedirect)
 
-	require.NoError(t, link.Paste(t.Context(), back))
+	require.NoError(t, link.paste(t.Context(), back))
 
 	select {
 	case err := <-waiting:
@@ -128,7 +128,7 @@ func TestLinkPaste(t *testing.T) {
 		t.Fatal("the wait did not end")
 	}
 
-	assert.Equal(t, "nick", link.User())
+	assert.Equal(t, "nick", link.username())
 }
 
 // TestLinkPasteAlone covers a sign-in whose redirect address another program holds. The sign-in
@@ -138,20 +138,20 @@ func TestLinkPasteAlone(t *testing.T) {
 
 	fake := soundcloudtest.New(t, nil)
 	held := startLink(t, fake)
-	address := mustURL(t, held.Redirect()).Host
+	address := mustURL(t, held.redirectAddress()).Host
 
-	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+	link, err := startAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), address)
 	require.NoError(t, err)
 
-	require.Error(t, link.Listening())
-	assert.Equal(t, held.Redirect(), link.Redirect())
+	require.Error(t, link.listening())
+	assert.Equal(t, held.redirectAddress(), link.redirectAddress())
 
 	waiting := make(chan error, 1)
 
-	go func() { waiting <- link.Wait(t.Context()) }()
+	go func() { waiting <- link.wait(t.Context()) }()
 
-	require.NoError(t, link.Paste(t.Context(), browse(t, fake, link)))
+	require.NoError(t, link.paste(t.Context(), browse(t, fake, link)))
 	require.NoError(t, <-waiting)
 	require.NoError(t, link.Close())
 }
@@ -161,18 +161,18 @@ func TestLinkPasteAlone(t *testing.T) {
 func TestLinkRefusals(t *testing.T) {
 	t.Parallel()
 
-	_, err := Start(t.Context(), http.DefaultClient, "", secrets.New(" "), secrets.New("secret"))
+	_, err := startAt(t.Context(), http.DefaultClient, "", secrets.New(" "), secrets.New("secret"), "127.0.0.1:0")
 	require.ErrorIs(t, err, ErrNoClient)
 
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
 	link := startLink(t, fake)
 
-	require.ErrorIs(t, link.Paste(t.Context(), browse(t, fake, link)), auth.ErrDenied)
+	require.ErrorIs(t, link.paste(t.Context(), browse(t, fake, link)), auth.ErrDenied)
 
 	_, _, err = link.credentials(t.Context())
 	require.ErrorIs(t, err, ErrNotApproved)
 
-	alone, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+	alone, err := startAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
 	require.NoError(t, err)
 	require.NoError(t, alone.Close())
@@ -181,13 +181,13 @@ func TestLinkRefusals(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	require.ErrorIs(t, alone.Wait(ctx), context.Canceled)
+	require.ErrorIs(t, alone.wait(ctx), context.Canceled)
 
 	listening := startLink(t, fake)
 
 	ctx, cancel = context.WithCancel(t.Context())
 	cancel()
-	require.ErrorIs(t, listening.Wait(ctx), context.Canceled)
+	require.ErrorIs(t, listening.wait(ctx), context.Canceled)
 }
 
 // mustQuery parses an address and returns its query.
@@ -225,13 +225,13 @@ func TestStartAgain(t *testing.T) {
 	fake, acct := soundcloudtest.New(t, nil), testAccount()
 	acct.Extra[extraRedirect] = "http://127.0.0.1:0/callback"
 
-	link, err := StartAgain(t.Context(), fake.Client(), "", signedIn(t, fake), &acct)
+	link, err := startAgain(t.Context(), fake.Client(), "", signedIn(t, fake), &acct)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = link.Close() })
 
-	require.NoError(t, link.Listening())
+	require.NoError(t, link.listening())
 
-	_, err = StartAgain(t.Context(), fake.Client(), "", secretstest.NewMemory(), &acct)
+	_, err = startAgain(t.Context(), fake.Client(), "", secretstest.NewMemory(), &acct)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 }

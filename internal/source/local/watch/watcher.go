@@ -68,9 +68,9 @@ type Watcher struct {
 
 // Timing of the rescans.
 const (
-	// Debounce is how long the watcher waits after a change before it rescans, so a burst of
+	// defaultDebounce is how long the watcher waits after a change before it rescans, so a burst of
 	// changes, such as an album being copied in, is scanned once.
-	Debounce = 2 * time.Second
+	defaultDebounce = 2 * time.Second
 	// maxDelay is the longest a rescan waits for a burst to end, so a long copy still shows
 	// its albums as they arrive.
 	maxDelay = 30 * time.Second
@@ -104,7 +104,7 @@ func New(opts *Options) *Watcher {
 
 			return opened, nil
 		},
-		debounce: Debounce, most: maxDelay,
+		debounce: defaultDebounce, most: maxDelay,
 	}
 }
 

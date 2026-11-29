@@ -264,7 +264,7 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 		client, err := api.New("http://navidrome.test/", auth, &http.Client{Transport: server})
 		require.NoError(t, err)
 
-		source := NewSource(client)
+		source := newSource(client)
 		source.offsets.known, source.offsets.ok = true, true
 
 		stream, err := source.transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)

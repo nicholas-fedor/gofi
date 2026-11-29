@@ -15,12 +15,52 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Relink stores new credentials for an account the user signed in to again and keeps its ID, so
-// the queue's songs of the source still play. The account's address, user and details are
-// updated to acct's. The address must pass [CheckURL]. Only the credential fields reach the
-// secrets store. Stored fields the new credentials do not use are deleted from it. When the
-// account cannot be updated, the secrets store gets back what it held, so the account's row and
-// its credentials still agree.
+// Forget records an edit that leaves a sign-in, and deletes the credential fields the sign-in kept
+// from the secrets store and the record. The account keeps the rest of its credentials. An edit
+// that has no fields to delete records the account alone.
+//
+// Parameters:
+//   - ctx: bounds the reads and the writes.
+//   - db: the database.
+//   - creds: the secrets store, or nil for an account that keeps no credentials.
+//   - acct: the account after the edit.
+//   - fields: the fields to delete.
+//
+// Returns:
+//   - Account: the account as stored.
+//   - error: [secrets.ErrUnavailable] for credentials to delete with no store, or the secrets or
+//     database failure.
+func Forget(
+	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields []string,
+) (Account, error) {
+	if len(fields) == 0 {
+		return Update(ctx, db, acct)
+	}
+
+	if creds == nil {
+		return Account{}, fmt.Errorf("delete the credentials of %s: %w", acct.Name, secrets.ErrUnavailable)
+	}
+
+	kept := *acct
+
+	kept.Fields = slices.DeleteFunc(slices.Clone(acct.Fields), func(field string) bool {
+		return slices.Contains(fields, field)
+	})
+
+	stored, err := Credentials(ctx, creds, &kept)
+	if err != nil {
+		return Account{}, err
+	}
+
+	return Relink(ctx, db, creds, acct, stored)
+}
+
+// Relink stores new credentials for an account the user signed in to again and keeps its ID, so the
+// queue's songs of the source still play. The account's address, user and details are updated to
+// acct's. The address must be http or https with a host, and carry no credentials or query. Only
+// the credential fields reach the secrets store. Stored fields the new credentials do not use are
+// deleted from it. When the account cannot be updated, the secrets store gets back what it held, so
+// the account's row and its credentials still agree.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -35,7 +75,7 @@ import (
 func Relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {
-	_, urlErr := CheckURL(acct.URL)
+	_, urlErr := checkURL(acct.URL)
 	if urlErr != nil {
 		return Account{}, urlErr
 	}
@@ -76,28 +116,4 @@ func Relink(
 	}
 
 	return relinked, nil
-}
-
-// Redetail records a new user and new details for an account. It keeps the account's ID,
-// address and credentials. A source whose credentials stay as they are thus changes what it
-// records about them without opening the secrets store.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
-//   - acct: the account with its ID, and the user and details to keep.
-//
-// Returns:
-//   - Account: the account as stored.
-//   - error: [ErrNoAccount], or the database failure.
-func Redetail(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
-	err := db.Write(ctx, func(tx *sql.Tx) error {
-		return updateRow(ctx, tx, `UPDATE sources SET username = ?, extra = ? WHERE id = ?`, acct.User,
-			extraJSON(acct.Extra), acct.ID)
-	})
-	if err != nil {
-		return Account{}, fmt.Errorf("update source: %w", err)
-	}
-
-	return *acct, nil
 }

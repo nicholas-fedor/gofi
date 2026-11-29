@@ -80,6 +80,6 @@ func TestPasted(t *testing.T) {
 	assert.Equal(t, "server_error", signInErr.Code)
 	assert.Equal(t, "SoundCloud's sign-in answered: server_error", err.Error())
 
-	_, err = Values(url.Values{"state": {""}, "code": {"c"}}, "")
+	_, err = redirectCode(url.Values{"state": {""}, "code": {"c"}}, "")
 	require.ErrorIs(t, err, ErrState, "an empty state never matches")
 }

@@ -6,13 +6,11 @@ package manager
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // change records a kind's part of a change to an account, such as a new address or a new
@@ -73,7 +71,7 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 			return accounts.Account{}, reviseErr //nolint:wrapcheck // The kind's refusal says what failed.
 		}
 
-		return forget(ctx, m.db, creds, &edited, plan.Forget)
+		return accounts.Forget(ctx, m.db, creds, &edited, plan.Forget)
 	}
 
 	edited, err := m.apply(ctx, key, name, creds, revise)
@@ -81,7 +79,7 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 		return source.Connection{}, err
 	}
 
-	return m.Enlist(ctx, creds, &edited), nil
+	return m.enlist(ctx, creds, &edited), nil
 }
 
 // Kept reads one credential the source with key keeps, such as the OAuth client ID an Edit
@@ -309,7 +307,7 @@ func (m *Manager) rebuild(ctx context.Context, key, name string, update change) 
 		return source.Connection{}, err
 	}
 
-	return m.Enlist(ctx, creds, &edited), nil
+	return m.enlist(ctx, creds, &edited), nil
 }
 
 // keep records nothing, for an edit that only renames the account.
@@ -353,46 +351,6 @@ func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind
 	}
 
 	return kind, plan, nil
-}
-
-// forget records an edit that leaves a sign-in, and deletes the credential fields the sign-in kept
-// from the secrets store and the record. The account keeps the rest of its credentials. An edit
-// that has no fields to delete records the account alone.
-//
-// Parameters:
-//   - ctx: bounds the reads and the writes.
-//   - db: the database.
-//   - creds: the secrets store, or nil for an account that keeps no credentials.
-//   - acct: the account after the edit.
-//   - fields: the fields to delete.
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [secrets.ErrUnavailable] for credentials to delete with no store, or the secrets or
-//     database failure.
-func forget(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, fields []string,
-) (accounts.Account, error) {
-	if len(fields) == 0 {
-		return accounts.Update(ctx, db, acct) //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	if creds == nil {
-		return accounts.Account{}, fmt.Errorf("delete the credentials of %s: %w", acct.Name, secrets.ErrUnavailable)
-	}
-
-	kept := *acct
-
-	kept.Fields = slices.DeleteFunc(slices.Clone(acct.Fields), func(field string) bool {
-		return slices.Contains(fields, field)
-	})
-
-	stored, err := accounts.Credentials(ctx, creds, &kept)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	return accounts.Relink(ctx, db, creds, acct, stored) //nolint:wrapcheck // accounts errors already say what failed.
 }
 
 // editStore returns the secrets store an edit reaches. It opens the store for an edit that gives

@@ -19,8 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
@@ -151,7 +149,7 @@ func newSeekSource(t *testing.T) (*seekServer, *Source) {
 		"ogg": {contentType: "audio/ogg", data: append([]byte("OggS"), make([]byte, 5000)...)},
 	}}
 
-	return fake, sourceOf(t, jellyfintest.NewServer(t, fake.serve))
+	return fake, sourceOf(t, jellyfintest.NewServer(t, fake.serve).URL, httpx.NewClient())
 }
 
 // TestSourceOpenAtRange covers a WAV item opening partway through by byte ranges of its static
@@ -216,10 +214,9 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		server := &stalledTranscode{}
 
-		client, err := api.New("http://jellyfin.test", jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), &http.Client{Transport: server})
-		require.NoError(t, err)
+		played := sourceOf(t, "http://jellyfin.test", &http.Client{Transport: server})
 
-		stream, err := NewSource(client, jellyfintest.CatalogUserID).transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
+		stream, err := played.transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)
 		require.NoError(t, err)
 
 		t.Cleanup(func() { _ = stream.Body.Close() })

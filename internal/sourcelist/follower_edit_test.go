@@ -260,3 +260,26 @@ func keysOf(sources []source.Connection) []string {
 
 	return keys
 }
+
+// TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
+// sources listed as search.local says. The servers are left as they are.
+func TestApplyLocalSearch(t *testing.T) {
+	t.Parallel()
+
+	listed := func() []source.Connection {
+		return []source.Connection{
+			{Key: source.LocalKey, InSearch: true},
+			{Key: "subsonic:2", InSearch: true},
+		}
+	}
+
+	off := listed()
+	ApplyLocalSearch(off, false)
+	assert.False(t, off[0].InSearch)
+	assert.True(t, off[1].InSearch, "a server keeps its own place in search")
+
+	on := listed()
+	on[0].InSearch = false
+	ApplyLocalSearch(on, true)
+	assert.True(t, on[0].InSearch)
+}

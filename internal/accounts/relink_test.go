@@ -113,40 +113,38 @@ func TestRelinkRowFails(t *testing.T) {
 	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "token"): secrets.New("old")}, creds.Items())
 }
 
-// TestRedetail covers recording a new user and details alone. The account keeps its ID, its
-// address and its credentials in the database and in the secrets store. An account that has
-// been removed is refused.
-func TestRedetail(t *testing.T) {
+// TestForget covers an edit that leaves a sign-in. The fields it names leave the secrets store
+// and the record, and the account keeps the rest of its credentials. An edit with no fields to
+// delete records the account alone, and one with fields but no store is refused.
+func TestForget(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	db, creds := openStore(t), secretstest.NewMemory()
 
-	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{
+		"token": secrets.New("t"), "salt": secrets.New("s"),
+	})
 	require.NoError(t, err)
 
-	changed := added
-	changed.User, changed.Extra = "other", map[string]string{"userId": "u2"}
+	_, err = Forget(ctx, db, nil, &added, []string{"token"})
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
-	stored, err := Redetail(ctx, db, &changed)
+	moved := added
+	moved.User = "other"
+
+	stored, err := Forget(ctx, db, nil, &moved, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "other", stored.User)
+	assert.Equal(t, []string{"salt", "token"}, stored.Fields)
+
+	stored, err = Forget(ctx, db, creds, &moved, []string{"token"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"salt"}, stored.Fields)
 
 	found, err := Find(ctx, db, "home")
 	require.NoError(t, err)
-	assert.Equal(t, added.ID, found.ID)
-	assert.Equal(t, added.URL, found.URL)
 	assert.Equal(t, "other", found.User)
-	assert.Equal(t, map[string]string{"userId": "u2"}, found.Extra)
-	assert.Equal(t, []string{"token"}, found.Fields)
-
-	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
-	require.NoError(t, err)
-	assert.Equal(t, "t0k3n", token.Reveal())
-
-	gone := found
-	gone.ID = found.ID + 100
-
-	_, err = Redetail(ctx, db, &gone)
-	require.ErrorIs(t, err, ErrNoAccount)
+	assert.Equal(t, []string{"salt"}, found.Fields)
+	assert.Equal(t, map[string]secrets.Secret{secrets.Item(added.ID, "salt"): secrets.New("s")}, creds.Items())
 }

@@ -10,12 +10,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
@@ -76,11 +78,23 @@ type Connection struct {
 // flexBool decodes a flag Plex sends as true, 1 or "1".
 type flexBool bool
 
+// codeKind is the kind of code a sign-in asks plex.tv for, as the strong parameter of its
+// request names it.
+type codeKind string
+
 // pinResult is a PIN poll response.
 type pinResult struct {
 	// AuthToken is the account token once the user approves, or empty before.
 	AuthToken *string `json:"authToken"`
 }
+
+// The kinds of code a sign-in asks plex.tv for.
+const (
+	// shortCode is the four-character code the user enters at [LinkPage].
+	shortCode codeKind = "false"
+	// longCode is the code the user approves through a link.
+	longCode codeKind = "true"
+)
 
 // The plex.tv base address and the user's sign-in page.
 const (
@@ -90,12 +104,22 @@ const (
 	authPage = "https://app.plex.tv/auth#?"
 )
 
-// ErrPending is returned by [TV.Claim] while the user has not approved the PIN yet.
+// ErrPending is returned by a claim while the user has not approved the PIN yet.
 var ErrPending = errors.New("waiting for the sign-in to be approved on plex.tv")
 
 // ErrSignedOut is returned when plex.tv stops accepting gofi's sign-in, such as after the user
 // removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
 var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", source.ErrSignIn)
+
+// The refusals of a server choice.
+var (
+	// ErrNoServer is returned when the account has no server, or none with the name asked for.
+	ErrNoServer = errors.New("the Plex account has no server")
+)
+
+// ErrSeveralServers is returned when the account has several servers and no name picks one. It
+// matches [signin.ErrSeveralChoices].
+var ErrSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
 
 // NewTV returns a plex.tv client for this gofi.
 //
@@ -115,75 +139,6 @@ func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 	}
 
 	return &TV{http: httpx.Guard(client), base: parsed, id: pms.Identity{ClientID: clientID}}, nil
-}
-
-// AuthURL returns the page where the user approves a PIN.
-//
-// Parameters:
-//   - pin: the PIN.
-//
-// Returns:
-//   - string: the link to open in a browser.
-func (t *TV) AuthURL(pin PIN) string {
-	query := url.Values{
-		"clientID":                 {t.id.ClientID},
-		"code":                     {pin.Code},
-		"context[device][product]": {build.Name},
-	}
-
-	return authPage + query.Encode()
-}
-
-// Claim checks whether the user approved a PIN.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - pin: the PIN.
-//
-// Returns:
-//   - secrets.Secret: the account token.
-//   - error: [ErrPending] before approval, or the call failure.
-func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
-	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
-
-	target.RawQuery = url.Values{"code": {pin.Code}}.Encode()
-
-	var result pinResult
-
-	err := pms.GetJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, &result)
-	if err != nil {
-		return secrets.Secret{}, err
-	}
-
-	if result.AuthToken == nil || *result.AuthToken == "" {
-		return secrets.Secret{}, ErrPending
-	}
-
-	return secrets.New(*result.AuthToken), nil
-}
-
-// CreateLinkPIN starts a sign-in with a short code the user enters at [LinkPage].
-//
-// Parameters:
-//   - ctx: bounds the call.
-//
-// Returns:
-//   - PIN: the PIN to show the user, with how long it stays valid.
-//   - error: the call failure.
-func (t *TV) CreateLinkPIN(ctx context.Context) (PIN, error) {
-	return t.requestPIN(ctx, url.Values{"strong": {"false"}})
-}
-
-// CreatePIN starts a sign-in with a long code the user approves through a link.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//
-// Returns:
-//   - PIN: the PIN to show the user.
-//   - error: the call failure.
-func (t *TV) CreatePIN(ctx context.Context) (PIN, error) {
-	return t.requestPIN(ctx, url.Values{"strong": {"true"}})
 }
 
 // Servers lists the Plex Media Servers the account can reach.
@@ -218,20 +173,65 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 	return servers, nil
 }
 
-// requestPIN starts a sign-in with the kind of code query asks plex.tv for: the long one a link
-// carries, or the short one to enter at [LinkPage].
+// authURL returns the page where the user approves a PIN.
+//
+// Parameters:
+//   - pin: the PIN.
+//
+// Returns:
+//   - string: the link to open in a browser.
+func (t *TV) authURL(pin PIN) string {
+	query := url.Values{
+		"clientID":                 {t.id.ClientID},
+		"code":                     {pin.Code},
+		"context[device][product]": {build.Name},
+	}
+
+	return authPage + query.Encode()
+}
+
+// claim checks whether the user approved a PIN.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - query: the request's query, which names the kind of code.
+//   - pin: the PIN.
 //
 // Returns:
-//   - PIN: the PIN.
+//   - secrets.Secret: the account token.
+//   - error: [ErrPending] before approval, or the call failure.
+func (t *TV) claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
+	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
+
+	target.RawQuery = url.Values{"code": {pin.Code}}.Encode()
+
+	var result pinResult
+
+	err := pms.GetJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, &result)
+	if err != nil {
+		return secrets.Secret{}, err
+	}
+
+	if result.AuthToken == nil || *result.AuthToken == "" {
+		return secrets.Secret{}, ErrPending
+	}
+
+	return secrets.New(*result.AuthToken), nil
+}
+
+// createPIN starts a sign-in with a kind of code: the long one a link carries, or the short one
+// to enter at [LinkPage].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - kind: the kind of code.
+//
+// Returns:
+//   - PIN: the PIN to show the user, with how long it stays valid.
 //   - error: the call failure.
-func (t *TV) requestPIN(ctx context.Context, query url.Values) (PIN, error) {
+func (t *TV) createPIN(ctx context.Context, kind codeKind) (PIN, error) {
 	target := t.base.JoinPath("api", "v2", "pins")
 
-	target.RawQuery = query.Encode()
+	target.RawQuery = url.Values{"strong": {string(kind)}}.Encode()
 
 	var pin PIN
 
@@ -276,4 +276,65 @@ func (b *flexBool) UnmarshalJSON(raw []byte) error {
 	}
 
 	return nil
+}
+
+// choose picks the server to add from the account's servers, owned or shared. It picks the one
+// named name, matched in any case. When name is empty, it picks the only one.
+//
+// Parameters:
+//   - servers: the account's servers, as plex.tv lists them.
+//   - name: the server's name, or "" for the only one.
+//
+// Returns:
+//   - Resource: the server.
+//   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers'
+//     names when none has the name. [ErrSeveralServers] with the servers' names when
+//     name is empty and the account has several.
+func choose(servers []Resource, name string) (Resource, error) {
+	names := make([]string, 0, len(servers))
+	for i := range servers {
+		names = append(names, servers[i].Name)
+	}
+
+	index := slices.IndexFunc(servers, func(server Resource) bool {
+		return strings.EqualFold(server.Name, name)
+	})
+
+	switch {
+	case len(servers) == 0:
+		return Resource{}, ErrNoServer
+	case name == "" && len(servers) == 1:
+		return servers[0], nil
+	case name == "":
+		return Resource{}, fmt.Errorf("%w: %s", ErrSeveralServers, strings.Join(names, ", "))
+	case index < 0:
+		return Resource{}, fmt.Errorf("%w %q: the servers are %s", ErrNoServer, name, strings.Join(names, ", "))
+	default:
+		return servers[index], nil
+	}
+}
+
+// offerable returns the servers to offer the user after a sign-in: the ones the account owns,
+// since servers shared with the account list beside its own. When the account owns none, it
+// offers every server.
+//
+// Parameters:
+//   - servers: the account's servers, as plex.tv lists them.
+//
+// Returns:
+//   - []Resource: the servers to offer, in the order given.
+func offerable(servers []Resource) []Resource {
+	owned := make([]Resource, 0, len(servers))
+
+	for i := range servers {
+		if servers[i].Owned {
+			owned = append(owned, servers[i])
+		}
+	}
+
+	if len(owned) == 0 {
+		return slices.Clone(servers)
+	}
+
+	return owned
 }

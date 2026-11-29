@@ -131,12 +131,12 @@ func (k Kind) Check(
 		return signin.Result{}, err
 	}
 
-	src, err := Connect(ctx, creds, acct, runner, client, k.Ends)
+	src, err := connect(ctx, creds, acct, runner, client, k.Ends)
 	if err != nil {
 		return signin.Result{}, err
 	}
 
-	summary, err := src.Describe(ctx)
+	summary, err := src.describe(ctx)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -178,7 +178,7 @@ func (k Kind) Connect(
 	var src *Source
 
 	if err == nil {
-		src, err = Connect(ctx, creds, acct, runner, client, k.Ends)
+		src, err = connect(ctx, creds, acct, runner, client, k.Ends)
 	}
 
 	if err != nil {
@@ -193,7 +193,7 @@ func (k Kind) Connect(
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Link = src, src, src, src, src
 	conn.PlaylistSorts = src.playlistSorts()
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
-		_, err := src.Describe(ctx)
+		_, err := src.describe(ctx)
 
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}

@@ -135,7 +135,7 @@ func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 func (s *server) playlistEntries(
 	ctx context.Context, playlist string, start int,
 ) (catalog.Page[pms.Metadata], error) {
-	page, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
+	page, err := withRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -170,7 +170,7 @@ func (s *server) playlistEntries(
 func (s *server) playlistPage(
 	ctx context.Context, sort catalog.PlaylistSort, start, size int,
 ) (catalog.Page[pms.Metadata], error) {
-	listed, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
+	listed, err := withRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 

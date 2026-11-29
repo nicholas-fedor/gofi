@@ -184,7 +184,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 		return toMedia.Transport.RoundTrip(req)
 	})}
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), split, Endpoints{})
+	src, err := connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), split, Endpoints{})
 	require.NoError(t, err)
 
 	for _, ref := range []string{links.LikedVideos, "RDfakeMix0001"} {

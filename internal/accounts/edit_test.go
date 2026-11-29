@@ -39,7 +39,7 @@ func TestCheckURL(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := CheckURL(tc.raw)
+			got, err := checkURL(tc.raw)
 			require.ErrorIs(t, err, tc.err)
 			assert.Equal(t, tc.want, got)
 		})

@@ -33,9 +33,9 @@ type Kind struct {
 // and hands out the page to open. Its second step waits for the browser or a pasted address.
 type linkFlow struct {
 	// start starts the sign-in.
-	start func(ctx context.Context) (*Link, error)
+	start func(ctx context.Context) (*appSignIn, error)
 	// link is the sign-in once its first step started it, or nil.
-	link *Link
+	link *appSignIn
 	// done reports whether the flow handed out its result.
 	done bool
 }
@@ -86,10 +86,14 @@ func (k Kind) Begin(
 	}
 
 	id, secret := in.Secrets[signin.FieldClientID], in.Secrets[signin.FieldClientSecret]
-	start := func(ctx context.Context) (*Link, error) { return StartAt(ctx, client, k.Base, id, secret, k.Listen) }
+	start := func(ctx context.Context) (*appSignIn, error) {
+		return startAt(ctx, client, k.Base, id, secret, k.Listen)
+	}
 
 	if existing != nil && id.Empty() && secret.Empty() {
-		start = func(ctx context.Context) (*Link, error) { return StartAgain(ctx, client, k.Base, creds, existing) }
+		start = func(ctx context.Context) (*appSignIn, error) {
+			return startAgain(ctx, client, k.Base, creds, existing)
+		}
 	}
 
 	return &linkFlow{start: start, link: nil, done: false}, nil
@@ -113,12 +117,12 @@ func (k Kind) Check(
 	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store,
 	client *http.Client,
 ) (signin.Result, error) {
-	src, err := Connect(ctx, creds, acct, client, k.Base)
+	src, err := connect(ctx, creds, acct, client, k.Base)
 	if err != nil {
 		return signin.Result{}, err
 	}
 
-	summary, err := src.Summary(ctx)
+	summary, err := src.summary(ctx)
 	if err != nil {
 		return signin.Result{}, err
 	}
@@ -165,7 +169,7 @@ func (k Kind) Connect(
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 
-	src, err := Connect(ctx, creds, acct, client, k.Base)
+	src, err := connect(ctx, creds, acct, client, k.Base)
 	if err != nil {
 		down := source.Unreachable{Err: err}
 
@@ -177,7 +181,7 @@ func (k Kind) Connect(
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
-		summary, err := src.Summary(ctx)
+		summary, err := src.summary(ctx)
 		if err != nil {
 			return source.Tested{User: "", Playlists: 0, Counted: false}, err
 		}
@@ -304,7 +308,8 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 //   - error: nil.
 func (f *linkFlow) Close() error {
 	if f.link != nil {
-		f.link.forget()
+		// The secrets store keeps the refresh token once a source keeps the sign-in.
+		f.link.keeper.Drop()
 
 		_ = f.link.Close()
 	}
@@ -339,11 +344,11 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 		f.link = link
 
 		return signin.Prompt{
-			Listening: link.Listening(), Paste: link.Paste, Code: "", URL: link.URL(), Redirect: link.Redirect(),
-			Expires: auth.WaitTimeout,
+			Listening: link.listening(), Paste: link.paste, Code: "", URL: link.pageURL(),
+			Redirect: link.redirectAddress(), Expires: auth.WaitTimeout,
 		}, nil
 	default:
-		err := f.link.Wait(ctx)
+		err := f.link.wait(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -356,7 +361,7 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 		f.done = true
 
 		return signin.Done{Result: signin.Result{
-			Secrets: values, Extra: map[string]string{extraRedirect: f.link.Redirect()},
+			Secrets: values, Extra: map[string]string{extraRedirect: f.link.redirectAddress()},
 			Name: name, URL: home, User: user, Software: "",
 			Summary: name + " · " + user, Albums: signin.UnknownCount,
 		}}, nil

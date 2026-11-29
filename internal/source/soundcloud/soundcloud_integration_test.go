@@ -85,28 +85,28 @@ func TestNoSecretsLeak(t *testing.T) {
 	handed = append(handed, fmt.Sprint(found))
 	assert.Len(t, creds.Items(), 3, "the client ID, the client secret and the refresh token")
 
-	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client(), "")
-	require.NoError(t, err)
+	conn := soundcloud.Kind{Listen: "", Base: ""}.Connect(ctx, &acct, creds, fake.Client())
+	require.NoError(t, conn.Err)
 
-	lists, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistTracks})
+	lists, err := conn.Lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistTracks})
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(lists))
 
 	for _, list := range lists.Items {
-		tracks, listErr := src.PlaylistTracks(ctx, list.Ref)
+		tracks, listErr := conn.Lists.PlaylistTracks(ctx, list.Ref)
 		require.NoError(t, listErr)
 
 		handed = append(handed, fmt.Sprint(tracks))
 	}
 
-	results, err := src.Search(ctx, "a", catalog.KindAll, 20)
+	results, err := conn.Searcher.Search(ctx, "a", catalog.KindAll, 20)
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(results))
 
 	for _, track := range soundcloudtest.Catalog() {
-		stream, openErr := src.Open(ctx, soundcloudtest.TrackURN(track.ID))
+		stream, openErr := conn.Open.Open(ctx, soundcloudtest.TrackURN(track.ID))
 		if openErr != nil {
 			handed = append(handed, openErr.Error())
 
@@ -116,7 +116,7 @@ func TestNoSecretsLeak(t *testing.T) {
 		handed = append(handed, stream.Codec.String())
 		require.NoError(t, stream.Body.Close())
 
-		image, _, artErr := src.Art(ctx, soundcloudtest.TrackURN(track.ID))
+		image, _, artErr := conn.Art.Art(ctx, soundcloudtest.TrackURN(track.ID))
 		if artErr == nil {
 			_, _ = io.Copy(io.Discard, image)
 			_ = image.Close()
@@ -126,7 +126,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	fake.Change(func(opts *soundcloudtest.Options) { opts.Revoked = true })
 	fake.DropAccess()
 
-	_, err = src.Describe(ctx)
+	_, err = conn.Test(ctx)
 	require.Error(t, err)
 
 	handed = append(handed, err.Error())

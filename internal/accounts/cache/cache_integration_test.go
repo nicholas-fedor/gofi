@@ -257,9 +257,9 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.New(srv, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
 
-			runAll(t, cached, tt.calls...)
+			runAll(t, cached.Browser, tt.calls...)
 
 			want := map[any]int{}
 			for _, c := range tt.calls {
@@ -303,14 +303,14 @@ func TestBrowserTTL(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				srv := newServer()
-				cached := cache.New(srv, ttl, cache.DefaultSize)
+				cached := cache.Wrap(&source.Connection{Browser: srv}, ttl, cache.DefaultSize)
 				calls := []call{albumsCall("", 0, 100, catalog.SortAdded), tracksCall("al-1")}
 
-				runAll(t, cached, calls...)
+				runAll(t, cached.Browser, calls...)
 
 				for _, wait := range tt.waits {
 					time.Sleep(wait)
-					runAll(t, cached, calls...)
+					runAll(t, cached.Browser, calls...)
 				}
 
 				for _, c := range calls {
@@ -345,17 +345,17 @@ func TestBrowserRefresh(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.New(srv, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
 			calls := []call{albumsCall("", 0, 100, catalog.SortAdded), albumsCall("", 100, 100, catalog.SortAdded), tracksCall("al-1")}
 
-			runAll(t, cached, calls...)
+			runAll(t, cached.Browser, calls...)
 
 			for range tt.refreshes {
 				cached.Refresh()
 			}
 
-			runAll(t, cached, calls...)
-			runAll(t, cached, calls...)
+			runAll(t, cached.Browser, calls...)
+			runAll(t, cached.Browser, calls...)
 
 			for _, c := range calls {
 				assert.Equal(t, tt.want, srv.counts()[c.key], "calls for %v", c.key)
@@ -385,10 +385,10 @@ func TestBrowserCopies(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.New(srv, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
 
 			for i := range 3 {
-				got, err := tt.call.run(t.Context(), cached)
+				got, err := tt.call.run(t.Context(), cached.Browser)
 				require.NoError(t, err)
 				require.Equal(t, tt.call.want, got, "answer to call %d", i)
 

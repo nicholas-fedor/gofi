@@ -98,7 +98,7 @@ func TestKindAdd(t *testing.T) {
 
 	checked, err := Kind{Listen: "", Base: ""}.Check(ctx, &added, nil, creds, fake.Client())
 	require.NoError(t, err)
-	assert.Equal(t, Summary{User: "nick", Playlists: 5}.String(), checked.Summary)
+	assert.Equal(t, card{User: "nick", Playlists: 5}.String(), checked.Summary)
 	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &added), "the rotated token is stored")
 
 	_, err = testKind.Begin(ctx, "loopback", appInputs(), nil, nil, nil)

@@ -40,44 +40,28 @@ type Limits struct {
 // searchKinds is how many kinds of match a search finds: album artists, albums and tracks.
 const searchKinds = 3
 
-// Search finds the user's album artists, albums and tracks whose names match query. It sends
-// the three requests at once. The first to fail cancels the others. Its error is the one
-// returned, so the cancellations it causes never hide what went wrong.
+// SearchWithin finds the user's album artists, albums and tracks whose names match query, with a
+// limit for each kind.
+//
+// It sends only the requests of the kinds whose limit is above zero, such as the albums' request
+// alone for a search of albums. It sends those requests at once. The first to fail cancels the
+// others. Its error is the one returned, so the cancellations it causes never hide what went
+// wrong.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - userID: the user whose library is searched.
 //   - query: the search text, sent with its spaces trimmed and runs of spaces joined. A blank
 //     query matches nothing and sends no request.
-//   - limit: the most matches of each kind. Zero or less matches nothing and sends no request.
-//
-// Returns:
-//   - artists: the matching album artists, whose IDs select their albums in [Client.Albums].
-//   - albums: the matching albums, with their genres and when the server added them.
-//   - tracks: the matching tracks, with their genres and streams.
-//   - err: the first failure.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (c *Client) Search(
-	ctx context.Context, userID, query string, limit int,
-) (artists, albums, tracks []Item, err error) {
-	return c.SearchWithin(ctx, userID, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
-}
-
-// SearchWithin finds the user's matches as Search does, with a limit for each kind. It sends
-// only the requests of the kinds whose limit is above zero, such as the albums' request alone
-// for a search of albums.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - userID: the user whose library is searched.
-//   - query: the search text. A blank query matches nothing and sends no request.
 //   - limits: the most matches of each kind.
 //
 // Returns:
-//   - artists: the matching album artists, or none when their limit skips them.
-//   - albums: the matching albums, or none when their limit skips them.
-//   - tracks: the matching tracks, or none when their limit skips them.
+//   - artists: the matching album artists, whose IDs select their albums in [Client.Albums], or
+//     none when their limit skips them.
+//   - albums: the matching albums, with their genres and when the server added them, or none when
+//     their limit skips them.
+//   - tracks: the matching tracks, with their genres and streams, or none when their limit skips
+//     them.
 //   - err: the first failure.
 //
 //nolint:nonamedreturns // Same-type returns need names.

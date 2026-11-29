@@ -208,7 +208,7 @@ func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *So
 
 	acct := googleAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
+	src, err := connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
 	require.NoError(t, err)
 
 	return src
@@ -251,7 +251,7 @@ func TestGooglePlaylists(t *testing.T) {
 	}, api.Calls(), "the channel, the liked playlists by ID, then three pages")
 	assert.Empty(t, yt.Runs(t))
 
-	login := src.Login()
+	login := src.currentLogin()
 	assert.Equal(t, "Google account · nick", login.Summary(), "the listing read the channel's name")
 
 	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
@@ -328,7 +328,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	_, err = src.PlaylistTracks(ctx, links.LikedVideos)
 	require.ErrorIs(t, err, source.ErrSignIn)
 
-	_, err = src.Describe(ctx)
+	_, err = src.describe(ctx)
 	require.ErrorIs(t, err, source.ErrSignIn)
 
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
@@ -346,13 +346,13 @@ func TestGoogleDescribe(t *testing.T) {
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 12})
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 
-	described, err := newGoogleSource(t, yt, api).Describe(t.Context())
+	described, err := newGoogleSource(t, yt, api).describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, Google account · nick, 14 playlists", described)
 
 	empty := googletest.New(t, &googletest.Options{})
 
-	described, err = newGoogleSource(t, yt, empty).Describe(t.Context())
+	described, err = newGoogleSource(t, yt, empty).describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, Google account, 1 playlist", described,
 		"an account without a channel has no likes, and LM is what the API gives")

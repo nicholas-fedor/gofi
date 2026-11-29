@@ -337,3 +337,34 @@ func (f *Follower) place(src *source.Connection) int {
 
 	return len(f.list)
 }
+
+// ApplyLocalSearch puts the music folders in search or leaves them out of it in listed, as the
+// search.local setting says. The servers keep their own place in search.
+//
+// Parameters:
+//   - listed: the sources, which change in place.
+//   - on: whether a search of every source asks the music folders.
+func ApplyLocalSearch(listed []source.Connection, on bool) {
+	for i := range listed {
+		if listed[i].Key == source.LocalKey {
+			listed[i].InSearch = on
+		}
+	}
+}
+
+// UnlistedStatus returns the status of a source the sidebar does not list, such as internet
+// radio.
+//
+// Parameters:
+//   - key: the source name.
+//
+// Returns:
+//   - source.Status: [source.StatusConnected] for internet radio, whose station plays, so it is
+//     reachable, and [source.StatusUnchecked] for any other source.
+func UnlistedStatus(key string) source.Status {
+	if key == source.RadioKey {
+		return source.StatusConnected
+	}
+
+	return source.StatusUnchecked
+}

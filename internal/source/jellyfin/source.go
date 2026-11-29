@@ -65,20 +65,6 @@ var (
 	_ source.TrackBrowser  = (*server)(nil)
 )
 
-// NewSource returns a source that plays userID's songs from client's server. The server sends
-// the formats gofi decodes itself as they are, as it does for a server source built without
-// ffmpeg.
-//
-// Parameters:
-//   - client: the server's client, with a token.
-//   - userID: the user.
-//
-// Returns:
-//   - *Source: the source.
-func NewSource(client *api.Client, userID string) *Source {
-	return &Source{client: client, userID: userID, containers: api.StreamContainers}
-}
-
 // Open streams a song.
 //
 // Parameters:

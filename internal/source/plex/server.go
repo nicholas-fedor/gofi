@@ -74,7 +74,7 @@ const (
 
 var (
 	_ source.Server          = (*server)(nil)
-	_ Connector              = (*server)(nil)
+	_ connector              = (*server)(nil)
 	_ source.Searcher        = (*server)(nil)
 	_ source.ArtistBrowser   = (*server)(nil)
 	_ source.TrackBrowser    = (*server)(nil)
@@ -173,7 +173,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	_, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (string, error) {
+	_, err := withRefresh(ctx, s, func(server *pms.MediaServer) (string, error) {
 		machine, _, identityErr := server.Identity(ctx)
 		if identityErr != nil {
 			return "", fmt.Errorf("check server: %w", identityErr)
@@ -243,5 +243,5 @@ func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return NewSource(s)
+	return newSource(s)
 }

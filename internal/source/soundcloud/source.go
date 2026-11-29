@@ -38,8 +38,8 @@ type Source struct {
 	key string
 }
 
-// Summary is what the Sources view's card says about the account.
-type Summary struct {
+// card is what the Sources view's card says about the account.
+type card struct {
 	// User is the account's username.
 	User string
 	// Playlists is how many playlists the Playlists view lists, Likes and Reposts among them.
@@ -54,15 +54,31 @@ type note struct {
 	access catalog.Availability
 }
 
-// notes remembers what the listings said, by ref, up to 20,000 refs.
+// noted is one ref's note, linked to the refs listed just before and just after it.
+type noted struct {
+	// older is the ref listed just before, or nil for the oldest.
+	older *noted
+	// newer is the ref listed just after, or nil for the newest.
+	newer *noted
+	// ref is the ref.
+	ref string
+	// found is what the listing said of it.
+	found note
+}
+
+// notes remembers what the listings said, by ref, of the 20,000 refs listed last.
 type notes struct {
-	// byRef holds the notes.
-	byRef map[string]note
-	// mu guards byRef.
+	// byRef holds each ref's note.
+	byRef map[string]*noted
+	// oldest is the ref listed longest ago, or nil when none is held.
+	oldest *noted
+	// newest is the ref listed last, or nil when none is held.
+	newest *noted
+	// mu guards the notes.
 	mu sync.Mutex
 }
 
-// maxNotes is the most refs [notes] remembers before it starts over.
+// maxNotes is the most refs the listing notes remember.
 const maxNotes = 20000
 
 var (
@@ -101,11 +117,7 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 //   - catalog.Page[catalog.Album]: an empty page.
 //   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
 func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	if query.Sort != catalog.SortAdded {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
-	}
-
-	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
+	return source.NoAlbums(query)
 }
 
 // Availability returns how much of a track the source plays, as its listings last said.
@@ -122,53 +134,36 @@ func (s *Source) Availability(ref string) catalog.Availability {
 	return found.access
 }
 
-// Describe checks the account and says what the card says of it.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//
-// Returns:
-//   - string: such as nick, 5 playlists.
-//   - error: as [Source.Summary] returns.
-func (s *Source) Describe(ctx context.Context) (string, error) {
-	summary, err := s.Summary(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	return summary.String(), nil
-}
-
-// Summary reads the account's username and how many playlists the Playlists view lists for it,
+// summary reads the account's username and how many playlists the Playlists view lists for it,
 // Likes and Reposts among them.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - Summary: the username and the count.
+//   - card: the username and the count.
 //   - error: the calls' failure, or the secrets store's failure to keep a renewed refresh token.
 //     The calls' failure matches [source.ErrSignIn] when signing in again fixes it. The store's
 //     failure leaves the account working until gofi quits.
-func (s *Source) Summary(ctx context.Context) (Summary, error) {
+func (s *Source) summary(ctx context.Context) (card, error) {
 	all, me, err := s.listing(ctx)
 	if err != nil {
-		return Summary{}, err
+		return card{}, err
 	}
 
 	err = s.api.session.Unsaved()
 	if err != nil {
-		return Summary{}, fmt.Errorf("SoundCloud: %w", err)
+		return card{}, fmt.Errorf("SoundCloud: %w", err)
 	}
 
-	return Summary{User: me.Username, Playlists: len(all)}, nil
+	return card{User: me.Username, Playlists: len(all)}, nil
 }
 
 // String writes the summary as the card and source test show it.
 //
 // Returns:
 //   - string: such as nick, 1 playlist or nick, 5 playlists.
-func (s Summary) String() string {
+func (s card) String() string {
 	count := strconv.Itoa(s.Playlists) + " playlists"
 	if s.Playlists == 1 {
 		count = "1 playlist"
@@ -205,7 +200,7 @@ func newSource(client *http.Client, session *oauth.Session, base, key string) (*
 // Returns:
 //   - *notes: the notes.
 func newNotes() *notes {
-	return &notes{byRef: map[string]note{}, mu: sync.Mutex{}}
+	return &notes{byRef: map[string]*noted{}, oldest: nil, newest: nil, mu: sync.Mutex{}}
 }
 
 // get returns what the listings said of a ref.
@@ -220,12 +215,16 @@ func (n *notes) get(ref string) (note, bool) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	found, ok := n.byRef[ref]
+	held, ok := n.byRef[ref]
+	if !ok {
+		return note{}, false
+	}
 
-	return found, ok
+	return held.found, true
 }
 
-// keep remembers what a listing said of a ref, starting over once 20,000 refs are held.
+// keep remembers what a listing said of a ref, as the ref listed last. Past 20,000 refs it
+// forgets the ref listed longest ago.
 //
 // Parameters:
 //   - ref: the ref.
@@ -234,11 +233,58 @@ func (n *notes) keep(ref string, found note) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	if len(n.byRef) >= maxNotes {
-		n.byRef = map[string]note{}
+	held, ok := n.byRef[ref]
+	if ok {
+		held.found = found
+		n.unlink(held)
+	} else {
+		held = &noted{older: nil, newer: nil, ref: ref, found: found}
+		n.byRef[ref] = held
 	}
 
-	n.byRef[ref] = found
+	n.push(held)
+
+	if len(n.byRef) > maxNotes {
+		oldest := n.oldest
+		n.unlink(oldest)
+		delete(n.byRef, oldest.ref)
+	}
+}
+
+// push links a note in as the ref listed last. The caller holds mu.
+//
+// Parameters:
+//   - held: the note, linked to no other.
+func (n *notes) push(held *noted) {
+	held.older = n.newest
+	if n.newest != nil {
+		n.newest.newer = held
+	} else {
+		n.oldest = held
+	}
+
+	n.newest = held
+}
+
+// unlink takes a note out of the order, joining the notes on either side of it. The caller
+// holds mu.
+//
+// Parameters:
+//   - held: the note.
+func (n *notes) unlink(held *noted) {
+	if held.older != nil {
+		held.older.newer = held.newer
+	} else {
+		n.oldest = held.newer
+	}
+
+	if held.newer != nil {
+		held.newer.older = held.older
+	} else {
+		n.newest = held.older
+	}
+
+	held.older, held.newer = nil, nil
 }
 
 // refused reports whether an error is SoundCloud refusing a track to the account, as a blocked
@@ -253,7 +299,7 @@ func refused(err error) bool {
 	return errors.Is(err, errForbidden) || errors.Is(err, ErrNotFound)
 }
 
-// Connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
+// connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
 // stored credentials. It sends no request: the first call renews the access token.
 //
 // Parameters:
@@ -269,7 +315,7 @@ func refused(err error) bool {
 //   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure. The
 //     read's failure matches [source.ErrSignIn] when signing in again fixes it, as for a missing
 //     credential.
-func Connect(
+func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,
 ) (*Source, error) {
 	if creds == nil {

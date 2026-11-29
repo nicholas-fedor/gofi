@@ -97,7 +97,7 @@ func (s *server) lookupMedia(ctx context.Context, keys []string, batch int) (map
 	media := make(map[string][]pms.Media, len(keys))
 
 	for chunk := range slices.Chunk(keys, max(batch, 1)) {
-		found, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
+		found, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 			defer cancel()
 

@@ -83,7 +83,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 //   - []pms.Section: the music libraries, in the server's order.
 //   - error: the call failure.
 func (s *server) musicSections(ctx context.Context) ([]pms.Section, error) {
-	sections, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
+	sections, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -113,7 +113,7 @@ func (s *server) musicSections(ctx context.Context) ([]pms.Section, error) {
 func (s *server) sectionPage(
 	ctx context.Context, kind string, list sectionLister, key string, page catalog.ListQuery,
 ) (catalog.Page[pms.Metadata], error) {
-	listed, err := WithRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
+	listed, err := withRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		// A large library's first sorted listing can take the server tens of seconds to build.
 		callCtx, cancel := context.WithTimeout(ctx, listTimeout)
 		defer cancel()

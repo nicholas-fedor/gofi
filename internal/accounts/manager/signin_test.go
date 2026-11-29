@@ -290,7 +290,7 @@ func TestManagerSignIn(t *testing.T) {
 	_, _, err = addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, errRefused)
 
-	all, err := accounts.List(ctx, manager.DB())
+	all, err := accounts.List(ctx, manager.db)
 	require.NoError(t, err)
 	assert.Len(t, all, 2, "a refused add stores nothing")
 	assert.Equal(t, []string{"nick", "nick", "nick", "nick", "nick"}, kind.users)
@@ -326,7 +326,7 @@ func TestManagerTestEdit(t *testing.T) {
 	manager, creds, _ := signInFixture(t, kind)
 	ctx := t.Context()
 
-	added, err := accounts.Add(ctx, manager.DB(), creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t")})
+	added, err := accounts.Add(ctx, manager.db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
 	given := passwordIn("other")
@@ -357,7 +357,7 @@ func TestManagerTestEdit(t *testing.T) {
 	other := navidrome()
 	other.Kind, other.Name = accounts.KindPlex, "plex"
 
-	plex, err := accounts.Add(ctx, manager.DB(), creds, other, nil)
+	plex, err := accounts.Add(ctx, manager.db, creds, other, nil)
 	require.NoError(t, err)
 
 	_, err = manager.TestEdit(ctx, plex.Key(), signin.FieldPassword, moved)

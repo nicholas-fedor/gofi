@@ -6,11 +6,7 @@ package google
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
-	"time"
-
-	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
@@ -40,23 +36,7 @@ var _ oauth.Refresher = (*Client)(nil)
 //   - error: [ErrSignedOut] for an empty refresh token or one Google no longer accepts,
 //     [ErrInvalidClient], [ErrBadResponse], or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
-	if refresh.Empty() {
-		return oauth.Token{}, fmt.Errorf("renew the Google sign-in: %w: no refresh token", ErrSignedOut)
-	}
-
-	spent := &oauth2.Token{
-		AccessToken: "", TokenType: "", RefreshToken: refresh.Reveal(), Expiry: time.Time{}, ExpiresIn: 0,
-	}
-
-	// x/oauth2 gives the refresh token it sent when Google's answer gives none.
-	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
-		return c.config.TokenSource(ctx, spent).Token()
-	}, func(err error) error { return oauthFailure(err, ErrSignedOut) })
-	if err != nil {
-		return oauth.Token{}, fmt.Errorf("renew the Google sign-in: %w", err)
-	}
-
-	return oauth.TokenOf(token), nil
+	return oauth.Renew(ctx, c.http, c.config, service, refresh, ErrSignedOut, oauthFailure)
 }
 
 // Session returns a session that reads the account's library with token.

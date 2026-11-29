@@ -487,7 +487,7 @@ func TestNoSecretLeaks(t *testing.T) {
 				failures = append(failures, err)
 			}
 
-			_, err = src.Describe(ctx)
+			_, err = src.describe(ctx)
 			if err != nil {
 				failures = append(failures, err)
 			}

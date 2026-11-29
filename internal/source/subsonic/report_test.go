@@ -4,7 +4,6 @@
 package subsonic
 
 import (
-	"io"
 	"net/url"
 	"testing"
 	"time"
@@ -95,28 +94,4 @@ func TestReportsSignIn(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrUnknownTrack)
 	require.NotErrorIs(t, err, source.ErrSignIn, "an unknown track needs no new sign-in")
 	require.NoError(t, working.ReportPlayed(ctx, play))
-}
-
-// TestCover covers turning a cover art download into a cover. It covers the image, and a
-// missing item or an empty image as no cover art. Any other failure passes through as it is.
-func TestCover(t *testing.T) {
-	t.Parallel()
-
-	body, mediaType, err := cover(httpx.Image{Type: "image/webp", Data: []byte("RIFF")}, nil)
-	require.NoError(t, err)
-	assert.Equal(t, "image/webp", mediaType)
-
-	data, err := io.ReadAll(body)
-	require.NoError(t, err)
-	assert.Equal(t, "RIFF", string(data))
-
-	for _, failure := range []error{api.ErrNotFound, httpx.ErrEmptyImage} {
-		_, _, err = cover(httpx.Image{Type: "", Data: nil}, failure)
-		require.ErrorIs(t, err, source.ErrNoArt, failure.Error())
-		require.ErrorIs(t, err, failure)
-	}
-
-	_, _, err = cover(httpx.Image{Type: "", Data: nil}, httpx.ErrNotImage)
-	require.ErrorIs(t, err, httpx.ErrNotImage)
-	require.NotErrorIs(t, err, source.ErrNoArt, "a page in place of an image is worth asking for again")
 }

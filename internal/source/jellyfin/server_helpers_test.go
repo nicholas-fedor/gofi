@@ -74,22 +74,32 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 	return server, count
 }
 
-// sourceOf returns a source that plays the songs of the user [jellyfintest.NewServer] knows from
-// server, signed in with that server's token.
+// sourceOf returns the playback source of the server at url, signed in as the user
+// [jellyfintest.NewServer] knows with that server's token and device.
 //
 // Parameters:
 //   - t: the test.
-//   - server: the server, as [jellyfintest.NewServer] starts it.
+//   - url: the server address.
+//   - client: the HTTP client the source calls the server through.
 //
 // Returns:
-//   - *Source: the source.
-func sourceOf(t *testing.T, server *httptest.Server) *Source {
+//   - *Source: the source, as the server hands it out.
+func sourceOf(t *testing.T, url string, client *http.Client) *Source {
 	t.Helper()
 
-	client, err := api.New(server.URL, jellyfintest.ServerDevice, secrets.New(jellyfintest.ServerToken), httpx.NewClient())
+	acct := accounts.Account{
+		Kind: accounts.KindJellyfin, Name: "den", URL: url, ID: 7,
+		Extra: map[string]string{ExtraUser: jellyfintest.CatalogUserID, ExtraDevice: jellyfintest.ServerDevice},
+	}
+	fields := map[string]secrets.Secret{FieldToken: secrets.New(jellyfintest.ServerToken)}
+
+	server, err := newServer(&acct, fields, client, api.StreamContainers)
 	require.NoError(t, err)
 
-	return NewSource(client, jellyfintest.CatalogUserID)
+	played, ok := server.Source().(*Source)
+	require.True(t, ok)
+
+	return played
 }
 
 // jellyfinFixture opens a database and adds one Jellyfin source for the server at url, as gofi

@@ -5,7 +5,9 @@ package oauth
 
 import (
 	"context"
+	"fmt"
 	"math"
+	"net/http"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -50,9 +52,9 @@ const (
 	expiresIn = "expires_in"
 )
 
-// NewToken returns the tokens of a token endpoint's answer, as RFC 6749 section 5.1 lays it out.
-// The access token lasts expiresIn seconds from now, read as [Seconds] reads them. An answer
-// whose expires_in does not count a lifetime gets an hour.
+// newToken returns the tokens of a token endpoint's answer, as RFC 6749 section 5.1 lays it out.
+// The access token lasts expiresIn seconds from now. An answer whose expires_in counts no
+// lifetime, such as a negative count, gets an hour.
 //
 // Parameters:
 //   - access: the answer's access_token.
@@ -61,8 +63,8 @@ const (
 //
 // Returns:
 //   - Token: the tokens, with an empty refresh token when the answer gave none.
-func NewToken(access, refresh string, expiresIn int) Token {
-	life := Seconds(expiresIn, defaultLifetime)
+func newToken(access, refresh string, expiresIn int) Token {
+	life := seconds(expiresIn, defaultLifetime)
 
 	token := Token{Expires: time.Now().Add(life), Access: secrets.New(access), Refresh: secrets.Secret{}}
 	if refresh != "" {
@@ -72,9 +74,51 @@ func NewToken(access, refresh string, expiresIn int) Token {
 	return token
 }
 
+// Renew spends a refresh token at a service's token endpoint for a new access token and the
+// refresh token that replaces it, through [Call].
+//
+// When the service's answer gives no refresh token, x/oauth2 gives the one it sent, and so does
+// the token Renew returns.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - client: sends the requests, such as a client from [httpx.Guard].
+//   - config: the OAuth client and the service's token endpoint.
+//   - service: the service's name in errors, such as Google.
+//   - refresh: the refresh token.
+//   - signedOut: the service's error for a refresh token it no longer accepts.
+//   - answer: turns the service's error answers into its errors, as [Call] takes them, with
+//     signedOut as the error for an invalid_grant.
+//
+// Returns:
+//   - Token: the new tokens.
+//   - error: signedOut for an empty refresh token, or what [Call] returns, each wrapped to say
+//     it renewed the service's sign-in.
+func Renew(
+	ctx context.Context, client *http.Client, config *oauth2.Config, service string, refresh secrets.Secret,
+	signedOut error, answer func(err, grant error) error,
+) (Token, error) {
+	if refresh.Empty() {
+		return Token{}, fmt.Errorf("renew the %s sign-in: %w: no refresh token", service, signedOut)
+	}
+
+	spent := &oauth2.Token{
+		AccessToken: "", TokenType: "", RefreshToken: refresh.Reveal(), Expiry: time.Time{}, ExpiresIn: 0,
+	}
+
+	token, err := Call(ctx, client, service, func(ctx context.Context) (*oauth2.Token, error) {
+		return config.TokenSource(ctx, spent).Token()
+	}, func(err error) error { return answer(err, signedOut) })
+	if err != nil {
+		return Token{}, fmt.Errorf("renew the %s sign-in: %w", service, err)
+	}
+
+	return TokenOf(token), nil
+}
+
 // TokenOf returns the tokens of a token endpoint's answer as golang.org/x/oauth2 reads it. The
-// access token lasts the seconds of the answer's own expires_in, read as [NewToken] reads them,
-// so a count too long for a [time.Duration] gets an hour. The lifetime x/oauth2 parses would cap
+// access token lasts the seconds of the answer's own expires_in, so a count too long for a
+// [time.Duration] gets an hour. The lifetime x/oauth2 parses would cap
 // such a count at about 68 years instead.
 //
 // Parameters:
@@ -91,10 +135,10 @@ func TokenOf(token *oauth2.Token) Token {
 		count = int(seconds)
 	}
 
-	return NewToken(token.AccessToken, token.RefreshToken, count)
+	return newToken(token.AccessToken, token.RefreshToken, count)
 }
 
-// Seconds returns a count of seconds an OAuth answer gives as a time, such as the expires_in of a
+// seconds returns a count of seconds an OAuth answer gives as a time, such as the expires_in of a
 // token or the interval of a device sign-in. An answer that leaves a count out reads as 0, which
 // gives fallback. So does a negative count, and one too long for a [time.Duration], about 292
 // years. No server's number thus wraps into a negative wait or a time already past.
@@ -105,7 +149,7 @@ func TokenOf(token *oauth2.Token) Token {
 //
 // Returns:
 //   - [time.Duration]: the time.
-func Seconds(count int, fallback time.Duration) time.Duration {
+func seconds(count int, fallback time.Duration) time.Duration {
 	span, ok := audio.FrameTime(int64(count), 1)
 	if !ok || span == 0 {
 		return fallback

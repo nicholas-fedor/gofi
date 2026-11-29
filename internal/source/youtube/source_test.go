@@ -104,7 +104,7 @@ func TestOpenFails(t *testing.T) {
 
 	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 
-	_, err = New(blocked.Runner(), client, testKey, anonymous, Endpoints{}).Open(ctx, "dQw4w9WgXcQ")
+	_, err = newSource(blocked.Runner(), client, testKey, anonymous, Endpoints{}).Open(ctx, "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -156,13 +156,13 @@ func TestDescribe(t *testing.T) {
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 
-	software, err := newTestSource(t, yt, nil).Describe(t.Context())
+	software, err := newTestSource(t, yt, nil).describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19", software)
 
 	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1})
 
-	_, err = newTestSource(t, broken, nil).Describe(t.Context())
+	_, err = newTestSource(t, broken, nil).describe(t.Context())
 	require.Error(t, err)
 }
 
@@ -179,14 +179,14 @@ func TestConnect(t *testing.T) {
 
 	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: links.Home}
 
-	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
+	src, err := connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
-	assert.Equal(t, youtubelogin.ModeNone, src.Login().Mode())
+	assert.Equal(t, youtubelogin.ModeNone, src.currentLogin().Mode())
 	assert.Equal(t, "youtube:3", src.key)
 
 	cookies := cookieAccount()
 
-	src, err = Connect(ctx, nil, &cookies, runner, http.DefaultClient, Endpoints{})
+	src, err = connect(ctx, nil, &cookies, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
 	args, err := src.args()
 	require.NoError(t, err)
@@ -195,22 +195,22 @@ func TestConnect(t *testing.T) {
 	googled := googleAccount()
 	creds := googleStore(t, &googled)
 
-	src, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
+	src, err = connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
 	assert.NotNil(t, src.session)
 
-	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient, Endpoints{})
+	_, err = connect(ctx, nil, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, signin.FieldRefreshToken)))
 
-	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
+	_, err = connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, source.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}
 
-	_, err = Connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
+	_, err = connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, youtubelogin.ErrBadLogin)
 
 	assert.Equal(t, "1 playlist", playlistCount(1))
@@ -238,13 +238,13 @@ func TestMediaClientPinned(t *testing.T) {
 		return err
 	}
 
-	src := New(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
+	src := newSource(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
 
 	require.NoError(t, get(src, "https://rr3---sn-abc.googlevideo.com/videoplayback"))
 	require.ErrorIs(t, get(src, "https://media.example/videoplayback"), httpx.ErrOffHost)
 	require.ErrorIs(t, get(src, "http://127.0.0.1:8080/media"), httpx.ErrOffHost)
 
-	loopback := New(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
+	loopback := newSource(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 

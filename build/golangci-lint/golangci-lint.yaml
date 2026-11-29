@@ -5166,6 +5166,12 @@ linters:
         - manager.Manager).
         # source.UnknownTrack marks a server's own report failure, which already says what failed.
         - source.UnknownTrack(
+        # source.Cover passes a server's cover download failure on, which already says what failed.
+        - source.Cover(
+        # source.NoAlbums refuses an album order by naming the order it refuses.
+        - source.NoAlbums(
+        # oauth.Renew says which service's sign-in it failed to renew.
+        - oauth.Renew(
         # YouTube's link rules name the link or ref they refuse, which already says what failed.
         - youtube/links.
         # YouTube's resolver hands back its resolves' failures, which name the video and what failed.

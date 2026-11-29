@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
@@ -100,22 +101,22 @@ func TestSignIn(t *testing.T) {
 	tv, sent := newTestTV(t, fake)
 	ctx := t.Context()
 
-	pin, err := tv.CreatePIN(ctx)
+	pin, err := tv.createPIN(ctx, longCode)
 	require.NoError(t, err)
 	assert.Equal(t, PIN{Code: "abcdefgh", ID: 42}, pin)
 	require.Len(t, sent.requests, 1)
 	assert.Equal(t, http.MethodPost, sent.requests[0].method)
 	assert.Equal(t, "true", sent.requests[0].query.Get("strong"))
 
-	link := tv.AuthURL(pin)
+	link := tv.authURL(pin)
 	assert.True(t, strings.HasPrefix(link, "https://app.plex.tv/auth#?"))
 	assert.Contains(t, link, "code=abcdefgh")
 	assert.Contains(t, link, "clientID="+testClient)
 
-	_, err = tv.Claim(ctx, pin)
+	_, err = tv.claim(ctx, pin)
 	require.ErrorIs(t, err, ErrPending)
 
-	token, err := tv.Claim(ctx, pin)
+	token, err := tv.claim(ctx, pin)
 	require.NoError(t, err)
 	assert.Equal(t, testAccountToken, token.Reveal())
 
@@ -140,7 +141,7 @@ func TestLinkPIN(t *testing.T) {
 
 	tv, sent := newTestTV(t, plextest.New(t, 0, [2]int{1, 0}))
 
-	pin, err := tv.CreateLinkPIN(t.Context())
+	pin, err := tv.createPIN(t.Context(), shortCode)
 	require.NoError(t, err)
 	assert.Equal(t, PIN{Code: "K7Q4", ID: 43, ExpiresIn: 900}, pin)
 	require.Len(t, sent.requests, 1)
@@ -221,7 +222,7 @@ func TestTokenStaysOffPublicHTTP(t *testing.T) {
 
 		assert.Empty(t, rec.Sent(), "nothing reaches %s", address)
 
-		_, err = tv.CreatePIN(ctx)
+		_, err = tv.createPIN(ctx, longCode)
 		require.ErrorIs(t, err, pms.ErrBadResponse, "a request without a token goes, and the recorder is no plex.tv")
 		require.Len(t, rec.Sent(), 1)
 		assert.Empty(t, rec.Sent()[0].Token)
@@ -235,4 +236,86 @@ func TestPlexErrorsStatus(t *testing.T) {
 
 	assert.Equal(t, source.StatusSignIn, source.StatusOf(fmt.Errorf("den: %w", ErrSignedOut)))
 	assert.Equal(t, source.StatusOffline, source.StatusOf(pms.ErrForbidden))
+}
+
+// TestChoose covers picking the server to add:
+//   - The only one with no name.
+//   - The named one in any case, shared or owned.
+//   - Refusing an account with none.
+//   - Refusing several with no name, naming the servers.
+//   - Refusing a name no server has, naming the servers.
+func TestChoose(t *testing.T) {
+	t.Parallel()
+
+	den := Resource{Name: "Den", Owned: true}
+	friend := Resource{Name: "Friend", Owned: false}
+
+	// tests lists each choice and what it picks or the error it wraps.
+	tests := []struct {
+		// wantErr is the error the choice wraps, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// server is the name asked for.
+		server string
+		// wantMessage is the refusal's message, or "" to leave it unchecked.
+		wantMessage string
+		// servers are the account's servers.
+		servers []Resource
+		// want is the server picked.
+		want Resource
+	}{
+		{name: "only server", servers: []Resource{den}, want: den},
+		{name: "named in any case", servers: []Resource{den, friend}, server: "friend", want: friend},
+		{name: "none", servers: nil, server: "Den", wantErr: ErrNoServer, wantMessage: "the Plex account has no server"},
+		{
+			name: "several", servers: []Resource{den, friend}, wantErr: ErrSeveralServers,
+			wantMessage: "the Plex account has several servers: Den, Friend",
+		},
+		{
+			name: "unknown name", servers: []Resource{den, friend}, server: "Attic", wantErr: ErrNoServer,
+			wantMessage: `the Plex account has no server "Attic": the servers are Den, Friend`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := choose(tt.servers, tt.server)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				assert.Equal(t, tt.wantMessage, err.Error())
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestSeveralServersCategory covers an account with several servers falling in the category the
+// frontends word it by, with the message it has always had, and a revoked sign-in matching a
+// sign-in failure.
+func TestSeveralServersCategory(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, fmt.Errorf("add: %w", ErrSeveralServers), signin.ErrSeveralChoices)
+	assert.Equal(t, "the Plex account has several servers", ErrSeveralServers.Error())
+	require.ErrorIs(t, ErrSignedOut, source.ErrSignIn)
+}
+
+// TestServerChoices covers offering the servers the account owns, and every server when it owns
+// none.
+func TestServerChoices(t *testing.T) {
+	t.Parallel()
+
+	shared := Resource{Name: "Friend", Owned: false}
+	own := Resource{Name: "Den", Owned: true}
+
+	assert.Equal(t, []Resource{own}, offerable([]Resource{shared, own}))
+	assert.Equal(t, []Resource{shared}, offerable([]Resource{shared}))
+	assert.Empty(t, offerable(nil))
 }

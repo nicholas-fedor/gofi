@@ -59,7 +59,7 @@ type Source struct {
 	// login is how the source reaches the account.
 	login youtubelogin.Login
 	// idle is how long the audio yt-dlp downloads may send nothing before its read gives up on
-	// it: [readahead.StreamIdle]. New gives the media client the same limit for its ranges.
+	// it: [readahead.StreamIdle]. The media client has the same limit for its ranges.
 	idle time.Duration
 }
 
@@ -72,7 +72,7 @@ var (
 	_ source.Warmer          = (*resolve.Resolver)(nil)
 )
 
-// New returns a source that reaches YouTube as login says, through runner and client. It sends
+// newSource returns a source that reaches YouTube as login says, through runner and client. It sends
 // no request.
 //
 // Parameters:
@@ -84,7 +84,9 @@ var (
 //
 // Returns:
 //   - *Source: the source.
-func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints) *Source {
+func newSource(
+	runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints,
+) *Source {
 	src := &Source{
 		runner: runner, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
 		library: newLibrary(), resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
@@ -104,7 +106,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelog
 	return src
 }
 
-// Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which
+// connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which
 // reaches the account as its [youtubelogin.Login] says. It sends no request. Only a Google account
 // reads the secrets store: its client ID, client secret and refresh token. An account with no
 // account or with cookies alone never opens it, so creds may be nil for them. A source with
@@ -124,7 +126,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string, login youtubelog
 //   - error: [youtubelogin.ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an
 //     account gofi cannot read, or the credential read's failure, which matches [source.ErrSignIn]
 //     when signing in again fixes it, such as a missing credential or an unavailable store.
-func Connect(
+func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 	ends Endpoints,
 ) (*Source, error) {
@@ -133,7 +135,7 @@ func Connect(
 		return nil, err //nolint:wrapcheck // The error says what of the sign-in gofi cannot read.
 	}
 
-	src := New(runner, client, acct.Key(), login, ends)
+	src := newSource(runner, client, acct.Key(), login, ends)
 
 	if login.Google {
 		src.session, err = googleSession(ctx, creds, acct, client, ends.Google)
@@ -170,56 +172,7 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 //   - catalog.Page[catalog.Album]: an empty page.
 //   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
 func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	if query.Sort != catalog.SortAdded {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
-	}
-
-	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
-}
-
-// Describe checks that yt-dlp runs, and with an account, that the account's playlists list.
-//
-// Parameters:
-//   - ctx: bounds the run and the listing.
-//
-// Returns:
-//   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14
-//     playlists.
-//   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing
-//     in again fixes it.
-func (s *Source) Describe(ctx context.Context) (string, error) {
-	version, err := s.runner.Version(ctx)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the check.
-	}
-
-	described := ytdlp.Program + " " + version
-	if s.login.Mode() == youtubelogin.ModeNone {
-		return described, nil
-	}
-
-	all, err := s.listing(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	login := s.Login()
-
-	return strings.Join([]string{described, login.Summary(), playlistCount(len(all))}, ", "), nil
-}
-
-// Login returns how the source reaches the account, with the channel name the last listing of
-// a Google account read.
-//
-// Returns:
-//   - Login: the sign-in.
-func (s *Source) Login() youtubelogin.Login {
-	login := s.login
-	if channel, ok := s.library.channelName(); ok {
-		login.Channel = channel
-	}
-
-	return login
+	return source.NoAlbums(query)
 }
 
 // args returns the argument lists of one run of the source. A source that reads the user's
@@ -240,6 +193,51 @@ func (s *Source) args() (ytdlp.Args, error) {
 	}
 
 	return ytdlp.Cookies(spec), nil
+}
+
+// currentLogin returns how the source reaches the account, with the channel name the last listing of
+// a Google account read.
+//
+// Returns:
+//   - youtubelogin.Login: the sign-in.
+func (s *Source) currentLogin() youtubelogin.Login {
+	login := s.login
+	if channel, ok := s.library.channelName(); ok {
+		login.Channel = channel
+	}
+
+	return login
+}
+
+// describe checks that yt-dlp runs, and with an account, that the account's playlists list.
+//
+// Parameters:
+//   - ctx: bounds the run and the listing.
+//
+// Returns:
+//   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14
+//     playlists.
+//   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing
+//     in again fixes it.
+func (s *Source) describe(ctx context.Context) (string, error) {
+	version, err := s.runner.Version(ctx)
+	if err != nil {
+		return "", err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the check.
+	}
+
+	described := ytdlp.Program + " " + version
+	if s.login.Mode() == youtubelogin.ModeNone {
+		return described, nil
+	}
+
+	all, err := s.listing(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	login := s.currentLogin()
+
+	return strings.Join([]string{described, login.Summary(), playlistCount(len(all))}, ", "), nil
 }
 
 // list runs yt-dlp for a flat listing and remembers the thumbnails of its entries.

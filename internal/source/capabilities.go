@@ -4,6 +4,7 @@
 package source
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // ArtFetcher fetches the cover art of a source's albums. A source that has cover art
@@ -143,6 +145,47 @@ var ErrNoLinks = errors.New("no source plays links: turn YouTube on with gofi so
 // ErrUnknownTrack is returned by a server's play report when the server does not have the
 // track the report names, so no report for it can succeed.
 var ErrUnknownTrack = errors.New("the server does not have the track")
+
+// Cover turns a server's cover art download into the cover an [ArtFetcher] returns, telling an
+// album without one apart from a failure.
+//
+// Parameters:
+//   - img: the download.
+//   - err: the download's failure, or nil.
+//   - notFound: the server client's error for something the server does not have.
+//
+// Returns:
+//   - [io.ReadCloser]: the image, or nil on failure.
+//   - string: the media type the server sent.
+//   - error: err, also matching [ErrNoArt] when the server has no image or sent an empty one.
+func Cover(img httpx.Image, err, notFound error) (io.ReadCloser, string, error) {
+	switch {
+	case err == nil:
+		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
+	case errors.Is(err, notFound) || errors.Is(err, httpx.ErrEmptyImage):
+		return nil, "", fmt.Errorf("%w: %w", ErrNoArt, err)
+	default:
+		return nil, "", err
+	}
+}
+
+// NoAlbums answers an Albums call of a source that keeps playlists alone, such as SoundCloud or
+// YouTube, whose [Connection] is PlaylistsOnly. Such a source lists no albums, in the one order
+// it takes.
+//
+// Parameters:
+//   - query: the page.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: an empty page.
+//   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
+func NoAlbums(query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	if query.Sort != catalog.SortAdded {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: %s", catalog.ErrUnsupportedSort, query.Sort)
+	}
+
+	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
+}
 
 // UnknownTrack marks a play report that a server refused because it does not have the track, so
 // the report is not tried again.

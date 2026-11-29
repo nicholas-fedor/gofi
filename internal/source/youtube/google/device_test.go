@@ -72,7 +72,7 @@ func TestDeviceFlow(t *testing.T) {
 					client = NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(tc.secret))
 				}
 
-				device, err := client.StartDevice(t.Context())
+				device, err := client.startDevice(t.Context())
 				if tc.start != nil {
 					require.ErrorIs(t, err, tc.start)
 					assert.Contains(t, err.Error(), "TVs and Limited Input devices")
@@ -88,7 +88,7 @@ func TestDeviceFlow(t *testing.T) {
 
 				begun := time.Now()
 
-				token, err := client.Wait(t.Context(), device)
+				token, err := client.waitDevice(t.Context(), device)
 				if tc.wait != nil {
 					require.ErrorIs(t, err, tc.wait)
 				} else {
@@ -134,7 +134,7 @@ func TestOverlongLifetimes(t *testing.T) {
 	client := NewClient(server.Client(), server.URL, secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
 
-	device, err := client.StartDevice(t.Context())
+	device, err := client.startDevice(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, 5*time.Second, device.interval)
 	assert.WithinDuration(t, time.Now().Add(30*time.Minute), device.Expires, time.Minute)
@@ -152,7 +152,7 @@ func TestDeviceUnknownClient(t *testing.T) {
 	fake := googletest.New(t, &googletest.Options{})
 	client := NewClient(fake.Client(), "", secrets.New("typo"), secrets.New(googletest.ClientSecret))
 
-	_, err := client.StartDevice(t.Context())
+	_, err := client.startDevice(t.Context())
 	require.ErrorIs(t, err, ErrInvalidClient)
 }
 
@@ -170,7 +170,7 @@ func TestWaitEnds(t *testing.T) {
 			URL: DevicePage, interval: time.Second,
 		}
 
-		_, err := client.Wait(t.Context(), expired)
+		_, err := client.waitDevice(t.Context(), expired)
 		require.ErrorIs(t, err, ErrCodeExpired)
 		assert.Empty(t, fake.Calls())
 
@@ -182,7 +182,7 @@ func TestWaitEnds(t *testing.T) {
 
 		time.AfterFunc(20*time.Millisecond, func() { cancel(stop) })
 
-		_, err = client.Wait(ctx, &live)
+		_, err = client.waitDevice(ctx, &live)
 		require.ErrorIs(t, err, stop)
 	})
 }

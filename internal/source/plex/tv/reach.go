@@ -42,10 +42,10 @@ const (
 	rankNever
 )
 
-// ErrUnreachable is returned by [Reach] when no connection of a server answers.
+// ErrUnreachable is returned when no connection of a server answers.
 var ErrUnreachable = errors.New("no address of the Plex server answered")
 
-// Reach checks at once every connection of a server that may carry its token. It returns the
+// bestAddress checks at once every connection of a server that may carry its token. It returns the
 // best one that answers as that server. The order is local https, then remote https, then the
 // https relay, then plain http on a private network. A faster but worse connection does not
 // win. Plain http to a public address is never tried, so the token never crosses the internet
@@ -61,7 +61,7 @@ var ErrUnreachable = errors.New("no address of the Plex server answered")
 //   - string: the chosen connection's address.
 //   - error: [ErrUnreachable], joined with [pms.ErrInsecure] when plain http connections were left
 //     out.
-func Reach(ctx context.Context, client *http.Client, clientID string, server *Resource) (string, error) {
+func bestAddress(ctx context.Context, client *http.Client, clientID string, server *Resource) (string, error) {
 	tried := candidates(server)
 	answered := slices.Repeat([]bool{false}, len(tried))
 

@@ -71,20 +71,6 @@ func LastLine(out []byte) []byte {
 	return lines[len(lines)-1]
 }
 
-// Base returns the options every run that reaches YouTube starts with, then the cookie pair of a
-// source that reads the user's browser cookies. yt-dlp reads neither the user's configuration
-// nor the plugins in its plugin folders, which run as code inside it.
-//
-// Returns:
-//   - []string: the options, in a new slice.
-func (a Args) Base() []string {
-	return slices.Concat([]string{
-		"--ignore-config", "--no-plugin-dirs", "--no-warnings", "--no-progress", "--encoding", "utf-8",
-		"--socket-timeout", socketTimeout,
-		"--js-runtimes", "deno", "--js-runtimes", "node", "--js-runtimes", "quickjs", "--js-runtimes", "bun",
-	}, a.cookies)
-}
-
 // FirstEntry returns the run that lists a playlist flat with its first video alone, for the
 // playlist's thumbnail.
 //
@@ -94,7 +80,7 @@ func (a Args) Base() []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) FirstEntry(page string) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--flat-playlist", "--dump-single-json", "--playlist-end", "1", "--", page,
 	})
 }
@@ -108,7 +94,7 @@ func (a Args) FirstEntry(page string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) Pipe(page, format string) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--no-playlist", "--quiet", "--format", format, "--output", "-", "--", page,
 	})
 }
@@ -125,7 +111,7 @@ func (a Args) Pipe(page, format string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) PipeInfo(format string) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--no-playlist", "--quiet", "--abort-on-error", "--format", format,
 		"--output", "-", "--load-info-json", "-",
 	})
@@ -140,7 +126,7 @@ func (a Args) PipeInfo(format string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) Playlist(page string) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--flat-playlist", "--dump-single-json", "--playlist-items", playlistItems, "--", page,
 	})
 }
@@ -155,7 +141,7 @@ func (a Args) Playlist(page string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) PlaylistSearch(page string, limit int) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--flat-playlist", "--dump-single-json", "--playlist-items", "1:" + strconv.Itoa(limit), "--", page,
 	})
 }
@@ -170,7 +156,7 @@ func (a Args) PlaylistSearch(page string, limit int) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) Resolve(page, format string) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--no-playlist", "--format", format, "--print", mediaTemplate, "--", page,
 	})
 }
@@ -185,7 +171,7 @@ func (a Args) Resolve(page, format string) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) Search(query string, limit int) []string {
-	return slices.Concat(a.Base(), []string{
+	return slices.Concat(a.base(), []string{
 		"--flat-playlist", "--dump-single-json", "--", "ytsearch" + strconv.Itoa(limit) + ":" + query,
 	})
 }
@@ -198,5 +184,19 @@ func (a Args) Search(query string, limit int) []string {
 // Returns:
 //   - []string: the arguments.
 func (a Args) Video(page string) []string {
-	return slices.Concat(a.Base(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
+	return slices.Concat(a.base(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
+}
+
+// base returns the options every run that reaches YouTube starts with, then the cookie pair of a
+// source that reads the user's browser cookies. yt-dlp reads neither the user's configuration
+// nor the plugins in its plugin folders, which run as code inside it.
+//
+// Returns:
+//   - []string: the options, in a new slice.
+func (a Args) base() []string {
+	return slices.Concat([]string{
+		"--ignore-config", "--no-plugin-dirs", "--no-warnings", "--no-progress", "--encoding", "utf-8",
+		"--socket-timeout", socketTimeout,
+		"--js-runtimes", "deno", "--js-runtimes", "node", "--js-runtimes", "quickjs", "--js-runtimes", "bun",
+	}, a.cookies)
 }

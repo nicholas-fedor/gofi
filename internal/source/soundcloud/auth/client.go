@@ -5,9 +5,9 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"net/http"
-	"time"
 
 	"golang.org/x/oauth2"
 
@@ -33,6 +33,18 @@ type Client struct {
 	// config is the app and SoundCloud's addresses. The client ID and secret travel in the form
 	// of every grant, as SoundCloud's guide shows them.
 	config *oauth2.Config
+}
+
+// PKCE is one sign-in's proof key (RFC 7636) and its state:
+//   - the verifier, which only gofi holds until it trades the code. The sign-in link carries its
+//     S256 challenge.
+//   - the random state the redirect must bring back, which keeps another site from finishing a
+//     sign-in gofi did not start.
+type PKCE struct {
+	// Verifier is the code verifier: 43 characters of base64url, 256 random bits.
+	Verifier secrets.Secret
+	// State is the random value the redirect must carry back.
+	State string
 }
 
 // Talking to the token endpoint.
@@ -125,20 +137,13 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 //     [ErrInvalidClient], [ErrRateLimited], [ErrBadResponse], or
 //     the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
-	if refresh.Empty() {
-		return oauth.Token{}, fmt.Errorf("renew the SoundCloud sign-in: %w: no refresh token", ErrSignedOut)
-	}
+	return oauth.Renew(ctx, c.http, c.config, service, refresh, ErrSignedOut, tokenFailure)
+}
 
-	spent := &oauth2.Token{
-		AccessToken: "", TokenType: "", RefreshToken: refresh.Reveal(), Expiry: time.Time{}, ExpiresIn: 0,
-	}
-
-	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
-		return c.config.TokenSource(ctx, spent).Token()
-	}, func(err error) error { return tokenFailure(err, ErrSignedOut) })
-	if err != nil {
-		return oauth.Token{}, fmt.Errorf("renew the SoundCloud sign-in: %w", err)
-	}
-
-	return oauth.TokenOf(token), nil
+// NewPKCE returns a fresh verifier and a fresh state.
+//
+// Returns:
+//   - PKCE: the proof key and the state.
+func NewPKCE() PKCE {
+	return PKCE{Verifier: secrets.New(oauth2.GenerateVerifier()), State: rand.Text()}
 }

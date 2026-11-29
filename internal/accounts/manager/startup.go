@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -41,7 +42,7 @@ var (
 	_ secrets.Store = readOnlySecrets{store: nil}
 )
 
-// Start lists the source of every account the user added in registrar, with its player. It opens
+// Start lists the source of every account the user added in registry, with its player. It opens
 // the secrets store through openSecrets only when some source keeps credentials. It runs before
 // the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
 // Playback carries on with local files when the secrets store or a source is unavailable, and
@@ -52,7 +53,7 @@ var (
 //   - ctx: bounds the queries and credential reads.
 //   - db: the database with the accounts.
 //   - openSecrets: opens the secrets store the settings name.
-//   - registrar: lists the sources.
+//   - registry: lists the sources.
 //   - client: the HTTP client.
 //   - log: the logger for failures.
 //
@@ -63,7 +64,7 @@ var (
 //nolint:ireturn // The secrets backend is chosen at run time.
 func (c Connector) Start(
 	ctx context.Context, db *store.Store, openSecrets func(ctx context.Context) (secrets.Store, error),
-	registrar Registrar, client *http.Client, log *zerolog.Logger,
+	registry *source.Registry, client *http.Client, log *zerolog.Logger,
 ) secrets.Store {
 	all, err := accounts.List(ctx, db)
 	if err != nil {
@@ -88,7 +89,7 @@ func (c Connector) Start(
 		}
 	}
 
-	conns := c.enlistAll(ctx, all, creds, registrar, client)
+	conns := c.enlistAll(ctx, all, creds, registry, client)
 
 	errs := make([]error, 0, len(conns))
 	for i := range conns {

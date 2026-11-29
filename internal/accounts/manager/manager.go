@@ -18,17 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Registry lists the sources of the running gofi and plays them, as [source.Registry] does.
-type Registry interface {
-	Registrar
-	// Remove drops the source with key, which lists and plays no more.
-	Remove(key string)
-	// Rename gives the listed source with key the name the sidebar shows.
-	Rename(key, name string)
-	// SetInSearch records whether a search of every source asks the source with key.
-	SetInSearch(key string, on bool)
-}
-
 // Manager changes the sources of the running gofi in-process. The running gofi holds the
 // instance lock, so the source commands cannot change them while it runs. Manager changes the
 // same records they do. It tells of each source it removes, so the running gofi can drop the
@@ -36,7 +25,7 @@ type Registry interface {
 // package, which builds on the manager.
 type Manager struct {
 	// registry lists each source added or edited, with its player.
-	registry Registry
+	registry *source.Registry
 	// removed is told the key of each source removed, or is nil.
 	removed func(ctx context.Context, key string) error
 	// creds holds the secrets store.
@@ -54,7 +43,7 @@ type Manager struct {
 // Options is what [New] builds the manager from.
 type Options struct {
 	// Registry lists each source added or edited, with its player, and drops each one removed.
-	Registry Registry
+	Registry *source.Registry
 	// Removed is told the key of each source removed, after the registry drops it, or is nil. The
 	// running gofi passes its playback controller's RemoveSource, which drops the source's songs
 	// from the live queue.
@@ -156,22 +145,6 @@ func (m *Manager) CheckNew(ctx context.Context, kind, name string) (string, erro
 	return m.newName(ctx, signer, name)
 }
 
-// Client returns the HTTP client the sources added or edited send their requests through.
-//
-// Returns:
-//   - *[http.Client]: the client.
-func (m *Manager) Client() *http.Client {
-	return m.http
-}
-
-// DB returns the open store, which holds the accounts.
-//
-// Returns:
-//   - *store.Store: the store.
-func (m *Manager) DB() *store.Store {
-	return m.db
-}
-
 // Declaration returns what a kind of source tells the frontends of itself.
 //
 // Parameters:
@@ -182,49 +155,6 @@ func (m *Manager) DB() *store.Store {
 //   - error: [ErrUnknownKind] for a kind the manager was not given.
 func (m *Manager) Declaration(kind string) (accounts.Declaration, error) {
 	return m.connector.Declaration(kind)
-}
-
-// Enlist builds the source of an account and lists it in the registry with its player, as
-// [Connector.Enlist] does. The source takes the place of any with its key.
-//
-// Parameters:
-//   - ctx: bounds the credential reads.
-//   - creds: the secrets store.
-//   - acct: the account.
-//
-// Returns:
-//   - source.Connection: the account's connection, which carries why its server could not be built.
-func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *accounts.Account) source.Connection {
-	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
-}
-
-// FreeName returns base, or base with the first number from two on that no source has. A second
-// source of the same kind or software then gets a name of its own.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - base: the name to start from.
-//
-// Returns:
-//   - string: a name no source has, ignoring case.
-//   - error: the query failure.
-func (m *Manager) FreeName(ctx context.Context, base string) (string, error) {
-	all, err := accounts.List(ctx, m.db)
-	if err != nil {
-		return "", err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	taken := make(map[string]bool, len(all))
-	for i := range all {
-		taken[strings.ToLower(all[i].Name)] = true
-	}
-
-	name := base
-	for n := nameSuffixStart; taken[strings.ToLower(name)]; n++ {
-		name = base + "-" + strconv.Itoa(n)
-	}
-
-	return name, nil
 }
 
 // MethodOf returns the sign-in method an account signs in with, as its kind reads it from the
@@ -338,6 +268,49 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	return nil
 }
 
+// enlist builds the source of an account and lists it in the registry with its player, as
+// [Connector.Enlist] does. The source takes the place of any with its key.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - creds: the secrets store.
+//   - acct: the account.
+//
+// Returns:
+//   - source.Connection: the account's connection, which carries why its server could not be built.
+func (m *Manager) enlist(ctx context.Context, creds secrets.Store, acct *accounts.Account) source.Connection {
+	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
+}
+
+// freeName returns base, or base with the first number from two on that no source has. A second
+// source of the same kind or software then gets a name of its own.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - base: the name to start from.
+//
+// Returns:
+//   - string: a name no source has, ignoring case.
+//   - error: the query failure.
+func (m *Manager) freeName(ctx context.Context, base string) (string, error) {
+	all, err := accounts.List(ctx, m.db)
+	if err != nil {
+		return "", err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	taken := make(map[string]bool, len(all))
+	for i := range all {
+		taken[strings.ToLower(all[i].Name)] = true
+	}
+
+	name := base
+	for n := nameSuffixStart; taken[strings.ToLower(name)]; n++ {
+		name = base + "-" + strconv.Itoa(n)
+	}
+
+	return name, nil
+}
+
 // newName returns the name a new source of kind takes, as [Manager.CheckNew] describes it.
 //
 // Parameters:
@@ -356,7 +329,7 @@ func (m *Manager) newName(ctx context.Context, kind accounts.Kind, name string) 
 			return "", nil
 		}
 
-		return m.FreeName(ctx, own)
+		return m.freeName(ctx, own)
 	}
 
 	err := accounts.CheckName(name)

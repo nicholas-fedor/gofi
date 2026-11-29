@@ -26,20 +26,20 @@ type artistGroup struct {
 
 // The getAlbumList2 lists, one for each album order, and the years that bound the byYear list.
 const (
-	// ListNewest is the list that starts with the most recently added album.
-	ListNewest = "newest"
-	// ListByName is the list of albums by title.
-	ListByName = "alphabeticalByName"
-	// ListByArtist is the list of albums by album artist, and each artist's albums by title.
-	ListByArtist = "alphabeticalByArtist"
-	// ListByYear is the list of the albums released from fromYear to toYear, oldest first when
+	// listNewest is the list that starts with the most recently added album.
+	listNewest = "newest"
+	// listByName is the list of albums by title.
+	listByName = "alphabeticalByName"
+	// listByArtist is the list of albums by album artist, and each artist's albums by title.
+	listByArtist = "alphabeticalByArtist"
+	// listByYear is the list of the albums released from fromYear to toYear, oldest first when
 	// fromYear is the lower. Servers refuse it without both years.
-	ListByYear = "byYear"
-	// ListFrequent is the list that starts with the most played album. Navidrome leaves out the
+	listByYear = "byYear"
+	// listFrequent is the list that starts with the most played album. Navidrome leaves out the
 	// albums never played.
-	ListFrequent = "frequent"
-	// ListRandom is a random list, shuffled again on every call.
-	ListRandom = "random"
+	listFrequent = "frequent"
+	// listRandom is a random list, shuffled again on every call.
+	listRandom = "random"
 	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year are
 	// listed too, first. Servers give such albums year 0.
 	firstYear = "0"
@@ -65,17 +65,17 @@ const matchAll = `""`
 func listParams(sort catalog.AlbumSort) (url.Values, error) {
 	switch sort {
 	case catalog.SortAdded:
-		return url.Values{typeParam: {ListNewest}}, nil
+		return url.Values{typeParam: {listNewest}}, nil
 	case catalog.SortName:
-		return url.Values{typeParam: {ListByName}}, nil
+		return url.Values{typeParam: {listByName}}, nil
 	case catalog.SortArtist:
-		return url.Values{typeParam: {ListByArtist}}, nil
+		return url.Values{typeParam: {listByArtist}}, nil
 	case catalog.SortYear:
-		return url.Values{typeParam: {ListByYear}, "fromYear": {firstYear}, "toYear": {lastYear}}, nil
+		return url.Values{typeParam: {listByYear}, "fromYear": {firstYear}, "toYear": {lastYear}}, nil
 	case catalog.SortPlays:
-		return url.Values{typeParam: {ListFrequent}}, nil
+		return url.Values{typeParam: {listFrequent}}, nil
 	case catalog.SortRandom:
-		return url.Values{typeParam: {ListRandom}}, nil
+		return url.Values{typeParam: {listRandom}}, nil
 	default:
 		return nil, fmt.Errorf("getAlbumList2: %w: %s", catalog.ErrUnsupportedSort, sort)
 	}

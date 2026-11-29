@@ -143,8 +143,9 @@ func (l *Listener) Redirect() *url.URL {
 	return &copied
 }
 
-// Wait serves the browser until one request reaches the redirect path. It checks that request as
-// [Values] does and answers it, then closes. It waits at most [WaitTimeout].
+// Wait serves the browser until one request reaches the redirect path. It checks that the request
+// brings back the sign-in's state and a code, answers it, then closes. It waits at most
+// [WaitTimeout].
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -152,7 +153,8 @@ func (l *Listener) Redirect() *url.URL {
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: as [Values] returns, or the cause of ctx or the timeout.
+//   - error: [ErrState], [ErrDenied], [ErrNoCode], a [*SignInError], or the cause of ctx or the
+//     timeout.
 func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
 	defer cancel()
@@ -233,7 +235,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 		if parseErr != nil {
 			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
 		} else {
-			result.code, result.err = Values(req.Form, state)
+			result.code, result.err = redirectCode(req.Form, state)
 		}
 
 		page, status := signedInPage, http.StatusOK

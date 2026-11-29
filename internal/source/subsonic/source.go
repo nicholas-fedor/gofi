@@ -63,14 +63,14 @@ var (
 	_ source.PlaylistBrowser = (*server)(nil)
 )
 
-// NewSource returns a source that plays from client's server.
+// newSource returns a source that plays from client's server.
 //
 // Parameters:
 //   - client: the server's client.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(client *api.Client) *Source {
+func newSource(client *api.Client) *Source {
 	return &Source{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
 }
 
@@ -211,7 +211,7 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return NewSource(s.client)
+	return newSource(s.client)
 }
 
 // album turns an album into a listed album.

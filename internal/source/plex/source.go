@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// Connector hands out the server to talk to, and a fresh one when its token has expired.
-type Connector interface {
+// connector hands out the server to talk to, and a fresh one when its token has expired.
+type connector interface {
 	// Current returns the server with the token in use.
 	Current(ctx context.Context) (*pms.MediaServer, error)
 	// Refresh renews the tokens and returns the server with the new one.
@@ -35,7 +35,7 @@ type Connector interface {
 // stream is read ahead on its own goroutine, so the audio thread never waits on the network.
 type Source struct {
 	// conn hands out the server.
-	conn Connector
+	conn connector
 	// parts maps the rating keys of the tracks opened to the part keys of their files, so each
 	// track's file is looked up once while it stays where it is.
 	parts map[string]string
@@ -61,14 +61,14 @@ var (
 	_ seek.Fetcher  = partFile{server: nil, key: ""}
 )
 
-// NewSource returns a source that streams from the server conn hands out.
+// newSource returns a source that streams from the server conn hands out.
 //
 // Parameters:
 //   - conn: hands out the server, refreshing its token when needed.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(conn Connector) *Source {
+func newSource(conn connector) *Source {
 	return &Source{conn: conn, parts: map[string]string{}, mu: sync.Mutex{}}
 }
 
@@ -88,7 +88,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 		return nil, err
 	}
 
-	body, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (io.ReadCloser, error) {
+	body, err := withRefresh(ctx, s.conn, func(server *pms.MediaServer) (io.ReadCloser, error) {
 		return server.Stream(ctx, part)
 	})
 	if err != nil {
@@ -98,7 +98,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
-		return WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (*http.Response, error) {
+		return withRefresh(ctx, s.conn, func(server *pms.MediaServer) (*http.Response, error) {
 			return server.FileRange(ctx, part, first, -1)
 		})
 	}
@@ -130,7 +130,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		return nil, err
 	}
 
-	stream, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) (*audio.Stream, error) {
+	stream, err := withRefresh(ctx, s.conn, func(server *pms.MediaServer) (*audio.Stream, error) {
 		return seek.Open(ctx, partFile{server: server, key: part}, offset)
 	})
 
@@ -188,7 +188,7 @@ func (s *Source) part(ctx context.Context, ref string) (string, error) {
 		return part, nil
 	}
 
-	tracks, err := WithRefresh(ctx, s.conn, func(server *pms.MediaServer) ([]pms.Metadata, error) {
+	tracks, err := withRefresh(ctx, s.conn, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -241,7 +241,7 @@ func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.server.FileRange(ctx, f.key, first, last)
 }
 
-// WithRefresh runs call on the current server, and once more on a refreshed one when the
+// withRefresh runs call on the current server, and once more on a refreshed one when the
 // token turns out to have expired.
 //
 // Parameters:
@@ -254,7 +254,7 @@ func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //   - error: the call or refresh failure.
 //
 //nolint:ireturn // T is whatever call returns, not an interface chosen here.
-func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *pms.MediaServer) (T, error)) (T, error) {
+func withRefresh[T any](ctx context.Context, conn connector, call func(server *pms.MediaServer) (T, error)) (T, error) {
 	var zero T
 
 	server, err := conn.Current(ctx)

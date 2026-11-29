@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -143,7 +144,7 @@ func fixturePath(t *testing.T, name string) string {
 func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
 	t.Helper()
 
-	return New(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
+	return newSource(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
 		Endpoints{Google: "", LoopbackMedia: false})
 }
 
@@ -169,8 +170,8 @@ func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 }
 
 // assertCookies checks that a run reads the browser cookies of spec: it starts with the options
-// [ytdlp.Cookies] gives spec, which end with the cookie pair. The tests of ytdlp cover where the
-// pair goes in each run.
+// every run of [ytdlp.Cookies] for spec starts with, which end with the cookie pair. The tests of
+// ytdlp cover where the pair goes in each run.
 //
 // Parameters:
 //   - t: the test.
@@ -179,7 +180,14 @@ func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 func assertCookies(t *testing.T, args []string, spec string) {
 	t.Helper()
 
-	base := ytdlp.Cookies(spec).Base()
+	// A run's options come first and end with the cookie pair, so they run up to the pair's value.
+	ref := ytdlp.Cookies(spec).FirstEntry("https://www.youtube.com/playlist?list=PL1")
+	pair := slices.Index(ref, "--cookies-from-browser")
+	require.GreaterOrEqual(t, pair, 0, "the run reads cookies: %v", ref)
+	require.Less(t, pair+1, len(ref))
+	require.Equal(t, spec, ref[pair+1])
+
+	base := ref[:pair+2]
 	require.GreaterOrEqual(t, len(args), len(base), "the run starts with the base options: %v", args)
 	assert.Equal(t, base, args[:len(base)])
 }

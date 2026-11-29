@@ -4,9 +4,7 @@
 package plex
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 
@@ -47,7 +45,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 		return err
 	}
 
-	_, err = WithRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
+	_, err = withRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -85,7 +83,7 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 		return err
 	}
 
-	_, err = WithRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
+	_, err = withRefresh(ctx, s, func(server *pms.MediaServer) (struct{}, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -121,7 +119,7 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 		return key, nil
 	}
 
-	hubs, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
+	hubs, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -180,33 +178,13 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 
 	path, isPlaylist := s.playlistImage(album)
 
-	return cover(WithRefresh(ctx, s, func(server *pms.MediaServer) (httpx.Image, error) {
+	img, err := withRefresh(ctx, s, func(server *pms.MediaServer) (httpx.Image, error) {
 		if isPlaylist {
 			return server.Image(ctx, path)
 		}
 
 		return server.Thumb(ctx, album)
-	}))
-}
+	})
 
-// cover turns a cover art download into the cover a source returns, telling an album without
-// one apart from a failure.
-//
-// Parameters:
-//   - img: the download.
-//   - err: the download's failure, or nil.
-//
-// Returns:
-//   - [io.ReadCloser]: the image, or nil on failure.
-//   - string: the media type the server sent.
-//   - error: err, also matching [source.ErrNoArt] when Plex has no image or sent an empty one.
-func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
-	switch {
-	case err == nil:
-		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
-	case errors.Is(err, pms.ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
-		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
-	default:
-		return nil, "", err
-	}
+	return source.Cover(img, err, pms.ErrNotFound)
 }

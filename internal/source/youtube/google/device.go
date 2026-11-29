@@ -39,7 +39,7 @@ const (
 	defaultLife = 30 * time.Minute
 )
 
-// StartDevice starts a device sign-in with the youtube.readonly scope alone.
+// startDevice starts a device sign-in with the youtube.readonly scope alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -47,7 +47,7 @@ const (
 // Returns:
 //   - *Device: the sign-in, with the code to show the user.
 //   - error: [ErrInvalidClient], [ErrBadResponse], or the call failure.
-func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
+func (c *Client) startDevice(ctx context.Context) (*Device, error) {
 	answer, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.DeviceAuthResponse, error) {
 		return c.config.DeviceAuth(ctx)
 	}, func(err error) error { return oauthFailure(err, ErrCodeExpired) })
@@ -79,7 +79,7 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 	}, nil
 }
 
-// Wait checks whether the user approved the sign-in until the user approves or refuses it, the
+// waitDevice checks whether the user approved the sign-in until the user approves or refuses it, the
 // code expires or ctx ends. It waits between checks as long as Google asks, and 5 seconds longer
 // each time Google asks to check less often, as RFC 8628 section 3.5 has it.
 //
@@ -91,7 +91,7 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 //   - oauth.Token: the tokens, with the refresh token to keep.
 //   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrBadResponse], the cause of
 //     ctx, or the call failure.
-func (c *Client) Wait(ctx context.Context, device *Device) (oauth.Token, error) {
+func (c *Client) waitDevice(ctx context.Context, device *Device) (oauth.Token, error) {
 	// x/oauth2 ends the wait at Expiry, and checks once every Interval seconds.
 	auth := &oauth2.DeviceAuthResponse{
 		DeviceCode: device.code.Reveal(), UserCode: device.UserCode, VerificationURI: device.URL,

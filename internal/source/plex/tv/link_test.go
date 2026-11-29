@@ -29,19 +29,19 @@ func TestServerLink(t *testing.T) {
 	fake := plextest.New(t, 2, [2]int{1, 0})
 	ctx := t.Context()
 
-	link, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	link, err := startLink(ctx, httpx.NewClient(), fake.URL(), "client-1", shortCode)
 	require.NoError(t, err)
-	assert.Equal(t, plextest.LinkCode, link.Code())
-	assert.Equal(t, plextest.LinkExpiresIn*time.Second, link.ExpiresIn())
+	assert.Equal(t, plextest.LinkCode, link.code())
+	assert.Equal(t, plextest.LinkExpiresIn*time.Second, link.expiresIn())
 
-	_, err = link.Servers(ctx)
+	_, err = link.servers(ctx)
 	require.ErrorIs(t, err, ErrNotLinked)
 
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
+	require.NoError(t, link.wait(ctx, time.Millisecond))
 
-	servers, err := link.Servers(ctx)
+	servers, err := link.servers(ctx)
 	require.NoError(t, err)
-	require.Len(t, Choices(servers), 1)
+	require.Len(t, offerable(servers), 1)
 
 	acct, fields, err := link.reach(ctx, &servers[0])
 	require.NoError(t, err)
@@ -50,9 +50,9 @@ func TestServerLink(t *testing.T) {
 	assert.Equal(t, plextest.Machine, acct.Extra[ExtraMachine])
 	assert.Equal(t, fake.ServerToken(), fields[FieldToken].Reveal())
 
-	link.Forget()
+	link.forget()
 
-	_, err = link.Servers(ctx)
+	_, err = link.servers(ctx)
 	require.ErrorIs(t, err, ErrNotLinked, "the account token is dropped once forgotten")
 }
 
@@ -62,10 +62,10 @@ func TestServerLink(t *testing.T) {
 func TestOverlongPIN(t *testing.T) {
 	t.Parallel()
 
-	var link Link
+	var link pinLink
 
 	link.setPIN(PIN{Code: plextest.LinkCode, ID: 1, ExpiresIn: math.MaxInt})
-	assert.Zero(t, link.ExpiresIn())
+	assert.Zero(t, link.expiresIn())
 	assert.True(t, link.expires.IsZero())
 }
 
@@ -76,15 +76,15 @@ func TestServerAuth(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 
-	link, err := StartAuth(t.Context(), httpx.NewClient(), fake.URL(), "client-1")
+	link, err := startLink(t.Context(), httpx.NewClient(), fake.URL(), "client-1", longCode)
 	require.NoError(t, err)
-	assert.Contains(t, link.AuthURL(), "code=abcdefgh")
-	assert.Zero(t, link.ExpiresIn())
+	assert.Contains(t, link.authURL(), "code=abcdefgh")
+	assert.Zero(t, link.expiresIn())
 
-	_, err = StartAuth(t.Context(), httpx.NewClient(), "::", "client-1")
+	_, err = startLink(t.Context(), httpx.NewClient(), "::", "client-1", longCode)
 	require.Error(t, err)
 
-	_, err = StartLink(t.Context(), httpx.NewClient(), "::", "client-1")
+	_, err = startLink(t.Context(), httpx.NewClient(), "::", "client-1", shortCode)
 	require.Error(t, err)
 }
 
@@ -96,32 +96,19 @@ func TestServerLinkWaitEnds(t *testing.T) {
 	fake := plextest.New(t, 1000, [2]int{1, 0})
 	ctx := t.Context()
 
-	link, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	link, err := startLink(ctx, httpx.NewClient(), fake.URL(), "client-1", shortCode)
 	require.NoError(t, err)
 
 	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
 	defer cancel()
 
-	err = link.Wait(short, time.Millisecond)
+	err = link.wait(short, time.Millisecond)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.NotErrorIs(t, err, ErrLinkExpired)
 
 	link.expires = time.Now().Add(20 * time.Millisecond)
 
-	require.ErrorIs(t, link.Wait(ctx, time.Millisecond), ErrLinkExpired)
-}
-
-// TestServerChoices covers offering the servers the account owns, and every server when it owns
-// none.
-func TestServerChoices(t *testing.T) {
-	t.Parallel()
-
-	shared := Resource{Name: "Friend", Owned: false}
-	own := Resource{Name: "Den", Owned: true}
-
-	assert.Equal(t, []Resource{own}, Choices([]Resource{shared, own}))
-	assert.Equal(t, []Resource{shared}, Choices([]Resource{shared}))
-	assert.Empty(t, Choices(nil))
+	require.ErrorIs(t, link.wait(ctx, time.Millisecond), ErrLinkExpired)
 }
 
 // TestLinkExpiredCategory covers an expired PIN reading as an expired sign-in code.

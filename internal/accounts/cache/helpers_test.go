@@ -345,7 +345,7 @@ func askAll(t *testing.T, conn source.Connection, reqs ...request) {
 	}
 }
 
-// browsing returns a connection that only browses b, as a cache from [New] does.
+// browsing returns a connection that only browses b, as a cache built over b alone does.
 //
 // Parameters:
 //   - b: the cache.

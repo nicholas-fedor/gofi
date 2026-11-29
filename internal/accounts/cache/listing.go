@@ -12,9 +12,9 @@ import (
 )
 
 // Wrap returns conn with its browser and each of its listings answered through one cache in
-// front of them, which keeps answers as [New] does. The listings are its artists, its tracks and
-// its playlists. A listing conn lacks stays nil. Its Refresh drops every kept answer, listings
-// included.
+// front of them, which keeps at most size answers, each fresh for ttl. The listings are its
+// artists, its tracks and its playlists. A listing conn lacks stays nil. Its Refresh drops every
+// kept answer, listings included.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold. It
@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - source.Connection: a copy of conn, answered through the cache.
 func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connection {
-	cached := New(conn.Browser, ttl, size)
+	cached := newBrowser(conn.Browser, ttl, size)
 
 	cached.artists, cached.tracks, cached.playlists = conn.Artists, conn.Tracks, conn.Lists
 
@@ -165,22 +165,5 @@ func (b *Browser) Playlists(
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure the listing behind the cache returned.
 func (b *Browser) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	req := request{ref: playlist, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kindPlaylistTracks}
-
-	held, gen, ok := b.lookup(req)
-	if ok {
-		return held.clone().tracks, nil
-	}
-
-	tracks, err := b.playlists.PlaylistTracks(ctx, playlist)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The cache passes the error through.
-	}
-
-	b.keep(ctx, req, gen, answer{
-		albums: catalog.Page[catalog.Album]{}, artists: catalog.Page[catalog.Artist]{},
-		trackPage: catalog.Page[catalog.Track]{}, playlists: catalog.Page[catalog.Playlist]{}, tracks: tracks,
-	})
-
-	return tracks, nil
+	return b.trackList(ctx, kindPlaylistTracks, playlist, b.playlists.PlaylistTracks)
 }

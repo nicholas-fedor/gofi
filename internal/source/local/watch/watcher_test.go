@@ -90,7 +90,7 @@ func TestRunDebounce(t *testing.T) {
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(album, "01 a.flac"), Op: fsnotify.Chmod}
 		r.fs.events <- fsnotify.Event{Name: elsewhere, Op: fsnotify.Create}
 
-		time.Sleep(Debounce - time.Millisecond)
+		time.Sleep(defaultDebounce - time.Millisecond)
 		synctest.Wait()
 		assert.Empty(t, r.index.take(), "the burst has not settled")
 
@@ -106,7 +106,7 @@ func TestRunDebounce(t *testing.T) {
 			time.Sleep(time.Second)
 		}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Len(t, r.index.take(), 2, "a burst of 40 seconds is rescanned at 30 seconds and once it settles")
 
@@ -158,11 +158,11 @@ func TestRunSettings(t *testing.T) {
 		synctest.Wait()
 		assert.Equal(t, source.WatchStatus{PollEvery: minutes(5), Watching: false}, brief(r.statuses.last()))
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Equal(t, []call{{root: "", paths: nil, roots: []string{local, share}}}, r.index.take())
 
-		time.Sleep(minutes(5) - Debounce)
+		time.Sleep(minutes(5) - defaultDebounce)
 		synctest.Wait()
 		assert.Equal(t, []call{{root: share, paths: []string{share}, roots: nil}}, r.index.take())
 
@@ -186,7 +186,7 @@ func TestRunSettings(t *testing.T) {
 		assert.Equal(t, source.WatchStatus{PollEvery: 0, Watching: false}, brief(r.statuses.last()))
 
 		r.change(func(s *fakeSettings) { s.watch = true })
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Equal(t, []call{{root: "", paths: nil, roots: []string{local, share}}}, r.index.take())
 
@@ -254,7 +254,7 @@ func TestRunFolderChanges(t *testing.T) {
 
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "New"), Op: fsnotify.Create}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Contains(t, r.fs.folders(), added, "the folder under the new one is watched")
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "New")}, roots: nil}}, r.index.take())
@@ -262,7 +262,7 @@ func TestRunFolderChanges(t *testing.T) {
 		require.NoError(t, os.Rename(filepath.Join(root, "Artist"), filepath.Join(root, "Moved")))
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "Artist"), Op: fsnotify.Rename}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.NotContains(t, r.fs.folders(), filepath.Join(root, "Artist", "Album"))
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "Artist")}, roots: nil}}, r.index.take())
@@ -271,14 +271,14 @@ func TestRunFolderChanges(t *testing.T) {
 		// watch shares the folder's inode. The folder is still there, so it stays watched.
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "New"), Op: fsnotify.Rename}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Contains(t, r.fs.folders(), added, "the folder still there is watched again")
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "New")}, roots: nil}}, r.index.take())
 
 		r.fs.errors <- fsnotify.ErrEventOverflow
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Equal(t, []call{{root: root, paths: []string{root}, roots: nil}}, r.index.take(),
 			"changes lost to a full queue rescan the folder whole")
@@ -321,13 +321,13 @@ func TestRunFailures(t *testing.T) {
 
 		r.fs.events <- fsnotify.Event{Name: file, Op: fsnotify.Write}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Contains(t, r.log.String(), "rescan panicked")
 
 		r.fs.events <- fsnotify.Event{Name: file, Op: fsnotify.Write}
 
-		time.Sleep(Debounce)
+		time.Sleep(defaultDebounce)
 		synctest.Wait()
 		assert.Len(t, r.index.take(), 2, "the failed startup rescan and the one after the panic")
 

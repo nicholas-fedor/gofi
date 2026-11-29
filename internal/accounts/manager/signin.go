@@ -218,7 +218,7 @@ func (m *Manager) Add(
 	}
 
 	if name == "" {
-		name, err = m.FreeName(ctx, found.Name)
+		name, err = m.freeName(ctx, found.Name)
 		if err != nil {
 			return source.Connection{}, signin.Result{}, err
 		}
@@ -229,7 +229,7 @@ func (m *Manager) Add(
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	return m.Enlist(ctx, creds, &added), found, nil
+	return m.enlist(ctx, creds, &added), found, nil
 }
 
 // SignInAgain takes the last step of a sign-in [Manager.BeginAgain] started for the source with
@@ -269,7 +269,7 @@ func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow)
 		return source.Connection{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	return m.Enlist(ctx, creds, &relinked), nil
+	return m.enlist(ctx, creds, &relinked), nil
 }
 
 // Next hands out the step taken already, then the flow's own.

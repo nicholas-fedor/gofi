@@ -4,10 +4,7 @@
 package subsonic
 
 import (
-	"bytes"
 	"context"
-	"errors"
-	"fmt"
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -32,7 +29,9 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return cover(s.client.CoverArt(ctx, s.coverID(album), source.ArtSize))
+	img, err := s.client.CoverArt(ctx, s.coverID(album), source.ArtSize)
+
+	return source.Cover(img, err, api.ErrNotFound)
 }
 
 // ReportPlaying shows the song as playing now on the server, through scrobble with
@@ -73,26 +72,4 @@ func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
 //   - error: always nil.
 func (s *server) ReportStopped(context.Context, *source.Play) error {
 	return nil
-}
-
-// cover turns a cover art download into the cover a source returns, telling an album without
-// one apart from a failure.
-//
-// Parameters:
-//   - img: the download.
-//   - err: the download's failure, or nil.
-//
-// Returns:
-//   - [io.ReadCloser]: the image, or nil on failure.
-//   - string: the media type the server sent.
-//   - error: err, also matching [source.ErrNoArt] when the server has no image or sent an empty one.
-func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
-	switch {
-	case err == nil:
-		return io.NopCloser(bytes.NewReader(img.Data)), img.Type, nil
-	case errors.Is(err, api.ErrNotFound) || errors.Is(err, httpx.ErrEmptyImage):
-		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
-	default:
-		return nil, "", err
-	}
 }

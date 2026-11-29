@@ -113,7 +113,7 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
-	hubs, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
+	hubs, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
@@ -253,7 +253,7 @@ func (s *server) artist(artist *pms.Metadata) catalog.Artist {
 //   - []pms.Metadata: the children.
 //   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
 func (s *server) children(ctx context.Context, key string) ([]pms.Metadata, error) {
-	children, err := WithRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
+	children, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 

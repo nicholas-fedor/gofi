@@ -164,9 +164,6 @@ func TestManagerAccounts(t *testing.T) {
 
 	_, err = f.manager.ByKey(ctx, "plex:9")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
-
-	assert.Same(t, http.DefaultClient, f.manager.Client())
-	assert.Same(t, f.db, f.manager.DB())
 }
 
 // TestManagerFreeName covers a name no source has, which stays. It also covers names taken in any
@@ -178,7 +175,7 @@ func TestManagerFreeName(t *testing.T) {
 	ctx := t.Context()
 
 	for base, want := range map[string]string{"Plex": "Plex", "navidrome": "navidrome-2", "Jellyfin": "Jellyfin-2"} {
-		name, err := f.manager.FreeName(ctx, base)
+		name, err := f.manager.freeName(ctx, base)
 		require.NoError(t, err)
 		assert.Equal(t, want, name, base)
 	}
@@ -187,7 +184,7 @@ func TestManagerFreeName(t *testing.T) {
 		map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
-	name, err := f.manager.FreeName(ctx, "Jellyfin")
+	name, err := f.manager.freeName(ctx, "Jellyfin")
 	require.NoError(t, err)
 	assert.Equal(t, "Jellyfin-3", name)
 }
@@ -205,7 +202,7 @@ func TestManagerEnlist(t *testing.T) {
 	acct, err := f.manager.ByKey(ctx, f.jellyfin)
 	require.NoError(t, err)
 
-	conn := f.manager.Enlist(ctx, creds, &acct)
+	conn := f.manager.enlist(ctx, creds, &acct)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, []string{f.jellyfin}, playing(f.registry))
 	assert.Equal(t, []string{"Jellyfin=t"}, f.opened)
@@ -277,7 +274,7 @@ func enlistAll(t *testing.T, f *managerFixture) {
 	for _, key := range []string{f.navidrome, f.jellyfin} {
 		acct, findErr := f.manager.ByKey(t.Context(), key)
 		require.NoError(t, findErr)
-		require.NoError(t, f.manager.Enlist(t.Context(), creds, &acct).Err)
+		require.NoError(t, f.manager.enlist(t.Context(), creds, &acct).Err)
 	}
 }
 

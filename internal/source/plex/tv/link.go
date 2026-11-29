@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"sync"
 	"time"
 
@@ -18,11 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Link is a plex.tv sign-in. It holds the PIN waiting for the user to approve it, then the
+// pinLink is a plex.tv sign-in. It holds the PIN waiting for the user to approve it, then the
 // account token it brings. Only the link holds that token until a server is added or the link
 // is dropped.
 // It is safe for concurrent use.
-type Link struct {
+type pinLink struct {
 	// tv talks to plex.tv as the client the sign-in belongs to.
 	tv *TV
 	// http sends the requests to the account's servers.
@@ -60,31 +59,33 @@ const (
 
 // Plex sign-in failures.
 var (
-	// ErrLinkExpired is returned by [Link.Wait] when the PIN expired before the user
+	// ErrLinkExpired is returned by a wait when the PIN expired before the user
 	// approved it. It matches [signin.ErrCodeExpired].
 	ErrLinkExpired = signin.Failure("the Plex code expired", signin.ErrCodeExpired)
 	// ErrNotLinked is returned when a link is asked for what only an approved one has.
 	ErrNotLinked = errors.New("the Plex sign-in was not approved")
 )
 
-// StartLink starts a plex.tv sign-in with a short code the user enters at [LinkPage].
+// startLink starts a plex.tv sign-in with a kind of code: a short one the user enters at
+// [LinkPage], or a long one the user approves through a link.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: the HTTP client.
 //   - base: plex.tv's address, usually [DefaultTV].
 //   - clientID: the client identifier, which names gofi among the account's devices.
+//   - kind: the kind of code.
 //
 // Returns:
-//   - *Link: the sign-in.
+//   - *pinLink: the sign-in.
 //   - error: the call failure.
-func StartLink(ctx context.Context, client *http.Client, base, clientID string) (*Link, error) {
+func startLink(ctx context.Context, client *http.Client, base, clientID string, kind codeKind) (*pinLink, error) {
 	link, err := newLink(client, base, clientID)
 	if err != nil {
 		return nil, err
 	}
 
-	pin, err := link.tv.CreateLinkPIN(ctx)
+	pin, err := link.tv.createPIN(ctx, kind)
 	if err != nil {
 		return nil, fmt.Errorf("start Plex sign-in: %w", err)
 	}
@@ -94,56 +95,28 @@ func StartLink(ctx context.Context, client *http.Client, base, clientID string) 
 	return link, nil
 }
 
-// StartAuth starts a plex.tv sign-in with a long code the user approves through
-// [Link.AuthURL].
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - client: the HTTP client.
-//   - base: plex.tv's address, usually [DefaultTV].
-//   - clientID: the client identifier, which names gofi among the account's devices.
-//
-// Returns:
-//   - *Link: the sign-in.
-//   - error: the call failure.
-func StartAuth(ctx context.Context, client *http.Client, base, clientID string) (*Link, error) {
-	link, err := newLink(client, base, clientID)
-	if err != nil {
-		return nil, err
-	}
-
-	pin, err := link.tv.CreatePIN(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("start Plex sign-in: %w", err)
-	}
-
-	link.setPIN(pin)
-
-	return link, nil
-}
-
-// AuthURL returns the page where the user approves the long code of [StartAuth].
+// authURL returns the page where the user approves a long code.
 //
 // Returns:
 //   - string: the link to open in a browser.
-func (l *Link) AuthURL() string {
-	return l.tv.AuthURL(l.pin)
+func (l *pinLink) authURL() string {
+	return l.tv.authURL(l.pin)
 }
 
-// Code returns the code the user enters at [LinkPage].
+// code returns the code the user enters at [LinkPage].
 //
 // Returns:
 //   - string: the code, such as K7Q4.
-func (l *Link) Code() string {
+func (l *pinLink) code() string {
 	return l.pin.Code
 }
 
-// ExpiresIn returns how long the PIN stays valid after plex.tv made it.
+// expiresIn returns how long the PIN stays valid after plex.tv made it.
 //
 // Returns:
 //   - [time.Duration]: the time, or zero when plex.tv did not say or gave a negative time or one
 //     too long for a Duration.
-func (l *Link) ExpiresIn() time.Duration {
+func (l *pinLink) expiresIn() time.Duration {
 	life, ok := audio.FrameTime(int64(l.pin.ExpiresIn), 1)
 	if !ok {
 		return 0
@@ -152,15 +125,55 @@ func (l *Link) ExpiresIn() time.Duration {
 	return life
 }
 
-// Forget drops the account token.
-func (l *Link) Forget() {
+// forget drops the account token.
+func (l *pinLink) forget() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	l.account = secrets.Secret{}
 }
 
-// Servers lists the Plex Media Servers the approved account can reach.
+// reach finds the best address of a server of the approved account. It returns the account to
+// keep for the server, without its name. It also returns the account's credential fields.
+//
+// Parameters:
+//   - ctx: bounds the checks.
+//   - server: the server.
+//
+// Returns:
+//   - accounts.Account: the account, with the server's address and details.
+//   - map[string]secrets.Secret: the server's token and the account token.
+//   - error: [ErrNotLinked], or [ErrUnreachable].
+func (l *pinLink) reach(
+	ctx context.Context, server *Resource,
+) (accounts.Account, map[string]secrets.Secret, error) {
+	account, err := l.token()
+	if err != nil {
+		return accounts.Account{}, nil, err
+	}
+
+	address, err := bestAddress(ctx, l.http, l.clientID, server)
+	if err != nil {
+		return accounts.Account{}, nil, fmt.Errorf("reach %s: %w", server.Name, err)
+	}
+
+	extra := map[string]string{ExtraClient: l.clientID, ExtraMachine: server.ClientIdentifier}
+	if l.base != DefaultTV {
+		extra[ExtraTV] = l.base
+	}
+
+	acct := accounts.Account{
+		Added: time.Time{}, Kind: accounts.KindPlex, Name: "", URL: address, User: "",
+		Server: accounts.KindPlex, Extra: extra,
+		Fields: nil, ID: 0, InSearch: true,
+	}
+
+	fields := map[string]secrets.Secret{FieldToken: secrets.New(server.AccessToken), FieldAccount: account}
+
+	return acct, fields, nil
+}
+
+// servers lists the Plex Media servers the approved account can reach.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -168,7 +181,7 @@ func (l *Link) Forget() {
 // Returns:
 //   - []Resource: the servers.
 //   - error: [ErrNotLinked], or the call failure.
-func (l *Link) Servers(ctx context.Context) ([]Resource, error) {
+func (l *pinLink) servers(ctx context.Context) ([]Resource, error) {
 	account, err := l.token()
 	if err != nil {
 		return nil, err
@@ -182,7 +195,34 @@ func (l *Link) Servers(ctx context.Context) ([]Resource, error) {
 	return servers, nil
 }
 
-// Wait checks every poll whether the user approved the PIN, and keeps the account token once
+// setPIN keeps the PIN and when it expires, counted from now.
+//
+// Parameters:
+//   - pin: the PIN.
+func (l *pinLink) setPIN(pin PIN) {
+	l.pin = pin
+	if life := l.expiresIn(); life > 0 {
+		l.expires = time.Now().Add(life)
+	}
+}
+
+// token returns the account token of an approved link.
+//
+// Returns:
+//   - secrets.Secret: the token.
+//   - error: [ErrNotLinked] before approval or after the token was dropped.
+func (l *pinLink) token() (secrets.Secret, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if l.account.Empty() {
+		return secrets.Secret{}, ErrNotLinked
+	}
+
+	return l.account, nil
+}
+
+// wait checks every poll whether the user approved the PIN, and keeps the account token once
 // they did.
 //
 // Parameters:
@@ -191,7 +231,7 @@ func (l *Link) Servers(ctx context.Context) ([]Resource, error) {
 //
 // Returns:
 //   - error: [ErrLinkExpired], the cancellation of ctx, or the call failure.
-func (l *Link) Wait(ctx context.Context, poll time.Duration) error {
+func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 	if !l.expires.IsZero() {
 		var cancel context.CancelFunc
 
@@ -203,7 +243,7 @@ func (l *Link) Wait(ctx context.Context, poll time.Duration) error {
 	defer ticker.Stop()
 
 	for {
-		account, err := l.tv.Claim(ctx, l.pin)
+		account, err := l.tv.claim(ctx, l.pin)
 
 		switch {
 		case err == nil:
@@ -229,73 +269,6 @@ func (l *Link) Wait(ctx context.Context, poll time.Duration) error {
 	}
 }
 
-// reach finds the best address of a server of the approved account. It returns the account to
-// keep for the server, without its name. It also returns the account's credential fields.
-//
-// Parameters:
-//   - ctx: bounds the checks.
-//   - server: the server.
-//
-// Returns:
-//   - accounts.Account: the account, with the server's address and details.
-//   - map[string]secrets.Secret: the server's token and the account token.
-//   - error: [ErrNotLinked], or [ErrUnreachable].
-func (l *Link) reach(
-	ctx context.Context, server *Resource,
-) (accounts.Account, map[string]secrets.Secret, error) {
-	account, err := l.token()
-	if err != nil {
-		return accounts.Account{}, nil, err
-	}
-
-	address, err := Reach(ctx, l.http, l.clientID, server)
-	if err != nil {
-		return accounts.Account{}, nil, fmt.Errorf("reach %s: %w", server.Name, err)
-	}
-
-	extra := map[string]string{ExtraClient: l.clientID, ExtraMachine: server.ClientIdentifier}
-	if l.base != DefaultTV {
-		extra[ExtraTV] = l.base
-	}
-
-	acct := accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindPlex, Name: "", URL: address, User: "",
-		Server: accounts.KindPlex, Extra: extra,
-		Fields: nil, ID: 0, InSearch: true,
-	}
-
-	fields := map[string]secrets.Secret{FieldToken: secrets.New(server.AccessToken), FieldAccount: account}
-
-	return acct, fields, nil
-}
-
-// setPIN keeps the PIN and when it expires, counted from now.
-//
-// Parameters:
-//   - pin: the PIN.
-func (l *Link) setPIN(pin PIN) {
-	l.pin = pin
-	if life := l.ExpiresIn(); life > 0 {
-		l.expires = time.Now().Add(life)
-	}
-}
-
-// token returns the account token of an approved link.
-//
-// Returns:
-//   - secrets.Secret: the token.
-//   - error: [ErrNotLinked] before approval or after the token was dropped.
-func (l *Link) token() (secrets.Secret, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	if l.account.Empty() {
-		return secrets.Secret{}, ErrNotLinked
-	}
-
-	return l.account, nil
-}
-
 // waitEnded returns why a wait ended without approval: the PIN expired, or ctx ended.
 //
 // Parameters:
@@ -303,37 +276,12 @@ func (l *Link) token() (secrets.Secret, error) {
 //
 // Returns:
 //   - error: [ErrLinkExpired], or the cancellation of ctx.
-func (l *Link) waitEnded(ctx context.Context) error {
+func (l *pinLink) waitEnded(ctx context.Context) error {
 	if !l.expires.IsZero() && errors.Is(ctx.Err(), context.DeadlineExceeded) && !time.Now().Before(l.expires) {
 		return ErrLinkExpired
 	}
 
 	return fmt.Errorf("finish Plex sign-in: %w", ctx.Err())
-}
-
-// Choices returns the servers to offer the user after a sign-in: the ones the account owns,
-// since servers shared with the account list beside its own. When the account owns none, it
-// offers every server.
-//
-// Parameters:
-//   - servers: the account's servers, from [Link.Servers].
-//
-// Returns:
-//   - []Resource: the servers to offer, in the order given.
-func Choices(servers []Resource) []Resource {
-	owned := make([]Resource, 0, len(servers))
-
-	for i := range servers {
-		if servers[i].Owned {
-			owned = append(owned, servers[i])
-		}
-	}
-
-	if len(owned) == 0 {
-		return slices.Clone(servers)
-	}
-
-	return owned
 }
 
 // newLink returns a link that talks to plex.tv at base as clientID, before its PIN.
@@ -344,15 +292,15 @@ func Choices(servers []Resource) []Resource {
 //   - clientID: the client identifier.
 //
 // Returns:
-//   - *Link: the link.
+//   - *pinLink: the link.
 //   - error: a base address that does not parse.
-func newLink(client *http.Client, base, clientID string) (*Link, error) {
+func newLink(client *http.Client, base, clientID string) (*pinLink, error) {
 	tv, err := NewTV(client, base, clientID)
 	if err != nil {
 		return nil, fmt.Errorf("start Plex sign-in: %w", err)
 	}
 
-	return &Link{
+	return &pinLink{
 		tv: tv, http: client, expires: time.Time{}, account: secrets.Secret{}, base: base, clientID: clientID,
 		pin: PIN{Code: "", ID: 0, ExpiresIn: 0}, mu: sync.Mutex{},
 	}, nil

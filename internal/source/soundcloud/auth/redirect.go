@@ -52,10 +52,10 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 		return secrets.Secret{}, ErrNotRedirect
 	}
 
-	return Values(got.Query(), state)
+	return redirectCode(got.Query(), state)
 }
 
-// Values reads what a redirect brings back: the state, which must be the sign-in's, then an
+// redirectCode reads what a redirect brings back: the state, which must be the sign-in's, then an
 // error or the code.
 //
 // Parameters:
@@ -66,7 +66,7 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 //   - secrets.Secret: the code.
 //   - error: [ErrState], [ErrDenied], [ErrNoCode],
 //     or a [*SignInError] naming the error code.
-func Values(values url.Values, state string) (secrets.Secret, error) {
+func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
 		return secrets.Secret{}, ErrState
 	}

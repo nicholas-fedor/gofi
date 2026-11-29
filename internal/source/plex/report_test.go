@@ -4,7 +4,6 @@
 package plex
 
 import (
-	"io"
 	"testing"
 	"time"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
@@ -78,28 +76,4 @@ func TestServerArt(t *testing.T) {
 		{album: "../320", wantErr: pms.ErrBadKey, noArt: false},
 	})
 	assert.Equal(t, 2, count.calls("/library/metadata/320/thumb")+count.calls("/library/metadata/330/thumb"))
-}
-
-// TestCover covers turning a cover art download into a cover: the image, a missing item or an
-// empty image as no cover art, and any other failure passed through as it is.
-func TestCover(t *testing.T) {
-	t.Parallel()
-
-	body, mediaType, err := cover(httpx.Image{Type: "image/webp", Data: []byte("RIFF")}, nil)
-	require.NoError(t, err)
-	assert.Equal(t, "image/webp", mediaType)
-
-	data, err := io.ReadAll(body)
-	require.NoError(t, err)
-	assert.Equal(t, "RIFF", string(data))
-
-	for _, failure := range []error{pms.ErrNotFound, httpx.ErrEmptyImage} {
-		_, _, err = cover(httpx.Image{Type: "", Data: nil}, failure)
-		require.ErrorIs(t, err, source.ErrNoArt, failure.Error())
-		require.ErrorIs(t, err, failure)
-	}
-
-	_, _, err = cover(httpx.Image{Type: "", Data: nil}, httpx.ErrNotImage)
-	require.ErrorIs(t, err, httpx.ErrNotImage)
-	require.NotErrorIs(t, err, source.ErrNoArt, "a page in place of an image is worth asking for again")
 }

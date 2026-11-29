@@ -47,7 +47,7 @@ func TestNew(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := New(next, tt.ttl, tt.size)
+			cached := newBrowser(next, tt.ttl, tt.size)
 
 			assert.Same(t, next, cached.next)
 			assert.Equal(t, tt.ttl, cached.ttl)
@@ -116,7 +116,7 @@ func TestBrowserEvicts(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := New(next, time.Minute, tt.size)
+			cached := newBrowser(next, time.Minute, tt.size)
 
 			for i, s := range tt.steps {
 				want := next.count(s.req)
@@ -157,7 +157,7 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := New(next, time.Minute, 16)
+			cached := newBrowser(next, time.Minute, 16)
 			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
 
 			ctx, cancel := context.WithCancel(t.Context())
@@ -234,7 +234,7 @@ func TestBrowserInFlight(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				next := newFakeBrowser()
-				cached := New(next, time.Minute, 16)
+				cached := newBrowser(next, time.Minute, 16)
 				hold := next.holdCalls()
 				reqs := []request{albumsReq("", 0, 100), tracksReq("al-1")}
 				results := make(chan result)
@@ -356,7 +356,7 @@ func TestBrowserConcurrent(t *testing.T) {
 	}
 
 	next := newFakeBrowser()
-	cached := New(next, time.Minute, size)
+	cached := newBrowser(next, time.Minute, size)
 	cached.artists, cached.tracks = next, next
 	listed := source.Connection{Browser: cached, Artists: cached, Tracks: cached}
 

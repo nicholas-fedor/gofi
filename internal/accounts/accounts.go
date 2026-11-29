@@ -80,9 +80,9 @@ var (
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )
 
-// Add records a source under a name no source has in any case. Its address must pass
-// [CheckURL]. Add then stores the source's credentials. When they cannot be stored, the source is
-// removed again, so a source never exists without them.
+// Add records a source under a name no source has in any case. Its address must be http or https
+// with a host, and carry no credentials or query. Add then stores the source's credentials. When
+// they cannot be stored, the source is removed again, so a source never exists without them.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
@@ -103,7 +103,7 @@ func Add(
 		return Account{}, nameErr
 	}
 
-	_, urlErr := CheckURL(acct.URL)
+	_, urlErr := checkURL(acct.URL)
 	if urlErr != nil {
 		return Account{}, urlErr
 	}

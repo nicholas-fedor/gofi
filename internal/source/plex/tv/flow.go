@@ -21,12 +21,12 @@ import (
 type Flow struct {
 	// client sends the calls.
 	client *http.Client
-	// start starts the sign-in, with the short code or the long one.
-	start func(ctx context.Context, client *http.Client, base, clientID string) (*Link, error)
+	// code is the kind of code the sign-in starts with.
+	code codeKind
 	// page returns the page the user approves the sign-in on.
-	page func(link *Link) string
+	page func(link *pinLink) string
 	// link is the sign-in once its first step started it, or nil.
-	link *Link
+	link *pinLink
 	// chosen is the server the user chose, or nil.
 	chosen *Resource
 	// tv is plex.tv's address.
@@ -98,15 +98,15 @@ var _ signin.Flow = (*Flow)(nil)
 //   - error: [signin.ErrUnknownMethod], or the random source failure.
 func NewFlow(opts *FlowOptions) (*Flow, error) {
 	var (
-		start func(ctx context.Context, client *http.Client, base, clientID string) (*Link, error)
-		page  func(link *Link) string
+		code codeKind
+		page func(link *pinLink) string
 	)
 
 	switch opts.Method {
 	case signin.MethodCode:
-		start, page = StartLink, func(*Link) string { return LinkPage }
+		code, page = shortCode, func(*pinLink) string { return LinkPage }
 	case signin.MethodLink:
-		start, page = StartAuth, (*Link).AuthURL
+		code, page = longCode, (*pinLink).authURL
 	default:
 		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, opts.Method)
 	}
@@ -117,7 +117,7 @@ func NewFlow(opts *FlowOptions) (*Flow, error) {
 	}
 
 	return &Flow{
-		client: opts.Client, start: start, page: page, link: nil, chosen: nil, tv: opts.TV, clientID: clientID,
+		client: opts.Client, code: code, page: page, link: nil, chosen: nil, tv: opts.TV, clientID: clientID,
 		server: opts.Server, machine: opts.Machine, choices: nil, poll: opts.Poll, stage: stageStart,
 	}, nil
 }
@@ -128,7 +128,7 @@ func NewFlow(opts *FlowOptions) (*Flow, error) {
 //   - error: nil.
 func (f *Flow) Close() error {
 	if f.link != nil {
-		f.link.Forget()
+		f.link.forget()
 	}
 
 	return nil
@@ -174,7 +174,7 @@ func (f *Flow) Next(ctx context.Context) (signin.Step, error) {
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
-	link, err := f.start(ctx, f.client, f.tv, f.clientID)
+	link, err := startLink(ctx, f.client, f.tv, f.clientID, f.code)
 	if err != nil {
 		return nil, err
 	}
@@ -182,12 +182,12 @@ func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
 	f.link, f.stage = link, stageWait
 
 	return signin.Prompt{
-		Listening: nil, Paste: nil, Code: link.Code(), URL: f.page(link), Redirect: "", Expires: link.ExpiresIn(),
+		Listening: nil, Paste: nil, Code: link.code(), URL: f.page(link), Redirect: "", Expires: link.expiresIn(),
 	}, nil
 }
 
 // offer returns the servers to offer: the one the source was added with, the one the sign-in
-// names, or the account's [Choices].
+// names, or the servers the account owns, and every server when it owns none.
 //
 // Parameters:
 //   - servers: the account's servers.
@@ -205,14 +205,14 @@ func (f *Flow) offer(servers []Resource) ([]Resource, error) {
 
 		return servers[index : index+1], nil
 	case f.server != "":
-		server, err := Choose(servers, f.server)
+		server, err := choose(servers, f.server)
 		if err != nil {
 			return nil, err
 		}
 
 		return []Resource{server}, nil
 	default:
-		choices := Choices(servers)
+		choices := offerable(servers)
 		if len(choices) == 0 {
 			return nil, ErrNoServer
 		}
@@ -261,7 +261,7 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 	}
 
 	f.stage = stageDone
-	f.link.Forget()
+	f.link.forget()
 
 	return signin.Done{Result: signin.Result{
 		Secrets: fields, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
@@ -282,12 +282,12 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) wait(ctx context.Context) (signin.Step, error) {
-	err := f.link.Wait(ctx, f.poll)
+	err := f.link.wait(ctx, f.poll)
 	if err != nil {
 		return nil, err
 	}
 
-	servers, err := f.link.Servers(ctx)
+	servers, err := f.link.servers(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -111,7 +111,7 @@ func TestAlbumList(t *testing.T) {
 			server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
 				query := r.URL.Query()
 				assert.Equal(t, "/rest/getAlbumList2", r.URL.Path)
-				assert.Equal(t, ListNewest, query.Get("type"))
+				assert.Equal(t, listNewest, query.Get("type"))
 				assert.Equal(t, tt.wantOffset, query.Get("offset"))
 				assert.Equal(t, tt.wantSize, query.Get("size"))
 

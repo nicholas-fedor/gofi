@@ -22,8 +22,8 @@ import (
 // Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
 //
-// A Browser from [New] caches the [source.Browser] methods. A Browser from [Wrap] also caches
-// the listings of the connection behind it: its artists, its tracks and its playlists.
+// A Browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts
+// it in front of: its artists, its tracks and its playlists.
 type Browser struct {
 	// next answers the requests the cache holds no fresh answer to.
 	next source.Browser
@@ -114,7 +114,7 @@ const (
 	kindPlaylistTracks
 )
 
-// The ttl and size callers pass to [New] for a live source.
+// The ttl and size callers pass to [Wrap] for a live source.
 const (
 	// DefaultTTL is how long an answer stays fresh.
 	DefaultTTL = 10 * time.Minute
@@ -130,7 +130,7 @@ var (
 	_ source.PlaylistBrowser = (*Browser)(nil)
 )
 
-// New returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
+// newBrowser returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
 // ttl of zero or less keeps nothing, and so does a size below one. Then every call reaches next.
 // It caches the [source.Browser] methods only, and [Wrap] caches the listings of a connection
 // too.
@@ -142,7 +142,7 @@ var (
 //
 // Returns:
 //   - *Browser: the cache.
-func New(next source.Browser, ttl time.Duration, size int) *Browser {
+func newBrowser(next source.Browser, ttl time.Duration, size int) *Browser {
 	return &Browser{
 		next: next, artists: nil, tracks: nil, playlists: nil, entries: make(map[request]*entry), order: list.New(),
 		ttl: ttl, size: size, generation: 0, mu: sync.Mutex{},
@@ -160,24 +160,7 @@ func New(next source.Browser, ttl time.Duration, size int) *Browser {
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure next returned.
 func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
-	req := request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kindAlbumTracks}
-
-	held, gen, ok := b.lookup(req)
-	if ok {
-		return held.clone().tracks, nil
-	}
-
-	tracks, err := b.next.AlbumTracks(ctx, album)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The cache passes next's error through unchanged.
-	}
-
-	b.keep(ctx, req, gen, answer{
-		albums: catalog.Page[catalog.Album]{}, artists: catalog.Page[catalog.Artist]{},
-		trackPage: catalog.Page[catalog.Track]{}, playlists: catalog.Page[catalog.Playlist]{}, tracks: tracks,
-	})
-
-	return tracks, nil
+	return b.trackList(ctx, kindAlbumTracks, album, b.next.AlbumTracks)
 }
 
 // Albums returns one page of albums. It answers from the cache when it holds a fresh answer to
@@ -300,6 +283,41 @@ func (b *Browser) lookup(req request) (answer, uint64, bool) {
 	b.order.MoveToFront(held.el)
 
 	return held.answer, b.generation, true
+}
+
+// trackList returns the tracks of the album or the playlist whose Ref is ref. It answers from the
+// cache when it holds a fresh answer, and asks fetch otherwise.
+//
+// Parameters:
+//   - ctx: bounds the call to fetch.
+//   - kind: the method called, for an album's tracks or a playlist's.
+//   - ref: the Ref of the album or the playlist.
+//   - fetch: asks the source behind the cache for the tracks.
+//
+// Returns:
+//   - []catalog.Track: the tracks, which the caller may change.
+//   - error: the failure fetch returned.
+func (b *Browser) trackList(
+	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
+) ([]catalog.Track, error) {
+	req := request{ref: ref, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind}
+
+	held, gen, ok := b.lookup(req)
+	if ok {
+		return held.clone().tracks, nil
+	}
+
+	tracks, err := fetch(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	b.keep(ctx, req, gen, answer{
+		albums: catalog.Page[catalog.Album]{}, artists: catalog.Page[catalog.Artist]{},
+		trackPage: catalog.Page[catalog.Track]{}, playlists: catalog.Page[catalog.Playlist]{}, tracks: tracks,
+	})
+
+	return tracks, nil
 }
 
 // clone returns a copy of the answer that shares no slice with it.

@@ -163,7 +163,7 @@ func TestSearch(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), hangGuard)
 	defer cancel()
 
-	artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).Search(ctx, jellyfintest.CatalogUserID, "  angel ", 5)
+	artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).SearchWithin(ctx, jellyfintest.CatalogUserID, "  angel ", everyKind(5))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ar5"}, ids(artists))
 	assert.Equal(t, []string{"al9"}, ids(albums))
@@ -221,7 +221,7 @@ func TestSearchFailure(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), hangGuard)
 			defer cancel()
 
-			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).Search(ctx, jellyfintest.CatalogUserID, "angel", 5)
+			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).SearchWithin(ctx, jellyfintest.CatalogUserID, "angel", everyKind(5))
 			require.ErrorIs(t, err, tt.want)
 			require.ErrorContains(t, err, "search "+tt.failing+": ")
 			require.NotErrorIs(t, err, context.Canceled)
@@ -264,7 +264,7 @@ func TestSearchCanceled(t *testing.T) {
 	done := make(chan error, 1)
 
 	go func() {
-		_, _, _, err := client.Search(ctx, jellyfintest.CatalogUserID, "angel", 5)
+		_, _, _, err := client.SearchWithin(ctx, jellyfintest.CatalogUserID, "angel", everyKind(5))
 		done <- err
 	}()
 
@@ -319,7 +319,7 @@ func TestSearchEnded(t *testing.T) {
 			ctx, cancel := tt.end(t.Context())
 			defer cancel()
 
-			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).Search(ctx, jellyfintest.CatalogUserID, "angel", 5)
+			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).SearchWithin(ctx, jellyfintest.CatalogUserID, "angel", everyKind(5))
 			require.ErrorIs(t, err, tt.want)
 			assert.Nil(t, artists)
 			assert.Nil(t, albums)
@@ -359,8 +359,8 @@ func TestSearchNothing(t *testing.T) {
 				answerEmptyRequest(w, r)
 			})
 
-			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).Search(
-				t.Context(), jellyfintest.CatalogUserID, tt.query, tt.limit,
+			artists, albums, tracks, err := newClient(t, server, jellyfintest.ServerToken).SearchWithin(
+				t.Context(), jellyfintest.CatalogUserID, tt.query, everyKind(tt.limit),
 			)
 			require.NoError(t, err)
 			assert.Nil(t, artists)
@@ -414,4 +414,15 @@ func TestSearchWithinCuts(t *testing.T) {
 	_, albums, _, err := newClient(t, server, jellyfintest.ServerToken).SearchWithin(t.Context(), jellyfintest.CatalogUserID, "a", limits)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"al1", "al2"}, ids(albums))
+}
+
+// everyKind returns the same limit for every kind of match, as a search of everything asks.
+//
+// Parameters:
+//   - limit: the most matches of each kind.
+//
+// Returns:
+//   - Limits: the limits.
+func everyKind(limit int) Limits {
+	return Limits{Artists: limit, Albums: limit, Tracks: limit}
 }

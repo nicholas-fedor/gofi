@@ -233,14 +233,6 @@ func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 	}
 }
 
-// Path returns the yt-dlp executable.
-//
-// Returns:
-//   - string: the path.
-func (r *Runner) Path() string {
-	return r.path
-}
-
 // Version asks yt-dlp for its version.
 //
 // Parameters:

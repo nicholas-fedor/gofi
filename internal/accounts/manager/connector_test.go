@@ -152,30 +152,30 @@ func TestConnect(t *testing.T) {
 	connector := NewConnector(openers)
 	openers[accounts.KindJellyfin] = connectKind(refusingOpener)
 
-	conn := connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn := connector.connect(ctx, creds, &acct, http.DefaultClient)
 	require.NoError(t, conn.Err)
 	assert.NotNil(t, conn.Open)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.Equal(t, []string{"den=tok"}, opened)
 
-	conn = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = Connector{kinds: nil}.connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, ErrUnknownKind, "the zero connector knows no kind")
 
 	refusing := NewConnector(map[string]accounts.Kind{accounts.KindJellyfin: connectKind(refusingOpener)})
-	conn = refusing.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = refusing.connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	assert.Nil(t, conn.Open)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "token")))
 
-	conn = connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = connector.connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, source.ErrSignIn)
 	require.ErrorIs(t, conn.Err, secrets.ErrNotFound)
 	assert.Equal(t, source.StatusSignIn, conn.Status)
 	assert.Len(t, opened, 1, "nothing opens without the credentials")
 }
 
-// TestEnlist covers an account joining the registrar under its key when its server builds, and
+// TestEnlist covers an account joining the registry under its key when its server builds, and
 // one whose server cannot be built coming back with the reason and registering nothing.
 func TestEnlist(t *testing.T) {
 	t.Parallel()

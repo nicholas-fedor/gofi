@@ -53,7 +53,7 @@ func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media
 
 	acct := cookieAccount()
 
-	src, err := Connect(t.Context(), nil, &acct, yt.Runner(), testClient(t, server), Endpoints{})
+	src, err := connect(t.Context(), nil, &acct, yt.Runner(), testClient(t, server), Endpoints{})
 	require.NoError(t, err)
 
 	return src
@@ -190,7 +190,7 @@ func TestCookiesEveryRun(t *testing.T) {
 		require.NoError(t, err, ref)
 	}
 
-	described, err := src.Describe(ctx)
+	described, err := src.describe(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", described)
 
@@ -263,7 +263,7 @@ func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Sour
 
 	acct := bothAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
+	src, err := connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
 	require.NoError(t, err)
 	require.NotNil(t, src.session)
 
@@ -413,10 +413,10 @@ func TestBothDescribe(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 	src := newBothSource(t, yt, api)
 
-	described, err := src.Describe(t.Context())
+	described, err := src.describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work) · Google account · nick, 7 playlists", described)
-	assert.Equal(t, youtubelogin.ModeBoth, src.Login().Mode())
+	assert.Equal(t, youtubelogin.ModeBoth, src.currentLogin().Mode())
 	assert.Nil(t, src.locked(), "the cookies' account judges what plays")
 }
 

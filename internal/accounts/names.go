@@ -18,12 +18,12 @@ import (
 const (
 	// LocalName is the name the source commands give the local music folders.
 	LocalName = source.LocalKey
-	// PlaylistsName is the name gofi's own playlists go by as a source.
-	PlaylistsName = source.PlaylistsKey
+	// playlistsName is the name gofi's own playlists go by as a source.
+	playlistsName = source.PlaylistsKey
 )
 
 // ErrReservedName is returned for [LocalName], which means the local music folders, and for
-// [PlaylistsName], which means gofi's own playlists.
+// gofi, which means gofi's own playlists.
 var ErrReservedName = errors.New("the names local and gofi are kept for gofi's own sources")
 
 // sourceName is the form of a source name.
@@ -37,13 +37,13 @@ var sourceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 //
 // Returns:
 //   - error: [ErrBadName] for a name outside the allowed form, [ErrReservedName] for
-//     [LocalName] or [PlaylistsName] in any case, or nil.
+//     [LocalName] or gofi in any case, or nil.
 func CheckName(name string) error {
 	if !sourceName.MatchString(name) {
 		return fmt.Errorf("%w: %q", ErrBadName, name)
 	}
 
-	if strings.EqualFold(name, LocalName) || strings.EqualFold(name, PlaylistsName) {
+	if strings.EqualFold(name, LocalName) || strings.EqualFold(name, playlistsName) {
 		return fmt.Errorf("%w: %q", ErrReservedName, name)
 	}
 

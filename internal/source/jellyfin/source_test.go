@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
@@ -355,7 +356,7 @@ func TestSourceOpen(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 		}
 	})
-	source := sourceOf(t, server)
+	source := sourceOf(t, server.URL, httpx.NewClient())
 
 	stream, err := source.Open(t.Context(), "s1")
 	require.NoError(t, err)
@@ -392,7 +393,7 @@ func TestSourceFFmpegFormats(t *testing.T) {
 		w.Header().Set("Content-Type", "audio/x-wavpack")
 		_, _ = w.Write([]byte("wvpk"))
 	})
-	plain := sourceOf(t, server)
+	plain := sourceOf(t, server.URL, httpx.NewClient())
 
 	for _, src := range []*Source{
 		{client: plain.client, userID: jellyfintest.CatalogUserID, containers: api.FFmpegContainers}, plain,
