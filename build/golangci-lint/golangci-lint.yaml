@@ -537,7 +537,6 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/components/paging$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
             - github.com/nicholas-fedor/gofi/internal/tui/components/box$
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog$
             - github.com/nicholas-fedor/gofi/internal/tui/components/detail$
             - github.com/nicholas-fedor/gofi/internal/tui/components/form$
             - github.com/nicholas-fedor/gofi/internal/tui/components/grid$
@@ -567,6 +566,63 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: pane draws the lines the Settings sections pass in as values, and knows the settings alone of gofi's domains
+        # The components draw what their callers pass in, so none of them imports a caller: no
+        # overlay, no part of the main panel, no part of the screen and no player.
+        components-below-callers:
+          list-mode: lax
+          files:
+            - "**/internal/tui/components/*.go"
+            - "**/internal/tui/components/**/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay
+              desc: a component draws what its caller passes in, and imports no overlay
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel
+              desc: a component draws what its caller passes in, and imports no part of the main panel
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/screen
+              desc: a component draws what its caller passes in, and imports no part of the screen
+            - pkg: github.com/nicholas-fedor/gofi/internal/tui/player
+              desc: a component draws what its caller passes in, and imports no player
+        # A source card draws a source's listing and status, and names the two credential backends
+        # through internal/secrets. It imports nothing else of the backend.
+        sourcecard-reads-the-listing:
+          list-mode: strict
+          files:
+            - "**/internal/tui/components/sourcecard/*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/nicholas-fedor/gofi/internal/format$
+            - github.com/nicholas-fedor/gofi/internal/secrets$
+            - github.com/nicholas-fedor/gofi/internal/source$
+            - github.com/nicholas-fedor/gofi/internal/sourcelist$
+            - github.com/nicholas-fedor/gofi/internal/tui/components/menu$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: a source card draws the source listing with the menu and the foundations, and of the backend reads only source, sourcelist, secrets and format
+        # The toasts draw the messages the TUI pushes with the foundations. Of the backend they read
+        # only internal/scrobble, for the scrobble wording.
+        toast-draws-messages:
+          list-mode: strict
+          files:
+            - "**/internal/tui/overlay/toast/*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - charm.land/bubbletea/v2$
+            - github.com/nicholas-fedor/gofi/internal/scrobble$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/ask$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/layout$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
+            - github.com/nicholas-fedor/gofi/internal/tui/foundations/theme$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the toasts draw what the TUI pushes with the foundations, and of the backend read only internal/scrobble for its wording
         artwork-render-pure:
           list-mode: lax
           files:
