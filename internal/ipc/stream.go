@@ -87,7 +87,7 @@ func (c *Client) TakeOver(
 //     answering requests after a refusal.
 func (s *Server) answerTakeover(conn net.Conn, req *request) (*response, connState) {
 	if s.takeover == nil {
-		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
+		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: codeMethodNotFound}), connOpen
 	}
 
 	if _, unix := conn.(*net.UnixConn); !unix {

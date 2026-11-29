@@ -37,7 +37,7 @@ func TestResolve(t *testing.T) {
 	resolve()
 	assert.Equal(t, "v9.9.9", version, "a stamped version is kept")
 
-	version = DefaultVersion
+	version = defaultVersion
 
 	resolve()
 	assert.NotEmpty(t, version, "the default is kept or replaced by the module version")

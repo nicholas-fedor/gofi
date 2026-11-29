@@ -16,7 +16,7 @@ import (
 // catalogResult is what one search3 call found, each kind in album order.
 type catalogResult struct {
 	// Artist lists the artists found.
-	Artist []Artist `json:"artist"`
+	Artist []catalogArtist `json:"artist"`
 	// Album lists the albums found.
 	Album []Album `json:"album"`
 	// Song lists the songs found.

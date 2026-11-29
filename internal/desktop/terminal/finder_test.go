@@ -101,7 +101,7 @@ func TestDefaultFallback(t *testing.T) {
 	w := newWorld(t)
 
 	_, err := w.finder().Default()
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 
 	sys := w.dirs.Data[1]
 	w.entry(t, sys, "alacritty.desktop", "alacritty", "")
@@ -177,7 +177,7 @@ func TestEntries(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = w.finder().Find("broken.desktop")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 }
 
 // TestCommand covers the command lines of terminals:
@@ -215,7 +215,7 @@ func TestCommand(t *testing.T) {
 
 	gone := Entry{Exec: []string{"gone"}}
 	_, err := w.finder().Command(&gone, "gofi", "gofi", nil)
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 }
 
 // TestWhich covers finding a program: by its own path, on the search path, and not at all.
@@ -236,6 +236,6 @@ func TestWhich(t *testing.T) {
 
 	for _, name := range []string{"notes", "missing", filepath.Join(w.bin, "missing")} {
 		_, err = w.finder().Which(name)
-		require.ErrorIs(t, err, ErrNotFound, name)
+		require.ErrorIs(t, err, errNotFound, name)
 	}
 }

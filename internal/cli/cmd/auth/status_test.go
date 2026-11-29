@@ -63,6 +63,6 @@ func TestStatusOutdated(t *testing.T) {
 
 	_, err := session.OpenReadOnly(t.Context(), data)
 	require.ErrorIs(t, err, store.ErrSchemaOutdated)
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }

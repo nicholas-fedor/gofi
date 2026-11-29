@@ -18,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
@@ -119,7 +118,7 @@ func TestLocalSearchOutdated(t *testing.T) {
 	version := storetest.Outdated(t, path)
 
 	err := runTo(t, data, io.Discard, "local", "search", "angel")
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }
 

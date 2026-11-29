@@ -5,7 +5,9 @@ package terminal
 
 import "strings"
 
-// Command returns the command line that runs argv in a terminal. It holds, in order:
+// Command returns the command line that runs argv in a terminal.
+//
+// It holds, in order:
 //   - the terminal's own command line, its program as an absolute path.
 //   - the arguments that set the window's app ID and title, where the terminal takes them.
 //   - its execution argument and argv.
@@ -18,7 +20,7 @@ import "strings"
 //
 // Returns:
 //   - []string: the command line.
-//   - error: [ErrNotFound] when the terminal's program is not.
+//   - error: a not-found failure when the terminal's program is not found.
 func (f *Finder) Command(entry *Entry, appID, title string, argv []string) ([]string, error) {
 	program, err := f.Which(entry.Exec[0])
 	if err != nil {

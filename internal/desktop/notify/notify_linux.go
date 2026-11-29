@@ -21,7 +21,7 @@ import (
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [bus.ErrUnreachable] when the session has no bus, or
+//   - error: a failure wrapping [followers.ErrUnavailable] when the session has no bus, or
 //     [bus.ErrLost] once its connection closes.
 func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := n.session.Conn(ctx)
@@ -44,7 +44,7 @@ func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error 
 //
 // Returns:
 //   - string: the service's name and version, such as dunst 1.11.0.
-//   - error: a failure wrapping [bus.ErrUnreachable] or [ErrNoService].
+//   - error: a failure wrapping [followers.ErrUnavailable] or [ErrNoService].
 func Probe(ctx context.Context) (string, error) {
 	conn, err := bus.Connect(ctx)
 	if err != nil {

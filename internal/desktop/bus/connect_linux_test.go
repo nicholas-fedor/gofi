@@ -64,7 +64,7 @@ func TestLocate(t *testing.T) {
 
 			got, err := locate(tt.env, tt.runtimeDir)
 			if tt.wantErr {
-				require.ErrorIs(t, err, ErrUnreachable)
+				require.ErrorIs(t, err, errUnreachable)
 
 				return
 			}
@@ -84,7 +84,7 @@ func TestLocate(t *testing.T) {
 func TestDial(t *testing.T) {
 	t.Parallel()
 
-	conn, err := Dial(t.Context(), bustest.Start(t))
+	conn, err := dial(t.Context(), bustest.Start(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 	assert.NotEmpty(t, conn.Names(), "the bus gave the connection a unique name")
@@ -116,8 +116,8 @@ func TestDial(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 			defer cancel()
 
-			_, err := Dial(ctx, tt.address)
-			require.ErrorIs(t, err, ErrUnreachable)
+			_, err := dial(ctx, tt.address)
+			require.ErrorIs(t, err, errUnreachable)
 		})
 	}
 }
@@ -136,7 +136,7 @@ func TestConnect(t *testing.T) {
 	t.Setenv(addressVar, "")
 
 	_, err = Connect(t.Context())
-	require.ErrorIs(t, err, ErrUnreachable)
+	require.ErrorIs(t, err, errUnreachable)
 }
 
 // listen returns the address of a Unix socket whose connections are handed to serve.

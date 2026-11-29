@@ -37,18 +37,16 @@ const (
 )
 
 var (
-	// ErrPathTooLong is returned by [Listen] for a socket path the OS cannot bind.
-	ErrPathTooLong = errors.New("socket path too long")
-	// ErrNotSocket is returned by [Listen] when something other than a socket is at the path.
-	ErrNotSocket = errors.New("not a socket")
-	// ErrForeignPeer is reported when another user is at the other end of the socket: a client
-	// that connects to the server, or a server that a client reaches.
-	ErrForeignPeer = errors.New("connection from another user")
+	// errPathTooLong is returned by [Listen] for a socket path the OS cannot bind.
+	errPathTooLong = errors.New("socket path too long")
+	// errNotSocket is returned by [Listen] when something other than a socket is at the path.
+	errNotSocket = errors.New("not a socket")
 )
 
 // Listen binds the socket at path, replacing a socket left behind by an instance that exited
-// without cleaning up. The caller must hold the instance lock, which makes any socket at path
-// stale.
+// without cleaning up.
+//
+// The caller must hold the instance lock, which makes any socket at path stale.
 //
 // Parameters:
 //   - ctx: bounds the bind.
@@ -56,10 +54,11 @@ var (
 //
 // Returns:
 //   - [net.Listener]: the listener, which removes the socket when closed.
-//   - error: [ErrPathTooLong], [ErrNotSocket], or the bind failure.
+//   - error: a refusal of a path too long to bind or of something other than a socket at path,
+//     or the bind failure.
 func Listen(ctx context.Context, path string) (net.Listener, error) {
 	if len(path) > maxSocketPath {
-		return nil, fmt.Errorf("%w: %s", ErrPathTooLong, path)
+		return nil, fmt.Errorf("%w: %s", errPathTooLong, path)
 	}
 
 	info, err := os.Lstat(path)
@@ -70,7 +69,7 @@ func Listen(ctx context.Context, path string) (net.Listener, error) {
 	case err != nil:
 		return nil, fmt.Errorf("check socket: %w", err)
 	case info.Mode().Type() != fs.ModeSocket:
-		return nil, fmt.Errorf("%w: %s", ErrNotSocket, path)
+		return nil, fmt.Errorf("%w: %s", errNotSocket, path)
 	default:
 		err = os.Remove(path)
 		if err != nil {

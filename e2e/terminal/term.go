@@ -97,19 +97,22 @@ const (
 )
 
 var (
-	// ErrNoQuit is returned by [Term.Close] when gofi did not quit on ctrl+c.
-	ErrNoQuit = errors.New("gofi did not quit on ctrl+c")
-	// ErrPanic is returned by [Term.Close] when gofi printed a panic.
-	ErrPanic = errors.New("gofi panicked")
+	// errNoQuit is returned by [Term.Close] when gofi did not quit on ctrl+c.
+	errNoQuit = errors.New("gofi did not quit on ctrl+c")
+	// errPanic is returned by [Term.Close] when gofi printed a panic.
+	errPanic = errors.New("gofi panicked")
 	// ErrExited is returned by [Term.Wait] when gofi exits first.
 	ErrExited = errors.New("gofi exited")
 )
 
-// Close quits gofi with ctrl+c, which quits from every view. It stops gofi with SIGTERM and then
-// SIGKILL when ctrl+c does not work. Close is safe to call more than once.
+// Close quits gofi with ctrl+c, which quits from every view.
+//
+// It stops gofi with SIGTERM and then SIGKILL when ctrl+c does not work. Close is safe to call more
+// than once.
 //
 // Returns:
-//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output.
+//   - error: a failure when gofi did not quit on ctrl+c or when it panicked, or the exit error,
+//     each with the end of the output.
 func (t *Term) Close() error {
 	t.closeOnce.Do(func() { t.closeErr = t.shutdown() })
 
@@ -157,7 +160,7 @@ func (t *Term) Ready(ctx context.Context) error {
 //   - ctx: bounds the wait.
 //
 // Returns:
-//   - error: ctx's error while gofi runs, the exit error, or [ErrPanic].
+//   - error: ctx's error while gofi runs, the exit error, or a failure when gofi panicked.
 func (t *Term) WaitExit(ctx context.Context) error {
 	select {
 	case <-ctx.Done():
@@ -201,18 +204,18 @@ func (t *Term) quit() bool {
 //   - clean: whether gofi quit on ctrl+c.
 //
 // Returns:
-//   - error: [ErrNoQuit], the exit error or [ErrPanic], each with the end of the output. A
-//     clean quit gives nil.
+//   - error: a failure when gofi did not quit on ctrl+c or when it panicked, or the exit error,
+//     each with the end of the output. A clean quit gives nil.
 func (t *Term) result(clean bool) error {
 	output := t.Output()
 
 	switch {
 	case !clean:
-		return fmt.Errorf("%w\n%s", ErrNoQuit, output)
+		return fmt.Errorf("%w\n%s", errNoQuit, output)
 	case t.waitErr != nil:
 		return fmt.Errorf("%w: %w\n%s", ErrExited, t.waitErr, output)
 	case containsPanic(output):
-		return fmt.Errorf("%w\n%s", ErrPanic, output)
+		return fmt.Errorf("%w\n%s", errPanic, output)
 	default:
 		return nil
 	}

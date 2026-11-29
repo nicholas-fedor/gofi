@@ -34,8 +34,8 @@ var (
 	// field the link goes under, and its path after /streams/. The DRM stream goes under the
 	// AAC field, as a DRM transcoding would.
 	links = map[string][2]string{
-		StreamAAC: {StreamAAC, "aac160/hls"}, StreamAAC96: {StreamAAC96, "aac96/hls"},
-		StreamPreview: {StreamPreview, "mp3/http-preview"}, StreamDRM: {StreamAAC, kindDRM + "/hls"},
+		streamAAC: {streamAAC, "aac160/hls"}, streamAAC96: {streamAAC96, "aac96/hls"},
+		streamPreview: {streamPreview, "mp3/http-preview"}, streamDRM: {streamAAC, kindDRM + "/hls"},
 	}
 	// mediaPaths are the CDN paths the stream links redirect to, by their paths after /streams/.
 	mediaPaths = map[string]string{
@@ -81,7 +81,7 @@ func (f *Fake) streams(resp http.ResponseWriter, req *http.Request) {
 		apiError(resp, http.StatusNotFound)
 
 		return
-	case track.Access == AccessBlocked:
+	case track.Access == accessBlocked:
 		apiError(resp, http.StatusForbidden)
 
 		return
@@ -110,7 +110,7 @@ func (f *Fake) streamLink(resp http.ResponseWriter, req *http.Request) {
 	track, ok := trackByURN(req.PathValue(keyURN))
 	path, known := mediaPaths[req.PathValue("kind")+"/"+req.PathValue("transport")]
 
-	if !ok || !known || track.Access == AccessBlocked {
+	if !ok || !known || track.Access == accessBlocked {
 		apiError(resp, http.StatusNotFound)
 
 		return

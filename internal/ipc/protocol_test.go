@@ -13,6 +13,6 @@ import (
 func TestErrorText(t *testing.T) {
 	t.Parallel()
 
-	err := &Error{Message: "expected hello", Code: CodeProtocol}
+	err := &Error{Message: "expected hello", Code: codeProtocol}
 	assert.EqualError(t, err, "expected hello")
 }

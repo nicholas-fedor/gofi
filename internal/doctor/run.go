@@ -48,10 +48,12 @@ type prefs struct {
 	rate int
 }
 
-// Run reads the settings the checks follow. It runs every check and writes the report. While a
-// gofi runs on the data directory, the audio output and ffmpeg checks report what it plays
-// through, so the doctor opens no second audio device. A setting that cannot be read keeps its
-// default, and the failure shows as a warning. The other checks still run.
+// Run reads the settings the checks follow.
+//
+// It runs every check and writes the report. While a gofi runs on the data directory, the audio
+// output and ffmpeg checks report what it plays through, so the doctor opens no second audio
+// device. A setting that cannot be read keeps its default, and the failure shows as a warning. The
+// other checks still run.
 //
 // Parameters:
 //   - ctx: bounds the settings read and the checks.
@@ -60,7 +62,8 @@ type prefs struct {
 //   - probes: what the checks reach the system through.
 //
 // Returns:
-//   - error: [ErrChecksFailed] when any check failed, or the failure to write the report.
+//   - error: a failure saying some checks failed when any check failed, or the failure to write
+//     the report.
 func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) error {
 	current, err := readPrefs(ctx, read)
 

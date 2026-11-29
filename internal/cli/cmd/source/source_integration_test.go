@@ -248,7 +248,7 @@ func TestSourceReadsOutdated(t *testing.T) {
 	version := storetest.Outdated(t, path)
 
 	_, err := gofi(t, data, "source", "list")
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 
 	locked := t.TempDir()
@@ -262,7 +262,7 @@ func TestSourceReadsOutdated(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
 
 	_, err = gofi(t, locked, "source", "list")
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 }
 

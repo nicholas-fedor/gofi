@@ -42,32 +42,32 @@ type playlist struct {
 
 // The transcodings of the streams answer, by their field names.
 const (
-	// StreamAAC is AAC at 160 kbit/s over HLS, in fragmented MP4.
-	StreamAAC = "hls_aac_160_url"
-	// StreamAAC96 is AAC at 96 kbit/s over HLS, in fragmented MP4.
-	StreamAAC96 = "hls_aac_96_url"
-	// StreamPreview is the 30-second MP3 preview.
-	StreamPreview = "preview_mp3_128_url"
-	// StreamDRM is AAC over HLS whose playlist names a DRM key, under the hls_aac_160_url field.
-	StreamDRM = "drm"
+	// streamAAC is AAC at 160 kbit/s over HLS, in fragmented MP4.
+	streamAAC = "hls_aac_160_url"
+	// streamAAC96 is AAC at 96 kbit/s over HLS, in fragmented MP4.
+	streamAAC96 = "hls_aac_96_url"
+	// streamPreview is the 30-second MP3 preview.
+	streamPreview = "preview_mp3_128_url"
+	// streamDRM is AAC over HLS whose playlist names a DRM key, under the hls_aac_160_url field.
+	streamDRM = "drm"
 )
 
 // The track access levels.
 const (
-	// AccessPlayable is a track the account plays in full.
-	AccessPlayable = "playable"
-	// AccessPreview is a track the account may preview alone.
-	AccessPreview = "preview"
-	// AccessBlocked is a track the account may not stream.
-	AccessBlocked = "blocked"
+	// accessPlayable is a track the account plays in full.
+	accessPlayable = "playable"
+	// accessPreview is a track the account may preview alone.
+	accessPreview = "preview"
+	// accessBlocked is a track the account may not stream.
+	accessBlocked = "blocked"
 )
 
 // The catalog's tracks, by ID, which tests name.
 const (
 	// NightDrive plays through AAC at 160 kbit/s, with AAC at 96 kbit/s beside it.
 	NightDrive = 1
-	// MorningLight plays through AAC at 96 kbit/s alone, as LowAAC does.
-	MorningLight = 2
+	// morningLight plays through AAC at 96 kbit/s alone, as LowAAC does.
+	morningLight = 2
 	// OnlyAAC plays through AAC at 160 kbit/s alone.
 	OnlyAAC = 3
 	// LowAAC plays through AAC at 96 kbit/s alone.
@@ -88,8 +88,8 @@ const (
 	RoadTrip = 101
 	// LateNight holds the low AAC track and the sealed one.
 	LateNight = 102
-	// Empty holds nothing.
-	Empty = 103
+	// blank holds nothing.
+	blank = 103
 )
 
 // Catalog returns the fake's tracks, by ID.
@@ -99,32 +99,32 @@ const (
 func Catalog() []Track {
 	return []Track{
 		{
-			Title: "Night Drive", User: "coastals", Access: AccessPlayable, Streams: []string{StreamAAC, StreamAAC96},
+			Title: "Night Drive", User: "coastals", Access: accessPlayable, Streams: []string{streamAAC, streamAAC96},
 			ID: NightDrive, Artwork: true,
 		},
 		{
-			Title: "Morning Light", User: "coastals", Access: AccessPlayable,
-			Streams: []string{StreamAAC96}, ID: MorningLight, Artwork: true,
+			Title: "Morning Light", User: "coastals", Access: accessPlayable,
+			Streams: []string{streamAAC96}, ID: morningLight, Artwork: true,
 		},
 		{
-			Title: "Only AAC", User: "duskline", Access: AccessPlayable, Streams: []string{StreamAAC}, ID: OnlyAAC,
+			Title: "Only AAC", User: "duskline", Access: accessPlayable, Streams: []string{streamAAC}, ID: OnlyAAC,
 			Artwork: false,
 		},
 		{
-			Title: "Low AAC", User: "duskline", Access: AccessPlayable, Streams: []string{StreamAAC96}, ID: LowAAC,
+			Title: "Low AAC", User: "duskline", Access: accessPlayable, Streams: []string{streamAAC96}, ID: LowAAC,
 			Artwork: true,
 		},
 		{
-			Title: "Teaser", User: "label", Access: AccessPreview, Streams: []string{StreamPreview}, ID: Teaser,
+			Title: "Teaser", User: "label", Access: accessPreview, Streams: []string{streamPreview}, ID: Teaser,
 			Artwork: true,
 		},
-		{Title: "Locked Away", User: "label", Access: AccessBlocked, Streams: nil, ID: LockedAway, Artwork: true},
+		{Title: "Locked Away", User: "label", Access: accessBlocked, Streams: nil, ID: LockedAway, Artwork: true},
 		{
-			Title: "Sealed", User: "label", Access: AccessPlayable, Streams: []string{StreamDRM}, ID: Sealed,
+			Title: "Sealed", User: "label", Access: accessPlayable, Streams: []string{streamDRM}, ID: Sealed,
 			Artwork: true,
 		},
 		{
-			Title: "Older Mix", User: "nick", Access: AccessPlayable, Streams: []string{StreamAAC}, ID: OlderMix,
+			Title: "Older Mix", User: "nick", Access: accessPlayable, Streams: []string{streamAAC}, ID: OlderMix,
 			Artwork: true,
 		},
 	}
@@ -143,14 +143,14 @@ func playlists() []playlist {
 
 	return []playlist{
 		{
-			Title: "Road Trip", Tracks: []int{NightDrive, MorningLight, OnlyAAC}, ID: RoadTrip,
+			Title: "Road Trip", Tracks: []int{NightDrive, morningLight, OnlyAAC}, ID: RoadTrip,
 			Created: day(time.January, 1), Modified: day(time.March, 1),
 		},
 		{
 			Title: "Late Night", Tracks: []int{LowAAC, Sealed}, ID: LateNight, Created: day(time.February, 1),
 			Modified: day(time.February, 2),
 		},
-		{Title: "Empty", Tracks: nil, ID: Empty, Created: day(time.January, 15), Modified: day(time.January, 15)},
+		{Title: "Empty", Tracks: nil, ID: blank, Created: day(time.January, 15), Modified: day(time.January, 15)},
 	}
 }
 
@@ -159,7 +159,7 @@ func playlists() []playlist {
 // Returns:
 //   - []int: the IDs.
 func likes() []int {
-	return []int{NightDrive, MorningLight, Teaser, LockedAway}
+	return []int{NightDrive, morningLight, Teaser, LockedAway}
 }
 
 // reposts returns the IDs of the account's reposted tracks.

@@ -49,6 +49,11 @@ type server struct {
 const (
 	// busName is the name a single gofi owns.
 	busName = "org.mpris.MediaPlayer2.gofi"
+	// extensionName is gofi's well-known name on the session bus and the interface of the
+	// extension beside MPRIS, which the Plasma widget reads.
+	//
+	// The D-Bus activation file and the systemd unit name it too.
+	extensionName = "com.nickfedor.Gofi1"
 	// objectPath is where the player lives.
 	objectPath dbus.ObjectPath = "/org/mpris/MediaPlayer2"
 	// ifaceRoot is the MPRIS root interface.
@@ -64,16 +69,18 @@ const (
 // propArtURL is the metadata entry that names the current entry's cover.
 const propArtURL = "mpris:artUrl"
 
-// Run puts gofi in the desktop's media controls on the shared session bus connection until
-// states closes or ctx is canceled. Then it releases the bus name and takes the player off the
-// connection, which stays open for the other integrations.
+// Run puts gofi in the desktop's media controls on the shared session bus connection until states
+// closes or ctx is canceled.
+//
+// Then it releases the bus name and takes the player off the connection, which stays open for the
+// other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [bus.ErrUnreachable] when the session has no bus, [bus.ErrLost]
+//   - error: a failure wrapping [followers.ErrUnavailable] when the session has no bus, [bus.ErrLost]
 //     when the connection closed under the player, or the export failure.
 func (m *MediaControls) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := m.session.Conn(ctx)
@@ -124,7 +131,7 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 
 	// gofi's own name starts gofi serve through D-Bus activation, and the Plasma widget finds
 	// the player by it. Another gofi on the bus keeps it, and this one runs on without it.
-	own, err := bus.Own(ctx, conn, ExtensionName)
+	own, err := bus.Own(ctx, conn, extensionName)
 	if err == nil {
 		defer bus.Release(ctx, conn, own, m.log)
 	} else {
@@ -227,7 +234,7 @@ func (s *server) player(st *playback.State) map[string]dbus.Variant {
 func (s *server) tell(props map[string]map[string]dbus.Variant, st *playback.State) map[string]map[string]dbus.Variant {
 	next := s.told(st)
 
-	for _, iface := range []string{ifacePlayer, ExtensionName} {
+	for _, iface := range []string{ifacePlayer, extensionName} {
 		changed := changes(props[iface], next[iface])
 		if len(changed) > 0 {
 			bus.Emit(s.conn, objectPath, ifaceProps+".PropertiesChanged", s.log, iface, changed, []string{})
@@ -247,7 +254,7 @@ func (s *server) tell(props map[string]map[string]dbus.Variant, st *playback.Sta
 func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 	return map[string]map[string]dbus.Variant{
 		ifacePlayer:   s.player(st),
-		ExtensionName: extension(st, s.anchor.Load(), s.names),
+		extensionName: extension(st, s.anchor.Load(), s.names),
 	}
 }
 

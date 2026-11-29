@@ -61,8 +61,8 @@ const (
 	executableBits = 0o111
 )
 
-// ErrNotFound is returned when no terminal is found, or the program asked for is not.
-var ErrNotFound = errors.New("terminal not found")
+// errNotFound is returned when no terminal is found, or the program asked for is not.
+var errNotFound = errors.New("terminal not found")
 
 // knownExecArgs are the execution arguments of terminals whose entries name none yet: the ones
 // the reference implementation of the specification ships with, and WezTerm's, whose start
@@ -92,13 +92,14 @@ func NewFinder(dirs *Dirs) *Finder {
 	return &Finder{dirs: *dirs}
 }
 
-// Default returns the terminal the user prefers. That is the first installed one the preference
-// lists name. Otherwise it picks from the terminals for the current desktop, the current
-// desktop's own first, then by name.
+// Default returns the terminal the user prefers.
+//
+// That is the first installed one the preference lists name. Otherwise it picks from the terminals
+// for the current desktop, the current desktop's own first, then by name.
 //
 // Returns:
 //   - Entry: the terminal.
-//   - error: [ErrNotFound] when no terminal is installed.
+//   - error: a not-found failure when no terminal is installed.
 func (f *Finder) Default() (Entry, error) {
 	prefs := f.preferences()
 	entries := f.entries()
@@ -118,7 +119,7 @@ func (f *Finder) Default() (Entry, error) {
 		}
 	}
 
-	return Entry{}, ErrNotFound
+	return Entry{}, errNotFound
 }
 
 // Find returns the installed terminal of an entry ID.
@@ -128,11 +129,11 @@ func (f *Finder) Default() (Entry, error) {
 //
 // Returns:
 //   - Entry: the terminal.
-//   - error: [ErrNotFound] when no installed terminal has the ID.
+//   - error: a not-found failure when no installed terminal has the ID.
 func (f *Finder) Find(id string) (Entry, error) {
 	entry, ok := f.entries()[id]
 	if !ok || !entry.isTerminal() || !f.installed(&entry) {
-		return Entry{}, fmt.Errorf("%w: %s", ErrNotFound, id)
+		return Entry{}, fmt.Errorf("%w: %s", errNotFound, id)
 	}
 
 	prefs := f.preferences()
@@ -161,7 +162,7 @@ func (f *Finder) Terminals() []Entry {
 //
 // Returns:
 //   - string: the program's absolute path.
-//   - error: [ErrNotFound] when no runnable file has the name.
+//   - error: a not-found failure when no runnable file has the name.
 func (f *Finder) Which(name string) (string, error) {
 	if strings.ContainsRune(name, filepath.Separator) {
 		abs, err := filepath.Abs(name)
@@ -169,7 +170,7 @@ func (f *Finder) Which(name string) (string, error) {
 			return abs, nil
 		}
 
-		return "", fmt.Errorf("%w: %s", ErrNotFound, name)
+		return "", fmt.Errorf("%w: %s", errNotFound, name)
 	}
 
 	for _, dir := range filepath.SplitList(f.dirs.Path) {
@@ -179,7 +180,7 @@ func (f *Finder) Which(name string) (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("%w: %s", ErrNotFound, name)
+	return "", fmt.Errorf("%w: %s", errNotFound, name)
 }
 
 // entries reads every desktop entry of the data folders that parses, by ID. When two folders

@@ -21,13 +21,13 @@ type Server struct {
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
-	methods map[string]RawHandler
+	methods map[string]rawHandler
 	// takeover takes over the connections that attach a terminal, or is nil.
 	takeover Takeover
 	// quit stops gofi serve, or is nil when gofi runs its own TUI.
 	quit func()
 	// streams maps each method that sends notifications before its result to its streamer.
-	streams map[string]RawStreamer
+	streams map[string]rawStreamer
 	// feeds maps each subscription's method name to its feed.
 	feeds map[string]subscription
 }
@@ -106,8 +106,8 @@ var errHangup = errors.New("client hung up")
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	return &Server{
-		log: opts.Log, methods: map[string]RawHandler{}, takeover: opts.Takeover, quit: opts.Quit,
-		streams: map[string]RawStreamer{}, feeds: map[string]subscription{},
+		log: opts.Log, methods: map[string]rawHandler{}, takeover: opts.Takeover, quit: opts.Quit,
+		streams: map[string]rawStreamer{}, feeds: map[string]subscription{},
 	}
 }
 
@@ -199,7 +199,7 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 	case run != nil:
 		result, err = run(ctx, req.Params)
 	default:
-		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
+		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: codeMethodNotFound}), connOpen
 	}
 
 	if err != nil {
@@ -269,13 +269,13 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 	var params helloParams
 
 	if req.Method != methodHello || json.Unmarshal(req.Params, &params) != nil {
-		return failure(req.ID, &Error{Message: "expected hello", Code: CodeProtocol}), connClosed
+		return failure(req.ID, &Error{Message: "expected hello", Code: codeProtocol}), connClosed
 	}
 
 	if params.Proto != ProtoVersion {
 		message := fmt.Sprintf("protocol %d not supported, this gofi speaks %d", params.Proto, ProtoVersion)
 
-		return failure(req.ID, &Error{Message: message, Code: CodeProtocol}), connClosed
+		return failure(req.ID, &Error{Message: message, Code: codeProtocol}), connClosed
 	}
 
 	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.takeover != nil}), connOpen

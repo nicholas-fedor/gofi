@@ -23,7 +23,7 @@ func TestOpenWritesAtLevel(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "gofi.log")
 
-	logger, closer, err := Open(path, "info")
+	logger, closer, err := open(path, "info")
 	require.NoError(t, err)
 
 	logger.Debug().Msg("hidden")
@@ -40,7 +40,7 @@ func TestOpenWritesAtLevel(t *testing.T) {
 	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
 }
 
-// TestOpenRotatesLargeLogs covers that Open moves a log over the size limit aside and starts a
+// TestOpenRotatesLargeLogs covers that open moves a log over the size limit aside and starts a
 // fresh one.
 func TestOpenRotatesLargeLogs(t *testing.T) {
 	t.Parallel()
@@ -48,7 +48,7 @@ func TestOpenRotatesLargeLogs(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gofi.log")
 	require.NoError(t, os.WriteFile(path, bytes.Repeat([]byte("x"), maxSize+1), 0o600))
 
-	_, closer, err := Open(path, "info")
+	_, closer, err := open(path, "info")
 	require.NoError(t, err)
 	require.NoError(t, closer.Close())
 
@@ -61,14 +61,14 @@ func TestOpenRotatesLargeLogs(t *testing.T) {
 	assert.Zero(t, fresh.Size())
 }
 
-// TestOpenErrors covers that Open rejects an unknown level and a missing directory.
+// TestOpenErrors covers that open rejects an unknown level and a missing directory.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 
-	_, _, err := Open(filepath.Join(t.TempDir(), "gofi.log"), "loud")
+	_, _, err := open(filepath.Join(t.TempDir(), "gofi.log"), "loud")
 	require.Error(t, err)
 
-	_, _, err = Open(filepath.Join(t.TempDir(), "missing", "gofi.log"), "info")
+	_, _, err = open(filepath.Join(t.TempDir(), "missing", "gofi.log"), "info")
 	require.Error(t, err)
 }
 

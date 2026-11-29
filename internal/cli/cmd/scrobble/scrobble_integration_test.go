@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
@@ -117,6 +116,6 @@ func TestScrobbleStatusOutdated(t *testing.T) {
 	version := storetest.Outdated(t, path)
 
 	_, err := gofi(t, data, "scrobble", "status")
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }

@@ -145,11 +145,13 @@ JSON
 esac
 `
 
-// New starts the media server and writes the fake yt-dlp. The caller closes it.
+// New starts the media server and writes the fake yt-dlp.
+//
+// The caller closes it.
 //
 // Returns:
 //   - *Fake: the fake.
-//   - error: [fixture.ErrNoFFmpeg], [fixture.ErrNoModule], or the fixture or file failure.
+//   - error: [fixture.ErrNoFFmpeg], the failure to find the module root, or the fixture or file failure.
 func New() (*Fake, error) {
 	err := fixture.NeedFFmpeg()
 	if err != nil {

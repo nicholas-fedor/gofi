@@ -45,7 +45,7 @@ func TestOwnRelease(t *testing.T) {
 	assert.Equal(t, testFallback, owned, "the fallback while the name is taken")
 
 	_, err = Own(t.Context(), bustest.Dial(t, address), testName, testFallback)
-	require.ErrorIs(t, err, ErrNameTaken)
+	require.ErrorIs(t, err, errNameTaken)
 
 	Release(t.Context(), first, testName, &log)
 

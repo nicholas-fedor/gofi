@@ -4,6 +4,7 @@
 package desktop
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,8 +18,11 @@ import (
 // noTerminals finds no terminal.
 type noTerminals struct{}
 
+// errNoTerminal is the failure of a finder that finds no terminal.
+var errNoTerminal = errors.New("terminal not found")
+
 // Default finds none.
-func (noTerminals) Default() (terminal.Entry, error) { return terminal.Entry{}, terminal.ErrNotFound }
+func (noTerminals) Default() (terminal.Entry, error) { return terminal.Entry{}, errNoTerminal }
 
 // Terminals lists none.
 func (noTerminals) Terminals() []terminal.Entry { return nil }

@@ -240,7 +240,7 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	shown := settings.NewBoolGate(r.cfg, settings.Tray)
 
 	// The icon runs on a session of the test's private bus, as every integration shares one.
-	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) { return dbus.Connect(address) })
 	t.Cleanup(func() { _ = session.Close() })
 
 	go func() {

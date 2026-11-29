@@ -5,6 +5,7 @@ package systemd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -49,6 +50,9 @@ type wireAux struct {
 	// Properties are its properties.
 	Properties []wireProperty
 }
+
+// errNoBus is the failure of a session that reaches no bus.
+var errNoBus = errors.New("no session bus")
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
 func TestMain(m *testing.M) {
@@ -256,10 +260,10 @@ func TestUser(t *testing.T) {
 	address := runManager(t, fake)
 	dials := 0
 
-	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) {
+	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) {
 		dials++
 
-		return bus.Dial(ctx, address)
+		return dbus.Connect(address)
 	})
 	t.Cleanup(func() { _ = session.Close() })
 
@@ -284,18 +288,18 @@ func TestUser(t *testing.T) {
 	assert.False(t, on)
 	assert.Equal(t, 1, dials, "every call shares one connection")
 
-	none := NewUser(bus.NewSession(func(context.Context) (*dbus.Conn, error) { return nil, bus.ErrUnreachable }))
+	none := NewUser(bus.NewSession(func(context.Context) (*dbus.Conn, error) { return nil, errNoBus }))
 
 	_, err = none.Installed(t.Context())
-	require.ErrorIs(t, err, bus.ErrUnreachable)
-	require.ErrorIs(t, none.Start(t.Context()), bus.ErrUnreachable)
-	require.ErrorIs(t, none.Enable(t.Context()), bus.ErrUnreachable)
-	require.ErrorIs(t, none.Disable(t.Context()), bus.ErrUnreachable)
+	require.ErrorIs(t, err, errNoBus)
+	require.ErrorIs(t, none.Start(t.Context()), errNoBus)
+	require.ErrorIs(t, none.Enable(t.Context()), errNoBus)
+	require.ErrorIs(t, none.Disable(t.Context()), errNoBus)
 	require.ErrorIs(t, none.StartTransient(t.Context(), "app-gofi-2.service", "gofi", []string{"/bin/true"}),
-		bus.ErrUnreachable)
+		errNoBus)
 
 	_, err = none.Enabled(t.Context())
-	require.ErrorIs(t, err, bus.ErrUnreachable)
+	require.ErrorIs(t, err, errNoBus)
 }
 
 // TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds

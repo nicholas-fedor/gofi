@@ -21,13 +21,14 @@ const (
 	logName = "name"
 )
 
-// ErrNameTaken is returned when other processes own every name an integration asks for.
-var ErrNameTaken = errors.New("the bus name is taken")
+// errNameTaken is returned when other processes own every name an integration asks for.
+var errNameTaken = errors.New("the bus name is taken")
 
-// Own owns the first of names the bus grants at once. It never queues for a name another process
-// owns, and it asks for the names in order, so the later ones are fallbacks, such as the
-// instance name MPRIS allows. The requests run for at most 2 seconds and outlive ctx, so a name
-// the bus grants is always known and can be released.
+// Own owns the first of names the bus grants at once.
+//
+// It never queues for a name another process owns, and it asks for the names in order, so the later
+// ones are fallbacks, such as the instance name MPRIS allows. The requests run for at most 2
+// seconds and outlive ctx, so a name the bus grants is always known and can be released.
 //
 // Parameters:
 //   - ctx: the caller's context, whose values the requests keep.
@@ -36,7 +37,7 @@ var ErrNameTaken = errors.New("the bus name is taken")
 //
 // Returns:
 //   - string: the name owned.
-//   - error: the request failure, or [ErrNameTaken].
+//   - error: the request failure, or a refusal of the names taken.
 func Own(ctx context.Context, conn *dbus.Conn, names ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), nameTimeout)
 	defer cancel()
@@ -55,7 +56,7 @@ func Own(ctx context.Context, conn *dbus.Conn, names ...string) (string, error) 
 		}
 	}
 
-	return "", ErrNameTaken
+	return "", errNameTaken
 }
 
 // Release gives up a name, for at most 2 seconds and even after ctx ended. The connection's

@@ -5,10 +5,13 @@ package bus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
 // Session is the process's one connection to the session bus, which every desktop integration
@@ -28,6 +31,18 @@ type Session struct {
 	// closed reports whether Close ran, after which no connection is dialed.
 	closed bool
 }
+
+var (
+	// errUnreachable is returned when the session has no bus, or its bus does not answer.
+	//
+	// gofi runs on without the desktop integrations then, so it wraps [followers.ErrUnavailable].
+	errUnreachable = fmt.Errorf("no session bus: %w", followers.ErrUnavailable)
+	// ErrLost is returned by an integration whose bus connection closed, such as when the bus daemon
+	// stopped.
+	//
+	// Its supervisor then connects again.
+	ErrLost = errors.New("the session bus connection closed")
+)
 
 // NewSession returns a session that has not dialed yet.
 //
@@ -67,22 +82,23 @@ func (s *Session) Close() error {
 	return nil
 }
 
-// Conn returns the open connection, or dials one when there is none or it closed. The connection
-// belongs to the session: an integration never closes it.
+// Conn returns the open connection, or dials one when there is none or it closed.
+//
+// The connection belongs to the session: an integration never closes it.
 //
 // Parameters:
 //   - ctx: bounds a dial. The connection outlives it.
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.
-//   - error: the dial's failure, wrapping [ErrUnreachable], or [ErrUnreachable] once the session
-//     is closed.
+//   - error: the dial's failure, or a failure once the session is closed. Both wrap
+//     [followers.ErrUnavailable].
 func (s *Session) Conn(ctx context.Context) (*dbus.Conn, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if s.closed {
-		return nil, fmt.Errorf("%w: the session closed", ErrUnreachable)
+		return nil, fmt.Errorf("%w: the session closed", errUnreachable)
 	}
 
 	if s.conn != nil && s.conn.Connected() {

@@ -28,8 +28,8 @@ type Album struct {
 	PlayCount int `json:"playCount"`
 }
 
-// Artist is one artist on the server, as search3 and getArtists describe it.
-type Artist struct {
+// catalogArtist is one artist on the server, as search3 and getArtists describe it.
+type catalogArtist struct {
 	// ID identifies the artist on the server.
 	ID string `json:"id"`
 	// Name is the artist's name.

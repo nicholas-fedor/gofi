@@ -12,10 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
-
-	"github.com/nicholas-fedor/gofi/internal/source"
-	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
 
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
+	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
 )
 
 // TestScan covers a scan of the fixture with a missing folder. The summary counts the four
@@ -213,4 +213,33 @@ func TestPrintResult(t *testing.T) {
 			assert.Equal(t, tt.want, out.String())
 		})
 	}
+}
+
+// TestProgressPrinter covers these cases:
+//   - a scan's progress printed at most once a second and not in the first one.
+//   - a count that files added since the scan started pass.
+//   - a failed write ignored.
+func TestProgressPrinter(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var out strings.Builder
+
+		progress := newProgressPrinter(&out, time.Now())
+
+		progress.report(1, 10)
+		assert.Empty(t, out.String(), "a quick scan prints only its summary")
+
+		time.Sleep(progressEvery)
+		progress.report(4, 10)
+		progress.report(5, 10)
+		assert.Equal(t, "Scanning 4 of 10 files\n", out.String())
+
+		time.Sleep(progressEvery)
+		progress.report(12, 10)
+		assert.Equal(t, "Scanning 4 of 10 files\nScanning 12 of 12 files\n", out.String())
+
+		failing := newProgressPrinter(failWriter{}, time.Now().Add(-progressEvery))
+		failing.report(1, 1)
+	})
 }

@@ -51,36 +51,40 @@ type None struct{}
 // Handler runs a method with its decoded params.
 type Handler[P, R any] func(ctx context.Context, params P) (R, error)
 
-// RawHandler runs a method with its params as they arrived.
-type RawHandler func(ctx context.Context, params json.RawMessage) (any, error)
+// rawHandler runs a method with its params as they arrived.
+type rawHandler func(ctx context.Context, params json.RawMessage) (any, error)
 
-// RawStreamer runs a method with its params as they arrived, sending each whole notification
+// rawStreamer runs a method with its params as they arrived, sending each whole notification
 // through notify before it returns its result.
-type RawStreamer func(ctx context.Context, params json.RawMessage, notify func(note any) error) (any, error)
+type rawStreamer func(ctx context.Context, params json.RawMessage, notify func(note any) error) (any, error)
 
 // Feed runs on a connection that subscribed and sends each notification through send. It runs
 // until ctx ends or a send fails.
 type Feed func(ctx context.Context, send func(params any) error) error
 
 // Registrar takes the handler of each method and the feed of each subscription, as [*Server]
-// does. It has no mock, since a mock of it would import this package back.
+// does.
+//
+// A domain gives it handlers only through [Register] and [RegisterStream], which decode the
+// params. It has no mock, since a mock of it would import this package back.
 //
 //mockery:generate: false
 type Registrar interface {
-	// Handle takes the handler of the method name.
-	Handle(name string, run RawHandler)
+	// handle takes the handler of the method name.
+	handle(name string, run rawHandler)
 	// Subscribe takes the feed of the subscription name, whose notifications are named note.
 	Subscribe(name, note string, feed Feed)
-	// Stream takes the streamer of the method name, which sends notifications before its result.
-	Stream(name string, run RawStreamer)
+	// stream takes the streamer of the method name, which sends notifications before its result.
+	stream(name string, run rawStreamer)
 }
 
-// Refusal is a failure that is the caller's mistake, such as a name nothing has. The server
-// answers it with [CodeInvalidParams] and its own message, where any other failure is
+// refuser is a failure that is the caller's mistake, such as a name nothing has.
+//
+// The server answers it with [CodeInvalidParams] and its own message, where any other failure is
 // [CodeFailed]. Domain errors implement it, so it has no mock.
 //
 //mockery:generate: false
-type Refusal interface {
+type refuser interface {
 	error
 	// Refusal marks the failure as the caller's mistake.
 	Refusal()
@@ -88,15 +92,6 @@ type Refusal interface {
 
 // The server takes the handlers and feeds of the methods.
 var _ Registrar = (*Server)(nil)
-
-// Handle takes the handler of a method, as [Register] gives it.
-//
-// Parameters:
-//   - name: the method's name.
-//   - run: the handler.
-func (s *Server) Handle(name string, run RawHandler) {
-	s.methods[name] = run
-}
 
 // Subscribe takes the feed of a subscription. A client that calls name gets a response. Then it
 // gets the notifications named note the feed sends, until it hangs up.
@@ -109,12 +104,21 @@ func (s *Server) Subscribe(name, note string, feed Feed) {
 	s.feeds[name] = subscription{feed: feed, note: note}
 }
 
-// Stream takes the streamer of a method, as [RegisterStream] gives it.
+// handle takes the handler of a method, as [Register] gives it.
+//
+// Parameters:
+//   - name: the method's name.
+//   - run: the handler.
+func (s *Server) handle(name string, run rawHandler) {
+	s.methods[name] = run
+}
+
+// stream takes the streamer of a method, as [RegisterStream] gives it.
 //
 // Parameters:
 //   - name: the method's name.
 //   - run: the streamer.
-func (s *Server) Stream(name string, run RawStreamer) {
+func (s *Server) stream(name string, run rawStreamer) {
 	s.streams[name] = run
 }
 
@@ -126,7 +130,7 @@ func (s *Server) Stream(name string, run RawStreamer) {
 //   - m: the method.
 //   - run: the handler.
 func Register[P, R any](reg Registrar, m Method[P, R], run Handler[P, R]) {
-	reg.Handle(m.Name, func(ctx context.Context, raw json.RawMessage) (any, error) {
+	reg.handle(m.Name, func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var params P
 
 		if _, none := any(params).(None); !none {
@@ -162,7 +166,7 @@ func RegisterStream[Params, Note, Result any](
 	reg Registrar, method StreamMethod[Params, Note, Result],
 	run func(ctx context.Context, params Params, notify func(note Note) error) (Result, error),
 ) {
-	reg.Stream(method.Name, func(ctx context.Context, raw json.RawMessage, notify func(note any) error) (any, error) {
+	reg.stream(method.Name, func(ctx context.Context, raw json.RawMessage, notify func(note any) error) (any, error) {
 		var params Params
 
 		if _, none := any(params).(None); !none {
@@ -222,7 +226,7 @@ func Call[Params, Result any](
 		into = nil
 	}
 
-	err := client.call(ctx, method.Name, send, into)
+	err := client.call(ctx, method.Name, send, into, nil)
 	if err != nil {
 		var zero Result
 
@@ -266,7 +270,7 @@ func CallStream[Params, Note, Result any](
 		into = nil
 	}
 
-	err := client.callNoted(ctx, method.Name, send, into, func(name string, raw json.RawMessage) error {
+	err := client.call(ctx, method.Name, send, into, func(name string, raw json.RawMessage) error {
 		if name != method.Note {
 			return fmt.Errorf("read %s: %w", method.Name, errMismatch)
 		}
@@ -289,9 +293,10 @@ func CallStream[Params, Note, Result any](
 	return result, nil
 }
 
-// Fail returns a handler's failure as the server answers it best. A [Refusal] stays as it is, so
-// the caller reads its own message as its mistake. Any other failure is wrapped with what the
-// call was doing.
+// Fail returns a handler's failure as the server answers it best.
+//
+// A refusal stays as it is, so the caller reads its own message as its mistake. Any other failure
+// is wrapped with what the call was doing.
 //
 // Parameters:
 //   - action: what the call was doing, such as add station.
@@ -300,7 +305,7 @@ func CallStream[Params, Note, Result any](
 // Returns:
 //   - error: err itself for a refusal, or err wrapped with action.
 func Fail(action string, err error) error {
-	if _, refused := errors.AsType[Refusal](err); refused {
+	if _, refused := errors.AsType[refuser](err); refused {
 		return err
 	}
 

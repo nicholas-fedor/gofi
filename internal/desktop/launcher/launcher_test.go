@@ -18,8 +18,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// errBus is the failure of the fake starter.
-var errBus = errors.New("bus gone")
+// Failures of the fakes.
+var (
+	// errBus is the failure of the fake starter.
+	errBus = errors.New("bus gone")
+	// errNoTerminal is the failure of the fake finder for a terminal or program it does not have.
+	errNoTerminal = errors.New("terminal not found")
+)
 
 // fakeStarter records the units it is asked to start, or fails.
 type fakeStarter struct {
@@ -53,7 +58,7 @@ func (f *fakeStarter) StartTransient(_ context.Context, name, _ string, argv []s
 // Default returns Konsole, or fails with none installed.
 func (f fakeTerminals) Default() (terminal.Entry, error) {
 	if f.none {
-		return terminal.Entry{}, terminal.ErrNotFound
+		return terminal.Entry{}, errNoTerminal
 	}
 
 	return terminal.Entry{ID: "org.kde.konsole.desktop", Name: "Konsole", Exec: []string{"konsole"}}, nil
@@ -62,7 +67,7 @@ func (f fakeTerminals) Default() (terminal.Entry, error) {
 // Find returns kitty, or fails for any other ID.
 func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 	if id != "kitty.desktop" {
-		return terminal.Entry{}, terminal.ErrNotFound
+		return terminal.Entry{}, errNoTerminal
 	}
 
 	return terminal.Entry{ID: id, Name: "kitty", Exec: []string{"kitty"}}, nil
@@ -72,7 +77,7 @@ func (fakeTerminals) Find(id string) (terminal.Entry, error) {
 // terminal called broken.
 func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error) {
 	if entry.Name == "broken" {
-		return nil, terminal.ErrNotFound
+		return nil, errNoTerminal
 	}
 
 	return append([]string{"/usr/bin/" + entry.Exec[0], appID, title, "-e"}, argv...), nil
@@ -81,7 +86,7 @@ func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []
 // Which finds the programs whose names start with k or f.
 func (fakeTerminals) Which(name string) (string, error) {
 	if !strings.HasPrefix(name, "k") && !strings.HasPrefix(name, "f") {
-		return "", terminal.ErrNotFound
+		return "", errNoTerminal
 	}
 
 	return "/usr/bin/" + name, nil
@@ -148,9 +153,9 @@ func TestOpenTUIFails(t *testing.T) {
 		return New(newSettings(t, choice), starter, terminals, "/opt/gofi", nil).Raise(t.Context())
 	}
 
-	require.ErrorIs(t, open("", fakeTerminals{none: true}, units), terminal.ErrNotFound)
-	require.ErrorIs(t, open("alacritty.desktop", fakeTerminals{none: false}, units), terminal.ErrNotFound)
-	require.ErrorIs(t, open("xterm -e", fakeTerminals{none: false}, units), terminal.ErrNotFound)
+	require.ErrorIs(t, open("", fakeTerminals{none: true}, units), errNoTerminal)
+	require.ErrorIs(t, open("alacritty.desktop", fakeTerminals{none: false}, units), errNoTerminal)
+	require.ErrorIs(t, open("xterm -e", fakeTerminals{none: false}, units), errNoTerminal)
 	require.ErrorIs(t, open("", fakeTerminals{none: false}, &fakeStarter{err: errBus, started: nil, names: nil}), errBus)
 	assert.Empty(t, units.started)
 

@@ -103,11 +103,13 @@ func Dial(ctx context.Context, dataDir string) (*ipc.Client, error) {
 	}
 }
 
-// LookUp runs fn with a session that reads the data directory before a command changes it, such
-// as to find what the command's question names. It reads alongside a running gofi without the
-// instance lock. A database an older gofi wrote is upgraded first under the lock, as the
-// command's change would upgrade it. While a gofi holds the lock over such a database, that gofi
-// is the older one, so the lookup refuses as [OpenReadOnly] does.
+// LookUp runs fn with a session that reads the data directory before a command changes it, such as
+// to find what the command's question names.
+//
+// It reads alongside a running gofi without the instance lock. A database an older gofi wrote is
+// upgraded first under the lock, as the command's change would upgrade it. While a gofi holds the
+// lock over such a database, that gofi is the older one, so the lookup refuses as [OpenReadOnly]
+// does.
 //
 // Parameters:
 //   - ctx: bounds opening and fn.
@@ -116,7 +118,7 @@ func Dial(ctx context.Context, dataDir string) (*ipc.Client, error) {
 //
 // Returns:
 //   - error: the failures of fn and of closing the session, joined, [store.ErrSchemaOutdated]
-//     joined with [ErrNotUpgraded] while an older gofi runs, or the open failure.
+//     joined with the advice to start gofi while an older gofi runs, or the open failure.
 func LookUp(ctx context.Context, dataDir string, fn func(ctx context.Context, sess *Session) error) error {
 	sess, err := OpenReadOnly(ctx, dataDir)
 	if errors.Is(err, store.ErrSchemaOutdated) {
@@ -141,11 +143,12 @@ func LookUp(ctx context.Context, dataDir string, fn func(ctx context.Context, se
 	return errors.Join(fn(ctx, sess), sess.Close())
 }
 
-// ReadSettings runs fn with the settings of a data directory. While a gofi owns the directory,
-// fn reads the running gofi's settings over its socket. Otherwise fn reads the database, opened
-// read-only without the instance lock. So the read never stands in the way of a gofi that starts
-// meanwhile. When there is no database yet, fn reads the defaults. A database an older gofi wrote
-// is refused, since only gofi itself upgrades it.
+// ReadSettings runs fn with the settings of a data directory.
+//
+// While a gofi owns the directory, fn reads the running gofi's settings over its socket. Otherwise
+// fn reads the database, opened read-only without the instance lock. So the read never stands in
+// the way of a gofi that starts meanwhile. When there is no database yet, fn reads the defaults. A
+// database an older gofi wrote is refused, since only gofi itself upgrades it.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.
@@ -154,7 +157,7 @@ func LookUp(ctx context.Context, dataDir string, fn func(ctx context.Context, se
 //
 // Returns:
 //   - error: the failures of fn and of closing what it read, joined, [store.ErrSchemaOutdated]
-//     joined with [ErrNotUpgraded], or the connect or open failure.
+//     joined with the advice to start gofi, or the connect or open failure.
 func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg settings.Lister) error) error {
 	client, err := Dial(ctx, dataDir)
 
@@ -178,7 +181,7 @@ func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Conte
 	case errors.Is(err, store.ErrNoDatabase):
 		return fn(ctx, settings.Defaults{Registry: settings.Builtin()})
 	case errors.Is(err, store.ErrSchemaOutdated):
-		return fmt.Errorf("open settings: %w (%w)", err, ErrNotUpgraded)
+		return fmt.Errorf("open settings: %w (%w)", err, errNotUpgraded)
 	case err != nil:
 		return fmt.Errorf("open settings: %w", err)
 	default:

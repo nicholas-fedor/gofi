@@ -132,14 +132,15 @@ func LaunchIn(ctx context.Context, sb *Sandbox, opts *Options) (*Process, error)
 	return process, nil
 }
 
-// Close quits gofi and reports how it ended, with the end of the gofi log on a failure. Then it
-// looks in every file of the sandbox for the credentials of the fakes and for the secrets file's
-// passphrase. Last, it removes the sandbox unless [Options.Keep] is set. Close is safe to call
-// more than once.
+// Close quits gofi and reports how it ended, with the end of the gofi log on a failure.
+//
+// Then it looks in every file of the sandbox for the credentials of the fakes and for the secrets
+// file's passphrase. Last, it removes the sandbox unless [Options.Keep] is set. Close is safe to
+// call more than once.
 //
 // Returns:
-//   - error: how gofi ended, as [terminal.Term.Close] reports it, with the log. A leak gives
-//     [ErrLeak].
+//   - error: how gofi ended, as [terminal.Term.Close] reports it, with the log. A leak gives a
+//     failure naming each file it reached.
 func (p *Process) Close() error {
 	p.closeOnce.Do(func() {
 		err := p.Term.Close()

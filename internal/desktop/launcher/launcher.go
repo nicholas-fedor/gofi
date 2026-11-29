@@ -107,8 +107,9 @@ func (l *Launcher) Quit() {
 	l.stop()
 }
 
-// Raise opens a terminal running gofi, which opens the TUI of gofi serve. desktop.terminal
-// chooses the terminal:
+// Raise opens a terminal running gofi, which opens the TUI of gofi serve.
+//
+// desktop.terminal chooses the terminal:
 //   - left empty, the terminal the user prefers, as the Default Terminal Execution
 //     Specification has it.
 //   - a desktop entry ID, that terminal.
@@ -118,7 +119,7 @@ func (l *Launcher) Quit() {
 //   - ctx: bounds the read and the start.
 //
 // Returns:
-//   - error: [terminal.ErrNotFound], or the read or start failure.
+//   - error: the finder's failure for a terminal it does not find, or the read or start failure.
 func (l *Launcher) Raise(ctx context.Context) error {
 	choice, err := settings.Get(ctx, l.cfg, settings.Terminal)
 	if err != nil {

@@ -68,7 +68,7 @@ func TestListen(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, []byte("keep"), 0o600))
 
 		_, err := Listen(t.Context(), path)
-		require.ErrorIs(t, err, ErrNotSocket)
+		require.ErrorIs(t, err, errNotSocket)
 
 		kept, err := os.ReadFile(path)
 		require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestListen(t *testing.T) {
 		t.Parallel()
 
 		_, err := Listen(t.Context(), filepath.Join(t.TempDir(), strings.Repeat("s", maxSocketPath)))
-		require.ErrorIs(t, err, ErrPathTooLong)
+		require.ErrorIs(t, err, errPathTooLong)
 	})
 
 	t.Run("missing directory", func(t *testing.T) {

@@ -15,15 +15,15 @@ import (
 // modulePath is the module whose root holds main.go.
 const modulePath = "github.com/nicholas-fedor/gofi"
 
-// ErrNoModule is returned when the gofi module root cannot be found.
-var ErrNoModule = errors.New("cannot find the gofi module root")
+// errNoModule is returned when the gofi module root cannot be found.
+var errNoModule = errors.New("cannot find the gofi module root")
 
 // ModuleRoot returns the directory of gofi's go.mod, searched for upwards from this source file
 // and then from the working directory.
 //
 // Returns:
 //   - string: the module root.
-//   - error: [ErrNoModule] when neither search finds it.
+//   - error: a failure when neither search finds it.
 func ModuleRoot() (string, error) {
 	var starts []string
 
@@ -49,7 +49,7 @@ func ModuleRoot() (string, error) {
 		}
 	}
 
-	return "", ErrNoModule
+	return "", errNoModule
 }
 
 // isModuleRoot reports whether dir holds the go.mod of the gofi module.

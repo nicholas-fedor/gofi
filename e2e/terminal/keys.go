@@ -30,8 +30,8 @@ const (
 	ViewSources = "7"
 )
 
-// ErrUnknownKey is returned by [Term.Press] for a key name it cannot send.
-var ErrUnknownKey = errors.New("unknown key")
+// errUnknownKey is returned by [Term.Press] for a key name it cannot send.
+var errUnknownKey = errors.New("unknown key")
 
 // keySequence returns the bytes an xterm sends for a key, named as bubbletea names key presses:
 //   - a single character, such as q, / or ?.
@@ -44,7 +44,7 @@ var ErrUnknownKey = errors.New("unknown key")
 //
 // Returns:
 //   - string: the bytes to write to the terminal.
-//   - error: [ErrUnknownKey].
+//   - error: a failure for a key name it cannot send.
 func keySequence(name string) (string, error) {
 	if utf8.RuneCountInString(name) == 1 {
 		return name, nil
@@ -60,7 +60,7 @@ func keySequence(name string) (string, error) {
 		return string(rune(letter[0] - 'a' + 1)), nil
 	}
 
-	return "", fmt.Errorf("%w: %q", ErrUnknownKey, name)
+	return "", fmt.Errorf("%w: %q", errUnknownKey, name)
 }
 
 // namedKeys returns the xterm sequences of the keys with names.

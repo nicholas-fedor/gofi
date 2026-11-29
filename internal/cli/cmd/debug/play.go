@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"path/filepath"
 	"sync"
 	"time"
@@ -56,6 +57,14 @@ const (
 	volumeStep = 0.1
 	// keyHelp lists the controls.
 	keyHelp = "space pause  n next  b back  ←/→ seek  ↑/↓ volume  r repeat  s shuffle  q quit"
+)
+
+// Status line text.
+const (
+	// percent converts a 0 to 1 volume to a percentage.
+	percent = 100
+	// loadingStatus takes the status's place while the current item opens.
+	loadingStatus = "loading"
 )
 
 var (
@@ -345,4 +354,32 @@ func resolveItems(paths []string) ([]queue.Item, error) {
 	}
 
 	return items, nil
+}
+
+// statusLine describes the transport state on one line.
+//
+// While the current item opens, the status reads loading.
+func statusLine(state *playback.State) string {
+	status := state.Status.String()
+	if state.Loading {
+		status = loadingStatus
+	}
+
+	line := fmt.Sprintf(
+		"%-7s %s / %s  vol %d%%",
+		status,
+		format.Clock(state.Position),
+		format.Clock(state.Duration),
+		int(math.Round(state.Volume*percent)),
+	)
+
+	if state.Repeat != queue.RepeatOff {
+		line += fmt.Sprintf("  repeat %s", state.Repeat)
+	}
+
+	if state.Shuffle {
+		line += "  shuffle"
+	}
+
+	return line
 }

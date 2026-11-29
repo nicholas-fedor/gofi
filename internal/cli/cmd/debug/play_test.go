@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,4 +71,29 @@ func TestPlayFilesWithoutFiles(t *testing.T) {
 
 	err := playFiles(t.Context(), playOptions{Out: &bytes.Buffer{}})
 	require.ErrorIs(t, err, errNoFiles)
+}
+
+// TestStatusLine covers the status line for these tracks:
+//   - a playing track.
+//   - a paused track with repeat, shuffle and an hour-long duration.
+//   - a track that opens.
+func TestStatusLine(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{
+		Status:   playback.StatusPlaying,
+		Position: 83 * time.Second,
+		Duration: 296 * time.Second,
+		Volume:   0.7,
+	}
+	assert.Equal(t, "playing 1:23 / 4:56  vol 70%", statusLine(&st))
+
+	st.Status = playback.StatusPaused
+	st.Repeat = queue.RepeatOne
+	st.Shuffle = true
+	st.Duration = 2*time.Hour + 5*time.Second
+	assert.Equal(t, "paused  1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
+
+	st.Status, st.Loading = playback.StatusPlaying, true
+	assert.Equal(t, "loading 1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
 }

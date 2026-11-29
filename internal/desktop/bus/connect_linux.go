@@ -25,7 +25,9 @@ const (
 	addressVar = "DBUS_SESSION_BUS_ADDRESS"
 )
 
-// Connect opens a private connection to the session bus. It never starts a bus.
+// Connect opens a private connection to the session bus.
+//
+// It never starts a bus.
 //
 // Parameters:
 //   - ctx: bounds the handshake. The connection outlives it, so the caller can release its names
@@ -33,17 +35,17 @@ const (
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.
-//   - error: a failure wrapping [ErrUnreachable].
+//   - error: a failure wrapping [followers.ErrUnavailable].
 func Connect(ctx context.Context) (*dbus.Conn, error) {
 	address, err := locate(os.Getenv(addressVar), xdg.RuntimeDir)
 	if err != nil {
 		return nil, err
 	}
 
-	return Dial(ctx, address)
+	return dial(ctx, address)
 }
 
-// Dial opens a private connection to the bus at address and says hello.
+// dial opens a private connection to the bus at address and says hello.
 //
 // Parameters:
 //   - ctx: bounds the handshake. The connection outlives it.
@@ -51,11 +53,11 @@ func Connect(ctx context.Context) (*dbus.Conn, error) {
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.
-//   - error: a failure wrapping [ErrUnreachable].
-func Dial(ctx context.Context, address string) (*dbus.Conn, error) {
+//   - error: a failure wrapping [followers.ErrUnavailable].
+func dial(ctx context.Context, address string) (*dbus.Conn, error) {
 	conn, err := dbus.Dial(address)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return nil, fmt.Errorf("%w: %w", errUnreachable, err)
 	}
 
 	// Closing the connection ends a handshake that ctx outlives.
@@ -70,7 +72,7 @@ func Dial(ctx context.Context, address string) (*dbus.Conn, error) {
 	if err != nil {
 		_ = conn.Close()
 
-		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+		return nil, fmt.Errorf("%w: %w", errUnreachable, err)
 	}
 
 	return conn, nil
@@ -85,7 +87,7 @@ func Dial(ctx context.Context, address string) (*dbus.Conn, error) {
 //
 // Returns:
 //   - string: the bus address.
-//   - error: [ErrUnreachable] when neither names a bus.
+//   - error: a failure wrapping [followers.ErrUnavailable] when neither names a bus.
 func locate(env, runtimeDir string) (string, error) {
 	if env != "" {
 		return env, nil
@@ -95,7 +97,7 @@ func locate(env, runtimeDir string) (string, error) {
 
 	info, err := os.Stat(socket)
 	if err != nil || info.Mode().Type() != os.ModeSocket {
-		return "", ErrUnreachable
+		return "", errUnreachable
 	}
 
 	return "unix:path=" + dbus.EscapeBusAddressValue(socket), nil

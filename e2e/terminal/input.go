@@ -71,7 +71,7 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) 
 //   - keys: the key names.
 //
 // Returns:
-//   - error: [ErrUnknownKey] before anything is sent, or the write failure.
+//   - error: a failure for a key name it cannot send, before anything is sent, or the write failure.
 func (t *Term) Press(keys ...string) error {
 	seqs := make([]string, 0, len(keys))
 

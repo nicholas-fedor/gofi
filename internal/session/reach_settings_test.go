@@ -181,7 +181,7 @@ func TestReadOutdated(t *testing.T) {
 
 			err = ReadSettings(t.Context(), data, func(context.Context, settings.Lister) error { return nil })
 			require.ErrorIs(t, err, store.ErrSchemaOutdated)
-			require.ErrorIs(t, err, ErrNotUpgraded)
+			require.ErrorIs(t, err, errNotUpgraded)
 			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 			assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 		})

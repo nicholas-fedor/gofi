@@ -21,7 +21,7 @@ const Supported = false
 //
 // Returns:
 //   - *dbus.Conn: nil.
-//   - error: [ErrUnreachable].
+//   - error: a failure wrapping [followers.ErrUnavailable].
 func Connect(context.Context) (*dbus.Conn, error) {
-	return nil, ErrUnreachable
+	return nil, errUnreachable
 }

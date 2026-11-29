@@ -8,6 +8,7 @@ package bus
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/godbus/dbus/v5"
@@ -15,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/bustest"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
 // errNoDial stands in for a dial that fails.
@@ -37,7 +39,7 @@ func newTestSession(t *testing.T) (*Session, *int) {
 	s := NewSession(func(ctx context.Context) (*dbus.Conn, error) {
 		dials++
 
-		return Dial(ctx, address)
+		return dial(ctx, address)
 	})
 	t.Cleanup(func() { _ = s.Close() })
 
@@ -71,7 +73,7 @@ func TestSessionShares(t *testing.T) {
 	assert.False(t, redialed.Connected())
 
 	_, err = s.Conn(t.Context())
-	require.ErrorIs(t, err, ErrUnreachable)
+	require.ErrorIs(t, err, errUnreachable)
 	assert.Equal(t, 2, *dials, "no dial after Close")
 
 	failing := NewSession(func(context.Context) (*dbus.Conn, error) { return nil, errNoDial })
@@ -79,4 +81,12 @@ func TestSessionShares(t *testing.T) {
 	_, err = failing.Conn(t.Context())
 	require.ErrorIs(t, err, errNoDial)
 	assert.NoError(t, failing.Close(), "a session that never dialed closes")
+}
+
+// TestErrUnreachable covers a session without a bus marking an integration unavailable, so its
+// supervisor leaves it off instead of retrying.
+func TestErrUnreachable(t *testing.T) {
+	t.Parallel()
+
+	assert.ErrorIs(t, fmt.Errorf("notifications: %w", errUnreachable), followers.ErrUnavailable)
 }

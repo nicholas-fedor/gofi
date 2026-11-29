@@ -57,7 +57,7 @@ func TestRun(t *testing.T) {
 		},
 		{
 			name: "keyring down", read: reading("44100", secrets.BackendKeyring), wantRate: 44100,
-			keyring: secrets.ErrUnavailable, wantProbed: true, wantErr: ErrChecksFailed,
+			keyring: secrets.ErrUnavailable, wantProbed: true, wantErr: errChecksFailed,
 			wantLines: []string{"FAIL", "gofi auth init --backend file"},
 		},
 		{
@@ -199,7 +199,7 @@ func TestRunAsksRunningGofi(t *testing.T) {
 		{name: "running", err: nil, wantLines: []string{"in the running gofi", "/usr/bin/ffmpeg"}},
 		{name: "not running", err: ipc.ErrNotRunning, wantOpened: true, wantLines: []string{"44100 Hz, stereo"}},
 		{
-			name: "unreachable", err: errNoDatabase, wantErr: ErrChecksFailed,
+			name: "unreachable", err: errNoDatabase, wantErr: errChecksFailed,
 			wantLines: []string{"FAIL  running gofi", errNoDatabase.Error()},
 		},
 	}

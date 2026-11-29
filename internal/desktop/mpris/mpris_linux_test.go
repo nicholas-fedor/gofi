@@ -171,7 +171,7 @@ func TestServeInstanceName(t *testing.T) {
 	_, err := other.RequestName(busName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
 
-	_, err = other.RequestName(ExtensionName, dbus.NameFlagDoNotQueue)
+	_, err = other.RequestName(extensionName, dbus.NameFlagDoNotQueue)
 	require.NoError(t, err)
 
 	done := make(chan error, 1)
@@ -186,11 +186,10 @@ func TestServeInstanceName(t *testing.T) {
 	var ext map[string]dbus.Variant
 
 	require.NoError(t, f.client.Object(instance, objectPath).
-		CallWithContext(t.Context(), ifaceProps+".GetAll", 0, ExtensionName).Store(&ext))
+		CallWithContext(t.Context(), ifaceProps+".GetAll", 0, extensionName).Store(&ext))
 	assert.Equal(t, uint32(1), ext[propVersion].Value(), "the extension serves without gofi's name")
 
-	_, err = bus.Own(t.Context(), other, busName, instance)
-	require.ErrorIs(t, err, bus.ErrNameTaken, "both names are owned")
+	assert.True(t, hasOwner(t, f.client, busName) && hasOwner(t, f.client, instance), "both names are owned")
 
 	f.cancel()
 	require.NoError(t, <-done)
@@ -258,7 +257,7 @@ func TestRun(t *testing.T) {
 	t.Parallel()
 
 	address := bustest.Start(t)
-	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) { return dbus.Connect(address) })
 	t.Cleanup(func() { _ = session.Close() })
 
 	for run := range 2 {
@@ -270,7 +269,7 @@ func TestRun(t *testing.T) {
 		go func() { done <- controls.Run(ctx, f.states) }()
 
 		f.waitOwner(t, busName)
-		f.waitOwner(t, ExtensionName)
+		f.waitOwner(t, extensionName)
 		assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"), "run %d", run)
 
 		f.cancel()
@@ -286,7 +285,7 @@ func TestRun(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, conn.Connected(), "the shared connection stays open")
 		assert.False(t, hasOwner(t, f.client, busName), "the name is released")
-		assert.False(t, hasOwner(t, f.client, ExtensionName), "gofi's name is released")
+		assert.False(t, hasOwner(t, f.client, extensionName), "gofi's name is released")
 
 		var identity dbus.Variant
 
@@ -305,7 +304,6 @@ func TestRunNoBus(t *testing.T) {
 	t.Cleanup(func() { _ = session.Close() })
 
 	err := New(session, mocks.NewMockPlayer(t), nil, nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
-	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 

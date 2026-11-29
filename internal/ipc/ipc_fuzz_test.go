@@ -40,7 +40,7 @@ func FuzzDecode(f *testing.F) {
 			t.Fatalf("refused the request %q", line)
 		case !valid && refused == nil:
 			t.Fatalf("decoded the broken line %q as %+v", line, req)
-		case refused != nil && (refused.Error == nil || refused.Error.Code != CodeParse || refused.ID != 0 ||
+		case refused != nil && (refused.Error == nil || refused.Error.Code != codeParse || refused.ID != 0 ||
 			refused.JSONRPC != jsonrpcVersion):
 			t.Fatalf("refused %q with %+v", line, refused)
 		default:

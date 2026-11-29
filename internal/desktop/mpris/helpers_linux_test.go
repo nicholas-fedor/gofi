@@ -191,7 +191,7 @@ func (f *fixture) signal(t *testing.T) *dbus.Signal {
 
 	for {
 		sig := f.anySignal(t)
-		if len(sig.Body) == 0 || sig.Body[0] != ExtensionName {
+		if len(sig.Body) == 0 || sig.Body[0] != extensionName {
 			return sig
 		}
 	}
@@ -210,7 +210,7 @@ func (f *fixture) extensionSignal(t *testing.T) map[string]dbus.Variant {
 
 	for {
 		sig := f.anySignal(t)
-		if len(sig.Body) == 3 && sig.Body[0] == ExtensionName {
+		if len(sig.Body) == 3 && sig.Body[0] == extensionName {
 			changed, ok := sig.Body[1].(map[string]dbus.Variant)
 			require.True(t, ok)
 

@@ -36,7 +36,7 @@ func TestRun(t *testing.T) {
 	t.Parallel()
 
 	address := bustest.Start(t)
-	session := bus.NewSession(func(ctx context.Context) (*dbus.Conn, error) { return bus.Dial(ctx, address) })
+	session := bus.NewSession(func(context.Context) (*dbus.Conn, error) { return dbus.Connect(address) })
 	t.Cleanup(func() { _ = session.Close() })
 
 	svc := startService(t, address)
@@ -71,7 +71,6 @@ func TestRunWithoutBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	err := New(bus.NewSession(bus.Connect), mocks.NewMockReader(t), nopLog()).Run(t.Context(), make(chan playback.State))
-	require.ErrorIs(t, err, bus.ErrUnreachable)
 	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
 
@@ -95,5 +94,5 @@ func TestProbe(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
 	_, err = Probe(t.Context())
-	require.ErrorIs(t, err, bus.ErrUnreachable)
+	require.ErrorIs(t, err, followers.ErrUnavailable)
 }

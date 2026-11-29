@@ -54,6 +54,6 @@ func TestKeySequenceUnknown(t *testing.T) {
 
 	for _, name := range []string{"", "f13", "ctrl+1", "ctrl+ab", "hyper+x"} {
 		_, err := keySequence(name)
-		require.ErrorIs(t, err, ErrUnknownKey, "key %q", name)
+		require.ErrorIs(t, err, errUnknownKey, "key %q", name)
 	}
 }

@@ -236,7 +236,7 @@ tasks:
     cmds:
       - |
         # The files that name gofi's bus name agree on it.
-        for f in internal/desktop/mpris/mpris.go plasmoid/contents/ui/PlayerModel.qml \
+        for f in internal/desktop/mpris/mpris_linux.go plasmoid/contents/ui/PlayerModel.qml \
                  build/package/dbus/{{.BUS_NAME}}.service \
                  e2e/tests/instance/desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }

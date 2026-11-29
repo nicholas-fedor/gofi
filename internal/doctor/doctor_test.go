@@ -10,15 +10,13 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/bus"
-	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 )
 
 // Device errors the fake audio openers return.
@@ -131,7 +129,7 @@ func TestCheckAudio(t *testing.T) {
 }
 
 // TestReport covers the aligned report for passing and failing checks, and that any failure
-// returns ErrChecksFailed.
+// fails.
 func TestReport(t *testing.T) {
 	t.Parallel()
 
@@ -147,7 +145,7 @@ func TestReport(t *testing.T) {
 		{Name: "audio output", Detail: "44100 Hz"},
 		{Name: "keyring", Err: errBusy},
 	})
-	require.ErrorIs(t, err, ErrChecksFailed)
+	require.ErrorIs(t, err, errChecksFailed)
 	assert.Equal(t, "ok    audio output  44100 Hz\nFAIL  keyring       device busy\n", buf.String())
 
 	buf.Reset()
@@ -223,7 +221,7 @@ func TestCheckDesktop(t *testing.T) {
 			wantWarn: "session bus, but no notification service",
 		},
 		{
-			name: "no bus", err: fmt.Errorf("probe: %w", bus.ErrUnreachable),
+			name: "no bus", err: errors.New("probe: no session bus"),
 			wantWarn: "no session bus, so no media controls or notifications",
 		},
 		{name: "other system", err: notify.ErrUnsupported, wantDetail: "not used on this system"},

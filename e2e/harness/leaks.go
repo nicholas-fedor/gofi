@@ -36,24 +36,27 @@ var fakeCredentials = []string{
 
 // Errors of the leak scan.
 var (
-	// ErrLeak is returned by [terminal.Term.Close] when a credential reached a file in the sandbox.
-	ErrLeak = errors.New("a credential reached a file in the sandbox")
-	// ErrAmbiguousCredential is returned by [Sandbox.Leaks] for a credential the scan cannot tell
-	// apart from text that is no credential. That is one shorter than 10 bytes, or one the
-	// sandbox's own path holds, which gofi writes into its database and log.
-	ErrAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
+	// errLeak is returned by [terminal.Term.Close] when a credential reached a file in the sandbox.
+	errLeak = errors.New("a credential reached a file in the sandbox")
+	// errAmbiguousCredential is returned by [Sandbox.Leaks] for a credential the scan cannot tell
+	// apart from text that is no credential.
+	//
+	// That is one shorter than 10 bytes, or one the sandbox's own path holds, which gofi writes into
+	// its database and log.
+	errAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
 )
 
-// Leaks lists the files in the sandbox that hold one of values in plaintext. Its log, database
-// and caches are among those files. A value that could match text that is no credential is refused before
-// the scan, so a match always means a leak.
+// Leaks lists the files in the sandbox that hold one of values in plaintext.
+//
+// Its log, database and caches are among those files. A value that could match text that is no
+// credential is refused before the scan, so a match always means a leak.
 //
 // Parameters:
 //   - values: the credentials to look for. Empty ones are skipped.
 //
 // Returns:
 //   - []string: each leak, as the file and the value it holds.
-//   - error: [ErrAmbiguousCredential], or the failure to walk the sandbox or read a file.
+//   - error: a refusal of an ambiguous credential, or the failure to walk the sandbox or read a file.
 func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 	err := sb.checkUnique(values)
 	if err != nil {
@@ -101,7 +104,7 @@ func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
 //   - extra: more credentials, such as the secrets file's passphrase.
 //
 // Returns:
-//   - error: [ErrLeak] naming each leak, or the failure to look.
+//   - error: a leak failure naming each leak, or the failure to look.
 func (sb *Sandbox) checkLeaks(extra ...string) error {
 	found, err := sb.Leaks(append(slices.Clone(fakeCredentials), extra...)...)
 	if err != nil {
@@ -109,7 +112,7 @@ func (sb *Sandbox) checkLeaks(extra ...string) error {
 	}
 
 	if len(found) > 0 {
-		return fmt.Errorf("%w: %s", ErrLeak, strings.Join(found, ", "))
+		return fmt.Errorf("%w: %s", errLeak, strings.Join(found, ", "))
 	}
 
 	return nil
@@ -122,11 +125,11 @@ func (sb *Sandbox) checkLeaks(extra ...string) error {
 //   - values: the credentials. Empty ones are skipped.
 //
 // Returns:
-//   - error: [ErrAmbiguousCredential] naming the first such credential, or nil.
+//   - error: a refusal of an ambiguous credential naming the first such credential, or nil.
 func (sb *Sandbox) checkUnique(values []string) error {
 	for _, value := range values {
 		if value != "" && (len(value) < minCredential || strings.Contains(sb.Root, value)) {
-			return fmt.Errorf("look for leaks: %w: %q", ErrAmbiguousCredential, value)
+			return fmt.Errorf("look for leaks: %w: %q", errAmbiguousCredential, value)
 		}
 	}
 

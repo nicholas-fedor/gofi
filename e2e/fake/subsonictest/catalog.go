@@ -124,10 +124,10 @@ func (c Catalog) artistIndex(resp http.ResponseWriter, _ url.Values) {
 	groups := make([]map[string]any, 0, (artists+1)/artistsPerGroup)
 
 	for first := 0; first < artists; first += artistsPerGroup {
-		group := make([]Artist, 0, artistsPerGroup)
+		group := make([]catalogArtist, 0, artistsPerGroup)
 
 		for number := first; number < min(first+artistsPerGroup, artists); number++ {
-			group = append(group, Artist{
+			group = append(group, catalogArtist{
 				ID: artistIDPrefix + strconv.Itoa(number), Name: "Artist " + strconv.Itoa(number),
 				AlbumCount: min(albumsPerArtist, c.Albums-number*albumsPerArtist),
 			})
@@ -219,7 +219,7 @@ func (c Catalog) matches(text string, counts map[string]int) catalogResult {
 		wanted := number%albumsPerArtist == 0 && len(result.Artist) < counts[countArtists]
 
 		if wanted && strings.Contains("artist "+strconv.Itoa(artist), text) {
-			result.Artist = append(result.Artist, Artist{
+			result.Artist = append(result.Artist, catalogArtist{
 				ID: artistIDPrefix + strconv.Itoa(artist), Name: "Artist " + strconv.Itoa(artist),
 				AlbumCount: albumsPerArtist,
 			})

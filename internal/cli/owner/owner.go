@@ -14,21 +14,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session/instance"
 )
 
-// Command is the body of a command that runs with a session.
-type Command func(cmd *cobra.Command, args []string, sess *session.Session) error
-
-// Reading returns the run function of a command that only reads. It opens a read-only session
-// for the length of the command. The session takes no instance lock, so the command works the
-// same beside a running gofi.
+// Reading returns the run function of a command that only reads.
+//
+// It opens a read-only session for the length of the command. The session takes no instance lock,
+// so the command works the same beside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
-//   - run: the command body.
+//   - run: the command body, which runs with the session.
 //
 // Returns:
 //   - func(*cobra.Command, []string) error: the run function, whose open failure names the
 //     command.
-func Reading(rootFlags *root.Flags, run Command) func(*cobra.Command, []string) error {
+func Reading(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
 		if err != nil {
@@ -39,20 +39,23 @@ func Reading(rootFlags *root.Flags, run Command) func(*cobra.Command, []string) 
 	}
 }
 
-// Locking returns the run function of a command that holds the instance lock in a session of
-// its own for its length. Such a command is one that keeps credentials, which only the command
-// line handles.
+// Locking returns the run function of a command that holds the instance lock in a session of its
+// own for its length.
+//
+// Such a command is one that keeps credentials, which only the command line handles.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
 //   - refusal: the error for a gofi that holds the lock, which says what to do instead, or nil
 //     for the lock's own error.
-//   - run: the command body.
+//   - run: the command body, which runs with the session.
 //
 // Returns:
 //   - func(*cobra.Command, []string) error: the run function, whose open failure is refusal or
 //     names the command.
-func Locking(rootFlags *root.Flags, refusal error, run Command) func(*cobra.Command, []string) error {
+func Locking(
+	rootFlags *root.Flags, refusal error, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		sess, err := session.Open(cmd.Context(), rootFlags.DataDir)
 

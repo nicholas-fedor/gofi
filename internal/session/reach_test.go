@@ -175,7 +175,7 @@ func TestLookUp(t *testing.T) {
 		t.Cleanup(func() { assert.NoError(t, lock.Release()) })
 
 		err = LookUp(t.Context(), data, read)
-		require.ErrorIs(t, err, ErrNotUpgraded)
+		require.ErrorIs(t, err, errNotUpgraded)
 		require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 		assert.Empty(t, storetest.Backups(t, path, version))
 	})

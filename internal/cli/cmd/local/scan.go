@@ -18,6 +18,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
+// progressPrinter prints how far a scan has come, at most once a second.
+//
+// It prints nothing in the first second, so a quick scan prints only its summary.
+type progressPrinter struct {
+	// next is the earliest time the next line prints.
+	next time.Time
+	// out is where the lines go.
+	out io.Writer
+}
+
+// progressEvery is the least time between two lines of a scan's progress.
+const progressEvery = time.Second
+
 // sessionIndexer returns the indexer of a session, for a scan without a running gofi. The
 // indexer indexes the folders the session's settings hold, or the OS music folder when they
 // hold none. When ffmpeg is installed, it reads the formats only ffmpeg decodes.
@@ -125,4 +138,34 @@ func printResult(out io.Writer, res *source.ScanResult, elapsed time.Duration) e
 	}
 
 	return output.Line(out, "%s\n", strings.Join(lines, "\n"))
+}
+
+// newProgressPrinter returns the printer of a scan that started at start.
+//
+// Parameters:
+//   - out: where the lines go.
+//   - start: when the scan started.
+//
+// Returns:
+//   - *progressPrinter: the printer, which prints its first line a second after start.
+func newProgressPrinter(out io.Writer, start time.Time) *progressPrinter {
+	return &progressPrinter{next: start.Add(progressEvery), out: out}
+}
+
+// report prints how far the scan has come, unless a line printed within the last second.
+//
+// The line is a courtesy, so a failed write is ignored and the scan goes on.
+//
+// Parameters:
+//   - found: how many audio files the scan has come to.
+//   - total: how many audio files the scan's count found, which files added since can pass.
+func (p *progressPrinter) report(found, total int) {
+	now := time.Now()
+	if now.Before(p.next) {
+		return
+	}
+
+	p.next = now.Add(progressEvery)
+
+	_, _ = fmt.Fprintf(p.out, "Scanning %d of %d files\n", found, max(found, total))
 }

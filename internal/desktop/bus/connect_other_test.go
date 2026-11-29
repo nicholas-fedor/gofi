@@ -9,14 +9,19 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
 // TestConnect covers a system without the Linux desktop integrations reaching no bus.
+//
+// The failure marks the integrations unavailable, so their supervisors leave them off.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 
 	require.False(t, Supported)
 
 	_, err := Connect(t.Context())
-	require.ErrorIs(t, err, ErrUnreachable)
+	require.ErrorIs(t, err, errUnreachable)
+	require.ErrorIs(t, err, followers.ErrUnavailable)
 }

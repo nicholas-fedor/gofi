@@ -63,8 +63,8 @@ const (
 	desktopTimeout = 5 * time.Second
 )
 
-// ErrChecksFailed is returned by [Run] when any check failed.
-var ErrChecksFailed = errors.New("some checks failed")
+// errChecksFailed is returned by [Run] when any check failed.
+var errChecksFailed = errors.New("some checks failed")
 
 // Stream fills dst with silence.
 func (silence) Stream(dst [][2]float64) {
@@ -171,9 +171,10 @@ func checkFFmpeg(ctx context.Context) Check {
 	return ffmpegCheck(ffmpegDetail(ff))
 }
 
-// report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
-// hold what another program said, such as the notification service's name. report replaces its
-// control characters before it reaches the terminal.
+// report writes one line per check and fails when any check failed.
+//
+// A detail can hold what another program said, such as the notification service's name. report
+// replaces its control characters before it reaches the terminal.
 func report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false
@@ -203,7 +204,7 @@ func report(w io.Writer, checks []Check) error {
 	}
 
 	if failed {
-		return ErrChecksFailed
+		return errChecksFailed
 	}
 
 	return nil

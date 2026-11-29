@@ -96,16 +96,16 @@ const (
 
 // Error codes.
 const (
-	// CodeParse means the message was not valid JSON.
-	CodeParse = -32700
-	// CodeMethodNotFound means the server has no such method.
-	CodeMethodNotFound = -32601
+	// codeParse means the message was not valid JSON.
+	codeParse = -32700
+	// codeMethodNotFound means the server has no such method.
+	codeMethodNotFound = -32601
 	// CodeInvalidParams means the arguments were missing or wrong.
 	CodeInvalidParams = -32602
 	// CodeFailed means the call was valid but did not succeed.
 	CodeFailed = 1
-	// CodeProtocol means the connection skipped the hello or speaks another version.
-	CodeProtocol = 2
+	// codeProtocol means the connection skipped the hello or speaks another version.
+	codeProtocol = 2
 )
 
 // Method names.
@@ -140,7 +140,7 @@ func decode(line []byte) (request, *response) {
 
 	err := json.Unmarshal(line, &req)
 	if err != nil {
-		return request{}, failure(unparsedID, &Error{Message: "invalid message", Code: CodeParse})
+		return request{}, failure(unparsedID, &Error{Message: "invalid message", Code: codeParse})
 	}
 
 	return req, nil
@@ -209,14 +209,14 @@ func newNote(method string, params any) (streamNote, error) {
 //
 // Returns:
 //   - *Error: err itself when it is an [*Error], a CodeInvalidParams error with its message for a
-//     [Refusal], or a CodeFailed error with its message.
+//     refusal, or a CodeFailed error with its message.
 func errorOf(err error) *Error {
 	rpcErr, ok := errors.AsType[*Error](err)
 	if ok {
 		return rpcErr
 	}
 
-	if _, refused := errors.AsType[Refusal](err); refused {
+	if _, refused := errors.AsType[refuser](err); refused {
 		return &Error{Message: err.Error(), Code: CodeInvalidParams}
 	}
 

@@ -212,7 +212,7 @@ func (s *server) interfaces() []bus.Interface {
 			},
 		},
 		{Value: nil, Renamed: nil, Introspection: introspect.Interface{
-			Name: ExtensionName, Methods: nil, Signals: nil,
+			Name: extensionName, Methods: nil, Signals: nil,
 			Properties: s.described(extension(s.latest.Load(), s.anchor.Load(), s.names)), Annotations: nil,
 		}},
 	}

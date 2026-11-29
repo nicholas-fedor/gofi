@@ -61,8 +61,10 @@ var (
 	errNotUnix = errors.New("attach needs a unix socket")
 )
 
-// Dial connects to the instance listening at path and says hello. The instance must run as the
-// same user. The socket's directory can be in the temporary directory, which every user shares.
+// Dial connects to the instance listening at path and says hello.
+//
+// The instance must run as the same user. The socket's directory can be in the temporary directory,
+// which every user shares.
 //
 // Parameters:
 //   - ctx: bounds connecting and the hello.
@@ -70,15 +72,14 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path. For a path too long to bind, the
-//     error also matches [ErrPathTooLong]. [ErrClosed] when the instance hung up during the
-//     hello, as one that is stopping does. Otherwise [ErrForeignPeer] for an instance of
-//     another user, an [*Error] for a hello the instance refused, or the connect or hello
-//     failure.
+//   - error: [ErrNotRunning] when nothing listens at path, which includes a path too long to
+//     bind. [ErrClosed] when the instance hung up during the hello, as one that is stopping
+//     does. Otherwise the refusal of an instance of another user, an [*Error] for a hello the
+//     instance refused, or the connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
 		// Nothing can listen at a path too long to bind.
-		return nil, fmt.Errorf("%w: %w: %s", ErrNotRunning, ErrPathTooLong, path)
+		return nil, fmt.Errorf("%w: %w: %s", ErrNotRunning, errPathTooLong, path)
 	}
 
 	var dialer net.Dialer
@@ -121,7 +122,7 @@ func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 
 	var hello helloResult
 
-	err := client.call(ctx, methodHello, helloParams{Proto: ProtoVersion}, &hello)
+	err := client.call(ctx, methodHello, helloParams{Proto: ProtoVersion}, &hello, nil)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("hello: %w", err), conn.Close())
 	}
@@ -161,7 +162,7 @@ func (c *Client) HostsTerminals() bool {
 // Returns:
 //   - error: an [*Error] when gofi runs its own TUI, or the call's failure.
 func (c *Client) Quit(ctx context.Context) error {
-	err := c.call(ctx, methodQuit, nil, nil)
+	err := c.call(ctx, methodQuit, nil, nil, nil)
 	if err != nil {
 		return fmt.Errorf("quit: %w", err)
 	}
@@ -169,22 +170,9 @@ func (c *Client) Quit(ctx context.Context) error {
 	return nil
 }
 
-// call sends one request and decodes its response into result.
+// call sends one request and decodes the response into result.
 //
-// Parameters:
-//   - ctx: bounds the call. Canceling it closes the connection.
-//   - method: the method name.
-//   - params: the arguments, or nil.
-//   - result: where the result is decoded, or nil to ignore it.
-//
-// Returns:
-//   - error: an [*Error] from the server, or the transport failure.
-func (c *Client) call(ctx context.Context, method string, params, result any) error {
-	return c.callNoted(ctx, method, params, result, nil)
-}
-
-// callNoted sends one request and decodes the response into result. It hands each
-// notification the server sends ahead of the response to note.
+// It hands each notification the server sends ahead of the response to note.
 //
 // Parameters:
 //   - ctx: bounds the call. Canceling it closes the connection.
@@ -196,7 +184,7 @@ func (c *Client) call(ctx context.Context, method string, params, result any) er
 //
 // Returns:
 //   - error: an [*Error] from the server, the failure of note, or the transport failure.
-func (c *Client) callNoted(
+func (c *Client) call(
 	ctx context.Context, method string, params, result any, note func(method string, params json.RawMessage) error,
 ) error {
 	c.mu.Lock()

@@ -23,9 +23,10 @@ const (
 	binaryName = "gofi"
 )
 
-// Build compiles gofi with the null audio sink into dir, using the caller's Go toolchain and
-// build cache. Call it once per test run, such as from TestMain. Pass the path on in
-// [Options.Binary].
+// Build compiles gofi with the null audio sink into dir, using the caller's Go toolchain and build
+// cache.
+//
+// Call it once per test run, such as from TestMain. Pass the path on in [Options.Binary].
 //
 // Parameters:
 //   - ctx: bounds the build.
@@ -33,7 +34,7 @@ const (
 //
 // Returns:
 //   - string: the binary's path.
-//   - error: [fixture.ErrNoModule], or the build failure with the compiler output.
+//   - error: the failure to find the module root, or the build failure with the compiler output.
 func Build(ctx context.Context, dir string) (string, error) {
 	root, err := fixture.ModuleRoot()
 	if err != nil {

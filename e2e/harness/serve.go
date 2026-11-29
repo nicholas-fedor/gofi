@@ -36,10 +36,10 @@ const (
 
 // Errors of a gofi serve that does not run as asked.
 var (
-	// ErrServeExited is returned by [Sandbox.Serve] when gofi serve exits before it answers.
-	ErrServeExited = errors.New("gofi serve exited")
-	// ErrServeRuns is returned by [Service.Wait] when gofi serve has not exited after 5 seconds.
-	ErrServeRuns = errors.New("gofi serve still runs")
+	// errServeExited is returned by [Sandbox.Serve] when gofi serve exits before it answers.
+	errServeExited = errors.New("gofi serve exited")
+	// errServeRuns is returned by [Service.Wait] when gofi serve has not exited after 5 seconds.
+	errServeRuns = errors.New("gofi serve still runs")
 )
 
 // Serve starts gofi serve in the sandbox and waits until it answers gofi status.
@@ -81,7 +81,7 @@ func (sb *Sandbox) Serve(ctx context.Context) (*Service, error) {
 
 		select {
 		case <-svc.done:
-			return nil, fmt.Errorf("%w: %w\n%s%s", ErrServeExited, svc.err, svc.out.String(), sb.LogReport())
+			return nil, fmt.Errorf("%w: %w\n%s%s", errServeExited, svc.err, svc.out.String(), sb.LogReport())
 		case <-ctx.Done():
 			return nil, errors.Join(fmt.Errorf("wait for gofi serve: %w", ctx.Err()), svc.Stop())
 		case <-ticker.C:
@@ -112,11 +112,12 @@ func (s *Service) Stop() error {
 	return nil
 }
 
-// Wait waits for gofi serve to exit on its own, as gofi quit has it. It kills gofi serve when it
-// has not exited after 5 seconds.
+// Wait waits for gofi serve to exit on its own, as gofi quit has it.
+//
+// It kills gofi serve when it has not exited after 5 seconds.
 //
 // Returns:
-//   - error: [ErrServeRuns] when it had to be killed. Otherwise the exit failure with what gofi
+//   - error: a failure when it had to be killed. Otherwise the exit failure with what gofi
 //     wrote, or nil for a clean exit.
 func (s *Service) Wait() error {
 	select {
@@ -126,7 +127,7 @@ func (s *Service) Wait() error {
 
 		<-s.done
 
-		return fmt.Errorf("%w\n%s", ErrServeRuns, s.out.String())
+		return fmt.Errorf("%w\n%s", errServeRuns, s.out.String())
 	}
 
 	if s.err != nil {

@@ -60,7 +60,7 @@ func TestIntrospection(t *testing.T) {
 	for iface, props := range map[string]map[string]string{
 		ifaceRoot:     typesOf(rootProps(nil)),
 		ifacePlayer:   typesOf(playerProps(st)),
-		ExtensionName: typesOf(extension(st, &anchor{}, nil)),
+		extensionName: typesOf(extension(st, &anchor{}, nil)),
 	} {
 		got := make(map[string]string, len(props))
 

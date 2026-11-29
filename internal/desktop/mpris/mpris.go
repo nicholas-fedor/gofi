@@ -79,11 +79,6 @@ type Player interface {
 	SetShuffle(ctx context.Context, on bool) error
 }
 
-// ExtensionName is gofi's well-known name on the session bus and the interface of the extension
-// beside MPRIS, which the Plasma widget reads. The D-Bus activation file and the systemd unit
-// name it too.
-const ExtensionName = "com.nickfedor.Gofi1"
-
 // The media controls follow playback and drive the controller.
 var (
 	_ followers.Follower = (*MediaControls)(nil)

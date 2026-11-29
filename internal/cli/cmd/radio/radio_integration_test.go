@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
@@ -175,6 +174,6 @@ func TestRadioListOutdated(t *testing.T) {
 	version := storetest.Outdated(t, path)
 
 	_, err := gofi(t, data, "radio", "list")
-	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.ErrorContains(t, err, "start gofi to upgrade the database")
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }

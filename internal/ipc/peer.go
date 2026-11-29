@@ -6,21 +6,27 @@
 package ipc
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"syscall"
 )
 
+// errForeignPeer is reported when another user is at the other end of the socket: a client that
+// connects to the server, or a server that a client reaches.
+var errForeignPeer = errors.New("connection from another user")
+
 // checkPeer refuses a socket connection with another user at its other end: a client the server
-// accepted, or the server a client reached. Connections that are not sockets, such as
-// in-process pipes, are allowed.
+// accepted, or the server a client reached.
+//
+// Connections that are not sockets, such as in-process pipes, are allowed.
 //
 // Parameters:
 //   - conn: the accepted or dialed connection.
 //
 // Returns:
-//   - error: [ErrForeignPeer] for another user, or the credential lookup failure.
+//   - error: the refusal of another user, or the credential lookup failure.
 func checkPeer(conn net.Conn) error {
 	raw, ok := conn.(syscall.Conn)
 	if !ok {
@@ -49,7 +55,7 @@ func checkPeer(conn net.Conn) error {
 	}
 
 	if int(uid) != os.Getuid() {
-		return fmt.Errorf("%w: uid %d", ErrForeignPeer, uid)
+		return fmt.Errorf("%w: uid %d", errForeignPeer, uid)
 	}
 
 	return nil

@@ -21,9 +21,9 @@ const (
 	fileMode = 0o600
 )
 
-// Open opens the log file at path for appending. The log moves to path.1 and starts anew
-// whenever it grows past 5 MB, at the start or while gofi runs. The move replaces the path.1
-// before it. The returned closer closes the file.
+// open opens the log file at path for appending, as [Start] describes.
+//
+// The returned closer closes the file.
 //
 // Params:
 //   - path: the log file.
@@ -31,7 +31,7 @@ const (
 //
 // Returns:
 //   - The logger and the closer, or an error.
-func Open(path, level string) (zerolog.Logger, io.Closer, error) {
+func open(path, level string) (zerolog.Logger, io.Closer, error) {
 	parsed, err := zerolog.ParseLevel(level)
 	if err != nil {
 		return zerolog.Nop(), nil, fmt.Errorf("open log: %w", err)
@@ -68,9 +68,13 @@ func rotate(path string) error {
 	return nil
 }
 
-// Start opens the log file at path, as [Open] does. It sends what the standard library's log
-// package prints to it, a line at a time. This way libraries that print with the standard
-// logger never draw over the TUI.
+// Start opens the log file at path for appending.
+//
+// The log moves to path.1 and starts anew whenever it grows past 5 MB, at the start or while gofi
+// runs. The move replaces the path.1 before it.
+//
+// Start also sends what the standard library's log package prints to the log, a line at a time.
+// This way libraries that print with the standard logger never draw over the TUI.
 //
 // Parameters:
 //   - ctx: ends the capture when it is canceled, as stop does.
@@ -82,7 +86,7 @@ func rotate(path string) error {
 //   - func() error: puts the standard logger back and closes the file.
 //   - error: the failure to open the log.
 func Start(ctx context.Context, path, level string) (zerolog.Logger, func() error, error) {
-	logger, file, err := Open(path, level)
+	logger, file, err := open(path, level)
 	if err != nil {
 		return zerolog.Nop(), nil, err
 	}

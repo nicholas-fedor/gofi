@@ -24,8 +24,8 @@ const (
 	listenTries = 100
 )
 
-// ErrNoListenPort is the failure of [ListenAddress] when no port it tried was free.
-var ErrNoListenPort = errors.New("no free sign-in port")
+// errNoListenPort is the failure of [ListenAddress] when no port it tried was free.
+var errNoListenPort = errors.New("no free sign-in port")
 
 // listenPort counts the ports handed out in this test process. All the process's tests share it,
 // so no two sign-ins of the process listen on the same port.
@@ -41,17 +41,18 @@ var listenPort = sync.OnceValue(func() *atomic.Int64 {
 })
 
 // ListenAddress returns a loopback address for a sign-in to listen on, such as 127.0.0.1:20417.
+//
 // Its port lies between 20000 and 29999. No system hands out those ports for 127.0.0.1:0, and no
 // other call in the test process returns the same one. So once the sign-in stops listening, no
-// other listener of the test run takes its port. A dial that fails then proves the sign-in
-// stopped. A port another program holds is passed over, up to 100 of them.
+// other listener of the test run takes its port. A dial that fails then proves the sign-in stopped.
+// A port another program holds is passed over, up to 100 of them.
 //
 // Parameters:
 //   - ctx: bounds each check of a port.
 //
 // Returns:
 //   - string: the address.
-//   - error: [ErrNoListenPort] when none of the ports tried was free.
+//   - error: a failure when none of the ports tried was free.
 func ListenAddress(ctx context.Context) (string, error) {
 	var config net.ListenConfig
 
@@ -72,5 +73,5 @@ func ListenAddress(ctx context.Context) (string, error) {
 		return address, nil
 	}
 
-	return "", ErrNoListenPort
+	return "", errNoListenPort
 }

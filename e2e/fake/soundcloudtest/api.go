@@ -173,7 +173,7 @@ func (f *Fake) searchTracks(resp http.ResponseWriter, req *http.Request) {
 	access := req.URL.Query().Get("access")
 
 	if access == "" {
-		access = AccessPlayable + "," + AccessPreview
+		access = accessPlayable + "," + accessPreview
 	}
 
 	var ids []int
@@ -286,7 +286,7 @@ func (f *Fake) trackJSON(track Track) map[string]any {
 	return map[string]any{
 		"kind": "track", keyURN: TrackURN(track.ID), "title": track.Title, "duration": trackDuration,
 		"access": track.Access, "genre": "Electronic", "release_year": releaseYear, "artwork_url": artwork,
-		"streamable": track.Access != AccessBlocked, "permalink_url": "https://soundcloud.com/" + track.User + "/" + id,
+		"streamable": track.Access != accessBlocked, "permalink_url": "https://soundcloud.com/" + track.User + "/" + id,
 		"user": map[string]any{
 			keyURN: "soundcloud:users:" + id, "username": track.User,
 			"avatar_url": f.cdnURL() + "/avatars-" + id + "-large.jpg",

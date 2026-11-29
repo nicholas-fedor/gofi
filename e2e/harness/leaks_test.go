@@ -41,7 +41,7 @@ func TestLeaks(t *testing.T) {
 	assert.ElementsMatch(t, []string{logFile + " holds server-token-", notes + " holds passphrase-1"}, found)
 
 	err = sb.checkLeaks("passphrase-1")
-	require.ErrorIs(t, err, ErrLeak)
+	require.ErrorIs(t, err, errLeak)
 	assert.Contains(t, err.Error(), logFile)
 	assert.Contains(t, err.Error(), notes)
 }
@@ -60,9 +60,9 @@ func TestLeaksRefuseAmbiguousCredentials(t *testing.T) {
 
 	for _, value := range []string{"e2e", filepath.Base(sb.Root)} {
 		found, err := sb.Leaks(value)
-		require.ErrorIs(t, err, ErrAmbiguousCredential, value)
+		require.ErrorIs(t, err, errAmbiguousCredential, value)
 		assert.Nil(t, found, value)
 
-		require.ErrorIs(t, sb.checkLeaks(value), ErrAmbiguousCredential, value)
+		require.ErrorIs(t, sb.checkLeaks(value), errAmbiguousCredential, value)
 	}
 }

@@ -176,7 +176,7 @@ func TestOpenReadOnlyOutdated(t *testing.T) {
 
 			_, err = OpenReadOnly(t.Context(), data)
 			require.ErrorIs(t, err, store.ErrSchemaOutdated)
-			require.ErrorIs(t, err, ErrNotUpgraded)
+			require.ErrorIs(t, err, errNotUpgraded)
 			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 
 			assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")

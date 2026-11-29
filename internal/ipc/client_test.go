@@ -44,7 +44,7 @@ func TestDialNotRunning(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotRunning, "stale socket")
 
 	_, err = Dial(t.Context(), "/"+strings.Repeat("s", maxSocketPath))
-	require.ErrorIs(t, err, ErrPathTooLong)
+	require.ErrorIs(t, err, errPathTooLong)
 	require.ErrorIs(t, err, ErrNotRunning)
 }
 
@@ -59,7 +59,7 @@ func TestDialRefused(t *testing.T) {
 	_, err := greet(t.Context(), conn)
 	rpcErr, ok := errors.AsType[*Error](err)
 	require.True(t, ok)
-	assert.Equal(t, CodeProtocol, rpcErr.Code)
+	assert.Equal(t, codeProtocol, rpcErr.Code)
 }
 
 // TestGreetHangup covers a hello to a server that hung up on the connection before the hello.
@@ -163,7 +163,7 @@ func TestReplyTo(t *testing.T) {
 	t.Parallel()
 
 	failed := &Error{Message: "boom", Code: CodeFailed}
-	unparsed := &Error{Message: "invalid message", Code: CodeParse}
+	unparsed := &Error{Message: "invalid message", Code: codeParse}
 
 	// tests lists each response with whether it answers request 7.
 	tests := []struct {

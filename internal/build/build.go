@@ -31,14 +31,14 @@ type Info struct {
 // Name is the application name, which also names gofi to the sound server and to web services.
 const Name = "gofi"
 
-// DefaultVersion is the version of a build the linker did not stamp and the module does not name.
-const DefaultVersion = "dev"
+// defaultVersion is the version of a build the linker did not stamp and the module does not name.
+const defaultVersion = "dev"
 
 // The linker sets these three in release and install builds. Readers use the accessors, which
 // resolve the version from the module's build information when the linker left it unset.
 var (
 	// version is the release version.
-	version = DefaultVersion
+	version = defaultVersion
 	// commit is the short commit SHA.
 	commit = ""
 	// date is the build time in RFC 3339 UTC.
@@ -48,8 +48,10 @@ var (
 	resolved sync.Once
 )
 
-// Version returns the release version the linker set. A build the linker did not stamp reports the
-// module version of a go install build, or [DefaultVersion] when the module names none.
+// Version returns the release version the linker set.
+//
+// A build the linker did not stamp reports the module version of a go install build, or dev when
+// the module names none.
 //
 // Returns:
 //   - string: the version, never "".
@@ -97,7 +99,7 @@ func (i Info) String() string {
 
 // resolve replaces the default version with the module version of a go install build.
 func resolve() {
-	if version != DefaultVersion {
+	if version != defaultVersion {
 		return
 	}
 
