@@ -181,7 +181,7 @@ func TestListen(t *testing.T) {
 	t.Parallel()
 
 	_, err := Listen(t.Context(), "0.0.0.0:0")
-	require.ErrorIs(t, err, ErrNotLoopback)
+	require.ErrorIs(t, err, errNotLoopback)
 
 	_, err = Listen(t.Context(), "localhost")
 	require.Error(t, err)

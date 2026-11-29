@@ -53,7 +53,7 @@ func TestDeviceFlow(t *testing.T) {
 		{name: "slow down", opts: googletest.Options{SlowDowns: 2}, checks: 3, elapsed: (1 + 6 + 11) * time.Second},
 		{name: "access denied", opts: googletest.Options{Deny: true}, wait: ErrDenied, checks: 1, elapsed: time.Second},
 		{
-			name: "expired token", opts: googletest.Options{Expire: true}, wait: ErrCodeExpired, checks: 1,
+			name: "expired token", opts: googletest.Options{Expire: true}, wait: errCodeExpired, checks: 1,
 			elapsed: time.Second,
 		},
 		{name: "wrong secret", secret: "wrong", wait: ErrInvalidClient, checks: 1, elapsed: time.Second},
@@ -165,13 +165,13 @@ func TestWaitEnds(t *testing.T) {
 		fake := googletest.New(t, &googletest.Options{Pending: 1000})
 		client := newTestClient(fake)
 
-		expired := &Device{
+		expired := &deviceSignIn{
 			Expires: time.Now().Add(-time.Second), code: secrets.New(googletest.DeviceCode), UserCode: "",
 			URL: DevicePage, interval: time.Second,
 		}
 
 		_, err := client.waitDevice(t.Context(), expired)
-		require.ErrorIs(t, err, ErrCodeExpired)
+		require.ErrorIs(t, err, errCodeExpired)
 		assert.Empty(t, fake.Calls())
 
 		stop := errors.New("the user closed the dialog")

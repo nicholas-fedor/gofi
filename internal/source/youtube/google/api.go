@@ -72,7 +72,7 @@ const (
 //
 // Returns:
 //   - Channel: the channel, empty for an account without one.
-//   - error: as the calls fail, such as [ErrSignedOut] or [youtubekind.ErrAPIDisabled].
+//   - error: as the calls fail, such as [ErrSignedOut] or [errAPIDisabled].
 func (s *Session) Channel(ctx context.Context) (Channel, error) {
 	var answer channelList
 

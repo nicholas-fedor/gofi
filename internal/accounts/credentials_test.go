@@ -34,12 +34,12 @@ func TestCredentials(t *testing.T) {
 	assert.Equal(t, 1, creds.Writes())
 	assert.Equal(t, "t", creds.Items()["source/7/token"].Reveal())
 
-	values, err := Credentials(ctx, creds, acct)
+	values, err := credentials(ctx, creds, acct)
 	require.NoError(t, err)
 	assert.Equal(t, "s", values["salt"].Reveal())
 
 	missing := &Account{Name: "home", ID: 7, Fields: []string{"apikey"}}
-	_, err = Credentials(ctx, creds, missing)
+	_, err = credentials(ctx, creds, missing)
 	require.ErrorIs(t, err, source.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 

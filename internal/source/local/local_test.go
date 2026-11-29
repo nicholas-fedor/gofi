@@ -36,8 +36,8 @@ func TestOpen(t *testing.T) {
 		ref     string
 	}{
 		{name: "regular file", ref: file},
-		{name: "relative path", ref: "song.flac", wantErr: ErrRelativePath},
-		{name: "directory", ref: dir, wantErr: ErrNotRegular},
+		{name: "relative path", ref: "song.flac", wantErr: errRelativePath},
+		{name: "directory", ref: dir, wantErr: errNotRegular},
 		{name: "missing", ref: filepath.Join(dir, "gone.flac"), wantErr: os.ErrNotExist},
 		{name: "canceled", ref: file, ctx: canceled, wantErr: context.Canceled},
 	}

@@ -42,7 +42,7 @@ const (
 //
 // Returns:
 //   - catalog.Playlist: the playlist, of unknown size.
-func (s *Source) accountPlaylist(id, owner string) catalog.Playlist {
+func (s *service) accountPlaylist(id, owner string) catalog.Playlist {
 	return catalog.Playlist{Source: s.key, Ref: id, Title: accountTitle(id), Owner: owner, Count: 0, Duration: 0}
 }
 
@@ -55,7 +55,7 @@ func (s *Source) accountPlaylist(id, owner string) catalog.Playlist {
 // Returns:
 //   - []catalog.Playlist: the playlists.
 //   - error: the run's failure.
-func (s *Source) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) {
+func (s *service) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err
@@ -110,7 +110,7 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]catalog.Playlist, error) 
 // Returns:
 //   - []google.Item: the videos, without private and deleted ones.
 //   - error: the calls' failure.
-func (s *Source) googleItems(ctx context.Context, playlist string) ([]google.Item, error) {
+func (s *service) googleItems(ctx context.Context, playlist string) ([]google.Item, error) {
 	var items []google.Item
 
 	for token := ""; len(items) < libraryLimit; {
@@ -142,7 +142,7 @@ func (s *Source) googleItems(ctx context.Context, playlist string) ([]google.Ite
 //
 // Returns:
 //   - catalog.Playlist: the playlist, whose Ref is its ID.
-func (s *Source) googlePlaylist(found *google.Playlist) catalog.Playlist {
+func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 	s.thumbs.keep(found.ID, thumbnailsOf(found.Thumbnails))
 
 	return catalog.Playlist{
@@ -162,7 +162,7 @@ func (s *Source) googlePlaylist(found *google.Playlist) catalog.Playlist {
 // Returns:
 //   - []catalog.Playlist: the playlists.
 //   - error: the calls' failure.
-func (s *Source) googlePlaylists(ctx context.Context) ([]catalog.Playlist, error) {
+func (s *service) googlePlaylists(ctx context.Context) ([]catalog.Playlist, error) {
 	channel, err := s.session.Channel(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list your playlists: %w", err)
@@ -225,7 +225,7 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]catalog.Playlist, error
 //
 // Returns:
 //   - catalog.Track: the track, whose Ref and AlbumRef are the video ID.
-func (s *Source) googleTrack(item *google.Item, length time.Duration) catalog.Track {
+func (s *service) googleTrack(item *google.Item, length time.Duration) catalog.Track {
 	return catalog.Track{
 		Source: s.key, Ref: item.Video, Title: firstOf(item.Title, item.Video), Artist: owner(item.Channel),
 		Album: "", AlbumRef: item.Video, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
@@ -247,7 +247,7 @@ func (s *Source) googleTrack(item *google.Item, length time.Duration) catalog.Tr
 //   - []catalog.Track: the playable videos, in playlist order.
 //   - error: the calls' failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) googleTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
+func (s *service) googleTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	items, err := s.googleItems(ctx, playlist)
 	if err != nil {
 		return nil, signedOut(err)

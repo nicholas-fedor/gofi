@@ -141,7 +141,7 @@ func wav8(frames int) []byte {
 }
 
 // newSeekSource starts a fake server with a WAV item and an Ogg one.
-func newSeekSource(t *testing.T) (*seekServer, *Source) {
+func newSeekSource(t *testing.T) (*seekServer, *player) {
 	t.Helper()
 
 	fake := &seekServer{files: map[string]rawFile{

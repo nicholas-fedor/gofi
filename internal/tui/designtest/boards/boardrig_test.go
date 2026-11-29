@@ -229,7 +229,7 @@ func designSources() []source.Connection {
 	}
 
 	return []source.Connection{
-		designSource(local, source.LocalKey, localName, "", index.AlbumSorts(), source.StatusConnected),
+		designSource(local, source.LocalKey, localName, "", index.NewConnection(nil).Sorts, source.StatusConnected),
 		designSource(&library.AlbumsBrowser{}, "jellyfin:1", "Jellyfin", "", catalog.AlbumSorts(), source.StatusUnchecked),
 		designSource(
 			rig.ListingBrowser(designtest.ServerKey, menuServerCount, menuServerCount), designtest.ServerKey,

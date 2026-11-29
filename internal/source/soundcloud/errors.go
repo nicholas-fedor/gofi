@@ -15,8 +15,8 @@ import (
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// APIError is an answer of SoundCloud's API that gofi has no sentinel for.
-type APIError struct {
+// apiError is an answer of SoundCloud's API that gofi has no sentinel for.
+type apiError struct {
 	// Message is SoundCloud's message, cut short, or "".
 	Message string
 	// Status is the HTTP status.
@@ -33,25 +33,20 @@ type apiBody struct {
 const messageLimit = 200
 
 var (
-	// ErrSignedOut is returned when SoundCloud no longer accepts the account's sign-in. It is
-	// wrapped with [source.ErrSignIn], since signing in again fixes it.
-	ErrSignedOut = auth.ErrSignedOut
-	// ErrPreviewOnly is returned for a track SoundCloud serves to the account as a 30-second
+	// errPreviewOnly is returned for a track SoundCloud serves to the account as a 30-second
 	// preview alone, which gofi does not play.
-	ErrPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
-	// ErrUnavailable is returned for a track SoundCloud does not stream to the account.
-	ErrUnavailable = errors.New("unavailable: SoundCloud does not stream the track to this account")
-	// ErrDRM is returned for a track whose stream is protected by DRM, which gofi never plays.
-	ErrDRM = errors.New("SoundCloud streams the track with DRM, which gofi does not play")
-	// ErrBadRef is returned for a ref that is not a SoundCloud track or playlist.
-	ErrBadRef = errors.New("not a SoundCloud track or playlist")
-	// ErrNotFound is returned for a track or playlist SoundCloud does not have.
-	ErrNotFound = errors.New("not found on SoundCloud")
-	// ErrBadResponse is returned for an answer gofi cannot read.
-	ErrBadResponse = auth.ErrBadResponse
-	// ErrForeignLink is returned for a link SoundCloud's answer names off its API's host, which
+	errPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
+	// errUnavailable is returned for a track SoundCloud does not stream to the account.
+	errUnavailable = errors.New("unavailable: SoundCloud does not stream the track to this account")
+	// errDRM is returned for a track whose stream is protected by DRM, which gofi never plays.
+	errDRM = errors.New("SoundCloud streams the track with DRM, which gofi does not play")
+	// errBadRef is returned for a ref that is not a SoundCloud track or playlist.
+	errBadRef = errors.New("not a SoundCloud track or playlist")
+	// errNotFound is returned for a track or playlist SoundCloud does not have.
+	errNotFound = errors.New("not found on SoundCloud")
+	// errForeignLink is returned for a link SoundCloud's answer names off its API's host, which
 	// the account's token never goes to.
-	ErrForeignLink = errors.New("SoundCloud's answer links off its API")
+	errForeignLink = errors.New("SoundCloud's answer links off its API")
 	// errUnauthorized is an access token the API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
 	// errForbidden is a request the API refuses for the account.
@@ -64,7 +59,7 @@ var (
 //
 // Returns:
 //   - string: the status and SoundCloud's message.
-func (e *APIError) Error() string {
+func (e *apiError) Error() string {
 	text := fmt.Sprintf("SoundCloud's API answered HTTP %d", e.Status)
 
 	if e.Message != "" {
@@ -81,8 +76,8 @@ func (e *APIError) Error() string {
 //   - body: the answer.
 //
 // Returns:
-//   - error: a refused access token for 401, a refused request for 403, [ErrNotFound] for 404,
-//     [auth.ErrRateLimited] for 429, or an [*APIError].
+//   - error: a refused access token for 401, a refused request for 403, [errNotFound] for 404,
+//     [auth.ErrRateLimited] for 429, or an [*apiError].
 func apiAnswer(status int, body []byte) error {
 	switch status {
 	case http.StatusUnauthorized:
@@ -90,7 +85,7 @@ func apiAnswer(status int, body []byte) error {
 	case http.StatusForbidden:
 		return errForbidden
 	case http.StatusNotFound:
-		return ErrNotFound
+		return errNotFound
 	case http.StatusTooManyRequests:
 		return auth.ErrRateLimited
 	default:
@@ -104,7 +99,7 @@ func apiAnswer(status int, body []byte) error {
 			message = string(runes[:messageLimit]) + "…"
 		}
 
-		return &APIError{Message: message, Status: status}
+		return &apiError{Message: message, Status: status}
 	}
 }
 
@@ -122,7 +117,7 @@ func signedOut(err error) error {
 		return err
 	}
 
-	if errors.Is(err, ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
+	if errors.Is(err, auth.ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
 		return fmt.Errorf("%w: %w", source.ErrSignIn, err)
 	}
 
@@ -136,10 +131,10 @@ func signedOut(err error) error {
 //   - err: the failure to open the stream.
 //
 // Returns:
-//   - error: err, wrapped with [ErrDRM] for a DRM key.
+//   - error: err, wrapped with [errDRM] for a DRM key.
 func streamFailure(err error) error {
 	if errors.Is(err, hlsplaylist.ErrDRM) {
-		return fmt.Errorf("%w: %w", ErrDRM, err)
+		return fmt.Errorf("%w: %w", errDRM, err)
 	}
 
 	return err

@@ -79,7 +79,7 @@ func TestAccountLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []Account{added}, all)
 
-	values, err := Credentials(ctx, creds, &found)
+	values, err := credentials(ctx, creds, &found)
 	require.NoError(t, err)
 	assert.Equal(t, "t0k3n-v4lu3", values["token"].Reveal())
 
@@ -118,7 +118,7 @@ func TestAddRefusals(t *testing.T) {
 	secretURL := navidrome()
 	secretURL.Name, secretURL.URL = "secret", "https://bob:pw@music.example"
 	_, err = Add(ctx, db, creds, secretURL, fields)
-	require.ErrorIs(t, err, ErrURLSecrets)
+	require.ErrorIs(t, err, errURLSecrets)
 
 	reserved := navidrome()
 	reserved.Name = "Local"
@@ -239,7 +239,7 @@ func TestRemoveKeepsSourceWhenSecretsDown(t *testing.T) {
 
 	creds.SetDown(true)
 
-	_, err = Credentials(ctx, creds, &added)
+	_, err = credentials(ctx, creds, &added)
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	require.ErrorIs(t, Remove(ctx, db, creds, &added), secrets.ErrUnavailable)

@@ -42,6 +42,9 @@ const (
 	plexKey = "plex:2"
 )
 
+// badKey is what the failure for a ref that is not a Plex key says.
+const badKey = "not a Plex key"
+
 // The formats and gain data of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz and
 // 1,011 kbps.
 var (
@@ -342,12 +345,23 @@ func playlistTracks(ctx context.Context, server source.Server, playlist string) 
 //   - *server: the server.
 //   - error: the credentials failure, or the [Open] failure.
 func connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client) (*server, error) {
-	fields, err := accounts.Credentials(ctx, creds, acct)
-	if err != nil {
-		return nil, err
+	var built *server
+
+	conn := accounts.Serve(ctx, acct, "", nil, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+		srv, err := newServer(acct, stored, creds, client)
+		if err != nil {
+			return nil, err
+		}
+
+		built = srv
+
+		return srv, nil
+	})
+	if conn.Err != nil {
+		return nil, conn.Err
 	}
 
-	return newServer(acct, fields, creds, client)
+	return built, nil
 }
 
 // refs returns the refs of albums, in order.
@@ -405,6 +419,8 @@ func trackRefs(tracks []catalog.Track) []string {
 type artCase struct {
 	// wantErr is the failure the fetch matches, or nil.
 	wantErr error
+	// wantText is what the failure says, or "" when wantErr says what it is.
+	wantText string
 	// album is the album's Ref.
 	album string
 	// wantType is the media type of the cover on success.
@@ -426,6 +442,14 @@ func checkArt(t *testing.T, fetcher source.ArtFetcher, cases []artCase) {
 
 	for _, tt := range cases {
 		body, mediaType, err := fetcher.Art(t.Context(), tt.album)
+
+		if tt.wantText != "" {
+			require.ErrorContains(t, err, tt.wantText, tt.album)
+			assert.Equal(t, tt.noArt, errors.Is(err, source.ErrNoArt), tt.album)
+			assert.Nil(t, body, tt.album)
+
+			continue
+		}
 
 		if tt.wantErr != nil {
 			require.ErrorIs(t, err, tt.wantErr, tt.album)

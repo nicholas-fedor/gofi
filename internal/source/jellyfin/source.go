@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// Source plays one user's songs from one server. Each stream is read ahead on its own
+// player plays one user's songs from one server. Each stream is read ahead on its own
 // goroutine, so the audio thread never waits on the network.
-type Source struct {
+type player struct {
 	// client calls the server.
 	client *api.Client
 	// userID is the user whose songs play.
@@ -54,10 +54,10 @@ const (
 	ExtraDevice = "deviceId"
 )
 
-// ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
-var ErrUnknownFormat = errors.New("unknown audio format")
+// errUnknownFormat is returned for a stream whose media type gofi cannot decode.
+var errUnknownFormat = errors.New("unknown audio format")
 
-var _ source.Source = (*Source)(nil)
+var _ source.Source = (*player)(nil)
 
 var (
 	_ source.Server        = (*server)(nil)
@@ -73,8 +73,8 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, named so its extension gives the codec.
-//   - error: [ErrUnknownFormat], or the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+//   - error: [errUnknownFormat], or the stream failure.
+func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	containers := s.containers
 
 	stream, err := s.client.Stream(ctx, s.userID, ref, containers)
@@ -86,7 +86,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	if codec == audio.CodecUnknown {
 		_ = stream.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, stream.ContentType)
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
@@ -139,15 +139,7 @@ func newServer(
 //   - error: [api.ErrNotFound] for an empty album ID, which sends no request. Otherwise the call
 //     failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	items, err := s.client.AlbumTracks(ctx, s.userID, album)
-	if err != nil {
-		return nil, err
-	}
-
-	return catalog.Playable(items, s.track), nil
+	return s.tracksOf(ctx, album, s.client.AlbumTracks)
 }
 
 // Albums returns one page of the user's albums in the order query.Sort names, one of
@@ -214,7 +206,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return &Source{client: s.client, userID: s.userID, containers: s.containers}
+	return &player{client: s.client, userID: s.userID, containers: s.containers}
 }
 
 // album turns an album item into a listed album. Its track count is unknown, because Jellyfin
@@ -266,6 +258,31 @@ func (s *server) track(item *api.Item) (catalog.Track, bool) {
 		Year: item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
 		Duration: item.Length(),
 	}, item.ID != ""
+}
+
+// tracksOf returns the playable tracks of an album or a playlist, as list reads them for the
+// user within the API timeout.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - id: the album's or the playlist's item ID.
+//   - list: the client call that reads the items of id for a user.
+//
+// Returns:
+//   - []catalog.Track: the playable tracks.
+//   - error: the call failure.
+func (s *server) tracksOf(
+	ctx context.Context, id string, list func(ctx context.Context, userID, id string) ([]api.Item, error),
+) ([]catalog.Track, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	items, err := list(ctx, s.userID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog.Playable(items, s.track), nil
 }
 
 // fakeArtist returns an audio item's artists, joined, or its album artist when it names

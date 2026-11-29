@@ -38,7 +38,7 @@ const (
 // Returns:
 //   - catalog.Results: the videos as tracks, and the playlists.
 //   - error: the video search's failure.
-func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
+func (s *service) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
 	query = links.CleanQuery(query)
 	if query == "" || limit < 1 {
 		return catalog.Results{}, nil
@@ -89,7 +89,7 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalo
 // Returns:
 //   - catalog.Results: the matches of kind, with the other kinds empty.
 //   - error: the search's failure.
-func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
+func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	query = links.CleanQuery(query)
 	if query == "" || limit < 1 {
 		return catalog.Results{}, nil
@@ -132,8 +132,8 @@ func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - []catalog.Track: the playable videos the link names, in order.
 //   - int: the index of the track to play first: the linked video in a playlist, or 0.
-//   - error: [links.ErrNotYouTube], or the run's failure.
-func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, error) {
+//   - error: an error for a link that is no YouTube video or playlist, or the run's failure.
+func (s *service) Link(ctx context.Context, raw string) ([]catalog.Track, int, error) {
 	found, err := links.Parse(raw)
 	if err != nil {
 		return nil, 0, err
@@ -174,7 +174,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]catalog.Track, int, er
 //   - catalog.Track: the video as a track.
 //   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ytdlp.ErrBadOutput], or the run's
 //     failure.
-func (s *Source) video(ctx context.Context, found links.Target) (catalog.Track, error) {
+func (s *service) video(ctx context.Context, found links.Target) (catalog.Track, error) {
 	args, err := s.args()
 	if err != nil {
 		return catalog.Track{}, err
@@ -228,7 +228,7 @@ func (e *entry) playlists(key string) []catalog.Playlist {
 // Returns:
 //   - []catalog.Playlist: the playlists, in YouTube's order.
 //   - error: the run's failure.
-func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
+func (s *service) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err
@@ -252,7 +252,7 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 // Returns:
 //   - []catalog.Track: the playable videos, in YouTube's order.
 //   - error: the run's failure.
-func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
+func (s *service) searchVideos(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err

@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -503,7 +504,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 		fr.Press("esc")
 		assert.NotContains(t, fr.Frame(), subsonicTitle)
 
-		fr.Send(ask.ServerAddedMsg{Err: nil, Conn: fr.adder.Conn, Albums: api.TotalUnknown, Gen: 1})
+		fr.Send(ask.ServerAddedMsg{Err: nil, Conn: fr.adder.Conn, Albums: catalog.TotalUnknown, Gen: 1})
 		assert.Equal(t, []string{"▎ ● Local 0", "● Navidrome", "● Zed"}, sidebarSources(fr.Rig),
 			"a server that counts nothing has no count yet")
 	})

@@ -73,7 +73,6 @@ func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catal
 			return catalog.Page[catalog.Album]{}, err
 		}
 
-		// The client reports an unknown total as TotalUnknown, which has the same value.
 		page.Items, page.Total = append(page.Items, catalog.Convert(albums, s.album)...), total
 
 		if len(albums) < want {

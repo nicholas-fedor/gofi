@@ -349,7 +349,7 @@ func TestManagerTestEdit(t *testing.T) {
 	leaky := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://nick:pw@music.example"}, Secrets: nil}
 
 	_, err = manager.TestEdit(ctx, added.Key(), signin.FieldPassword, leaky)
-	require.ErrorIs(t, err, accounts.ErrURLSecrets)
+	require.ErrorContains(t, err, "server URL must not hold a user name, password or query")
 
 	_, err = manager.TestEdit(ctx, "subsonic:99", signin.FieldPassword, moved)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)

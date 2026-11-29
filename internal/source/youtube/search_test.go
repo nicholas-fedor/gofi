@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -167,7 +166,7 @@ func TestLinkFails(t *testing.T) {
 	src := newTestSource(t, yt, nil)
 
 	_, _, err := src.Link(t.Context(), "https://vimeo.com/123")
-	require.ErrorIs(t, err, links.ErrNotYouTube)
+	require.ErrorContains(t, err, "not a YouTube video or playlist link")
 	assert.Empty(t, yt.Runs(t))
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/upc0mingLiv")

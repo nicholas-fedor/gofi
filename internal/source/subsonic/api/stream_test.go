@@ -69,9 +69,9 @@ func TestCoverArt(t *testing.T) {
 	}{
 		{id: "missing", wantErr: ErrNotFound},
 		{id: "gone", wantErr: ErrNotFound},
-		{id: "down", wantErr: ErrBadResponse},
+		{id: "down", wantErr: errBadResponse},
 		{id: "page", wantErr: httpx.ErrNotImage},
-		{id: "odd", wantErr: ErrBadResponse},
+		{id: "odd", wantErr: errBadResponse},
 	}
 
 	for _, tt := range tests {

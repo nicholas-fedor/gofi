@@ -45,7 +45,7 @@ func stuckReader(t *testing.T, scanner *Scanner, stuck string) func(context.Cont
 
 // TestReadWithin covers the wait for one file:
 //   - a read that finishes in time gives its track.
-//   - one that is still blocked at the deadline fails with ErrStalled.
+//   - one that is still blocked at the deadline fails with errStalled.
 //   - one whose scan ends first fails with the scan's error.
 func TestReadWithin(t *testing.T) {
 	t.Parallel()
@@ -65,7 +65,7 @@ func TestReadWithin(t *testing.T) {
 	assert.Equal(t, "quick", track.Title)
 
 	_, err = scanner.readWithin(t.Context(), nil, job{rel: "stuck.flac", path: "/music/stuck.flac"})
-	require.ErrorIs(t, err, ErrStalled)
+	require.ErrorIs(t, err, errStalled)
 	require.ErrorContains(t, err, "/music/stuck.flac")
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -100,7 +100,7 @@ func TestScanStalled(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{root}, res.Missing)
 	require.NotEmpty(t, res.Errors)
-	require.ErrorIs(t, res.Errors[len(res.Errors)-1], ErrStalled)
+	require.ErrorIs(t, res.Errors[len(res.Errors)-1], errStalled)
 	assert.Positive(t, res.Failed)
 	assert.Zero(t, res.Removed)
 	assert.Len(t, indexedTracks(t, db), len(before), "the folder's tracks are kept")

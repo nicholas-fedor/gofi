@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/youtubetest"
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -130,7 +129,7 @@ func TestResolveFails(t *testing.T) {
 	resolver := newTestResolver(yt, false)
 
 	_, err := resolver.resolvePlay(t.Context(), "-x", ytdlp.AudioFormat)
-	require.ErrorIs(t, err, links.ErrBadRef)
+	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 	assert.Empty(t, yt.Runs(t))
 
 	_, err = resolver.resolvePlay(t.Context(), "badoutput0x", ytdlp.AudioFormat)

@@ -84,21 +84,11 @@ func (c *Client) SearchWithin(
 	}
 
 	if limits.Albums > 0 {
-		albumQuery := withSearch(listQuery(userID, typeAlbum), term, limits.Albums)
-		albumQuery.Set("Fields", albumFields)
-
-		calls = append(calls, searchCall{
-			items: &albums, query: albumQuery, kind: "albums", path: "/Items", limit: limits.Albums,
-		})
+		calls = append(calls, itemsCall(&albums, "albums", typeAlbum, albumFields, userID, term, limits.Albums))
 	}
 
 	if limits.Tracks > 0 {
-		trackQuery := withSearch(listQuery(userID, typeAudio), term, limits.Tracks)
-		trackQuery.Set("Fields", trackFields)
-
-		calls = append(calls, searchCall{
-			items: &tracks, query: trackQuery, kind: "tracks", path: "/Items", limit: limits.Tracks,
-		})
+		calls = append(calls, itemsCall(&tracks, "tracks", typeAudio, trackFields, userID, term, limits.Tracks))
 	}
 
 	if len(calls) == 0 {
@@ -155,6 +145,26 @@ func (c *Client) searchAll(ctx context.Context, calls []searchCall) error {
 	wg.Wait()
 
 	return failure
+}
+
+// itemsCall returns the request that finds the user's items of one type whose names match term.
+//
+// Parameters:
+//   - items: receives the matches.
+//   - kind: names what the request finds, such as albums, for errors.
+//   - itemType: the item type, such as MusicAlbum.
+//   - fields: the extra fields each match carries.
+//   - userID: the user whose library is searched.
+//   - term: the search text.
+//   - limit: the most matches.
+//
+// Returns:
+//   - searchCall: the request.
+func itemsCall(items *[]Item, kind, itemType, fields, userID, term string, limit int) searchCall {
+	query := withSearch(listQuery(userID, itemType), term, limit)
+	query.Set("Fields", fields)
+
+	return searchCall{items: items, query: query, kind: kind, path: "/Items", limit: limit}
 }
 
 // withSearch turns a listing's parameters into a search's. The server ranks the matches by

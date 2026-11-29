@@ -27,7 +27,7 @@ type itemFile struct {
 }
 
 var (
-	_ source.Seeker = (*Source)(nil)
+	_ source.Seeker = (*player)(nil)
 	_ seek.Fetcher  = itemFile{client: nil, id: ""}
 )
 
@@ -42,8 +42,8 @@ var (
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
-//     [ErrUnknownFormat], or the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+//     [errUnknownFormat], or the request failure.
+func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	stream, err := seek.Open(ctx, itemFile{client: s.client, id: ref}, offset)
 
 	switch {
@@ -83,8 +83,8 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead.
-//   - error: [ErrUnknownFormat], or the request failure.
-func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+//   - error: [errUnknownFormat], or the request failure.
+func (s *player) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	resp, err := s.client.StreamAt(ctx, s.userID, ref, offset, 0)
 	if err != nil {
 		return nil, err
@@ -96,7 +96,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, contentType)
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, contentType)
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {

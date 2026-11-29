@@ -287,7 +287,7 @@ func (Kind) Ready(context.Context) error {
 //
 // Returns:
 //   - accounts.Account: the account after the edit.
-//   - error: [accounts.ErrBadURL] or [accounts.ErrURLSecrets].
+//   - error: [accounts.ErrBadURL] or an error for an address that holds credentials.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
 }
@@ -322,8 +322,8 @@ func (q *quickConnect) Close() error {
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, then [signin.Done] with what the sign-in found.
-//   - error: [api.ErrBadURL], [api.ErrQuickConnectOff], the cancellation of ctx, the call failure, or
-//     [signin.ErrFlowDone] once the result was handed out.
+//   - error: [api.ErrBadURL], an error for a server with quick connect off, the cancellation of
+//     ctx, the call failure, or [signin.ErrFlowDone] once the result was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {

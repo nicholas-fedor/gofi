@@ -40,7 +40,7 @@ const trackLength = 4 * time.Second
 // Returns:
 //   - *source.Registry: the registry.
 //   - *queue.Item: the item.
-func registered(src *Source, id int) (*source.Registry, *queue.Item) {
+func registered(src *service, id int) (*source.Registry, *queue.Item) {
 	reg := source.NewRegistry()
 	reg.Register(src.key, source.Player{Open: src, Seek: src})
 
@@ -206,12 +206,12 @@ func TestOpenRefuses(t *testing.T) {
 		// err is the error expected.
 		err error
 	}{
-		{ref: soundcloudtest.TrackURN(soundcloudtest.Teaser), err: ErrPreviewOnly},
-		{ref: soundcloudtest.TrackURN(soundcloudtest.LockedAway), err: ErrUnavailable},
-		{ref: soundcloudtest.TrackURN(soundcloudtest.Sealed), err: ErrDRM},
-		{ref: soundcloudtest.TrackURN(999), err: ErrUnavailable},
-		{ref: "soundcloud:tracks:1/../../me", err: ErrBadRef},
-		{ref: soundcloudtest.PlaylistURN(soundcloudtest.RoadTrip), err: ErrBadRef},
+		{ref: soundcloudtest.TrackURN(soundcloudtest.Teaser), err: errPreviewOnly},
+		{ref: soundcloudtest.TrackURN(soundcloudtest.LockedAway), err: errUnavailable},
+		{ref: soundcloudtest.TrackURN(soundcloudtest.Sealed), err: errDRM},
+		{ref: soundcloudtest.TrackURN(999), err: errUnavailable},
+		{ref: "soundcloud:tracks:1/../../me", err: errBadRef},
+		{ref: soundcloudtest.PlaylistURN(soundcloudtest.RoadTrip), err: errBadRef},
 	}
 
 	for _, tt := range tests {
@@ -223,15 +223,15 @@ func TestOpenRefuses(t *testing.T) {
 	_, err := src.Open(t.Context(), soundcloudtest.TrackURN(soundcloudtest.Sealed))
 	require.ErrorIs(t, err, hlsplaylist.ErrEncrypted)
 
-	_, err = src.PlaylistTracks(t.Context(), LikesRef)
+	_, err = src.PlaylistTracks(t.Context(), likesRef)
 	require.NoError(t, err)
 
 	asked := len(fake.Calls())
 
 	_, err = src.Open(t.Context(), soundcloudtest.TrackURN(soundcloudtest.Teaser))
-	require.ErrorIs(t, err, ErrPreviewOnly)
+	require.ErrorIs(t, err, errPreviewOnly)
 	_, err = src.Open(t.Context(), soundcloudtest.TrackURN(soundcloudtest.LockedAway))
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, errUnavailable)
 	assert.Len(t, fake.Calls(), asked, "a listed preview or blocked track asks nothing")
 
 	streams := slices.DeleteFunc(fake.Calls(), func(call string) bool { return !strings.HasSuffix(call, "/streams") })
@@ -269,11 +269,11 @@ func TestArt(t *testing.T) {
 	assert.Contains(t, fake.CDNCalls(), "GET /avatars-3-t500x500.jpg")
 	assert.Contains(t, fake.Calls(), "GET /tracks/soundcloud:tracks:8")
 
-	_, _, err = src.Art(t.Context(), LikesRef)
+	_, _, err = src.Art(t.Context(), likesRef)
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, _, err = src.Art(t.Context(), "nothing")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 	assert.Zero(t, fake.Leaks())
 }
 

@@ -14,17 +14,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Browser is a [source.Browser] that keeps the answers of another one in memory. It keeps one
+// browser is a [source.Browser] that keeps the answers of another one in memory. It keeps one
 // answer per request, up to a fixed number of answers. It drops the least recently used one to
 // make room. An answer older than its time to live is asked for again. Errors and the answers
 // to canceled calls are never kept.
 //
-// Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
+// Answers are copied in and out, so callers cannot change what the cache holds. A browser is
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
 //
-// A Browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts
+// A browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts
 // it in front of: its artists, its tracks and its playlists.
-type Browser struct {
+type browser struct {
 	// next answers the requests the cache holds no fresh answer to.
 	next source.Browser
 	// artists lists the artists behind the cache, or is nil.
@@ -77,7 +77,7 @@ type kind int
 type entry struct {
 	// expires is when the answer goes stale.
 	expires time.Time
-	// el is the answer's element in the order list of its [Browser]. Its value is the request.
+	// el is the answer's element in the order list of its browser. Its value is the request.
 	el *list.Element
 	// answer is what next returned.
 	answer answer
@@ -124,10 +124,10 @@ const (
 
 // The cache answers the browser and every listing.
 var (
-	_ source.Browser         = (*Browser)(nil)
-	_ source.ArtistBrowser   = (*Browser)(nil)
-	_ source.TrackBrowser    = (*Browser)(nil)
-	_ source.PlaylistBrowser = (*Browser)(nil)
+	_ source.Browser         = (*browser)(nil)
+	_ source.ArtistBrowser   = (*browser)(nil)
+	_ source.TrackBrowser    = (*browser)(nil)
+	_ source.PlaylistBrowser = (*browser)(nil)
 )
 
 // newBrowser returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
@@ -141,9 +141,9 @@ var (
 //   - size: the most answers kept at once, such as [DefaultSize].
 //
 // Returns:
-//   - *Browser: the cache.
-func newBrowser(next source.Browser, ttl time.Duration, size int) *Browser {
-	return &Browser{
+//   - *browser: the cache.
+func newBrowser(next source.Browser, ttl time.Duration, size int) *browser {
+	return &browser{
 		next: next, artists: nil, tracks: nil, playlists: nil, entries: make(map[request]*entry), order: list.New(),
 		ttl: ttl, size: size, generation: 0, mu: sync.Mutex{},
 	}
@@ -159,7 +159,7 @@ func newBrowser(next source.Browser, ttl time.Duration, size int) *Browser {
 // Returns:
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure next returned.
-func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+func (b *browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return b.trackList(ctx, kindAlbumTracks, album, b.next.AlbumTracks)
 }
 
@@ -174,7 +174,7 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 // Returns:
 //   - catalog.Page[catalog.Album]: the page, whose albums the caller may change.
 //   - error: the failure next returned.
-func (b *Browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{
 		ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, lists: 0, kind: kindAlbums,
 	}
@@ -197,20 +197,8 @@ func (b *Browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return page, nil
 }
 
-// Refresh drops every kept answer, so each request asks next again. A call that is waiting on
-// next when Refresh runs still returns its answer, but the cache does not keep it.
-func (b *Browser) Refresh() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	b.generation++
-
-	clear(b.entries)
-	b.order.Init()
-}
-
 // evict drops the least recently used answers until at most size are kept. The caller holds mu.
-func (b *Browser) evict() {
+func (b *browser) evict() {
 	for b.order.Len() > b.size {
 		if old, ok := b.order.Remove(b.order.Back()).(request); ok {
 			delete(b.entries, old)
@@ -227,7 +215,7 @@ func (b *Browser) evict() {
 //   - req: the request.
 //   - gen: the generation lookup returned before next was asked.
 //   - ans: what next returned.
-func (b *Browser) keep(ctx context.Context, req request, gen uint64, ans answer) {
+func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer) {
 	if ctx.Err() != nil || b.ttl <= 0 || b.size <= 0 {
 		return
 	}
@@ -264,7 +252,7 @@ func (b *Browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 //   - answer: the kept answer, which the caller copies before handing it out.
 //   - uint64: the generation, which the caller passes to keep once next answers.
 //   - bool: whether a fresh answer was found.
-func (b *Browser) lookup(req request) (answer, uint64, bool) {
+func (b *browser) lookup(req request) (answer, uint64, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -285,6 +273,18 @@ func (b *Browser) lookup(req request) (answer, uint64, bool) {
 	return held.answer, b.generation, true
 }
 
+// refresh drops every kept answer, so each request asks next again. A call that is waiting on
+// next when refresh runs still returns its answer, but the cache does not keep it.
+func (b *browser) refresh() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.generation++
+
+	clear(b.entries)
+	b.order.Init()
+}
+
 // trackList returns the tracks of the album or the playlist whose Ref is ref. It answers from the
 // cache when it holds a fresh answer, and asks fetch otherwise.
 //
@@ -297,7 +297,7 @@ func (b *Browser) lookup(req request) (answer, uint64, bool) {
 // Returns:
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure fetch returned.
-func (b *Browser) trackList(
+func (b *browser) trackList(
 	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
 ) ([]catalog.Track, error) {
 	req := request{ref: ref, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind}

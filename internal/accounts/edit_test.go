@@ -30,11 +30,11 @@ func TestCheckURL(t *testing.T) {
 		{name: "another scheme", raw: "ftp://music.example", want: "", err: ErrBadURL},
 		{name: "no host", raw: "https://", want: "", err: ErrBadURL},
 		{name: "empty", raw: "", want: "", err: ErrBadURL},
-		{name: "user and password", raw: "https://bob:pw@music.example", want: "", err: ErrURLSecrets},
-		{name: "user", raw: "https://bob@music.example", want: "", err: ErrURLSecrets},
-		{name: "query", raw: "https://music.example/?apiKey=k", want: "", err: ErrURLSecrets},
-		{name: "empty query", raw: "https://music.example/?", want: "", err: ErrURLSecrets},
-		{name: "fragment", raw: "https://music.example/#k", want: "", err: ErrURLSecrets},
+		{name: "user and password", raw: "https://bob:pw@music.example", want: "", err: errURLSecrets},
+		{name: "user", raw: "https://bob@music.example", want: "", err: errURLSecrets},
+		{name: "query", raw: "https://music.example/?apiKey=k", want: "", err: errURLSecrets},
+		{name: "empty query", raw: "https://music.example/?", want: "", err: errURLSecrets},
+		{name: "fragment", raw: "https://music.example/#k", want: "", err: errURLSecrets},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -129,7 +129,7 @@ func TestUpdate(t *testing.T) {
 	moved := added
 	moved.URL, moved.User, moved.Extra = " https://music2.example ", "other", map[string]string{"userId": "u2"}
 
-	updated, err := Update(ctx, db, &moved)
+	updated, err := update(ctx, db, &moved)
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", updated.URL)
 	assert.Equal(t, "other", updated.User)
@@ -146,13 +146,13 @@ func TestUpdate(t *testing.T) {
 	bad := found
 	bad.URL = "music.example"
 
-	_, err = Update(ctx, db, &bad)
+	_, err = update(ctx, db, &bad)
 	require.ErrorIs(t, err, ErrBadURL)
 
 	gone := found
 	gone.ID = found.ID + 100
 
-	_, err = Update(ctx, db, &gone)
+	_, err = update(ctx, db, &gone)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	found, err = Find(ctx, db, "home")
@@ -201,7 +201,7 @@ func TestRevise(t *testing.T) {
 	leaky := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://nick:pw@music.example"}, Secrets: nil}
 
 	_, err = Revise(ctx, db, creds, kind, &revised, signin.FieldPassword, leaky, nil)
-	require.ErrorIs(t, err, ErrURLSecrets)
+	require.ErrorIs(t, err, errURLSecrets)
 
 	found, err := Find(ctx, db, "home")
 	require.NoError(t, err)

@@ -139,8 +139,8 @@ const (
 // remember the answer. Every other failure, such as a timeout, is worth asking again.
 var ErrNoArt = errors.New("no cover art")
 
-// ErrNoLinks is returned for links while no listed source reads them.
-var ErrNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
+// errNoLinks is returned for links while no listed source reads them.
+var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
 
 // ErrUnknownTrack is returned by a server's play report when the server does not have the
 // track the report names, so no report for it can succeed.

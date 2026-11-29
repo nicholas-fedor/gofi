@@ -35,7 +35,7 @@ type Auth struct {
 type Login struct {
 	// Software is what the server says about itself.
 	Software Software
-	// Albums is how many albums the server holds, or [TotalUnknown] when it does not
+	// Albums is how many albums the server holds, or [catalog.TotalUnknown] when it does not
 	// say.
 	Albums int
 }
@@ -51,9 +51,9 @@ const (
 // saltBytes is the size of a new salt before hex encoding.
 const saltBytes = 12
 
-// ErrNoCredentials is returned for an Auth with neither a token nor an API key. It matches
+// errNoCredentials is returned for an Auth with neither a token nor an API key. It matches
 // [source.ErrSignIn].
-var ErrNoCredentials = signin.Failure("no credentials", source.ErrSignIn)
+var errNoCredentials = signin.Failure("no credentials", source.ErrSignIn)
 
 // TokenAuth turns a password into a salted token. The password itself is not kept.
 //
@@ -102,7 +102,7 @@ func APIKeyAuth(key secrets.Secret) Auth { //nolint:revive // It pairs with Toke
 //
 // Returns:
 //   - Auth: the credentials.
-//   - error: [ErrNoCredentials] when the fields hold neither an API key nor a token and salt.
+//   - error: [errNoCredentials] when the fields hold neither an API key nor a token and salt.
 func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
 	if key, ok := fields[signin.FieldAPIKey]; ok && !key.Empty() {
 		return APIKeyAuth(key), nil
@@ -110,7 +110,7 @@ func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error)
 
 	salt, token := fields[fieldSalt], fields[fieldToken]
 	if user == "" || salt.Empty() || token.Empty() {
-		return Auth{}, ErrNoCredentials
+		return Auth{}, errNoCredentials
 	}
 
 	return Auth{User: user, Salt: salt, Token: token, APIKey: secrets.Secret{}}, nil
@@ -134,7 +134,7 @@ func (a *Auth) Fields() map[string]secrets.Secret {
 //   - query: the request parameters.
 //
 // Returns:
-//   - error: [ErrNoCredentials].
+//   - error: [errNoCredentials].
 func (a *Auth) apply(query url.Values) error {
 	switch {
 	case !a.APIKey.Empty():
@@ -144,7 +144,7 @@ func (a *Auth) apply(query url.Values) error {
 		query.Set("t", a.Token.Reveal())
 		query.Set("s", a.Salt.Reveal())
 	default:
-		return ErrNoCredentials
+		return errNoCredentials
 	}
 
 	return nil
@@ -182,7 +182,7 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 	// left unknown.
 	_, total, err := server.AlbumList(pingCtx, catalog.SortAdded, 0, 1)
 	if err != nil {
-		total = TotalUnknown
+		total = catalog.TotalUnknown
 	}
 
 	return Login{Software: about, Albums: total}, nil

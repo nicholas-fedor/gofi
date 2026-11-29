@@ -37,9 +37,9 @@ const (
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, each with its album count, and how many the
 //     listing holds.
-//   - error: [ErrBadListQuery], or the query failure.
+//   - error: [catalog.ErrBadListQuery], or the query failure.
 func (c *Catalog) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
-	err := checkListQuery(query)
+	err := catalog.CheckListQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
@@ -85,9 +85,9 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, and how many the listing holds.
-//   - error: [ErrBadListQuery], or the query failure.
+//   - error: [catalog.ErrBadListQuery], or the query failure.
 func (c *Catalog) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	err := checkListQuery(query)
+	err := catalog.CheckListQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
@@ -197,19 +197,4 @@ func (c *Catalog) countTracks(ctx context.Context) (int, error) {
 	}
 
 	return total, nil
-}
-
-// checkListQuery refuses a page that no listing has.
-//
-// Parameters:
-//   - query: the page.
-//
-// Returns:
-//   - error: [ErrBadListQuery] for a negative offset or a limit below 1, or nil.
-func checkListQuery(query catalog.ListQuery) error {
-	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
-	}
-
-	return nil
 }

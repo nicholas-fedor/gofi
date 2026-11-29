@@ -176,10 +176,7 @@ func TestKindCheck(t *testing.T) {
 	server := jellyfintest.NewSignIn(t, 0)
 	_, creds, added := jellyfinFixture(t, server.URL, jellyfintest.SignInToken)
 
-	stored, err := accounts.Credentials(ctx, creds, &added)
-	require.NoError(t, err)
-
-	found, err := Kind{Poll: testPoll}.Check(ctx, &added, stored, nil, httpx.NewClient())
+	found, err := accounts.Check(ctx, creds, Kind{Poll: testPoll}, &added, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, added.Extra, found.Extra)
@@ -335,7 +332,7 @@ func TestKindConnect(t *testing.T) {
 		conn := Kind{FFmpeg: ffmpeg}.Connect(ctx, &acct, storedFor(t, &acct, fields), httpx.NewClient())
 		require.NoError(t, conn.Err)
 
-		src, ok := conn.Open.(*Source)
+		src, ok := conn.Open.(*player)
 		require.True(t, ok)
 		assert.Equal(t, want, src.containers, "with ffmpeg: %v", ffmpeg)
 		assert.Equal(t, playlistSorts(), conn.PlaylistSorts, "it offers the playlist orders it lists in")

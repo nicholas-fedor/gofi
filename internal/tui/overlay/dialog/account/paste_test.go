@@ -272,12 +272,12 @@ func TestFailure(t *testing.T) {
 		want string
 		keep bool
 	}{
-		{err: auth.ErrNotRedirect, want: "That is not the redirect address", keep: true},
-		{err: auth.ErrState, want: "That address is not from this sign-in", keep: true},
-		{err: auth.ErrNoCode, want: "That address is not from this sign-in", keep: true},
-		{err: auth.ErrDenied, want: "The SoundCloud account denied access", keep: false},
-		{err: fmt.Errorf("trade: %w", auth.ErrInvalidClient), want: "Wrong client ID or client secret", keep: false},
-		{err: auth.ErrCodeRefused, want: "SoundCloud refused the code · check the redirect URI", keep: false},
+		{err: signin.ErrBadRedirect, want: "That is not the redirect address", keep: true},
+		{err: signin.ErrOtherSignIn, want: "That address is not from this sign-in", keep: true},
+		{err: fmt.Errorf("paste: %w", signin.ErrOtherSignIn), want: "That address is not from this sign-in", keep: true},
+		{err: signin.ErrDenied, want: "The SoundCloud account denied access", keep: false},
+		{err: fmt.Errorf("trade: %w", signin.ErrInvalidClient), want: "Wrong client ID or client secret", keep: false},
+		{err: signin.ErrCodeRefused, want: "SoundCloud refused the code · check the redirect URI", keep: false},
 		{err: auth.ErrRateLimited, want: "SoundCloud is limiting this app for now", keep: false},
 		{err: errors.New("network down"), want: "Network down", keep: false},
 	}

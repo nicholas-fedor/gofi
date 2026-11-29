@@ -202,7 +202,7 @@ func TestBrowserInFlight(t *testing.T) {
 	// tests lists what happens while each case's calls wait on next.
 	tests := []struct {
 		// during runs while the calls wait.
-		during func(b *Browser, cancel context.CancelFunc)
+		during func(b *browser, cancel context.CancelFunc)
 		// name names the case.
 		name string
 		// callers is how many calls for each request wait on next together.
@@ -212,19 +212,19 @@ func TestBrowserInFlight(t *testing.T) {
 	}{
 		{
 			name: "an answer is kept once next returns", callers: 1, want: 1,
-			during: func(*Browser, context.CancelFunc) {},
+			during: func(*browser, context.CancelFunc) {},
 		},
 		{
 			name: "calls that wait together keep one answer", callers: 3, want: 3,
-			during: func(*Browser, context.CancelFunc) {},
+			during: func(*browser, context.CancelFunc) {},
 		},
 		{
 			name: "an answer that waited across a Refresh is not kept", callers: 1, want: 2,
-			during: func(b *Browser, _ context.CancelFunc) { b.Refresh() },
+			during: func(b *browser, _ context.CancelFunc) { b.refresh() },
 		},
 		{
 			name: "an answer that waited across a cancel is not kept", callers: 1, want: 2,
-			during: func(_ *Browser, cancel context.CancelFunc) { cancel() },
+			during: func(_ *browser, cancel context.CancelFunc) { cancel() },
 		},
 	}
 
@@ -369,7 +369,7 @@ func TestBrowserConcurrent(t *testing.T) {
 		wg.Go(func() {
 			for i := range asks {
 				if w == 0 && i%refreshEvery == 0 {
-					cached.Refresh()
+					cached.refresh()
 				}
 
 				req := hot[(w+i)%len(hot)]

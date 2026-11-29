@@ -236,11 +236,11 @@ func TestSearchErrors(t *testing.T) {
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "not Subsonic JSON", password: subsonictest.ServerPassword, status: http.StatusOK, body: "<html>",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 	}
 

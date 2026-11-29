@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/toolchain"
@@ -36,9 +37,9 @@ func TestYouTubeFailures(t *testing.T) {
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
 		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
 		{err: google.ErrDenied, want: googleDeniedCopy},
-		{err: google.ErrCodeExpired, want: status.CodeExpiredCopy},
-		{err: google.ErrAPIDisabled, want: apiDisabledCopy},
-		{err: google.ErrQuota, want: quotaCopy},
+		{err: signin.ErrCodeExpired, want: status.CodeExpiredCopy},
+		{err: signin.ErrAPIDisabled, want: apiDisabledCopy},
+		{err: signin.ErrQuota, want: quotaCopy},
 		{err: secrets.ErrUnavailable, want: "No secrets store to keep the credentials in"},
 		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
 	}

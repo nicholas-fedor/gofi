@@ -57,8 +57,8 @@ type appSignIn struct {
 var (
 	// ErrNoClient is returned when the client ID or the client secret is empty.
 	ErrNoClient = errors.New("a client ID and a client secret are needed")
-	// ErrNotApproved is returned when a link is asked for what only an approved one has.
-	ErrNotApproved = errors.New("the SoundCloud sign-in was not approved")
+	// errNotApproved is returned when a link is asked for what only an approved one has.
+	errNotApproved = errors.New("the SoundCloud sign-in was not approved")
 )
 
 // startAt starts a sign-in to a SoundCloud account with the user's app, listening on a loopback
@@ -172,11 +172,11 @@ func (l *appSignIn) approve(ctx context.Context, code secrets.Secret) error {
 // Returns:
 //   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
 //   - string: the username.
-//   - error: [ErrNotApproved] before approval.
+//   - error: [errNotApproved] before approval.
 func (l *appSignIn) credentials(ctx context.Context) (map[string]secrets.Secret, string, error) {
 	refresh, _ := l.keeper.Stored(ctx) //nolint:errcheck // Memory always answers.
 	if !l.done() || refresh.Empty() {
-		return nil, "", ErrNotApproved
+		return nil, "", errNotApproved
 	}
 
 	return map[string]secrets.Secret{

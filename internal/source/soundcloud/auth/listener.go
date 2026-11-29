@@ -77,7 +77,7 @@ const (
 //
 // Returns:
 //   - *Listener: the listener, which the caller closes.
-//   - error: [ErrNotLoopback], or the failure to bind, such as a port another program holds.
+//   - error: [errNotLoopback], or the failure to bind, such as a port another program holds.
 func Listen(ctx context.Context, address string) (*Listener, error) {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
@@ -85,7 +85,7 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 	}
 
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
-		return nil, fmt.Errorf("%w: %s", ErrNotLoopback, address)
+		return nil, fmt.Errorf("%w: %s", errNotLoopback, address)
 	}
 
 	var config net.ListenConfig
@@ -113,11 +113,11 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 //
 // Returns:
 //   - *[url.URL]: the redirect address, such as http://127.0.0.1:8765/callback.
-//   - error: [ErrNotLoopback] for an address that does not make one.
+//   - error: [errNotLoopback] for an address that does not make one.
 func RedirectFor(address string) (*url.URL, error) {
 	redirect, err := url.Parse(plainScheme + schemeSeparator + address + callbackPath)
 	if err != nil || redirect.Host != address {
-		return nil, fmt.Errorf("%w: %q", ErrNotLoopback, address)
+		return nil, fmt.Errorf("%w: %q", errNotLoopback, address)
 	}
 
 	return redirect, nil
@@ -153,7 +153,7 @@ func (l *Listener) Redirect() *url.URL {
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [ErrState], [ErrDenied], [ErrNoCode], a [*SignInError], or the cause of ctx or the
+//   - error: [errState], [errDenied], [errNoCode], a [*signInError], or the cause of ctx or the
 //     timeout.
 func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
@@ -233,7 +233,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 
 		parseErr := req.ParseForm()
 		if parseErr != nil {
-			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
+			result.err = fmt.Errorf("%w: the browser's request does not parse", errNoCode)
 		} else {
 			result.code, result.err = redirectCode(req.Form, state)
 		}
@@ -250,7 +250,7 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 		//nolint:errcheck // The page is a courtesy to the browser, and the outcome stands without it.
 		_, _ = io.WriteString(resp, page)
 
-		if parseErr == nil && !errors.Is(result.err, ErrState) {
+		if parseErr == nil && !errors.Is(result.err, errState) {
 			once.Do(func() { got <- result })
 		}
 	})

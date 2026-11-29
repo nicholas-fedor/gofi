@@ -26,7 +26,7 @@ type Link struct {
 	// client is the user's OAuth client.
 	client *Client
 	// device is the sign-in waiting for the user.
-	device *Device
+	device *deviceSignIn
 	// refresh is the refresh token once the user approved, or empty before.
 	refresh secrets.Secret
 	// id is the OAuth client ID.
@@ -42,8 +42,8 @@ type Link struct {
 var (
 	// ErrNoClient is returned when the client ID or the client secret is empty.
 	ErrNoClient = errors.New("a client ID and a client secret are needed")
-	// ErrNotApproved is returned when a link is asked for what only an approved one has.
-	ErrNotApproved = errors.New("the Google sign-in was not approved")
+	// errNotApproved is returned when a link is asked for what only an approved one has.
+	errNotApproved = errors.New("the Google sign-in was not approved")
 )
 
 // Start starts a sign-in to a Google account with the user's OAuth client, of the TVs and
@@ -114,13 +114,13 @@ func StartAgain(
 // Returns:
 //   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
 //   - string: the channel name.
-//   - error: [ErrNotApproved] before approval.
+//   - error: [errNotApproved] before approval.
 func (l *Link) Approved() (map[string]secrets.Secret, string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	if l.refresh.Empty() {
-		return nil, "", ErrNotApproved
+		return nil, "", errNotApproved
 	}
 
 	return map[string]secrets.Secret{
@@ -170,7 +170,7 @@ func (l *Link) Page() string {
 //   - ctx: bounds the wait and the call.
 //
 // Returns:
-//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrAPIDisabled], the cause of
+//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], [errAPIDisabled], the cause of
 //     ctx, or the call failure.
 func (l *Link) Wait(ctx context.Context) error {
 	token, err := l.client.waitDevice(ctx, l.device)

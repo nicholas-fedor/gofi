@@ -24,7 +24,7 @@ func readCloser(text string) io.ReadCloser {
 
 // TestTokenFailure covers reading the token endpoint's error answers, as a renewal meets them:
 //   - invalid_grant in either shape becomes the grant's error.
-//   - an unknown app becomes ErrInvalidClient.
+//   - an unknown app becomes errInvalidClient.
 //   - HTTP 429 becomes ErrRateLimited.
 //   - any other code becomes an error that names it, unless it is too long to repeat.
 func TestTokenFailure(t *testing.T) {
@@ -47,13 +47,13 @@ func TestTokenFailure(t *testing.T) {
 		},
 		{
 			name: "client", status: http.StatusUnauthorized, body: `{"code":401,"message":"invalid_client"}`,
-			err: ErrInvalidClient,
+			err: errInvalidClient,
 		},
 		{
 			name: "unauthorized client", status: http.StatusBadRequest, body: `{"error":"unauthorized_client"}`,
-			err: ErrInvalidClient,
+			err: errInvalidClient,
 		},
-		{name: "401", status: http.StatusUnauthorized, body: `not json`, err: ErrInvalidClient},
+		{name: "401", status: http.StatusUnauthorized, body: `not json`, err: errInvalidClient},
 		{name: "429", status: http.StatusTooManyRequests, body: `{"error":"invalid_grant"}`, err: ErrRateLimited},
 	}
 
@@ -69,7 +69,7 @@ func TestTokenFailure(t *testing.T) {
 	_, long := cannedClient(answering(http.StatusBadRequest, `{"error":"`+strings.Repeat("x", 100)+`"}`)).
 		Refresh(t.Context(), secrets.New("r"))
 
-	var signInErr *SignInError
+	var signInErr *signInError
 
 	require.ErrorAs(t, long, &signInErr)
 	assert.Empty(t, signInErr.Code)
@@ -86,15 +86,15 @@ func TestFailureCategories(t *testing.T) {
 		category error
 		text     string
 	}{
-		{ErrCodeRefused, signin.ErrCodeRefused, "SoundCloud refused the sign-in: sign in again, with the redirect " +
+		{errCodeRefused, signin.ErrCodeRefused, "SoundCloud refused the sign-in: sign in again, with the redirect " +
 			"address registered in the app"},
-		{ErrInvalidClient, signin.ErrInvalidClient, "SoundCloud refused the app: check the client ID and secret"},
+		{errInvalidClient, signin.ErrInvalidClient, "SoundCloud refused the app: check the client ID and secret"},
 		{ErrRateLimited, signin.ErrRateLimited, "SoundCloud is limiting this app's requests or plays for now: try " +
 			"again later"},
-		{ErrDenied, signin.ErrDenied, "the sign-in was refused on SoundCloud"},
-		{ErrState, signin.ErrOtherSignIn, "the address is not from this sign-in: its state does not match"},
-		{ErrNoCode, signin.ErrOtherSignIn, "the address holds no sign-in code"},
-		{ErrNotRedirect, signin.ErrBadRedirect, "the address is not the sign-in's redirect address"},
+		{errDenied, signin.ErrDenied, "the sign-in was refused on SoundCloud"},
+		{errState, signin.ErrOtherSignIn, "the address is not from this sign-in: its state does not match"},
+		{errNoCode, signin.ErrOtherSignIn, "the address holds no sign-in code"},
+		{errNotRedirect, signin.ErrBadRedirect, "the address is not the sign-in's redirect address"},
 	}
 
 	for _, tt := range tests {

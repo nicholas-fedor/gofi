@@ -79,7 +79,7 @@ func TestWrap(t *testing.T) {
 			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
 			assert.Nil(t, cached.Lists, "lists no playlists")
 			assert.NotNil(t, cached.Refresh, "refreshes")
-			assert.IsType(t, &Browser{}, cached.Browser)
+			assert.IsType(t, &browser{}, cached.Browser)
 
 			reqs := []request{albumsReq("", 0, 10), tracksReq("al-1")}
 			if tt.artists {

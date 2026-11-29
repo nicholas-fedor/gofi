@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
@@ -34,8 +35,8 @@ import (
 //   - [io.ReadCloser]: the image.
 //   - string: the media type the CDN gave, or "".
 //   - error: [source.ErrNoArt] for Likes, Reposts, and a track or playlist without artwork,
-//     [ErrBadRef], or the failure to fetch it.
-func (s *Source) Art(ctx context.Context, ref string) (io.ReadCloser, string, error) {
+//     [errBadRef], or the failure to fetch it.
+func (s *service) Art(ctx context.Context, ref string) (io.ReadCloser, string, error) {
 	found, ok := s.known.get(ref)
 	if !ok {
 		var err error
@@ -67,8 +68,8 @@ func (s *Source) Art(ctx context.Context, ref string) (io.ReadCloser, string, er
 //
 // Returns:
 //   - *audio.Stream: the audio.
-//   - error: as [Source.OpenAt] returns.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+//   - error: as [service.OpenAt] returns.
+func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.OpenAt(ctx, ref, 0)
 }
 
@@ -82,10 +83,10 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [ErrBadRef], [ErrPreviewOnly] for a track SoundCloud serves the account as a
-//     preview alone, [ErrUnavailable] for one it does not stream, [ErrDRM], an HLS refusal such
+//   - error: [errBadRef], [errPreviewOnly] for a track SoundCloud serves the account as a
+//     preview alone, [errUnavailable] for one it does not stream, [errDRM], an HLS refusal such
 //     as [hlsplaylist.ErrEncrypted], or as the API calls return.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	err := checkTrack(ref)
 	if err != nil {
 		return nil, err
@@ -95,9 +96,9 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 
 	switch known.access {
 	case catalog.PreviewOnly:
-		return nil, ErrPreviewOnly
+		return nil, errPreviewOnly
 	case catalog.Unavailable:
-		return nil, ErrUnavailable
+		return nil, errUnavailable
 	case catalog.Available:
 	default:
 	}
@@ -121,7 +122,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //   - string: the media type the CDN gave, or "".
 //   - error: [source.ErrNoArt] for an artwork the CDN does not have, a refusal for any other
 //     answer that is not the image, or the failure to fetch it.
-func (s *Source) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser, string, error) {
+func (s *service) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -163,10 +164,10 @@ func (s *Source) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser, 
 //
 // Returns:
 //   - note: what SoundCloud says of it.
-//   - error: [source.ErrNoArt] for Likes and Reposts, [ErrBadRef], or the call's failure.
-func (s *Source) lookUp(ctx context.Context, ref string) (note, error) {
+//   - error: [source.ErrNoArt] for Likes and Reposts, [errBadRef], or the call's failure.
+func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 	switch {
-	case ref == LikesRef, ref == RepostsRef:
+	case ref == likesRef, ref == repostsRef:
 		return note{}, source.ErrNoArt
 	case trackURN.MatchString(ref):
 		var item track
@@ -189,7 +190,7 @@ func (s *Source) lookUp(ctx context.Context, ref string) (note, error) {
 		item.URN = ref
 		s.playlistOf(&item)
 	default:
-		return note{}, fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return note{}, fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	found, _ := s.known.get(ref)
@@ -207,8 +208,8 @@ func (s *Source) lookUp(ctx context.Context, ref string) (note, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, named by its segments' format.
-//   - error: [ErrDRM], the HLS reader's refusal, or the link's failure.
-func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration) (*audio.Stream, error) {
+//   - error: [errDRM], the HLS reader's refusal, or the link's failure.
+func (s *service) openHLS(ctx context.Context, link string, offset time.Duration) (*audio.Stream, error) {
 	target, err := s.api.media(ctx, link)
 	if err != nil {
 		return nil, fmt.Errorf("open the SoundCloud stream: %w", err)
@@ -239,18 +240,18 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [ErrPreviewOnly] for a track with a preview alone, [ErrUnavailable] for one with no
+//   - error: [errPreviewOnly] for a track with a preview alone, [errUnavailable] for one with no
 //     stream, or the stream's failure.
-func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*audio.Stream, error) {
+func (s *service) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*audio.Stream, error) {
 	switch {
 	case links.AAC != "":
 		return s.openHLS(ctx, links.AAC, offset)
 	case links.AAC96 != "":
 		return s.openHLS(ctx, links.AAC96, offset)
 	case links.Preview != "":
-		return nil, ErrPreviewOnly
+		return nil, errPreviewOnly
 	default:
-		return nil, ErrUnavailable
+		return nil, errUnavailable
 	}
 }
 
@@ -262,18 +263,18 @@ func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time
 //
 // Returns:
 //   - streamLinks: the links of its transcodings.
-//   - error: [ErrUnavailable] for a track the API refuses or does not have, or the API call's
-//     other failure: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], an [*APIError], [ErrBadResponse], or the request failure
+//   - error: [errUnavailable] for a track the API refuses or does not have, or the API call's
+//     other failure: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [auth.ErrRateLimited], an [*apiError], [auth.ErrBadResponse], or the request failure
 //     with its URL redacted.
-func (s *Source) streams(ctx context.Context, ref string) (streamLinks, error) {
+func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) {
 	var links streamLinks
 
 	err := s.api.get(ctx, s.api.path(nil, "tracks", ref, "streams"), &links)
 
 	switch {
 	case refused(err):
-		return streamLinks{}, fmt.Errorf("open %s: %w: %w", ref, ErrUnavailable, err)
+		return streamLinks{}, fmt.Errorf("open %s: %w: %w", ref, errUnavailable, err)
 	case err != nil:
 		return streamLinks{}, fmt.Errorf("open %s: %w", ref, err)
 	default:
@@ -291,13 +292,13 @@ func (s *Source) streams(ctx context.Context, ref string) (streamLinks, error) {
 //
 // Returns:
 //   - *[url.URL]: the CDN address, which holds its signature and lives in memory alone.
-//   - error: [ErrForeignLink] for an address that is not https, [ErrUnavailable] for a link the
-//     API refuses, [ErrBadResponse] for an answer without a redirect, or the API call's other
-//     failure, such as [ErrSignedOut] wrapped with [source.ErrSignIn].
+//   - error: [errForeignLink] for an address that is not https, [errUnavailable] for a link the
+//     API refuses, [auth.ErrBadResponse] for an answer without a redirect, or the API call's other
+//     failure, such as [auth.ErrSignedOut] wrapped with [source.ErrSignIn].
 func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 	target, err := url.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("%w: a stream link does not parse", ErrBadResponse)
+		return nil, fmt.Errorf("%w: a stream link does not parse", auth.ErrBadResponse)
 	}
 
 	if !a.onAPI(target) {
@@ -313,8 +314,8 @@ func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 	})
 
 	switch {
-	case errors.Is(err, ErrNotFound), errors.Is(err, errForbidden):
-		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	case errors.Is(err, errNotFound), errors.Is(err, errForbidden):
+		return nil, fmt.Errorf("%w: %w", errUnavailable, err)
 	case err != nil:
 		return nil, err
 	default:

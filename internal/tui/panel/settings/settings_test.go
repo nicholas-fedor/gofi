@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
@@ -402,13 +401,14 @@ func TestSettingsRescan(t *testing.T) {
 		none, _ := settingsRig(t, nil)
 		assert.Nil(t, none.Update(pane.ActionMsg{Act: pane.ActionRescan}), "nothing to scan with")
 
+		busy := errors.New("a scan of the music folders is running")
 		scanner := viewmocks.NewMockScanner(t)
-		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, scan.ErrScanning).Once()
+		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, busy).Once()
 
 		r, logs := settingsRig(t, func(opts *assembly.Options) { opts.Hooks.Scanner = scanner })
 
 		r.Send(pane.ActionMsg{Act: pane.ActionRescan})
-		assert.Contains(t, logs.String(), scan.ErrScanning.Error())
+		assert.Contains(t, logs.String(), busy.Error())
 
 		logs.Reset()
 		scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(source.ScanResult{}, context.Canceled).Once()

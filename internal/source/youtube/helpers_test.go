@@ -140,11 +140,11 @@ func fixturePath(t *testing.T, name string) string {
 //   - server: the media server, or nil for a client that reaches nothing.
 //
 // Returns:
-//   - *Source: the source, keyed youtube:1.
-func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
+//   - *service: the source, keyed youtube:1.
+func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *service {
 	t.Helper()
 
-	return newSource(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
+	return newService(yt.Runner(), testClient(t, server), testKey, youtubelogin.Login{Cookies: nil, Channel: "", Google: false},
 		Endpoints{Google: "", LoopbackMedia: false})
 }
 

@@ -18,7 +18,7 @@ import (
 //
 // Returns:
 //   - *[os.File]: the file, which the caller closes.
-//   - error: [ErrNotRegular], or the open failure.
+//   - error: [errNotRegular], or the open failure.
 func OpenRegular(path string) (*os.File, error) {
 	file, err := os.OpenFile(path, os.O_RDONLY|openNoWait, 0)
 	if err != nil {
@@ -38,7 +38,7 @@ func OpenRegular(path string) (*os.File, error) {
 //
 // Returns:
 //   - *[os.File]: the file, which the caller closes.
-//   - error: [ErrNotRegular], or the open failure.
+//   - error: [errNotRegular], or the open failure.
 func OpenRegularIn(dir *os.Root, rel string) (*os.File, error) {
 	file, err := dir.OpenFile(rel, os.O_RDONLY|openNoWait, 0)
 	if err != nil {
@@ -56,7 +56,7 @@ func OpenRegularIn(dir *os.Root, rel string) (*os.File, error) {
 //
 // Returns:
 //   - *[os.File]: the file.
-//   - error: [ErrNotRegular], or the stat failure.
+//   - error: [errNotRegular], or the stat failure.
 func regularOnly(file *os.File, name string) (*os.File, error) {
 	info, err := file.Stat()
 	if err != nil {
@@ -68,7 +68,7 @@ func regularOnly(file *os.File, name string) (*os.File, error) {
 	if !info.Mode().IsRegular() {
 		_ = file.Close()
 
-		return nil, fmt.Errorf("open %q: %w", name, ErrNotRegular)
+		return nil, fmt.Errorf("open %q: %w", name, errNotRegular)
 	}
 
 	return file, nil

@@ -149,7 +149,7 @@ func mp3Frames(n int) []byte {
 }
 
 // newSeekServer starts a fake server with a WAV song and an Ogg one.
-func newSeekServer(t *testing.T, extensions string) (*seekServer, *Source) {
+func newSeekServer(t *testing.T, extensions string) (*seekServer, *player) {
 	t.Helper()
 
 	fake := &seekServer{
@@ -264,7 +264,7 @@ func TestSourceTranscodeAtStalls(t *testing.T) {
 		client, err := api.New("http://navidrome.test/", auth, &http.Client{Transport: server})
 		require.NoError(t, err)
 
-		source := newSource(client)
+		source := newPlayer(client)
 		source.offsets.known, source.offsets.ok = true, true
 
 		stream, err := source.transcodeAt(t.Context(), "ogg", 3700*time.Millisecond)

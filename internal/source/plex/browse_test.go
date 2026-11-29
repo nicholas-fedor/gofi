@@ -36,6 +36,8 @@ func TestServerAlbums(t *testing.T) {
 		name string
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
+		// wantText is what the page's failure says, or "" when wantErr says what it is.
+		wantText string
 		// want are the Refs of the albums on the page.
 		want []string
 		// first is the start and size of each listing of the first library.
@@ -86,7 +88,7 @@ func TestServerAlbums(t *testing.T) {
 		},
 		{
 			name: "artist that is not a rating key", query: catalog.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
-			wantErr: pms.ErrBadKey, first: [][2]string{}, second: [][2]string{},
+			wantText: badKey, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "unknown artist", query: catalog.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
@@ -111,6 +113,12 @@ func TestServerAlbums(t *testing.T) {
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
 			assert.Equal(t, tt.second, pageAt(t, count, plexSecond))
+
+			if tt.wantText != "" {
+				require.ErrorContains(t, err, tt.wantText)
+
+				return
+			}
 
 			if tt.wantErr != nil {
 				require.ErrorIs(t, err, tt.wantErr)
@@ -467,7 +475,7 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.ErrorIs(t, err, pms.ErrNotFound)
 
 	_, err = server.AlbumTracks(ctx, "../identity")
-	require.ErrorIs(t, err, pms.ErrBadKey)
+	require.ErrorContains(t, err, badKey)
 }
 
 // TestServerServerTrack covers a track without a file, or with a file that has no key, being left

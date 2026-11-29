@@ -85,6 +85,34 @@ func newResolveCache(now func() time.Time) *resolveCache {
 	}
 }
 
+// Drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
+// another open kept stays.
+//
+// Parameters:
+//   - ref: the video ID.
+//   - file: the format whose URL was refused.
+func (c *resolveCache) Drop(ref string, file *Audio) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if kept, ok := c.entries[ref]; ok && kept.file == file {
+		delete(c.entries, ref)
+	}
+}
+
+// MarkGone records that YouTube reports the video unavailable, for the session, as a listing
+// that leaves it out does.
+//
+// Parameters:
+//   - ref: the video ID.
+func (c *resolveCache) MarkGone(ref string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.gone[ref] = true
+	delete(c.entries, ref)
+}
+
 // begin returns the video's fresh format, or the resolve in flight for it, or starts one that
 // the caller runs and ends with finish.
 //
@@ -121,21 +149,6 @@ func (c *resolveCache) botChecked() {
 	defer c.mu.Unlock()
 
 	c.botUntil = c.now().Add(botPause)
-}
-
-// drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
-// another open kept stays.
-//
-// Parameters:
-//   - ref: the video ID.
-//   - file: the format whose URL was refused.
-func (c *resolveCache) drop(ref string, file *Audio) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if kept, ok := c.entries[ref]; ok && kept.file == file {
-		delete(c.entries, ref)
-	}
 }
 
 // finish ends a resolve the caller ran. It keeps the format and wakes the callers waiting.
@@ -255,18 +268,6 @@ func (c *resolveCache) keepLocked(ref string, file *Audio) {
 
 		delete(c.entries, oldest)
 	}
-}
-
-// markGone records that YouTube reports the video unavailable, for the session.
-//
-// Parameters:
-//   - ref: the video ID.
-func (c *resolveCache) markGone(ref string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.gone[ref] = true
-	delete(c.entries, ref)
 }
 
 // needCookies records that a video needed the browser cookies, for the session.

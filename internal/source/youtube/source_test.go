@@ -83,7 +83,7 @@ func TestOpenFails(t *testing.T) {
 	src := newTestSource(t, yt, nil)
 
 	_, err := src.Open(t.Context(), "../etc")
-	require.ErrorIs(t, err, links.ErrBadRef)
+	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 
 	_, err = src.Open(t.Context(), "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
@@ -104,7 +104,7 @@ func TestOpenFails(t *testing.T) {
 
 	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 
-	_, err = newSource(blocked.Runner(), client, testKey, anonymous, Endpoints{}).Open(ctx, "dQw4w9WgXcQ")
+	_, err = newService(blocked.Runner(), client, testKey, anonymous, Endpoints{}).Open(ctx, "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -147,7 +147,7 @@ func TestBrowse(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/playlist?list=PLfakeNightDriveMix0000000000000001", runs[0][len(runs[0])-1])
 
 	_, err = src.PlaylistTracks(t.Context(), "dQw4w9WgXcQ")
-	require.ErrorIs(t, err, links.ErrBadRef)
+	require.ErrorContains(t, err, "not a YouTube video or playlist ID")
 }
 
 // TestDescribe covers the check of the Sources view's test: yt-dlp runs and names its version.
@@ -211,7 +211,7 @@ func TestConnect(t *testing.T) {
 	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}
 
 	_, err = connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
-	require.ErrorIs(t, err, youtubelogin.ErrBadLogin)
+	require.ErrorContains(t, err, "the YouTube source records a sign-in gofi does not know")
 
 	assert.Equal(t, "1 playlist", playlistCount(1))
 	require.NoError(t, signedOut(nil))
@@ -229,7 +229,7 @@ func TestMediaClientPinned(t *testing.T) {
 	anonymous := youtubelogin.Login{Cookies: nil, Channel: "", Google: false}
 
 	// get requests an address through a source's media client.
-	get := func(src *Source, target string) error {
+	get := func(src *service, target string) error {
 		resp, err := src.media.Get(t.Context(), &resolve.Audio{URL: target, Header: http.Header{}}, 0, 0)
 		if err == nil {
 			_ = resp.Body.Close()
@@ -238,13 +238,13 @@ func TestMediaClientPinned(t *testing.T) {
 		return err
 	}
 
-	src := newSource(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
+	src := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: false})
 
 	require.NoError(t, get(src, "https://rr3---sn-abc.googlevideo.com/videoplayback"))
 	require.ErrorIs(t, get(src, "https://media.example/videoplayback"), httpx.ErrOffHost)
 	require.ErrorIs(t, get(src, "http://127.0.0.1:8080/media"), httpx.ErrOffHost)
 
-	loopback := newSource(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
+	loopback := newService(ytdlptest.New(t).Runner(), client, testKey, anonymous, Endpoints{Google: "", LoopbackMedia: true})
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 
@@ -268,7 +268,7 @@ func TestSourceArgs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			src := &Source{login: youtubelogin.Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
+			src := &service{login: youtubelogin.Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
 
 			args, err := src.args()
 			require.NoError(t, err)
@@ -278,12 +278,12 @@ func TestSourceArgs(t *testing.T) {
 	}
 
 	missing := browsers.Cookies{Browser: "zen", Profile: "Gaming"}
-	src := &Source{login: youtubelogin.Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
+	src := &service{login: youtubelogin.Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
 
 	_, err := src.args()
-	require.ErrorIs(t, err, browsers.ErrNoProfile)
+	require.ErrorContains(t, err, "no browser profile found")
 
-	src = &Source{login: youtubelogin.Login{Cookies: nil, Channel: "", Google: false}}
+	src = &service{login: youtubelogin.Login{Cookies: nil, Channel: "", Google: false}}
 
 	args, err := src.args()
 	require.NoError(t, err)

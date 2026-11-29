@@ -136,7 +136,7 @@ func TestResolveBotCheck(t *testing.T) {
 	resolver := newTestResolver(yt, true)
 	clock := newTestClock()
 
-	resolver.cache.now = clock.now
+	resolver.now = clock.now
 
 	_, err := resolver.resolvePlay(t.Context(), testVideo, ytdlp.AudioFormat)
 	require.NoError(t, err)
@@ -229,7 +229,7 @@ func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	runs := yt.Runs(t)
 	require.Len(t, runs, 4)
 	assert.False(t, withCookies(runs[2]), "a failed resolve with cookies leaves nothing behind")
-	assert.False(t, resolver.cache.wantsCookies(testVideo))
+	assert.False(t, resolver.wantsCookies(testVideo))
 }
 
 // TestFailureFixes covers which failures another way can fix. A sign-in refusal is no gone

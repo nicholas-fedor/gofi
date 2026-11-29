@@ -34,7 +34,7 @@ var _ oauth.Refresher = (*Client)(nil)
 // Returns:
 //   - oauth.Token: the new access token, with refresh, or the refresh token Google replaced it with.
 //   - error: [ErrSignedOut] for an empty refresh token or one Google no longer accepts,
-//     [ErrInvalidClient], [ErrBadResponse], or the call failure.
+//     [ErrInvalidClient], [errBadResponse], or the call failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	return oauth.Renew(ctx, c.http, c.config, service, refresh, ErrSignedOut, oauthFailure)
 }
@@ -63,13 +63,13 @@ func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 //
 // Returns:
 //   - error: [ErrSignedOut] when no new access token fixes a refusal, the renewal's failure as
-//     [Client.Refresh] returns it, [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota],
-//     [ErrNotFound], a [*APIError], [ErrBadResponse], or the request failure with its URL
+//     [Client.Refresh] returns it, [errAPIDisabled], [errQuota],
+//     [errNotFound], a [*apiError], [errBadResponse], or the request failure with its URL
 //     redacted.
 func (s *Session) get(ctx context.Context, resource string, query url.Values, into any) error {
 	access, err := s.tokens.Access(ctx, secrets.Secret{})
 	if err != nil {
-		return err //nolint:wrapcheck // The renewal says it renewed the Google sign-in.
+		return err
 	}
 
 	err = s.client.getAPI(ctx, access, resource, query, into)
@@ -79,7 +79,7 @@ func (s *Session) get(ctx context.Context, resource string, query url.Values, in
 
 	access, err = s.tokens.Access(ctx, access)
 	if err != nil {
-		return err //nolint:wrapcheck // The renewal says it renewed the Google sign-in.
+		return err
 	}
 
 	err = s.client.getAPI(ctx, access, resource, query, into)

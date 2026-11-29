@@ -27,8 +27,8 @@ type Runner struct {
 	path string
 }
 
-// RunError is a yt-dlp run that failed, with what yt-dlp said about it.
-type RunError struct {
+// runError is a yt-dlp run that failed, with what yt-dlp said about it.
+type runError struct {
 	// Err is how the run ended, such as its exit status.
 	Err error
 	// kind is the kind of failure the message names, such as [ErrUnavailable] or [ErrSignIn],
@@ -73,8 +73,8 @@ const (
 )
 
 var (
-	// ErrOutputTooLarge is returned for a run that printed more than gofi reads.
-	ErrOutputTooLarge = errors.New("yt-dlp printed more than gofi reads")
+	// errOutputTooLarge is returned for a run that printed more than gofi reads.
+	errOutputTooLarge = errors.New("yt-dlp printed more than gofi reads")
 	// ErrUnavailable is matched by a run that failed because the video or playlist is not
 	// available, such as a private or removed video.
 	ErrUnavailable = errors.New("not available on YouTube")
@@ -150,7 +150,7 @@ func InstalledVersion(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - string: yt-dlp's message, or how the run ended when it said nothing.
-func (e *RunError) Error() string {
+func (e *runError) Error() string {
 	if e.Message == "" {
 		return "yt-dlp: " + e.Err.Error()
 	}
@@ -162,7 +162,7 @@ func (e *RunError) Error() string {
 //
 // Returns:
 //   - []error: the run's error, then [ErrUnavailable] or [ErrSignIn] when the message names one.
-func (e *RunError) Unwrap() []error {
+func (e *runError) Unwrap() []error {
 	if e.kind == nil {
 		return []error{e.Err}
 	}
@@ -191,7 +191,7 @@ func NewRunner(path string, command CommandFunc) *Runner {
 //
 // Returns:
 //   - []byte: what yt-dlp printed on its output.
-//   - error: [ErrOutputTooLarge], a [*RunError] for a failed run, the error of ctx or of the
+//   - error: [errOutputTooLarge], a [*runError] for a failed run, the error of ctx or of the
 //     limit when either ended the run, or the start failure.
 func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 	ctx, stop := context.WithTimeout(ctx, runLimit)
@@ -221,11 +221,11 @@ func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 
 	switch {
 	case len(data) > outputLimit:
-		return nil, ErrOutputTooLarge
+		return nil, errOutputTooLarge
 	case ctx.Err() != nil:
 		return nil, fmt.Errorf("yt-dlp: %w", context.Cause(ctx))
 	case waitErr != nil:
-		return nil, runError(waitErr, stderr.String())
+		return nil, runErrorOf(waitErr, stderr.String())
 	case readErr != nil:
 		return nil, fmt.Errorf("read yt-dlp output: %w", readErr)
 	default:
@@ -240,7 +240,7 @@ func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 //
 // Returns:
 //   - string: the version, such as 2026.08.19.
-//   - error: a [*RunError], or the start failure.
+//   - error: a [*runError], or the start failure.
 func (r *Runner) Version(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
 	defer cancel()
@@ -306,18 +306,18 @@ func (r *Runner) prepare(ctx context.Context, args []string) (*exec.Cmd, *tailBu
 	return cmd, stderr
 }
 
-// runError describes a failed run from what yt-dlp wrote to its error stream.
+// runErrorOf describes a failed run from what yt-dlp wrote to its error stream.
 //
 // Parameters:
 //   - err: how the run ended.
 //   - stderr: the end of the error stream.
 //
 // Returns:
-//   - *RunError: the failure, with yt-dlp's last error line and the kind it names.
-func runError(err error, stderr string) *RunError {
+//   - *runError: the failure, with yt-dlp's last error line and the kind it names.
+func runErrorOf(err error, stderr string) *runError {
 	msg := lastError(stderr)
 
-	return &RunError{Err: err, kind: failureKind(msg), Message: msg}
+	return &runError{Err: err, kind: failureKind(msg), Message: msg}
 }
 
 // lastError returns yt-dlp's last error line without its ERROR: label, or its last line when it

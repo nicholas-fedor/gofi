@@ -151,7 +151,7 @@ func TestRegistryLinks(t *testing.T) {
 	registry := NewRegistry()
 
 	_, _, err := registry.Links(t.Context(), []string{"https://youtu.be/a"})
-	require.ErrorIs(t, err, ErrNoLinks)
+	require.ErrorIs(t, err, errNoLinks)
 
 	registry.Put(&Connection{Key: LocalKey, Name: "Local"})
 	registry.Put(&Connection{Link: pasted{name: "first"}, Key: "youtube:1", Name: "Alpha"})

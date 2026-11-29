@@ -31,7 +31,7 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 
 	wrapped := *conn
 
-	wrapped.Browser, wrapped.Refresh = cached, cached.Refresh
+	wrapped.Browser, wrapped.Refresh = cached, cached.refresh
 
 	if conn.Artists != nil {
 		wrapped.Artists = cached
@@ -59,7 +59,7 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page, whose artists the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	req := request{
 		ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0, kind: kindArtists,
 	}
@@ -93,7 +93,7 @@ func (b *Browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 // Returns:
 //   - catalog.Page[catalog.Track]: the page, whose tracks the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (b *browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	req := request{
 		ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0, kind: kindTracks,
 	}
@@ -127,7 +127,7 @@ func (b *Browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the page, whose playlists the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) Playlists(
+func (b *browser) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
 	req := request{
@@ -164,6 +164,6 @@ func (b *Browser) Playlists(
 // Returns:
 //   - []catalog.Track: the tracks, which the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *Browser) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
+func (b *browser) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	return b.trackList(ctx, kindPlaylistTracks, playlist, b.playlists.PlaylistTracks)
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
@@ -306,12 +305,12 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()
 
 	reposts := albumOf(&catalog.Playlist{
-		Source: accounts.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
+		Source: accounts.SoundCloudKey, Ref: "reposts", Title: "Reposts", Owner: "nick",
 	})
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
 	likes := albumOf(&catalog.Playlist{
-		Source: accounts.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
+		Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Owner: "nick", Count: 286,
 	})
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
 }

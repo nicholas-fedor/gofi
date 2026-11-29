@@ -53,7 +53,7 @@ func TestCountLocal(t *testing.T) {
 	require.NotNil(t, cmd)
 	require.True(t, sources.LandLibrary(cmd(), folders, &log))
 
-	total, counted := follower.Tally(source.LocalKey, sourcelist.CountAlbums)
+	total, counted := follower.Total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 46, total)
 
@@ -62,7 +62,7 @@ func TestCountLocal(t *testing.T) {
 	assert.True(t, sources.LandLibrary(cmd(), folders, &log), "a failed count is the library's")
 	assert.Contains(t, out.String(), "could not count the local files")
 
-	total, _ = follower.Tally(source.LocalKey, sourcelist.CountAlbums)
+	total, _ = follower.Total(source.LocalKey)
 	assert.Equal(t, 46, total, "a failed count keeps the count before it")
 }
 

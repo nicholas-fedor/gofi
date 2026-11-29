@@ -36,7 +36,7 @@ func TestThumbFailures(t *testing.T) {
 	t.Parallel()
 
 	_, err := refusingServer(t).Thumb(t.Context(), "../32")
-	require.ErrorIs(t, err, ErrBadKey)
+	require.ErrorIs(t, err, errBadKey)
 
 	_, err = cannedServer(t, statusTokenExpired, "").Thumb(t.Context(), "320")
 	require.ErrorIs(t, err, ErrExpired)
@@ -89,7 +89,7 @@ func TestImageSegments(t *testing.T) {
 	for _, tt := range tests {
 		got, err := imageSegments(tt.path)
 		if tt.want == nil {
-			require.ErrorIs(t, err, ErrBadKey, tt.path)
+			require.ErrorIs(t, err, errBadKey, tt.path)
 
 			continue
 		}
@@ -99,5 +99,5 @@ func TestImageSegments(t *testing.T) {
 	}
 
 	_, err := refusingServer(t).Image(t.Context(), "/identity")
-	require.ErrorIs(t, err, ErrBadKey)
+	require.ErrorIs(t, err, errBadKey)
 }

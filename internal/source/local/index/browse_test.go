@@ -38,14 +38,14 @@ func TestTrackAt(t *testing.T) {
 	row := teardrop()
 	insertRows(t, db, []indexRow{row})
 
-	found, err := TrackAt(t.Context(), db, row.path)
+	found, err := trackAt(t.Context(), db, row.path)
 	require.NoError(t, err)
 	assert.Equal(t, row.path, found.Path)
 	assert.Equal(t, "Teardrop", found.Title)
 	assert.Equal(t, audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, found.Format())
 
-	_, err = TrackAt(t.Context(), db, "/music/missing.flac")
-	require.ErrorIs(t, err, ErrNoTrack)
+	_, err = trackAt(t.Context(), db, "/music/missing.flac")
+	require.ErrorIs(t, err, errNoTrack)
 }
 
 // TestCatalogItems covers turning the paths gofi play names into queue items. An indexed file
@@ -60,7 +60,7 @@ func TestCatalogItems(t *testing.T) {
 	catalog := NewCatalog(db, source.LocalKey)
 	indexed, unindexed := teardrop().path, "/music/elsewhere.flac"
 
-	track, err := TrackAt(t.Context(), db, indexed)
+	track, err := trackAt(t.Context(), db, indexed)
 	require.NoError(t, err)
 
 	items, err := catalog.Items(t.Context(), []string{indexed, unindexed})
@@ -103,7 +103,7 @@ func TestNewConnection(t *testing.T) {
 	assert.IsType(t, &Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
 	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
-	assert.Equal(t, AlbumSorts(), src.Sorts)
+	assert.Equal(t, albumSorts(), src.Sorts)
 	assert.Empty(t, src.Host, "the local files have no host")
 	assert.IsType(t, &local.Source{}, src.Open, "the files open from their paths")
 

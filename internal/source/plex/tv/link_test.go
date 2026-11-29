@@ -35,7 +35,7 @@ func TestServerLink(t *testing.T) {
 	assert.Equal(t, plextest.LinkExpiresIn*time.Second, link.expiresIn())
 
 	_, err = link.servers(ctx)
-	require.ErrorIs(t, err, ErrNotLinked)
+	require.ErrorIs(t, err, errNotLinked)
 
 	require.NoError(t, link.wait(ctx, time.Millisecond))
 
@@ -53,7 +53,7 @@ func TestServerLink(t *testing.T) {
 	link.forget()
 
 	_, err = link.servers(ctx)
-	require.ErrorIs(t, err, ErrNotLinked, "the account token is dropped once forgotten")
+	require.ErrorIs(t, err, errNotLinked, "the account token is dropped once forgotten")
 }
 
 // TestOverlongPIN covers a PIN whose lifetime is too long for a Duration. It reads as one
@@ -64,7 +64,7 @@ func TestOverlongPIN(t *testing.T) {
 
 	var link pinLink
 
-	link.setPIN(PIN{Code: plextest.LinkCode, ID: 1, ExpiresIn: math.MaxInt})
+	link.setPIN(pinCode{Code: plextest.LinkCode, ID: 1, ExpiresIn: math.MaxInt})
 	assert.Zero(t, link.expiresIn())
 	assert.True(t, link.expires.IsZero())
 }
@@ -104,16 +104,16 @@ func TestServerLinkWaitEnds(t *testing.T) {
 
 	err = link.wait(short, time.Millisecond)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
-	require.NotErrorIs(t, err, ErrLinkExpired)
+	require.NotErrorIs(t, err, errLinkExpired)
 
 	link.expires = time.Now().Add(20 * time.Millisecond)
 
-	require.ErrorIs(t, link.wait(ctx, time.Millisecond), ErrLinkExpired)
+	require.ErrorIs(t, link.wait(ctx, time.Millisecond), errLinkExpired)
 }
 
 // TestLinkExpiredCategory covers an expired PIN reading as an expired sign-in code.
 func TestLinkExpiredCategory(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrLinkExpired, signin.ErrCodeExpired)
+	require.ErrorIs(t, errLinkExpired, signin.ErrCodeExpired)
 }

@@ -31,7 +31,7 @@ import (
 //   - catalog.Page[catalog.Album]: the albums, and how many the libraries hold together, how
 //     many the artist has, or how many a random sample holds.
 //   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call,
-//     [pms.ErrBadKey] for an artist that is not a rating key, [pms.ErrNotFound] for an artist
+//     an error for an artist that is not a rating key, [pms.ErrNotFound] for an artist
 //     the server does not have, or the call failure.
 func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
@@ -70,7 +70,7 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-//   - error: [pms.ErrBadKey] for a ref that is not a rating key, [pms.ErrNotFound] for an
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound] for an
 //     album the server does not have, or the call failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	tracks, err := s.children(ctx, album)
@@ -154,7 +154,7 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
-//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound], or the call failure.
 func (s *server) artistAlbums(
 	ctx context.Context, query catalog.AlbumQuery,
 ) (catalog.Page[catalog.Album], error) {
@@ -251,7 +251,7 @@ func (s *server) artist(artist *pms.Metadata) catalog.Artist {
 //
 // Returns:
 //   - []pms.Metadata: the children.
-//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound], or the call failure.
 func (s *server) children(ctx context.Context, key string) ([]pms.Metadata, error) {
 	children, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)

@@ -31,7 +31,7 @@ func TestRelink(t *testing.T) {
 	again := added
 	again.URL, again.User, again.Extra = "https://music2.example", "other", map[string]string{"userId": "u2"}
 
-	relinked, err := Relink(ctx, db, creds, &again, map[string]secrets.Secret{
+	relinked, err := relink(ctx, db, creds, &again, map[string]secrets.Secret{
 		"token": secrets.New("new-token"), "apikey": secrets.New("new-key"),
 	})
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestRelinkFails(t *testing.T) {
 	gone := navidrome()
 	gone.ID = 99
 
-	_, err := Relink(ctx, db, creds, gone, map[string]secrets.Secret{"token": secrets.New("t")})
+	_, err := relink(ctx, db, creds, gone, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
@@ -74,8 +74,8 @@ func TestRelinkFails(t *testing.T) {
 	leaky := added
 	leaky.URL = "https://nick:hunter2@music.example"
 
-	_, err = Relink(ctx, db, creds, &leaky, map[string]secrets.Secret{"token": secrets.New("new")})
-	require.ErrorIs(t, err, ErrURLSecrets)
+	_, err = relink(ctx, db, creds, &leaky, map[string]secrets.Secret{"token": secrets.New("new")})
+	require.ErrorIs(t, err, errURLSecrets)
 
 	found, err := Find(ctx, db, added.Name)
 	require.NoError(t, err)
@@ -83,7 +83,7 @@ func TestRelinkFails(t *testing.T) {
 
 	creds.SetDown(true)
 
-	_, err = Relink(ctx, db, creds, &added, map[string]secrets.Secret{"token": secrets.New("new")})
+	_, err = relink(ctx, db, creds, &added, map[string]secrets.Secret{"token": secrets.New("new")})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	creds.SetDown(false)
@@ -106,7 +106,7 @@ func TestRelinkRowFails(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = Relink(ctx, db, creds, &added, map[string]secrets.Secret{
+	_, err = relink(ctx, db, creds, &added, map[string]secrets.Secret{
 		"token": secrets.New("new"), "apikey": secrets.New("key"),
 	})
 	require.Error(t, err)

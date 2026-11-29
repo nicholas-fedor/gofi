@@ -313,7 +313,7 @@ func TestSectionPageRefusals(t *testing.T) {
 				t.Parallel()
 
 				_, _, err := call(server, t.Context(), "3", tt.start, tt.size)
-				require.ErrorIs(t, err, ErrBadPage)
+				require.ErrorIs(t, err, errBadPage)
 			})
 		}
 	}

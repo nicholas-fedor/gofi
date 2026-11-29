@@ -72,7 +72,7 @@ func TestParseLink(t *testing.T) {
 
 			found, err := Parse(tc.raw)
 			if tc.page == "" {
-				require.ErrorIs(t, err, ErrNotYouTube)
+				require.ErrorIs(t, err, errNotYouTube)
 
 				return
 			}
@@ -94,7 +94,7 @@ func TestPages(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", page)
 
 	_, err = VideoPage("--exec=rm")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 
 	page, err = PlaylistPage("PLfakeNightDriveMix0000000000000001")
 	require.NoError(t, err)
@@ -109,10 +109,10 @@ func TestPages(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/playlist?list=WL", page)
 
 	_, err = PlaylistPage("dQw4w9WgXcQ")
-	require.ErrorIs(t, err, ErrBadRef, "a video ID is no playlist")
+	require.ErrorIs(t, err, errBadRef, "a video ID is no playlist")
 
 	_, err = PlaylistPage("PL with spaces")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 
 	assert.Equal(t, "https://www.youtube.com/results?search_query=night+drive%26sp&sp=EgIQAw%3D%3D",
 		PlaylistSearchPage("night drive&sp"), "the query is escaped, so it adds no filter")

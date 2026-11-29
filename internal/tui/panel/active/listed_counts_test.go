@@ -180,7 +180,7 @@ func TestArtistListingCounts(t *testing.T) {
 			_, albums := set.Total(source.LocalKey)
 			assert.False(t, albums, "the source counts albums, not artists")
 
-			count, counted := set.Tally(source.LocalKey, sourcelist.CountArtists)
+			count, counted := listedCount(t, set, source.LocalKey, sourcelist.CountArtists)
 			if !counted {
 				count = -1
 			}
@@ -206,11 +206,11 @@ func TestTrackListingCounts(t *testing.T) {
 
 	landTracks(t, state, state.Open())
 
-	count, counted := set.Tally(source.LocalKey, sourcelist.CountTracks)
+	count, counted := listedCount(t, set, source.LocalKey, sourcelist.CountTracks)
 	require.True(t, counted)
 	assert.Equal(t, 30, count)
 
-	set.Forget(source.LocalKey)
+	require.True(t, set.Replace(&files), "the local files connect again, which forgets their counts")
 
 	for _, key := range []string{keymap.SortMenu, keymap.Down} {
 		cmd, ok := state.Key(key, "")
@@ -222,7 +222,7 @@ func TestTrackListingCounts(t *testing.T) {
 	require.NotNil(t, chosen, "Favorites only lists the tracks again")
 	landTracks(t, state, chosen)
 
-	_, counted = set.Tally(source.LocalKey, sourcelist.CountTracks)
+	_, counted = listedCount(t, set, source.LocalKey, sourcelist.CountTracks)
 	assert.False(t, counted, "the favorites alone are no track count")
 }
 
@@ -256,4 +256,30 @@ func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowse
 		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: library.TrackListing(key, n), Queries: nil,
 		Total: total,
 	}
+}
+
+// listedCount returns the count the sidebar lists for the source with key while the open view
+// counts kind.
+//
+// Parameters:
+//   - t: the test, failed when the sidebar does not list the source.
+//   - follower: the sources.
+//   - key: the source's key.
+//   - kind: what the open view counts.
+//
+// Returns:
+//   - int: the count, or 0 when it is not known.
+//   - bool: whether the sidebar shows a count.
+func listedCount(t *testing.T, follower *sourcelist.Follower, key string, kind sourcelist.CountKind) (int, bool) {
+	t.Helper()
+
+	for _, choice := range follower.SidebarChoices(kind) {
+		if choice.Key == key {
+			return choice.Count, choice.Counted
+		}
+	}
+
+	require.Failf(t, "no source in the sidebar", "key %s", key)
+
+	return 0, false
 }

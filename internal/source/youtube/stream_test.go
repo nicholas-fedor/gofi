@@ -69,8 +69,8 @@ func (f fixtureFile) Fetch(_ context.Context, first, last int64) (*http.Response
 //   - server: the media server.
 //
 // Returns:
-//   - *Source: the source.
-func fallbackSource(t *testing.T, cookies bool, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
+//   - *service: the source.
+func fallbackSource(t *testing.T, cookies bool, yt *ytdlptest.Fake, server *youtubetest.Media) *service {
 	t.Helper()
 
 	if cookies {
@@ -472,7 +472,7 @@ func TestOpenAtFallsBack(t *testing.T) {
 
 // TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, as it now and then
 // does. It runs with no account and with cookies. The stream falls back to yt-dlp's download
-// from the start, as [Source.Open] does.
+// from the start, as [service.Open] does.
 func TestOpenAtRefusedCut(t *testing.T) {
 	t.Parallel()
 

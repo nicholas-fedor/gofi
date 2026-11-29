@@ -175,7 +175,7 @@ func TestOpenHLS(t *testing.T) {
 	}, stream.Live.Info)
 
 	_, err = stream.Redial(t.Context())
-	require.ErrorIs(t, err, ErrEnded, "a playlist that ended is not opened again")
+	require.ErrorIs(t, err, errEnded, "a playlist that ended is not opened again")
 }
 
 // TestOpenHLSByPath covers a station that sends its playlist with a media type of no help: a
@@ -212,7 +212,7 @@ func TestOpenHLSRefuses(t *testing.T) {
 		// err is the error expected.
 		err error
 	}{
-		{name: "plain m3u", playlist: "#EXTM3U\n#EXTINF:-1,Groove Salad\nhttp://radio.example/groove.mp3\n", err: ErrUnknownFormat},
+		{name: "plain m3u", playlist: "#EXTM3U\n#EXTINF:-1,Groove Salad\nhttp://radio.example/groove.mp3\n", err: errUnknownFormat},
 		{
 			name:     "encrypted",
 			playlist: "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:6,\na.ts\n",
@@ -278,7 +278,7 @@ func TestHLSStationReconnects(t *testing.T) {
 
 // TestHLSThroughFFmpeg covers HLS stations whose segments are AAC, in MPEG-TS and packed ADTS.
 // The stream is named for ffmpeg, which decodes the tone from stdin into the live decode ring.
-// The playlist ends, and once it has played out, the stream ends with ErrEnded rather than
+// The playlist ends, and once it has played out, the stream ends with errEnded rather than
 // redialing.
 func TestHLSThroughFFmpeg(t *testing.T) {
 	t.Parallel()
@@ -328,7 +328,7 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 			}
 
 			assert.True(t, heard, "the tone decoded")
-			require.ErrorIs(t, live.Err(), ErrEnded)
+			require.ErrorIs(t, live.Err(), errEnded)
 		})
 	}
 }

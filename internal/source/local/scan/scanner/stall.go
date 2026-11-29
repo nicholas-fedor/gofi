@@ -37,9 +37,9 @@ type stall struct {
 // and header takes, even over a slow network share.
 const defaultFileDeadline = time.Minute
 
-// ErrStalled is wrapped by the failure of a file whose read did not finish within its deadline,
+// errStalled is wrapped by the failure of a file whose read did not finish within its deadline,
 // as a file on a network share that stopped answering does.
-var ErrStalled = errors.New("reading the file stalled")
+var errStalled = errors.New("reading the file stalled")
 
 // readWithin reads one queued file as read does, giving up once the scanner's file deadline
 // passes. A read that blocks in the kernel cannot be ended, as on a hard-mounted share that
@@ -53,7 +53,7 @@ var ErrStalled = errors.New("reading the file stalled")
 //
 // Returns:
 //   - Track: what was read.
-//   - error: an error wrapping [ErrStalled], ctx's error, or the read failure.
+//   - error: an error wrapping [errStalled], ctx's error, or the read failure.
 func (s *Scanner) readWithin(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	// One slot lets a read that finishes after the wait was given up end without a reader.
 	done := make(chan readResult, 1)
@@ -70,7 +70,7 @@ func (s *Scanner) readWithin(ctx context.Context, dir *os.Root, queued job) (loc
 	case got := <-done:
 		return got.track, got.err
 	case <-timer.C:
-		return local.Track{}, readError(queued.path, fmt.Errorf("%w after %s", ErrStalled, s.fileDeadline))
+		return local.Track{}, readError(queued.path, fmt.Errorf("%w after %s", errStalled, s.fileDeadline))
 	case <-ctx.Done():
 		return local.Track{}, readError(queued.path, ctx.Err())
 	}

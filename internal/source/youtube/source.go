@@ -31,12 +31,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// Source plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
+// service plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
 // carries its key, and its refs are video and playlist IDs. How it reaches the user's account
 // follows the account's [youtubelogin.Login]. It reaches it as an anonymous viewer, or through
 // the user's browser cookies, which yt-dlp reads for every run. It can also reach it through the
 // YouTube Data API for the playlists, or through both, with each used where it serves.
-type Source struct {
+type service struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
 	// art fetches the thumbnails, from YouTube's image hosts alone.
@@ -64,15 +64,15 @@ type Source struct {
 }
 
 var (
-	_ source.Source          = (*Source)(nil)
-	_ source.Seeker          = (*Source)(nil)
-	_ source.Browser         = (*Source)(nil)
-	_ source.PlaylistBrowser = (*Source)(nil)
-	_ source.ArtFetcher      = (*Source)(nil)
+	_ source.Source          = (*service)(nil)
+	_ source.Seeker          = (*service)(nil)
+	_ source.Browser         = (*service)(nil)
+	_ source.PlaylistBrowser = (*service)(nil)
+	_ source.ArtFetcher      = (*service)(nil)
 	_ source.Warmer          = (*resolve.Resolver)(nil)
 )
 
-// newSource returns a source that reaches YouTube as login says, through runner and client. It sends
+// newService returns a source that reaches YouTube as login says, through runner and client. It sends
 // no request.
 //
 // Parameters:
@@ -83,11 +83,11 @@ var (
 //   - ends: where the source reaches the media, the zero Endpoints for YouTube's own hosts.
 //
 // Returns:
-//   - *Source: the source.
-func newSource(
+//   - *service: the source.
+func newService(
 	runner *ytdlp.Runner, client *http.Client, key string, login youtubelogin.Login, ends Endpoints,
-) *Source {
-	src := &Source{
+) *service {
+	src := &service{
 		runner: runner, art: httpx.Pinned(client, onImageHost), thumbs: newThumbs(), session: nil,
 		library: newLibrary(), resolver: nil, media: nil, where: browsers.System(), key: key, login: login,
 		idle: readahead.StreamIdle,
@@ -122,20 +122,20 @@ func newSource(
 //   - ends: where the source reaches Google and the media, the zero Endpoints for their own.
 //
 // Returns:
-//   - *Source: the source.
-//   - error: [youtubelogin.ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an
+//   - *service: the source.
+//   - error: an error for a sign-in gofi does not know, [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an
 //     account gofi cannot read, or the credential read's failure, which matches [source.ErrSignIn]
 //     when signing in again fixes it, such as a missing credential or an unavailable store.
 func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 	ends Endpoints,
-) (*Source, error) {
+) (*service, error) {
 	login, err := youtubelogin.Of(acct)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The error says what of the sign-in gofi cannot read.
 	}
 
-	src := newSource(runner, client, acct.Key(), login, ends)
+	src := newService(runner, client, acct.Key(), login, ends)
 
 	if login.Google {
 		src.session, err = googleSession(ctx, creds, acct, client, ends.Google)
@@ -156,12 +156,12 @@ func connect(
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+//   - error: as [service.PlaylistTracks] returns.
+func (s *service) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
-// Albums lists no albums: YouTube has playlists rather than albums, which [Source.Playlists]
+// Albums lists no albums: YouTube has playlists rather than albums, which [service.Playlists]
 // lists.
 //
 // Parameters:
@@ -171,7 +171,7 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 // Returns:
 //   - catalog.Page[catalog.Album]: an empty page.
 //   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
-func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+func (s *service) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return source.NoAlbums(query)
 }
 
@@ -182,7 +182,7 @@ func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Pa
 // Returns:
 //   - ytdlp.Args: the arguments.
 //   - error: as [browsers.Places.Resolve] returns, naming the browser.
-func (s *Source) args() (ytdlp.Args, error) {
+func (s *service) args() (ytdlp.Args, error) {
 	if s.login.Cookies == nil {
 		return ytdlp.Args{}, nil
 	}
@@ -200,7 +200,7 @@ func (s *Source) args() (ytdlp.Args, error) {
 //
 // Returns:
 //   - youtubelogin.Login: the sign-in.
-func (s *Source) currentLogin() youtubelogin.Login {
+func (s *service) currentLogin() youtubelogin.Login {
 	login := s.login
 	if channel, ok := s.library.channelName(); ok {
 		login.Channel = channel
@@ -219,7 +219,7 @@ func (s *Source) currentLogin() youtubelogin.Login {
 //     playlists.
 //   - error: the run's failure, or the listing's, which matches [source.ErrSignIn] when signing
 //     in again fixes it.
-func (s *Source) describe(ctx context.Context) (string, error) {
+func (s *service) describe(ctx context.Context) (string, error) {
 	version, err := s.runner.Version(ctx)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the check.
@@ -249,7 +249,7 @@ func (s *Source) describe(ctx context.Context) (string, error) {
 // Returns:
 //   - entry: the listing.
 //   - error: [ytdlp.ErrBadOutput], or the run's failure.
-func (s *Source) list(ctx context.Context, args []string) (entry, error) {
+func (s *service) list(ctx context.Context, args []string) (entry, error) {
 	out, err := s.runner.Output(ctx, args)
 	if err != nil {
 		return entry{}, err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the listing.
@@ -278,7 +278,7 @@ func (s *Source) list(ctx context.Context, args []string) (entry, error) {
 //
 // Returns:
 //   - []string: the availabilities.
-func (s *Source) locked() []string {
+func (s *service) locked() []string {
 	if s.login.Cookies != nil {
 		return nil
 	}

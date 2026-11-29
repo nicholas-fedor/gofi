@@ -187,7 +187,7 @@ func TestSearchDebounce(t *testing.T) {
 
 		queries, limits := src.Asked()
 		assert.Equal(t, []string{"boa"}, queries)
-		assert.Equal(t, []int{search.LimitAll}, limits)
+		assert.Equal(t, []int{search.Limit("")}, limits)
 	})
 }
 
@@ -345,7 +345,7 @@ func TestAskWithoutAsker(t *testing.T) {
 	src := &library.Searcher{Reply: library.AnswerWith(0, library.NavidromeSearchResults(), nil)}
 	target := search.Participant{Searcher: src, Key: library.SearchNavidromeKey, Name: "Navidrome", InSearch: true}
 
-	msg, ok := askSource(t.Context(), nil, target, "boards", catalog.KindAll, search.LimitAll, 3)().(answerMsg)
+	msg, ok := askSource(t.Context(), nil, target, "boards", catalog.KindAll, search.Limit(""), 3)().(answerMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.answer.Err)
 	assert.Equal(t, library.NavidromeSearchResults(), msg.answer.Results)
@@ -353,7 +353,7 @@ func TestAskWithoutAsker(t *testing.T) {
 
 	queries, limits := src.Asked()
 	assert.Equal(t, []string{"boards"}, queries)
-	assert.Equal(t, []int{search.LimitAll}, limits)
+	assert.Equal(t, []int{search.Limit("")}, limits)
 }
 
 // TestFindOverFind covers a find started while another holds its results, as one an artist was

@@ -95,8 +95,8 @@ const (
 )
 
 var (
-	// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
-	ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
+	// errBadLogin is returned for an account whose recorded sign-in gofi does not know.
+	errBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
 	// errOtherKind is returned for an account of another kind, which records no YouTube sign-in.
 	errOtherKind = errors.New("the source is no YouTube source")
 )
@@ -110,7 +110,7 @@ var (
 //
 // Returns:
 //   - Login: the sign-in.
-//   - error: a failure for an account of another kind, [ErrBadLogin], [browsers.ErrUnknown] or
+//   - error: a failure for an account of another kind, [errBadLogin], [browsers.ErrUnknown] or
 //     [browsers.ErrBadProfile].
 func Of(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
@@ -229,9 +229,9 @@ func (l Login) Summary() string {
 //   - mode: what it records.
 //
 // Returns:
-//   - error: [ErrBadLogin] naming the account and what it records.
+//   - error: [errBadLogin] naming the account and what it records.
 func badLogin(acct *accounts.Account, mode string) error {
-	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, format.Printable(mode, ""))
+	return fmt.Errorf("%w: %s records %q", errBadLogin, acct.Name, format.Printable(mode, ""))
 }
 
 // KeepsGoogle reports whether the secrets store keeps a Google account's client ID, client

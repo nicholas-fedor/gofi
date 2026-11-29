@@ -195,9 +195,12 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the server's new token is kept")
 
-	moved := stored
-	moved.Extra = map[string]string{tv.ExtraMachine: "elsewhere", tv.ExtraClient: "c"}
-	_, err = accounts.Relink(ctx, db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
+	moved := signin.Result{
+		Secrets: map[string]secrets.Secret{"token": secrets.New("t")},
+		Extra:   map[string]string{tv.ExtraMachine: "elsewhere", tv.ExtraClient: "c"},
+		Name:    "", URL: stored.URL, User: stored.User, Software: "", Summary: "", Albums: 0,
+	}
+	_, err = accounts.RecordAgain(ctx, db, creds, &stored, &moved)
 	require.NoError(t, err)
 
 	flow, err = accts.BeginAgain(ctx, added.Key, signin.MethodCode, noInputs())
@@ -207,7 +210,7 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
-	require.ErrorIs(t, err, tv.ErrServerGone)
+	require.ErrorContains(t, err, "the Plex server is not on this account")
 
 	closed, _, _ := openManager(t, nil, fake.URL())
 
@@ -232,10 +235,7 @@ func TestKindCheck(t *testing.T) {
 	acct, err := accts.ByKey(ctx, added.Key)
 	require.NoError(t, err)
 
-	stored, err := accounts.Credentials(ctx, creds, &acct)
-	require.NoError(t, err)
-
-	found, err := Kind{TV: fake.URL(), Poll: testPoll}.Check(ctx, &acct, stored, creds, httpx.NewClient())
+	found, err := accounts.Check(ctx, creds, Kind{TV: fake.URL(), Poll: testPoll}, &acct, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, acct.Extra, found.Extra)
 }

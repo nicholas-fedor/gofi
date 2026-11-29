@@ -202,8 +202,8 @@ func googleStore(t *testing.T, acct *accounts.Account) *secretstest.Memory {
 //   - api: the fake Google.
 //
 // Returns:
-//   - *Source: the source.
-func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Source {
+//   - *service: the source.
+func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *service {
 	t.Helper()
 
 	acct := googleAccount()
@@ -334,7 +334,8 @@ func TestGoogleSignedOut(t *testing.T) {
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
 
 	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 10, Sort: catalog.PlaylistSourceOrder})
-	require.ErrorIs(t, err, google.ErrAPIDisabled)
+	require.ErrorIs(t, err, signin.ErrAPIDisabled)
+	require.ErrorContains(t, err, "the YouTube Data API v3 is not enabled in the Google Cloud project")
 	require.NotErrorIs(t, err, source.ErrSignIn)
 }
 

@@ -41,7 +41,7 @@ func Serve(
 	ctx context.Context, acct *Account, label string, lists []catalog.PlaylistSort, creds secrets.Store,
 	build func(stored map[string]secrets.Secret) (source.Server, error),
 ) source.Connection {
-	stored, err := Credentials(ctx, creds, acct)
+	stored, err := credentials(ctx, creds, acct)
 	if err != nil {
 		return Served(acct, label, lists, nil, err)
 	}

@@ -60,11 +60,11 @@ const (
 )
 
 var (
-	// ErrNotYouTube is returned for a link that is not a YouTube or YouTube Music link to a video
+	// errNotYouTube is returned for a link that is not a YouTube or YouTube Music link to a video
 	// or playlist.
-	ErrNotYouTube = errors.New("not a YouTube video or playlist link")
-	// ErrBadRef is returned for a ref that is not a YouTube video or playlist ID.
-	ErrBadRef = errors.New("not a YouTube video or playlist ID")
+	errNotYouTube = errors.New("not a YouTube video or playlist link")
+	// errBadRef is returned for a ref that is not a YouTube video or playlist ID.
+	errBadRef = errors.New("not a YouTube video or playlist ID")
 	// VideoID is the form of a video ID.
 	VideoID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 	// PlaylistID is the form of a playlist, mix or album ID.
@@ -93,16 +93,16 @@ func IsLink(text string) bool {
 //
 // Returns:
 //   - Target: the video, the playlist, or both.
-//   - error: [ErrNotYouTube].
+//   - error: [errNotYouTube].
 func Parse(raw string) (Target, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") {
-		return Target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
+		return Target{}, fmt.Errorf("%w: %s", errNotYouTube, httpx.HostOf(raw))
 	}
 
 	found, ok := linkTarget(parsed)
 	if !ok {
-		return Target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
+		return Target{}, fmt.Errorf("%w: %s", errNotYouTube, httpx.HostOf(raw))
 	}
 
 	if !VideoID.MatchString(found.Video) {
@@ -114,7 +114,7 @@ func Parse(raw string) (Target, error) {
 	}
 
 	if found.Video == "" && found.Playlist == "" {
-		return Target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
+		return Target{}, fmt.Errorf("%w: %s", errNotYouTube, httpx.HostOf(raw))
 	}
 
 	return found, nil
@@ -127,10 +127,10 @@ func Parse(raw string) (Target, error) {
 //
 // Returns:
 //   - string: the page URL.
-//   - error: [ErrBadRef] for a ref that is not a video ID.
+//   - error: [errBadRef] for a ref that is not a video ID.
 func VideoPage(ref string) (string, error) {
 	if !VideoID.MatchString(ref) {
-		return "", fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return "", fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	return Target{Video: ref, Playlist: "", music: false}.Page(), nil
@@ -144,10 +144,10 @@ func VideoPage(ref string) (string, error) {
 //
 // Returns:
 //   - string: the page URL.
-//   - error: [ErrBadRef] for a ref that is not a playlist ID.
+//   - error: [errBadRef] for a ref that is not a playlist ID.
 func PlaylistPage(ref string) (string, error) {
 	if !PlaylistID.MatchString(ref) || VideoID.MatchString(ref) {
-		return "", fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return "", fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	if ref == History {

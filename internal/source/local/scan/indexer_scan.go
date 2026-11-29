@@ -33,8 +33,8 @@ type meter struct {
 // fullPercent is how far a scan that came to every file has come.
 const fullPercent = 100
 
-// ErrScanning is returned for a scan asked for while one runs.
-var ErrScanning = errors.New("a scan of the music folders is running")
+// errScanning is returned for a scan asked for while one runs.
+var errScanning = errors.New("a scan of the music folders is running")
 
 // newTurn returns a turn no scan holds.
 //
@@ -248,10 +248,10 @@ func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: [ErrScanning], or the count or scan failure.
+//   - error: [errScanning], or the count or scan failure.
 func (ix *Indexer) scanOnce(ctx context.Context, roots []string, progress *meter) (source.ScanResult, error) {
 	if !ix.turn.take() {
-		return source.ScanResult{}, ErrScanning
+		return source.ScanResult{}, errScanning
 	}
 
 	defer ix.turn.done()

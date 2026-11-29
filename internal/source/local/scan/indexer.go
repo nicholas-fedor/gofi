@@ -70,8 +70,8 @@ type IndexerOptions struct {
 	Scanned func(changed bool)
 }
 
-// ErrNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
-var ErrNoAudio = refusal.New("no audio files")
+// errNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
+var errNoAudio = refusal.New("no audio files")
 
 // ErrNoFolders is returned by [Indexer.ScanLibrary] when there is no music folder: the settings
 // hold none and the OS music folder is not there. It is the caller's mistake.
@@ -153,7 +153,7 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.Fil
 //
 // Returns:
 //   - []string: the files.
-//   - error: [ErrNoAudio], or the failure to find a path or read a folder.
+//   - error: [errNoAudio], or the failure to find a path or read a folder.
 func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error) {
 	walk := ix.scanner()
 
@@ -180,7 +180,7 @@ func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error)
 	}
 
 	if len(files) == 0 {
-		return nil, ErrNoAudio
+		return nil, errNoAudio
 	}
 
 	return files, nil
@@ -249,7 +249,7 @@ func (ix *Indexer) MusicRoots(ctx context.Context) ([]string, error) {
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: [ErrScanning], or the settings or scan failure.
+//   - error: [errScanning], or the settings or scan failure.
 func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 	roots, err := ix.MusicRoots(ctx)
 	if err != nil {
@@ -271,7 +271,7 @@ func (ix *Indexer) Scan(ctx context.Context) (source.ScanResult, error) {
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: [ErrScanning], [ErrNoFolders], or the settings, count or scan failure.
+//   - error: [errScanning], [ErrNoFolders], or the settings, count or scan failure.
 func (ix *Indexer) ScanLibrary(ctx context.Context, progress func(found, total int)) (source.ScanResult, error) {
 	roots, err := ix.MusicRoots(ctx)
 	if err != nil {

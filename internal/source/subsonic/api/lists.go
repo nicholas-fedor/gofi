@@ -94,7 +94,7 @@ func listParams(sort catalog.AlbumSort) (url.Values, error) {
 //
 // Returns:
 //   - []Artist: the artists in the server's name order, or nil when the server has none.
-//   - error: [ErrBadResponse] for an answer without the artist index, or the call failure.
+//   - error: [errBadResponse] for an answer without the artist index, or the call failure.
 func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	resp, err := c.call(ctx, "getArtists", nil)
 	if err != nil {
@@ -102,7 +102,7 @@ func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	}
 
 	if resp.Artists == nil {
-		return nil, fmt.Errorf("getArtists: %w", ErrBadResponse)
+		return nil, fmt.Errorf("getArtists: %w", errBadResponse)
 	}
 
 	return flatten(resp.Artists.Index), nil

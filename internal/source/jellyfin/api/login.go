@@ -76,9 +76,9 @@ const (
 	quickConnectAuthPath = "/Users/AuthenticateWithQuickConnect"
 )
 
-// ErrQuickConnectOff is returned when the server has Quick Connect turned off. It matches
+// errQuickConnectOff is returned when the server has Quick Connect turned off. It matches
 // [signin.ErrMethodOff].
-var ErrQuickConnectOff = signin.Failure("quick connect is turned off on the server", signin.ErrMethodOff)
+var errQuickConnectOff = signin.Failure("quick connect is turned off on the server", signin.ErrMethodOff)
 
 // LogIn trades a user name and password for an access token and describes the server,
 // within the API timeout. The password is sent once and not kept.
@@ -124,7 +124,7 @@ func LogIn(
 //
 // Returns:
 //   - *QuickConnect: the sign-in.
-//   - error: [ErrBadURL], [ErrQuickConnectOff], or the call failure.
+//   - error: [ErrBadURL], [errQuickConnectOff], or the call failure.
 func StartQuickConnect(
 	ctx context.Context, rawURL, deviceID string, client *http.Client,
 ) (*QuickConnect, error) {
@@ -161,7 +161,7 @@ func (q *QuickConnect) Code() string {
 //
 // Returns:
 //   - Login: the login.
-//   - error: [ErrQuickConnectOff], the cancellation of ctx, or the call failure.
+//   - error: [errQuickConnectOff], the cancellation of ctx, or the call failure.
 func (q *QuickConnect) Wait(ctx context.Context, poll time.Duration) (Login, error) {
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
@@ -245,13 +245,13 @@ func describe(
 //
 // Returns:
 //   - bool: whether the code was approved.
-//   - error: [ErrQuickConnectOff], or the call failure.
+//   - error: [errQuickConnectOff], or the call failure.
 func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (bool, error) {
 	var state quickConnectResult
 
 	err := c.getJSON(ctx, quickConnectStatePath, url.Values{"secret": {qc.Secret.Reveal()}}, &state)
 	if errors.Is(err, ErrBadCredentials) {
-		return false, fmt.Errorf("%s: %w", quickConnectStatePath, ErrQuickConnectOff)
+		return false, fmt.Errorf("%s: %w", quickConnectStatePath, errQuickConnectOff)
 	}
 
 	if err != nil {
@@ -303,7 +303,7 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (
 //
 // Returns:
 //   - QuickConnectCode: the sign-in, with the code to show.
-//   - error: [ErrQuickConnectOff], or the call failure.
+//   - error: [errQuickConnectOff], or the call failure.
 func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error) {
 	var enabled bool
 
@@ -313,12 +313,12 @@ func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error
 	}
 
 	if !enabled {
-		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, ErrQuickConnectOff)
+		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, errQuickConnectOff)
 	}
 
 	resp, err := c.do(ctx, http.MethodPost, quickConnectInitiatePath, nil, nil)
 	if errors.Is(err, ErrBadCredentials) {
-		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, ErrQuickConnectOff)
+		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, errQuickConnectOff)
 	}
 
 	if err != nil {

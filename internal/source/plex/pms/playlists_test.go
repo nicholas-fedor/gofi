@@ -110,13 +110,13 @@ func TestPlaylistFailures(t *testing.T) {
 	t.Parallel()
 
 	_, _, err := refusingServer(t).PlaylistItems(t.Context(), "../93", 0, 1)
-	require.ErrorIs(t, err, ErrBadKey)
+	require.ErrorIs(t, err, errBadKey)
 
 	_, _, err = refusingServer(t).PlaylistItems(t.Context(), "93", 0, 0)
-	require.ErrorIs(t, err, ErrBadPage)
+	require.ErrorIs(t, err, errBadPage)
 
 	_, _, err = refusingServer(t).Playlists(t.Context(), catalog.PlaylistName, -1, 1)
-	require.ErrorIs(t, err, ErrBadPage)
+	require.ErrorIs(t, err, errBadPage)
 
 	for _, order := range []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistTracks} {
 		_, _, err = refusingServer(t).Playlists(t.Context(), order, 0, 1)
@@ -217,8 +217,8 @@ func TestScrobble(t *testing.T) {
 
 	require.NoError(t, server.Scrobble(t.Context(), "330"))
 	require.ErrorIs(t, server.Scrobble(t.Context(), "404"), ErrNotFound)
-	require.ErrorIs(t, server.Scrobble(t.Context(), "/library/parts/1"), ErrBadKey)
-	require.ErrorIs(t, server.Timeline(t.Context(), "", TimelinePlaying, 0), ErrBadKey)
+	require.ErrorIs(t, server.Scrobble(t.Context(), "/library/parts/1"), errBadKey)
+	require.ErrorIs(t, server.Timeline(t.Context(), "", TimelinePlaying, 0), errBadKey)
 
 	assert.Equal(t, []string{
 		"/:/scrobble?identifier=com.plexapp.plugins.library&key=330",

@@ -77,7 +77,7 @@ func mouseRig(t *testing.T, width, height int, browser source.Browser) *rig.Rig 
 	tested := &accounts.TestedServer{Err: nil, Tests: 0}
 
 	srcs := rig.Over(browser, rig.ListingBrowser("server:1", 30, 30))
-	srcs[0].Sorts, srcs[0].Status = index.AlbumSorts(), source.StatusConnected
+	srcs[0].Sorts, srcs[0].Status = index.NewConnection(nil).Sorts, source.StatusConnected
 	srcs[1].Searcher, srcs[1].Test, srcs[1].Kind, srcs[1].Label = tested, tested.Test, "subsonic", "Subsonic"
 	srcs[1].Status = source.StatusConnected
 
@@ -327,7 +327,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		files := library.ArtistsBoard()
 		srcs := rig.Over(files)
-		srcs[0].Sorts = index.AlbumSorts()
+		srcs[0].Sorts = index.NewConnection(nil).Sorts
 
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: srcs})
 		r.Size(layout.FullMinWidth, 36)
@@ -368,7 +368,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 		// The local files offer most played while the order is chosen, and not once the artist's
 		// albums are left.
 		played := srcs[0]
-		played.Sorts = append(index.AlbumSorts(), catalog.SortPlays)
+		played.Sorts = append(index.NewConnection(nil).Sorts, catalog.SortPlays)
 		r.Put(&played)
 		artistOrder("Most played", keymap.Down, keymap.Down, keymap.Down)
 		r.Put(&srcs[0])

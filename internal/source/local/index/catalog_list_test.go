@@ -233,11 +233,11 @@ func TestCatalogListBadQuery(t *testing.T) {
 			t.Parallel()
 
 			artists, err := lib.Artists(t.Context(), tt.query)
-			require.ErrorIs(t, err, ErrBadListQuery)
+			require.ErrorIs(t, err, catalog.ErrBadListQuery)
 			assert.Empty(t, artists.Items)
 
 			tracks, err := lib.Tracks(t.Context(), tt.query)
-			require.ErrorIs(t, err, ErrBadListQuery)
+			require.ErrorIs(t, err, catalog.ErrBadListQuery)
 			assert.Empty(t, tracks.Items)
 		})
 	}
@@ -299,7 +299,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 
 			err := tt.call(t.Context())
 			require.Error(t, err)
-			require.NotErrorIs(t, err, ErrBadListQuery)
+			require.NotErrorIs(t, err, catalog.ErrBadListQuery)
 		})
 	}
 }

@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// Source plays songs from one server. Each stream is read ahead on its own goroutine, so the
+// player plays songs from one server. Each stream is read ahead on its own goroutine, so the
 // audio thread never waits on the network. A song seeks by opening again partway through.
-type Source struct {
+type player struct {
 	// client calls the server.
 	client *api.Client
 	// offsets records whether the server starts a transcode partway through.
@@ -51,10 +51,10 @@ type server struct {
 // several calls.
 const subsonicPage = 500
 
-// ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
-var ErrUnknownFormat = errors.New("unknown audio format")
+// errUnknownFormat is returned for a stream whose media type gofi cannot decode.
+var errUnknownFormat = errors.New("unknown audio format")
 
-var _ source.Source = (*Source)(nil)
+var _ source.Source = (*player)(nil)
 
 var (
 	_ source.Server          = (*server)(nil)
@@ -63,15 +63,15 @@ var (
 	_ source.PlaylistBrowser = (*server)(nil)
 )
 
-// newSource returns a source that plays from client's server.
+// newPlayer returns a source that plays from client's server.
 //
 // Parameters:
 //   - client: the server's client.
 //
 // Returns:
-//   - *Source: the source.
-func newSource(client *api.Client) *Source {
-	return &Source{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
+//   - *player: the source's player.
+func newPlayer(client *api.Client) *player {
+	return &player{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
 }
 
 // Open streams a song.
@@ -82,8 +82,8 @@ func newSource(client *api.Client) *Source {
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, named so its extension gives the codec.
-//   - error: [ErrUnknownFormat], or the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+//   - error: [errUnknownFormat], or the stream failure.
+func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	stream, err := s.client.Stream(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	if codec == audio.CodecUnknown {
 		_ = stream.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, stream.ContentType)
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
@@ -145,15 +145,7 @@ func newServer(
 //   - []catalog.Track: the songs as tracks.
 //   - error: [api.ErrNotFound] for an album the server does not have, or the call failure.
 func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	_, songs, err := s.client.Album(ctx, album)
-	if err != nil {
-		return nil, err
-	}
-
-	return catalog.Playable(songs, s.track), nil
+	return songTracks(ctx, s, album, s.client.Album)
 }
 
 // Describe pings the server, and records whether it reports the OpenSubsonic extensions.
@@ -211,7 +203,7 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return newSource(s.client)
+	return newPlayer(s.client)
 }
 
 // album turns an album into a listed album.
@@ -310,4 +302,30 @@ func (s *server) track(song *api.Song) (catalog.Track, bool) {
 			song.ReplayGain.AlbumPeak),
 		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
 	}, song.ID != ""
+}
+
+// songTracks returns the playable songs of an album or a playlist, as read reads them within
+// the API timeout.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - srv: the server whose songs are listed.
+//   - id: the album's or the playlist's ID.
+//   - read: the client call that reads id and its songs.
+//
+// Returns:
+//   - []catalog.Track: the playable songs as tracks.
+//   - error: the call failure.
+func songTracks[T any](
+	ctx context.Context, srv *server, id string, read func(ctx context.Context, id string) (T, []api.Song, error),
+) ([]catalog.Track, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	_, songs, err := read(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog.Playable(songs, srv.track), nil
 }

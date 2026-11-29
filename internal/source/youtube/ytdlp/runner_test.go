@@ -36,9 +36,9 @@ func TestRunError(t *testing.T) {
 
 	ended := errors.New("exit status 1")
 
-	assert.Equal(t, "yt-dlp: exit status 1", (&RunError{Err: ended, kind: nil, Message: ""}).Error())
-	assert.Equal(t, "yt-dlp: gone", (&RunError{Err: ended, kind: nil, Message: "gone"}).Error())
-	require.ErrorIs(t, &RunError{Err: ended, kind: nil, Message: ""}, ended)
+	assert.Equal(t, "yt-dlp: exit status 1", (&runError{Err: ended, kind: nil, Message: ""}).Error())
+	assert.Equal(t, "yt-dlp: gone", (&runError{Err: ended, kind: nil, Message: "gone"}).Error())
+	require.ErrorIs(t, &runError{Err: ended, kind: nil, Message: ""}, ended)
 }
 
 // TestLastError covers picking yt-dlp's message. The last error line wins and a long one is

@@ -43,7 +43,7 @@ type offsetSupport struct {
 const transcodeOffset = "transcodeOffset"
 
 var (
-	_ source.Seeker = (*Source)(nil)
+	_ source.Seeker = (*player)(nil)
 	_ seek.Fetcher  = songFile{client: nil, id: ""}
 )
 
@@ -60,7 +60,7 @@ var (
 //   - *audio.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a song the server cannot start
 //     partway through, or the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	stream, err := seek.Open(ctx, songFile{client: s.client, id: ref}, offset)
 
 	switch {
@@ -98,7 +98,7 @@ func (f songFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 // Returns:
 //   - bool: whether it does.
 //   - error: the call failure, other than a server that has no extensions to list.
-func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
+func (s *player) startsTranscodes(ctx context.Context) (bool, error) {
 	s.offsets.mu.Lock()
 
 	known, ok := s.offsets.known, s.offsets.ok
@@ -142,8 +142,8 @@ func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
 // Returns:
 //   - *audio.Stream: the stream, read ahead.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot,
-//     [ErrUnknownFormat], or the request failure.
-func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+//     [errUnknownFormat], or the request failure.
+func (s *player) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
 	if err != nil {
 		return nil, err
@@ -166,7 +166,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, contentType)
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, contentType)
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // listing remembers the last listing of the account's playlists, so the pages after the first
@@ -27,10 +28,10 @@ type listing struct {
 
 // The refs of the playlists SoundCloud keeps for the account, and how they are read.
 const (
-	// LikesRef is the ref of the account's liked tracks.
-	LikesRef = "likes"
-	// RepostsRef is the ref of the account's reposted tracks.
-	RepostsRef = "reposts"
+	// likesRef is the ref of the account's liked tracks.
+	likesRef = "likes"
+	// repostsRef is the ref of the account's reposted tracks.
+	repostsRef = "reposts"
 	// likesTitle is what the Playlists view calls the liked tracks.
 	likesTitle = "Likes"
 	// repostsTitle is what the Playlists view calls the reposted tracks.
@@ -52,25 +53,25 @@ const (
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - ref: [LikesRef], [RepostsRef], or a playlist's URN.
+//   - ref: [likesRef], [repostsRef], or a playlist's URN.
 //
 // Returns:
 //   - []catalog.Track: the tracks, at most 5,000.
-//   - error: [ErrBadRef], or as the API calls return.
-func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Track, error) {
+//   - error: [errBadRef], or as the API calls return.
+func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Track, error) {
 	query := listQuery(pageLimit, "access", everyAccess)
 
 	var segments []string
 
 	switch {
-	case ref == LikesRef:
+	case ref == likesRef:
 		segments = []string{"me", "likes", "tracks"}
-	case ref == RepostsRef:
+	case ref == repostsRef:
 		segments = []string{"me", "reposts", "tracks"}
 	case playlistURN.MatchString(ref):
 		segments = []string{"playlists", ref, "tracks"}
 	default:
-		return nil, fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return nil, fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	items, err := collect[track](ctx, s.api, s.api.path(query, segments...), maxTracks)
@@ -96,7 +97,7 @@ func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Trac
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
 //   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or as
 //     the API calls return.
-func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
+func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	err := catalog.CheckPlaylistQuery(query, playlistSorts())
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
@@ -137,7 +138,7 @@ func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (ca
 //     the API's order.
 //   - account: the account.
 //   - error: as the API calls return.
-func (s *Source) listing(ctx context.Context) ([]catalog.DatedPlaylist, account, error) {
+func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account, error) {
 	var me account
 
 	err := s.api.get(ctx, s.api.path(nil, "me"), &me)
@@ -160,12 +161,12 @@ func (s *Source) listing(ctx context.Context) ([]catalog.DatedPlaylist, account,
 
 	all = append(all,
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
-			Source: s.key, Ref: LikesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
+			Source: s.key, Ref: likesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
 		}},
 		// The account's reposts count its reposted playlists too, so the tracks' count stays
 		// unknown.
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
-			Source: s.key, Ref: RepostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
+			Source: s.key, Ref: repostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
 		}},
 	)
 
@@ -226,8 +227,8 @@ func (l *listing) keep(playlists []catalog.DatedPlaylist) {
 //
 // Returns:
 //   - []T: the entries, in order.
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
 //     request failure with its URL redacted.
 func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
 	var all []T
@@ -250,7 +251,7 @@ func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) 
 
 		target, err = url.Parse(next.NextHref)
 		if err != nil {
-			return nil, fmt.Errorf("%w: a next page's address does not parse", ErrBadResponse)
+			return nil, fmt.Errorf("%w: a next page's address does not parse", auth.ErrBadResponse)
 		}
 	}
 

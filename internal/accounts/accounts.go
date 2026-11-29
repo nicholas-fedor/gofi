@@ -93,7 +93,7 @@ var (
 //
 // Returns:
 //   - Account: the recorded source.
-//   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], [ErrURLSecrets], [ErrExists], or the
+//   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], [errURLSecrets], [ErrExists], or the
 //     database or secrets failure.
 func Add(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,

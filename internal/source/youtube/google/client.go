@@ -36,8 +36,8 @@ const (
 	tokenURL = "https://oauth2.googleapis.com/token"
 	// apiURL is the YouTube Data API v3.
 	apiURL = "https://www.googleapis.com/youtube/v3"
-	// Scope is the only scope gofi asks for: a read-only view of the account's YouTube.
-	Scope = "https://www.googleapis.com/auth/youtube.readonly"
+	// scope is the only scope gofi asks for: a read-only view of the account's YouTube.
+	scope = "https://www.googleapis.com/auth/youtube.readonly"
 	// bodyLimit is the most of an API answer gofi reads.
 	bodyLimit = 4 << 20
 	// service is what errors call Google.
@@ -66,7 +66,7 @@ func NewClient(client *http.Client, base string, id, secret secrets.Secret) *Cli
 			Endpoint: oauth2.Endpoint{
 				AuthURL: "", DeviceAuthURL: device, TokenURL: token, AuthStyle: oauth2.AuthStyleInParams,
 			},
-			RedirectURL: "", Scopes: []string{Scope},
+			RedirectURL: "", Scopes: []string{scope},
 		},
 		api: api,
 	}
@@ -108,8 +108,8 @@ func (c *Client) do(req *http.Request) (int, []byte, error) {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for a token the API refuses, [ErrSignedOut],
-//     [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota], [ErrNotFound], a [*APIError],
-//     [ErrBadResponse], or the request failure with its URL redacted.
+//     [errAPIDisabled], [errQuota], [errNotFound], a [*apiError],
+//     [errBadResponse], or the request failure with its URL redacted.
 func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource string, query url.Values, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -161,11 +161,11 @@ func addresses(base string) (device, token, api string) {
 //   - into: what it decodes into.
 //
 // Returns:
-//   - error: [ErrBadResponse], which never quotes the answer, since it may hold a token.
+//   - error: [errBadResponse], which never quotes the answer, since it may hold a token.
 func decode(body []byte, into any) error {
 	err := json.Unmarshal(body, into)
 	if err != nil {
-		return fmt.Errorf("%w: %d bytes of JSON that do not decode", ErrBadResponse, len(body))
+		return fmt.Errorf("%w: %d bytes of JSON that do not decode", errBadResponse, len(body))
 	}
 
 	return nil

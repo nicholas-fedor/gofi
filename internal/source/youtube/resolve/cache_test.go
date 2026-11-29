@@ -155,18 +155,18 @@ func TestResolveCacheDrop(t *testing.T) {
 	newer := &Audio{URL: signedURL(testEpoch.Add(2 * time.Hour))}
 
 	cache.keep("a", newer)
-	cache.drop("a", older)
+	cache.Drop("a", older)
 
 	_, ok := cache.fresh("a")
 	assert.True(t, ok, "a newer format stays")
 
-	cache.drop("a", newer)
+	cache.Drop("a", newer)
 
 	_, ok = cache.fresh("a")
 	assert.False(t, ok)
 
 	cache.keep("a", newer)
-	cache.markGone("a")
+	cache.MarkGone("a")
 
 	_, ok = cache.fresh("a")
 	assert.False(t, ok)

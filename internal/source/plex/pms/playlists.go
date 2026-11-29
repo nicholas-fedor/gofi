@@ -48,7 +48,7 @@ const latestChange = "updatedAt:desc"
 //   - []Metadata: the playlists, none past the end. A playlist's rating key selects its entries
 //     in [MediaServer.PlaylistItems], and [Metadata.Art] names its image for [MediaServer.Image].
 //   - int: the number of audio playlists.
-//   - error: [ErrBadPage] or [catalog.ErrUnsupportedSort] before any request, or the call
+//   - error: [errBadPage] or [catalog.ErrUnsupportedSort] before any request, or the call
 //     failure. The server sorts no playlists by their entries.
 func (s *MediaServer) Playlists(
 	ctx context.Context, sort catalog.PlaylistSort, start, size int,
@@ -75,7 +75,7 @@ func (s *MediaServer) Playlists(
 // Returns:
 //   - []Metadata: the entries, none past the end.
 //   - int: the number of entries in the playlist.
-//   - error: [ErrBadKey] or [ErrBadPage] before any request, [ErrNotFound] for a playlist the
+//   - error: [errBadKey] or [errBadPage] before any request, [ErrNotFound] for a playlist the
 //     server does not have, or the call failure.
 func (s *MediaServer) PlaylistItems(ctx context.Context, ratingKey string, start, size int) ([]Metadata, int, error) {
 	err := checkKey(ratingKey)
@@ -98,7 +98,7 @@ func (s *MediaServer) PlaylistItems(ctx context.Context, ratingKey string, start
 //   - length: the track's length, or 0 when unknown.
 //
 // Returns:
-//   - error: [ErrBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
+//   - error: [errBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
 //     redacted transport failure.
 func (s *MediaServer) Timeline(ctx context.Context, ratingKey, state string, length time.Duration) error {
 	err := checkKey(ratingKey)
@@ -127,7 +127,7 @@ func (s *MediaServer) Timeline(ctx context.Context, ratingKey, state string, len
 //   - ratingKey: the track's rating key.
 //
 // Returns:
-//   - error: [ErrBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
+//   - error: [errBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
 //     redacted transport failure.
 func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 	err := checkKey(ratingKey)
@@ -155,12 +155,12 @@ func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 // Returns:
 //   - []Metadata: the items, none past the end.
 //   - int: the number of items the listing holds, as the server reports it.
-//   - error: [ErrBadPage] before any request, or the call failure.
+//   - error: [errBadPage] before any request, or the call failure.
 func (s *MediaServer) pageAt(
 	ctx context.Context, target *url.URL, query url.Values, start, size int,
 ) ([]Metadata, int, error) {
 	if start < 0 || size < 1 {
-		return nil, 0, fmt.Errorf("%d items from %d: %w", size, start, ErrBadPage)
+		return nil, 0, fmt.Errorf("%d items from %d: %w", size, start, errBadPage)
 	}
 
 	query.Set("X-Plex-Container-Start", strconv.Itoa(start))

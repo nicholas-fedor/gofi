@@ -79,10 +79,10 @@ func TestOpenRefuses(t *testing.T) {
 	src, _, episodes := subscribed(t, newHost(t))
 
 	_, err := src.Open(t.Context(), podcasts.Ref(episodes["Mystery"].ID))
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	_, err = src.Open(t.Context(), podcasts.Ref(episodes["Gone"].ID))
-	require.ErrorIs(t, err, ErrRefused)
+	require.ErrorIs(t, err, errRefused)
 
 	_, err = src.Open(t.Context(), "https://cdn.example/a.mp3")
 	require.ErrorIs(t, err, podcasts.ErrBadRef)
@@ -121,7 +121,7 @@ func TestOpenAt(t *testing.T) {
 	}
 
 	_, err = src.OpenAt(t.Context(), podcasts.Ref(episodes["Gone"].ID), 10*time.Second)
-	require.ErrorIs(t, err, ErrRefused)
+	require.ErrorIs(t, err, errRefused)
 }
 
 // TestOpenPrivate covers playing a private feed's episodes, whose rows keep no audio address.
@@ -165,7 +165,7 @@ func TestOpenPrivateHides(t *testing.T) {
 	src, _, episodes := subscribedPrivate(t, served)
 
 	_, err := src.Open(t.Context(), podcasts.Ref(episodes["Gone"].ID))
-	require.ErrorIs(t, err, ErrRefused)
+	require.ErrorIs(t, err, errRefused)
 	assert.NotContains(t, err.Error(), testToken)
 
 	served.server.Close()

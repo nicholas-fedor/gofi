@@ -56,7 +56,7 @@ func TestItems(t *testing.T) {
 	assert.Empty(t, empty)
 
 	_, err = session.Items(ctx, "PLmissing", "")
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 }
 
 // TestParseDuration covers the lengths ISO 8601 writes, and text that is none. A length past

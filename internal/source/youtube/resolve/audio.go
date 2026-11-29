@@ -158,7 +158,7 @@ func (a *Audio) Fetchable() bool {
 //
 // Returns:
 //   - *Audio: the format.
-//   - error: [links.ErrBadRef], [ytdlp.ErrBadOutput], or the run's failure.
+//   - error: an error for a bad ref, [ytdlp.ErrBadOutput], or the run's failure.
 func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp.Args) (*Audio, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {

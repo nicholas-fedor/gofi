@@ -228,7 +228,7 @@ func rigOver(
 	}
 
 	srcs := rig.Over(browser, built.server)
-	srcs[0].Sorts, srcs[0].Status = index.AlbumSorts(), source.StatusConnected
+	srcs[0].Sorts, srcs[0].Status = index.NewConnection(nil).Sorts, source.StatusConnected
 	srcs[1].Searcher, srcs[1].Test, srcs[1].Kind = built.tested, built.tested.Test, "subsonic"
 	srcs[1].Label, srcs[1].Status = "Subsonic", source.StatusConnected
 	built.srcs = srcs

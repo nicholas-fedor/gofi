@@ -188,7 +188,7 @@ func TestServerPlaylistTracks(t *testing.T) {
 	require.ErrorIs(t, err, pms.ErrNotFound)
 
 	_, err = server.PlaylistTracks(t.Context(), "../93")
-	require.ErrorIs(t, err, pms.ErrBadKey)
+	require.ErrorContains(t, err, badKey)
 }
 
 // TestServerPlaylistTracksPaged covers a playlist longer than one request holds, read in pages of

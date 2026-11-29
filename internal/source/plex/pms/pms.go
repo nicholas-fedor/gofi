@@ -106,8 +106,8 @@ type mediaContainer struct {
 	Directory []Section `json:"Directory"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
 
-// MusicSection is the section type of music libraries, named for the artists at their top.
-const MusicSection = ItemArtist
+// musicSection is the section type of music libraries, named for the artists at their top.
+const musicSection = ItemArtist
 
 // streamAudio is the [Stream.StreamType] of audio streams.
 const streamAudio = 2
@@ -201,7 +201,7 @@ func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 	music := make([]Section, 0, len(result.MediaContainer.Directory))
 
 	for _, section := range result.MediaContainer.Directory {
-		if section.Type == MusicSection {
+		if section.Type == musicSection {
 			music = append(music, section)
 		}
 	}

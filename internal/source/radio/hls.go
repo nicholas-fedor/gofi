@@ -30,11 +30,11 @@ const (
 )
 
 var (
-	// ErrEnded ends a station whose HLS playlist ended, such as a finished event. Such a station
+	// errEnded ends a station whose HLS playlist ended, such as a finished event. Such a station
 	// did not lose its connection, so it is not opened again.
-	ErrEnded = errors.New("the station's stream ended")
-	// errNotHLS is wrapped in [ErrUnknownFormat] for a playlist that is not HLS, such as an M3U
-	// list of stream addresses.
+	errEnded = errors.New("the station's stream ended")
+	// errNotHLS is wrapped in the unsupported station format failure for a playlist that is not HLS,
+	// such as an M3U list of stream addresses.
 	errNotHLS = errors.New("the station sent a playlist that is not HLS")
 )
 
@@ -43,7 +43,7 @@ var (
 // thread below it wait only on memory. The segments carry no ICY metadata, so the titles come
 // from their ID3 tags or EXTINF tags. The titles are cleaned as a station's headers are. The
 // stream redials when a reload of its playlist or a segment fails, as a dropped connection does.
-// It ends with [ErrEnded] once a playlist that ends has played out.
+// It ends with [errEnded] once a playlist that ends has played out.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -53,7 +53,7 @@ var (
 //
 // Returns:
 //   - *connection: the connection, whose stream is named for the decoder its segments need.
-//   - error: [ErrUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
+//   - error: [errUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
 //     such as [playlist.ErrEncrypted].
 func (s *Source) connectHLS(
 	ctx context.Context, ref string, resp *http.Response, feed *audio.LiveFeed,
@@ -74,7 +74,7 @@ func (s *Source) connectHLS(
 
 	switch {
 	case errors.Is(err, playlist.ErrNotHLS):
-		return nil, fmt.Errorf("%w: %w", ErrUnknownFormat, errNotHLS)
+		return nil, fmt.Errorf("%w: %w", errUnknownFormat, errNotHLS)
 	case err != nil:
 		return nil, fmt.Errorf("open HLS stream: %w", err)
 	default:
@@ -88,7 +88,7 @@ func (s *Source) connectHLS(
 		Body: ahead, Codec: stream.Encoding(), Path: "", Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*audio.Stream, error) {
 			if stream.Ended() {
-				return nil, ErrEnded
+				return nil, errEnded
 			}
 
 			return s.redial(ctx, ref, feed)

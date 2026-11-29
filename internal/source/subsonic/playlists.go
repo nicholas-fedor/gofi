@@ -71,15 +71,7 @@ func (s *server) Playlists(
 //   - error: [api.ErrNotFound] for a playlist the server does not have, or the call
 //     failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	_, songs, err := s.client.Playlist(ctx, playlist)
-	if err != nil {
-		return nil, err
-	}
-
-	return catalog.Playable(songs, s.track), nil
+	return songTracks(ctx, s, playlist, s.client.Playlist)
 }
 
 // datedPlaylist turns a playlist into a listed playlist with the dates the orders read.

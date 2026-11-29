@@ -75,8 +75,8 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
-//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+//   - error: an error for a bad ref, [ytdlp.ErrUnavailable], or the resolve or start failure.
+func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		body, err := s.media.Open(ctx, ref, file, 0)
 		if err != nil {
@@ -110,8 +110,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, starting at or before offset.
-//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+//   - error: an error for a bad ref, [ytdlp.ErrUnavailable], or the resolve or start failure.
+func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	return s.play(ctx, ref, func(file *resolve.Audio) (*audio.Stream, error) {
 		cut, err := seek.Find(ctx, formatFetcher{media: s.media, file: file}, offset)
 
@@ -173,8 +173,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [links.ErrBadRef], or the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *resolve.Audio) (*audio.Stream, error) {
+//   - error: an error for a bad ref, or the start failure.
+func (s *service) openPipe(ctx context.Context, ref string, file *resolve.Audio) (*audio.Stream, error) {
 	page, err := links.VideoPage(ref)
 	if err != nil {
 		return nil, err
@@ -221,9 +221,9 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolve.Audio) 
 //
 // Returns:
 //   - *audio.Stream: the stream.
-//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
+//   - error: an error for a bad ref, [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
-func (s *Source) play(
+func (s *service) play(
 	ctx context.Context, ref string, direct func(file *resolve.Audio) (*audio.Stream, error),
 ) (*audio.Stream, error) {
 	if s.resolver.Unavailable(ref) {

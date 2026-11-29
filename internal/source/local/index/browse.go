@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// ErrNoTrack is returned by [TrackAt] for a path the index does not hold.
-var ErrNoTrack = errors.New("track not in the library")
+// errNoTrack is returned by [trackAt] for a path the index does not hold.
+var errNoTrack = errors.New("track not in the library")
 
-// TrackAt returns the indexed track at path.
+// trackAt returns the indexed track at path.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -26,8 +26,8 @@ var ErrNoTrack = errors.New("track not in the library")
 //
 // Returns:
 //   - Track: the track.
-//   - error: [ErrNoTrack] for a path the index does not hold, or the query failure.
-func TrackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
+//   - error: [errNoTrack] for a path the index does not hold, or the query failure.
+func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t WHERE t.path = ?`, []byte(path))
 	if err != nil {
@@ -40,7 +40,7 @@ func TrackAt(ctx context.Context, db *store.Store, path string) (local.Track, er
 	}
 
 	if len(tracks) == 0 {
-		return local.Track{}, fmt.Errorf("%w: %s", ErrNoTrack, path)
+		return local.Track{}, fmt.Errorf("%w: %s", errNoTrack, path)
 	}
 
 	return tracks[0], nil
@@ -60,10 +60,10 @@ func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, erro
 	items := make([]queue.Item, 0, len(paths))
 
 	for _, path := range paths {
-		track, err := TrackAt(ctx, c.db, path)
+		track, err := trackAt(ctx, c.db, path)
 
 		switch {
-		case errors.Is(err, ErrNoTrack):
+		case errors.Is(err, errNoTrack):
 			items = append(items, local.Item(path))
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
@@ -91,7 +91,7 @@ func NewConnection(db *store.Store) source.Connection {
 	return source.Connection{
 		Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
-		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: AlbumSorts(), PlaylistSorts: nil,
+		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: albumSorts(), PlaylistSorts: nil,
 		Key: source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
 	}

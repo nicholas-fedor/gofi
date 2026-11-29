@@ -35,7 +35,7 @@ type pinLink struct {
 	// clientID names gofi among the account's devices.
 	clientID string
 	// pin is the PIN.
-	pin PIN
+	pin pinCode
 	// mu guards account.
 	mu sync.Mutex
 }
@@ -59,11 +59,11 @@ const (
 
 // Plex sign-in failures.
 var (
-	// ErrLinkExpired is returned by a wait when the PIN expired before the user
+	// errLinkExpired is returned by a wait when the PIN expired before the user
 	// approved it. It matches [signin.ErrCodeExpired].
-	ErrLinkExpired = signin.Failure("the Plex code expired", signin.ErrCodeExpired)
-	// ErrNotLinked is returned when a link is asked for what only an approved one has.
-	ErrNotLinked = errors.New("the Plex sign-in was not approved")
+	errLinkExpired = signin.Failure("the Plex code expired", signin.ErrCodeExpired)
+	// errNotLinked is returned when a link is asked for what only an approved one has.
+	errNotLinked = errors.New("the Plex sign-in was not approved")
 )
 
 // startLink starts a plex.tv sign-in with a kind of code: a short one the user enters at
@@ -143,7 +143,7 @@ func (l *pinLink) forget() {
 // Returns:
 //   - accounts.Account: the account, with the server's address and details.
 //   - map[string]secrets.Secret: the server's token and the account token.
-//   - error: [ErrNotLinked], or [ErrUnreachable].
+//   - error: [errNotLinked], or [ErrUnreachable].
 func (l *pinLink) reach(
 	ctx context.Context, server *Resource,
 ) (accounts.Account, map[string]secrets.Secret, error) {
@@ -180,7 +180,7 @@ func (l *pinLink) reach(
 //
 // Returns:
 //   - []Resource: the servers.
-//   - error: [ErrNotLinked], or the call failure.
+//   - error: [errNotLinked], or the call failure.
 func (l *pinLink) servers(ctx context.Context) ([]Resource, error) {
 	account, err := l.token()
 	if err != nil {
@@ -199,7 +199,7 @@ func (l *pinLink) servers(ctx context.Context) ([]Resource, error) {
 //
 // Parameters:
 //   - pin: the PIN.
-func (l *pinLink) setPIN(pin PIN) {
+func (l *pinLink) setPIN(pin pinCode) {
 	l.pin = pin
 	if life := l.expiresIn(); life > 0 {
 		l.expires = time.Now().Add(life)
@@ -210,13 +210,13 @@ func (l *pinLink) setPIN(pin PIN) {
 //
 // Returns:
 //   - secrets.Secret: the token.
-//   - error: [ErrNotLinked] before approval or after the token was dropped.
+//   - error: [errNotLinked] before approval or after the token was dropped.
 func (l *pinLink) token() (secrets.Secret, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	if l.account.Empty() {
-		return secrets.Secret{}, ErrNotLinked
+		return secrets.Secret{}, errNotLinked
 	}
 
 	return l.account, nil
@@ -230,7 +230,7 @@ func (l *pinLink) token() (secrets.Secret, error) {
 //   - poll: how long to wait between checks.
 //
 // Returns:
-//   - error: [ErrLinkExpired], the cancellation of ctx, or the call failure.
+//   - error: [errLinkExpired], the cancellation of ctx, or the call failure.
 func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 	if !l.expires.IsZero() {
 		var cancel context.CancelFunc
@@ -255,7 +255,7 @@ func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 			return nil
 		case ctx.Err() != nil:
 			return l.waitEnded(ctx)
-		case !errors.Is(err, ErrPending):
+		case !errors.Is(err, errPending):
 			return fmt.Errorf("finish Plex sign-in: %w", err)
 		default:
 			// The user has not approved the PIN yet.
@@ -275,10 +275,10 @@ func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 //   - ctx: the wait's context, which ended.
 //
 // Returns:
-//   - error: [ErrLinkExpired], or the cancellation of ctx.
+//   - error: [errLinkExpired], or the cancellation of ctx.
 func (l *pinLink) waitEnded(ctx context.Context) error {
 	if !l.expires.IsZero() && errors.Is(ctx.Err(), context.DeadlineExceeded) && !time.Now().Before(l.expires) {
-		return ErrLinkExpired
+		return errLinkExpired
 	}
 
 	return fmt.Errorf("finish Plex sign-in: %w", ctx.Err())
@@ -302,6 +302,6 @@ func newLink(client *http.Client, base, clientID string) (*pinLink, error) {
 
 	return &pinLink{
 		tv: tv, http: client, expires: time.Time{}, account: secrets.Secret{}, base: base, clientID: clientID,
-		pin: PIN{Code: "", ID: 0, ExpiresIn: 0}, mu: sync.Mutex{},
+		pin: pinCode{Code: "", ID: 0, ExpiresIn: 0}, mu: sync.Mutex{},
 	}, nil
 }

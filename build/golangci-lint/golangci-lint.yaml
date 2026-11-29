@@ -5233,6 +5233,8 @@ linters:
         - source.NoAlbums(
         # oauth.Renew says which service's sign-in it failed to renew.
         - oauth.Renew(
+        # oauth.Session hands back the renewal's failure, which names the service, or the end of the wait.
+        - oauth.Session).Access(
         # YouTube's link rules name the link or ref they refuse, which already says what failed.
         - youtube/links.
         # YouTube's resolver hands back its resolves' failures, which name the video and what failed.

@@ -46,7 +46,7 @@ func TestPlaylists(t *testing.T) {
 			},
 		},
 		{name: "no playlists", body: `{"subsonic-response":{"status":"ok","playlists":{}}}`, want: nil},
-		{name: "no list at all", body: `{"subsonic-response":{"status":"ok"}}`, wantErr: ErrBadResponse},
+		{name: "no list at all", body: `{"subsonic-response":{"status":"ok"}}`, wantErr: errBadResponse},
 	}
 
 	for _, tt := range tests {
@@ -113,7 +113,7 @@ func TestPlaylist(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, _, err = client.Playlist(t.Context(), "empty")
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 }
 
 // TestPlaylistLength covers a playlist's length in seconds, and the lengths that read as unknown:

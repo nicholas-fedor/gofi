@@ -26,17 +26,17 @@ func TestAPIAnswer(t *testing.T) {
 
 	require.ErrorIs(t, apiAnswer(http.StatusUnauthorized, nil), errUnauthorized)
 	require.ErrorIs(t, apiAnswer(http.StatusForbidden, nil), errForbidden)
-	require.ErrorIs(t, apiAnswer(http.StatusNotFound, nil), ErrNotFound)
+	require.ErrorIs(t, apiAnswer(http.StatusNotFound, nil), errNotFound)
 	require.ErrorIs(t, apiAnswer(http.StatusTooManyRequests, nil), auth.ErrRateLimited)
 
 	err := apiAnswer(http.StatusBadGateway, []byte(`{"code":502,"message":"`+strings.Repeat("x", 300)+`"}`))
 
-	var apiErr *APIError
+	var apiErr *apiError
 
 	require.ErrorAs(t, err, &apiErr)
 	assert.Equal(t, http.StatusBadGateway, apiErr.Status)
 	assert.Len(t, []rune(apiErr.Message), messageLimit+1)
-	assert.Equal(t, "SoundCloud's API answered HTTP 500", (&APIError{Message: "", Status: 500}).Error())
+	assert.Equal(t, "SoundCloud's API answered HTTP 500", (&apiError{Message: "", Status: 500}).Error())
 }
 
 // TestSignedOut covers marking the failures that signing in again fixes, and leaving the rest.
@@ -44,20 +44,20 @@ func TestSignedOut(t *testing.T) {
 	t.Parallel()
 
 	require.NoError(t, signedOut(nil))
-	require.ErrorIs(t, signedOut(ErrSignedOut), source.ErrSignIn)
+	require.ErrorIs(t, signedOut(auth.ErrSignedOut), source.ErrSignIn)
 	require.ErrorIs(t, signedOut(fmt.Errorf("read: %w", secrets.ErrNotFound)), source.ErrSignIn)
 
-	marked := signedOut(ErrSignedOut)
+	marked := signedOut(auth.ErrSignedOut)
 	assert.Equal(t, marked, signedOut(marked), "a marked failure stays as it is")
 
 	other := errors.New("offline")
 	assert.Equal(t, other, signedOut(other))
 }
 
-// TestStreamFailure covers a DRM refusal, which also says ErrDRM, and any other.
+// TestStreamFailure covers a DRM refusal, which also says errDRM, and any other.
 func TestStreamFailure(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, streamFailure(fmt.Errorf("%w: %w", hlsplaylist.ErrEncrypted, hlsplaylist.ErrDRM)), ErrDRM)
-	assert.NotErrorIs(t, streamFailure(hlsplaylist.ErrEncrypted), ErrDRM)
+	require.ErrorIs(t, streamFailure(fmt.Errorf("%w: %w", hlsplaylist.ErrEncrypted, hlsplaylist.ErrDRM)), errDRM)
+	assert.NotErrorIs(t, streamFailure(hlsplaylist.ErrEncrypted), errDRM)
 }

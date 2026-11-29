@@ -148,9 +148,8 @@ func (m *Manager) PlanEdit(ctx context.Context, key string, in *signin.Inputs) (
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: [accounts.ErrNoAccount], [ErrUnknownKind], [accounts.ErrBadURL],
-//     [accounts.ErrURLSecrets], the secrets store
-//     failure, or the sign-in's failure.
+//   - error: [accounts.ErrNoAccount], [ErrUnknownKind], [accounts.ErrBadURL], an error for an
+//     address that holds credentials, the secrets store failure, or the sign-in's failure.
 func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {

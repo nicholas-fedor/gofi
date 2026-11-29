@@ -516,7 +516,7 @@ func mouseRig(t *testing.T, width, height int) (*rig.Rig, *library.AlbumsBrowser
 	server := rig.ListingBrowser("server:1", 30, 30)
 
 	srcs := rig.Over(files, server)
-	srcs[0].Sorts, srcs[0].Status = index.AlbumSorts(), source.StatusConnected
+	srcs[0].Sorts, srcs[0].Status = index.NewConnection(nil).Sorts, source.StatusConnected
 	srcs[1].Kind, srcs[1].Label, srcs[1].Status = "subsonic", "Subsonic", source.StatusConnected
 
 	r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: srcs})

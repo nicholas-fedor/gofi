@@ -39,9 +39,9 @@ func TestPlaylists(t *testing.T) {
 	require.Len(t, first.Items, 3)
 
 	assert.Equal(t, catalog.Playlist{
-		Source: "soundcloud:7", Ref: LikesRef, Title: "Likes", Owner: "nick", Count: 4, Duration: 0,
+		Source: "soundcloud:7", Ref: likesRef, Title: "Likes", Owner: "nick", Count: 4, Duration: 0,
 	}, first.Items[0])
-	assert.Equal(t, RepostsRef, first.Items[1].Ref)
+	assert.Equal(t, repostsRef, first.Items[1].Ref)
 	assert.Equal(t, catalog.Playlist{
 		Source: "soundcloud:7", Ref: soundcloudtest.PlaylistURN(soundcloudtest.RoadTrip), Title: "Road Trip",
 		Owner: "nick", Count: 3, Duration: 12 * time.Second,
@@ -119,7 +119,7 @@ func TestPlaylistTracks(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{PageSize: 3})
 	src, _ := connected(t, fake)
 
-	likes, err := src.PlaylistTracks(t.Context(), LikesRef)
+	likes, err := src.PlaylistTracks(t.Context(), likesRef)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Night Drive", "Morning Light", "Teaser", "Locked Away"}, titles(likes))
 	assert.Contains(t, fake.Calls(), "GET /me/likes/tracks")
@@ -136,7 +136,7 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, catalog.Unavailable, src.Availability(likes[3].Ref))
 	assert.Equal(t, catalog.Available, src.Availability("soundcloud:tracks:404"), "an unlisted track")
 
-	reposts, err := src.PlaylistTracks(t.Context(), RepostsRef)
+	reposts, err := src.PlaylistTracks(t.Context(), repostsRef)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Older Mix"}, titles(reposts))
 
@@ -145,10 +145,10 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, []string{"Night Drive", "Morning Light", "Only AAC"}, titles(road))
 
 	_, err = src.PlaylistTracks(t.Context(), "soundcloud:users:1")
-	require.ErrorIs(t, err, ErrBadRef)
+	require.ErrorIs(t, err, errBadRef)
 
 	_, err = src.PlaylistTracks(t.Context(), soundcloudtest.PlaylistURN(999))
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, errNotFound)
 }
 
 // TestAlbums covers the empty album listing of a source organized around playlists.

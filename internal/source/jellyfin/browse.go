@@ -122,15 +122,7 @@ func (s *server) Playlists(
 //   - error: [api.ErrNotFound] for a playlist the server does not have, or for an empty ID
 //     without a request. Otherwise the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	items, err := s.client.PlaylistTracks(ctx, s.userID, playlist)
-	if err != nil {
-		return nil, err
-	}
-
-	return catalog.Playable(items, s.track), nil
+	return s.tracksOf(ctx, playlist, s.client.PlaylistTracks)
 }
 
 // playlistsByCount returns one page of every playlist the user may play, the most entries first.

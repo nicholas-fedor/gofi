@@ -38,8 +38,8 @@ const (
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [ErrNotRedirect], [ErrState],
-//     [ErrDenied], [ErrNoCode], or a [*SignInError] for the error
+//   - error: [errNotRedirect], [errState],
+//     [errDenied], [errNoCode], or a [*signInError] for the error
 //     the redirect brought back. No error quotes the address.
 func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error) {
 	raw = strings.TrimSpace(raw)
@@ -49,7 +49,7 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 
 	got, err := url.Parse(raw)
 	if err != nil || !sameEndpoint(got, redirect) {
-		return secrets.Secret{}, ErrNotRedirect
+		return secrets.Secret{}, errNotRedirect
 	}
 
 	return redirectCode(got.Query(), state)
@@ -64,28 +64,28 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [ErrState], [ErrDenied], [ErrNoCode],
-//     or a [*SignInError] naming the error code.
+//   - error: [errState], [errDenied], [errNoCode],
+//     or a [*signInError] naming the error code.
 func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
-		return secrets.Secret{}, ErrState
+		return secrets.Secret{}, errState
 	}
 
 	switch code := values.Get(paramError); {
 	case code == codeDenied:
-		return secrets.Secret{}, ErrDenied
+		return secrets.Secret{}, errDenied
 	case code != "":
 		if len(code) > maxCode {
 			code = ""
 		}
 
-		return secrets.Secret{}, &SignInError{Code: code, Status: 0}
+		return secrets.Secret{}, &signInError{Code: code, Status: 0}
 	default:
 	}
 
 	code := values.Get(paramCode)
 	if code == "" {
-		return secrets.Secret{}, ErrNoCode
+		return secrets.Secret{}, errNoCode
 	}
 
 	return secrets.New(code), nil

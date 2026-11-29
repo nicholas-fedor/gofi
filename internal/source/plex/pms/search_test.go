@@ -110,7 +110,7 @@ func TestSearchAsksNothing(t *testing.T) {
 	assert.Empty(t, hubs)
 
 	_, err = server.Search(t.Context(), "angel", 0)
-	require.ErrorIs(t, err, ErrBadPage)
+	require.ErrorIs(t, err, errBadPage)
 }
 
 // TestSearchNothingToSearch covers a server with no music answering a search with 404, which

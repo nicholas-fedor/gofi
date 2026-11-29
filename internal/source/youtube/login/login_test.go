@@ -98,7 +98,7 @@ func TestLoginOfRefuses(t *testing.T) {
 		}
 
 		_, err := Of(&acct)
-		require.ErrorIs(t, err, ErrBadLogin, mode)
+		require.ErrorIs(t, err, errBadLogin, mode)
 	}
 
 	for _, mode := range []string{"cookies", "cookies+google"} {

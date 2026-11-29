@@ -41,18 +41,18 @@ func TestPasted(t *testing.T) {
 		{name: "address", raw: testRedirect + "?code=sc-code-1&state=STATE1", code: "sc-code-1", err: nil},
 		{name: "no scheme", raw: " 127.0.0.1:8765/callback?state=STATE1&code=sc-code-2\n", code: "sc-code-2", err: nil},
 		{name: "slash", raw: "http://127.0.0.1:8765/callback/?code=c&state=STATE1", code: "c", err: nil},
-		{name: "other port", raw: "http://127.0.0.1:9999/callback?code=c&state=STATE1", code: "", err: ErrNotRedirect},
+		{name: "other port", raw: "http://127.0.0.1:9999/callback?code=c&state=STATE1", code: "", err: errNotRedirect},
 		{
 			name: "other host", raw: "http://evil.example:8765/callback?code=c&state=STATE1", code: "",
-			err: ErrNotRedirect,
+			err: errNotRedirect,
 		},
-		{name: "other path", raw: "http://127.0.0.1:8765/other?code=c&state=STATE1", code: "", err: ErrNotRedirect},
-		{name: "https", raw: "https://127.0.0.1:8765/callback?code=c&state=STATE1", code: "", err: ErrNotRedirect},
-		{name: "bad state", raw: testRedirect + "?code=c&state=OTHER", code: "", err: ErrState},
-		{name: "no state", raw: testRedirect + "?code=c", code: "", err: ErrState},
-		{name: "no code", raw: testRedirect + "?state=STATE1", code: "", err: ErrNoCode},
-		{name: "denied", raw: testRedirect + "?error=access_denied&state=STATE1", code: "", err: ErrDenied},
-		{name: "not an address", raw: "http://[::1", code: "", err: ErrNotRedirect},
+		{name: "other path", raw: "http://127.0.0.1:8765/other?code=c&state=STATE1", code: "", err: errNotRedirect},
+		{name: "https", raw: "https://127.0.0.1:8765/callback?code=c&state=STATE1", code: "", err: errNotRedirect},
+		{name: "bad state", raw: testRedirect + "?code=c&state=OTHER", code: "", err: errState},
+		{name: "no state", raw: testRedirect + "?code=c", code: "", err: errState},
+		{name: "no code", raw: testRedirect + "?state=STATE1", code: "", err: errNoCode},
+		{name: "denied", raw: testRedirect + "?error=access_denied&state=STATE1", code: "", err: errDenied},
+		{name: "not an address", raw: "http://[::1", code: "", err: errNotRedirect},
 	}
 
 	for _, tt := range tests {
@@ -74,12 +74,12 @@ func TestPasted(t *testing.T) {
 
 	_, err = Pasted(testRedirect+"?error=server_error&state=STATE1", redirect, state)
 
-	var signInErr *SignInError
+	var signInErr *signInError
 
 	require.ErrorAs(t, err, &signInErr)
 	assert.Equal(t, "server_error", signInErr.Code)
 	assert.Equal(t, "SoundCloud's sign-in answered: server_error", err.Error())
 
 	_, err = redirectCode(url.Values{"state": {""}, "code": {"c"}}, "")
-	require.ErrorIs(t, err, ErrState, "an empty state never matches")
+	require.ErrorIs(t, err, errState, "an empty state never matches")
 }

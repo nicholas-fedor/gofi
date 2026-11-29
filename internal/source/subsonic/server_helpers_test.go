@@ -94,8 +94,8 @@ func connectedWithKey(t *testing.T, served subsonictest.Catalog, key string) (*s
 //   - server: the server, as [subsonictest.NewServer] starts it.
 //
 // Returns:
-//   - *Source: the source.
-func sourceOf(t *testing.T, server *httptest.Server) *Source {
+//   - *player: the source.
+func sourceOf(t *testing.T, server *httptest.Server) *player {
 	t.Helper()
 
 	auth, err := api.TokenAuth(subsonictest.ServerUser, secrets.New(subsonictest.ServerPassword))
@@ -104,7 +104,7 @@ func sourceOf(t *testing.T, server *httptest.Server) *Source {
 	client, err := api.New(server.URL+"/", auth, httpx.NewClient())
 	require.NoError(t, err)
 
-	return newSource(client)
+	return newPlayer(client)
 }
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests

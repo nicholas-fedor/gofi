@@ -40,13 +40,13 @@ func TestOpenRegularRefusesPipes(t *testing.T) {
 		defer close(done)
 
 		_, pipeErr := OpenRegular(pipe)
-		assert.ErrorIs(t, pipeErr, ErrNotRegular)
+		assert.ErrorIs(t, pipeErr, errNotRegular)
 
 		_, pipeErr = OpenRegularIn(root, "track.flac")
-		assert.ErrorIs(t, pipeErr, ErrNotRegular)
+		assert.ErrorIs(t, pipeErr, errNotRegular)
 
 		_, pipeErr = (&Source{}).Open(t.Context(), pipe)
-		assert.ErrorIs(t, pipeErr, ErrNotRegular)
+		assert.ErrorIs(t, pipeErr, errNotRegular)
 	}()
 
 	select {

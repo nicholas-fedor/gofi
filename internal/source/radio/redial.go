@@ -49,9 +49,9 @@ const (
 )
 
 var (
-	// ErrDropped ends a station whose connection dropped and that did not answer again within
+	// errDropped ends a station whose connection dropped and that did not answer again within
 	// two minutes.
-	ErrDropped = errors.New("the station stopped answering")
+	errDropped = errors.New("the station stopped answering")
 	// errSilent is returned for a new connection that ends before it sends any audio.
 	errSilent = errors.New("the station sent no audio")
 )
@@ -111,7 +111,7 @@ func (s *Source) answer(ctx context.Context, ref string, feed *audio.LiveFeed) (
 //
 // Returns:
 //   - *audio.Stream: the new connection's audio, read ahead.
-//   - error: [ErrDropped] wrapping the last failure, or ctx's error.
+//   - error: [errDropped] wrapping the last failure, or ctx's error.
 func (s *Source) redial(ctx context.Context, ref string, feed *audio.LiveFeed) (*audio.Stream, error) {
 	dropped := time.Now()
 	wait := s.backoff.first
@@ -138,7 +138,7 @@ func (s *Source) redial(ctx context.Context, ref string, feed *audio.LiveFeed) (
 
 		// The attempt logged its own failure.
 		if time.Since(dropped) >= s.backoff.giveUp {
-			return nil, fmt.Errorf("%w: %w", ErrDropped, err)
+			return nil, fmt.Errorf("%w: %w", errDropped, err)
 		}
 
 		wait = min(wait*backoffFactor, s.backoff.limit)

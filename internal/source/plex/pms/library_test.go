@@ -104,19 +104,19 @@ func TestKeyRefusals(t *testing.T) {
 			t.Parallel()
 
 			_, _, err := server.Albums(t.Context(), key, catalog.SortAdded, 0, 1)
-			require.ErrorIs(t, err, ErrBadKey)
+			require.ErrorIs(t, err, errBadKey)
 
 			_, _, err = server.Artists(t.Context(), key, 0, 1)
-			require.ErrorIs(t, err, ErrBadKey)
+			require.ErrorIs(t, err, errBadKey)
 
 			_, _, err = server.AllTracks(t.Context(), key, 0, 1)
-			require.ErrorIs(t, err, ErrBadKey)
+			require.ErrorIs(t, err, errBadKey)
 
 			_, err = server.Children(t.Context(), key)
-			require.ErrorIs(t, err, ErrBadKey)
+			require.ErrorIs(t, err, errBadKey)
 
 			_, err = server.Metadata(t.Context(), []string{"330", key})
-			require.ErrorIs(t, err, ErrBadKey)
+			require.ErrorIs(t, err, errBadKey)
 		})
 	}
 }

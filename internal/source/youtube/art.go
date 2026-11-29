@@ -62,7 +62,7 @@ var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 //   - string: its media type, such as image/jpeg.
 //   - error: [source.ErrNoArt] for a playlist without a thumbnail or a first video that has
 //     one, or the lookup or request failure.
-func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
+func (s *service) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -112,7 +112,7 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 // Returns:
 //   - string: the image URL, or "" when there is none.
 //   - error: the lookup's failure.
-func (s *Source) artTarget(ctx context.Context, album string) (string, error) {
+func (s *service) artTarget(ctx context.Context, album string) (string, error) {
 	target, known := s.thumbs.lookup(album)
 
 	switch {
@@ -137,8 +137,8 @@ func (s *Source) artTarget(ctx context.Context, album string) (string, error) {
 //
 // Returns:
 //   - []thumbnail: the thumbnails, or none when the playlist has none or is gone.
-//   - error: [links.ErrBadRef] for an ID that names a video, or the run's failure.
-func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail, error) {
+//   - error: an error for an ID that names a video, or the run's failure.
+func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnail, error) {
 	page, err := links.PlaylistPage(playlist)
 	if err != nil {
 		return nil, err
@@ -185,8 +185,8 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 // Returns:
 //   - string: the image URL, or "" when neither the playlist nor its first video has one, or
 //     the playlist is gone.
-//   - error: [links.ErrBadRef] for an ID that names a video, or the yt-dlp run's failure.
-func (s *Source) playlistThumb(ctx context.Context, playlist string) (string, error) {
+//   - error: an error for an ID that names a video, or the yt-dlp run's failure.
+func (s *service) playlistThumb(ctx context.Context, playlist string) (string, error) {
 	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)
 		if err == nil && len(found) > 0 {

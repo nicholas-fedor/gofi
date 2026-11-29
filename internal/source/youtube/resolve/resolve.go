@@ -18,11 +18,12 @@ import (
 // reports unavailable. It reads the source's browser cookies only when YouTube asks for them. It
 // is safe for concurrent use.
 type Resolver struct {
+	// resolveCache keeps the resolved formats while their URLs are fresh, and the videos YouTube
+	// reports unavailable. Its Drop and MarkGone are the resolver's.
+	*resolveCache
+
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
-	// cache keeps the resolved formats while their URLs are fresh, and the videos YouTube reports
-	// unavailable.
-	cache *resolveCache
 	// slots holds a token for each warm that resolves, two at most.
 	slots chan struct{}
 	// cookies returns the arguments of a run with the source's browser cookies, or is nil for a
@@ -48,29 +49,10 @@ const botPause = 10 * time.Minute
 //   - *Resolver: the resolver.
 func New(runner *ytdlp.Runner, cookies func() (ytdlp.Args, error), trusts func(target *url.URL) bool) *Resolver {
 	return &Resolver{
-		runner: runner, cache: newResolveCache(time.Now), cookies: cookies, trusts: trusts,
+		runner: runner, resolveCache: newResolveCache(time.Now), cookies: cookies, trusts: trusts,
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}
-}
-
-// Drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
-// another open kept stays.
-//
-// Parameters:
-//   - ref: the video ID.
-//   - file: the format whose URL was refused.
-func (r *Resolver) Drop(ref string, file *Audio) {
-	r.cache.drop(ref, file)
-}
-
-// MarkGone records that YouTube reports the video unavailable, for the session, as a listing
-// that leaves it out does.
-//
-// Parameters:
-//   - ref: the video ID.
-func (r *Resolver) MarkGone(ref string) {
-	r.cache.markGone(ref)
 }
 
 // Renew replaces a format whose URL YouTube refused with a fresh one of the same format: the one
@@ -87,9 +69,9 @@ func (r *Resolver) MarkGone(ref string) {
 //   - *Audio: the fresh format.
 //   - error: [ErrFormatChanged] when the format now serves another file, or the run's failure.
 func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int64) (*Audio, error) {
-	r.cache.drop(ref, file)
+	r.Drop(ref, file)
 
-	fresh, ok := r.cache.fresh(ref)
+	fresh, ok := r.fresh(ref)
 	if !ok || fresh.FormatID != file.FormatID {
 		var err error
 
@@ -98,7 +80,7 @@ func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int6
 			return nil, fmt.Errorf("renew audio link: %w", err)
 		}
 
-		r.cache.keep(ref, fresh)
+		r.keep(ref, fresh)
 	}
 
 	if !fresh.Fetchable() || (size >= 0 && fresh.Size >= 0 && fresh.Size != size) {
@@ -124,7 +106,7 @@ func (r *Resolver) Renew(ctx context.Context, ref string, file *Audio, size int6
 //
 // Returns:
 //   - *Audio: the format.
-//   - error: [links.ErrBadRef], [ytdlp.ErrBadOutput], the cookies' failure, or the run's failure.
+//   - error: an error for a bad ref, [ytdlp.ErrBadOutput], the cookies' failure, or the run's failure.
 func (r *Resolver) resolvePlay(ctx context.Context, ref, selector string) (*Audio, error) {
 	file, err := r.resolveWay(ctx, ref, selector)
 	if err == nil {
@@ -132,7 +114,7 @@ func (r *Resolver) resolvePlay(ctx context.Context, ref, selector string) (*Audi
 	}
 
 	if gone(err) && ctx.Err() == nil {
-		r.cache.markGone(ref)
+		r.MarkGone(ref)
 	}
 
 	return nil, err
@@ -158,7 +140,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 
 	needed := false
 
-	if !r.cache.wantsCookies(ref) {
+	if !r.wantsCookies(ref) {
 		file, err := r.resolve(ctx, ref, selector, anonymous)
 		if err == nil {
 			return file, nil
@@ -171,7 +153,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 		// The bot check pauses resolves without cookies at once, and a video's own need for them
 		// is kept once they resolve it.
 		if errors.Is(err, ytdlp.ErrBotCheck) {
-			r.cache.botChecked()
+			r.botChecked()
 		} else {
 			needed = true
 		}
@@ -188,7 +170,7 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 	}
 
 	if needed {
-		r.cache.needCookies(ref)
+		r.needCookies(ref)
 	}
 
 	return file, nil

@@ -368,7 +368,7 @@ func TestSourceOpen(t *testing.T) {
 	assert.Equal(t, audio.CodecFLAC, stream.Codec)
 
 	_, err = source.Open(t.Context(), "s2")
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	_, err = source.Open(t.Context(), "s3")
 	require.ErrorIs(t, err, api.ErrNotFound)
@@ -395,7 +395,7 @@ func TestSourceFFmpegFormats(t *testing.T) {
 	})
 	plain := sourceOf(t, server.URL, httpx.NewClient())
 
-	for _, src := range []*Source{
+	for _, src := range []*player{
 		{client: plain.client, userID: jellyfintest.CatalogUserID, containers: api.FFmpegContainers}, plain,
 	} {
 		stream, err := src.Open(t.Context(), "s1")

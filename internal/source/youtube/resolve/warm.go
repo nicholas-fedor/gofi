@@ -30,10 +30,10 @@ var errAbandoned = errors.New("the resolve waited on was abandoned")
 // Returns:
 //   - *Audio: the format, which no one changes.
 //   - bool: whether it came from the cache, so YouTube may refuse its URL.
-//   - error: [links.ErrBadRef], the cause of ctx, or the resolve's failure.
+//   - error: an error for a bad ref, the cause of ctx, or the resolve's failure.
 func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error) {
 	for {
-		kept, run, leads := r.cache.begin(ref)
+		kept, run, leads := r.begin(ref)
 
 		switch {
 		case kept != nil:
@@ -41,7 +41,7 @@ func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error)
 		case leads:
 			file, err := r.resolvePlay(ctx, ref, ytdlp.AudioFormat)
 
-			r.cache.finish(ref, run, file, err, ctx.Err() != nil)
+			r.finish(ref, run, file, err, ctx.Err() != nil)
 
 			if err != nil {
 				return nil, false, err
@@ -73,7 +73,7 @@ func (r *Resolver) Format(ctx context.Context, ref string) (*Audio, bool, error)
 // Returns:
 //   - bool: whether the video is marked.
 func (r *Resolver) Unavailable(ref string) bool {
-	return r.cache.isGone(ref)
+	return r.isGone(ref)
 }
 
 // Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp. A warm of a
@@ -87,10 +87,10 @@ func (r *Resolver) Unavailable(ref string) bool {
 //   - ref: the video ID.
 //
 // Returns:
-//   - error: [links.ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, the cause
+//   - error: an error for a bad ref, [ytdlp.ErrUnavailable] for a video marked unavailable, the cause
 //     of ctx, or the resolve's failure.
 func (r *Resolver) Warm(ctx context.Context, ref string) error {
-	if r.cache.isGone(ref) {
+	if r.isGone(ref) {
 		return fmt.Errorf("warm %s: %w", ref, ytdlp.ErrUnavailable)
 	}
 
@@ -98,7 +98,7 @@ func (r *Resolver) Warm(ctx context.Context, ref string) error {
 		return fmt.Errorf("warm %s: %w", ref, context.Cause(ctx))
 	}
 
-	if !r.cache.pending(ref) {
+	if !r.pending(ref) {
 		select {
 		case r.slots <- struct{}{}:
 			defer func() { <-r.slots }()

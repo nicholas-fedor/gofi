@@ -144,7 +144,7 @@ func TestKindEditChecks(t *testing.T) {
 
 	bad := accounts.Account{Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "odd"}}
 	_, err = Kind{}.Summary(&bad)
-	require.ErrorIs(t, err, youtubelogin.ErrBadLogin)
+	require.ErrorContains(t, err, "the YouTube source records a sign-in gofi does not know")
 
 	forget := signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleForget}, Secrets: nil}
 	forgotten, err := Kind{}.Revise(&acct, &forget)
@@ -437,7 +437,8 @@ func TestGoogleLinkFails(t *testing.T) {
 		require.NoError(t, err)
 
 		err = link.Wait(t.Context())
-		require.ErrorIs(t, err, google.ErrCodeExpired)
+		require.ErrorIs(t, err, signin.ErrCodeExpired)
+		require.ErrorContains(t, err, "the Google code expired")
 	})
 }
 

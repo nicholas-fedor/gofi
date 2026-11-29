@@ -29,7 +29,7 @@ func TestWarm(t *testing.T) {
 	resolver := newTestResolver(yt, false)
 	clock := newTestClock()
 
-	resolver.cache.now = clock.now
+	resolver.now = clock.now
 
 	require.NoError(t, resolver.Warm(t.Context(), testVideo))
 	require.NoError(t, resolver.Warm(t.Context(), testVideo))
@@ -65,7 +65,7 @@ func TestWarmSlots(t *testing.T) {
 	require.ErrorIs(t, resolver.Warm(ctx, testVideo), context.DeadlineExceeded)
 	assert.Empty(t, yt.Runs(t), "a warm without a slot runs nothing")
 
-	_, run, leads := resolver.cache.begin(testVideo)
+	_, run, leads := resolver.begin(testVideo)
 	require.True(t, leads)
 
 	joined := make(chan error, 1)
@@ -73,7 +73,7 @@ func TestWarmSlots(t *testing.T) {
 	go func() { joined <- resolver.Warm(t.Context(), testVideo) }()
 
 	file := &Audio{URL: signedURL(time.Now().Add(time.Hour))}
-	resolver.cache.finish(testVideo, run, file, nil, false)
+	resolver.finish(testVideo, run, file, nil, false)
 
 	require.NoError(t, <-joined)
 	assert.Empty(t, yt.Runs(t), "the joined warm ran nothing of its own")
@@ -105,7 +105,7 @@ func TestWarmCanceled(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: youtubetest.FreshOutput(t, 100, time.Now())})
 	resolver := newTestResolver(yt, false)
 
-	_, run, leads := resolver.cache.begin(testVideo)
+	_, run, leads := resolver.begin(testVideo)
 	require.True(t, leads)
 
 	waited := make(chan error, 1)
@@ -115,7 +115,7 @@ func TestWarmCanceled(t *testing.T) {
 		waited <- err
 	}()
 
-	resolver.cache.finish(testVideo, run, nil, context.Canceled, true)
+	resolver.finish(testVideo, run, nil, context.Canceled, true)
 
 	require.NoError(t, <-waited)
 	assert.Len(t, yt.Runs(t), 1, "the waiting open resolved itself")
@@ -124,5 +124,5 @@ func TestWarmCanceled(t *testing.T) {
 	cancel()
 
 	require.ErrorIs(t, resolver.Warm(ctx, "aaaaaaaaaaa"), context.Canceled)
-	assert.False(t, resolver.cache.pending("aaaaaaaaaaa"), "a canceled warm keeps nothing")
+	assert.False(t, resolver.pending("aaaaaaaaaaa"), "a canceled warm keeps nothing")
 }

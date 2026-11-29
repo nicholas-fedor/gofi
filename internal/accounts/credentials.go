@@ -17,7 +17,7 @@ import (
 // deviceIDBytes is the size of a new device ID before hex encoding.
 const deviceIDBytes = 16
 
-// Credentials reads a source's credential fields from the secrets store. A field the store does
+// credentials reads a source's credential fields from the secrets store. A field the store does
 // not hold is one a new sign-in stores again, so its failure also matches [source.ErrSignIn].
 //
 // Parameters:
@@ -29,7 +29,7 @@ const deviceIDBytes = 16
 //   - map[string]secrets.Secret: the values by field name.
 //   - error: [secrets.ErrNotFound] for a missing field (it matches [source.ErrSignIn]), or the
 //     secrets failure.
-func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
+func credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
 	values := make(map[string]secrets.Secret, len(acct.Fields))
 
 	for _, field := range acct.Fields {

@@ -59,15 +59,15 @@ type answeredBody struct {
 }
 
 var (
-	// ErrBadURL is returned for a station URL that is not http or https, or that holds a user
+	// errBadURL is returned for a station URL that is not http or https, or that holds a user
 	// name or password.
-	ErrBadURL = errors.New("station URL must start with http:// or https:// and hold no user name or password")
-	// ErrUnknownFormat is returned for a station whose format gofi cannot decode.
-	ErrUnknownFormat = errors.New("unsupported station format")
-	// ErrStation is returned when the station refuses the stream.
-	ErrStation = errors.New("the station refused the stream")
-	// ErrNoAnswer is returned for a station that does not answer within 15 seconds.
-	ErrNoAnswer = errors.New("the station did not answer")
+	errBadURL = errors.New("station URL must start with http:// or https:// and hold no user name or password")
+	// errUnknownFormat is returned for a station whose format gofi cannot decode.
+	errUnknownFormat = errors.New("unsupported station format")
+	// errStation is returned when the station refuses the stream.
+	errStation = errors.New("the station refused the stream")
+	// errNoAnswer is returned for a station that does not answer within 15 seconds.
+	errNoAnswer = errors.New("the station did not answer")
 )
 
 var _ source.Source = (*Source)(nil)
@@ -99,7 +99,7 @@ func NewSource(client *http.Client) *Source {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, with its codec and its live feed.
-//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], a failure for a
+//   - error: [errBadURL], [errStation], [errUnknownFormat], [errNoAnswer], a failure for a
 //     station that sends no audio, the HLS reader's refusal, such as [playlist.ErrEncrypted], or
 //     the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
@@ -126,7 +126,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *connection: the connection, whose audio redials when the connection drops.
-//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
+//   - error: [errBadURL], [errStation], [errUnknownFormat], or the redacted request failure.
 func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
@@ -141,7 +141,7 @@ func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) 
 	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, resp.Header.Get("Content-Type"))
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, resp.Header.Get("Content-Type"))
 	}
 
 	// A missing or bad icy-metaint means the station sends no metadata.
@@ -172,11 +172,11 @@ func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) 
 //
 // Returns:
 //   - *[http.Response]: the response, with a 200 status, whose body the caller closes.
-//   - error: [ErrBadURL], [ErrStation], or the redacted request failure.
+//   - error: [errBadURL], [errStation], or the redacted request failure.
 func (s *Source) request(ctx context.Context, ref string) (*http.Response, error) {
 	target, err := url.Parse(ref)
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" || target.User != nil {
-		return nil, ErrBadURL
+		return nil, errBadURL
 	}
 
 	// A station listed by a public directory may not lead gofi onto the user's own network.
@@ -200,7 +200,7 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", ErrStation, resp.StatusCode)
+		return nil, fmt.Errorf("%w: HTTP %d", errStation, resp.StatusCode)
 	}
 
 	return resp, nil
@@ -217,7 +217,7 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 //
 // Returns:
 //   - *[http.Response]: the response, whose body ends the request as it closes.
-//   - error: [ErrNoAnswer], or the redacted request failure.
+//   - error: [errNoAnswer], or the redacted request failure.
 func (s *Source) sendWithin(ctx context.Context, req *http.Request, cancel context.CancelFunc) (*http.Response, error) {
 	late := time.AfterFunc(s.backoff.headers, cancel)
 
@@ -230,7 +230,7 @@ func (s *Source) sendWithin(ctx context.Context, req *http.Request, cancel conte
 
 		cancel()
 
-		return nil, fmt.Errorf("%w within %s", ErrNoAnswer, s.backoff.headers)
+		return nil, fmt.Errorf("%w within %s", errNoAnswer, s.backoff.headers)
 	}
 
 	if err != nil {

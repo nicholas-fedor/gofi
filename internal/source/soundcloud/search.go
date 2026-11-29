@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - catalog.Results: the tracks and playlists, in SoundCloud's order.
 //   - error: as the API calls return, the first failure when both fail.
-func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
+func (s *service) searchAll(ctx context.Context, query string, limit int) (catalog.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
@@ -61,7 +61,7 @@ func (s *Source) searchAll(ctx context.Context, query string, limit int) (catalo
 // Returns:
 //   - catalog.Results: the matches of kind.
 //   - error: as the API call returns.
-func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
+func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	empty := catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
 
 	if strings.TrimSpace(query) == "" || limit < 1 {
@@ -99,10 +99,10 @@ func (s *Source) Search(ctx context.Context, query string, kind catalog.Kind, li
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
 //     request failure with its URL redacted.
-func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
+func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	var found page[track]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query), "tracks"), &found)
@@ -123,10 +123,10 @@ func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]c
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
 //     request failure with its URL redacted.
-func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
+func (s *service) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	var found page[playlist]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query, "show_tracks", "false"), "playlists"), &found)

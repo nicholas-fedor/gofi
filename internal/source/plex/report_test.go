@@ -73,7 +73,7 @@ func TestServerArt(t *testing.T) {
 	checkArt(t, server, []artCase{
 		{album: "320", want: plextest.Thumb("320"), wantType: "image/png"},
 		{album: "330", wantErr: pms.ErrNotFound, noArt: true},
-		{album: "../320", wantErr: pms.ErrBadKey, noArt: false},
+		{album: "../320", wantText: badKey, noArt: false},
 	})
 	assert.Equal(t, 2, count.calls("/library/metadata/320/thumb")+count.calls("/library/metadata/330/thumb"))
 }

@@ -51,7 +51,7 @@ func TestServer(t *testing.T) {
 	sections, err := server.MusicSections(ctx)
 	require.NoError(t, err)
 	require.Len(t, sections, 1)
-	assert.Equal(t, Section{Key: "3", Title: "Music", Type: MusicSection}, sections[0])
+	assert.Equal(t, Section{Key: "3", Title: "Music", Type: musicSection}, sections[0])
 
 	body, err := server.Stream(ctx, "/library/parts/7/1700000000/file.flac")
 	require.NoError(t, err)

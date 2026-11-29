@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
@@ -47,8 +47,8 @@ func cookieAccount() accounts.Account {
 //   - server: the media server, or nil for a client that reaches nothing.
 //
 // Returns:
-//   - *Source: the source.
-func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *Source {
+//   - *service: the source.
+func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) *service {
 	t.Helper()
 
 	acct := cookieAccount()
@@ -257,8 +257,8 @@ func bothAccount() accounts.Account {
 //   - api: the fake Google.
 //
 // Returns:
-//   - *Source: the source.
-func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Source {
+//   - *service: the source.
+func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *service {
 	t.Helper()
 
 	acct := bothAccount()
@@ -401,7 +401,8 @@ func TestBothLikedMusic(t *testing.T) {
 	assert.Len(t, other.Runs(t), 1)
 
 	_, err = src.PlaylistTracks(ctx, links.LikedVideos)
-	require.ErrorIs(t, err, google.ErrAPIDisabled)
+	require.ErrorIs(t, err, signin.ErrAPIDisabled)
+	require.ErrorContains(t, err, "the YouTube Data API v3 is not enabled in the Google Cloud project")
 }
 
 // TestBothDescribe covers the source test of a source with both ways: yt-dlp's version, both
@@ -455,7 +456,7 @@ func TestPlaylistOrders(t *testing.T) {
 	// tests lists each source and order with the refs it lists past the first.
 	tests := []struct {
 		// src is the source.
-		src *Source
+		src *service
 		// name names the case.
 		name string
 		// want are the refs past the first, in order.
@@ -495,7 +496,7 @@ func TestPlaylistOrders(t *testing.T) {
 		})
 	}
 
-	for src, order := range map[*Source]catalog.PlaylistSort{withGoogle: catalog.PlaylistAdded, withCookies: catalog.PlaylistTracks} {
+	for src, order := range map[*service]catalog.PlaylistSort{withGoogle: catalog.PlaylistAdded, withCookies: catalog.PlaylistTracks} {
 		_, err := src.Playlists(t.Context(), catalog.PlaylistQuery{Offset: 1, Limit: 10, Sort: order})
 		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, order.String())
 	}

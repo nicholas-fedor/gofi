@@ -143,7 +143,7 @@ func (f *Follower) Drop(key string) bool {
 	}
 
 	f.list = slices.Delete(f.list, index, index+1)
-	f.Forget(key)
+	f.forget(key)
 
 	return true
 }
@@ -204,7 +204,7 @@ func (f *Follower) Replace(src *source.Connection) bool {
 	renamed := f.list[index].Name != src.Name
 
 	f.list[index] = *src
-	f.Forget(src.Key)
+	f.forget(src.Key)
 
 	if renamed {
 		f.list = slices.Delete(f.list, index, index+1)
@@ -250,7 +250,7 @@ func (f *Follower) Take(listing *source.Listing) {
 
 	for i := range f.list {
 		if _, listed := listing.Builds[f.list[i].Key]; !listed {
-			f.Forget(f.list[i].Key)
+			f.forget(f.list[i].Key)
 		}
 	}
 
@@ -299,7 +299,7 @@ func (f *Follower) keep(src *source.Connection, build uint64) {
 	case !seen || known == build:
 		src.Status = held.Status
 	default:
-		f.Forget(src.Key)
+		f.forget(src.Key)
 	}
 }
 

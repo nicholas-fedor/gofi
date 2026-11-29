@@ -198,7 +198,7 @@ func TestQuickConnect(t *testing.T) {
 }
 
 // TestQuickConnectOff covers a server with Quick Connect turned off, whose start and checks
-// fail with [ErrQuickConnectOff].
+// fail with [errQuickConnectOff].
 func TestQuickConnectOff(t *testing.T) {
 	t.Parallel()
 
@@ -207,10 +207,10 @@ func TestQuickConnectOff(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.StartQuickConnect(t.Context())
-	require.ErrorIs(t, err, ErrQuickConnectOff)
+	require.ErrorIs(t, err, errQuickConnectOff)
 
 	_, err = client.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
-	require.ErrorIs(t, err, ErrQuickConnectOff)
+	require.ErrorIs(t, err, errQuickConnectOff)
 }
 
 // TestQuickConnectBadReplies covers a server whose start names no code and whose trade names
@@ -252,7 +252,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = other.StartQuickConnect(t.Context())
-	require.ErrorIs(t, err, ErrQuickConnectOff)
+	require.ErrorIs(t, err, errQuickConnectOff)
 
 	broken := handlerServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -276,5 +276,5 @@ func TestQuickConnectBadReplies(t *testing.T) {
 func TestQuickConnectOffCategory(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrQuickConnectOff, signin.ErrMethodOff)
+	require.ErrorIs(t, errQuickConnectOff, signin.ErrMethodOff)
 }

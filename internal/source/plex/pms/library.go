@@ -123,10 +123,10 @@ const (
 )
 
 var (
-	// ErrBadKey is returned for a library or item key that is not all digits, as Plex's keys are.
-	ErrBadKey = errors.New("not a Plex key")
-	// ErrBadPage is returned for a page that starts before the first item or holds none.
-	ErrBadPage = errors.New("not a valid page")
+	// errBadKey is returned for a library or item key that is not all digits, as Plex's keys are.
+	errBadKey = errors.New("not a Plex key")
+	// errBadPage is returned for a page that starts before the first item or holds none.
+	errBadPage = errors.New("not a valid page")
 )
 
 // Children returns an item's children: an artist's albums, or an album's tracks in order.
@@ -137,7 +137,7 @@ var (
 //
 // Returns:
 //   - []Metadata: the children.
-//   - error: [ErrBadKey] before any request, [ErrNotFound] for an item the server does not
+//   - error: [errBadKey] before any request, [ErrNotFound] for an item the server does not
 //     have, or the call failure.
 func (s *MediaServer) Children(ctx context.Context, ratingKey string) ([]Metadata, error) {
 	err := checkKey(ratingKey)
@@ -290,12 +290,12 @@ func (b *listingBody) items() []Metadata {
 //   - key: the library or item key.
 //
 // Returns:
-//   - error: [ErrBadKey], or nil.
+//   - error: [errBadKey], or nil.
 func checkKey(key string) error {
 	notDigit := func(r rune) bool { return r < '0' || r > '9' }
 
 	if key == "" || strings.ContainsFunc(key, notDigit) {
-		return fmt.Errorf("%q: %w", key, ErrBadKey)
+		return fmt.Errorf("%q: %w", key, errBadKey)
 	}
 
 	return nil

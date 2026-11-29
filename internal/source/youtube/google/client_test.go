@@ -87,24 +87,24 @@ func TestBadAnswers(t *testing.T) {
 		client.config.Endpoint.TokenURL, client.api = "http://fake/token", "http://fake"
 
 		_, err := client.startDevice(t.Context())
-		require.ErrorIs(t, err, ErrBadResponse)
+		require.ErrorIs(t, err, errBadResponse)
 		assertClean(t, err)
 
 		client.config.Endpoint.DeviceAuthURL = "http://fake/code"
 
 		_, err = client.startDevice(t.Context())
-		require.ErrorIs(t, err, ErrBadResponse)
+		require.ErrorIs(t, err, errBadResponse)
 
 		_, err = client.Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
 		require.ErrorIs(t, err, ErrSignedOut)
 
-		device := &Device{
+		device := &deviceSignIn{
 			Expires: timeFar(), code: secrets.New(googletest.DeviceCode), UserCode: "", URL: DevicePage,
 			interval: time.Second,
 		}
 
 		_, err = client.waitDevice(t.Context(), device)
-		require.ErrorIs(t, err, ErrBadResponse, "a sign-in without a refresh token")
+		require.ErrorIs(t, err, errBadResponse, "a sign-in without a refresh token")
 		assertClean(t, err)
 	})
 }

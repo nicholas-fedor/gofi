@@ -56,11 +56,11 @@ const (
 
 // Limits on the matches a search asks of each source.
 const (
-	// LimitAll is the most matches of each kind asked of each source when every source is
+	// limitAll is the most matches of each kind asked of each source when every source is
 	// searched. The Search view shows fewer.
-	LimitAll = 10
-	// LimitOne is the most matches of each kind asked of the one source in scope.
-	LimitOne = 50
+	limitAll = 10
+	// limitOne is the most matches of each kind asked of the one source in scope.
+	limitOne = 50
 )
 
 // DefaultTimeout bounds a source's answer to a search when the caller sets no timeout of its
@@ -185,13 +185,13 @@ func Targets(all []Participant, scope string) []Participant {
 //     [Targets] takes it.
 //
 // Returns:
-//   - int: [LimitOne] for a search scoped to one source, and [LimitAll] otherwise.
+//   - int: [limitOne] for a search scoped to one source, and [limitAll] otherwise.
 func Limit(scope string) int {
 	if scope != "" {
-		return LimitOne
+		return limitOne
 	}
 
-	return LimitAll
+	return limitAll
 }
 
 // Compare orders sources as their answers show, which is the order the sidebar lists them in:

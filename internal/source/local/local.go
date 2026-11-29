@@ -19,10 +19,10 @@ import (
 type Source struct{}
 
 var (
-	// ErrRelativePath is returned for a reference that is not an absolute path.
-	ErrRelativePath = errors.New("path is not absolute")
-	// ErrNotRegular is returned for a path that is not a regular file.
-	ErrNotRegular = errors.New("not a regular file")
+	// errRelativePath is returned for a reference that is not an absolute path.
+	errRelativePath = errors.New("path is not absolute")
+	// errNotRegular is returned for a path that is not a regular file.
+	errNotRegular = errors.New("not a regular file")
 )
 
 var _ source.Source = (*Source)(nil)
@@ -55,7 +55,7 @@ func (*Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	}
 
 	if !filepath.IsAbs(ref) {
-		return nil, fmt.Errorf("open %q: %w", ref, ErrRelativePath)
+		return nil, fmt.Errorf("open %q: %w", ref, errRelativePath)
 	}
 
 	file, err := OpenRegular(ref)

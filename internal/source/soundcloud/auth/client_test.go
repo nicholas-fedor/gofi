@@ -88,7 +88,7 @@ func TestSignIn(t *testing.T) {
 	assert.Equal(t, fake.Refresh(), token.Refresh.Reveal())
 
 	_, err = app.Exchange(t.Context(), code, pkce.Verifier)
-	require.ErrorIs(t, err, ErrCodeRefused, "a code trades once")
+	require.ErrorIs(t, err, errCodeRefused, "a code trades once")
 }
 
 // TestExchangeRefusals covers a code traded with another verifier, which proves another sign-in,
@@ -104,13 +104,13 @@ func TestExchangeRefusals(t *testing.T) {
 	code := secrets.New(back.Query().Get("code"))
 
 	_, err := app.Exchange(t.Context(), code, secrets.New("another-verifier"))
-	require.ErrorIs(t, err, ErrCodeRefused)
+	require.ErrorIs(t, err, errCodeRefused)
 
 	wrong := NewClient(fake.Client(), Endpoints{Authorize: fake.AuthorizeURL(), Token: fake.TokenURL()},
 		secrets.New(soundcloudtest.ClientID), secrets.New("wrong"), testRedirect)
 
 	_, err = wrong.Refresh(t.Context(), secrets.New(fake.Issue()))
-	require.ErrorIs(t, err, ErrInvalidClient)
+	require.ErrorIs(t, err, errInvalidClient)
 	assert.NotContains(t, err.Error(), "wrong")
 }
 
@@ -174,7 +174,7 @@ func TestPostFailures(t *testing.T) {
 	_, err = cannedClient(answering(http.StatusBadRequest, `{"error":"invalid_request"}`)).Refresh(t.Context(),
 		secrets.New("r"))
 
-	var signInErr *SignInError
+	var signInErr *signInError
 
 	require.ErrorAs(t, err, &signInErr)
 	assert.Equal(t, "SoundCloud's sign-in answered HTTP 400: invalid_request", signInErr.Error())

@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -64,8 +63,8 @@ func soundcloudPlaylistRows() []catalog.Playlist {
 		length            time.Duration
 		tracks            int
 	}{
-		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, playlists.HMS(19, 42, 10), 286},
-		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, playlists.HMS(3, 51, 26), 57},
+		{"likes", "Likes", boardSoundCloudUser, playlists.HMS(19, 42, 10), 286},
+		{"reposts", "Reposts", boardSoundCloudUser, playlists.HMS(3, 51, 26), 57},
 		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, playlists.HMS(2, 8, 44), 32},
 		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, playlists.HMS(3, 2, 15), 41},
 		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", playlists.HMS(1, 47, 30), 24},
@@ -94,7 +93,7 @@ func soundcloudBoardPlayback() playback.State {
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = boardSoundCloudKey
-		st.Queue[i].Item.From = catalog.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
+		st.Queue[i].Item.From = catalog.Origin{Source: boardSoundCloudKey, Ref: "likes"}
 	}
 
 	return st

@@ -47,14 +47,14 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
-//   - query: the page and its order, one of [Source.playlistSorts].
+//   - query: the page and its order, one of [service.playlistSorts].
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.
 //   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before the listing is
 //     read, or the listing's failure, which matches [source.ErrSignIn] when signing in again
 //     fixes it.
-func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
+func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error) {
 	err := catalog.CheckPlaylistQuery(query, s.playlistSorts())
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
@@ -97,9 +97,9 @@ func (s *Source) Playlists(ctx context.Context, query catalog.PlaylistQuery) (ca
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: [links.ErrBadRef], or the listing's failure, which matches [source.ErrSignIn] when
+//   - error: an error for a bad ref, or the listing's failure, which matches [source.ErrSignIn] when
 //     signing in again fixes it.
-func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
+func (s *service) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	if !s.viaAPI(playlist) {
 		return s.feedTracks(ctx, playlist)
 	}
@@ -121,8 +121,8 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: [links.ErrBadRef], or the run's failure.
-func (s *Source) feedTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
+//   - error: an error for a bad ref, or the run's failure.
+func (s *service) feedTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	page, err := links.PlaylistPage(playlist)
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (s *Source) feedTracks(ctx context.Context, playlist string) ([]catalog.Tra
 //   - []catalog.Playlist: the listing, which the caller does not change.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
+func (s *service) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
 	if kept, ok := s.library.kept(); ok {
 		return kept, nil
 	}
@@ -169,7 +169,7 @@ func (s *Source) keptListing(ctx context.Context) ([]catalog.Playlist, error) {
 //   - []catalog.Playlist: the listing, which the caller does not change.
 //   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, error) {
+func (s *service) listing(ctx context.Context) ([]catalog.Playlist, error) {
 	var (
 		all []catalog.Playlist
 		err error
@@ -213,7 +213,7 @@ func (s *Source) listing(ctx context.Context) ([]catalog.Playlist, error) {
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.
-func (s *Source) playlistSorts() []catalog.PlaylistSort {
+func (s *service) playlistSorts() []catalog.PlaylistSort {
 	if s.session == nil {
 		return []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName}
 	}
@@ -232,7 +232,7 @@ func (s *Source) playlistSorts() []catalog.PlaylistSort {
 //
 // Returns:
 //   - bool: whether the Data API reads it.
-func (s *Source) viaAPI(playlist string) bool {
+func (s *service) viaAPI(playlist string) bool {
 	switch {
 	case s.session == nil:
 		return false
@@ -255,7 +255,7 @@ func (s *Source) viaAPI(playlist string) bool {
 //
 // Returns:
 //   - []catalog.Playlist: the listing, in a new slice.
-func (s *Source) withCookieLists(found []catalog.Playlist) []catalog.Playlist {
+func (s *service) withCookieLists(found []catalog.Playlist) []catalog.Playlist {
 	owner, _ := s.library.channelName()
 
 	liked := 0

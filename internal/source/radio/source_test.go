@@ -152,13 +152,13 @@ func TestOpenRefusals(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := source.Open(ctx, "ftp://station.example/live")
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, errBadURL)
 
 	_, err = source.Open(ctx, server.URL+"/gone")
-	require.ErrorIs(t, err, ErrStation)
+	require.ErrorIs(t, err, errStation)
 
 	_, err = source.Open(ctx, server.URL+"/midi")
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	stream, err := source.Open(ctx, server.URL+"/live")
 	require.NoError(t, err)
@@ -228,7 +228,7 @@ func TestOpenReportsStream(t *testing.T) {
 }
 
 // TestOpenWaitsForAnswer covers the first connection to a station:
-//   - one that never answers with its headers fails with ErrNoAnswer once the wait for headers
+//   - one that never answers with its headers fails with errNoAnswer once the wait for headers
 //     ends.
 //   - one that answers but sends no audio fails within the wait for its first audio.
 //   - a station that answers in time keeps playing well past both waits.
@@ -270,7 +270,7 @@ func TestOpenWaitsForAnswer(t *testing.T) {
 	}
 
 	_, err := source.Open(t.Context(), server.URL+"/late")
-	require.ErrorIs(t, err, ErrNoAnswer)
+	require.ErrorIs(t, err, errNoAnswer)
 
 	_, err = source.Open(t.Context(), server.URL+"/mute")
 	require.ErrorIs(t, err, errSilent)

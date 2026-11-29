@@ -103,7 +103,7 @@ func TestSignIn(t *testing.T) {
 
 	pin, err := tv.createPIN(ctx, longCode)
 	require.NoError(t, err)
-	assert.Equal(t, PIN{Code: "abcdefgh", ID: 42}, pin)
+	assert.Equal(t, pinCode{Code: "abcdefgh", ID: 42}, pin)
 	require.Len(t, sent.requests, 1)
 	assert.Equal(t, http.MethodPost, sent.requests[0].method)
 	assert.Equal(t, "true", sent.requests[0].query.Get("strong"))
@@ -114,7 +114,7 @@ func TestSignIn(t *testing.T) {
 	assert.Contains(t, link, "clientID="+testClient)
 
 	_, err = tv.claim(ctx, pin)
-	require.ErrorIs(t, err, ErrPending)
+	require.ErrorIs(t, err, errPending)
 
 	token, err := tv.claim(ctx, pin)
 	require.NoError(t, err)
@@ -143,7 +143,7 @@ func TestLinkPIN(t *testing.T) {
 
 	pin, err := tv.createPIN(t.Context(), shortCode)
 	require.NoError(t, err)
-	assert.Equal(t, PIN{Code: "K7Q4", ID: 43, ExpiresIn: 900}, pin)
+	assert.Equal(t, pinCode{Code: "K7Q4", ID: 43, ExpiresIn: 900}, pin)
 	require.Len(t, sent.requests, 1)
 	assert.Equal(t, http.MethodPost, sent.requests[0].method)
 	assert.Equal(t, "false", sent.requests[0].query.Get("strong"))
@@ -269,7 +269,7 @@ func TestChoose(t *testing.T) {
 		{name: "named in any case", servers: []Resource{den, friend}, server: "friend", want: friend},
 		{name: "none", servers: nil, server: "Den", wantErr: ErrNoServer, wantMessage: "the Plex account has no server"},
 		{
-			name: "several", servers: []Resource{den, friend}, wantErr: ErrSeveralServers,
+			name: "several", servers: []Resource{den, friend}, wantErr: errSeveralServers,
 			wantMessage: "the Plex account has several servers: Den, Friend",
 		},
 		{
@@ -302,8 +302,8 @@ func TestChoose(t *testing.T) {
 func TestSeveralServersCategory(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, fmt.Errorf("add: %w", ErrSeveralServers), signin.ErrSeveralChoices)
-	assert.Equal(t, "the Plex account has several servers", ErrSeveralServers.Error())
+	require.ErrorIs(t, fmt.Errorf("add: %w", errSeveralServers), signin.ErrSeveralChoices)
+	assert.Equal(t, "the Plex account has several servers", errSeveralServers.Error())
 	require.ErrorIs(t, ErrSignedOut, source.ErrSignIn)
 }
 

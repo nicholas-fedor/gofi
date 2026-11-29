@@ -41,9 +41,9 @@ const (
 	name = "YouTube"
 )
 
-// ErrGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the
+// errGoogleLink is returned by [Kind.Revise] for an edit that turns on a Google account the
 // source keeps no credentials for, which signs in through the device flow.
-var ErrGoogleLink = errors.New("a Google account signs in through the device flow")
+var errGoogleLink = errors.New("a Google account signs in through the device flow")
 
 var (
 	// YouTube sources are a kind of source the accounts manager adds.
@@ -175,7 +175,7 @@ func (k Kind) Connect(
 
 	runner, err := k.Find()
 
-	var src *Source
+	var src *service
 
 	if err == nil {
 		src, err = connect(ctx, creds, acct, runner, client, k.Ends)
@@ -269,7 +269,7 @@ func (Kind) Methods() []signin.Method {
 //
 // Returns:
 //   - accounts.Account: the account after the edit.
-//   - error: [ErrGoogleLink] to turn on a Google account the source keeps no sign-in for, or
+//   - error: [errGoogleLink] to turn on a Google account the source keeps no sign-in for, or
 //     [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies gofi cannot read.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	was, err := youtubelogin.Of(acct)
@@ -292,7 +292,7 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 	}
 
 	if login.Google && !youtubelogin.KeepsGoogle(acct) {
-		return accounts.Account{}, ErrGoogleLink
+		return accounts.Account{}, errGoogleLink
 	}
 
 	edited := *acct

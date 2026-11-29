@@ -63,15 +63,8 @@ const (
 	yearOrder = "a.year, " + nameOrder
 )
 
-var (
-	// ErrBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.
-	ErrBadAlbumRef = errors.New("malformed album ref")
-	// ErrBadAlbumQuery is returned by [Catalog.Albums] for a negative offset or a limit below 1.
-	ErrBadAlbumQuery = errors.New("invalid album query")
-	// ErrBadListQuery is returned by [Catalog.Artists] and [Catalog.Tracks] for a negative offset
-	// or a limit below 1.
-	ErrBadListQuery = errors.New("invalid list query")
-)
+// errBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.
+var errBadAlbumRef = errors.New("malformed album ref")
 
 // Catalog serves browsing, the artist and track listings, and search.
 var (
@@ -101,11 +94,11 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //
 // Returns:
 //   - []catalog.Track: the tracks, or none when the index does not hold the album.
-//   - error: [ErrBadAlbumRef] for a ref no listing returns, or the query failure.
+//   - error: [errBadAlbumRef] for a ref no listing returns, or the query failure.
 func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	artist, title, ok := local.SplitAlbumRef(album)
 	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrBadAlbumRef, album)
+		return nil, fmt.Errorf("%w: %q", errBadAlbumRef, album)
 	}
 
 	rows, err := c.db.Read().QueryContext(ctx, `
@@ -125,7 +118,7 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 }
 
 // Albums returns one page of the local albums, in the order query.Sort names, one of
-// [AlbumSorts]. Recently added means the latest change to any of an album's files. When
+// [albumSorts]. Recently added means the latest change to any of an album's files. When
 // query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
 // album title belong to no album.
 //
@@ -135,12 +128,12 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
-//   - error: [ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for an order outside
-//     [AlbumSorts]. Both come before any query. Otherwise, the query failure.
+//   - error: [catalog.ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for an order outside
+//     [albumSorts]. Both come before any query. Otherwise, the query failure.
 func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	if query.Offset < 0 || query.Limit < 1 {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
-			ErrBadAlbumQuery, query.Offset, query.Limit)
+	err := catalog.CheckAlbumQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, err
 	}
 
 	order, err := albumOrderBy(query.Sort)
@@ -296,13 +289,13 @@ func albumFilter(artist string) (string, []any) {
 	return "a.album != '' AND a.who = ?", []any{artist}
 }
 
-// AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
+// albumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
 // added, name, artist and year. The index keeps no play counts, so [catalog.SortPlays] is not
 // among them. Neither is [catalog.SortRandom].
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in a new slice.
-func AlbumSorts() []catalog.AlbumSort {
+func albumSorts() []catalog.AlbumSort {
 	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
 }
 

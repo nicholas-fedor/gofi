@@ -192,15 +192,15 @@ func TestArtistsErrors(t *testing.T) {
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "not Subsonic JSON", password: subsonictest.ServerPassword, status: http.StatusOK, body: "<html>",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "no artist index", password: subsonictest.ServerPassword, status: http.StatusOK,
-			body: `{"subsonic-response":{"status":"ok"}}`, wantErr: ErrBadResponse,
+			body: `{"subsonic-response":{"status":"ok"}}`, wantErr: errBadResponse,
 		},
 	}
 
@@ -577,15 +577,15 @@ func TestSongsErrors(t *testing.T) {
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusBadGateway, body: "down",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "not Subsonic JSON", password: subsonictest.ServerPassword, status: http.StatusOK, body: "<html>",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "failed without an error", password: subsonictest.ServerPassword, status: http.StatusOK,
-			body: `{"subsonic-response":{"status":"failed"}}`, wantErr: ErrBadResponse,
+			body: `{"subsonic-response":{"status":"failed"}}`, wantErr: errBadResponse,
 		},
 	}
 

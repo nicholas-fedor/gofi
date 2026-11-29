@@ -95,7 +95,7 @@ func TestSourceRefreshes(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, fake.ServerToken())}
-	source := newSource(conn)
+	source := newPlayer(conn)
 	ref := "/library/parts/7/1700000000/file.flac"
 
 	for range 2 {
@@ -130,7 +130,7 @@ func TestSourceResumes(t *testing.T) {
 	var logged bytes.Buffer
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
-	source := newSource(&fakeConnector{
+	source := newPlayer(&fakeConnector{
 		stale: newTestServer(t, fake, fake.ServerToken()), fresh: newTestServer(t, fake, fake.ServerToken()),
 	})
 	ctx := zerolog.New(&logged).WithContext(t.Context())
@@ -154,7 +154,7 @@ func TestSourceOpenAt(t *testing.T) {
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, fake.ServerToken())}
-	source := newSource(conn)
+	source := newPlayer(conn)
 
 	stream, err := source.OpenAt(t.Context(), plextest.WAVPart, 1500*time.Millisecond)
 	require.NoError(t, err)

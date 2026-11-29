@@ -349,7 +349,7 @@ func TestKindEdit(t *testing.T) {
 		on := &signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil}
 
 		_, err = f.manager.Edit(ctx, key, "Tubes", "", on)
-		require.ErrorIs(t, err, ErrGoogleLink)
+		require.ErrorIs(t, err, errGoogleLink)
 
 		signInAgain(t, f, key, clientInputs())
 		assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, key), "the cookies stay")
@@ -430,7 +430,7 @@ func TestKindRevise(t *testing.T) {
 	acct := cookieAccount()
 
 	_, err := Kind{}.Revise(&acct, &signin.Inputs{Text: map[string]string{youtubelogin.FieldGoogle: youtubelogin.GoogleOn}, Secrets: nil})
-	require.ErrorIs(t, err, ErrGoogleLink)
+	require.ErrorIs(t, err, errGoogleLink)
 
 	_, err = Kind{}.Revise(&acct, cookieInputs("netscape", ""))
 	require.ErrorIs(t, err, browsers.ErrUnknown)
@@ -523,7 +523,7 @@ func TestReviseForgottenGoogle(t *testing.T) {
 		on.Text[youtubelogin.FieldGoogle] = youtubelogin.GoogleOn
 
 		_, err = Kind{}.Revise(&back, on)
-		require.ErrorIs(t, err, ErrGoogleLink, "a forgotten Google account signs in again")
+		require.ErrorIs(t, err, errGoogleLink, "a forgotten Google account signs in again")
 
 		found, err := f.manager.ByKey(ctx, key)
 		require.NoError(t, err)

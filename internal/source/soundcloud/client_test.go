@@ -41,7 +41,7 @@ func TestGetRenews(t *testing.T) {
 
 	err := src.api.get(t.Context(), src.api.path(nil, "me"), &me)
 	require.ErrorIs(t, err, source.ErrSignIn)
-	require.ErrorIs(t, err, ErrSignedOut)
+	require.ErrorIs(t, err, auth.ErrSignedOut)
 	assertNoSecrets(t, err.Error())
 }
 
@@ -56,10 +56,10 @@ func TestGetForeign(t *testing.T) {
 	var me account
 
 	err := src.api.get(t.Context(), &url.URL{Scheme: "https", Host: "evil.example", Path: "/me"}, &me)
-	require.ErrorIs(t, err, ErrForeignLink)
+	require.ErrorIs(t, err, errForeignLink)
 
 	err = src.api.get(t.Context(), &url.URL{Scheme: "http", Host: "api.soundcloud.com", Path: "/me"}, &me)
-	require.ErrorIs(t, err, ErrForeignLink, "plain http is another origin")
+	require.ErrorIs(t, err, errForeignLink, "plain http is another origin")
 	assert.Empty(t, fake.Calls())
 }
 
@@ -92,17 +92,17 @@ func TestMedia(t *testing.T) {
 		"https://sndcdn.com.example/x.m3u8",
 	} {
 		_, err = src.api.media(t.Context(), foreign)
-		require.ErrorIs(t, err, ErrForeignLink, foreign)
+		require.ErrorIs(t, err, errForeignLink, foreign)
 	}
 
 	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/tracks/soundcloud:tracks:6/streams/aac160/hls")
-	require.ErrorIs(t, err, ErrUnavailable, "a link the API refuses")
+	require.ErrorIs(t, err, errUnavailable, "a link the API refuses")
 
 	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/me")
-	require.ErrorIs(t, err, ErrBadResponse, "an answer that is no redirect")
+	require.ErrorIs(t, err, auth.ErrBadResponse, "an answer that is no redirect")
 
 	_, err = src.api.media(t.Context(), "http://[::1")
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, auth.ErrBadResponse)
 }
 
 // TestListQuery covers a listing's first query, with linked_partitioning on and its limit kept
@@ -117,7 +117,7 @@ func TestListQuery(t *testing.T) {
 	assert.Equal(t, "1", listQuery(0).Get("limit"))
 
 	_, err := newAPI(fakeHTTP(), nil, "http://[::1")
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, auth.ErrBadResponse)
 }
 
 // TestAddresses covers a source reaching SoundCloud itself, and a server at a base URL with

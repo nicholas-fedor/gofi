@@ -36,7 +36,7 @@ func TestMain(m *testing.M) {
 }
 
 // TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and the
-// arguments reach it as given. A failed run gives a RunError with yt-dlp's last error line and
+// arguments reach it as given. A failed run gives an error with yt-dlp's last error line and
 // the kind of failure it names. The line's links are cut to their hosts.
 func TestRunnerOutput(t *testing.T) {
 	t.Parallel()
@@ -88,9 +88,7 @@ func TestRunnerOutput(t *testing.T) {
 				return
 			}
 
-			runErr, ok := errors.AsType[*ytdlp.RunError](err)
-			require.True(t, ok, "a RunError: %v", err)
-			assert.Equal(t, tc.message, runErr.Message)
+			require.EqualError(t, err, "yt-dlp: "+tc.message)
 			assert.NotContains(t, err.Error(), "SECRET")
 
 			if tc.kind != nil {
@@ -114,7 +112,7 @@ func TestRunnerLimits(t *testing.T) {
 		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "", Flood: ytdlp.OutputLimit + 1})
 
 		_, err := yt.Runner().Output(t.Context(), []string{"--"})
-		require.ErrorIs(t, err, ytdlp.ErrOutputTooLarge)
+		require.EqualError(t, err, "yt-dlp printed more than gofi reads")
 	})
 
 	t.Run("context ends", func(t *testing.T) {
@@ -200,9 +198,7 @@ func TestPipe(t *testing.T) {
 		data, err := io.ReadAll(body)
 		assert.Equal(t, "part", string(data))
 
-		runErr, ok := errors.AsType[*ytdlp.RunError](err)
-		require.True(t, ok, "a RunError: %v", err)
-		assert.Equal(t, "HTTP Error 403: Forbidden", runErr.Message)
+		require.EqualError(t, err, "yt-dlp: HTTP Error 403: Forbidden")
 		require.NoError(t, body.Close())
 	})
 

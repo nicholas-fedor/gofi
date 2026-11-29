@@ -144,26 +144,26 @@ var (
 	ErrBadCredentials = signin.Failure(
 		"the server refused the user name or password", source.ErrSignIn, signin.ErrRefused,
 	)
-	// ErrTokenUnsupported is returned when the server cannot check salted tokens. It matches
+	// errTokenUnsupported is returned when the server cannot check salted tokens. It matches
 	// [source.ErrSignIn], since a sign-in with an API key fixes it.
-	ErrTokenUnsupported = signin.Failure(
+	errTokenUnsupported = signin.Failure(
 		"the server does not accept token logins (try an API key)", source.ErrSignIn,
 	)
-	// ErrMethodUnsupported is returned when the server does not take the sign-in method the
+	// errMethodUnsupported is returned when the server does not take the sign-in method the
 	// source uses. It matches [source.ErrSignIn], since a sign-in with the other method fixes it.
-	ErrMethodUnsupported = signin.Failure(
+	errMethodUnsupported = signin.Failure(
 		"the server does not accept this sign-in method (try the other one)", source.ErrSignIn,
 	)
-	// ErrMethodConflict is returned when the server saw more than one sign-in method in a
+	// errMethodConflict is returned when the server saw more than one sign-in method in a
 	// request. It matches [source.ErrSignIn], since the source's credentials are what the
 	// server refused.
-	ErrMethodConflict = signin.Failure(
+	errMethodConflict = signin.Failure(
 		"the server received more than one sign-in method", source.ErrSignIn,
 	)
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
-	// ErrBadResponse is returned for a response that is not Subsonic JSON.
-	ErrBadResponse = errors.New("not a Subsonic server response")
+	// errBadResponse is returned for a response that is not Subsonic JSON.
+	errBadResponse = errors.New("not a Subsonic server response")
 )
 
 // New returns a client for the server at rawURL.
@@ -212,11 +212,11 @@ func (e *APIError) Is(target error) bool {
 	case codeWrongCredentials, codeBadAPIKey:
 		known = ErrBadCredentials
 	case codeTokenUnsupported:
-		known = ErrTokenUnsupported
+		known = errTokenUnsupported
 	case codeMethodUnsupported:
-		known = ErrMethodUnsupported
+		known = errMethodUnsupported
 	case codeMethodConflict:
-		known = ErrMethodConflict
+		known = errMethodConflict
 	case codeNotAuthorized:
 		known = source.ErrNotAllowed
 	case codeNotFound:
@@ -237,7 +237,7 @@ func (e *APIError) Is(target error) bool {
 //
 // Returns:
 //   - *response: the decoded response, with the HTTP response headers.
-//   - error: an [*APIError], [ErrBadResponse], or the redacted transport failure.
+//   - error: an [*APIError], [errBadResponse], or the redacted transport failure.
 func (c *Client) call(ctx context.Context, method string, params url.Values) (*response, error) {
 	resp, err := c.get(ctx, method, params)
 	if err != nil {
@@ -351,20 +351,20 @@ func (c *Client) sendWith(
 //
 // Returns:
 //   - *response: the response.
-//   - error: an [*APIError] when the server reported one, or [ErrBadResponse].
+//   - error: an [*APIError] when the server reported one, or [errBadResponse].
 func decodeResponse(body io.Reader, method string) (*response, error) {
 	var env envelope
 
 	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(&env)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", method, ErrBadResponse)
+		return nil, fmt.Errorf("%s: %w", method, errBadResponse)
 	}
 
 	switch {
 	case env.Response.Error != nil:
 		return nil, fmt.Errorf("%s: %w", method, env.Response.Error)
 	case env.Response.Status != statusOK:
-		return nil, fmt.Errorf("%s: %w", method, ErrBadResponse)
+		return nil, fmt.Errorf("%s: %w", method, errBadResponse)
 	default:
 		return &env.Response, nil
 	}
@@ -381,7 +381,7 @@ func decodeResponse(body io.Reader, method string) (*response, error) {
 //
 // Returns:
 //   - error: the [*APIError] the server sent, [ErrBadCredentials] for HTTP 401, or
-//     [ErrBadResponse] with the status.
+//     [errBadResponse] with the status.
 func statusFailure(resp *http.Response, method string) error {
 	defer func() { _ = resp.Body.Close() }()
 
@@ -396,5 +396,5 @@ func statusFailure(resp *http.Response, method string) error {
 		return fmt.Errorf("%s: %w: HTTP %d", method, ErrBadCredentials, resp.StatusCode)
 	}
 
-	return fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
+	return fmt.Errorf("%s: %w: HTTP %d", method, errBadResponse, resp.StatusCode)
 }

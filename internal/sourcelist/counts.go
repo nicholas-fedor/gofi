@@ -61,7 +61,7 @@ func (f *Follower) Tallied(key string, kind CountKind, total int) {
 	f.counts[sourceCount{key: key, kind: kind}] = total
 }
 
-// Tally returns how many of a kind a source lists.
+// tally returns how many of a kind a source lists.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -70,17 +70,17 @@ func (f *Follower) Tallied(key string, kind CountKind, total int) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (f *Follower) Tally(key string, kind CountKind) (int, bool) {
+func (f *Follower) tally(key string, kind CountKind) (int, bool) {
 	n, ok := f.counts[sourceCount{key: key, kind: kind}]
 
 	return n, ok
 }
 
-// Forget drops every count of a source, as when it is removed or connected again.
+// forget drops every count of a source, as when it is removed or connected again.
 //
 // Parameters:
 //   - key: the key of the source.
-func (f *Follower) Forget(key string) {
+func (f *Follower) forget(key string) {
 	for _, kind := range []CountKind{CountAlbums, CountArtists, CountTracks, CountPlaylists} {
 		delete(f.counts, sourceCount{key: key, kind: kind})
 	}
@@ -95,7 +95,7 @@ func (f *Follower) Forget(key string) {
 //   - int: the number of albums, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
 func (f *Follower) Total(key string) (int, bool) {
-	return f.Tally(key, CountAlbums)
+	return f.tally(key, CountAlbums)
 }
 
 // PlaylistTotal returns how many playlists a source lists.
@@ -107,7 +107,7 @@ func (f *Follower) Total(key string) (int, bool) {
 //   - int: the number of playlists, or 0 when it is not known.
 //   - bool: whether a listing of the source's playlists has told it.
 func (f *Follower) PlaylistTotal(key string) (int, bool) {
-	return f.Tally(key, CountPlaylists)
+	return f.tally(key, CountPlaylists)
 }
 
 // OwnTotal returns the count a source's own listing gives it, which its card in the Sources view
@@ -165,7 +165,7 @@ func (f *Follower) sidebarCount(src *source.Connection, kind CountKind) (int, bo
 		return 0, false
 	}
 
-	return f.Tally(src.Key, kind)
+	return f.tally(src.Key, kind)
 }
 
 // CountsOf returns the counts a source's listings reported, by what they count, leaving out the

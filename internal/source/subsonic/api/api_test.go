@@ -134,10 +134,10 @@ func TestStream(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.Stream(t.Context(), "odd")
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	_, err = (&Client{http: client.http, base: client.base, auth: Auth{}}).Stream(t.Context(), "s1")
-	require.ErrorIs(t, err, ErrNoCredentials)
+	require.ErrorIs(t, err, errNoCredentials)
 }
 
 // TestSoftwareString covers naming servers that report more or less about themselves.

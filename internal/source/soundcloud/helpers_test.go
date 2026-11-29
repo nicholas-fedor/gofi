@@ -61,9 +61,9 @@ func signedIn(t *testing.T, fake *soundcloudtest.Fake) *secretstest.Memory {
 //   - fake: the fake SoundCloud.
 //
 // Returns:
-//   - *Source: the source.
+//   - *service: the source.
 //   - *secretstest.Memory: the secrets store it keeps the refresh tokens in.
-func connected(t *testing.T, fake *soundcloudtest.Fake) (*Source, *secretstest.Memory) {
+func connected(t *testing.T, fake *soundcloudtest.Fake) (*service, *secretstest.Memory) {
 	t.Helper()
 
 	creds := signedIn(t, fake)

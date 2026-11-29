@@ -172,7 +172,7 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 			t.Parallel()
 
 			page, err := lib.Albums(t.Context(), tt.query)
-			require.ErrorIs(t, err, ErrBadAlbumQuery)
+			require.ErrorIs(t, err, catalog.ErrBadAlbumQuery)
 			assert.Empty(t, page.Items)
 		})
 	}
@@ -288,7 +288,7 @@ func TestCatalogAlbumTracksBadRef(t *testing.T) {
 			t.Parallel()
 
 			tracks, err := lib.AlbumTracks(t.Context(), tt.ref)
-			require.ErrorIs(t, err, ErrBadAlbumRef)
+			require.ErrorIs(t, err, errBadAlbumRef)
 			assert.Empty(t, tracks)
 		})
 	}
@@ -377,8 +377,8 @@ func TestCatalogClosedStore(t *testing.T) {
 
 			err := tt.call(t.Context())
 			require.Error(t, err)
-			require.NotErrorIs(t, err, ErrBadAlbumQuery)
-			require.NotErrorIs(t, err, ErrBadAlbumRef)
+			require.NotErrorIs(t, err, catalog.ErrBadAlbumQuery)
+			require.NotErrorIs(t, err, errBadAlbumRef)
 		})
 	}
 }
@@ -388,13 +388,13 @@ func TestCatalogClosedStore(t *testing.T) {
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
-	sorts := AlbumSorts()
+	sorts := albumSorts()
 	assert.Equal(t, []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear,
 	}, sorts)
 
 	sorts[0] = catalog.SortRandom
-	assert.Equal(t, catalog.SortAdded, AlbumSorts()[0])
+	assert.Equal(t, catalog.SortAdded, albumSorts()[0])
 }
 
 // TestCatalogAlbumsSorted covers every order the catalog supports over the whole listing, one
@@ -538,7 +538,7 @@ func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 func TestAlbumOrderBy(t *testing.T) {
 	t.Parallel()
 
-	for _, sort := range AlbumSorts() {
+	for _, sort := range albumSorts() {
 		order, err := albumOrderBy(sort)
 		require.NoError(t, err, sort.String())
 		assert.Contains(t, order, artistOrder, sort.String())

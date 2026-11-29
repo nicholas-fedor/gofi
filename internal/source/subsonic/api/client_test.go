@@ -64,7 +64,7 @@ func TestPing(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = none.Ping(t.Context())
-	require.ErrorIs(t, err, ErrNoCredentials)
+	require.ErrorIs(t, err, errNoCredentials)
 }
 
 // TestResponseErrors covers the server error codes gofi tells apart and a body that is not
@@ -94,7 +94,7 @@ func TestResponseErrors(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := client.Ping(ctx)
-	require.ErrorIs(t, err, ErrTokenUnsupported)
+	require.ErrorIs(t, err, errTokenUnsupported)
 
 	_, err = client.Search(ctx, "gone", 1, 1, 1)
 	require.ErrorIs(t, err, ErrNotFound)
@@ -107,13 +107,13 @@ func TestResponseErrors(t *testing.T) {
 	require.NotErrorIs(t, err, ErrNotFound)
 
 	_, err = client.call(ctx, "odd", nil)
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	_, err = client.call(ctx, "html", nil)
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	_, err = client.call(ctx, "broken", nil)
-	require.ErrorIs(t, err, ErrBadResponse)
+	require.ErrorIs(t, err, errBadResponse)
 
 	server.Close()
 
@@ -146,15 +146,15 @@ func TestStatusFailure(t *testing.T) {
 			body: `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"wrong"}}}`,
 		},
 		{
-			name: "401 with code 41", status: http.StatusUnauthorized, want: ErrTokenUnsupported,
+			name: "401 with code 41", status: http.StatusUnauthorized, want: errTokenUnsupported,
 			body: `{"subsonic-response":{"status":"failed","error":{"code":41,"message":"no tokens"}}}`,
 		},
 		{
 			name: "invalid API key", status: http.StatusOK, want: ErrBadCredentials,
 			body: `{"subsonic-response":{"status":"failed","error":{"code":44,"message":"bad key"}}}`,
 		},
-		{name: "forbidden", status: http.StatusForbidden, body: "<html>", want: ErrBadResponse},
-		{name: "server error", status: http.StatusInternalServerError, body: "boom", want: ErrBadResponse},
+		{name: "forbidden", status: http.StatusForbidden, body: "<html>", want: errBadResponse},
+		{name: "server error", status: http.StatusInternalServerError, body: "boom", want: errBadResponse},
 	}
 
 	for _, tt := range tests {
@@ -238,9 +238,9 @@ func TestErrorsSignIn(t *testing.T) {
 	t.Parallel()
 
 	for err, signIn := range map[error]bool{
-		ErrNoCredentials:                       true,
+		errNoCredentials:                       true,
 		ErrBadCredentials:                      true,
-		ErrTokenUnsupported:                    true,
+		errTokenUnsupported:                    true,
 		&APIError{Code: 40, Message: "wrong"}:  true,
 		&APIError{Code: 41, Message: "token"}:  true,
 		&APIError{Code: 42, Message: "method"}: true,
@@ -250,7 +250,7 @@ func TestErrorsSignIn(t *testing.T) {
 		&APIError{Code: 70, Message: "gone"}:   false,
 		&APIError{Code: 0, Message: "other"}:   false,
 		ErrNotFound:                            false,
-		ErrBadResponse:                         false,
+		errBadResponse:                         false,
 	} {
 		assert.Equal(t, signIn, errors.Is(fmt.Errorf("ping: %w", err), source.ErrSignIn), "%v", err)
 	}
@@ -267,15 +267,15 @@ func TestClientErrorCategories(t *testing.T) {
 
 	require.ErrorIs(t, ErrBadCredentials, source.ErrSignIn)
 	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
-	require.ErrorIs(t, ErrTokenUnsupported, source.ErrSignIn)
-	require.NotErrorIs(t, ErrTokenUnsupported, signin.ErrRefused)
+	require.ErrorIs(t, errTokenUnsupported, source.ErrSignIn)
+	require.NotErrorIs(t, errTokenUnsupported, signin.ErrRefused)
 	require.ErrorIs(t, &APIError{Code: 40, Message: "wrong"}, signin.ErrRefused)
-	require.ErrorIs(t, &APIError{Code: 42, Message: "method"}, ErrMethodUnsupported)
-	require.ErrorIs(t, ErrMethodUnsupported, source.ErrSignIn)
-	require.NotErrorIs(t, ErrMethodUnsupported, signin.ErrRefused)
-	require.ErrorIs(t, &APIError{Code: 43, Message: "both"}, ErrMethodConflict)
-	require.ErrorIs(t, ErrMethodConflict, source.ErrSignIn)
-	require.NotErrorIs(t, ErrMethodConflict, signin.ErrRefused)
+	require.ErrorIs(t, &APIError{Code: 42, Message: "method"}, errMethodUnsupported)
+	require.ErrorIs(t, errMethodUnsupported, source.ErrSignIn)
+	require.NotErrorIs(t, errMethodUnsupported, signin.ErrRefused)
+	require.ErrorIs(t, &APIError{Code: 43, Message: "both"}, errMethodConflict)
+	require.ErrorIs(t, errMethodConflict, source.ErrSignIn)
+	require.NotErrorIs(t, errMethodConflict, signin.ErrRefused)
 	require.ErrorIs(t, ErrBadURL, accounts.ErrBadURL)
 	require.ErrorIs(t, &APIError{Code: 50, Message: "role"}, source.ErrNotAllowed)
 }

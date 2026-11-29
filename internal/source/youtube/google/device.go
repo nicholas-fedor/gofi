@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// Device is a device sign-in waiting for the user to enter its code at Google's device page.
-type Device struct {
+// deviceSignIn is a device sign-in waiting for the user to enter its code at Google's device page.
+type deviceSignIn struct {
 	// Expires is when the code stops working.
 	Expires time.Time
 	// code is the device code, which only the token endpoint sees.
@@ -45,18 +45,18 @@ const (
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - *Device: the sign-in, with the code to show the user.
-//   - error: [ErrInvalidClient], [ErrBadResponse], or the call failure.
-func (c *Client) startDevice(ctx context.Context) (*Device, error) {
+//   - *deviceSignIn: the sign-in, with the code to show the user.
+//   - error: [ErrInvalidClient], [errBadResponse], or the call failure.
+func (c *Client) startDevice(ctx context.Context) (*deviceSignIn, error) {
 	answer, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.DeviceAuthResponse, error) {
 		return c.config.DeviceAuth(ctx)
-	}, func(err error) error { return oauthFailure(err, ErrCodeExpired) })
+	}, func(err error) error { return oauthFailure(err, errCodeExpired) })
 	if err != nil {
 		return nil, fmt.Errorf("start the Google sign-in: %w", err)
 	}
 
 	if answer.DeviceCode == "" || answer.UserCode == "" {
-		return nil, fmt.Errorf("start the Google sign-in: %w: no code", ErrBadResponse)
+		return nil, fmt.Errorf("start the Google sign-in: %w: no code", errBadResponse)
 	}
 
 	// An expires_in too long for a Duration wraps into a time already past, and one left out
@@ -73,7 +73,7 @@ func (c *Client) startDevice(ctx context.Context) (*Device, error) {
 		interval = time.Duration(answer.Interval) * time.Second
 	}
 
-	return &Device{
+	return &deviceSignIn{
 		Expires: expires, code: secrets.New(answer.DeviceCode), UserCode: answer.UserCode,
 		URL: firstOf(answer.VerificationURI, DevicePage), interval: interval,
 	}, nil
@@ -89,9 +89,9 @@ func (c *Client) startDevice(ctx context.Context) (*Device, error) {
 //
 // Returns:
 //   - oauth.Token: the tokens, with the refresh token to keep.
-//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], [ErrBadResponse], the cause of
+//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], [errBadResponse], the cause of
 //     ctx, or the call failure.
-func (c *Client) waitDevice(ctx context.Context, device *Device) (oauth.Token, error) {
+func (c *Client) waitDevice(ctx context.Context, device *deviceSignIn) (oauth.Token, error) {
 	// x/oauth2 ends the wait at Expiry, and checks once every Interval seconds.
 	auth := &oauth2.DeviceAuthResponse{
 		DeviceCode: device.code.Reveal(), UserCode: device.UserCode, VerificationURI: device.URL,
@@ -103,10 +103,10 @@ func (c *Client) waitDevice(ctx context.Context, device *Device) (oauth.Token, e
 	}, func(err error) error {
 		// A wait that outlives the code ends without an answer.
 		if _, answered := errors.AsType[*oauth2.RetrieveError](err); !answered && !time.Now().Before(device.Expires) {
-			return ErrCodeExpired
+			return errCodeExpired
 		}
 
-		return oauthFailure(err, ErrCodeExpired)
+		return oauthFailure(err, errCodeExpired)
 	})
 	if err != nil {
 		if ctx.Err() != nil {
@@ -117,7 +117,7 @@ func (c *Client) waitDevice(ctx context.Context, device *Device) (oauth.Token, e
 	}
 
 	if token.RefreshToken == "" {
-		return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w: no refresh token", ErrBadResponse)
+		return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w: no refresh token", errBadResponse)
 	}
 
 	return oauth.TokenOf(token), nil

@@ -63,8 +63,6 @@ type artistWithAlbums struct {
 
 // Album list paging.
 const (
-	// TotalUnknown is the total [Client.AlbumList] reports when the server does not send one.
-	TotalUnknown = -1
 	// maxPage is the most items one list or search call asks for, which is the getAlbumList2
 	// limit.
 	maxPage = 500
@@ -104,7 +102,7 @@ func (a Album) Length() time.Duration {
 // Returns:
 //   - Album: the album.
 //   - []Song: the album's songs.
-//   - error: [ErrNotFound] for an album the server does not have, [ErrBadResponse] for an
+//   - error: [ErrNotFound] for an album the server does not have, [errBadResponse] for an
 //     answer without the album, or the call failure.
 func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	resp, err := c.call(ctx, "getAlbum", url.Values{"id": {id}})
@@ -113,7 +111,7 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	}
 
 	if resp.Album == nil || resp.Album.Album == nil {
-		return Album{}, nil, fmt.Errorf("getAlbum: %w", ErrBadResponse)
+		return Album{}, nil, fmt.Errorf("getAlbum: %w", errBadResponse)
 	}
 
 	return *resp.Album.Album, resp.Album.Song, nil
@@ -132,7 +130,7 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 // Returns:
 //   - []Album: the page, shorter than size at the end of the list.
 //   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
-//     is [TotalUnknown] when the server sends none.
+//     is [catalog.TotalUnknown] when the server sends none.
 //   - error: [catalog.ErrUnsupportedSort] for a value that names no order, which sends no
 //     request. Otherwise the call failure.
 func (c *Client) AlbumList(ctx context.Context, sort catalog.AlbumSort, offset, size int) ([]Album, int, error) {
@@ -168,7 +166,7 @@ func (c *Client) AlbumList(ctx context.Context, sort catalog.AlbumSort, offset, 
 //
 // Returns:
 //   - []Album: the artist's albums.
-//   - error: [ErrNotFound] for an artist the server does not have, [ErrBadResponse] for an
+//   - error: [ErrNotFound] for an artist the server does not have, [errBadResponse] for an
 //     answer without the artist, or the call failure.
 func (c *Client) Artist(ctx context.Context, id string) ([]Album, error) {
 	resp, err := c.call(ctx, "getArtist", url.Values{"id": {id}})
@@ -177,7 +175,7 @@ func (c *Client) Artist(ctx context.Context, id string) ([]Album, error) {
 	}
 
 	if resp.Artist == nil {
-		return nil, fmt.Errorf("getArtist: %w", ErrBadResponse)
+		return nil, fmt.Errorf("getArtist: %w", errBadResponse)
 	}
 
 	return resp.Artist.Album, nil
@@ -206,11 +204,11 @@ func head[T any](items []T, limit int) []T {
 //   - header: the response headers.
 //
 // Returns:
-//   - int: the total, or [TotalUnknown] when the header is missing or does not hold a count.
+//   - int: the total, or [catalog.TotalUnknown] when the header is missing or does not hold a count.
 func listTotal(header http.Header) int {
 	total, err := strconv.Atoi(header.Get(totalHeader))
 	if err != nil || total < 0 {
-		return TotalUnknown
+		return catalog.TotalUnknown
 	}
 
 	return total

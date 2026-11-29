@@ -221,7 +221,7 @@ func TestKindBegin(t *testing.T) {
 	noUser.Text[signin.FieldUser] = ""
 
 	_, err = Kind{}.Begin(t.Context(), signin.MethodPassword, noUser, nil, nil, nil)
-	require.ErrorIs(t, err, ErrNoUser)
+	require.ErrorIs(t, err, errNoUser)
 
 	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, subsonictest.ServerPassword), nil, nil, httpx.NewClient())
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
@@ -252,10 +252,7 @@ func TestKindCheck(t *testing.T) {
 	server := subsonictest.NewTokenServer(t, "12")
 	added := addServer(t, db, creds, "Navidrome", server.URL)
 
-	stored, err := accounts.Credentials(ctx, creds, &added)
-	require.NoError(t, err)
-
-	found, err := Kind{}.Check(ctx, &added, stored, nil, httpx.NewClient())
+	found, err := accounts.Check(ctx, creds, Kind{}, &added, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58.0", found.Summary)
 	assert.Equal(t, 12, found.Albums)
@@ -264,16 +261,17 @@ func TestKindCheck(t *testing.T) {
 	other := added
 	other.User = "someone"
 
-	_, err = Kind{}.Check(ctx, &other, stored, nil, httpx.NewClient())
+	_, err = accounts.Check(ctx, creds, Kind{}, &other, httpx.NewClient())
 	require.ErrorIs(t, err, api.ErrBadCredentials, "the token belongs to its user")
 
 	keyed := api.APIKeyAuth(secrets.New("k3y"))
 
 	_, err = Kind{}.Check(ctx, &added, keyed.Fields(), nil, nil)
-	require.ErrorIs(t, err, ErrKeyHasNoUser)
+	require.ErrorIs(t, err, errKeyHasNoUser)
 
 	_, err = Kind{}.Check(ctx, &added, nil, nil, nil)
-	require.ErrorIs(t, err, api.ErrNoCredentials)
+	require.ErrorIs(t, err, source.ErrSignIn)
+	require.ErrorContains(t, err, "no credentials")
 }
 
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
@@ -449,7 +447,8 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrBadCredentials)
 
 	none := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
-	require.ErrorIs(t, none.Err, api.ErrNoCredentials)
+	require.ErrorIs(t, none.Err, source.ErrSignIn)
+	require.ErrorContains(t, none.Err, "no credentials")
 	assert.Nil(t, none.Open)
 
 	bad := acct
@@ -527,8 +526,8 @@ func methodNames(methods []signin.Method) []string {
 func TestKindErrorCategories(t *testing.T) {
 	t.Parallel()
 
-	require.ErrorIs(t, ErrNoUser, signin.ErrNoUser)
-	require.ErrorIs(t, ErrKeyHasNoUser, signin.ErrUserNotTaken)
+	require.ErrorIs(t, errNoUser, signin.ErrNoUser)
+	require.ErrorIs(t, errKeyHasNoUser, signin.ErrUserNotTaken)
 }
 
 // TestKindDeclaration covers what a Subsonic server tells the frontends: its names, its methods,
@@ -622,7 +621,7 @@ func TestResult(t *testing.T) {
 	found := result("https://music.example", &auth, &api.Login{Software: api.Software{Type: "", API: "1.16.1"}, Albums: 3})
 	assert.Equal(t, []string{"apikey"}, keysOf(found.Secrets))
 	assert.Equal(t, "Subsonic API 1.16.1", found.Summary, "a server that names no software names its API")
-	assert.Equal(t, Name, found.Name)
+	assert.Equal(t, fallbackName, found.Name)
 	assert.Equal(t, 3, found.Albums)
 }
 
@@ -635,12 +634,12 @@ func TestServerName(t *testing.T) {
 		"navidrome":         "Navidrome",
 		"Airsonic Advanced": "Airsonic-Advanced",
 		"gonic/0.16":        "Gonic0.16",
-		"":                  Name,
+		"":                  fallbackName,
 		"Ñandú":             "And",
-		"_.":                Name,
-		"local":             Name,
+		"_.":                fallbackName,
+		"local":             fallbackName,
 	} {
-		assert.Equal(t, want, serverName(software, Name), software)
+		assert.Equal(t, want, serverName(software, fallbackName), software)
 	}
 }
 

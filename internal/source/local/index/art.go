@@ -34,7 +34,7 @@ var _ source.ArtFetcher = (*Catalog)(nil)
 //   - [io.ReadCloser]: the image.
 //   - string: the image's media type, from the tag or the file's extension, or "" when unknown.
 //   - error: [source.ErrNoArt] when the album has no cover or the index does not hold it,
-//     [ErrBadAlbumRef], or the query or open failure.
+//     [errBadAlbumRef], or the query or open failure.
 func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	tracks, err := c.AlbumTracks(ctx, album)
 	if err != nil {

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
@@ -66,7 +66,15 @@ func TestServe(t *testing.T) {
 		assert.Equal(t, "music.home.lan", src.Host)
 		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
-		assert.IsType(t, &cache.Browser{}, src.Browser)
+		query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortAdded}
+		server.EXPECT().Albums(mock.Anything, query).Return(catalog.Page[catalog.Album]{}, nil).Once()
+
+		for range 2 {
+			_, err := src.Browser.Albums(t.Context(), query)
+			require.NoError(t, err)
+		}
+
+		require.NotNil(t, src.Refresh, "a cache in front of the server's browser answers again")
 		assert.Same(t, server, src.Searcher)
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")

@@ -202,12 +202,12 @@ func TestIndexerScanLibrary(t *testing.T) {
 	heard.progress, heard.scanned = nil, nil
 
 	_, err = indexer.ScanLibrary(ctx, nil)
-	require.ErrorIs(t, err, ErrScanning)
+	require.ErrorIs(t, err, errScanning)
 	assert.Empty(t, heard.progress)
 	assert.Empty(t, heard.scanned)
 
 	_, err = indexer.Scan(ctx)
-	require.ErrorIs(t, err, ErrScanning)
+	require.ErrorIs(t, err, errScanning)
 
 	indexer.turn.done()
 
@@ -290,7 +290,7 @@ func TestIndexerExpand(t *testing.T) {
 	require.ErrorIs(t, err, fs.ErrNotExist)
 
 	_, err = indexer.Expand(t.Context(), []string{t.TempDir()})
-	require.ErrorIs(t, err, ErrNoAudio)
+	require.ErrorIs(t, err, errNoAudio)
 }
 
 // TestRootsOrMusic covers the music folders: the ones the settings hold, or else the OS music

@@ -29,7 +29,7 @@ const anyKey = "{key}"
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.
-//   - error: [ErrBadKey] before any request, [ErrNotFound] for an item without a thumbnail,
+//   - error: [errBadKey] before any request, [ErrNotFound] for an item without a thumbnail,
 //     [ErrExpired] for a refused token, or the request failure.
 func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image, error) {
 	err := checkKey(ratingKey)
@@ -53,7 +53,7 @@ func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image,
 //
 // Returns:
 //   - httpx.Image: the image, of at most [source.ArtLimit] bytes.
-//   - error: [ErrBadKey] for another path, before any request, [ErrNotFound] for an image the
+//   - error: [errBadKey] for another path, before any request, [ErrNotFound] for an image the
 //     server does not have, [ErrExpired] for a refused token, or the request failure.
 func (s *MediaServer) Image(ctx context.Context, path string) (httpx.Image, error) {
 	segments, err := imageSegments(path)
@@ -105,7 +105,7 @@ func (s *MediaServer) download(ctx context.Context, target *url.URL) (httpx.Imag
 //
 // Returns:
 //   - []string: the segments.
-//   - error: [ErrBadKey] for any other path.
+//   - error: [errBadKey] for any other path.
 func imageSegments(path string) ([]string, error) {
 	segments := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	forms := [][]string{
@@ -115,7 +115,7 @@ func imageSegments(path string) ([]string, error) {
 	}
 
 	if !slices.ContainsFunc(forms, func(form []string) bool { return slices.EqualFunc(segments, form, fits) }) {
-		return nil, fmt.Errorf("image %q: %w", path, ErrBadKey)
+		return nil, fmt.Errorf("image %q: %w", path, errBadKey)
 	}
 
 	return segments, nil

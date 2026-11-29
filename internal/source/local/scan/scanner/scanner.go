@@ -277,7 +277,7 @@ func (s *Scanner) work(
 ) {
 	for queued := range jobs {
 		track, err := s.readWithin(ctx, dir, queued)
-		if errors.Is(err, ErrStalled) {
+		if errors.Is(err, errStalled) {
 			stalled(err)
 
 			return

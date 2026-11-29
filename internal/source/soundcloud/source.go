@@ -22,10 +22,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// Source plays, searches and lists one SoundCloud account. Every item it lists carries its key,
-// and its refs are URNs. Build one Source for each account in a process, so one session spends
+// service plays, searches and lists one SoundCloud account. Every item it lists carries its key,
+// and its refs are URNs. Build one service for each account in a process, so one session spends
 // the account's refresh tokens. It is safe for concurrent use.
-type Source struct {
+type service struct {
 	// api reads the API as the account.
 	api *api
 	// media fetches the audio and the artwork from the CDN, without the account's token.
@@ -82,12 +82,12 @@ type notes struct {
 const maxNotes = 20000
 
 var (
-	_ source.Source              = (*Source)(nil)
-	_ source.Seeker              = (*Source)(nil)
-	_ source.Browser             = (*Source)(nil)
-	_ source.PlaylistBrowser     = (*Source)(nil)
-	_ source.ArtFetcher          = (*Source)(nil)
-	_ source.AvailabilityChecker = (*Source)(nil)
+	_ source.Source              = (*service)(nil)
+	_ source.Seeker              = (*service)(nil)
+	_ source.Browser             = (*service)(nil)
+	_ source.PlaylistBrowser     = (*service)(nil)
+	_ source.ArtFetcher          = (*service)(nil)
+	_ source.AvailabilityChecker = (*service)(nil)
 )
 
 // fields are the account's credential fields.
@@ -102,12 +102,12 @@ var fields = []string{signin.FieldClientID, signin.FieldClientSecret, signin.Fie
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
+//   - error: as [service.PlaylistTracks] returns.
+func (s *service) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
-// Albums lists no albums: SoundCloud has playlists, which [Source.Playlists] lists.
+// Albums lists no albums: SoundCloud has playlists, which [service.Playlists] lists.
 //
 // Parameters:
 //   - _: the context, which an empty listing does not need.
@@ -116,7 +116,7 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 // Returns:
 //   - catalog.Page[catalog.Album]: an empty page.
 //   - error: [catalog.ErrUnsupportedSort] for any order but [catalog.SortAdded].
-func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+func (s *service) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return source.NoAlbums(query)
 }
 
@@ -128,7 +128,7 @@ func (s *Source) Albums(_ context.Context, query catalog.AlbumQuery) (catalog.Pa
 // Returns:
 //   - catalog.Availability: [catalog.PreviewOnly] or [catalog.Unavailable] for a track
 //     SoundCloud serves as a preview or blocks, or [catalog.Available].
-func (s *Source) Availability(ref string) catalog.Availability {
+func (s *service) Availability(ref string) catalog.Availability {
 	found, _ := s.known.get(ref)
 
 	return found.access
@@ -145,7 +145,7 @@ func (s *Source) Availability(ref string) catalog.Availability {
 //   - error: the calls' failure, or the secrets store's failure to keep a renewed refresh token.
 //     The calls' failure matches [source.ErrSignIn] when signing in again fixes it. The store's
 //     failure leaves the account working until gofi quits.
-func (s *Source) summary(ctx context.Context) (card, error) {
+func (s *service) summary(ctx context.Context) (card, error) {
 	all, me, err := s.listing(ctx)
 	if err != nil {
 		return card{}, err
@@ -172,7 +172,7 @@ func (s card) String() string {
 	return s.User + ", " + count
 }
 
-// newSource returns the source of a signed-in account.
+// newService returns the source of a signed-in account.
 //
 // Parameters:
 //   - client: the HTTP client: the API gets guarded copies, and the CDN a copy that reaches
@@ -182,15 +182,15 @@ func (s card) String() string {
 //   - key: the source's key.
 //
 // Returns:
-//   - *Source: the source.
-//   - error: [ErrBadResponse] for an API address that does not parse.
-func newSource(client *http.Client, session *oauth.Session, base, key string) (*Source, error) {
+//   - *service: the source.
+//   - error: [auth.ErrBadResponse] for an API address that does not parse.
+func newService(client *http.Client, session *oauth.Session, base, key string) (*service, error) {
 	reader, err := newAPI(client, session, base)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Source{
+	return &service{
 		api: reader, media: httpx.Pinned(client, reader.onCDN), known: newNotes(), lists: newListing(), key: key,
 	}, nil
 }
@@ -296,7 +296,7 @@ func (n *notes) unlink(held *noted) {
 // Returns:
 //   - bool: whether the API refused or did not find the track.
 func refused(err error) bool {
-	return errors.Is(err, errForbidden) || errors.Is(err, ErrNotFound)
+	return errors.Is(err, errForbidden) || errors.Is(err, errNotFound)
 }
 
 // connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
@@ -311,13 +311,13 @@ func refused(err error) bool {
 //     fake, or "" for SoundCloud.
 //
 // Returns:
-//   - *Source: the source.
+//   - *service: the source.
 //   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure. The
 //     read's failure matches [source.ErrSignIn] when signing in again fixes it, as for a missing
 //     credential.
 func connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,
-) (*Source, error) {
+) (*service, error) {
 	if creds == nil {
 		return nil, fmt.Errorf("connect %s: read the SoundCloud sign-in: %w", acct.Name, secrets.ErrUnavailable)
 	}
@@ -343,7 +343,7 @@ func connect(
 		Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[signin.FieldRefreshToken],
 	}
 
-	return newSource(client, oauth.NewSession(app, keeper, &token), api, acct.Key())
+	return newService(client, oauth.NewSession(app, keeper, &token), api, acct.Key())
 }
 
 // redirectOf returns the redirect address an account signed in with.

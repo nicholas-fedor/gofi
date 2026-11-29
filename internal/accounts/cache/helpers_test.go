@@ -352,7 +352,7 @@ func askAll(t *testing.T, conn source.Connection, reqs ...request) {
 //
 // Returns:
 //   - source.Connection: the connection.
-func browsing(b *Browser) source.Connection {
+func browsing(b *browser) source.Connection {
 	return source.Connection{Browser: b}
 }
 
@@ -373,7 +373,7 @@ func listing(f *fakeBrowser) source.Connection {
 // Parameters:
 //   - t: the test.
 //   - b: the cache.
-func assertBounded(t *testing.T, b *Browser) {
+func assertBounded(t *testing.T, b *browser) {
 	t.Helper()
 
 	b.mu.Lock()

@@ -34,7 +34,7 @@ func Forget(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields []string,
 ) (Account, error) {
 	if len(fields) == 0 {
-		return Update(ctx, db, acct)
+		return update(ctx, db, acct)
 	}
 
 	if creds == nil {
@@ -47,15 +47,15 @@ func Forget(
 		return slices.Contains(fields, field)
 	})
 
-	stored, err := Credentials(ctx, creds, &kept)
+	stored, err := credentials(ctx, creds, &kept)
 	if err != nil {
 		return Account{}, err
 	}
 
-	return Relink(ctx, db, creds, acct, stored)
+	return relink(ctx, db, creds, acct, stored)
 }
 
-// Relink stores new credentials for an account the user signed in to again and keeps its ID, so the
+// relink stores new credentials for an account the user signed in to again and keeps its ID, so the
 // queue's songs of the source still play. The account's address, user and details are updated to
 // acct's. The address must be http or https with a host, and carry no credentials or query. Only
 // the credential fields reach the secrets store. Stored fields the new credentials do not use are
@@ -71,8 +71,8 @@ func Forget(
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrBadURL], [ErrURLSecrets], [ErrNoAccount], or the secrets or database failure.
-func Relink(
+//   - error: [ErrBadURL], [errURLSecrets], [ErrNoAccount], or the secrets or database failure.
+func relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {
 	_, urlErr := checkURL(acct.URL)

@@ -509,12 +509,12 @@ func TestCompare(t *testing.T) {
 	assert.Zero(t, Compare(all[1], all[1]))
 }
 
-// TestLimit covers the limit a search asks each source by: [LimitAll] when every source is
-// searched, and [LimitOne] when one source is in scope.
+// TestLimit covers the limit a search asks each source by: [limitAll] when every source is
+// searched, and [limitOne] when one source is in scope.
 func TestLimit(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, LimitAll, Limit(""))
-	assert.Equal(t, LimitOne, Limit("subsonic:3"))
-	assert.Equal(t, LimitOne, Limit("attic"))
+	assert.Equal(t, limitAll, Limit(""))
+	assert.Equal(t, limitOne, Limit("subsonic:3"))
+	assert.Equal(t, limitOne, Limit("attic"))
 }

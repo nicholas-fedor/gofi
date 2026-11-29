@@ -30,10 +30,10 @@ type connector interface {
 	Refresh(ctx context.Context) (*pms.MediaServer, error)
 }
 
-// Source plays tracks from one server by their rating key, through the file the server lists for
+// player plays tracks from one server by their rating key, through the file the server lists for
 // each. A Ref saved as the file's part key, as tracks were listed before, plays that file. Each
 // stream is read ahead on its own goroutine, so the audio thread never waits on the network.
-type Source struct {
+type player struct {
 	// conn hands out the server.
 	conn connector
 	// parts maps the rating keys of the tracks opened to the part keys of their files, so each
@@ -56,20 +56,20 @@ type partFile struct {
 const partPrefix = "/library/parts/"
 
 var (
-	_ source.Source = (*Source)(nil)
-	_ source.Seeker = (*Source)(nil)
+	_ source.Source = (*player)(nil)
+	_ source.Seeker = (*player)(nil)
 	_ seek.Fetcher  = partFile{server: nil, key: ""}
 )
 
-// newSource returns a source that streams from the server conn hands out.
+// newPlayer returns a source that streams from the server conn hands out.
 //
 // Parameters:
 //   - conn: hands out the server, refreshing its token when needed.
 //
 // Returns:
-//   - *Source: the source.
-func newSource(conn connector) *Source {
-	return &Source{conn: conn, parts: map[string]string{}, mu: sync.Mutex{}}
+//   - *player: the source's player.
+func newPlayer(conn connector) *player {
+	return &player{conn: conn, parts: map[string]string{}, mu: sync.Mutex{}}
 }
 
 // Open streams a track's file, renewing the token once if the server says it expired.
@@ -82,7 +82,7 @@ func newSource(conn connector) *Source {
 //   - *audio.Stream: the audio, read ahead, named for the codec of its file's extension.
 //   - error: the lookup or stream failure, which wraps [pms.ErrNotFound] for a track or file the
 //     server no longer has.
-func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
+func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -124,7 +124,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //   - *audio.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
 //     the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
+func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	part, err := s.part(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -152,7 +152,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 // Parameters:
 //   - ref: the track's Ref.
 //   - err: the failure to open its file, or nil.
-func (s *Source) forget(ref string, err error) {
+func (s *player) forget(ref string, err error) {
 	if !errors.Is(err, pms.ErrNotFound) {
 		return
 	}
@@ -174,7 +174,7 @@ func (s *Source) forget(ref string, err error) {
 //   - string: the part key.
 //   - error: an error wrapping [pms.ErrNotFound] for a track the server lists without a file, or the
 //     lookup failure.
-func (s *Source) part(ctx context.Context, ref string) (string, error) {
+func (s *player) part(ctx context.Context, ref string) (string, error) {
 	if isPartKey(ref) {
 		return ref, nil
 	}

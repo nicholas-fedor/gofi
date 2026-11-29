@@ -177,10 +177,10 @@ func TestYouTubeGoogleFails(t *testing.T) {
 		},
 		{name: "denied", wait: google.ErrDenied, want: "The Google account denied access"},
 		{
-			name: "api", wait: fmt.Errorf("read the channel: %w", google.ErrAPIDisabled),
+			name: "api", wait: fmt.Errorf("read the channel: %w", signin.ErrAPIDisabled),
 			want: "Enable the YouTube Data API v3 in the Cloud project",
 		},
-		{name: "quota", wait: google.ErrQuota, want: "The Cloud project used up its YouTube quota for today"},
+		{name: "quota", wait: signin.ErrQuota, want: "The Cloud project used up its YouTube quota for today"},
 	}
 
 	for _, tt := range tests {

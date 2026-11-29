@@ -78,7 +78,7 @@ func TestForgetEveryCount(t *testing.T) {
 
 	for _, key := range []string{"s1", "s2"} {
 		for _, kind := range kinds {
-			_, counted := set.Tally(key, kind)
+			_, counted := set.tally(key, kind)
 			assert.False(t, counted, "%s kind %d", key, kind)
 		}
 	}

@@ -4,16 +4,17 @@
 package scanner
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -86,8 +87,8 @@ func indexedTracks(t *testing.T, db *store.Store) []local.Track {
 	return tracksWhere(t, db, "1 = 1")
 }
 
-// tracksWhere returns the indexed tracks a SQL condition on the tracks table picks, by path, as
-// [index.TrackAt] reads each.
+// tracksWhere returns the indexed tracks a SQL condition on the tracks table picks, by path, with
+// every column the scanner writes.
 //
 // Parameters:
 //   - t: the test, failed on a query error.
@@ -100,7 +101,11 @@ func indexedTracks(t *testing.T, db *store.Store) []local.Track {
 func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []local.Track {
 	t.Helper()
 
-	rows, err := db.Read().QueryContext(t.Context(), "SELECT path FROM tracks WHERE "+where+" ORDER BY path", args...)
+	rows, err := db.Read().QueryContext(t.Context(), `
+		SELECT id, root, path, size, mtime, codec, title, artist, album, album_artist, genre, track_no,
+			disc_no, year, duration_ms, COALESCE(stream_codec, ''), COALESCE(bit_depth, 0),
+			COALESCE(sample_rate, 0), track_gain, track_peak, album_gain, album_peak
+		FROM tracks WHERE `+where+` ORDER BY path`, args...)
 	require.NoError(t, err)
 
 	defer func() { _ = rows.Close() }()
@@ -108,12 +113,22 @@ func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []loc
 	var tracks []local.Track
 
 	for rows.Next() {
-		var path []byte
+		var (
+			track    local.Track
+			path     []byte
+			mtime    int64
+			duration int64
+			gain     [4]sql.NullFloat64
+		)
 
-		require.NoError(t, rows.Scan(&path))
+		require.NoError(t, rows.Scan(
+			&track.ID, &track.Root, &path, &track.Size, &mtime, &track.Codec, &track.Title, &track.Artist,
+			&track.Album, &track.AlbumArtist, &track.Genre, &track.TrackNo, &track.DiscNo, &track.Year, &duration,
+			&track.StreamCodec, &track.BitDepth, &track.SampleRate, &gain[0], &gain[1], &gain[2], &gain[3],
+		))
 
-		track, findErr := index.TrackAt(t.Context(), db, string(path))
-		require.NoError(t, findErr)
+		track.Path, track.ModTime = string(path), time.Unix(0, mtime)
+		track.Duration, track.Gain = time.Duration(duration)*time.Millisecond, store.GainOf(gain)
 
 		tracks = append(tracks, track)
 	}

@@ -9,15 +9,16 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"golang.org/x/oauth2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// OAuthError is an answer of Google's OAuth endpoints that gofi has no sentinel for, such as
+// oauthError is an answer of Google's OAuth endpoints that gofi has no sentinel for, such as
 // admin_policy_enforced or org_internal.
-type OAuthError struct {
+type oauthError struct {
 	// Code is Google's error code, or "" when the answer named none.
 	Code string
 	// Description is Google's description of the error, or "".
@@ -26,8 +27,8 @@ type OAuthError struct {
 	Status int
 }
 
-// APIError is an answer of the YouTube Data API that gofi has no sentinel for.
-type APIError struct {
+// apiError is an answer of the YouTube Data API that gofi has no sentinel for.
+type apiError struct {
 	// Reason is the API's reason, such as backendError, or "".
 	Reason string
 	// Message is the API's message, or "".
@@ -73,24 +74,24 @@ var (
 	)
 	// ErrDenied is returned when the user refused the sign-in in the Google account.
 	ErrDenied = signin.Failure("the sign-in was refused in the Google account", signin.ErrDenied)
-	// ErrCodeExpired is returned when the device code expired, or was used, before the user
+	// errCodeExpired is returned when the device code expired, or was used, before the user
 	// approved it. It matches [signin.ErrCodeExpired].
-	ErrCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
-	// ErrAPIDisabled is returned when the YouTube Data API v3 is not enabled in the project of
+	errCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
+	// errAPIDisabled is returned when the YouTube Data API v3 is not enabled in the project of
 	// the OAuth client.
-	ErrAPIDisabled = signin.Failure(
+	errAPIDisabled = signin.Failure(
 		"the YouTube Data API v3 is not enabled in the Google Cloud project", signin.ErrAPIDisabled,
 	)
-	// ErrQuota is returned when the project used up its YouTube Data API quota for the day.
-	ErrQuota = signin.Failure("the Google Cloud project used up its YouTube Data API quota for today", signin.ErrQuota)
+	// errQuota is returned when the project used up its YouTube Data API quota for the day.
+	errQuota = signin.Failure("the Google Cloud project used up its YouTube Data API quota for today", signin.ErrQuota)
 	// ErrSignedOut is returned when Google no longer accepts the account's sign-in, such as a
 	// refresh token the user revoked, one unused for six months, or one of a client in the
 	// Testing state, which lasts seven days. Signing in again fixes it.
 	ErrSignedOut = errors.New("the Google account needs signing in again")
-	// ErrNotFound is returned for a playlist the YouTube Data API does not have.
-	ErrNotFound = errors.New("not found in the YouTube Data API")
-	// ErrBadResponse is returned for an answer gofi cannot read.
-	ErrBadResponse = errors.New("the answer from Google is not one gofi reads")
+	// errNotFound is returned for a playlist the YouTube Data API does not have.
+	errNotFound = errors.New("not found in the YouTube Data API")
+	// errBadResponse is returned for an answer gofi cannot read.
+	errBadResponse = errors.New("the answer from Google is not one gofi reads")
 	// errUnauthorized is an access token the YouTube Data API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
 	// quotaReasons are the reasons of an API answer over the project's quota.
@@ -103,36 +104,16 @@ var (
 //
 // Returns:
 //   - string: Google's code and description, with the status.
-func (e *OAuthError) Error() string {
-	text := fmt.Sprintf("Google's sign-in answered HTTP %d", e.Status)
-
-	if e.Code != "" {
-		text += ": " + e.Code
-	}
-
-	if e.Description != "" {
-		text += ": " + e.Description
-	}
-
-	return text
+func (e *oauthError) Error() string {
+	return answered("Google's sign-in", e.Status, e.Code, e.Description)
 }
 
 // Error describes the answer.
 //
 // Returns:
 //   - string: the API's reason and message, with the status.
-func (e *APIError) Error() string {
-	text := fmt.Sprintf("the YouTube Data API answered HTTP %d", e.Status)
-
-	if e.Reason != "" {
-		text += ": " + e.Reason
-	}
-
-	if e.Message != "" {
-		text += ": " + e.Message
-	}
-
-	return text
+func (e *apiError) Error() string {
+	return answered("the YouTube Data API", e.Status, e.Reason, e.Message)
 }
 
 // oauthAnswer reads an error answer of an OAuth endpoint.
@@ -142,8 +123,8 @@ func (e *APIError) Error() string {
 //     and description.
 //
 // Returns:
-//   - *OAuthError: the error, whose Code the callers turn into a sentinel.
-func oauthAnswer(answer *oauth2.RetrieveError) *OAuthError {
+//   - *oauthError: the error, whose Code the callers turn into a sentinel.
+func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 	var own oauthBody
 
 	// An answer that does not decode leaves the code empty, and the status says the rest.
@@ -154,7 +135,7 @@ func oauthAnswer(answer *oauth2.RetrieveError) *OAuthError {
 		status = answer.Response.StatusCode
 	}
 
-	return &OAuthError{
+	return &oauthError{
 		Code: firstOf(answer.ErrorCode, own.ErrorCode), Description: cut(answer.ErrorDescription), Status: status,
 	}
 }
@@ -164,18 +145,18 @@ func oauthAnswer(answer *oauth2.RetrieveError) *OAuthError {
 //
 // Parameters:
 //   - err: the call's failure, as [oauth2.Config] returns it for an answer.
-//   - grant: the error invalid_grant becomes: [ErrCodeExpired] for a device code, and
+//   - grant: the error invalid_grant becomes: [errCodeExpired] for a device code, and
 //     [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], grant, or a [*OAuthError] for an
-//     error answer, or [ErrBadResponse] for an answer gofi cannot read.
+//   - error: [ErrDenied], [errCodeExpired], [ErrInvalidClient], grant, or a [*oauthError] for an
+//     error answer, or [errBadResponse] for an answer gofi cannot read.
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {
 		// x/oauth2 describes an answer it cannot read in its own words, which may quote the
 		// answer, so none of them is kept.
-		return ErrBadResponse
+		return errBadResponse
 	}
 
 	failure := oauthAnswer(answer)
@@ -184,7 +165,7 @@ func oauthFailure(err, grant error) error {
 	case codeDenied:
 		return ErrDenied
 	case codeExpired:
-		return ErrCodeExpired
+		return errCodeExpired
 	case codeInvalidClient:
 		return ErrInvalidClient
 	case codeInvalidGrant:
@@ -202,8 +183,8 @@ func oauthFailure(err, grant error) error {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for 401, [ErrSignedOut] for a token without the
-//     scope, [ErrAPIDisabled], [ErrQuota], [ErrNotFound] for 404, or a
-//     [*APIError].
+//     scope, [errAPIDisabled], [errQuota], [errNotFound] for 404, or a
+//     [*apiError].
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 
@@ -228,21 +209,45 @@ func apiAnswer(status int, body []byte) error {
 	case status == http.StatusUnauthorized:
 		return errUnauthorized
 	case has(disabledReasons):
-		return ErrAPIDisabled
+		return errAPIDisabled
 	case has(quotaReasons):
-		return ErrQuota
+		return errQuota
 	case slices.Contains(reasons, "insufficientPermissions"):
 		return ErrSignedOut
 	case status == http.StatusNotFound:
-		return ErrNotFound
+		return errNotFound
 	default:
 		reason := ""
 		if len(reasons) > 0 {
 			reason = reasons[0]
 		}
 
-		return &APIError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
+		return &apiError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
 	}
+}
+
+// answered describes an error answer: what answered with which HTTP status, then each detail
+// it sent.
+//
+// Parameters:
+//   - who: what answered, such as Google's sign-in.
+//   - status: the HTTP status.
+//   - details: the answer's code or reason and its description, each left out when "".
+//
+// Returns:
+//   - string: the description.
+func answered(who string, status int, details ...string) string {
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "%s answered HTTP %d", who, status)
+
+	for _, detail := range details {
+		if detail != "" {
+			text.WriteString(": " + detail)
+		}
+	}
+
+	return text.String()
 }
 
 // firstOf returns the first text that is not empty.

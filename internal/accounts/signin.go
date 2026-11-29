@@ -99,7 +99,7 @@ func Record(
 	return Add(ctx, db, creds, &acct, found.Secrets)
 }
 
-// RecordAgain stores what a sign-in to an account again found, as [Relink] does. That is the
+// RecordAgain stores what a sign-in to an account again found, as [relink] does. That is the
 // account's credentials, address, user and details. The account keeps its ID and name.
 //
 // Parameters:
@@ -111,7 +111,7 @@ func Record(
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: the failure of [Relink].
+//   - error: the failure of [relink].
 func RecordAgain(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, found *signin.Result,
 ) (Account, error) {
@@ -119,7 +119,7 @@ func RecordAgain(
 
 	again.URL, again.User, again.Extra = found.URL, found.User, found.Extra
 
-	return Relink(ctx, db, creds, &again, found.Secrets)
+	return relink(ctx, db, creds, &again, found.Secrets)
 }
 
 // Finishing returns the context of the work that follows a sign-in's approval, such as adding

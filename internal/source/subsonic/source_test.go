@@ -247,10 +247,10 @@ func TestSourceOpen(t *testing.T) {
 	}
 
 	_, err := source.Open(t.Context(), "aac")
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	_, err = source.Open(t.Context(), "bad")
-	require.ErrorIs(t, err, ErrUnknownFormat)
+	require.ErrorIs(t, err, errUnknownFormat)
 
 	_, err = source.Open(t.Context(), "missing")
 	require.ErrorIs(t, err, api.ErrNotFound)

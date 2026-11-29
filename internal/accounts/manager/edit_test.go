@@ -27,10 +27,9 @@ func TestManagerApply(t *testing.T) {
 	f := newManagerFixture(t)
 	ctx := t.Context()
 	moved := func(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		moved := *acct
-		moved.URL = "https://moved.home.lan"
-
-		return accounts.Update(ctx, f.db, &moved)
+		return accounts.Readdress(acct, &signin.Inputs{
+			Text: map[string]string{signin.FieldURL: "https://moved.home.lan"}, Secrets: nil,
+		})
 	}
 
 	edited, err := f.manager.apply(ctx, f.navidrome, "Home", nil, moved)

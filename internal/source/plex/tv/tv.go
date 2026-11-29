@@ -32,8 +32,8 @@ type TV struct {
 	id pms.Identity
 }
 
-// PIN is a sign-in code waiting for the user to approve it.
-type PIN struct {
+// pinCode is a sign-in code waiting for the user to approve it.
+type pinCode struct {
 	// Code is what the user's link carries, or what the user enters at [LinkPage].
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
@@ -104,8 +104,8 @@ const (
 	authPage = "https://app.plex.tv/auth#?"
 )
 
-// ErrPending is returned by a claim while the user has not approved the PIN yet.
-var ErrPending = errors.New("waiting for the sign-in to be approved on plex.tv")
+// errPending is returned by a claim while the user has not approved the PIN yet.
+var errPending = errors.New("waiting for the sign-in to be approved on plex.tv")
 
 // ErrSignedOut is returned when plex.tv stops accepting gofi's sign-in, such as after the user
 // removed gofi from the account's authorized devices. It matches [source.ErrSignIn].
@@ -117,9 +117,9 @@ var (
 	ErrNoServer = errors.New("the Plex account has no server")
 )
 
-// ErrSeveralServers is returned when the account has several servers and no name picks one. It
+// errSeveralServers is returned when the account has several servers and no name picks one. It
 // matches [signin.ErrSeveralChoices].
-var ErrSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
+var errSeveralServers = signin.Failure("the Plex account has several servers", signin.ErrSeveralChoices)
 
 // NewTV returns a plex.tv client for this gofi.
 //
@@ -180,7 +180,7 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 //
 // Returns:
 //   - string: the link to open in a browser.
-func (t *TV) authURL(pin PIN) string {
+func (t *TV) authURL(pin pinCode) string {
 	query := url.Values{
 		"clientID":                 {t.id.ClientID},
 		"code":                     {pin.Code},
@@ -198,8 +198,8 @@ func (t *TV) authURL(pin PIN) string {
 //
 // Returns:
 //   - secrets.Secret: the account token.
-//   - error: [ErrPending] before approval, or the call failure.
-func (t *TV) claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
+//   - error: [errPending] before approval, or the call failure.
+func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
 
 	target.RawQuery = url.Values{"code": {pin.Code}}.Encode()
@@ -212,7 +212,7 @@ func (t *TV) claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	}
 
 	if result.AuthToken == nil || *result.AuthToken == "" {
-		return secrets.Secret{}, ErrPending
+		return secrets.Secret{}, errPending
 	}
 
 	return secrets.New(*result.AuthToken), nil
@@ -228,20 +228,20 @@ func (t *TV) claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 // Returns:
 //   - PIN: the PIN to show the user, with how long it stays valid.
 //   - error: the call failure.
-func (t *TV) createPIN(ctx context.Context, kind codeKind) (PIN, error) {
+func (t *TV) createPIN(ctx context.Context, kind codeKind) (pinCode, error) {
 	target := t.base.JoinPath("api", "v2", "pins")
 
 	target.RawQuery = url.Values{"strong": {string(kind)}}.Encode()
 
-	var pin PIN
+	var pin pinCode
 
 	err := pms.GetJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
 	if err != nil {
-		return PIN{}, err
+		return pinCode{}, err
 	}
 
 	if pin.ID == 0 || pin.Code == "" {
-		return PIN{}, fmt.Errorf("create PIN: %w", pms.ErrBadResponse)
+		return pinCode{}, fmt.Errorf("create PIN: %w", pms.ErrBadResponse)
 	}
 
 	return pin, nil
@@ -288,7 +288,7 @@ func (b *flexBool) UnmarshalJSON(raw []byte) error {
 // Returns:
 //   - Resource: the server.
 //   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers'
-//     names when none has the name. [ErrSeveralServers] with the servers' names when
+//     names when none has the name. [errSeveralServers] with the servers' names when
 //     name is empty and the account has several.
 func choose(servers []Resource, name string) (Resource, error) {
 	names := make([]string, 0, len(servers))
@@ -306,7 +306,7 @@ func choose(servers []Resource, name string) (Resource, error) {
 	case name == "" && len(servers) == 1:
 		return servers[0], nil
 	case name == "":
-		return Resource{}, fmt.Errorf("%w: %s", ErrSeveralServers, strings.Join(names, ", "))
+		return Resource{}, fmt.Errorf("%w: %s", errSeveralServers, strings.Join(names, ", "))
 	case index < 0:
 		return Resource{}, fmt.Errorf("%w %q: the servers are %s", ErrNoServer, name, strings.Join(names, ", "))
 	default:

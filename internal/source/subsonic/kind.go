@@ -25,19 +25,19 @@ type Kind struct{}
 
 // What a Subsonic server is called when it does not name its software.
 const (
-	// Name names a Subsonic server that does not name its software.
-	Name = "Subsonic"
+	// fallbackName names a Subsonic server that does not name its software.
+	fallbackName = "Subsonic"
 	// apiCopy names a server that does not name its software, before its API version.
 	apiCopy = "Subsonic API "
 )
 
 var (
-	// ErrNoUser is returned for a Subsonic password with no user name. It matches
+	// errNoUser is returned for a Subsonic password with no user name. It matches
 	// [signin.ErrNoUser].
-	ErrNoUser = signin.Failure("a user name is needed with a password", signin.ErrNoUser)
-	// ErrKeyHasNoUser is returned for a user name given to a Subsonic source that logs in with an
+	errNoUser = signin.Failure("a user name is needed with a password", signin.ErrNoUser)
+	// errKeyHasNoUser is returned for a user name given to a Subsonic source that logs in with an
 	// API key, which sends no user. It matches [signin.ErrUserNotTaken].
-	ErrKeyHasNoUser = signin.Failure(
+	errKeyHasNoUser = signin.Failure(
 		"a source that logs in with an API key has no user name (give a password)", signin.ErrUserNotTaken,
 	)
 )
@@ -58,7 +58,7 @@ var _ accounts.Kind = Kind{}
 //
 // Returns:
 //   - signin.Flow: the flow.
-//   - error: [signin.ErrUnknownMethod], [ErrNoUser], or a password that makes no token.
+//   - error: [signin.ErrUnknownMethod], [errNoUser], or a password that makes no token.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (Kind) Begin(
@@ -71,7 +71,7 @@ func (Kind) Begin(
 	case signin.MethodPassword:
 		user := in.Text[signin.FieldUser]
 		if user == "" {
-			return nil, ErrNoUser
+			return nil, errNoUser
 		}
 
 		var err error
@@ -110,8 +110,8 @@ func (Kind) Begin(
 //
 // Returns:
 //   - signin.Result: what the login found.
-//   - error: [api.ErrNoCredentials], [ErrKeyHasNoUser] for an API key with a user, or a [api.LogIn]
-//     failure such as [api.ErrBadCredentials].
+//   - error: an error for an account with no credentials, [errKeyHasNoUser] for an API key with a
+//     user, or a [api.LogIn] failure such as [api.ErrBadCredentials].
 func (Kind) Check(
 	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
 	client *http.Client,
@@ -122,7 +122,7 @@ func (Kind) Check(
 	}
 
 	if !auth.APIKey.Empty() && acct.User != "" {
-		return signin.Result{}, ErrKeyHasNoUser
+		return signin.Result{}, errKeyHasNoUser
 	}
 
 	login, err := api.LogIn(ctx, acct.URL, auth, client)
@@ -171,7 +171,7 @@ func (k Kind) Connect(
 //   - accounts.Declaration: the declaration.
 func (k Kind) Declaration() accounts.Declaration {
 	return accounts.Declaration{
-		Name: accounts.KindSubsonic, Label: Name, Home: "", DefaultName: "", Methods: k.Methods(),
+		Name: accounts.KindSubsonic, Label: fallbackName, Home: "", DefaultName: "", Methods: k.Methods(),
 		EditFields:    []string{signin.FieldURL, signin.FieldUser, signin.FieldPassword},
 		StoreOnSignIn: false, RenewsOnCheck: false, Renames: false, UserSignsIn: false, Relink: false,
 		PlaysVideos: false, UserPosted: false,
@@ -272,7 +272,7 @@ func (Kind) Ready(context.Context) error {
 //
 // Returns:
 //   - accounts.Account: the account after the edit.
-//   - error: [accounts.ErrBadURL] or [accounts.ErrURLSecrets].
+//   - error: [accounts.ErrBadURL] or an error for an address that holds credentials.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
 }
@@ -302,8 +302,8 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 //   - signin.Result: the result.
 func result(rawURL string, auth *api.Auth, login *api.Login) signin.Result {
 	return signin.Result{
-		Secrets: auth.Fields(), Extra: nil, Name: serverName(login.Software.Type, Name), URL: rawURL, User: auth.User,
-		Software: login.Software.Type, Summary: softwareLabel(&login.Software), Albums: login.Albums,
+		Secrets: auth.Fields(), Extra: nil, Name: serverName(login.Software.Type, fallbackName), URL: rawURL,
+		User: auth.User, Software: login.Software.Type, Summary: softwareLabel(&login.Software), Albums: login.Albums,
 	}
 }
 

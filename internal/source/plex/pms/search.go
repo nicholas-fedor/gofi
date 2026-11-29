@@ -54,7 +54,7 @@ type searchHub struct {
 //
 // Returns:
 //   - []Metadata: the items the server has.
-//   - error: [ErrBadKey] before any request, or the call failure.
+//   - error: [errBadKey] before any request, or the call failure.
 func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Metadata, error) {
 	if len(ratingKeys) == 0 {
 		return nil, nil
@@ -95,10 +95,10 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 // Returns:
 //   - []Hub: the groups of artists, albums and tracks that have results, in the server's
 //     order. Tracks may come without their files, which [MediaServer.Metadata] fills in.
-//   - error: [ErrBadPage] before any request, or the call failure.
+//   - error: [errBadPage] before any request, or the call failure.
 func (s *MediaServer) Search(ctx context.Context, query string, limit int) ([]Hub, error) {
 	if limit < 1 {
-		return nil, fmt.Errorf("%d results of each type: %w", limit, ErrBadPage)
+		return nil, fmt.Errorf("%d results of each type: %w", limit, errBadPage)
 	}
 
 	query = strings.TrimSpace(query)

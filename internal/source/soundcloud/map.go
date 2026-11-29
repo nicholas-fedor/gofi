@@ -141,7 +141,7 @@ var (
 // Returns:
 //   - catalog.Playlist: the playlist, whose ref is its URN, with no length when the API writes a
 //     negative one or one too long for a duration.
-func (s *Source) playlistOf(item *playlist) catalog.Playlist {
+func (s *service) playlistOf(item *playlist) catalog.Playlist {
 	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: catalog.Available})
 
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
@@ -163,7 +163,7 @@ func (s *Source) playlistOf(item *playlist) catalog.Playlist {
 //
 // Returns:
 //   - catalog.DatedPlaylist: the playlist, with when it was created and last changed.
-func (s *Source) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
+func (s *service) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
 	return catalog.DatedPlaylist{
 		Created: apiDate(item.CreatedAt), Changed: apiDate(item.LastModified), Playlist: s.playlistOf(item),
 	}
@@ -178,7 +178,7 @@ func (s *Source) datedPlaylistOf(item *playlist) catalog.DatedPlaylist {
 // Returns:
 //   - catalog.Track: the track, whose ref and album ref are its URN, with no length when the API
 //     writes a negative one or one too long for a duration.
-func (s *Source) trackOf(item *track) catalog.Track {
+func (s *service) trackOf(item *track) catalog.Track {
 	length, ok := audio.FrameTime(item.Duration, int(time.Second/time.Millisecond))
 	if !ok {
 		length = 0
@@ -205,7 +205,7 @@ func (s *Source) trackOf(item *track) catalog.Track {
 //
 // Returns:
 //   - []catalog.Track: the tracks, in order, without those that have no URN.
-func (s *Source) tracksOf(items []track) []catalog.Track {
+func (s *service) tracksOf(items []track) []catalog.Track {
 	tracks := make([]catalog.Track, 0, len(items))
 
 	for i := range items {
@@ -253,10 +253,10 @@ func artURL(raw string) string {
 //   - ref: the ref.
 //
 // Returns:
-//   - error: [ErrBadRef], or nil.
+//   - error: [errBadRef], or nil.
 func checkTrack(ref string) error {
 	if !trackURN.MatchString(ref) {
-		return fmt.Errorf("%w: %q", ErrBadRef, ref)
+		return fmt.Errorf("%w: %q", errBadRef, ref)
 	}
 
 	return nil

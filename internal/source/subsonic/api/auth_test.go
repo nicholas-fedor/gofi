@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -49,7 +50,7 @@ func TestAPIKeyAuth(t *testing.T) {
 	assert.Equal(t, url.Values{"apiKey": {subsonictest.CatalogKey}}, query)
 
 	empty := Auth{}
-	require.ErrorIs(t, empty.apply(url.Values{}), ErrNoCredentials)
+	require.ErrorIs(t, empty.apply(url.Values{}), errNoCredentials)
 }
 
 // TestFieldsRoundTrip covers token and API key credentials surviving the trip through stored
@@ -71,10 +72,10 @@ func TestFieldsRoundTrip(t *testing.T) {
 	assert.Equal(t, key, back)
 
 	_, err = AuthFromFields(subsonictest.ServerUser, map[string]secrets.Secret{fieldToken: secrets.New("t")})
-	require.ErrorIs(t, err, ErrNoCredentials)
+	require.ErrorIs(t, err, errNoCredentials)
 
 	_, err = AuthFromFields("", token.Fields())
-	require.ErrorIs(t, err, ErrNoCredentials)
+	require.ErrorIs(t, err, errNoCredentials)
 }
 
 // passwordAuth returns the credentials of nick made from password.
@@ -103,7 +104,7 @@ func TestLogIn(t *testing.T) {
 
 	login, err = LogIn(ctx, subsonictest.NewTokenServer(t, "").URL, passwordAuth(t, subsonictest.ServerPassword), httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, TotalUnknown, login.Albums)
+	assert.Equal(t, catalog.TotalUnknown, login.Albums)
 
 	_, err = LogIn(ctx, subsonictest.NewTokenServer(t, "").URL, passwordAuth(t, "wrong"), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials)

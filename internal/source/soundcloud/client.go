@@ -66,11 +66,11 @@ var cdnHosts = []string{"sndcdn.com", "soundcloud.cloud"}
 //
 // Returns:
 //   - *api: the API.
-//   - error: [ErrBadResponse] for an address that does not parse.
+//   - error: [auth.ErrBadResponse] for an address that does not parse.
 func newAPI(client *http.Client, session *oauth.Session, base string) (*api, error) {
 	parsed, err := url.Parse(base)
 	if err != nil {
-		return nil, fmt.Errorf("%w: the API's address does not parse", ErrBadResponse)
+		return nil, fmt.Errorf("%w: the API's address does not parse", auth.ErrBadResponse)
 	}
 
 	links := httpx.Guard(client)
@@ -88,7 +88,7 @@ func newAPI(client *http.Client, session *oauth.Session, base string) (*api, err
 //   - call: the call.
 //
 // Returns:
-//   - error: the call's failure, the renewal's, or [ErrSignedOut] when no new token fixes a
+//   - error: the call's failure, the renewal's, or [auth.ErrSignedOut] when no new token fixes a
 //     refusal. A failure that signing in again fixes is wrapped with [source.ErrSignIn].
 func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) error) error {
 	access, err := a.session.Access(ctx, secrets.Secret{})
@@ -108,7 +108,7 @@ func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) e
 
 	err = call(access)
 	if errors.Is(err, errUnauthorized) {
-		return signedOut(ErrSignedOut)
+		return signedOut(auth.ErrSignedOut)
 	}
 
 	return err
@@ -121,10 +121,10 @@ func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) e
 //
 // Returns:
 //   - *[url.URL]: target.
-//   - error: [ErrForeignLink] for an address off SoundCloud's CDN.
+//   - error: [errForeignLink] for an address off SoundCloud's CDN.
 func (a *api) cdn(target *url.URL) (*url.URL, error) {
 	if !a.onCDN(target) {
-		return nil, fmt.Errorf("%w: a stream link off SoundCloud's CDN", ErrForeignLink)
+		return nil, fmt.Errorf("%w: a stream link off SoundCloud's CDN", errForeignLink)
 	}
 
 	return target, nil
@@ -139,12 +139,12 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
 //     request failure with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	if !a.onAPI(target) {
-		return ErrForeignLink
+		return errForeignLink
 	}
 
 	return a.authorized(ctx, func(access secrets.Secret) error {
@@ -206,8 +206,8 @@ func (a *api) path(query url.Values, segments ...string) *url.URL {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: a refused access token or request, [ErrNotFound],
-//     [auth.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse],
+//   - error: a refused access token or request, [errNotFound],
+//     [auth.ErrRateLimited] or an [*apiError] for an error answer, [auth.ErrBadResponse],
 //     or the request failure.
 func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -231,7 +231,7 @@ func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, 
 
 	err = json.Unmarshal(body, into)
 	if err != nil {
-		return fmt.Errorf("%w: %d bytes of JSON that do not decode", ErrBadResponse, len(body))
+		return fmt.Errorf("%w: %d bytes of JSON that do not decode", auth.ErrBadResponse, len(body))
 	}
 
 	return nil
@@ -246,8 +246,8 @@ func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, 
 //
 // Returns:
 //   - *[url.URL]: the address, resolved against the link.
-//   - error: a refused access token or request, [ErrNotFound],
-//     [auth.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse] for
+//   - error: a refused access token or request, [errNotFound],
+//     [auth.ErrRateLimited] or an [*apiError] for an error answer, [auth.ErrBadResponse] for
 //     an answer that is no redirect, or the request failure.
 func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secret) (*url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -263,7 +263,7 @@ func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secr
 	if resp.StatusCode < http.StatusMultipleChoices || resp.StatusCode >= http.StatusBadRequest {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, bodyLimit)) //nolint:errcheck // The status says enough.
 		if resp.StatusCode == http.StatusOK {
-			return nil, fmt.Errorf("%w: a stream link answered without a redirect", ErrBadResponse)
+			return nil, fmt.Errorf("%w: a stream link answered without a redirect", auth.ErrBadResponse)
 		}
 
 		return nil, apiAnswer(resp.StatusCode, body)
@@ -271,7 +271,7 @@ func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secr
 
 	location, err := resp.Location()
 	if err != nil {
-		return nil, fmt.Errorf("%w: a stream link redirects nowhere (HTTP %s)", ErrBadResponse,
+		return nil, fmt.Errorf("%w: a stream link redirects nowhere (HTTP %s)", auth.ErrBadResponse,
 			strconv.Itoa(resp.StatusCode))
 	}
 

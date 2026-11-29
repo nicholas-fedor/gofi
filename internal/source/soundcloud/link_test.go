@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
 // startLink starts a sign-in to the fake's app on a free loopback port.
@@ -114,10 +113,15 @@ func TestLinkPaste(t *testing.T) {
 
 	back := browse(t, fake, link)
 
-	require.ErrorIs(t, link.paste(t.Context(), link.redirectAddress()+"?code=x&state=other"), auth.ErrState)
-	require.ErrorIs(t, link.paste(t.Context(), link.redirectAddress()+"?state="+mustQuery(t, back).Get("state")),
-		auth.ErrNoCode)
-	require.ErrorIs(t, link.paste(t.Context(), "http://127.0.0.1:1/elsewhere"), auth.ErrNotRedirect)
+	state := link.paste(t.Context(), link.redirectAddress()+"?code=x&state=other")
+	require.ErrorIs(t, state, signin.ErrOtherSignIn)
+	require.ErrorContains(t, state, "its state does not match")
+	noCode := link.paste(t.Context(), link.redirectAddress()+"?state="+mustQuery(t, back).Get("state"))
+	require.ErrorIs(t, noCode, signin.ErrOtherSignIn)
+	require.ErrorContains(t, noCode, "the address holds no sign-in code")
+	elsewhere := link.paste(t.Context(), "http://127.0.0.1:1/elsewhere")
+	require.ErrorIs(t, elsewhere, signin.ErrBadRedirect)
+	require.ErrorContains(t, elsewhere, "the address is not the sign-in's redirect address")
 
 	require.NoError(t, link.paste(t.Context(), back))
 
@@ -167,10 +171,12 @@ func TestLinkRefusals(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
 	link := startLink(t, fake)
 
-	require.ErrorIs(t, link.paste(t.Context(), browse(t, fake, link)), auth.ErrDenied)
+	denied := link.paste(t.Context(), browse(t, fake, link))
+	require.ErrorIs(t, denied, signin.ErrDenied)
+	require.ErrorContains(t, denied, "the sign-in was refused on SoundCloud")
 
 	_, _, err = link.credentials(t.Context())
-	require.ErrorIs(t, err, ErrNotApproved)
+	require.ErrorIs(t, err, errNotApproved)
 
 	alone, err := startAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")

@@ -148,7 +148,7 @@ func TestRedialBackoff(t *testing.T) {
 		}}
 
 		_, err := scripted(transport).redial(t.Context(), testStation, new(audio.LiveFeed))
-		require.ErrorIs(t, err, ErrDropped)
+		require.ErrorIs(t, err, errDropped)
 		require.ErrorIs(t, err, errRefused)
 
 		seconds := []int{1, 3, 7, 15, 31, 61, 91, 121}
@@ -257,7 +257,7 @@ func TestRedialNeedsAudio(t *testing.T) {
 				}}
 
 				_, err := scripted(transport).redial(t.Context(), testStation, new(audio.LiveFeed))
-				require.ErrorIs(t, err, ErrDropped)
+				require.ErrorIs(t, err, errDropped)
 				require.ErrorIs(t, err, errSilent)
 			})
 		})
@@ -279,7 +279,7 @@ func TestRedialCanceled(t *testing.T) {
 
 		_, err := scripted(transport).redial(ctx, testStation, new(audio.LiveFeed))
 		require.ErrorIs(t, err, context.DeadlineExceeded)
-		require.NotErrorIs(t, err, ErrDropped)
+		require.NotErrorIs(t, err, errDropped)
 		assert.Len(t, transport.times(), 1)
 	})
 }

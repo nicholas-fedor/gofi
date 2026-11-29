@@ -228,7 +228,7 @@ func scopedResults() catalog.Results {
 		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})
 
-	for len(found.Tracks) < search.LimitOne {
+	for len(found.Tracks) < search.Limit("one source") {
 		found.Tracks = append(found.Tracks, board.Tracks[len(found.Tracks)%len(board.Tracks)])
 	}
 

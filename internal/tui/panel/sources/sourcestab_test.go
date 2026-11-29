@@ -591,7 +591,7 @@ func localAlbums() *library.AlbumsBrowser {
 func mouseSources(tested *accountstest.TestedServer) []source.Connection {
 	srcs := rig.Over(localAlbums(), rig.ListingBrowser(mouseServerKey, 30, 30))
 
-	srcs[0].Sorts, srcs[0].Status = index.AlbumSorts(), source.StatusConnected
+	srcs[0].Sorts, srcs[0].Status = index.NewConnection(nil).Sorts, source.StatusConnected
 	srcs[1].Searcher, srcs[1].Test = tested, tested.Test
 	srcs[1].Kind, srcs[1].Label, srcs[1].Status = accounts.KindSubsonic, "Subsonic", source.StatusConnected
 

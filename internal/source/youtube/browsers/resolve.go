@@ -12,8 +12,8 @@ import (
 	"unicode"
 )
 
-// ErrNoProfile is returned when gofi finds no profile of a browser to read cookies from.
-var ErrNoProfile = errors.New("no browser profile found")
+// errNoProfile is returned when gofi finds no profile of a browser to read cookies from.
+var errNoProfile = errors.New("no browser profile found")
 
 // Resolve writes the browser and profile as yt-dlp's --cookies-from-browser option reads them on
 // this computer. It resolves them again for each run, so a profile the user makes or a default
@@ -35,7 +35,7 @@ var ErrNoProfile = errors.New("no browser profile found")
 //
 // Returns:
 //   - string: the option's value, such as firefox:/home/me/.zen/abcd.Default or brave.
-//   - error: [ErrNoProfile] for a fork with no such profile, or [ErrBadProfile] for a folder
+//   - error: [errNoProfile] for a fork with no such profile, or [ErrBadProfile] for a folder
 //     yt-dlp would misread. Each names the browser and never the folder.
 func (p *Places) Resolve(cookies Cookies) (string, error) {
 	switch familyOf(cookies.Browser) {
@@ -57,7 +57,7 @@ func (p *Places) Resolve(cookies Cookies) (string, error) {
 //
 // Returns:
 //   - string: the option's value.
-//   - error: [ErrNoProfile] or [ErrBadProfile].
+//   - error: [errNoProfile] or [ErrBadProfile].
 func (p *Places) resolveFirefox(cookies Cookies) (string, error) {
 	fork := cookies.Browser != browserFirefox
 	if !fork && (cookies.Profile == "" || isPathProfile(cookies.Profile)) {
@@ -186,12 +186,12 @@ func isPathProfile(profile string) bool {
 //   - cookies: the browser and profile.
 //
 // Returns:
-//   - error: [ErrNoProfile].
+//   - error: [errNoProfile].
 func noProfile(cookies Cookies) error {
 	if cookies.Profile == "" {
-		return fmt.Errorf("%w: %s keeps no profile on this computer", ErrNoProfile, Title(cookies.Browser))
+		return fmt.Errorf("%w: %s keeps no profile on this computer", errNoProfile, Title(cookies.Browser))
 	}
 
-	return fmt.Errorf("%w: %s has no profile named %q", ErrNoProfile, Title(cookies.Browser),
+	return fmt.Errorf("%w: %s has no profile named %q", errNoProfile, Title(cookies.Browser),
 		cookies.Profile)
 }

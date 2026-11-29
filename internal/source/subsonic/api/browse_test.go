@@ -59,15 +59,15 @@ func TestAlbumList(t *testing.T) {
 		},
 		{
 			name: "no total header", total: "", body: pageOfTwo, offset: 0, size: 2,
-			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "total that is not a number", total: "lots", body: pageOfTwo, offset: 0, size: 2,
-			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "negative total", total: "-3", body: pageOfTwo, offset: 0, size: 2,
-			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "2", want: []Album{mezzanine, dummy}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "short page at the end", total: "101", body: pageOfOne, offset: 100, size: 100,
@@ -84,19 +84,19 @@ func TestAlbumList(t *testing.T) {
 		},
 		{
 			name: "no list at all", total: "", body: `{"subsonic-response":{"status":"ok"}}`, offset: 0, size: 100,
-			wantOffset: "0", wantSize: "100", want: nil, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "100", want: nil, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "size below one asks for one", total: "", body: pageOfOne, offset: 0, size: 0,
-			wantOffset: "0", wantSize: "1", want: []Album{mezzanine}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "1", want: []Album{mezzanine}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "size above the limit asks for 500", total: "", body: pageOfTwo, offset: 0, size: 1000,
-			wantOffset: "0", wantSize: "500", want: []Album{mezzanine, dummy}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "500", want: []Album{mezzanine, dummy}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "negative offset starts at the top", total: "", body: pageOfOne, offset: -5, size: 10,
-			wantOffset: "0", wantSize: "10", want: []Album{mezzanine}, wantTotal: TotalUnknown,
+			wantOffset: "0", wantSize: "10", want: []Album{mezzanine}, wantTotal: catalog.TotalUnknown,
 		},
 		{
 			name: "overfilled page is cut to size", total: "2", body: pageOfTwo, offset: 0, size: 1,
@@ -175,12 +175,12 @@ func TestAlbum(t *testing.T) {
 		},
 		{
 			name: "no album", body: `{"subsonic-response":{"status":"ok"}}`,
-			want: Album{}, wantSongs: []string{}, wantErr: ErrBadResponse,
+			want: Album{}, wantSongs: []string{}, wantErr: errBadResponse,
 		},
 		{
 			name: "songs without the album",
 			body: `{"subsonic-response":{"status":"ok","album":{"song":[{"id":"s9","title":"Angel"}]}}}`,
-			want: Album{}, wantSongs: []string{}, wantErr: ErrBadResponse,
+			want: Album{}, wantSongs: []string{}, wantErr: errBadResponse,
 		},
 	}
 
@@ -275,7 +275,7 @@ func TestArtist(t *testing.T) {
 			wantErr: nil,
 		},
 		{
-			name: "no artist", body: `{"subsonic-response":{"status":"ok"}}`, want: nil, wantErr: ErrBadResponse,
+			name: "no artist", body: `{"subsonic-response":{"status":"ok"}}`, want: nil, wantErr: errBadResponse,
 		},
 	}
 
@@ -349,11 +349,11 @@ func TestBrowseErrors(t *testing.T) {
 		},
 		{
 			name: "HTTP failure", password: subsonictest.ServerPassword, status: http.StatusInternalServerError, body: "boom",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 		{
 			name: "not Subsonic JSON", password: subsonictest.ServerPassword, status: http.StatusOK, body: "<html>",
-			wantErr: ErrBadResponse,
+			wantErr: errBadResponse,
 		},
 	}
 

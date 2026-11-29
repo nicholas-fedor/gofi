@@ -83,8 +83,8 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 //   - client: the HTTP client the source calls the server through.
 //
 // Returns:
-//   - *Source: the source, as the server hands it out.
-func sourceOf(t *testing.T, url string, client *http.Client) *Source {
+//   - *player: the source, as the server hands it out.
+func sourceOf(t *testing.T, url string, client *http.Client) *player {
 	t.Helper()
 
 	acct := accounts.Account{
@@ -96,7 +96,7 @@ func sourceOf(t *testing.T, url string, client *http.Client) *Source {
 	server, err := newServer(&acct, fields, client, api.StreamContainers)
 	require.NoError(t, err)
 
-	played, ok := server.Source().(*Source)
+	played, ok := server.Source().(*player)
 	require.True(t, ok)
 
 	return played

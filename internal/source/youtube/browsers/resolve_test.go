@@ -115,11 +115,11 @@ func TestBrowserSpecFails(t *testing.T) {
 		says    string
 	}{
 		{
-			name: "no such profile", cookies: Cookies{Browser: browserZen, Profile: "Gaming"}, want: ErrNoProfile,
+			name: "no such profile", cookies: Cookies{Browser: browserZen, Profile: "Gaming"}, want: errNoProfile,
 			says: `Zen has no profile named "Gaming"`,
 		},
 		{
-			name: "no profile at all", cookies: Cookies{Browser: browserLibreWolf, Profile: ""}, want: ErrNoProfile,
+			name: "no profile at all", cookies: Cookies{Browser: browserLibreWolf, Profile: ""}, want: errNoProfile,
 			says: "LibreWolf keeps no profile on this computer",
 		},
 		{

@@ -24,18 +24,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
-// Source plays podcast episodes by their IDs, which are the refs of their queue items, and
-// lists and searches the podcasts in the database.
+// Source plays podcast episodes by their IDs, which are the refs of their queue items, from their
+// start or partway through.
 type Source struct {
 	// db is the database the podcasts are in.
 	db *store.Store
-	// http fetches the public feeds' audio and cover art.
+	// http fetches the public feeds' audio.
 	http *http.Client
-	// private fetches the private feeds' audio and cover art, passing their addresses to no
-	// other server.
+	// private fetches the private feeds' audio, passing its addresses to no other server.
 	private *http.Client
-	// locate finds the addresses of the audio and the cover art. The database keeps them for a
-	// public feed, and the library reads a private feed's from the feed itself.
+	// locate finds the addresses of the audio. The database keeps them for a public feed, and the
+	// library reads a private feed's from the feed itself.
 	locate *podcasts.Library
 }
 
@@ -53,10 +52,10 @@ type enclosure struct {
 }
 
 var (
-	// ErrUnknownFormat is returned for an episode whose audio format gofi cannot tell.
-	ErrUnknownFormat = errors.New("unsupported episode format")
-	// ErrRefused is returned when the host refuses an episode's audio.
-	ErrRefused = errors.New("the host refused the episode")
+	// errUnknownFormat is returned for an episode whose audio format gofi cannot tell.
+	errUnknownFormat = errors.New("unsupported episode format")
+	// errRefused is returned when the host refuses an episode's audio.
+	errRefused = errors.New("the host refused the episode")
 )
 
 var (
@@ -70,8 +69,7 @@ var (
 // Parameters:
 //   - db: the database.
 //   - client: the HTTP client, usually [httpx.NewClient].
-//   - locate: the [podcasts.Library] of db, which finds the addresses of the audio and the
-//     cover art.
+//   - locate: the [podcasts.Library] of db, which finds the addresses of the audio.
 //
 // Returns:
 //   - *Source: the source.
@@ -91,7 +89,7 @@ func NewSource(db *store.Store, client *http.Client, locate *podcasts.Library) *
 //   - *audio.Stream: the audio, named so its extension gives the codec, with the episode's
 //     length when the feed gives it.
 //   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed],
-//     [ErrRefused], [ErrUnknownFormat], or the redacted request failure.
+//     [errRefused], [errUnknownFormat], or the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
@@ -112,7 +110,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	if codec == audio.CodecUnknown {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, episode.EnclosureType)
+		return nil, fmt.Errorf("%w: %q", errUnknownFormat, episode.EnclosureType)
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
@@ -170,7 +168,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: [ErrRefused], or the redacted request failure.
+//   - error: [errRefused], or the redacted request failure.
 func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
 	return e.get(ctx, http.Header{"Range": {httpx.RangeHeader(first, last)}})
 }
@@ -228,9 +226,8 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 	return episode, nil
 }
 
-// privateFile returns a file a private feed names, such as its audio or its cover art. A client
-// that passes its address to no other server fetches it. Its failures show only the address's
-// scheme and host.
+// privateFile returns an audio file a private feed names. A client that passes its address to
+// no other server fetches it. Its failures show only the address's scheme and host.
 //
 // Parameters:
 //   - address: the file's address.
@@ -255,7 +252,7 @@ func (s *Source) privateFile(address, feed string) enclosure {
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
-//   - error: [ErrRefused] for another status, or the redacted request failure.
+//   - error: [errRefused] for another status, or the redacted request failure.
 func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response, error) {
 	// A public feed may not lead gofi onto the user's own network.
 	req, err := http.NewRequestWithContext(httpx.WithOrigin(ctx, e.origin), http.MethodGet, e.address, http.NoBody)
@@ -275,7 +272,7 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", ErrRefused, resp.StatusCode)
+		return nil, fmt.Errorf("%w: HTTP %d", errRefused, resp.StatusCode)
 	}
 
 	return resp, nil

@@ -93,7 +93,7 @@ func sortModel(t *testing.T) (*rig.Rig, *ctxBrowser, *sampleBrowser) {
 	}
 
 	srcs := rig.Over(files, server)
-	srcs[0].Sorts, srcs[0].Status = index.AlbumSorts(), source.StatusConnected
+	srcs[0].Sorts, srcs[0].Status = index.NewConnection(nil).Sorts, source.StatusConnected
 	srcs[1].Sorts, srcs[1].Kind, srcs[1].Label = catalog.AlbumSorts(), "subsonic", "Subsonic"
 
 	r := rig.New(t, &rig.Config{Sources: srcs})
@@ -172,7 +172,7 @@ func TestSortMenuKeys(t *testing.T) {
 
 		r.Press("ctrl+o")
 		require.Contains(t, r.Frame(), sortMenuOpen)
-		assert.Equal(t, index.AlbumSorts(), menuOrders(r))
+		assert.Equal(t, index.NewConnection(nil).Sorts, menuOrders(r))
 
 		text := r.Frame()
 		assert.Contains(t, text, "│ Recently added │")

@@ -51,7 +51,7 @@ func FuzzDecodeListing(f *testing.F) {
 			return
 		}
 
-		src := &Source{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:1"}
+		src := &service{api: nil, media: nil, known: newNotes(), lists: newListing(), key: "soundcloud:1"}
 
 		var tracks page[track]
 
@@ -68,7 +68,7 @@ func FuzzDecodeListing(f *testing.F) {
 }
 
 // FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer, as the API can send with
-// a status gofi does not name. It checks that the failure is an [*APIError] with that status and
+// a status gofi does not name. It checks that the failure is an [*apiError] with that status and
 // a message of valid UTF-8 cut to 200 characters and an ellipsis.
 //
 // The seed corpus holds an answer with a message, one whose message is longer than the limit and
@@ -94,7 +94,7 @@ func FuzzAPIAnswer(f *testing.F) {
 			return
 		}
 
-		apiErr, ok := errors.AsType[*APIError](apiAnswer(http.StatusInternalServerError, data))
+		apiErr, ok := errors.AsType[*apiError](apiAnswer(http.StatusInternalServerError, data))
 		if !ok || apiErr.Status != http.StatusInternalServerError {
 			t.Fatalf("answered %v", apiErr)
 		}
@@ -112,7 +112,7 @@ func FuzzAPIAnswer(f *testing.F) {
 //   - t: the test.
 //   - src: the source.
 //   - items: the tracks as the API wrote them.
-func checkTracks(t *testing.T, src *Source, items []track) {
+func checkTracks(t *testing.T, src *service, items []track) {
 	t.Helper()
 
 	converted := src.tracksOf(items)
@@ -137,7 +137,7 @@ func checkTracks(t *testing.T, src *Source, items []track) {
 //   - t: the test.
 //   - src: the source.
 //   - items: the playlists as the API wrote them.
-func checkPlaylists(t *testing.T, src *Source, items []playlist) {
+func checkPlaylists(t *testing.T, src *service, items []playlist) {
 	t.Helper()
 
 	for i := range items {
@@ -161,7 +161,7 @@ func checkPlaylists(t *testing.T, src *Source, items []playlist) {
 //   - t: the test.
 //   - src: the source.
 //   - ref: the ref.
-func checkNote(t *testing.T, src *Source, ref string) {
+func checkNote(t *testing.T, src *service, ref string) {
 	t.Helper()
 
 	found, ok := src.known.get(ref)

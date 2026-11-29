@@ -80,9 +80,9 @@ const (
 // name of a server added.
 const Name = "Plex"
 
-// ErrServerGone is returned when the account the user signed in with does not hold the server of
+// errServerGone is returned when the account the user signed in with does not hold the server of
 // a Plex source.
-var ErrServerGone = errors.New("the Plex server is not on this account")
+var errServerGone = errors.New("the Plex server is not on this account")
 
 // A plex.tv sign-in is a flow of three steps.
 var _ signin.Flow = (*Flow)(nil)
@@ -144,7 +144,7 @@ func (f *Flow) Close() error {
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, [signin.Choose] with the servers' names, then
 //     [signin.Done] with what the sign-in found.
-//   - error: [ErrLinkExpired], [ErrNoServer], [ErrServerGone], [ErrUnreachable], the call
+//   - error: [errLinkExpired], [ErrNoServer], [errServerGone], [ErrUnreachable], the call
 //     failure, [signin.ErrNeedsUser] before a server was chosen, or [signin.ErrFlowDone] once the
 //     result was handed out.
 //
@@ -194,13 +194,13 @@ func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - []Resource: the servers to offer, at least one.
-//   - error: [ErrServerGone], or [ErrNoServer] for an account with none or none of the name.
+//   - error: [errServerGone], or [ErrNoServer] for an account with none or none of the name.
 func (f *Flow) offer(servers []Resource) ([]Resource, error) {
 	switch {
 	case f.machine != "":
 		index := slices.IndexFunc(servers, func(server Resource) bool { return server.ClientIdentifier == f.machine })
 		if index < 0 {
-			return nil, ErrServerGone
+			return nil, errServerGone
 		}
 
 		return servers[index : index+1], nil
@@ -246,7 +246,7 @@ func (f *Flow) pick(index int) error {
 //
 // Returns:
 //   - signin.Step: [signin.Done] with the server's address, its token and the account's.
-//   - error: [signin.ErrNeedsUser] before a server was chosen, [ErrNotLinked], or
+//   - error: [signin.ErrNeedsUser] before a server was chosen, [errNotLinked], or
 //     [ErrUnreachable].
 //
 //nolint:ireturn // A flow hands out the steps of every type.
@@ -278,7 +278,7 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - signin.Step: [signin.Choose] with the servers' names.
-//   - error: [ErrLinkExpired], [ErrNoServer], [ErrServerGone], or the call failure.
+//   - error: [errLinkExpired], [ErrNoServer], [errServerGone], or the call failure.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) wait(ctx context.Context) (signin.Step, error) {

@@ -160,7 +160,7 @@ func TestArtMissing(t *testing.T) {
 	}
 
 	_, _, err := catalog.Art(t.Context(), "no separator")
-	require.ErrorIs(t, err, ErrBadAlbumRef)
+	require.ErrorIs(t, err, errBadAlbumRef)
 	require.NotErrorIs(t, err, source.ErrNoArt)
 
 	ctx, cancel := context.WithCancel(t.Context())

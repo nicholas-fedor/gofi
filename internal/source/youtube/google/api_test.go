@@ -98,8 +98,8 @@ func TestAPIFailures(t *testing.T) {
 		opts googletest.Options
 		want error
 	}{
-		{name: "disabled", opts: googletest.Options{Disabled: true}, want: ErrAPIDisabled},
-		{name: "quota", opts: googletest.Options{Quota: true}, want: ErrQuota},
+		{name: "disabled", opts: googletest.Options{Disabled: true}, want: errAPIDisabled},
+		{name: "quota", opts: googletest.Options{Quota: true}, want: errQuota},
 	}
 
 	for _, tc := range cases {

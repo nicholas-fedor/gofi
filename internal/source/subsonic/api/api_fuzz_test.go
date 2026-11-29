@@ -14,7 +14,7 @@ import (
 const maxFuzzBody = 1 << 16
 
 // FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send. It checks
-// that a failure is an [*APIError] or wraps [ErrBadResponse], and that a decoded response has
+// that a failure is an [*APIError] or wraps [errBadResponse], and that a decoded response has
 // the ok status.
 //
 // The seed corpus holds the search3, getAlbumList2, getArtists, getAlbum and getPlaylist
@@ -45,7 +45,7 @@ func FuzzDecode(f *testing.F) {
 
 		resp, err := decodeResponse(bytes.NewReader(data), "fuzz")
 		if err != nil {
-			if _, sent := errors.AsType[*APIError](err); !sent && !errors.Is(err, ErrBadResponse) {
+			if _, sent := errors.AsType[*APIError](err); !sent && !errors.Is(err, errBadResponse) {
 				t.Fatalf("failed without an API error or ErrBadResponse: %v", err)
 			}
 

@@ -72,7 +72,7 @@ func (s *server) Playlists(
 //
 // Returns:
 //   - []catalog.Track: the playable tracks.
-//   - error: [pms.ErrBadKey] for a ref that is not a rating key, [pms.ErrNotFound] for a
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	entries, err := catalog.Collect(ctx, plexPage,
@@ -131,7 +131,7 @@ func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 //
 // Returns:
 //   - catalog.Page[pms.Metadata]: the entries, and how many the playlist holds.
-//   - error: [pms.ErrBadKey], [pms.ErrNotFound], or the call failure.
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound], or the call failure.
 func (s *server) playlistEntries(
 	ctx context.Context, playlist string, start int,
 ) (catalog.Page[pms.Metadata], error) {
