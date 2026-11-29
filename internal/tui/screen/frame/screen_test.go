@@ -4,6 +4,7 @@
 package frame
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -121,9 +122,10 @@ func TestDrawFull(t *testing.T) {
 	assert.Contains(t, wideRows[47], "Navidrome  FLAC · 16-bit · 44.1 kHz")
 }
 
-// TestDrawOverlays covers what shows over the compact and full layouts: the toasts over the main
-// panel, the dialogs, and the help overlay, which covers every zone so a click anywhere closes it.
-// The main panel draws without the focus colors while another panel has focus.
+// TestDrawOverlays covers what shows over the compact and full layouts: the dialogs, the toasts
+// over the main panel and the dialogs, and the help overlay. The toast's zone lies over the
+// dialog's zone. The help overlay covers every zone, so a click anywhere closes it. The main panel
+// draws without the focus colors while another panel has focus.
 func TestDrawOverlays(t *testing.T) {
 	t.Parallel()
 
@@ -135,18 +137,34 @@ func TestDrawOverlays(t *testing.T) {
 		assert.True(t, pal.Blurred, "another panel has focus")
 	}
 
+	// The dialog covers the whole window and marks it as its own.
 	dialogs := 0
-	screen.Dialogs = func(*canvas.Canvas, *style.Palette) { dialogs++ }
-	screen.Help = []keymap.Group{{Title: "Playback", Entries: nil}}
+	screen.Dialogs = func(cv *canvas.Canvas, pal *style.Palette) {
+		dialogs++
+
+		cv.Fill(0, 0, cv.Width(), cv.Height(), pal.Base)
+		cv.Mark(0, 0, cv.Width(), cv.Height(), "dialog")
+	}
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 36, pal.Base)
 	Draw(cv, screen, pal)
 
-	assert.Contains(t, cv.Plain(), "Saved theme Dusk")
+	rows := strings.Split(cv.Plain(), "\n")
+	row := slices.IndexFunc(rows, func(line string) bool { return strings.Contains(line, "Saved theme Dusk") })
+	require.GreaterOrEqual(t, row, 0, "the toast shows over the dialog")
 	assert.Equal(t, 1, dialogs)
 
-	zone, ok := cv.Zones().At(60, 18)
+	col := canvas.Width(rows[row][:strings.Index(rows[row], "Saved theme Dusk")])
+	zone, ok := cv.Zones().At(col, row)
+	assert.True(t, ok)
+	assert.Equal(t, toast.Zone{Index: 0}, zone.Tag, "a click on the toast reaches it")
+
+	screen.Help = []keymap.Group{{Title: "Playback", Entries: nil}}
+	cv = canvas.New(120, 36, pal.Base)
+	Draw(cv, screen, pal)
+
+	zone, ok = cv.Zones().At(60, 18)
 	assert.True(t, ok)
 	assert.Equal(t, help.CloseZone{}, zone.Tag)
 }

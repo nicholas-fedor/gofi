@@ -231,8 +231,9 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 // mouseDown handles a press of a mouse button. Only the left button clicks. An open source, sort or
 // add source menu takes every click, and a click outside it closes it. The Sources view's remove
 // dialog keeps every click from the zones outside it, as it keeps every key. So do the flow dialogs
-// and the first run's Welcome dialog, the one on top. A press on the progress bar starts a drag,
-// and a press anywhere ends a drag whose release never came.
+// and the first run's Welcome dialog, the one on top. A toast shows over them all and takes a click
+// on it. A press on the progress bar starts a drag, and a press anywhere ends a drag whose release
+// never came.
 //
 // Parameters:
 //   - at: where the press came and which button it was.
@@ -253,8 +254,11 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 	}
 
 	width, height := m.size()
+	_, onToast := zone.Tag.(toast.Zone)
 
 	switch {
+	case onToast:
+		// The toasts show over the dialogs, so a click on one reaches it.
 	case m.dialogs.Holds(width, height) && !m.dialogs.Takes(zone.Tag):
 		return nil
 	default:

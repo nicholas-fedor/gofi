@@ -775,8 +775,9 @@ func TestThemeEditorReplaced(t *testing.T) {
 }
 
 // TestThemeEditorSaveFails covers a failed save keeping the editor open with its edits. The failure
-// is logged and reported in an error toast that points at the log. A theme saved while the Settings
-// view is closed paints the screen and is the theme in use. A name taken meanwhile raises no toast.
+// is logged. An error toast over the open editor reports it and points at the log. A theme saved
+// while the Settings view is closed paints the screen and is the theme in use. A name taken
+// meanwhile raises no toast.
 func TestThemeEditorSaveFails(t *testing.T) {
 	t.Parallel()
 
@@ -792,11 +793,6 @@ func TestThemeEditorSaveFails(t *testing.T) {
 		editorTitled(t, r.Rig, "New theme")
 		assert.Contains(t, r.log.String(), "could not save the theme")
 		assert.Contains(t, r.log.String(), errDiskFull.Error(), "the log holds why the save failed")
-
-		// The editor draws over the toast's top row, so Cancel closes it before the toast is read.
-		cancelCol, cancelRow := r.Cell(" Cancel ")
-		r.Click(cancelCol+1, cancelRow)
-		require.NotContains(t, r.Frame(), "╭─ New theme ─")
 
 		shown := shownToasts(t, r.Rig, dark)
 		require.Len(t, shown, 1)
@@ -822,6 +818,25 @@ func TestThemeEditorSaveFails(t *testing.T) {
 			Err: themekeeper.ErrThemeTaken, Owner: nil, Saved: nil, Path: "", Gen: 0,
 		}))
 		assert.Empty(t, shownToasts(t, taken, dark), "the editor says the name is taken")
+	})
+}
+
+// TestToastOverEditor covers a click on the toast of a failed save, which shows over the theme
+// editor. The click dismisses the toast and leaves the editor open.
+func TestToastOverEditor(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		dark := builtin(t, "gofi-dark")
+		r := editorRig(t, &rig.ThemeKeeper{SaveErr: errDiskFull})
+		r.Press("n")
+		r.Press(keymap.Save)
+		require.Len(t, shownToasts(t, r.Rig, dark), 1)
+
+		// The toast's top row lies over the editor's bottom border.
+		r.Click(r.Cell(saveFailedTitle))
+		assert.Empty(t, shownToasts(t, r.Rig, dark), "the click dismisses the toast")
+		editorTitled(t, r.Rig, "New theme")
 	})
 }
 

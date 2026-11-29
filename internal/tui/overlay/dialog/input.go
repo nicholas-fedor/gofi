@@ -16,7 +16,7 @@ import (
 // Holds reports whether a dialog shows over the screen or beneath the others, in a layout that
 // draws them.
 //
-// The mouse then reaches only the dialog on top.
+// The mouse then reaches no zone beneath the dialog on top.
 //
 // Parameters:
 //   - width: the window width.

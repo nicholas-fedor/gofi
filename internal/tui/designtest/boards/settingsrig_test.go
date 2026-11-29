@@ -4,6 +4,7 @@
 package boards
 
 import (
+	"errors"
 	"io"
 	"path/filepath"
 	"strings"
@@ -35,6 +36,9 @@ const (
 	boardThemeCursor = 3
 	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
 	boardAPIKey = "0123456789abcdef0123456789abcdef"
+	// boardSaveFailed is the Appearance board of a theme editor save that failed, with its error
+	// toast over the editor.
+	boardSaveFailed = "settings-appearance-120x36-theme-save-failed"
 	// boardSignInAgain is the Scrobbling board of a ListenBrainz link that refused the sign-in,
 	// with its warning toast.
 	boardSignInAgain = "settings-scrobbling-120x36-sign-in-again"
@@ -46,6 +50,9 @@ const (
 	// terminalStop is the Terminal row's place among the Desktop section's lines.
 	terminalStop = 5
 )
+
+// errBoardDiskFull is why the failed save board's save fails.
+var errBoardDiskFull = errors.New("no space left on device")
 
 // settingsSection is where a settings section board's cursor rests.
 //
@@ -65,7 +72,8 @@ type settingsSection struct {
 //   - each link board opens the Link dialog of its service from the Scrobbling section and types
 //     its account, and the Last.fm boards start the sign-in.
 //   - the theme editor boards edit a copy of gofi Dark with its accent typed over. The discard
-//     board asks to discard the changes, and the saved theme board saves the copy.
+//     board asks to discard the changes. The saved theme board saves the copy, and the failed save
+//     board fails to.
 //
 // Parameters:
 //   - board: the board's name.
@@ -77,7 +85,7 @@ func settingsBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "settings-appearance-120x36":
 		return appearanceBoard, true
-	case "settings-appearance-120x36-theme-saved":
+	case "settings-appearance-120x36-theme-saved", boardSaveFailed:
 		return savedThemeBoard, true
 	case "settings-appearance-120x36-new-theme":
 		return themeEditorBoard(designsettings.BoardAccent), true
@@ -125,10 +133,11 @@ func settingsBoards(board string) (boardBuild, bool) {
 // openSettings builds the TUI of a settings board and opens the Settings view over the Navidrome
 // player, on the Appearance section.
 //
-// The TUI lists the built-in themes, and its theme editor saves to the themes directory. It reads
-// the board's settings, links, desktop check, terminals, directories, log level and audio output.
-// The sources are the Sources board's, with Jellyfin not checked yet. Only Navidrome was listed,
-// so the sidebar counts its albums. The music folders are kept current as the Library board says.
+// The TUI lists the built-in themes, and its theme editor saves to the themes directory. The failed
+// save board's disk is full, so every save fails. It reads the board's settings, links, desktop
+// check, terminals, directories, log level and audio output. The sources are the Sources board's,
+// with Jellyfin not checked yet. Only Navidrome was listed, so the sidebar counts its albums. The
+// music folders are kept current as the Library board says.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -154,6 +163,10 @@ func openSettings(t *testing.T, board string, width, height int, links []scrobbl
 	cfg.Terminals, cfg.Desktop = &designsettings.BoardTerminals{}, designsettings.BoardProbe
 	keeper := &rig.ThemeKeeper{}
 	keeper.SavePath = filepath.Join(dirs.Themes(), boardSavedFile)
+
+	if board == boardSaveFailed {
+		keeper.SaveErr = errBoardDiskFull
+	}
 
 	cfg.Scrobble, cfg.Themes = designsettings.NewScrobbler(links), keeper
 
@@ -330,10 +343,11 @@ func appearanceBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// savedThemeBoard builds the saved theme board, where ctrl+s saves the theme editor's copy of gofi
-// Dark with its accent typed over.
+// savedThemeBoard builds the saved theme board and the failed save board, where ctrl+s saves the
+// theme editor's copy of gofi Dark with its accent typed over.
 //
-// The toast that names the saved file stays up.
+// The toast that names the saved file stays up. So does the failed save board's error toast, over
+// the editor that stays open.
 //
 // Parameters:
 //   - t: the test of the bubble.

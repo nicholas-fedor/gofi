@@ -34,7 +34,7 @@ type Values struct {
 	Main func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	// Dialogs draws the dialogs over the frame, or is nil while none shows.
 	Dialogs func(cv *canvas.Canvas, pal *style.Palette)
-	// Toasts are the toasts, which show over the main panel.
+	// Toasts are the toasts, which show over the main panel and the dialogs.
 	Toasts *toast.Stack
 	// Playing is what the players show.
 	Playing player.Playing
@@ -58,9 +58,10 @@ type Values struct {
 // Draw draws one frame in the layout the window's size picks.
 //
 // Below the smallest player it draws the too small notice. The full and compact layouts draw the
-// regions around the main panel, then the toasts over the main panel, the dialogs, and the help
-// overlay over everything while it shows. The help overlay covers every zone, so a click anywhere
-// closes it. The mini layout draws the player and the queue above it alone.
+// regions around the main panel, then the dialogs. The toasts show over the main panel and the
+// dialogs, and their zones lie over the dialogs' zones, so a click on a toast reaches it. The help
+// overlay shows over everything while it shows. It covers every zone, so a click anywhere closes
+// it. The mini layout draws the player and the queue above it alone.
 //
 // Parameters:
 //   - cv: the canvas, sized to the window and cleared.
@@ -91,11 +92,11 @@ func Draw(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 
 	area := layout.MainPanel(width, height)
 
-	vals.Toasts.Draw(cv, &area, pal)
-
 	if vals.Dialogs != nil {
 		vals.Dialogs(cv, pal)
 	}
+
+	vals.Toasts.Draw(cv, &area, pal)
 
 	if vals.Help != nil {
 		over := dialog.Area(width, height)
