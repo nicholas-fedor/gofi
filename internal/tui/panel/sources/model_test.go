@@ -293,7 +293,7 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 
 	s.Scan(true, accountstest.ScanPercent)
 	s.Watch(&source.WatchStatus{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
-	s.Follow(designtest.ServerKey)
+	s.follow(designtest.ServerKey)
 
 	return s, lineup
 }
@@ -327,20 +327,20 @@ func TestTab(t *testing.T) {
 
 	assert.Equal(t, view.Tab{
 		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
-		Finds: false, Browses: false, Help: Help(),
+		Finds: false, Browses: false, Help: help(),
 	}, Tab())
 }
 
-// TestFollow covers Follow moving the cursor to a source's card, and leaving it for a key the
+// TestFollow covers follow moving the cursor to a source's card, and leaving it for a key the
 // sources do not hold.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 
 	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 
-	s.Follow(accountstest.JellyfinKey)
+	s.follow(accountstest.JellyfinKey)
 	assert.Equal(t, 1, s.cursor)
 
-	s.Follow("nowhere:1")
+	s.follow("nowhere:1")
 	assert.Equal(t, 1, s.cursor, "a key the sources do not hold leaves the cursor")
 }

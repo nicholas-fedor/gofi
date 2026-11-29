@@ -30,13 +30,13 @@ func TestProbeInTmux(t *testing.T) {
 	probe := Probe(Terminal{Tmux: true, Hidden: false})
 
 	assert.True(t, strings.HasPrefix(probe, "\x1b[16t\x1b[c\x1bPtmux;"), "%q", probe)
-	assert.Equal(t, "\x1b[16t\x1b[c"+Passthrough(kittyQuery+"\x1b[>q\x1b[c"), probe)
+	assert.Equal(t, "\x1b[16t\x1b[c"+passthrough(kittyQuery+"\x1b[>q\x1b[c"), probe)
 }
 
 // TestPassthrough covers a sequence wrapped for tmux, with each escape inside it doubled.
 func TestPassthrough(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "\x1bPtmux;\x1b\x1b[c\x1b\\", Passthrough("\x1b[c"))
-	assert.Equal(t, "\x1bPtmux;plain\x1b\\", Passthrough("plain"))
+	assert.Equal(t, "\x1bPtmux;\x1b\x1b[c\x1b\\", passthrough("\x1b[c"))
+	assert.Equal(t, "\x1bPtmux;plain\x1b\\", passthrough("plain"))
 }

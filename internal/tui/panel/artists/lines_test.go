@@ -82,11 +82,11 @@ func TestMarkLines(t *testing.T) {
 	s, _, _ := artistsBoardState(t)
 
 	favs := favoriteRefs{}
-	for artist := range s.Artists() {
+	for artist := range s.artists.All() {
 		favs[artist.Ref] = true
 	}
 
-	for album := range s.Albums() {
+	for album := range s.albums.All() {
 		favs[album.Ref] = true
 	}
 
@@ -105,8 +105,8 @@ func TestMarkLines(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, false), cv.StyleAt(mark, 5),
 		"the cursor row of the column in focus marks in the selection's text")
 
-	assert.False(t, s.favored(Pane(9), 0, favs))
-	assert.False(t, s.favored(PaneTracks, len(s.tracks), favs))
+	assert.False(t, s.favored(pane(9), 0, favs))
+	assert.False(t, s.favored(paneTracks, len(s.tracks), favs))
 }
 
 // TestArtistsPanelNotes covers the notes the Artists view's columns show in place of their rows:

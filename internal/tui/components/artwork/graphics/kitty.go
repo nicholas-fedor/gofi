@@ -68,7 +68,7 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 	var chunk func(string) string
 
 	if term.Tmux {
-		chunk = Passthrough
+		chunk = passthrough
 	}
 
 	// The options are set one by one, leaving the rest zero, since the struct keeps a
@@ -99,7 +99,7 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 func Delete(id ID, term Terminal) string {
 	seq := ansi.KittyGraphics(nil, "a=d", "d=I", "i="+strconv.FormatUint(uint64(id), 10), "q=2")
 	if term.Tmux {
-		return Passthrough(seq)
+		return passthrough(seq)
 	}
 
 	return seq

@@ -31,13 +31,13 @@ func TestClick(t *testing.T) {
 
 	state.Open()
 
-	cmd, ok := state.Click(RowZone{Index: designtest.QueueCursor})
+	cmd, ok := state.Click(rowZone{Index: designtest.QueueCursor})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueueCursor, state.cursor.Position(&st))
 
 	for _, key := range []string{keymap.ShuffleQueue, keymap.Clear} {
-		cmd, ok = state.Click(ToolZone{Key: key})
+		cmd, ok = state.Click(toolZone{Key: key})
 		require.True(t, ok, key)
 		require.NotNil(t, cmd, key)
 		assert.Nil(t, cmd(), key)
@@ -60,13 +60,13 @@ func TestDoubleClick(t *testing.T) {
 
 	state.Open()
 
-	cmd, ok := state.DoubleClick(RowZone{Index: designtest.QueueCursor})
+	cmd, ok := state.DoubleClick(rowZone{Index: designtest.QueueCursor})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
 	// The mock fails the test on a call to Clear, which it does not expect.
-	cmd, ok = state.DoubleClick(ToolZone{Key: keymap.Clear})
+	cmd, ok = state.DoubleClick(toolZone{Key: keymap.Clear})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 }
@@ -81,12 +81,12 @@ func TestScroll(t *testing.T) {
 
 	state.Open()
 
-	cmd, ok := state.Scroll(RowZone{Index: 0}, keymap.Down)
+	cmd, ok := state.Scroll(rowZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
 
-	cmd, ok = state.Scroll(ToolZone{Key: keymap.ShuffleQueue}, keymap.Up)
+	cmd, ok = state.Scroll(toolZone{Key: keymap.ShuffleQueue}, keymap.Up)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
@@ -114,10 +114,10 @@ func TestMarkToolbar(t *testing.T) {
 		return zone.Tag
 	}
 
-	assert.Equal(t, ToolZone{Key: keymap.ShuffleQueue}, tagAt(col))
+	assert.Equal(t, toolZone{Key: keymap.ShuffleQueue}, tagAt(col))
 	assert.Nil(t, tagAt(col+len([]rune(" ⇄ Shuffle "))))
 	assert.Equal(t, repeatZone{}, tagAt(col+len([]rune(" ⇄ Shuffle ─ "))))
-	assert.Equal(t, ToolZone{Key: keymap.Clear}, tagAt(area.Width-9))
+	assert.Equal(t, toolZone{Key: keymap.Clear}, tagAt(area.Width-9))
 
 	narrow := canvas.New(area.Width, area.Height, pal.Base)
 	markToolbar(narrow, 0, -1, toolbarSegments(&st, pal), repeatZone{})

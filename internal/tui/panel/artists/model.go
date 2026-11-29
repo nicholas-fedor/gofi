@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Pane is one column of the Artists view.
-type Pane int
+// pane is one column of the Artists view.
+type pane int
 
 // pick is the row of a column whose listing the next column shows, with the requests made for
 // it. An example is the artist whose albums the Albums column lists. Each pick counts as a new
@@ -81,19 +81,19 @@ type State struct {
 	// rows is how many list rows each column shows.
 	rows int
 	// focus is the column the keys move in.
-	focus Pane
+	focus pane
 	// tracksDone reports whether the picked album's tracks have loaded or failed.
 	tracksDone bool
 }
 
 // The columns of the Artists view, left to right.
 const (
-	// PaneArtists lists the artists of the source.
-	PaneArtists Pane = iota + 1
-	// PaneAlbums lists the albums of the artist under the artist cursor.
-	PaneAlbums
-	// PaneTracks lists the tracks of the album under the album cursor.
-	PaneTracks
+	// paneArtists lists the artists of the source.
+	paneArtists pane = iota + 1
+	// paneAlbums lists the albums of the artist under the artist cursor.
+	paneAlbums
+	// paneTracks lists the tracks of the album under the album cursor.
+	paneTracks
 )
 
 // The Artists view is a tab's view.
@@ -115,7 +115,7 @@ func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		pickers: menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
-		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
+		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: paneArtists,
 		tracksDone: false,
 	}
 }
@@ -129,7 +129,7 @@ func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
+		Title: title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
 		Number: view.TabArtists, Finds: true, Browses: true,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}
@@ -143,10 +143,10 @@ func Tab() view.Tab {
 func (s *State) Crumbs() []string {
 	artist, ok := s.artists.Focused()
 	if !ok || artist.Name == "" {
-		return []string{Title}
+		return []string{title}
 	}
 
-	return []string{Title, artist.Name}
+	return []string{title, artist.Name}
 }
 
 // Open lists the active source, with the source menu closed. A listing from another source or an
@@ -224,11 +224,11 @@ func (s *State) live(gen uint64, key string) bool {
 //
 // Returns:
 //   - paging.Position: the cursor and scroll position.
-func (s *State) position(pane Pane) paging.Position {
+func (s *State) position(pane pane) paging.Position {
 	switch pane {
-	case PaneArtists:
+	case paneArtists:
 		return s.artists.Position()
-	case PaneAlbums:
+	case paneAlbums:
 		return s.albums.Position()
 	default:
 		return s.trackList
@@ -249,7 +249,7 @@ func (s *State) reset(src *source.Connection, gen uint64) {
 	s.clearTracks()
 
 	s.browser, s.source = src.Browser, src.Name
-	s.focus = PaneArtists
+	s.focus = paneArtists
 }
 
 // unlisted reports whether the listed source cannot list its artists.
@@ -269,11 +269,11 @@ func (s *State) unlisted() bool {
 //
 // Returns:
 //   - paging.Position: the cursor and the first visible row.
-func (s *State) visible(pane Pane, visible int) paging.Position {
+func (s *State) visible(pane pane, visible int) paging.Position {
 	switch pane {
-	case PaneArtists:
+	case paneArtists:
 		return s.artists.Visible(visible)
-	case PaneAlbums:
+	case paneAlbums:
 		return s.albums.Visible(visible)
 	default:
 		return paging.Position{
@@ -311,22 +311,6 @@ func (p *pick) drop() {
 
 	p.cancel, p.ref = nil, ""
 	p.seq++
-}
-
-// clamped keeps a column's cursor within its rows and scrolls the column to show it.
-//
-// Parameters:
-//   - pos: the cursor and scroll position.
-//   - length: how many rows the column holds.
-//   - rows: how many rows it shows.
-//
-// Returns:
-//   - paging.Position: the cursor and scroll position.
-func clamped(pos paging.Position, length, rows int) paging.Position {
-	pos.Cursor = max(min(pos.Cursor, length-1), 0)
-	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, length)
-
-	return pos
 }
 
 // rowsIn returns how many list rows each column of the Artists view shows in a panel: the rows

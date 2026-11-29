@@ -186,22 +186,6 @@ func (f *Follower) NewSignIns(before []Choice) []source.Connection {
 	return signIns
 }
 
-// RefreshKey drops what the browser of the source with key keeps, when it keeps anything. Its
-// listings are then asked for again.
-//
-// Parameters:
-//   - key: the key of the source.
-func (f *Follower) RefreshKey(key string) {
-	src, ok := f.ByKey(key)
-	if !ok {
-		return
-	}
-
-	if src.Refresh != nil {
-		src.Refresh()
-	}
-}
-
 // Replace puts a server the user signed in to again or edited in place of its old connection.
 // It keeps its place, or moves among the other servers by name when its name changed. Its counts
 // and status start over.

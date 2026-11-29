@@ -33,7 +33,7 @@ func (l *List[T]) Move(key string) {
 // Parameters:
 //   - index: the row, from 0.
 func (l *List[T]) Point(index int) {
-	l.pos.Point(index, l.rows, l.window.Bound())
+	l.pos.Point(index, l.rows, l.Bound())
 	l.keepCursor()
 }
 
@@ -75,7 +75,7 @@ func (l *List[T]) Trail(rows int) {
 func (l *List[T]) Visible(visible int) paging.Position {
 	return paging.Position{
 		Cursor: l.pos.Cursor,
-		Offset: paging.Scrolled(l.pos.Offset, l.pos.Cursor, visible, l.window.Bound()),
+		Offset: paging.Scrolled(l.pos.Offset, l.pos.Cursor, visible, l.Bound()),
 	}
 }
 
@@ -100,10 +100,10 @@ func (l *List[T]) keepCursor() {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (l *List[T]) reach() (count, bound int) {
-	length, more := l.window.Length()
+	length, more := l.Length()
 
 	switch {
-	case more && l.window.Err() != nil:
+	case more && l.Err() != nil:
 		return length + 1, math.MaxInt
 	case more:
 		return length, math.MaxInt

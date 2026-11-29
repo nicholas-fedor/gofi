@@ -41,7 +41,7 @@ const (
 	redmeanGreen = 4
 )
 
-// Nearest256 returns the color of the xterm 256-color palette nearest to want, among the color
+// nearest256 returns the color of the xterm 256-color palette nearest to want, among the color
 // cube and the gray ramp. It measures by the redmean distance, which weighs the channels the way
 // the eye does better than a plain distance. It never returns one of the first 16 colors,
 // because a terminal theme redefines those.
@@ -51,7 +51,7 @@ const (
 //
 // Returns:
 //   - [ansi.IndexedColor]: the palette index, from 16 to 255.
-func Nearest256(want color.RGBA) ansi.IndexedColor {
+func nearest256(want color.RGBA) ansi.IndexedColor {
 	best, bestDistance := cubeFirst, math.Inf(1)
 
 	for index := cubeFirst; index < grayFirst+grays; index++ {

@@ -200,7 +200,7 @@ func TestNothingFound(t *testing.T) {
 			t.Parallel()
 
 			l := List{groups: tt.groups}
-			assert.Equal(t, tt.want, l.NothingFound())
+			assert.Equal(t, tt.want, l.nothingFound())
 		})
 	}
 }

@@ -28,13 +28,13 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, "Mezzanine", row.Album.Title)
 
-	s.focus = PaneArtists
+	s.focus = paneArtists
 	row, ok = s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindArtist, row.Kind)
 	assert.Equal(t, "Massive Attack", row.Artist.Name)
 
-	s.focus = PaneTracks
+	s.focus = paneTracks
 	row, ok = s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindTrack, row.Kind)
@@ -44,7 +44,7 @@ func TestFocused(t *testing.T) {
 	_, ok = s.Focused()
 	assert.False(t, ok)
 
-	s.focus = Pane(9)
+	s.focus = pane(9)
 	_, ok = s.Focused()
 	assert.False(t, ok)
 }
@@ -56,17 +56,17 @@ func TestListing(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 
-	assert.Equal(t, "Local", s.Source())
-	assert.Equal(t, PaneAlbums, s.Focus())
-	assert.Equal(t, library.ArtistsArtistRow, s.Cursor(PaneArtists))
-	assert.Equal(t, library.ArtistsAlbumRow, s.Cursor(PaneAlbums))
-	assert.Equal(t, 0, s.Cursor(PaneTracks))
-	assert.Len(t, slices.Collect(s.Artists()), catalog.DefaultPageSize, "the first page has loaded")
-	assert.Len(t, slices.Collect(s.Albums()), 5)
-	assert.Equal(t, library.MezzanineTracks(), slices.Collect(s.Tracks()))
+	assert.Equal(t, "Local", s.source)
+	assert.Equal(t, paneAlbums, s.focus)
+	assert.Equal(t, library.ArtistsArtistRow, s.position(paneArtists).Cursor)
+	assert.Equal(t, library.ArtistsAlbumRow, s.position(paneAlbums).Cursor)
+	assert.Equal(t, 0, s.position(paneTracks).Cursor)
+	assert.Len(t, slices.Collect(s.artists.All()), catalog.DefaultPageSize, "the first page has loaded")
+	assert.Len(t, slices.Collect(s.albums.All()), 5)
+	assert.Equal(t, library.MezzanineTracks(), s.tracks)
 
 	fresh, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
-	assert.Empty(t, fresh.Source(), "the view lists no source before it first opens")
+	assert.Empty(t, fresh.source, "the view lists no source before it first opens")
 }
 
 // TestMarked covers the keys the view asks the favorites about: its artists, the picked artist's
@@ -75,9 +75,9 @@ func TestMarked(t *testing.T) {
 	t.Parallel()
 
 	s, _, _ := artistsBoardState(t)
-	listed := slices.Collect(s.Artists())
-	albums := slices.Collect(s.Albums())
-	tracks := slices.Collect(s.Tracks())
+	listed := slices.Collect(s.artists.All())
+	albums := slices.Collect(s.albums.All())
+	tracks := s.tracks
 
 	keys := s.Marked(nil)
 	require.Len(t, keys, len(listed)+len(albums)+len(tracks))

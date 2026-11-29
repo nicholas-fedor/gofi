@@ -137,7 +137,7 @@ func TestStaleDetailTracks(t *testing.T) {
 	assert.Len(t, r.s.detail.Tracks(), playliststest.LikedVideos, "the stale answers are dropped")
 	assert.Len(t, r.lineup.reports, reports)
 
-	r.s.Close()
+	r.s.close()
 	r.s.landDetail(&detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playliststest.LikedRef, Gen: gen})
 	assert.Len(t, r.lineup.reports, reports)
 }
@@ -155,8 +155,8 @@ func TestDetailFails(t *testing.T) {
 	r.s.playlists.Point(0)
 	settle(t, r.s, r.s.openDetail())
 
-	require.True(t, r.s.Detailed())
-	assert.False(t, r.s.Loaded())
+	require.True(t, r.s.detailed())
+	assert.False(t, r.s.loaded())
 	assert.Empty(t, r.s.detail.Tracks())
 	assert.Contains(t, drawnDetail(t, r), style.GlyphFailed+table.FailedCopy, "the detail shows the failed row")
 	require.ErrorIs(t, r.lineup.reports[len(r.lineup.reports)-1].err, errRefused)
@@ -176,10 +176,10 @@ func TestReloadDetail(t *testing.T) {
 
 	cmd := r.s.reloadDetail()
 	require.NotNil(t, cmd)
-	assert.False(t, r.s.Loaded(), "the open shows its loading row")
+	assert.False(t, r.s.loaded(), "the open shows its loading row")
 
 	settle(t, r.s, cmd)
-	assert.True(t, r.s.Loaded())
+	assert.True(t, r.s.loaded())
 
 	r.listed = nil
 	assert.Nil(t, r.s.reloadDetail())
@@ -204,7 +204,7 @@ func TestRefreshDetail(t *testing.T) {
 
 		cmd := r.s.refreshDetail()
 		require.NotNil(t, cmd)
-		assert.True(t, r.s.Loaded(), "the rows stay until the answer lands")
+		assert.True(t, r.s.loaded(), "the rows stay until the answer lands")
 
 		settle(t, r.s, cmd)
 		assert.Equal(t, title, focusedTitle(r), "the detail keeps its cursor")
@@ -225,7 +225,7 @@ func TestDeletedPlaylist(t *testing.T) {
 		Err: playlists.ErrNoPlaylist, Key: source.PlaylistsKey, Ref: library.Ref(playliststest.LateNightID), Gen: gen,
 	})
 
-	assert.False(t, r.s.Detailed())
+	assert.False(t, r.s.detailed())
 	assert.Len(t, r.lineup.reports, reports)
 }
 

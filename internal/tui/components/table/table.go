@@ -51,6 +51,53 @@ const (
 	MutedFrom = 2
 )
 
+// Columns more than one table lays out, from the 80x24, 120x36 and 200x50 design boards.
+const (
+	// AlbumMaxWidth caps the album column of an album table without the genre column, as the
+	// 120x36 board does. So the artist stays next to the album. A table of playlists caps its
+	// playlist column the same.
+	AlbumMaxWidth = 38
+	// ArtistMaxWidth caps the artist column of an album table without the genre column, and the
+	// owner column of a table of playlists.
+	ArtistMaxWidth = 30
+	// YearWidth is the width of the year column.
+	YearWidth = 4
+	// LengthWidth is the width of the length column.
+	LengthWidth = 6
+	// LengthTitle heads the length column of every table.
+	LengthTitle = "Length"
+	// LengthGap is the space between the length and the column before it, such as the year.
+	LengthGap = 2
+	// StationGap is the space between two columns of a station list, the Radio list's or
+	// Browse's.
+	StationGap = 2
+	// LoadingTracks follows style.GlyphLoading while an album's tracks load, in the album detail
+	// and in the Artists view's Tracks column.
+	LoadingTracks = " loading tracks"
+	// Unavailable reads in the length column in place of the length of a track, a video or a
+	// queue entry that its source found cannot play. No board shows it.
+	Unavailable = "unavailable"
+)
+
+// DrawValue draws a value in the column on a row, cut to the column's width and right-aligned
+// within it when the column is.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the row.
+//   - text: the value.
+//   - paint: the value's style.
+func (c Column) DrawValue(cv *canvas.Canvas, row int, text string, paint canvas.Style) {
+	text = canvas.Fit(text, c.Width)
+
+	start := c.Col
+	if c.AlignRight {
+		start += c.Width - canvas.Width(text)
+	}
+
+	cv.Text(start, row, text, paint, c.Width)
+}
+
 // Draw draws the header, the rule and the visible rows of tbl inside area. A right-aligned
 // column's title ends where its values do. The cursor row marks where its title shows, for a
 // menu that hangs under it.

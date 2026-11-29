@@ -316,7 +316,7 @@ func TestArtistsOpen(t *testing.T) {
 	assert.Equal(t, "album-2", s.album.ref)
 	assert.Len(t, s.tracks, 11)
 	assert.True(t, s.tracksDone)
-	assert.Equal(t, PaneAlbums, s.focus)
+	assert.Equal(t, paneAlbums, s.focus)
 	assert.Equal(t, []string{"Artists", "Massive Attack"}, s.Crumbs())
 
 	require.Contains(t, lineupOf(s).reports, source.LocalKey)
@@ -331,7 +331,7 @@ func TestArtistsTab(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, view.Tab{
-		Title: Title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
+		Title: title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
 		Number: view.TabArtists, Finds: true, Browses: true,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
@@ -352,7 +352,7 @@ func TestArtistsReopen(t *testing.T) {
 	settleArtists(t, s, openActive(s))
 
 	assert.Equal(t, 0, s.artists.Cursor())
-	assert.Equal(t, PaneArtists, s.focus)
+	assert.Equal(t, paneArtists, s.focus)
 	assert.Equal(t, "artist-0", s.artist.ref)
 	assert.Len(t, files.ArtistQueries, 2)
 }

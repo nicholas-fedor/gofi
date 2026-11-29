@@ -59,7 +59,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 		Focused: state.removing == "",
 	}, pal)
 
-	cv.Mark(style.MenusCol(area, menus), area.Row, style.MenusWidth(menus), 1, AddZone{})
+	cv.Mark(style.MenusCol(area, menus), area.Row, style.MenusWidth(menus), 1, addZone{})
 	drawKeys(cv, &inside, pal)
 
 	// The focused card is the panel's cursor, which keeps its look while the panel has no focus.
@@ -73,11 +73,11 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 			Height: card.Height,
 		}
 
-		cv.Mark(rect.Col, rect.Row, rect.Width, rect.Height, CardZone{Index: i})
+		cv.Mark(rect.Col, rect.Row, rect.Width, rect.Height, cardZone{Index: i})
 
 		for _, button := range card.Draw(cv, &rect, &cards[i], &sharp) {
 			cv.Mark(button.Place.Col, button.Place.Row, button.Place.Width, button.Place.Height,
-				ButtonZone{Label: button.Label, Index: i})
+				buttonZone{Label: button.Label, Index: i})
 		}
 	}
 
@@ -103,7 +103,7 @@ func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card
 	}
 
 	box.DrawConfirm(cv, area, &box.Confirm{
-		CancelTag: RemoveZone{Confirm: false}, ActionTag: RemoveZone{Confirm: true},
+		CancelTag: removeZone{Confirm: false}, ActionTag: removeZone{Confirm: true},
 		Title:  box.RemoveCopy + " " + cards[at].Name,
 		Action: box.RemoveCopy,
 		Lines: []style.Segment{

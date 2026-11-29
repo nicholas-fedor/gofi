@@ -241,17 +241,25 @@ func TestStationBrowseFailure(t *testing.T) {
 	assert.Equal(t, catalog.DefaultPageSize, length)
 }
 
-// TestStationBrowseResize covers a taller list asking for no page the prefetch covers, and a list
-// with no room at all.
+// TestStationBrowseResize covers a taller list asking for no page the prefetch covers, the
+// stations that show below the search field and the filters, and a list with no room at all.
 func TestStationBrowseResize(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	assert.Nil(t, r.bs.fit(30))
+	assert.Nil(t, r.bs.Resize(30+head))
 
-	r.bs.fit(-4)
+	r.bs.Resize(3 + head)
+
+	for range 5 {
+		r.bs.results.Move(keymap.Down)
+	}
+
+	assert.Equal(t, 3, r.bs.results.Position().Offset, "three stations show below the search field and the filters")
+
+	r.bs.Resize(-4 + head)
 	assert.Equal(t, 0, r.bs.results.Visible(0).Offset, "a list with no room shows from its first station")
 }
 

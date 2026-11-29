@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 )
 
-// ScopeZone is the scope at the right of the open search box, which a click moves on.
-type ScopeZone struct{}
+// scopeZone is the scope at the right of the open search box, which a click moves on.
+type scopeZone struct{}
 
 // Click acts on a click of one of the Search view's zones. A row moves the focus to the results
 // and selects its result. A group's header searches its source alone, as its see all does, or
@@ -36,7 +36,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		}
 
 		return s.setScope(zone.Key), true
-	case ScopeZone:
+	case scopeZone:
 		return s.cycleScope(1), true
 	default:
 		return nil, false

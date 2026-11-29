@@ -159,7 +159,9 @@ func (s *Browser) Open() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the stations the taller list may now show, or nil.
 func (s *Browser) Resize(rows int) tea.Cmd {
-	return s.fit(rows - head)
+	s.results.Resize(rows - head)
+
+	return s.fetch()
 }
 
 // fetch asks for the pages of the stations around the cursor that are neither loaded nor in
@@ -170,19 +172,6 @@ func (s *Browser) Resize(rows int) tea.Cmd {
 //     query has started.
 func (s *Browser) fetch() tea.Cmd {
 	return s.results.Load(s.ctx, s.gen)
-}
-
-// fit takes how many stations fit below the table header.
-//
-// Parameters:
-//   - rows: the rows.
-//
-// Returns:
-//   - tea.Cmd: the commands for the pages the taller list may now show, or nil.
-func (s *Browser) fit(rows int) tea.Cmd {
-	s.results.Resize(rows)
-
-	return s.fetch()
 }
 
 // halt ends the requests in flight.

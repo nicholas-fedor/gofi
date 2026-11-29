@@ -46,10 +46,10 @@ func Probe(term Terminal) string {
 		return outer + CellQuery + ansi.RequestPrimaryDeviceAttributes
 	}
 
-	return CellQuery + ansi.RequestPrimaryDeviceAttributes + Passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
+	return CellQuery + ansi.RequestPrimaryDeviceAttributes + passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
 }
 
-// Passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each
+// passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each
 // escape inside them. tmux passes them only with its allow-passthrough option on, and drops
 // them otherwise.
 //
@@ -58,6 +58,6 @@ func Probe(term Terminal) string {
 //
 // Returns:
 //   - string: the wrapped sequences.
-func Passthrough(seq string) string {
+func passthrough(seq string) string {
 	return tmuxOpen + strings.ReplaceAll(seq, escape, escape+escape) + tmuxClose
 }

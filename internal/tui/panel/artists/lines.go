@@ -132,17 +132,17 @@ func (s *State) trackLines(first, rows int, numbers []string, playing *queue.Ite
 //
 // Returns:
 //   - bool: whether it is, false for a row not loaded.
-func (s *State) favored(pane Pane, at int, favs view.Marks) bool {
+func (s *State) favored(pane pane, at int, favs view.Marks) bool {
 	switch pane {
-	case PaneArtists:
+	case paneArtists:
 		artist, ok := s.artists.Row(at)
 
 		return ok && favs.Artist(&artist)
-	case PaneAlbums:
+	case paneAlbums:
 		album, ok := s.albums.Row(at)
 
 		return ok && favs.Album(&album)
-	case PaneTracks:
+	case paneTracks:
 		return at < len(s.tracks) && favs.Track(&s.tracks[at])
 	default:
 		return false
@@ -156,7 +156,7 @@ func (s *State) favored(pane Pane, at int, favs view.Marks) bool {
 //   - pane: the column.
 //   - col: the column as drawn, whose lines it marks.
 //   - favs: which rows are favorites.
-func (s *State) markLines(pane Pane, col *column.Column, favs view.Marks) {
+func (s *State) markLines(pane pane, col *column.Column, favs view.Marks) {
 	for i := range col.Lines {
 		line := &col.Lines[i]
 		if line.Gap == column.GapNone && !line.Pending {

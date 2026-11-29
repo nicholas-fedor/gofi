@@ -32,8 +32,8 @@ type look struct {
 
 // Playlists table, from the 120x36 Playlists boards.
 const (
-	// Title is the Playlists view's name and its panel's title.
-	Title = "Playlists"
+	// title is the Playlists view's name and its panel's title.
+	title = "Playlists"
 	// countCells is how many cells the playlist count keeps free in the title. It is the cells the
 	// album count keeps, less the three Playlists is longer than Albums. So the toolbar keeps its
 	// place, as the boards show.
@@ -205,7 +205,7 @@ func drawGrid(
 // Returns:
 //   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
 func head(look *look, gridOn bool) *grid.Head {
-	return &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
+	return &grid.Head{Title: title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }
 
 // ends returns the rows the view's listing shows where it holds no playlist.

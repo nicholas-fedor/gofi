@@ -26,29 +26,29 @@ func TestClick(t *testing.T) {
 
 	s, lineup := boardState(t)
 
-	cmd, ok := s.Click(RowZone{Index: 5})
+	cmd, ok := s.Click(rowZone{Index: 5})
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, 5, s.Cursor())
+	assert.Equal(t, 5, s.albums.Cursor())
 
-	cmd, ok = s.Click(ToggleZone{Grid: false})
+	cmd, ok = s.Click(toggleZone{Grid: false})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.False(t, s.GridOn(), "the list shows already")
+	assert.False(t, s.grid.On(), "the list shows already")
 
-	_, ok = s.Click(ToggleZone{Grid: true})
+	_, ok = s.Click(toggleZone{Grid: true})
 	require.True(t, ok)
-	assert.True(t, s.GridOn())
+	assert.True(t, s.grid.On())
 
-	cmd, ok = s.Click(CardZone{Index: 8})
-	require.True(t, ok)
-	settle(t, s, cmd)
-	assert.Equal(t, 8, s.Cursor())
-
-	cmd, ok = s.Click(ColumnZone{Order: catalog.SortName})
+	cmd, ok = s.Click(cardZone{Index: 8})
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, catalog.SortName, s.Order())
+	assert.Equal(t, 8, s.albums.Cursor())
+
+	cmd, ok = s.Click(columnZone{Order: catalog.SortName})
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, catalog.SortName, s.order.inUse(s.artist))
 	assert.Equal(t, uint64(2), lineup.gen)
 
 	cmd, ok = s.Click("other")
@@ -69,7 +69,7 @@ func TestClickDetailRowWhileClosed(t *testing.T) {
 	cmd, ok := s.Click(widget.RowZone{Index: 1})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, library.AlbumsCursor, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
 }
 
 // TestDoubleClick covers a double-click on a row or a card selecting its album and asking to open
@@ -77,13 +77,13 @@ func TestClickDetailRowWhileClosed(t *testing.T) {
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
-	for _, zone := range []any{RowZone{Index: 1}, CardZone{Index: 1}} {
+	for _, zone := range []any{rowZone{Index: 1}, cardZone{Index: 1}} {
 		s, _ := boardState(t)
 
 		cmd, ok := s.DoubleClick(zone)
 		require.True(t, ok)
 		require.NotNil(t, cmd)
-		assert.Equal(t, 1, s.Cursor())
+		assert.Equal(t, 1, s.albums.Cursor())
 
 		settle(t, s, cmd)
 
@@ -94,7 +94,7 @@ func TestDoubleClick(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	_, ok := s.DoubleClick(ToggleZone{Grid: true})
+	_, ok := s.DoubleClick(toggleZone{Grid: true})
 	assert.False(t, ok)
 }
 
@@ -105,20 +105,20 @@ func TestScroll(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	cmd, ok := s.Scroll(RowZone{Index: 0}, keymap.Down)
+	cmd, ok := s.Scroll(rowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
 
 	showGrid(s, fullWidth, fullHeight)
 
-	cmd, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	cmd, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
 	cols, _ := s.grid.Size()
-	assert.Equal(t, library.AlbumsCursor+1+cols, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1+cols, s.albums.Cursor())
 
-	_, ok = s.Scroll(ColumnZone{Order: catalog.SortName}, keymap.Down)
+	_, ok = s.Scroll(columnZone{Order: catalog.SortName}, keymap.Down)
 	assert.False(t, ok)
 }
 

@@ -51,7 +51,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 
 	if s.detail != nil {
 		if s.detail.Backs(tag) {
-			s.Close()
+			s.close()
 
 			return nil, true
 		}
@@ -65,7 +65,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	case CardZone:
 		s.grid.Point(s.playlists, zone.Index)
 
-		return s.Load(), true
+		return s.load(), true
 	case ToggleZone:
 		if s.grid.On() == zone.Grid {
 			return nil, true
@@ -100,7 +100,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	case CardZone:
 		s.grid.Point(s.playlists, zone.Index)
 
-		return tea.Batch(s.Load(), s.openDetail()), true
+		return tea.Batch(s.load(), s.openDetail()), true
 	default:
 		return nil, false
 	}
@@ -148,5 +148,5 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 func (s *State) pointRow(index int) tea.Cmd {
 	s.playlists.Point(index)
 
-	return s.Load()
+	return s.load()
 }

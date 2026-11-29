@@ -58,13 +58,13 @@ func (l *List) Counts() string {
 		format.Plural(found, "result"), finished, asked, format.Noun(asked, "source"))
 }
 
-// NothingFound reports whether the search has finished and found nothing.
+// nothingFound reports whether the search has finished and found nothing.
 //
 // Every source it asked has finished and at least one of them answered. No answer holds a match.
 //
 // Returns:
 //   - bool: whether the results are empty for good.
-func (l *List) NothingFound() bool {
+func (l *List) nothingFound() bool {
 	answered := false
 
 	for i := range l.groups {

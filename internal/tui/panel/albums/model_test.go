@@ -215,7 +215,7 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	s, lineup := newState(t, files, files)
 
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 	s.albums.Point(library.AlbumsCursor)
 
 	return s, lineup
@@ -313,12 +313,12 @@ func TestNew(t *testing.T) {
 		Player: nil, Lineup: lineup, Favorites: nil, Call: nil, Load: nil, State: nil, Gone: nil, Now: nil,
 	})
 
-	assert.Empty(t, s.Source())
-	assert.Equal(t, Artist{Ref: "", Name: ""}, s.Artist())
+	assert.Empty(t, s.source)
+	assert.Equal(t, listedArtist{Ref: "", Name: ""}, s.artist)
 	assert.Equal(t, catalog.SortYear, s.order.artist)
 	assert.Equal(t, catalog.SortAdded, s.order.all)
 	assert.Equal(t, 1, s.grid.Visible())
-	assert.Nil(t, s.Load(), "there is no source to list")
+	assert.Nil(t, s.load(), "there is no source to list")
 }
 
 // TestTab covers the Albums tab, which finds albums, counts each source's albums in the sidebar and
@@ -327,7 +327,7 @@ func TestTab(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, view.Tab{
-		Title: Title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
+		Title: title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
 		Number: view.TabAlbums, Finds: true, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
@@ -346,20 +346,20 @@ func TestShow(t *testing.T) {
 
 	s.Show()
 
-	assert.Equal(t, "Local", s.Source())
-	assert.Equal(t, localSorts(), s.Orders())
+	assert.Equal(t, "Local", s.source)
+	assert.Equal(t, localSorts(), s.order.offered)
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Position())
 	assert.Empty(t, s.held)
 
-	length, more := s.Length()
+	length, more := s.albums.Length()
 	assert.Zero(t, length)
 	assert.True(t, more)
 
 	lineupOf(s).list = nil
 	s.Show()
 
-	assert.Empty(t, s.Source())
-	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.Orders())
+	assert.Empty(t, s.source)
+	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.order.offered)
 }
 
 // TestRescan covers listing the local files again with the cursor kept. The album under it is
@@ -373,9 +373,9 @@ func TestRescan(t *testing.T) {
 	s.rescan()
 
 	assert.Equal(t, library.BoardAlbums()[library.AlbumsCursor].Ref, s.held)
-	assert.Equal(t, library.AlbumsCursor, s.Cursor(), "the cursor stays")
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor(), "the cursor stays")
 
-	length, _ := s.Length()
+	length, _ := s.albums.Length()
 	assert.Zero(t, length, "the listing is dropped")
 
 	s.rescan()
@@ -391,13 +391,13 @@ func TestKeep(t *testing.T) {
 	s.held = "nowhere"
 
 	s.keep()
-	assert.Equal(t, library.AlbumsCursor, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
 	assert.Equal(t, "nowhere", s.held)
 
 	s.held = "7"
 
 	s.keep()
-	assert.Equal(t, 7, s.Cursor())
+	assert.Equal(t, 7, s.albums.Cursor())
 	assert.Empty(t, s.held)
 }
 
@@ -413,7 +413,7 @@ func TestResize(t *testing.T) {
 
 	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
 
-	cols, rows := s.GridSize()
+	cols, rows := s.grid.Size()
 	assert.Equal(t, 4, cols)
 	assert.Equal(t, 1, rows)
 
@@ -426,12 +426,12 @@ func TestFilter(t *testing.T) {
 	t.Parallel()
 
 	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
-	artist := Artist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist}
+	artist := listedArtist{Ref: library.AlbumsArtist, Name: library.AlbumsArtist}
 
-	s.Filter(artist)
-	assert.Equal(t, artist, s.Artist())
+	s.filter(artist)
+	assert.Equal(t, artist, s.artist)
 
-	require.False(t, s.FavoritesOffered(), "gofi keeps no favorites")
+	require.False(t, s.favoritesOffered(), "gofi keeps no favorites")
 }
 
 // TestOrders covers the order a listing uses:
@@ -444,7 +444,7 @@ func TestOrders(t *testing.T) {
 	t.Parallel()
 
 	added := []catalog.AlbumSort{catalog.SortAdded}
-	every, one := Artist{Ref: "", Name: ""}, Artist{Ref: "ar-1", Name: library.AlbumsArtist}
+	every, one := listedArtist{Ref: "", Name: ""}, listedArtist{Ref: "ar-1", Name: library.AlbumsArtist}
 
 	// tests lists the orders offered and chosen, with the orders the menu lists and uses.
 	tests := []struct {
@@ -503,8 +503,8 @@ func TestFavoritesOnlyOrder(t *testing.T) {
 	o := newOrder()
 	o.favorites = true
 
-	assert.True(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, true))
-	assert.False(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, false), "gofi keeps no favorites")
-	assert.False(t, o.favoritesOnly(Artist{Ref: "ar-1", Name: "Air"}, true), "one artist's albums list in an order alone")
-	assert.Equal(t, catalog.SortYear, o.chosen(Artist{Ref: "ar-1", Name: "Air"}))
+	assert.True(t, o.favoritesOnly(listedArtist{Ref: "", Name: ""}, true))
+	assert.False(t, o.favoritesOnly(listedArtist{Ref: "", Name: ""}, false), "gofi keeps no favorites")
+	assert.False(t, o.favoritesOnly(listedArtist{Ref: "ar-1", Name: "Air"}, true), "one artist's albums list in an order alone")
+	assert.Equal(t, catalog.SortYear, o.chosen(listedArtist{Ref: "ar-1", Name: "Air"}))
 }

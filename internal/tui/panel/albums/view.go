@@ -33,8 +33,8 @@ type look struct {
 
 // Albums panel borders, from the 80x24 and 120x36 design boards.
 const (
-	// Title names the Albums view and its panel.
-	Title = "Albums"
+	// title names the Albums view and its panel.
+	title = "Albums"
 	// countCells is how many cells the album count keeps free in the title: a space and five
 	// characters, such as 1,046, as the boards show.
 	countCells = 6
@@ -81,7 +81,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		spec = drawList(cv, area, &playing, s, &drawn, pal)
 	}
 
-	style.MarkToolbar(cv, area, &spec, []any{ToggleZone{Grid: false}, ToggleZone{Grid: true}})
+	style.MarkToolbar(cv, area, &spec, []any{toggleZone{Grid: false}, toggleZone{Grid: true}})
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
@@ -99,11 +99,11 @@ func (s *State) ends() *grid.Ends {
 // Returns:
 //   - string: the text.
 func (s *State) orderName() string {
-	if s.FavoritesOnly() {
+	if s.listsFavorites() {
 		return caption.FavoritesOnly
 	}
 
-	return caption.SortName(s.Order())
+	return caption.SortName(s.order.inUse(s.artist))
 }
 
 // drawGrid draws the Albums panel with its albums as a grid of cards.
@@ -129,7 +129,7 @@ func drawGrid(
 	build := func(album *catalog.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{
-		Rows: state.albums, Cover: look.cover, Tag: func(index int) any { return CardZone{Index: index} },
+		Rows: state.albums, Cover: look.cover, Tag: func(index int) any { return cardZone{Index: index} },
 		Shown:  grid.Rows(state.albums, first, count, build, state.ends(), pal),
 		First:  first,
 		Cursor: state.albums.Cursor(),
@@ -186,7 +186,7 @@ func drawList(
 
 	table.Draw(cv, &inside, &tbl, pal)
 	markColumns(cv, inside.Row, tbl.Columns, state.order.offered)
-	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
+	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
 
 	return spec
 }
@@ -200,5 +200,5 @@ func drawList(
 // Returns:
 //   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
 func headOf(look *look, gridOn bool) *grid.Head {
-	return &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
+	return &grid.Head{Title: title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }

@@ -78,7 +78,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 	cmd, ok := s.Key(keymap.New, "")
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	require.True(t, s.MenuOpen())
+	require.True(t, s.menuOpen())
 	assert.True(t, s.Menu())
 
 	cmd, ok = s.Key(keymap.Enter, "")
@@ -92,7 +92,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
-	group := Help()
+	group := help()
 
 	assert.Equal(t, helpTitle, group.Title)
 	assert.Equal(t, []keymap.Entry{
@@ -115,7 +115,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 	_, ok := s.Key(keymap.Remove, "")
 	require.True(t, ok)
-	assert.False(t, s.Removing(), "the local files cannot be removed")
+	assert.False(t, s.removeOpen(), "the local files cannot be removed")
 
 	for _, closer := range []string{keymap.Cancel, keymap.Esc} {
 		s.cursor = 2
@@ -123,7 +123,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 		_, ok = s.Key(keymap.Remove, "")
 		require.True(t, ok)
 		require.Equal(t, designtest.ServerKey, s.removing)
-		assert.True(t, s.Removing())
+		assert.True(t, s.removeOpen())
 
 		for _, key := range []string{"j", "t", "i", "q"} {
 			cmd, taken := s.Key(key, "")
@@ -147,7 +147,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 	var none *State
 
-	assert.False(t, none.Removing(), "a view not built yet shows no dialog")
+	assert.False(t, none.removeOpen(), "a view not built yet shows no dialog")
 }
 
 // TestHolds covers the zones the remove dialog keeps the clicks for: its box and its buttons,
@@ -155,10 +155,10 @@ func TestSourcesRemoveDialog(t *testing.T) {
 func TestHolds(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, Holds(box.Zone{}))
-	assert.True(t, Holds(RemoveZone{Confirm: true}))
-	assert.False(t, Holds(CardZone{Index: 0}))
-	assert.False(t, Holds(nil))
+	assert.True(t, holds(box.Zone{}))
+	assert.True(t, holds(removeZone{Confirm: true}))
+	assert.False(t, holds(cardZone{Index: 0}))
+	assert.False(t, holds(nil))
 }
 
 // TestMenuKeys covers the keys of the open add source menu:
@@ -174,11 +174,11 @@ func TestMenuKeys(t *testing.T) {
 
 	var none *State
 
-	assert.False(t, none.MenuOpen(), "a view not built yet shows no menu")
-	none.CloseMenu()
+	assert.False(t, none.menuOpen(), "a view not built yet shows no menu")
+	none.closeMenu()
 
 	s.OpenMenu()
-	require.True(t, s.MenuOpen())
+	require.True(t, s.menuOpen())
 	assert.Equal(t, 0, s.adding.cursor, "the menu opens on Jellyfin")
 
 	for _, step := range []struct {
@@ -196,19 +196,19 @@ func TestMenuKeys(t *testing.T) {
 	} {
 		assert.Nil(t, s.menuKey(step.key))
 		assert.Equal(t, step.want, s.adding.cursor, "after %q", step.key)
-		assert.True(t, s.MenuOpen(), "the menu stays open after %q", step.key)
+		assert.True(t, s.menuOpen(), "the menu stays open after %q", step.key)
 	}
 
-	assert.False(t, s.Removing(), "x waits for the menu rather than asking to remove a source")
+	assert.False(t, s.removeOpen(), "x waits for the menu rather than asking to remove a source")
 
 	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindPlex}, s.menuKey(keymap.Enter)())
-	assert.False(t, s.MenuOpen(), "enter closes the menu")
+	assert.False(t, s.menuOpen(), "enter closes the menu")
 
 	for _, closer := range []string{keymap.Esc, keymap.New} {
 		s.OpenMenu()
 
 		assert.Nil(t, s.menuKey(closer))
-		assert.False(t, s.MenuOpen(), "%s closes the menu", closer)
+		assert.False(t, s.menuOpen(), "%s closes the menu", closer)
 	}
 
 	s.OpenMenu()
@@ -217,12 +217,12 @@ func TestMenuKeys(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.QuitMsg{}, cmd(), "q quits from the menu")
 
-	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindYouTube}, s.pick(4)())
-	assert.False(t, s.MenuOpen())
+	assert.Equal(t, ask.AddSourceMsg{Kind: accounts.KindYouTube}, s.menuClick(kindZone{Index: 4})())
+	assert.False(t, s.menuOpen())
 
 	s.OpenMenu()
-	s.CloseMenu()
-	assert.False(t, s.MenuOpen())
+	s.closeMenu()
+	assert.False(t, s.menuOpen())
 }
 
 // TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it: the menu stays

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -90,7 +91,7 @@ func (m *Menu) Land(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		if !m.open && !m.covered() {
-			m.Show(&msg)
+			m.show(&msg)
 		}
 
 		return nil, true
@@ -145,7 +146,9 @@ func (m *Menu) Click(tag any) (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	return m.pick(zone.index), true
+	m.cursor = zone.index
+
+	return m.Key(keymap.Enter), true
 }
 
 // request returns what the menu adds for a row: its track, or its album with all its tracks,

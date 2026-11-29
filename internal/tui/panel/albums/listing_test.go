@@ -25,51 +25,29 @@ func TestListing(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	assert.Len(t, slices.Collect(s.Albums()), 100, "the first page loaded")
+	assert.Len(t, slices.Collect(s.albums.All()), 100, "the first page loaded")
 
 	row, ok := s.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindAlbum, row.Kind)
 	assert.Equal(t, "Moon Safari", row.Album.Title)
-	assert.Equal(t, library.AlbumsCursor, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
 
-	length, more := s.Length()
+	length, more := s.albums.Length()
 	assert.Equal(t, library.AlbumsCount, length)
 	assert.False(t, more)
 
-	assert.Equal(t, "Local", s.Source())
-	assert.Equal(t, catalog.SortAdded, s.Order())
+	assert.Equal(t, "Local", s.source)
+	assert.Equal(t, catalog.SortAdded, s.order.inUse(s.artist))
 	assert.Equal(t, catalog.SortYear, s.ArtistOrder())
-	assert.True(t, s.FavoritesOffered())
-	assert.False(t, s.FavoritesOnly())
-	assert.False(t, s.GridOn())
+	assert.True(t, s.favoritesOffered())
+	assert.False(t, s.listsFavorites())
+	assert.False(t, s.grid.On())
 
-	orders := s.Orders()
-	orders[0] = catalog.SortRandom
-	assert.Equal(t, localSorts(), s.Orders(), "the orders are a copy")
+	assert.Equal(t, localSorts(), s.order.offered)
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
-	assert.False(t, s.FavoritesOffered(), "one artist's albums list in an order alone")
-}
-
-// TestShown covers the albums of the cards the grid shows in a panel, for their covers. It
-// leaves out the cards whose albums have not loaded.
-func TestShown(t *testing.T) {
-	t.Parallel()
-
-	s, _ := boardState(t)
-
-	shown := s.Shown(fullWidth, fullHeight)
-	require.Len(t, shown, 10)
-	assert.Equal(t, "Mezzanine", shown[0].Title)
-
-	s.albums.Point(100)
-
-	assert.Len(t, s.Shown(fullWidth, fullHeight), 5, "the cards of the second page have not loaded")
-
-	cols, rows := s.GridSize()
-	assert.Equal(t, 5, cols)
-	assert.Equal(t, 2, rows)
+	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
+	assert.False(t, s.favoritesOffered(), "one artist's albums list in an order alone")
 }
 
 // openedDetail returns the Albums view of the local files with the album detail of the board's
@@ -95,7 +73,7 @@ func TestMarked(t *testing.T) {
 	s := openedDetail(t)
 	album := library.DetailAlbum()
 	tracks := library.DetailTracks()
-	listed := len(slices.Collect(s.Albums()))
+	listed := len(slices.Collect(s.albums.All()))
 
 	keys := s.Marked(nil)
 	require.Len(t, keys, listed+1+len(tracks))
@@ -117,17 +95,17 @@ func TestPlace(t *testing.T) {
 	album := library.DetailAlbum()
 
 	assert.Equal(t, []artwork.Want{widget.Art(&album)}, s.Art(area))
-	assert.Equal(t, []string{Title, album.Title}, s.Crumbs())
+	assert.Equal(t, []string{title, album.Title}, s.Crumbs())
 
 	s.detail.Close()
 	assert.Nil(t, s.Art(area), "the list shows no cover")
-	assert.Equal(t, []string{Title}, s.Crumbs())
+	assert.Equal(t, []string{title}, s.Crumbs())
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Massive Attack"})
-	assert.Equal(t, []string{Title, "Massive Attack"}, s.Crumbs())
+	s.filter(listedArtist{Ref: "ar-1", Name: "Massive Attack"})
+	assert.Equal(t, []string{title, "Massive Attack"}, s.Crumbs())
 
 	grid, _ := boardState(t)
 	_, ok := grid.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
-	assert.Len(t, grid.Art(area), len(grid.Shown(area.Width, area.Height)), "one cover per card")
+	assert.Len(t, grid.Art(area), 10, "one cover per card in view")
 }

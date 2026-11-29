@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestArtistsAsk covers what asks a source for rows:
@@ -35,13 +36,13 @@ func TestArtistsAsk(t *testing.T) {
 		files.ArtistQueries[len(files.ArtistQueries)-1])
 	assert.Nil(t, artistPager(nil), "a source that cannot list its artists has no pager")
 
-	albums, err := albumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
+	albums, err := view.AlbumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
 	require.NoError(t, err)
 	assert.Len(t, albums.Items, 5)
 	assert.Equal(t, catalog.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortYear},
 		files.AlbumQueries[len(files.AlbumQueries)-1])
 
-	tracks, ok := s.askTracks()().(TracksMsg)
+	tracks, ok := s.askTracks()().(tracksMsg)
 	require.True(t, ok)
 	assert.Len(t, tracks.tracks, 11)
 	assert.Equal(t, s.album.seq, tracks.seq)
@@ -52,10 +53,10 @@ func TestArtistsAsk(t *testing.T) {
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load artists")
 
-	_, err = albumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
+	_, err = view.AlbumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
 	require.ErrorContains(t, err, "load albums")
 
-	tracks, _ = s.askTracks()().(TracksMsg)
+	tracks, _ = s.askTracks()().(tracksMsg)
 	assert.ErrorContains(t, tracks.err, "load tracks")
 }
 
@@ -86,7 +87,7 @@ func TestArtistsAskCanceled(t *testing.T) {
 
 	s.album.drop()
 
-	tracks, ok := ask().(TracksMsg)
+	tracks, ok := ask().(tracksMsg)
 	require.True(t, ok)
 	assert.ErrorIs(t, tracks.err, context.Canceled)
 }
@@ -153,7 +154,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		{name: "earlier artist pick", msg: albumsMsg{PageMsg: list.PageMsg[catalog.Album]{
 			Err: nil, Key: pickKey(source.LocalKey, s.artist.seq-1), Page: page, Index: 0, Gen: gen,
 		}}},
-		{name: "earlier album pick", msg: TracksMsg{
+		{name: "earlier album pick", msg: tracksMsg{
 			err: errWindowLoad, key: source.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
 		}},
 	}

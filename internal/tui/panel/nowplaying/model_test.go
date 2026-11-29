@@ -134,7 +134,7 @@ func TestPartPointer(t *testing.T) {
 	st := designtest.NowPlayingState()
 	s := partOf(t, &st, player)
 
-	cmd, ok := s.DoubleClick(UpNextZone{ID: 9})
+	cmd, ok := s.DoubleClick(upNextZone{ID: 9})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -142,10 +142,10 @@ func TestPartPointer(t *testing.T) {
 	_, ok = s.DoubleClick(nil)
 	assert.False(t, ok)
 
-	_, ok = s.Click(UpNextZone{ID: 9})
+	_, ok = s.Click(upNextZone{ID: 9})
 	assert.False(t, ok)
 
-	_, ok = s.Scroll(UpNextZone{ID: 9}, "down")
+	_, ok = s.Scroll(upNextZone{ID: 9}, "down")
 	assert.False(t, ok)
 }
 
@@ -159,13 +159,13 @@ func TestPartLook(t *testing.T) {
 	pal := designtest.Palette(t)
 	item, _ := st.NowPlaying()
 
-	look := s.look(&st, nil, pal)
+	look := s.lookOf(&st, nil, pal)
 	assert.Equal(t, "named "+item.Source, look.Source)
 	require.NotNil(t, look.Scrobble)
 	assert.Equal(t, uint64(7), look.Scrobble.Entry)
 	assert.Nil(t, look.Cover, "no covers draw")
 
-	idle := s.look(&playback.State{Volume: 1}, nil, pal)
+	idle := s.lookOf(&playback.State{Volume: 1}, nil, pal)
 	assert.Empty(t, idle.Source)
 	assert.Nil(t, idle.Scrobble)
 }

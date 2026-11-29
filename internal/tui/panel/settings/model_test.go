@@ -219,7 +219,7 @@ func TestSettingsRows(t *testing.T) {
 	assert.False(t, ok)
 	assert.Empty(t, rig.state.Marked(nil))
 	assert.Nil(t, rig.state.Art(layout.Rect{}))
-	assert.Equal(t, []string{caption.SettingsLabel, rig.state.Crumb()}, rig.state.Crumbs())
+	assert.Equal(t, []string{caption.SettingsLabel, rig.state.crumb()}, rig.state.Crumbs())
 }
 
 // TestSettingsSectionList covers the section list. Esc in a section goes back to it. The list
@@ -230,7 +230,7 @@ func TestSettingsSectionList(t *testing.T) {
 	t.Parallel()
 
 	rig := newBoardRig(t)
-	assert.Equal(t, caption.AppearanceCopy, rig.state.Crumb())
+	assert.Equal(t, caption.AppearanceCopy, rig.state.crumb())
 	assert.Equal(t, themesFocused(t), keptRowStyle(t, rig), "the theme list has focus")
 
 	_, used := rig.pressAll("esc")
@@ -240,7 +240,7 @@ func TestSettingsSectionList(t *testing.T) {
 
 	rig.pressAll("up", "up")
 	assert.Equal(t, SectionPlayback, rig.state.section)
-	assert.Equal(t, "Playback", rig.state.Crumb())
+	assert.Equal(t, "Playback", rig.state.crumb())
 
 	rig.pressAll("up")
 	assert.Equal(t, SectionPlayback, rig.state.section, "the list stops at its first section")
@@ -326,7 +326,7 @@ func TestListing(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-scrobbling-120x36")
-	assert.Equal(t, "Scrobbling", state.Crumb())
+	assert.Equal(t, "Scrobbling", state.crumb())
 
 	current, ok := state.appearance.Current()
 	require.True(t, ok)

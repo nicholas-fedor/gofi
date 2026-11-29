@@ -570,7 +570,7 @@ func TestArtistsInModel(t *testing.T) {
 			r.Press("down")
 		}
 
-		assert.Contains(t, r.Lines()[0], "gofi › "+artists.Title+" › Massive Attack")
+		assert.Contains(t, r.Lines()[0], "gofi › "+artists.Tab().Title+" › Massive Attack")
 
 		r.Press("right", "j", "j", "right")
 		require.Equal(t, []string{library.MezzanineTracks()[0].Title}, cursorText(t, r, "Artists"),

@@ -14,7 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/adding"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.
@@ -28,8 +30,8 @@ type albumsMsg struct {
 	list.PageMsg[catalog.Album]
 }
 
-// TracksMsg delivers the picked album's tracks, or why they could not be loaded.
-type TracksMsg struct {
+// tracksMsg delivers the picked album's tracks, or why they could not be loaded.
+type tracksMsg struct {
 	// err is why the tracks could not be loaded, or nil.
 	err error
 	// key is the key of the source the tracks were asked of.
@@ -57,7 +59,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.landArtists(&msg), true
 	case albumsMsg:
 		return s.landAlbums(&msg), true
-	case TracksMsg:
+	case tracksMsg:
 		s.landTracks(&msg)
 
 		return nil, true
@@ -85,7 +87,7 @@ func (s *State) askTracks() tea.Cmd {
 			err = fmt.Errorf("load tracks: %w", err)
 		}
 
-		return TracksMsg{err: err, key: key, tracks: tracks, gen: gen, seq: seq}
+		return tracksMsg{err: err, key: key, tracks: tracks, gen: gen, seq: seq}
 	}
 }
 
@@ -147,7 +149,7 @@ func (s *State) landArtists(msg *pageMsg) tea.Cmd {
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
-func (s *State) landTracks(msg *TracksMsg) {
+func (s *State) landTracks(msg *tracksMsg) {
 	if !s.live(msg.gen, msg.key) || msg.seq != s.album.seq {
 		return
 	}
@@ -163,7 +165,10 @@ func (s *State) landTracks(msg *TracksMsg) {
 	}
 
 	s.tracks = slices.Clone(msg.tracks)
-	s.trackList = clamped(s.trackList, len(s.tracks), s.rows)
+
+	// The track cursor stays within the tracks, and the column scrolls to show it.
+	s.trackList.Cursor = max(min(s.trackList.Cursor, len(s.tracks)-1), 0)
+	s.trackList.Offset = paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, s.rows, len(s.tracks))
 }
 
 // loadAlbums asks for the pages of the picked artist's albums missing around the album cursor,
@@ -245,33 +250,12 @@ func (s *State) pickArtist() tea.Cmd {
 	var pager list.Pager[catalog.Album]
 
 	if ref != "" {
-		pager = albumPager(s.browser, ref, s.order())
+		pager = view.AlbumPager(s.browser, ref, s.order())
 	}
 
 	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager)
 
 	return s.loadAlbums()
-}
-
-// albumPager returns what asks a source for a page of an artist's albums, in an order.
-//
-// Parameters:
-//   - browser: the browser of the artist's source.
-//   - artist: the Ref of the artist.
-//   - order: the order of the albums, as the Albums tab lists one artist's albums when the
-//     artist is picked.
-//
-// Returns:
-//   - list.Pager[catalog.Album]: the pager.
-func albumPager(browser source.Browser, artist string, order catalog.AlbumSort) list.Pager[catalog.Album] {
-	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
-		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
-		if err != nil {
-			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
-		}
-
-		return page, nil
-	}
 }
 
 // artistPager returns what asks a source for a page of its artists.

@@ -86,7 +86,7 @@ func (s *State) askKey(key string) (tea.Cmd, bool) {
 			Name: focused.Name, URL: focused.URL, Genre: focused.Genre, Country: focused.Country,
 		}), true
 	case keymap.Import:
-		listed := s.Stations()
+		listed := s.stations
 		known := make([]stations.Entry, 0, len(listed))
 
 		for i := range listed {
@@ -148,7 +148,8 @@ func (s *State) withStation(fn action) tea.Cmd {
 		return nil
 	}
 
-	item, ctrl := itemOf(&s.stations[s.pos.Cursor]), s.rt.Player
+	station := &s.stations[s.pos.Cursor]
+	item, ctrl := stations.Item(station.Name, station.URL, station.Codec, station.Kbps), s.rt.Player
 
 	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
 }

@@ -28,18 +28,18 @@ func TestSourcesClick(t *testing.T) {
 	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
-	cmd, ok := s.Click(CardZone{Index: 2})
+	cmd, ok := s.Click(cardZone{Index: 2})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 2, s.Cursor())
+	assert.Equal(t, 2, s.cursor)
 
-	cmd, ok = s.Click(ButtonZone{Label: caption.SignInCopy, Index: 3})
+	cmd, ok = s.Click(buttonZone{Label: caption.SignInCopy, Index: 3})
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
 	assertSignIn(t, accounts.PlexKey, cmd())
-	assert.Equal(t, 3, s.Cursor(), "the click focuses the card")
+	assert.Equal(t, 3, s.cursor, "the click focuses the card")
 
-	cmd, ok = s.Click(ButtonZone{Label: caption.TestCopy, Index: 1})
+	cmd, ok = s.Click(buttonZone{Label: caption.TestCopy, Index: 1})
 	assert.True(t, ok)
 	landed(t, s, cmd)
 	assert.Equal(t, 1, server.Tests)
@@ -55,21 +55,21 @@ func TestSourcesRemoveClick(t *testing.T) {
 
 	s, _, admin, _ := newTestState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
-	cmd, ok := s.Click(RemoveZone{Confirm: true})
+	cmd, ok := s.Click(removeZone{Confirm: true})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "no dialog, no removal")
 
 	s.cursor = 2
 	_, _ = s.Key(keymap.Remove, "")
 
-	cmd, ok = s.Click(RemoveZone{Confirm: false})
+	cmd, ok = s.Click(removeZone{Confirm: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.False(t, s.Removing(), "Cancel closes the dialog")
+	assert.False(t, s.removeOpen(), "Cancel closes the dialog")
 
 	_, _ = s.Key(keymap.Remove, "")
 
-	cmd, _ = s.Click(RemoveZone{Confirm: true})
+	cmd, _ = s.Click(removeZone{Confirm: true})
 	landed(t, s, cmd)
 	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
 }
@@ -83,21 +83,21 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 	server := &accounts.TestedServer{Err: nil, Tests: 0}
 	s := testState(t, boardList(server))
 
-	cmd, ok := s.DoubleClick(CardZone{Index: 1})
+	cmd, ok := s.DoubleClick(cardZone{Index: 1})
 	assert.True(t, ok)
 	landed(t, s, cmd)
-	assert.Equal(t, 1, s.Cursor())
+	assert.Equal(t, 1, s.cursor)
 	assert.Equal(t, 1, server.Tests, "a double-click tests the server")
 
-	cmd, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	cmd, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 2, s.Cursor())
+	assert.Equal(t, 2, s.cursor)
 
-	_, ok = s.DoubleClick(ButtonZone{Label: caption.TestCopy, Index: 1})
+	_, ok = s.DoubleClick(buttonZone{Label: caption.TestCopy, Index: 1})
 	assert.False(t, ok)
 
-	_, ok = s.Scroll(RemoveZone{Confirm: true}, keymap.Up)
+	_, ok = s.Scroll(removeZone{Confirm: true}, keymap.Up)
 	assert.False(t, ok)
 }
 
@@ -112,53 +112,53 @@ func TestSourcesMenuPointer(t *testing.T) {
 
 	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
 
-	_, ok := s.Click(AddZone{})
+	_, ok := s.Click(addZone{})
 	require.True(t, ok)
-	require.True(t, s.MenuOpen())
+	require.True(t, s.menuOpen())
 
 	cmd, ok := s.Click(menu.BoxZone{})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.True(t, s.MenuOpen(), "a click in the box keeps the menu")
+	assert.True(t, s.menuOpen(), "a click in the box keeps the menu")
 
-	_, ok = s.Scroll(KindZone{Index: 0}, keymap.Down)
+	_, ok = s.Scroll(kindZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Equal(t, 1, s.adding.cursor)
 
-	_, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	_, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Equal(t, 1, s.adding.cursor, "the wheel elsewhere leaves the menu alone")
 
-	cmd, ok = s.DoubleClick(CardZone{Index: 0})
+	cmd, ok = s.DoubleClick(cardZone{Index: 0})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
 	_, ok = s.Click(nil)
 	assert.True(t, ok)
-	assert.False(t, s.MenuOpen(), "a click elsewhere closes the menu")
+	assert.False(t, s.menuOpen(), "a click elsewhere closes the menu")
 
 	s.OpenMenu()
 
-	cmd, ok = s.Click(KindZone{Index: 2})
+	cmd, ok = s.Click(kindZone{Index: 2})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, ask.AddSourceMsg{Kind: boardKinds()[2].Name}, cmd())
-	assert.False(t, s.MenuOpen())
+	assert.False(t, s.menuOpen())
 
 	s.cursor = 1
 	s.ask()
-	require.True(t, s.Removing())
+	require.True(t, s.removeOpen())
 	assert.True(t, s.Menu())
 
-	cmd, ok = s.Click(CardZone{Index: 0})
+	cmd, ok = s.Click(cardZone{Index: 0})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 1, s.cursor, "a click outside the dialog does nothing")
 
-	_, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	_, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Equal(t, 1, s.cursor)
-	assert.True(t, s.Removing())
+	assert.True(t, s.removeOpen())
 }
 
 // TestSourcesResize covers a panel with no room closing the add source menu, and one with room
@@ -170,8 +170,8 @@ func TestSourcesResize(t *testing.T) {
 	s.OpenMenu()
 
 	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}))
-	assert.True(t, s.MenuOpen())
+	assert.True(t, s.menuOpen())
 
 	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}))
-	assert.False(t, s.MenuOpen())
+	assert.False(t, s.menuOpen())
 }

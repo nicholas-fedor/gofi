@@ -11,7 +11,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -52,10 +51,7 @@ type Deps struct {
 	// the update loop: items loads them as queue items, and act hands them to the player. The
 	// command reports how both went for the source with key in the lineup's generation gen, and
 	// names the playlist when its tracks do not load.
-	LoadPlaylist func(
-		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
-		act func(ctx context.Context, items []queue.Item) error,
-	) tea.Cmd
+	LoadPlaylist view.Loader
 }
 
 // State is the state of the Search view: the query, its scope, each source's answer, the cursor,

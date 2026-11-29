@@ -596,20 +596,20 @@ func TestListFavorites(t *testing.T) {
 	lineup := lineupOf(state)
 
 	landTrackPages(t, state, sorts{state: state}.Sort(1))
-	assert.True(t, state.FavoritesOnly())
+	assert.True(t, state.favorites)
 	assert.Equal(t, []int{0}, liked.Offsets())
 	assert.Equal(t, "2", state.list.Count())
 	assert.Equal(t, map[string]int{source.LocalKey: 250}, lineup.tallies, "the favorites alone are no count")
 	assert.Nil(t, sorts{state: state}.Sort(1), "the view lists them already")
 
 	landTrackPages(t, state, sorts{state: state}.Sort(0))
-	assert.False(t, state.FavoritesOnly())
+	assert.False(t, state.favorites)
 	assert.Equal(t, []int{0, 0}, browser.Offsets())
 	assert.Nil(t, sorts{state: state}.Sort(0), "the view lists every track already")
 
 	plain, _, _ := shownTracks(t, 3, 3)
 	assert.Nil(t, sorts{state: plain}.Sort(1), "gofi keeps no favorites")
-	assert.False(t, plain.FavoritesOnly())
+	assert.False(t, plain.favorites)
 }
 
 // TestListing covers what the view tells its caller of its listing: the listed source, the
@@ -621,20 +621,20 @@ func TestListing(t *testing.T) {
 
 	landTrackPages(t, state, pressOf(t, state, "j"))
 
-	assert.Equal(t, localName, state.Source())
-	assert.Equal(t, 1, state.Cursor())
+	assert.Equal(t, localName, state.source)
+	assert.Equal(t, 1, state.list.Cursor())
 
 	row, ok := state.Focused()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindTrack, row.Kind)
 	assert.Equal(t, browser.Listing[1], row.Track)
-	assert.Equal(t, browser.Listing, slices.Collect(state.Tracks()))
+	assert.Equal(t, browser.Listing, slices.Collect(state.list.All()))
 	assert.Equal(t, view.TrackKeys(nil, slices.Values(browser.Listing)), state.Marked(nil))
 	assert.Nil(t, state.Art(layout.Rect{}))
-	assert.Equal(t, []string{Title}, state.Crumbs())
+	assert.Equal(t, []string{title}, state.Crumbs())
 
 	fresh, _, _ := newTestTracks(t, boardRows)
-	assert.Empty(t, fresh.Source(), "the view lists no source before it opens")
+	assert.Empty(t, fresh.source, "the view lists no source before it opens")
 
 	_, ok = fresh.Focused()
 	assert.False(t, ok)
@@ -656,7 +656,7 @@ func TestTab(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, view.Tab{
-		Title: Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
+		Title: title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
 		Number: view.TabTracks, Finds: true, Browses: true,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())

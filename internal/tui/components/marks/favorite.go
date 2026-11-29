@@ -110,10 +110,10 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 		}), true
 	}
 
-	f.marks.Set(toggled.fav.Key(), toggled.added)
+	f.marks.set(toggled.fav.Key(), toggled.added)
 
 	if toggled.stream != "" {
-		f.marks.Set(favorites.StreamKey(toggled.stream), toggled.added)
+		f.marks.set(favorites.StreamKey(toggled.stream), toggled.added)
 	}
 
 	title := unfavoredTitle

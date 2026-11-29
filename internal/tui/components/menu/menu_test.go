@@ -135,9 +135,9 @@ func TestContent(t *testing.T) {
 	rows := plainRows(pal, "Navidrome", "Plex")
 	rows[1].Label = "12"
 
-	assert.Equal(t, 9, Content(rows, 0))
-	assert.Equal(t, 11, Content(rows, 5), "Plex, the gap and a label of five cells")
-	assert.Equal(t, 0, Content(nil, 0))
+	assert.Equal(t, 9, content(rows, 0))
+	assert.Equal(t, 11, content(rows, 5), "Plex, the gap and a label of five cells")
+	assert.Equal(t, 0, content(nil, 0))
 }
 
 // gofiPalette returns the palette of the default built-in theme.

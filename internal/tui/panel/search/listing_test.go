@@ -4,7 +4,6 @@
 package search
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,26 +16,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestResultsListed covers the albums and tracks the results hold, group by group, and an
-// iteration that stops early.
+// TestResultsListed covers the albums and tracks the results hold, group by group, as the keys
+// the view marks: every album first, then every track.
 func TestResultsListed(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
 	found := library.SearchResults()
 
-	assert.Equal(t, found.Albums, slices.Collect(s.Albums()))
-	assert.Equal(t, found.Tracks, slices.Collect(s.Tracks()))
-
-	for range s.Albums() {
-		break
+	want := make([]favorites.Key, 0, len(found.Albums)+len(found.Tracks))
+	for i := range found.Albums {
+		want = append(want, favorites.AlbumKey(&found.Albums[i]))
 	}
 
-	for range s.Tracks() {
-		break
+	for _, track := range found.Tracks {
+		want = append(want, favorites.TrackKey(track.Source, track.Ref))
 	}
 
-	assert.Empty(t, slices.Collect(newState(t, nil).Albums()))
+	assert.Equal(t, want, s.Marked(nil))
+	assert.Empty(t, newState(t, nil).Marked(nil))
 }
 
 // TestMarked covers the keys the view asks the favorites about: the albums and the tracks the
@@ -79,7 +77,7 @@ func TestBox(t *testing.T) {
 
 	openAt(s, 15)
 	assert.Equal(t, view.SearchBox{
-		Query: "boards", Scope: allSourcesName, Kind: "", ScopeTag: ScopeZone{}, Open: true, Typing: true,
+		Query: "boards", Scope: allSourcesName, Kind: "", ScopeTag: scopeZone{}, Open: true, Typing: true,
 	}, s.Box())
 
 	resumeAt(s, 15)

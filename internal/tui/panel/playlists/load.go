@@ -4,8 +4,6 @@
 package playlists
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -29,32 +27,6 @@ type pageMsg struct {
 // editFailedTitle is the title of the toast of a change to gofi's own playlists that failed.
 const editFailedTitle = "Could not change playlist"
 
-// Changed lists gofi's own playlists again while the view lists them. It runs after a command or
-// the TUI changed them, or after the favorites or the plays changed. The listing keeps its
-// cursor. An open detail keeps its rows and its cursor while it loads them again, or closes once
-// its playlist is gone.
-//
-// Returns:
-//   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
-//     view lists another source.
-func (s *State) Changed() tea.Cmd {
-	if s.key != source.PlaylistsKey {
-		return nil
-	}
-
-	src, _ := s.sourceOf(source.PlaylistsKey)
-
-	// The listing starts again in a new generation with the cursor, the scroll position and the
-	// open detail kept.
-	s.name(&src)
-	s.playlists.Clear()
-	s.grid.Rewind()
-	s.bump()
-	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(&src)))
-
-	return tea.Batch(s.Load(), s.refreshDetail())
-}
-
 // Choose makes the view list the source with key from its first playlist.
 //
 // Parameters:
@@ -71,27 +43,7 @@ func (s *State) Choose(key string) tea.Cmd {
 
 	s.show(&src)
 
-	return s.Load()
-}
-
-// Load asks the view's source for the pages of playlists missing around the cursor, or around the
-// cards while the grid shows, under the view's generation. The source is looked up as the
-// sources read now give it, so a source removed since asks nothing.
-//
-// Returns:
-//   - tea.Cmd: one command per missing page, or nil when none is missing.
-func (s *State) Load() tea.Cmd {
-	if _, ok := s.sourceOf(s.key); !ok {
-		return nil
-	}
-
-	ctx, gen := s.generation()
-
-	if s.grid.On() {
-		return s.playlists.LoadAround(ctx, gen, s.grid.Visible())
-	}
-
-	return s.playlists.Load(ctx, gen)
+	return s.load()
 }
 
 // Open readies the view as it opens.
@@ -114,32 +66,7 @@ func (s *State) Open() tea.Cmd {
 		s.show(&listed[0])
 	}
 
-	return s.Load()
-}
-
-// Refresh drops what the view's source keeps and lists it again from its first playlist, as
-// ctrl+r does for the active source. An open playlist detail loads its tracks again.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages and the playlist's tracks, or nil when the view
-//     lists no source.
-func (s *State) Refresh() tea.Cmd {
-	src, ok := s.sourceOf(s.key)
-	if !ok {
-		return nil
-	}
-
-	if src.Refresh != nil {
-		src.Refresh()
-	}
-
-	open := s.detail
-
-	s.show(&src)
-
-	s.detail = open
-
-	return tea.Batch(s.Load(), s.reloadDetail())
+	return s.load()
 }
 
 // Resize fits the view to the panel it draws in.
@@ -168,29 +95,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 		s.detail.Resize(height)
 	}
 
-	return s.Load()
-}
-
-// Step makes the view list the source before or after the one it lists, in the order of its
-// source menu, wrapping around at either end.
-//
-// Parameters:
-//   - by: 1 for the source after, or -1 for the one before.
-//
-// Returns:
-//   - tea.Cmd: the commands for the source's first pages, or nil when the view lists one source
-//     or none.
-func (s *State) Step(by int) tea.Cmd {
-	listed := s.sources()
-	count := len(listed)
-
-	if count <= 1 {
-		return nil
-	}
-
-	at := max(slices.IndexFunc(listed, func(src Source) bool { return src.Key == s.key }), 0)
-
-	return s.Choose(listed[(at+by+count)%count].Key)
+	return s.load()
 }
 
 // Update handles the messages of the Playlists view: the pages of playlists, the tracks of the
@@ -218,7 +123,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.ChangedMsg:
 		return s.relist(msg.Kind)
 	case view.TabKeyMsg:
-		s.Close()
+		s.close()
 
 		return nil, true
 	default:
@@ -226,21 +131,92 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
+// changed lists gofi's own playlists again while the view lists them. It runs after a command or
+// the TUI changed them, or after the favorites or the plays changed. The listing keeps its
+// cursor. An open detail keeps its rows and its cursor while it loads them again, or closes once
+// its playlist is gone.
+//
+// Returns:
+//   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
+//     view lists another source.
+func (s *State) changed() tea.Cmd {
+	if s.key != source.PlaylistsKey {
+		return nil
+	}
+
+	src, _ := s.sourceOf(source.PlaylistsKey)
+
+	// The listing starts again in a new generation with the cursor, the scroll position and the
+	// open detail kept.
+	s.name(&src)
+	s.playlists.Window.Reset()
+	s.grid.Rewind()
+	s.bump()
+	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(&src)))
+
+	return tea.Batch(s.load(), s.refreshDetail())
+}
+
+// load asks the view's source for the pages of playlists missing around the cursor, or around the
+// cards while the grid shows, under the view's generation. The source is looked up as the
+// sources read now give it, so a source removed since asks nothing.
+//
+// Returns:
+//   - tea.Cmd: one command per missing page, or nil when none is missing.
+func (s *State) load() tea.Cmd {
+	if _, ok := s.sourceOf(s.key); !ok {
+		return nil
+	}
+
+	ctx, gen := s.generation()
+
+	if s.grid.On() {
+		return s.playlists.LoadAround(ctx, gen, s.grid.Visible())
+	}
+
+	return s.playlists.Load(ctx, gen)
+}
+
+// refresh drops what the view's source keeps and lists it again from its first playlist, as
+// ctrl+r does for the active source. An open playlist detail loads its tracks again.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages and the playlist's tracks, or nil when the view
+//     lists no source.
+func (s *State) refresh() tea.Cmd {
+	src, ok := s.sourceOf(s.key)
+	if !ok {
+		return nil
+	}
+
+	if src.Refresh != nil {
+		src.Refresh()
+	}
+
+	open := s.detail
+
+	s.show(&src)
+
+	s.detail = open
+
+	return tea.Batch(s.load(), s.reloadDetail())
+}
+
 // sources returns the sources the view lists, in the order of its source menu, as the lineup
 // lists them now.
 //
 // Returns:
 //   - []Source: the sources.
-func (s *State) sources() []Source {
+func (s *State) sources() []listedSource {
 	listed := s.deps.Sources.PlaylistSources()
-	offered := make([]Source, 0, len(listed))
+	offered := make([]listedSource, 0, len(listed))
 
 	for i := range listed {
 		src := &listed[i]
 
 		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
 
-		offered = append(offered, Source{
+		offered = append(offered, listedSource{
 			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts, Key: src.Key,
 			Name: src.Name, Count: count,
 			Status: src.Status, Counted: counted,
@@ -270,12 +246,12 @@ func (s *State) creating() bool {
 //   - tea.Cmd: the commands that list the playlists again, with the toast's ask after a failure.
 func (s *State) landEdited(msg *detail.EditedMsg) tea.Cmd {
 	if msg.Err == nil {
-		return s.Changed()
+		return s.changed()
 	}
 
 	failed := ask.ToastMsg{Err: msg.Err, Title: editFailedTitle, Body: ask.LogBody, Kind: ask.Error}
 
-	return tea.Batch(func() tea.Msg { return failed }, s.Changed())
+	return tea.Batch(func() tea.Msg { return failed }, s.changed())
 }
 
 // landPage takes in a page of the view's playlists and asks for the pages still missing. A page
@@ -306,11 +282,11 @@ func (s *State) landPage(msg *pageMsg) tea.Cmd {
 		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
-	return s.Load()
+	return s.load()
 }
 
 // relist lists gofi's own playlists again after the playlists, the favorites or the plays changed,
-// as [State.Changed] does.
+// as [State.changed] does.
 //
 // Parameters:
 //   - kind: the library that changed.
@@ -321,7 +297,7 @@ func (s *State) landPage(msg *pageMsg) tea.Cmd {
 func (s *State) relist(kind changes.Kind) (tea.Cmd, bool) {
 	switch kind {
 	case changes.KindPlaylists, changes.KindFavorites, changes.KindHistory:
-		return s.Changed(), true
+		return s.changed(), true
 	default:
 		return nil, false
 	}

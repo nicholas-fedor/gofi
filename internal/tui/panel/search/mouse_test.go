@@ -40,7 +40,7 @@ func TestClick(t *testing.T) {
 	require.True(t, ok)
 	assert.Empty(t, s.list.Scope(), "a header while one source is searched searches every source")
 
-	_, ok = s.Click(ScopeZone{})
+	_, ok = s.Click(scopeZone{})
 	require.True(t, ok)
 	assert.Equal(t, "local", s.list.Scope())
 
@@ -73,6 +73,6 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	assert.False(t, s.Typing())
 	assert.Equal(t, results.KindTrack, selected(s).Kind)
 
-	_, ok = s.Scroll(ScopeZone{}, keymap.Down)
+	_, ok = s.Scroll(scopeZone{}, keymap.Down)
 	assert.False(t, ok)
 }

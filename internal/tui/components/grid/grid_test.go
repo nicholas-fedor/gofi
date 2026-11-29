@@ -58,7 +58,7 @@ func TestGridSizeOf(t *testing.T) {
 			g := New()
 			g.Fit(tt.width, tt.height)
 			assert.Equal(t, tt.want.cols*tt.want.rows, g.Visible())
-			assert.Equal(t, tt.want.cols, g.Columns())
+			assert.Equal(t, tt.want.cols, g.size.cols)
 		})
 	}
 }
@@ -310,4 +310,31 @@ func TestSize(t *testing.T) {
 	cols, rows := g.Size()
 	assert.Equal(t, boardGrid.cols, cols)
 	assert.Equal(t, boardGrid.rows, rows)
+}
+
+// TestShown covers the rows of the cards the grid shows in a panel, as it lays them out. It
+// leaves out the cards whose rows are still loading, and shows none while every card loads.
+func TestShown(t *testing.T) {
+	t.Parallel()
+
+	g := New()
+	g.Fit(fullWidth, fullHeight)
+
+	board := boardList(t)
+
+	shown := g.shown(board, fullWidth, fullHeight)
+	require.Len(t, shown, 10)
+	assert.Equal(t, "Mezzanine", shown[0].Title)
+
+	board.Point(100)
+
+	assert.Len(t, g.shown(board, fullWidth, fullHeight), 5, "the cards of the second page have not loaded")
+
+	cols, rows := g.Size()
+	assert.Equal(t, 5, cols)
+	assert.Equal(t, 2, rows)
+
+	board.Window.Reset()
+	assert.Empty(t, g.shown(board, fullWidth, fullHeight), "the cards still loading are left out")
+	assert.Equal(t, []catalog.Album{}, g.shown(board, fullWidth, fullHeight))
 }

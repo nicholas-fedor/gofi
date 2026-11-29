@@ -44,11 +44,11 @@ func kittyArt(t *testing.T, covers CoverLoader) *Artwork {
 	a := New(t.Context(), covers, "kitty", &nop)
 
 	for _, msg := range []tea.Msg{tea.EnvMsg{}, uv.CellSizeEvent{Width: 10, Height: 20}, uv.PrimaryDeviceAttributesEvent{62}} {
-		_, ok := a.Probe(msg)
+		_, ok := a.probe(msg)
 		require.True(t, ok)
 	}
 
-	_, ok := a.Take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	_, ok := a.take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	require.True(t, ok)
 	require.Equal(t, graphics.Kitty, a.Protocol())
 
@@ -210,11 +210,11 @@ func TestKittyCovers(t *testing.T) {
 
 	assert.Empty(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "an uploaded cover is not sent again")
 
-	raw, ok := a.AskCellSize()().(tea.RawMsg)
+	raw, ok := a.askCellSize()().(tea.RawMsg)
 	require.True(t, ok)
 	assert.Equal(t, graphics.CellQuery, raw.Msg, "a resize asks the cell size again")
 
-	_, ok = a.Probe(uv.CellSizeEvent{Width: 12, Height: 24})
+	_, ok = a.probe(uv.CellSizeEvent{Width: 12, Height: 24})
 	require.True(t, ok)
 	assert.Contains(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "a=T", "the new size is drawn")
 

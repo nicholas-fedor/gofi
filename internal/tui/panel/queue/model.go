@@ -52,7 +52,7 @@ func New(rt *view.Runtime) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Title: title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabQueue, Finds: false, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}
@@ -74,7 +74,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []string: the title.
 func (s *State) Crumbs() []string {
-	return []string{Title}
+	return []string{title}
 }
 
 // Focused returns the entry under the cursor.

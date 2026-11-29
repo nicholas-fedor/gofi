@@ -31,12 +31,12 @@ func TestMarks(t *testing.T) {
 	stream := queue.Item{Source: source.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
 
 	assert.False(t, marks.Album(&album))
-	assert.False(t, marks.Is(favorites.AlbumKey(&album)))
+	assert.False(t, marks.is(favorites.AlbumKey(&album)))
 
-	marks.Set(favorites.AlbumKey(&album), true)
-	marks.Set(favorites.ArtistKey(&artist), true)
-	marks.Set(favorites.TrackKey(track.Source, track.Ref), true)
-	marks.Set(favorites.StreamKey(stream.Ref), true)
+	marks.set(favorites.AlbumKey(&album), true)
+	marks.set(favorites.ArtistKey(&artist), true)
+	marks.set(favorites.TrackKey(track.Source, track.Ref), true)
+	marks.set(favorites.StreamKey(stream.Ref), true)
 
 	assert.True(t, marks.Album(&album))
 	assert.True(t, marks.Artist(&artist))
@@ -44,7 +44,7 @@ func TestMarks(t *testing.T) {
 	assert.True(t, marks.Queued(new(queue.ItemOf(track))))
 	assert.True(t, marks.Queued(&stream))
 
-	marks.Set(favorites.TrackKey(track.Source, track.Ref), false)
+	marks.set(favorites.TrackKey(track.Source, track.Ref), false)
 	assert.False(t, marks.Track(&track))
 }
 
@@ -61,6 +61,6 @@ func TestPlaying(t *testing.T) {
 	assert.Empty(t, marks.Playing(&st))
 
 	marks.playing = playing{source: item.Source, ref: item.Ref, gen: 0, asking: false, favorite: true}
-	assert.True(t, marks.PlayingIs(&item))
+	assert.True(t, marks.playingIs(&item))
 	assert.Equal(t, style.GlyphFavorite, marks.Playing(&st))
 }

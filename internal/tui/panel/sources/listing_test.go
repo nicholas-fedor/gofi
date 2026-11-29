@@ -39,7 +39,7 @@ func TestSourcesFocused(t *testing.T) {
 	s := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0}))
 	s.cursor = 9
 
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	require.True(t, ok)
 	assert.Equal(t, accountstest.PlexKey, src.Key)
 	assert.Equal(t, 3, s.cursor)
@@ -47,7 +47,7 @@ func TestSourcesFocused(t *testing.T) {
 	empty := testState(t, nil)
 	empty.cursor = 2
 
-	_, ok = empty.FocusedSource()
+	_, ok = empty.focusedSource()
 	assert.False(t, ok)
 	assert.Zero(t, empty.cursor)
 
@@ -67,7 +67,7 @@ func TestSourcesFocused(t *testing.T) {
 	assert.Empty(t, empty.removing)
 
 	assert.Len(t, s.Sources(), 4)
-	assert.Equal(t, 3, s.Cursor())
+	assert.Equal(t, 3, s.cursor)
 }
 
 // TestServer covers the address and user of a server's account as the board's admin reads them,
@@ -77,8 +77,8 @@ func TestServer(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick", Method: ""}, s.Server(accountstest.JellyfinKey))
-	assert.Equal(t, Server{URL: "", User: "", Method: ""}, s.Server("nowhere:1"))
+	assert.Equal(t, serverAccount{URL: "https://jellyfin.home.lan", User: "nick", Method: ""}, s.details.servers[accountstest.JellyfinKey])
+	assert.Equal(t, serverAccount{URL: "", User: "", Method: ""}, s.details.servers["nowhere:1"])
 }
 
 // TestPolling covers the copy of a folder gofi checks on a timer.

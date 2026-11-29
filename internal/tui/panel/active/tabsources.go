@@ -146,14 +146,16 @@ func (t *TabSources) MarkInSearch(key string, on bool) {
 	t.sources.follower.MarkInSearch(key, on)
 }
 
-// Noted sets the status of the source with key from the outcome of a call made for it, such as a
-// test. It logs nothing.
+// Noted sets the status of the source with key from the outcome of a call made for it.
+//
+// The call runs outside the source's generations, as a test does. The current generation reports
+// its outcome. It logs nothing.
 //
 // Parameters:
 //   - key: the key of the source.
 //   - err: the call's failure, or nil.
 func (t *TabSources) Noted(key string, err error) {
-	t.sources.Noted(key, err)
+	t.sources.Report(t.sources.gen, key, err)
 }
 
 // Participants returns every source as a search participant, in display order.
@@ -191,15 +193,6 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 	}
 
 	return t.sources.follower.OwnTotal(&src)
-}
-
-// Refresh drops what the browser of the source with key keeps, so its listings are asked for
-// again.
-//
-// Parameters:
-//   - key: the source's key.
-func (t *TabSources) Refresh(key string) {
-	t.sources.follower.RefreshKey(key)
 }
 
 // Replace puts a source signed in to again or edited in its old connection's place, as

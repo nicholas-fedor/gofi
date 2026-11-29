@@ -54,7 +54,7 @@ func DrawPicker(cv *canvas.Canvas, area, fill *layout.Rect, rows *Picker, pal *s
 		})
 	}
 
-	box := pickerBox(area, fill, Content(menuRows, 0)+PlainChrome, len(menuRows))
+	box := pickerBox(area, fill, content(menuRows, 0)+PlainChrome, len(menuRows))
 	shown := box.Height - style.BorderCells
 
 	if shown <= 0 {

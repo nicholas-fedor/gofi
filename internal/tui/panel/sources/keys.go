@@ -40,13 +40,6 @@ type AddKind struct {
 // helpTitle heads the view's keys in the help overlay.
 const helpTitle = "SOURCES"
 
-// CloseMenu closes the add source menu, if it is open.
-func (s *State) CloseMenu() {
-	if s.MenuOpen() {
-		s.adding.open = false
-	}
-}
-
 // Key handles a key press: the keys of the add source menu while it shows, moving between the
 // cards, the keys of the focused card, and the keys of the remove dialog while it is open. n opens
 // the add source menu. The dialog takes every key but ctrl+c.
@@ -58,7 +51,7 @@ func (s *State) CloseMenu() {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was the view's to handle. Other keys are left to the caller.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
-	if s.MenuOpen() {
+	if s.menuOpen() {
 		return s.menuKey(key), true
 	}
 
@@ -78,34 +71,15 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.cardKey(key)
 }
 
-// MenuOpen reports whether the add source menu shows. A nil view, as a model leaves it before
-// the view is built, shows none.
-//
-// Returns:
-//   - bool: whether the menu is open.
-func (s *State) MenuOpen() bool {
-	return s != nil && s.adding.open
-}
-
 // OpenMenu opens the add source menu with the cursor on its first kind.
 func (s *State) OpenMenu() {
 	s.adding = addMenu{cursor: 0, open: true}
 }
 
-// Removing reports whether the remove dialog is open. It takes every key but ctrl+c. The menus,
-// the help overlay, panel focus and the clicks outside it wait for it. A nil view, as a model
-// leaves it before the view is built, shows none.
-//
-// Returns:
-//   - bool: whether the dialog is open.
-func (s *State) Removing() bool {
-	return s != nil && s.removing != ""
-}
-
 // ask opens the remove dialog for the focused card. The local files cannot be removed, so it
 // does not open for them. Nor does it open while a change of the source is in flight.
 func (s *State) ask() {
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	if !ok || src.Local {
 		return
 	}
@@ -148,6 +122,13 @@ func (s *State) cardKey(key string) (tea.Cmd, bool) {
 	}
 }
 
+// closeMenu closes the add source menu, if it is open.
+func (s *State) closeMenu() {
+	if s.menuOpen() {
+		s.adding.open = false
+	}
+}
+
 // menuKey handles a key press while the add source menu is open:
 //   - the movement keys move the cursor.
 //   - enter closes the menu and picks the kind under it, whose flow the caller opens at once.
@@ -186,18 +167,13 @@ func (s *State) menuKey(key string) tea.Cmd {
 	return nil
 }
 
-// pick picks the kind at an index of the add source menu and closes the menu, as enter does with
-// the cursor on it.
-//
-// Parameters:
-//   - index: the kind's place in the menu.
+// menuOpen reports whether the add source menu shows. A nil view, as a model leaves it before
+// the view is built, shows none.
 //
 // Returns:
-//   - tea.Cmd: the command asking for the kind's add flow, or nil.
-func (s *State) pick(index int) tea.Cmd {
-	s.adding.cursor = index
-
-	return s.menuKey(keymap.Enter)
+//   - bool: whether the menu is open.
+func (s *State) menuOpen() bool {
+	return s != nil && s.adding.open
 }
 
 // remove removes the source the remove dialog asks about, and closes the dialog.
@@ -239,12 +215,22 @@ func (s *State) removeKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// Help returns the group of keys the help overlay names for the Sources view, in the order its
+// removeOpen reports whether the remove dialog is open. It takes every key but ctrl+c. The menus,
+// the help overlay, panel focus and the clicks outside it wait for it. A nil view, as a model
+// leaves it before the view is built, shows none.
+//
+// Returns:
+//   - bool: whether the dialog is open.
+func (s *State) removeOpen() bool {
+	return s != nil && s.removing != ""
+}
+
+// help returns the group of keys the help overlay names for the Sources view, in the order its
 // key line names them.
 //
 // Returns:
 //   - keymap.Group: the SOURCES group.
-func Help() keymap.Group {
+func help() keymap.Group {
 	return keymap.Group{Title: helpTitle, Entries: keyEntries()}
 }
 
@@ -263,7 +249,7 @@ func keyEntries() []keymap.Entry {
 	}
 }
 
-// Holds reports whether a zone belongs to the remove dialog: its box or its buttons. While the
+// holds reports whether a zone belongs to the remove dialog: its box or its buttons. While the
 // dialog is open, it keeps every click from the zones outside it, as it keeps every key.
 //
 // Parameters:
@@ -271,9 +257,9 @@ func keyEntries() []keymap.Entry {
 //
 // Returns:
 //   - bool: true for the dialog's box and its buttons.
-func Holds(tag any) bool {
+func holds(tag any) bool {
 	switch tag.(type) {
-	case box.Zone, RemoveZone:
+	case box.Zone, removeZone:
 		return true
 	default:
 		return false
@@ -325,7 +311,7 @@ func drawAddMenu(
 	button := addButton(pal)
 	end := style.MenusCol(area, button) + style.MenusWidth(button) - 1
 	geometry := menu.Layout{
-		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return KindZone{Index: index} },
+		BoxTag: menu.BoxZone{}, ItemTag: func(index int) any { return kindZone{Index: index} },
 		Rows: rows, Cursor: adding.cursor, Inset: menu.PlainInset, Chrome: menu.PlainChrome, End: end, LabelCells: 0,
 		Rule: 0,
 	}

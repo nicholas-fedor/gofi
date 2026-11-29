@@ -101,7 +101,7 @@ func failedStyles(pal *style.Palette) rowStyles {
 //
 // Returns:
 //   - string: the bitrate in kbps, such as 128 or ~900 for a variable one, or "" when unknown.
-func kbpsText(station *Station) string {
+func kbpsText(station *listedStation) string {
 	if station.Kbps <= 0 {
 		return ""
 	}
@@ -170,7 +170,7 @@ func streamFormat(stream *audio.Live) string {
 //
 // Returns:
 //   - audio.Live: the station's genre, codec, bitrate and whether its bitrate varies.
-func stationStream(station *Station) audio.Live {
+func stationStream(station *listedStation) audio.Live {
 	return audio.Live{
 		Name: station.Name, Genre: station.Genre, Description: "",
 		Format:   audio.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
@@ -189,7 +189,7 @@ func stationStream(station *Station) audio.Live {
 //
 // Returns:
 //   - rowStyles: the row's styles.
-func plainStyles(station *Station, playing *queue.Item, pal *style.Palette) rowStyles {
+func plainStyles(station *listedStation, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
 		Favorite: station.Favorite, Failed: false,
@@ -215,7 +215,7 @@ func plainStyles(station *Station, playing *queue.Item, pal *style.Palette) rowS
 //   - table.Row: what the marker cell marks.
 //   - rowStyles: the row's styles.
 func rowLook(
-	station *Station, playing *queue.Item, failed map[string]bool, pal *style.Palette,
+	station *listedStation, playing *queue.Item, failed map[string]bool, pal *style.Palette,
 ) (table.Row, rowStyles) {
 	plays := stations.PlaysStream(playing, station.URL)
 	marks := table.Row{

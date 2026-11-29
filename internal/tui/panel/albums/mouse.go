@@ -15,29 +15,29 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// RowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel
+// rowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel
 // over it moves the cursor.
-type RowZone struct {
+type rowZone struct {
 	// Index is the album's place in the listing.
 	Index int
 }
 
-// CardZone is a card of the Albums grid. A click selects it and a double-click opens it. The
+// cardZone is a card of the Albums grid. A click selects it and a double-click opens it. The
 // wheel over it moves the cursor a card row.
-type CardZone struct {
+type cardZone struct {
 	// Index is the album's place in the listing.
 	Index int
 }
 
-// ToggleZone is a button of the List and Grid toggle in the Albums panel's top border.
-type ToggleZone struct {
+// toggleZone is a button of the List and Grid toggle in the Albums panel's top border.
+type toggleZone struct {
 	// Grid reports whether the button shows the grid rather than the list.
 	Grid bool
 }
 
-// ColumnZone is the title of a column of the Albums table that names an order, which a click
+// columnZone is the title of a column of the Albums table that names an order, which a click
 // lists the albums in.
-type ColumnZone struct {
+type columnZone struct {
 	// Order is the order the column names.
 	Order catalog.AlbumSort
 }
@@ -64,22 +64,22 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 
 	switch zone := tag.(type) {
-	case RowZone:
+	case rowZone:
 		return s.pointRow(zone.Index), true
-	case CardZone:
+	case cardZone:
 		s.grid.Point(s.albums, zone.Index)
 
-		return s.Load(), true
-	case ToggleZone:
+		return s.load(), true
+	case toggleZone:
 		if s.grid.On() == zone.Grid {
 			return nil, true
 		}
 
 		s.grid.Key(keymap.ViewToggle, s.albums)
 
-		return s.Load(), true
-	case ColumnZone:
-		return s.SortBy(zone.Order), true
+		return s.load(), true
+	case columnZone:
+		return s.sortBy(zone.Order), true
 	default:
 		return nil, false
 	}
@@ -100,7 +100,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 
 	switch tag.(type) {
-	case RowZone, CardZone:
+	case rowZone, cardZone:
 		picked, _ := s.Click(tag)
 
 		return tea.Batch(picked, s.openFocused()), true
@@ -130,12 +130,12 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	switch tag.(type) {
-	case RowZone:
+	case rowZone:
 		return s.listKey(key)
-	case CardZone:
+	case cardZone:
 		s.grid.Key(key, s.albums)
 
-		return s.Load(), true
+		return s.load(), true
 	default:
 		return nil, false
 	}
@@ -152,7 +152,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 func (s *State) pointRow(index int) tea.Cmd {
 	s.albums.Point(index)
 
-	return s.Load()
+	return s.load()
 }
 
 // markColumns marks the titles of the Albums table's columns that name an order the active source
@@ -170,7 +170,7 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []c
 			continue
 		}
 
-		cv.Mark(col.Col, row, col.Width, 1, ColumnZone{Order: named})
+		cv.Mark(col.Col, row, col.Width, 1, columnZone{Order: named})
 	}
 }
 

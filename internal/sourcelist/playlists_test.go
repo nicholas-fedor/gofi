@@ -23,18 +23,17 @@ import (
 
 // TestPlaylistSourceSet covers the follower's side of the Playlists view. Its sources come in the
 // menu's order, gofi first and YouTube after the servers. The counts of playlists are kept apart
-// from the counts of albums. The test also covers the status a playlist call reports and a refresh
-// of one source's cache.
+// from the counts of albums. The test also covers the status a playlist call reports.
 func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()
 
-	server := &refreshingPlaylists{PlaylistLister: &playliststest.PlaylistLister{}}
+	server := &playliststest.PlaylistLister{}
 	youtube := &playliststest.PlaylistLister{}
 	files := source.Connection{Browser: &librarytest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName}
 	set := NewFollower([]source.Connection{
 		files,
 		{Browser: &librarytest.AlbumsBrowser{}, Lists: youtube, Key: youtubeKey, Name: "YouTube", PlaylistsOnly: true},
-		{Browser: &librarytest.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
+		{Browser: &librarytest.AlbumsBrowser{}, Lists: server, Key: "subsonic:1", Name: "Zeta"},
 	})
 
 	assert.NotEqual(t, source.PlaylistsKey, set.PlaylistSources()[0].Key, "no gofi without its library")
@@ -62,11 +61,6 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	set.Report("subsonic:1", context.Canceled)
 	assert.Equal(t, source.StatusOffline, set.list[2].Status, "a canceled call says nothing")
-
-	set.RefreshKey("subsonic:1")
-	set.RefreshKey(youtubeKey)
-	set.RefreshKey("gone:1")
-	assert.Equal(t, 1, server.refreshed, "only the source asked for drops what it keeps")
 
 	assert.Equal(t, []catalog.PlaylistQuery(nil), server.Pages, "nothing was listed")
 }

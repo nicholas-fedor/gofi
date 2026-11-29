@@ -27,22 +27,22 @@ func TestClick(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 
-	cmd, ok := s.Click(RowZone{Pane: PaneArtists, Index: 0})
+	cmd, ok := s.Click(rowZone{Pane: paneArtists, Index: 0})
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
-	assert.Equal(t, PaneArtists, s.Focus())
-	assert.Equal(t, 0, s.Cursor(PaneArtists))
+	assert.Equal(t, paneArtists, s.focus)
+	assert.Equal(t, 0, s.position(paneArtists).Cursor)
 	assert.Equal(t, "artist-0", s.artist.ref)
 
-	cmd, ok = s.Click(RowZone{Pane: PaneTracks, Index: 3})
+	cmd, ok = s.Click(rowZone{Pane: paneTracks, Index: 3})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, PaneTracks, s.Focus())
+	assert.Equal(t, paneTracks, s.focus)
 
 	cmd, ok = s.Click(struct{}{})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Nil(t, s.point(Pane(9), 0), "a column the view does not have picks nothing")
+	assert.Nil(t, s.point(pane(9), 0), "a column the view does not have picks nothing")
 }
 
 // TestDoubleClick covers a double-click on a track playing its album from it, and one on a zone
@@ -54,10 +54,10 @@ func TestDoubleClick(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 2).Return(nil).Once()
 
-	cmd, ok := s.DoubleClick(RowZone{Pane: PaneTracks, Index: 2})
+	cmd, ok := s.DoubleClick(rowZone{Pane: paneTracks, Index: 2})
 	require.True(t, ok)
 	assert.Empty(t, settleArtists(t, s, cmd))
-	assert.Equal(t, PaneTracks, s.Focus())
+	assert.Equal(t, paneTracks, s.focus)
 
 	_, ok = s.DoubleClick(struct{}{})
 	assert.False(t, ok)
@@ -70,11 +70,11 @@ func TestScroll(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 
-	cmd, ok := s.Scroll(RowZone{Pane: PaneArtists, Index: 0}, keymap.Down)
+	cmd, ok := s.Scroll(rowZone{Pane: paneArtists, Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
-	assert.Equal(t, PaneArtists, s.Focus())
-	assert.Equal(t, library.ArtistsArtistRow+1, s.Cursor(PaneArtists))
+	assert.Equal(t, paneArtists, s.focus)
+	assert.Equal(t, library.ArtistsArtistRow+1, s.position(paneArtists).Cursor)
 
 	_, ok = s.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
@@ -92,11 +92,11 @@ func TestMarkColumn(t *testing.T) {
 
 	zone, ok := zones.At(1, 3)
 	require.True(t, ok)
-	assert.Equal(t, RowZone{Pane: PaneArtists, Index: 0}, zone.Tag)
+	assert.Equal(t, rowZone{Pane: paneArtists, Index: 0}, zone.Tag)
 
 	zone, ok = zones.At(30, 3+library.ArtistsAlbumRow)
 	require.True(t, ok)
-	assert.Equal(t, RowZone{Pane: PaneAlbums, Index: library.ArtistsAlbumRow}, zone.Tag)
+	assert.Equal(t, rowZone{Pane: paneAlbums, Index: library.ArtistsAlbumRow}, zone.Tag)
 
 	s.tracksDone = false
 	cv = artistsCanvas(t, s, &st)
@@ -120,9 +120,9 @@ func TestArtistsSourceMenu(t *testing.T) {
 	require.True(t, s.Menu())
 	assert.Contains(t, artistsCanvas(t, s, &playback.State{}).Plain(), "● server 1")
 
-	_, took = s.Scroll(RowZone{Pane: PaneArtists, Index: 2}, keymap.Down)
+	_, took = s.Scroll(rowZone{Pane: paneArtists, Index: 2}, keymap.Down)
 	assert.True(t, took)
-	assert.Zero(t, s.Cursor(PaneArtists), "the wheel outside the menu does nothing")
+	assert.Zero(t, s.position(paneArtists).Cursor, "the wheel outside the menu does nothing")
 
 	cmd, took := s.Key(keymap.Down, "")
 	require.True(t, took)

@@ -11,15 +11,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// RowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
+// rowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
 // The wheel moves the cursor.
-type RowZone struct {
+type rowZone struct {
 	// Index is the entry's position in play order.
 	Index int
 }
 
-// ToolZone is a button of the Queue view's toolbar that does what its key does.
-type ToolZone struct {
+// toolZone is a button of the Queue view's toolbar that does what its key does.
+type toolZone struct {
 	// Key is the Queue view's key the button stands for.
 	Key string
 }
@@ -35,11 +35,11 @@ type ToolZone struct {
 //   - bool: whether the zone is the Queue view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
-	case RowZone:
+	case rowZone:
 		s.cursor.Point(s.rt.State(), zone.Index)
 
 		return nil, true
-	case ToolZone:
+	case toolZone:
 		cmd, _ := s.Key(zone.Key, "")
 
 		return cmd, true
@@ -58,7 +58,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the jump command, or nil.
 //   - bool: whether the zone is one the Queue view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -81,7 +81,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: nil, as the list keys start no command.
 //   - bool: whether the zone is one the Queue view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(rowZone); !ok {
 		return nil, false
 	}
 
@@ -106,7 +106,7 @@ func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, repea
 		return
 	}
 
-	tags := []any{ToolZone{Key: keymap.ShuffleQueue}, nil, repeat, nil, ToolZone{Key: keymap.Clear}}
+	tags := []any{toolZone{Key: keymap.ShuffleQueue}, nil, repeat, nil, toolZone{Key: keymap.Clear}}
 
 	for i, seg := range toolbar {
 		width := canvas.Width(seg.Text)

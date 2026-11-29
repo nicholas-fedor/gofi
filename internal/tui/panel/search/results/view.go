@@ -119,7 +119,7 @@ func (l *List) Draw(cv *canvas.Canvas, inside *layout.Rect, look view.Marks, pal
 		}
 	}
 
-	if row := inside.Row + len(lines) - first; l.NothingFound() && row < inside.Row+inside.Height {
+	if row := inside.Row + len(lines) - first; l.nothingFound() && row < inside.Row+inside.Height {
 		table.DrawNote(cv, cols.first, row, table.EmptyRow(noResultsCopy, pal).Note)
 	}
 }

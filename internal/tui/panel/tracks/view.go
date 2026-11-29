@@ -17,11 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Favorite reports whether a track is a favorite.
-type Favorite func(track *catalog.Track) bool
+// favorite reports whether a track is a favorite.
+type favorite func(track *catalog.Track) bool
 
-// Title names the Tracks view and its panel, from the 120x36 design board.
-const Title = "Tracks"
+// title names the Tracks view and its panel, from the 120x36 design board.
+const title = "Tracks"
 
 // Tracks table columns, from the 120x36 design board.
 const (
@@ -78,7 +78,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	}
 
 	table.Draw(cv, &inside, &tbl, pal)
-	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return RowZone{Index: index} })
+	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
 	s.pickers.Draw(cv, area, menus, pal)
 }
 
@@ -98,7 +98,7 @@ func panelOf(state *State, menus []style.Segment, first, visible int) style.Pane
 	count := state.list.Count()
 
 	return style.Panel{
-		Title:      Title,
+		Title:      title,
 		Count:      count,
 		Footer:     paging.RangeText(first, visible, length, count),
 		Background: theme.Background,
@@ -153,7 +153,7 @@ func columnsOf(area *layout.Rect) []table.Column {
 //   - []table.Row: the rows, from the first visible one down, or nil before the view lists a
 //     source.
 func rowsOf(
-	state *State, first, visible int, playing *queue.Item, favorite Favorite, pal *style.Palette,
+	state *State, first, visible int, playing *queue.Item, favorite favorite, pal *style.Palette,
 ) []table.Row {
 	switch {
 	case state.list.Gen() == 0:

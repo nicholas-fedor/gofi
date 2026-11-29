@@ -36,7 +36,7 @@ type actFunc func(ctx context.Context, items []queue.Item) error
 //   - tea.Cmd: the command, or nil when the cursor is on nothing loaded.
 func (s *State) act(key string) tea.Cmd {
 	switch s.focus {
-	case PaneArtists:
+	case paneArtists:
 		if key == keymap.Enter {
 			s.forward()
 
@@ -49,13 +49,13 @@ func (s *State) act(key string) tea.Cmd {
 		}
 
 		return s.add.StartAdd(&artist, s.artists.Key(), s.browser, s.order())
-	case PaneAlbums:
+	case paneAlbums:
 		if key == keymap.Enter {
 			return s.withAlbum(playAll(s.rt.Player))
 		}
 
 		return s.withAlbum(addAll(s.rt.Player))
-	case PaneTracks:
+	case paneTracks:
 		return s.trackAction(key)
 	default:
 		return nil
@@ -65,13 +65,13 @@ func (s *State) act(key string) tea.Cmd {
 // forward moves the focus one column right, when the column there holds a row to land on.
 func (s *State) forward() {
 	switch s.focus {
-	case PaneArtists:
+	case paneArtists:
 		if length, _ := s.albums.Length(); length > 0 {
-			s.focus = PaneAlbums
+			s.focus = paneAlbums
 		}
-	case PaneAlbums:
+	case paneAlbums:
 		if len(s.tracks) > 0 {
-			s.focus = PaneTracks
+			s.focus = paneTracks
 		}
 	default:
 		// The Tracks column is the last.
@@ -106,7 +106,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 
 	switch key {
 	case keymap.Left:
-		s.focus = max(s.focus-1, PaneArtists)
+		s.focus = max(s.focus-1, paneArtists)
 
 		return nil, true
 	case keymap.Right:
@@ -114,7 +114,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 
 		return nil, true
 	case keymap.Esc:
-		if s.focus == PaneArtists {
+		if s.focus == paneArtists {
 			return nil, false
 		}
 
@@ -159,15 +159,15 @@ func (s *State) load(fn loader, act actFunc) tea.Cmd {
 //   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
 func (s *State) move(key string) tea.Cmd {
 	switch s.focus {
-	case PaneArtists:
+	case paneArtists:
 		s.artists.Move(key)
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
-	case PaneAlbums:
+	case paneAlbums:
 		s.albums.Move(key)
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
-	case PaneTracks:
+	case paneTracks:
 		s.trackList = moved(s.trackList, len(s.tracks), s.rows, key)
 
 		return nil

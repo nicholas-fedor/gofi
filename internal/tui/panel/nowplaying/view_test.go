@@ -94,7 +94,7 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 	cv := canvas.New(width, height, pal.Base)
 	item, _ := st.NowPlaying()
 	view := State{rt: nil, deps: Deps{}, Output: from.device, shown: true}
-	look := Look{Cover: nil, Scrobble: from.report, ServiceName: serviceName, Source: boardSource(item.Source)}
+	look := extras{Cover: nil, Scrobble: from.report, ServiceName: serviceName, Source: boardSource(item.Source)}
 
 	draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, &view, &look, pal)
 

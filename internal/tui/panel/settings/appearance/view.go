@@ -65,7 +65,7 @@ const (
 //   - area: where the section goes.
 //   - focus: where the Settings view's focus is.
 //   - pal: the styles to draw with.
-func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus Focus, pal *style.Palette) {
+func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus focus, pal *style.Palette) {
 	state := s
 
 	end := area.Col + area.Width
@@ -88,9 +88,9 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus Focus, pal *sty
 		{Style: button, Text: themeExportCopy},
 		{Style: pal.AccentBold, Text: keptName},
 	})
-	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, NewThemeZone{})
+	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, newThemeZone{})
 	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, ImportThemeZone{})
-	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, ExportZone{})
+	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, exportZone{})
 	cv.Text(area.Col, titleRow+1, canvas.Fit(themeNote, area.Width), pal.Dim, -1)
 
 	listTop := area.Row + themeListTop

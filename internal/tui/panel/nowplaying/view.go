@@ -21,11 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Look is what the Now playing view draws beside the playback state and its own state:
+// extras is what the Now playing view draws beside the playback state and its own state:
 //   - the current track's cover.
 //   - the name of its source.
 //   - how the scrobbler stands with it.
-type Look struct {
+type extras struct {
 	// Cover is the current track's cover, or nil while the placeholder shows.
 	Cover *artwork.Tile
 	// Scrobble is the scrobbler's latest report, which the Scrobble row shows.
@@ -113,12 +113,12 @@ const (
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	st := frame.Playback
-	look := s.look(st, frame.Covers, pal)
+	look := s.lookOf(st, frame.Covers, pal)
 
 	draw(cv, area, st, s, &look, pal)
 }
 
-// look returns what the view draws beside the snapshot: the current track's cover, the name of
+// lookOf returns what the view draws beside the snapshot: the current track's cover, the name of
 // its source and the scrobbler's report.
 //
 // Parameters:
@@ -128,8 +128,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //
 // Returns:
 //   - Look: what the view draws.
-func (s *State) look(st *playback.State, covers view.Covers, pal *style.Palette) Look {
-	shown := Look{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
+func (s *State) lookOf(st *playback.State, covers view.Covers, pal *style.Palette) extras {
+	shown := extras{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
 
 	item, ok := st.NowPlaying()
 	if !ok {
@@ -160,7 +160,7 @@ func (s *State) look(st *playback.State, covers view.Covers, pal *style.Palette)
 //   - state: the view, which names the audio output.
 //   - look: the cover, the source's name and the scrobbler's report.
 //   - pal: the styles to draw with.
-func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
+func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title: Title, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
@@ -223,7 +223,7 @@ func drawArt(
 //   - look: the source's name and the scrobbler's report the details name.
 //   - pal: the styles to draw with.
 func drawInfo(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, device output.Device, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, device output.Device, look *extras, pal *style.Palette,
 ) {
 	row := inside.Row + infoRow
 

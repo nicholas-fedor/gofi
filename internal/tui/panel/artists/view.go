@@ -30,8 +30,8 @@ const (
 
 // Titles of the Artists view and of its columns, from the 120x36 design board.
 const (
-	// Title names the Artists view, its panel and its first column.
-	Title = "Artists"
+	// title names the Artists view, its panel and its first column.
+	title = "Artists"
 	// albumsTitle heads the Albums column.
 	albumsTitle = "Albums"
 	// tracksTitle heads the Tracks column.
@@ -57,7 +57,7 @@ const (
 //
 // Returns:
 //   - column.Column: the column.
-func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) column.Column {
+func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) column.Column {
 	visible := area.Height - table.HeaderRows
 	inner, end := area.Col+column.Inset, area.Col+area.Width-column.Inset
 	pos := s.visible(pane, visible)
@@ -78,11 +78,11 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *queue.Item) colu
 	}
 
 	switch pane {
-	case PaneArtists:
-		col.Title, col.Count, col.Loading = Title, s.artists.Count(), loadingArtists
+	case paneArtists:
+		col.Title, col.Count, col.Loading = title, s.artists.Count(), loadingArtists
 		col.Cells = []column.CellPlace{{Col: inner, Width: end - inner, Kind: column.CellPrimary, AlignRight: false}}
 		col.Lines = s.artistLines(offset, visible)
-	case PaneAlbums:
+	case paneAlbums:
 		year := end - table.YearWidth
 
 		col.Title, col.Loading = albumsTitle, loadingAlbums
@@ -142,17 +142,17 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	panes := panesOf(&inside)
 	divider := pal.Style(theme.Border, theme.Background, false)
 
-	for _, pane := range panes[:columnCount-1] {
-		for row := pane.Row; row < pane.Row+pane.Height; row++ {
-			cv.Text(pane.Col+pane.Width, row, style.EdgeVertical, divider, 1)
+	for _, box := range panes[:columnCount-1] {
+		for row := box.Row; row < box.Row+box.Height; row++ {
+			cv.Text(box.Col+box.Width, row, style.EdgeVertical, divider, 1)
 		}
 	}
 
 	playing, _ := frame.Playback.NowPlaying()
 
-	for i, pane := range panes {
-		which := PaneArtists + Pane(i)
-		col := s.columnOf(which, &pane, &playing)
+	for i, box := range panes {
+		which := paneArtists + pane(i)
+		col := s.columnOf(which, &box, &playing)
 		s.markLines(which, &col, frame.Marks)
 
 		column.DrawColumn(cv, &col, pal)
@@ -174,7 +174,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - style.Panel: the panel's title, count and menus.
 func panelOf(state *State, menus []style.Segment) style.Panel {
 	return style.Panel{
-		Title: Title, Count: state.artists.Count(), Footer: "", Background: theme.Background,
+		Title: title, Count: state.artists.Count(), Footer: "", Background: theme.Background,
 		Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0, Focused: true,
 	}
 }

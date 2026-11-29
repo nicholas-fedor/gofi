@@ -58,7 +58,7 @@ func collect(t *testing.T, a *Artwork, cmd tea.Cmd) string {
 			require.True(t, ok)
 			written.WriteString(text)
 		default:
-			follow, ok := a.Take(msg)
+			follow, ok := a.take(msg)
 			require.True(t, ok, "the covers take %T", msg)
 
 			queue = append(queue, follow)
@@ -128,7 +128,7 @@ func TestArtworkLoad(t *testing.T) {
 	cmd := a.load(key, src)
 	assert.True(t, a.pending[key])
 
-	msg, isCover := cmd().(CoverMsg)
+	msg, isCover := cmd().(coverMsg)
 	require.True(t, isCover)
 	require.NoError(t, msg.err)
 	assert.Equal(t, key, msg.key)
@@ -142,7 +142,7 @@ func TestArtworkLoad(t *testing.T) {
 
 	covers.Err = errOffline
 
-	msg, isCover = a.load(key, src)().(CoverMsg)
+	msg, isCover = a.load(key, src)().(coverMsg)
 	require.True(t, isCover)
 	require.ErrorIs(t, msg.err, errOffline)
 	assert.Nil(t, msg.tile)
@@ -150,7 +150,7 @@ func TestArtworkLoad(t *testing.T) {
 	stale := a.load(key, src)
 	a.bump()
 
-	msg, isCover = stale().(CoverMsg)
+	msg, isCover = stale().(coverMsg)
 	require.True(t, isCover)
 	require.ErrorIs(t, msg.err, context.Canceled, "a new generation cancels the loads in flight")
 }
@@ -169,7 +169,7 @@ func TestArtworkLand(t *testing.T) {
 
 	a.pending[drawn] = true
 
-	assert.True(t, taken(a.land(&CoverMsg{err: nil, tile: tile, upload: "", key: drawn, gen: a.gen, image: 0})))
+	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: drawn, gen: a.gen, image: 0})))
 	assert.NotContains(t, a.pending, drawn)
 
 	kept, ok := a.memo.get(drawn)
@@ -178,7 +178,7 @@ func TestArtworkLand(t *testing.T) {
 
 	bare := memoKey(2)
 
-	assert.True(t, taken(a.land(&CoverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
+	assert.True(t, taken(a.land(&coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
 
 	_, ok = a.memo.get(bare)
 	assert.True(t, ok, "an album without a cover is not asked again")
@@ -188,7 +188,7 @@ func TestArtworkLand(t *testing.T) {
 	a.now = func() time.Time { return clock }
 	failed := memoKey(4)
 
-	assert.True(t, taken(a.land(&CoverMsg{err: errOffline, tile: nil, upload: "", key: failed, gen: a.gen, image: 0})))
+	assert.True(t, taken(a.land(&coverMsg{err: errOffline, tile: nil, upload: "", key: failed, gen: a.gen, image: 0})))
 
 	_, ok = a.memo.get(failed)
 	assert.False(t, ok, "a failed load keeps no tile")
@@ -207,7 +207,7 @@ func TestArtworkLand(t *testing.T) {
 
 	a.bump()
 
-	assert.False(t, taken(a.land(&CoverMsg{err: nil, tile: tile, upload: "", key: stale, gen: old, image: 0})))
+	assert.False(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: stale, gen: old, image: 0})))
 
 	_, ok = a.memo.get(stale)
 	assert.False(t, ok, "a stale tile is dropped")
@@ -233,7 +233,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
-	msg, isCover := a.load(key, src)().(CoverMsg)
+	msg, isCover := a.load(key, src)().(coverMsg)
 	require.True(t, isCover)
 	require.NoError(t, msg.err)
 	require.NotZero(t, msg.image)
@@ -249,7 +249,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	staleKey := key
 	staleKey.size = cardSize
 
-	stale, _ := a.load(staleKey, src)().(CoverMsg)
+	stale, _ := a.load(staleKey, src)().(coverMsg)
 	require.NotZero(t, stale.image)
 	a.bump()
 

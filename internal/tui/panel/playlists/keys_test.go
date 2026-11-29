@@ -25,26 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
-// warmer is a source that found some of its tracks cannot play, as YouTube finds a removed
-// video.
-type warmer struct {
-	// gone holds the Refs of the tracks found unavailable.
-	gone map[string]bool
-}
-
-// The fake finds tracks unavailable as YouTube does.
-var _ source.Warmer = warmer{}
-
-// Warm readies nothing.
-func (warmer) Warm(context.Context, string) error {
-	return nil
-}
-
-// Unavailable reports whether the track was found unavailable.
-func (w warmer) Unavailable(ref string) bool {
-	return w.gone[ref]
-}
-
 // TestListKeys covers the keys of the list.
 //
 // The list keys move the cursor and load the pages it reaches. Enter opens the detail of the
@@ -66,7 +46,7 @@ func TestListKeys(t *testing.T) {
 
 	ok, _ = viewKey(t, r, keymap.ViewToggle)
 	assert.True(t, ok)
-	require.True(t, r.s.GridOn())
+	require.True(t, r.s.grid.On())
 
 	ok, _ = viewKey(t, r, keymap.Right)
 	assert.True(t, ok)
@@ -75,7 +55,7 @@ func TestListKeys(t *testing.T) {
 	cmd, ok = r.s.Key(keymap.Enter, "")
 	assert.True(t, ok)
 	settle(t, r.s, cmd)
-	require.True(t, r.s.Detailed())
+	require.True(t, r.s.detailed())
 
 	_, ok = r.s.gridKey(keymap.ViewToggle)
 	assert.False(t, ok, "the open takes the keys")
@@ -83,7 +63,7 @@ func TestListKeys(t *testing.T) {
 	cmd, ok = r.s.Key(keymap.Esc, "")
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.False(t, r.s.Detailed(), "esc closes the detail")
+	assert.False(t, r.s.detailed(), "esc closes the detail")
 }
 
 // TestRefreshKey covers ctrl+r refreshing the view's own source, which drops what its browser keeps
@@ -127,7 +107,7 @@ func TestAddFromList(t *testing.T) {
 
 	assert.Equal(t, []string{row.Ref, row.Ref}, lister.Asked, "a loads the playlist under the cursor")
 
-	r.s.playlists.Clear()
+	r.s.playlists.Window.Reset()
 	assert.Nil(t, r.s.withPlaylist(nil), "the cursor is on no loaded playlist")
 
 	r.listed = nil
@@ -152,10 +132,10 @@ func TestLoadFrom(t *testing.T) {
 		return nil
 	}
 
-	assert.Nil(t, r.s.LoadFrom(&Source{Key: source.LocalKey, Name: "Local"}, "x", act))
+	assert.Nil(t, r.s.loadFrom(&listedSource{Key: source.LocalKey, Name: "Local"}, "x", act))
 
 	src := ownSource(lister)
-	settle(t, r.s, r.s.LoadFrom(&src, library.Ref(playliststest.LateNightID), act))
+	settle(t, r.s, r.s.loadFrom(&src, library.Ref(playliststest.LateNightID), act))
 
 	want, _, err := lib.Items(t.Context(), playliststest.LateNightID)
 	require.NoError(t, err)
@@ -163,7 +143,7 @@ func TestLoadFrom(t *testing.T) {
 	assert.Empty(t, lister.Asked, "gofi's own playlist loads from the library")
 
 	lister.Tracks = playliststest.LikedTracks()[:2]
-	settle(t, r.s, r.s.LoadFrom(&src, library.FavoritesRef, act))
+	settle(t, r.s, r.s.loadFrom(&src, library.FavoritesRef, act))
 	assert.Equal(t, []string{library.FavoritesRef}, lister.Asked)
 	assert.Equal(t, queue.OfList(lister.Tracks, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
 }
@@ -187,7 +167,7 @@ func TestOwn(t *testing.T) {
 func TestPlaylistOrigin(t *testing.T) {
 	t.Parallel()
 
-	row := AlbumOf(&catalog.Playlist{
+	row := albumOf(&catalog.Playlist{
 		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: playliststest.HMS(1, 58, 44),
 	})
@@ -249,7 +229,7 @@ func TestListEditKeys(t *testing.T) {
 	assert.Equal(t, []tea.Msg{ask.NewPlaylistMsg{Then: nil}}, msgs)
 
 	r.s.playlists.Point(playliststest.OwnCursor)
-	late := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	late := albumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
 	_, msgs = viewKey(t, r, keymap.Edit)
 	assert.Equal(t, []tea.Msg{ask.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
@@ -286,13 +266,13 @@ func TestDelete(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
-	row := AlbumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	row := albumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
 
-	assert.Empty(t, settle(t, r.s, r.s.Delete(&row)), "the view lands its change")
+	assert.Empty(t, settle(t, r.s, r.s.delete(&row)), "the view lands its change")
 	assert.Equal(t, []int64{playliststest.LateNightID}, lib.Deleted)
 
 	lib.Err = errRefused
-	msgs := settle(t, r.s, r.s.Delete(&row))
+	msgs := settle(t, r.s, r.s.delete(&row))
 	require.Len(t, msgs, 1)
 	msg, ok := msgs[0].(ask.ToastMsg)
 	require.True(t, ok, "a failed change asks for a toast")
@@ -302,13 +282,13 @@ func TestDelete(t *testing.T) {
 	lib.Err = nil
 	bad := row
 	bad.Ref = "late-night"
-	msgs = settle(t, r.s, r.s.Delete(&bad))
+	msgs = settle(t, r.s, r.s.delete(&bad))
 	require.Len(t, msgs, 1)
 	msg, ok = msgs[0].(ask.ToastMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, library.ErrBadRef)
 
-	assert.Nil(t, newRig(t, nil).s.Delete(&row), "gofi keeps no playlists")
+	assert.Nil(t, newRig(t, nil).s.delete(&row), "gofi keeps no playlists")
 }
 
 // assertDeleteAsk checks that msgs is the one ask before a playlist is deleted, naming the playlist

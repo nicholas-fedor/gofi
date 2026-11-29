@@ -40,7 +40,7 @@ func TestSoundCloudCards(t *testing.T) {
 
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
-	s.details.servers[accountstest.SoundCloudKey] = Server{URL: "https://soundcloud.com", User: "nick", Method: ""}
+	s.details.servers[accountstest.SoundCloudKey] = serverAccount{URL: "https://soundcloud.com", User: "nick", Method: ""}
 	s.summaries[accountstest.SoundCloudKey] = source.Tested{User: "nick", Playlists: accountstest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(accountstest.SoundCloudKey)
@@ -78,7 +78,7 @@ func TestSoundCloudTest(t *testing.T) {
 
 	s, lineup, _, _ := newTestState(t, []sourcecard.Source{src})
 
-	msg, ok := s.Test(accountstest.SoundCloudKey)().(testedMsg)
+	msg, ok := s.test(accountstest.SoundCloudKey)().(testedMsg)
 	require.True(t, ok)
 	s.landTest(&msg)
 
@@ -87,7 +87,7 @@ func TestSoundCloudTest(t *testing.T) {
 	assert.Equal(t, "soundcloud.com · sarah · 1 playlist · in search", s.soundcloudCard(&src).Details)
 
 	server.Err = source.ErrSignIn
-	msg, _ = s.Test(accountstest.SoundCloudKey)().(testedMsg)
+	msg, _ = s.test(accountstest.SoundCloudKey)().(testedMsg)
 	s.landTest(&msg)
 	assert.Equal(t, source.Tested{User: "sarah", Playlists: 1, Counted: true}, s.summaries[accountstest.SoundCloudKey])
 

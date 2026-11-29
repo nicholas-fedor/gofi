@@ -135,14 +135,13 @@ func TestLineupParticipants(t *testing.T) {
 }
 
 // TestTabPlaylists covers the tab's sources as the Playlists view reports to them: their
-// generation, the status a call reports, the count of playlists they tally and the refresh of a
-// source's cache.
+// generation, the status a call reports and the count of playlists they tally.
 func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server := &refreshingPlaylists{PlaylistLister: &playlists.PlaylistLister{}}
+	server := &playlists.PlaylistLister{}
 	set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
-		{Browser: &library.AlbumsBrowser{}, Lists: server, Refresh: server.Refresh, Key: "subsonic:1", Name: "Zeta"},
+		{Browser: &library.AlbumsBrowser{}, Lists: server, Key: "subsonic:1", Name: "Zeta"},
 	}))
 	tab := set.ForTab(sourcelist.CountPlaylists, nil, "")
 
@@ -158,9 +157,6 @@ func TestTabPlaylists(t *testing.T) {
 	count, counted := set.follower.PlaylistTotal("subsonic:1")
 	assert.True(t, counted)
 	assert.Equal(t, 11, count)
-
-	tab.Refresh("subsonic:1")
-	assert.Equal(t, 1, server.refreshed)
 }
 
 // TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a

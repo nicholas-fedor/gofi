@@ -46,9 +46,9 @@ const (
 	contourPoints = 16
 )
 
-// ErrBadPath is returned for path data that holds a command the outlines do not use, or a
+// errBadPath is returned for path data that holds a command the outlines do not use, or a
 // command without its numbers.
-var ErrBadPath = errors.New("unreadable path data")
+var errBadPath = errors.New("unreadable path data")
 
 // parse reads SVG path data made of straight lines, as the outlines are. It reads the move,
 // line, horizontal, vertical and close commands in their absolute and relative forms. The numbers
@@ -59,7 +59,7 @@ var ErrBadPath = errors.New("unreadable path data")
 //
 // Returns:
 //   - [][]point: the closed contours, each from its first point.
-//   - error: [ErrBadPath].
+//   - error: [errBadPath].
 func parse(data string) ([][]point, error) {
 	reader := pathReader{data: data, at: 0}
 	trace := tracer{contours: nil, contour: nil, pen: point{x: 0, y: 0}, start: point{x: 0, y: 0}}
@@ -77,7 +77,7 @@ func parse(data string) ([][]point, error) {
 
 			return trace.contours, nil
 		case command == 0:
-			return nil, fmt.Errorf("%w: numbers before any command", ErrBadPath)
+			return nil, fmt.Errorf("%w: numbers before any command", errBadPath)
 		default:
 			// More numbers repeat the command before them.
 		}
@@ -100,7 +100,7 @@ func parse(data string) ([][]point, error) {
 // Returns:
 //   - byte: the command more numbers repeat: a line after a move, none after a close, and
 //     the command itself otherwise.
-//   - error: [ErrBadPath].
+//   - error: [errBadPath].
 func (t *tracer) apply(reader *pathReader, command byte) (byte, error) {
 	if command == 'Z' || command == 'z' {
 		t.close()
@@ -202,7 +202,7 @@ func (r *pathReader) done() bool {
 //
 // Returns:
 //   - float32: the number.
-//   - error: [ErrBadPath] when no number comes next.
+//   - error: [errBadPath] when no number comes next.
 func (r *pathReader) number() (float32, error) {
 	r.skip()
 
@@ -226,7 +226,7 @@ func (r *pathReader) number() (float32, error) {
 
 	value, err := strconv.ParseFloat(r.data[start:r.at], 32)
 	if err != nil {
-		return 0, fmt.Errorf("%w: a number at %d", ErrBadPath, start)
+		return 0, fmt.Errorf("%w: a number at %d", errBadPath, start)
 	}
 
 	return float32(value), nil
@@ -239,7 +239,7 @@ func (r *pathReader) number() (float32, error) {
 //
 // Returns:
 //   - point: the point.
-//   - error: [ErrBadPath] when the numbers are missing.
+//   - error: [errBadPath] when the numbers are missing.
 func (r *pathReader) pair(origin point) (point, error) {
 	across, err := r.number()
 	if err != nil {
@@ -261,7 +261,7 @@ func (r *pathReader) pair(origin point) (point, error) {
 //
 // Returns:
 //   - float32: where the line ends along it.
-//   - error: [ErrBadPath] when the number is missing.
+//   - error: [errBadPath] when the number is missing.
 func (r *pathReader) single(origin float32) (float32, error) {
 	value, err := r.number()
 	if err != nil {
@@ -286,7 +286,7 @@ func (r *pathReader) skip() {
 //
 // Returns:
 //   - point: where the pen moves to.
-//   - error: [ErrBadPath] for a command the outlines do not use, or missing numbers.
+//   - error: [errBadPath] for a command the outlines do not use, or missing numbers.
 func (r *pathReader) step(command byte, pen point) (point, error) {
 	// A relative command counts from the pen, and an absolute one from the outline's corner.
 	origin := point{x: 0, y: 0}
@@ -306,6 +306,6 @@ func (r *pathReader) step(command byte, pen point) (point, error) {
 
 		return point{x: pen.x, y: down}, err
 	default:
-		return point{}, fmt.Errorf("%w: command %q", ErrBadPath, command)
+		return point{}, fmt.Errorf("%w: command %q", errBadPath, command)
 	}
 }

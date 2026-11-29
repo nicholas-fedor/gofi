@@ -3,7 +3,9 @@
 
 package caption
 
-import "github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+import (
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+)
 
 // Labels of what gofi plays, from the 120x36 Now playing board. Other views name the same things
 // the same way, such as a playlist's Source column and the Settings view's Playback section.
@@ -48,6 +50,14 @@ const StationKept = "Already in stations"
 // AppearanceCopy labels the Auto, Dark and Light choice of the Settings view, the first run and
 // the theme editor.
 const AppearanceCopy = "Appearance"
+
+// Buttons a source's card and its dialogs share, from the flow boards.
+const (
+	// SignInCopy is the button that signs in to a source again.
+	SignInCopy = "Sign in"
+	// TestCopy is the button that tests a login.
+	TestCopy = "Test"
+)
 
 // AppearanceLabel returns how an appearance choice names a ui.appearance value.
 //

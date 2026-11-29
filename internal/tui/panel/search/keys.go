@@ -39,7 +39,7 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 	return s.resultKey(key)
 }
 
-// Paste puts pasted text, on one line, at the end of the query while the input has focus.
+// paste puts pasted text, on one line, at the end of the query while the input has focus.
 //
 // Parameters:
 //   - text: the text.
@@ -48,7 +48,7 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 //   - tea.Cmd: the debounce of the new query, or nil.
 //   - bool: whether the input took the text, which it does only while the view shows with the
 //     input in focus.
-func (s *State) Paste(text string) (tea.Cmd, bool) {
+func (s *State) paste(text string) (tea.Cmd, bool) {
 	if !s.Typing() {
 		return nil, false
 	}

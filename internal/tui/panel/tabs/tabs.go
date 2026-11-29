@@ -174,27 +174,6 @@ func (t *Tabs) Open(next view.TabNumber) tea.Cmd {
 	return tea.Batch(closed, part.Open())
 }
 
-// Parts returns the views the TUI runs: each tab's view, then the views that show in the open
-// tab's place.
-//
-// Returns:
-//   - []view.View: the views.
-func (t *Tabs) Parts() []view.View {
-	var parts []view.View
-
-	for i := range t.entries {
-		if part := t.entries[i].View; part != nil {
-			parts = append(parts, part)
-		}
-	}
-
-	if t.covers != nil {
-		parts = append(parts, t.covers()...)
-	}
-
-	return parts
-}
-
 // PartsAll hands every view a message that each may follow, such as a playback snapshot or a
 // change to one of gofi's own libraries.
 //
@@ -204,7 +183,7 @@ func (t *Tabs) Parts() []view.View {
 // Returns:
 //   - tea.Cmd: the commands the views start, such as listing the stations again, or nil.
 func (t *Tabs) PartsAll(msg tea.Msg) tea.Cmd {
-	parts := t.Parts()
+	parts := t.parts()
 	cmds := make([]tea.Cmd, 0, len(parts))
 
 	for _, part := range parts {
@@ -225,7 +204,7 @@ func (t *Tabs) PartsAll(msg tea.Msg) tea.Cmd {
 //   - tea.Cmd: the command the view that took it starts, or nil.
 //   - bool: whether a view took the message.
 func (t *Tabs) PartsMsg(msg tea.Msg) (tea.Cmd, bool) {
-	for _, part := range t.Parts() {
+	for _, part := range t.parts() {
 		if cmd, ok := part.Update(msg); ok {
 			return cmd, true
 		}
@@ -258,7 +237,7 @@ func (t *Tabs) Reopen() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands the views start, such as loading pages a larger list shows, or nil.
 func (t *Tabs) ResizeParts(area layout.Rect) tea.Cmd {
-	parts := t.Parts()
+	parts := t.parts()
 	cmds := make([]tea.Cmd, 0, len(parts))
 
 	for _, part := range parts {
@@ -292,4 +271,25 @@ func (t *Tabs) Spec(tab view.TabNumber) Entry {
 	}
 
 	return Entry{View: nil, Tab: view.Tab{}}
+}
+
+// parts returns the views the TUI runs: each tab's view, then the views that show in the open
+// tab's place.
+//
+// Returns:
+//   - []view.View: the views.
+func (t *Tabs) parts() []view.View {
+	var parts []view.View
+
+	for i := range t.entries {
+		if part := t.entries[i].View; part != nil {
+			parts = append(parts, part)
+		}
+	}
+
+	if t.covers != nil {
+		parts = append(parts, t.covers()...)
+	}
+
+	return parts
 }

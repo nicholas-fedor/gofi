@@ -111,7 +111,7 @@ func Draw(cv *canvas.Canvas, panel *layout.Rect, picker int, geometry *Layout, p
 		return
 	}
 
-	content := min(Content(geometry.Rows, geometry.LabelCells), panel.Width-style.BorderCells-geometry.Chrome)
+	content := min(content(geometry.Rows, geometry.LabelCells), panel.Width-style.BorderCells-geometry.Chrome)
 	width := content + geometry.Chrome
 	col := max(min(picker-geometry.Inset, panel.Col+panel.Width-1-width), panel.Col+1)
 
@@ -204,7 +204,7 @@ func DrawRow(cv *canvas.Canvas, box *layout.Rect, line int, shown *Row, inset in
 	cv.Text(labelCol, line, shown.Label, shown.LabelStyle, -1)
 }
 
-// Content returns how many cells the widest row of a menu needs for its name and label.
+// content returns how many cells the widest row of a menu needs for its name and label.
 //
 // Parameters:
 //   - rows: the rows of the menu.
@@ -212,7 +212,7 @@ func DrawRow(cv *canvas.Canvas, box *layout.Rect, line int, shown *Row, inset in
 //
 // Returns:
 //   - int: the width of the widest name, plus the gap and the label when it has one.
-func Content(rows []Row, labelCells int) int {
+func content(rows []Row, labelCells int) int {
 	widest := 0
 
 	for i := range rows {

@@ -66,18 +66,18 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 
 	if s.grid.Key(key, s.albums) {
-		return s.Load(), true
+		return s.load(), true
 	}
 
 	return s.listKey(key)
 }
 
-// ListFavorites lists the active source's favorite albums alone, from the top in a new
+// listFavorites lists the active source's favorite albums alone, from the top in a new
 // generation, as a new order does.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when the view lists them already.
-func (s *State) ListFavorites() tea.Cmd {
+func (s *State) listFavorites() tea.Cmd {
 	if s.listsFavorites() {
 		return nil
 	}
@@ -87,7 +87,7 @@ func (s *State) ListFavorites() tea.Cmd {
 	return s.listAgain()
 }
 
-// SortBy chooses the order of the listing the view shows: every album of the active source, or
+// sortBy chooses the order of the listing the view shows: every album of the active source, or
 // the artist's albums while the artist filter is set. The choice stays for the session, and every
 // album of the source lists again in place of its favorites alone. When the order in use changes,
 // the active source is listed again from the top in a new generation, as a source switch does.
@@ -99,7 +99,7 @@ func (s *State) ListFavorites() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same.
-func (s *State) SortBy(chosen catalog.AlbumSort) tea.Cmd {
+func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
 	before, favored := s.order.inUse(s.artist), s.listsFavorites()
 
 	if s.artist.Ref != "" {
@@ -121,11 +121,11 @@ func (s *State) SortBy(chosen catalog.AlbumSort) tea.Cmd {
 //   - int: the entry.
 func (o sorts) InUse() int {
 	state := o.state
-	if state.FavoritesOnly() {
+	if state.listsFavorites() {
 		return len(state.order.offered)
 	}
 
-	return max(slices.Index(state.order.offered, state.Order()), 0)
+	return max(slices.Index(state.order.offered, state.order.inUse(state.artist)), 0)
 }
 
 // Names returns the sort menu's entries: each order the active source offers, and Favorites only
@@ -144,7 +144,7 @@ func (o sorts) Names() []string {
 		names = append(names, caption.SortName(order))
 	}
 
-	if state.FavoritesOffered() {
+	if state.favoritesOffered() {
 		names = append(names, caption.FavoritesOnly)
 	}
 
@@ -156,7 +156,7 @@ func (o sorts) Names() []string {
 // Returns:
 //   - int: the entry, or 0 for no rule.
 func (o sorts) Rule() int {
-	if !o.state.FavoritesOffered() {
+	if !o.state.favoritesOffered() {
 		return 0
 	}
 
@@ -175,9 +175,9 @@ func (o sorts) Sort(at int) tea.Cmd {
 
 	switch {
 	case at < len(state.order.offered):
-		return state.SortBy(state.order.offered[at])
-	case state.FavoritesOffered():
-		return state.ListFavorites()
+		return state.sortBy(state.order.offered[at])
+	case state.favoritesOffered():
+		return state.listFavorites()
 	default:
 		return nil
 	}
@@ -222,7 +222,7 @@ func (s *State) listAgain() tea.Cmd {
 	s.rt.Lineup.Bump()
 	s.Show()
 
-	return s.Load()
+	return s.load()
 }
 
 // listKey acts on the list's keys: enter opens the album under the cursor, a and A add it, esc
@@ -254,7 +254,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 		s.held = ""
 		s.albums.Move(key)
 
-		return s.Load(), true
+		return s.load(), true
 	}
 }
 

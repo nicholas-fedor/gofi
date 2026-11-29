@@ -95,14 +95,19 @@ func CardTile() artwork.TileSize {
 	return artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}
 }
 
-// Art returns the art tiles of a grid's cards, whose covers load for the main panel's background.
+// Art returns the art tiles of the cards a panel shows, whose covers load for the main panel's
+// background.
+//
+// A card whose row is still loading has no tile.
 //
 // Parameters:
-//   - shown: the albums or playlists of the cards in view.
+//   - rows: the rows the grid shows.
+//   - area: the panel, including its border.
 //
 // Returns:
-//   - []artwork.Want: one tile per card.
-func Art(shown []catalog.Album) []artwork.Want {
+//   - []artwork.Want: one tile per loaded card in view.
+func (g *State) Art(rows *list.List[catalog.Album], area layout.Rect) []artwork.Want {
+	shown := g.shown(rows, area.Width, area.Height)
 	wanted := make([]artwork.Want, 0, len(shown))
 
 	for i := range shown {

@@ -267,14 +267,14 @@ func TestDrawArtistsFocus(t *testing.T) {
 	s, _, _ := artistsBoardState(t)
 	st := artistsPlaying()
 
-	s.focus = PaneTracks
+	s.focus = paneTracks
 	rows := strings.Split(artistsCanvas(t, s, &st).Render(), "\n")
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), designtest.StyleAt(t, rows[5], "Mezzanine"))
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), designtest.StyleAt(t, rows[3], "Angel"))
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[1], "Tracks"))
 
-	s.focus = PaneArtists
+	s.focus = paneArtists
 	rows = strings.Split(artistsCanvas(t, s, &st).Render(), "\n")
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Background, false)), designtest.StyleAt(t, rows[5], "Mezzanine"),
@@ -289,7 +289,7 @@ func TestDrawArtistsScrolls(t *testing.T) {
 	s, _, _ := artistsBoardState(t)
 	st := artistsPlaying()
 
-	s.focus = PaneArtists
+	s.focus = paneArtists
 	s.artists.Point(40)
 
 	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
@@ -308,7 +308,7 @@ func TestPanelOf(t *testing.T) {
 	s, _, _ := artistsBoardState(t)
 
 	spec := panelOf(s, boardMenus(pal))
-	assert.Equal(t, Title, spec.Title)
+	assert.Equal(t, title, spec.Title)
 	assert.Equal(t, "336", spec.Count)
 	assert.Empty(t, spec.Footer)
 	assert.Equal(t, boardMenus(pal), spec.Menus)
@@ -395,7 +395,7 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 	s.tracks, s.tracksDone = tracks, true
 
 	area := layout.Rect{Col: 0, Row: 0, Width: 36, Height: 10}
-	col := s.columnOf(PaneTracks, &area, &queue.Item{})
+	col := s.columnOf(paneTracks, &area, &queue.Item{})
 
 	numbers := make([]string, 0, len(col.Lines))
 	for _, line := range col.Lines {

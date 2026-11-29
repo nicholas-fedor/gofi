@@ -226,12 +226,12 @@ func TestFollow(t *testing.T) {
 	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "a", Page: catalog.Page[int]{}, Index: 1, Gen: 1}, 2),
 		"a page of the old generation is dropped")
 
-	l.Clear()
-	assert.Equal(t, 5, l.Cursor(), "a clear keeps the cursor")
+	l.Window.Reset()
+	assert.Equal(t, 5, l.Cursor(), "resetting the window keeps the cursor")
 	assert.True(t, l.Idle())
 
 	_, ok = l.Row(5)
-	assert.False(t, ok, "a clear empties the rows")
+	assert.False(t, ok, "resetting the window empties the rows")
 
 	cmd := l.LoadAround(t.Context(), 2, 3)
 	require.NotNil(t, cmd)

@@ -279,7 +279,7 @@ func TestTrackPickers(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd())
 	assert.False(t, state.Menu())
-	assert.Equal(t, 0, state.Cursor())
+	assert.Equal(t, 0, state.list.Cursor())
 }
 
 // TestTrackSorts covers the Tracks view's sort menu, which offers the one order and Favorites only
@@ -315,7 +315,7 @@ func TestTrackSorts(t *testing.T) {
 
 	cmd, _ := press(state, keymap.Enter)
 	landTrackPages(t, state, cmd)
-	assert.True(t, state.FavoritesOnly())
+	assert.True(t, state.favorites)
 	assert.Equal(t, []int{0}, liked.Offsets())
 	assert.Equal(t, caption.FavoritesOnly, state.order())
 
@@ -324,7 +324,7 @@ func TestTrackSorts(t *testing.T) {
 
 	cmd, _ = press(state, keymap.Enter)
 	landTrackPages(t, state, cmd)
-	assert.False(t, state.FavoritesOnly())
+	assert.False(t, state.favorites)
 }
 
 // TestTrackMenuCloses covers what closes an open menu beside its keys: a click elsewhere, which
@@ -338,14 +338,14 @@ func TestTrackMenuCloses(t *testing.T) {
 	_, _ = state.Click(menu.PickerZone{Menu: menu.SourcePicker})
 	require.True(t, state.Menu())
 
-	_, took := state.Scroll(RowZone{Index: 1}, keymap.Down)
+	_, took := state.Scroll(rowZone{Index: 1}, keymap.Down)
 	assert.True(t, took)
-	assert.Equal(t, 0, state.Cursor(), "the wheel outside the menu does nothing")
+	assert.Equal(t, 0, state.list.Cursor(), "the wheel outside the menu does nothing")
 
-	_, took = state.Click(RowZone{Index: 2})
+	_, took = state.Click(rowZone{Index: 2})
 	assert.True(t, took)
 	assert.False(t, state.Menu())
-	assert.Equal(t, 0, state.Cursor(), "the click only closes the menu")
+	assert.Equal(t, 0, state.list.Cursor(), "the click only closes the menu")
 
 	_, _ = press(state, keymap.SourceMenu)
 	assert.Nil(t, state.Open())

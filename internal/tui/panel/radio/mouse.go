@@ -7,9 +7,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// RowZone is a station row of the Radio view. A click selects the station, and a double-click
+// rowZone is a station row of the Radio view. A click selects the station, and a double-click
 // plays it. The wheel moves the cursor.
-type RowZone struct {
+type rowZone struct {
 	// Index is the station's place in the list.
 	Index int
 }
@@ -36,7 +36,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 
 	switch zone := tag.(type) {
-	case RowZone:
+	case rowZone:
 		s.pos.Point(zone.Index, s.listRows(), len(s.stations))
 
 		return nil, true
@@ -68,7 +68,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(rowZone); !ok {
 		if s.browse == nil {
 			return nil, false
 		}
@@ -96,7 +96,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return s.browse.MenuScroll(tag, key), true
 	}
 
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(rowZone); !ok {
 		if s.browse == nil {
 			return nil, false
 		}

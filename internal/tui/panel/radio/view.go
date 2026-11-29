@@ -258,7 +258,7 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 		table.DrawMarker(cv, rows.Col, row, &marks, &styles.Styles)
 
 		drawStation(cv, row, &cols, station, &styles)
-		cv.Mark(rows.Col, row, rows.Width-1, 1, RowZone{Index: i})
+		cv.Mark(rows.Col, row, rows.Width-1, 1, rowZone{Index: i})
 
 		shown++
 	}
@@ -294,7 +294,7 @@ func buttonKey(button int) string {
 //   - cols: the columns.
 //   - station: the station.
 //   - styles: the row's styles.
-func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, styles *rowStyles) {
+func drawStation(cv *canvas.Canvas, row int, cols *columns, station *listedStation, styles *rowStyles) {
 	cells := []struct {
 		col   table.Column
 		text  string
@@ -309,14 +309,7 @@ func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, st
 	}
 
 	for _, cell := range cells {
-		text := canvas.Fit(cell.text, cell.col.Width)
-
-		start := cell.col.Col
-		if cell.col.AlignRight {
-			start += cell.col.Width - canvas.Width(text)
-		}
-
-		cv.Text(start, row, text, cell.style, cell.col.Width)
+		cell.col.DrawValue(cv, row, cell.text, cell.style)
 	}
 }
 

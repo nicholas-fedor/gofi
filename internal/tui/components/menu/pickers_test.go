@@ -144,11 +144,11 @@ func TestPickersKeys(t *testing.T) {
 	_, took = pickers.Key(keymap.SortMenu)
 	require.True(t, took)
 	require.True(t, pickers.Menu())
-	assert.Equal(t, 1, pickers.bar.Cursor(), "the order in use")
+	assert.Equal(t, 1, pickers.bar.cursor, "the order in use")
 
 	_, _ = pickers.Key(keymap.SourceMenu)
-	assert.Equal(t, SourcePicker, pickers.bar.Showing())
-	assert.Equal(t, 0, pickers.bar.Cursor(), "the source listed")
+	assert.Equal(t, SourcePicker, pickers.bar.showing())
+	assert.Equal(t, 0, pickers.bar.cursor, "the source listed")
 
 	_, took = pickers.Key(keymap.Close)
 	assert.False(t, took, "the quit keys are the TUI's")
@@ -191,7 +191,7 @@ func TestPickersAlone(t *testing.T) {
 
 	_, _ = pickers.Key(keymap.SourceMenu)
 	_, _ = pickers.Key(keymap.SortMenu)
-	assert.Equal(t, SourcePicker, pickers.bar.Showing())
+	assert.Equal(t, SourcePicker, pickers.bar.showing())
 	assert.Nil(t, pickers.choose(SourcePicker, 3))
 	assert.Len(t, pickers.rows(designtest.Palette(t)), 1)
 }
@@ -237,15 +237,15 @@ func TestPickersMouse(t *testing.T) {
 
 	_, took = pickers.Click(PickerZone{Menu: SortPicker})
 	require.True(t, took)
-	assert.Equal(t, SortPicker, pickers.bar.Showing())
+	assert.Equal(t, SortPicker, pickers.bar.showing())
 
 	_, took = pickers.Scroll(ItemZone{Menu: SortPicker, Index: 0}, keymap.Up)
 	assert.True(t, took)
-	assert.Equal(t, 0, pickers.bar.Cursor())
+	assert.Equal(t, 0, pickers.bar.cursor)
 
 	_, took = pickers.Scroll("row", keymap.Down)
 	assert.True(t, took)
-	assert.Equal(t, 0, pickers.bar.Cursor())
+	assert.Equal(t, 0, pickers.bar.cursor)
 
 	cmd, took := pickers.Click(BoxZone{})
 	assert.True(t, took)

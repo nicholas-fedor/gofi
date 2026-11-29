@@ -196,7 +196,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 		assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
 		r.Press("2")
-		assert.Equal(t, []string{albums.Title}, crumbs(r.Rig), "the breadcrumb follows the open view")
+		assert.Equal(t, []string{albums.Tab().Title}, crumbs(r.Rig), "the breadcrumb follows the open view")
 	})
 }
 
@@ -260,7 +260,7 @@ func TestRadioTypingElsewhere(t *testing.T) {
 		r.Press(keymap.Browse, keymap.Search)
 
 		r.Click(r.Cell("◉ Albums"))
-		require.Equal(t, []string{albums.Title}, crumbs(r.Rig))
+		require.Equal(t, []string{albums.Tab().Title}, crumbs(r.Rig))
 
 		r.Press("?")
 		assert.Contains(t, frame(r.Rig), "Keyboard shortcuts")

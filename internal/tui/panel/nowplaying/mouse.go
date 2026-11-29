@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// UpNextZone is an entry of the up next list. A double-click plays it.
-type UpNextZone struct {
+// upNextZone is an entry of the up next list. A double-click plays it.
+type upNextZone struct {
 	// ID is the entry's ID in the queue.
 	ID uint64
 }
@@ -39,7 +39,7 @@ func (s *State) Click(any) (tea.Cmd, bool) {
 //   - tea.Cmd: the jump to the entry, or nil.
 //   - bool: whether the zone is an entry of the list.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(UpNextZone)
+	zone, ok := tag.(upNextZone)
 	if !ok {
 		return nil, false
 	}
@@ -79,6 +79,6 @@ func (s *State) Scroll(any, string) (tea.Cmd, bool) {
 //   - id: the entry's ID in the queue.
 func markUpNext(cv *canvas.Canvas, col, end, row int, id uint64) {
 	if end > col {
-		cv.Mark(col, row, end-col, 1, UpNextZone{ID: id})
+		cv.Mark(col, row, end-col, 1, upNextZone{ID: id})
 	}
 }

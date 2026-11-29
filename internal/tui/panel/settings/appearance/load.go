@@ -11,13 +11,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Export writes the theme under the cursor as gofi TOML, outside the update loop, unless the view
+// export writes the theme under the cursor as gofi TOML, outside the update loop, unless the view
 // has nothing to write themes with.
 //
 // Returns:
 //   - tea.Cmd: the export, which delivers an [ask.ThemeExportedMsg], or nil when the list is empty or the
 //     view has nothing to write themes with.
-func (s *State) Export() tea.Cmd {
+func (s *State) export() tea.Cmd {
 	exporter := s.exporter
 	if exporter == nil {
 		return nil

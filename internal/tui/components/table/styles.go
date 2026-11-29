@@ -93,7 +93,7 @@ func FailedStyles(pal *style.Palette) Styles {
 	}
 }
 
-// Cell returns the style of column i.
+// cell returns the style of column i.
 //
 // Parameters:
 //   - i: the column index.
@@ -102,7 +102,7 @@ func FailedStyles(pal *style.Palette) Styles {
 // Returns:
 //   - canvas.Style: the primary style for the first column, the secondary style up to others,
 //     and the other style from others on.
-func (r *Styles) Cell(i, others int) canvas.Style {
+func (r *Styles) cell(i, others int) canvas.Style {
 	switch {
 	case i == 0:
 		return r.Primary

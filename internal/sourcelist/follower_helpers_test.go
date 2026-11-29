@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
 // Names of the sources the tests list.
@@ -24,20 +23,6 @@ const (
 
 // errUnreachable is the failure of a call to a server that does not answer.
 var errUnreachable = errors.New("connection refused")
-
-// refreshingPlaylists is a server's playlists that keep their answers, as the listing cache does.
-// It counts how often it drops them.
-type refreshingPlaylists struct {
-	*playlists.PlaylistLister
-
-	// refreshed counts the calls to Refresh.
-	refreshed int
-}
-
-// Refresh counts the call.
-func (r *refreshingPlaylists) Refresh() {
-	r.refreshed++
-}
 
 // mockSources returns n sources keyed s0, s1 and on. Each browses and searches through a mock with
 // no expectations, so a call made to a source fails the test.

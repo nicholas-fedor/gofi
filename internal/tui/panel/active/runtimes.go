@@ -42,26 +42,8 @@ type RuntimeDeps struct {
 
 // Runtimes hands each view what it reaches outside itself through.
 type Runtimes struct {
-	// ctx is the TUI's context.
-	ctx context.Context //nolint:containedctx // The views start their requests from the TUI's own context.
-	// player receives the views' playback commands.
-	player view.Player
-	// favorites lists the favorites, or is nil.
-	favorites view.FavoriteLister
-	// run turns work into a command that runs outside the update loop.
-	run ask.Run
-	// call turns a controller call into a command.
-	call ask.Call
-	// state returns the latest playback snapshot.
-	state func() *playback.State
-	// gone reports how much of an item its source lets gofi play.
-	gone func(key, ref string) catalog.Availability
-	// now reads the clock.
-	now func() time.Time
-	// sources are the TUI's sources.
-	sources *Sources
-	// log receives the failures of each tab's calls.
-	log *zerolog.Logger
+	// deps is what the views reach outside themselves through.
+	deps RuntimeDeps
 }
 
 // NewRuntimes returns the runtimes of the views.
@@ -72,10 +54,7 @@ type Runtimes struct {
 // Returns:
 //   - *Runtimes: the runtimes.
 func NewRuntimes(deps *RuntimeDeps) *Runtimes {
-	return &Runtimes{
-		ctx: deps.Ctx, player: deps.Player, favorites: deps.Favorites, run: deps.Run, call: deps.Call,
-		state: deps.State, gone: deps.Gone, now: deps.Now, sources: deps.Sources, log: deps.Log,
-	}
+	return &Runtimes{deps: *deps}
 }
 
 // For returns what a tab's view reaches outside itself through, as [Runtimes.Plain] gives it,
@@ -91,7 +70,7 @@ func NewRuntimes(deps *RuntimeDeps) *Runtimes {
 func (r *Runtimes) For(count sourcelist.CountKind, title string) *view.Runtime {
 	rt := r.Plain()
 
-	rt.Lineup = r.sources.ForTab(count, r.log, title)
+	rt.Lineup = r.deps.Sources.ForTab(count, r.deps.Log, title)
 
 	return rt
 }
@@ -104,15 +83,15 @@ func (r *Runtimes) For(count sourcelist.CountKind, title string) *view.Runtime {
 //   - *view.Runtime: the runtime, with no lineup.
 func (r *Runtimes) Plain() *view.Runtime {
 	return &view.Runtime{
-		Ctx:       r.ctx,
-		Run:       r.run,
-		Player:    r.player,
+		Ctx:       r.deps.Ctx,
+		Run:       r.deps.Run,
+		Player:    r.deps.Player,
 		Lineup:    nil,
-		Favorites: r.favorites,
-		Call:      r.call,
-		Load:      loadItems(r.run),
-		State:     r.state,
-		Gone:      r.gone,
-		Now:       r.now,
+		Favorites: r.deps.Favorites,
+		Call:      r.deps.Call,
+		Load:      loadItems(r.deps.Run),
+		State:     r.deps.State,
+		Gone:      r.deps.Gone,
+		Now:       r.deps.Now,
 	}
 }

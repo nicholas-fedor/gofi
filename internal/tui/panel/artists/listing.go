@@ -4,50 +4,13 @@
 package artists
 
 import (
-	"iter"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// Albums returns the albums of the picked artist that have loaded.
-//
-// Returns:
-//   - [iter.Seq][catalog.Album]: the albums, in the Albums column's order.
-func (s *State) Albums() iter.Seq[catalog.Album] {
-	return s.albums.All()
-}
-
-// Artists returns the artists of the listed source that have loaded.
-//
-// Returns:
-//   - [iter.Seq][catalog.Artist]: the artists, sorted by name.
-func (s *State) Artists() iter.Seq[catalog.Artist] {
-	return s.artists.All()
-}
-
-// Cursor returns where the cursor of a column is in the column's listing.
-//
-// Parameters:
-//   - pane: the column.
-//
-// Returns:
-//   - int: the cursor's row.
-func (s *State) Cursor(pane Pane) int {
-	return s.position(pane).Cursor
-}
-
-// Focus returns the column the keys move in.
-//
-// Returns:
-//   - Pane: the column in focus.
-func (s *State) Focus() Pane {
-	return s.focus
-}
 
 // Focused returns the row under the cursor of the column in focus as the row the shared keys act
 // on: an artist, an album or a track.
@@ -57,21 +20,21 @@ func (s *State) Focus() Pane {
 //   - bool: whether the cursor is on a loaded row.
 func (s *State) Focused() (view.Row, bool) {
 	switch s.focus {
-	case PaneArtists:
+	case paneArtists:
 		row := view.RowOf(favorites.KindArtist)
 		artist, ok := s.artists.Focused()
 
 		row.Artist = artist
 
 		return row, ok
-	case PaneAlbums:
+	case paneAlbums:
 		row := view.RowOf(favorites.KindAlbum)
 		album, ok := s.albums.Focused()
 
 		row.Album = album
 
 		return row, ok
-	case PaneTracks:
+	case paneTracks:
 		if s.trackList.Cursor >= len(s.tracks) {
 			return view.Row{}, false
 		}
@@ -106,11 +69,11 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	for artist := range s.Artists() {
+	for artist := range s.artists.All() {
 		keys = append(keys, favorites.ArtistKey(&artist))
 	}
 
-	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
+	return view.TrackKeys(view.AlbumKeys(keys, s.albums.All()), slices.Values(s.tracks))
 }
 
 // Menu reports whether the source menu shows.
@@ -128,20 +91,4 @@ func (s *State) Menu() bool {
 //   - bool: always false.
 func (s *State) Typing() bool {
 	return false
-}
-
-// Source returns the display name of the listed source, such as "Local".
-//
-// Returns:
-//   - string: the name, or "" before the view first opens.
-func (s *State) Source() string {
-	return s.source
-}
-
-// Tracks returns the tracks of the picked album.
-//
-// Returns:
-//   - [iter.Seq][catalog.Track]: the tracks, in disc and track order.
-func (s *State) Tracks() iter.Seq[catalog.Track] {
-	return slices.Values(s.tracks)
 }

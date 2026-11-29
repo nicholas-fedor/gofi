@@ -260,20 +260,12 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Crumb returns the name of the section the list's cursor is on, for the breadcrumb.
-//
-// Returns:
-//   - string: the name, such as Playback.
-func (s *State) Crumb() string {
-	return sectionNames()[s.section]
-}
-
 // Crumbs returns the view's place: its title, then the section under its list's cursor.
 //
 // Returns:
 //   - []string: the place.
 func (s *State) Crumbs() []string {
-	return []string{caption.SettingsLabel, s.Crumb()}
+	return []string{caption.SettingsLabel, s.crumb()}
 }
 
 // Focused returns the row the shared keys act on, which no line of the Settings view is.
@@ -310,27 +302,7 @@ func (s *State) Menu() bool {
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
 func (s *State) OpenLibrary() tea.Cmd {
-	return s.OpenSection(SectionLibrary)
-}
-
-// OpenSection shows a section and moves the focus to its controls, as enter does on it in the
-// section list. The controls are the theme list of the Appearance section and the cursor's line
-// of the others.
-//
-// Parameters:
-//   - section: the section.
-//
-// Returns:
-//   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) OpenSection(section Section) tea.Cmd {
-	cmd := s.showSection(section)
-
-	s.listFocus = false
-	if section == SectionAppearance {
-		s.appearance.FocusThemes()
-	}
-
-	return cmd
+	return s.openSection(SectionLibrary)
 }
 
 // Resize fits the theme list to the main panel.
@@ -344,6 +316,34 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.appearance.Resize(area)
 
 	return nil
+}
+
+// crumb returns the name of the section the list's cursor is on, for the breadcrumb.
+//
+// Returns:
+//   - string: the name, such as Playback.
+func (s *State) crumb() string {
+	return sectionNames()[s.section]
+}
+
+// openSection shows a section and moves the focus to its controls, as enter does on it in the
+// section list. The controls are the theme list of the Appearance section and the cursor's line
+// of the others.
+//
+// Parameters:
+//   - section: the section.
+//
+// Returns:
+//   - tea.Cmd: what the section reads as it shows, or nil.
+func (s *State) openSection(section Section) tea.Cmd {
+	cmd := s.showSection(section)
+
+	s.listFocus = false
+	if section == SectionAppearance {
+		s.appearance.FocusThemes()
+	}
+
+	return cmd
 }
 
 // showSection shows a section at the right.

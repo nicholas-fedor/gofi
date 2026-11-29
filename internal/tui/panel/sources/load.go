@@ -47,7 +47,7 @@ type removedMsg struct {
 // details is what the cards show beyond the source list.
 type details struct {
 	// servers holds each server's address and user, by key.
-	servers map[string]Server
+	servers map[string]serverAccount
 	// logins holds how each YouTube source signs in, by key.
 	logins map[string]youtubelogin.Login
 	// googles holds the keys of the YouTube sources that keep a Google sign-in, used or not.
@@ -58,9 +58,9 @@ type details struct {
 	folders []string
 }
 
-// Server is the address, user and sign-in method of one server's account, as its card shows them
+// serverAccount is the address, user and sign-in method of one server's account, as its card shows them
 // and its sign-in and edit dialogs start from.
-type Server struct {
+type serverAccount struct {
 	// URL is the server address.
 	URL string
 	// User is the account name on the server, or "" for an account that logs in with a key.
@@ -182,7 +182,7 @@ func (s *State) join(msg *ask.ServerAddedMsg) tea.Cmd {
 
 	s.deps.Lineup.Add(&src)
 
-	return tea.Batch(s.Open(), s.Test(src.Key))
+	return tea.Batch(s.Open(), s.test(src.Key))
 }
 
 // landAccount takes in what an account dialog did, whether the dialog still shows or not:
@@ -254,7 +254,7 @@ func (s *State) renamed(msg *ask.SourceRenamedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the read of the details, the test and the ask to list the active source again.
 func (s *State) replace(src *source.Connection) tea.Cmd {
-	focused, _ := s.FocusedSource()
+	focused, _ := s.focusedSource()
 
 	var relist tea.Cmd
 
@@ -262,9 +262,9 @@ func (s *State) replace(src *source.Connection) tea.Cmd {
 		relist = ask.Ask(view.RefreshMsg{})
 	}
 
-	s.Follow(focused.Key)
+	s.follow(focused.Key)
 
-	return tea.Batch(s.Open(), relist, s.Test(src.Key))
+	return tea.Batch(s.Open(), relist, s.test(src.Key))
 }
 
 // keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
@@ -315,9 +315,11 @@ func readDetails(ctx context.Context, deps *Deps) (details, error) {
 		return details{}, fmt.Errorf("list sources: %w", err)
 	}
 
-	servers := make(map[string]Server, len(all))
+	servers := make(map[string]serverAccount, len(all))
 	for i := range all {
-		servers[all[i].Key()] = Server{URL: all[i].URL, User: all[i].User, Method: deps.Accounts.MethodOf(&all[i])}
+		servers[all[i].Key()] = serverAccount{
+			URL: all[i].URL, User: all[i].User, Method: deps.Accounts.MethodOf(&all[i]),
+		}
 	}
 
 	return details{

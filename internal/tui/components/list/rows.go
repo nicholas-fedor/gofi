@@ -81,18 +81,18 @@ func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *En
 // Returns:
 //   - []R: the lines, from the first visible one down.
 func Lines[T, R any](listing *List[T], first, visible int, line func(item *T) R, gaps *Gaps[R]) []R {
-	length, more := listing.window.Length()
+	length, more := listing.Length()
 	lines := make([]R, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
-		item, ok := listing.window.Row(i)
+		item, ok := listing.Row(i)
 
 		switch {
 		case ok:
 			lines = append(lines, line(&item))
 		case i >= length && !more:
 			return append(lines, gaps.end(i == length, length == 0)...)
-		case listing.window.Err() != nil:
+		case listing.Err() != nil:
 			return append(lines, gaps.Failed)
 		case length == 0:
 			return append(lines, gaps.Loading)

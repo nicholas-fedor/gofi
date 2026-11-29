@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// RowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
+// rowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
 // The wheel moves the cursor.
-type RowZone struct {
+type rowZone struct {
 	// Index is the track's place in the listing.
 	Index int
 }
@@ -32,7 +32,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -49,7 +49,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the tracks the list may now show and the play command, or nil.
 //   - bool: whether the zone is one the Tracks view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -76,7 +76,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if _, ok := tag.(RowZone); !ok {
+	if _, ok := tag.(rowZone); !ok {
 		return nil, false
 	}
 

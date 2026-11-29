@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Library is gofi's own playlists, as the Add to playlist menu lists them and adds to them.
@@ -140,15 +139,6 @@ func (m *Menu) Close() {
 	m.open = false
 }
 
-// Show opens the menu on the names of gofi's own playlists a listing gave, with the cursor on the
-// first.
-//
-// Parameters:
-//   - msg: the listing.
-func (m *Menu) Show(msg *ListedMsg) {
-	m.adding, m.names, m.cursor, m.open = msg.Request, msg.Names, 0, true
-}
-
 // Showing reports whether the menu shows.
 //
 // Returns:
@@ -214,17 +204,13 @@ func (m *Menu) ask(request AddRequest) tea.Cmd {
 	})
 }
 
-// pick chooses the row at an index, as enter does with the cursor on it.
+// show opens the menu on the names of gofi's own playlists a listing gave, with the cursor on the
+// first.
 //
 // Parameters:
-//   - index: the row's place, len of the names for the row that creates a playlist.
-//
-// Returns:
-//   - tea.Cmd: the add or the ask, or nil.
-func (m *Menu) pick(index int) tea.Cmd {
-	m.cursor = index
-
-	return m.Key(keymap.Enter)
+//   - msg: the listing.
+func (m *Menu) show(msg *ListedMsg) {
+	m.adding, m.names, m.cursor, m.open = msg.Request, msg.Names, 0, true
 }
 
 // body says what a request added, for its outcome: a track's title and artist, or an album's

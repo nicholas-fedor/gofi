@@ -12,11 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 )
 
-// RowZone is a row of a column of the Artists view. A click selects it and a double-click acts
+// rowZone is a row of a column of the Artists view. A click selects it and a double-click acts
 // on it as enter does. The wheel over it moves the cursor of its column.
-type RowZone struct {
+type rowZone struct {
 	// Pane is the row's column.
-	Pane Pane
+	Pane pane
 	// Index is the row's place in the column's listing.
 	Index int
 }
@@ -37,7 +37,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -55,7 +55,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands of the pick and the play command, or nil.
 //   - bool: whether the zone is one the Artists view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -80,7 +80,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	zone, ok := tag.(RowZone)
+	zone, ok := tag.(rowZone)
 	if !ok {
 		return nil, false
 	}
@@ -99,19 +99,19 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
-func (s *State) point(pane Pane, index int) tea.Cmd {
+func (s *State) point(pane pane, index int) tea.Cmd {
 	s.focus = pane
 
 	switch pane {
-	case PaneArtists:
+	case paneArtists:
 		s.artists.Point(index)
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
-	case PaneAlbums:
+	case paneAlbums:
 		s.albums.Point(index)
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
-	case PaneTracks:
+	case paneTracks:
 		s.trackList.Point(index, s.rows, len(s.tracks))
 
 		return nil
@@ -127,12 +127,12 @@ func (s *State) point(pane Pane, index int) tea.Cmd {
 //   - cv: the canvas to mark.
 //   - pane: the column.
 //   - col: the column as drawn.
-func markColumn(cv *canvas.Canvas, pane Pane, col *column.Column) {
+func markColumn(cv *canvas.Canvas, pane pane, col *column.Column) {
 	area := &col.Area
 
 	for i := range min(len(col.Lines), area.Height-table.HeaderRows) {
 		if col.Lines[i].Gap == column.GapNone {
-			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1, RowZone{Pane: pane, Index: col.First + i})
+			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1, rowZone{Pane: pane, Index: col.First + i})
 		}
 	}
 }

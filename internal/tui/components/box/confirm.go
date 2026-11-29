@@ -47,14 +47,14 @@ func DrawConfirm(cv *canvas.Canvas, area *layout.Rect, ask *Confirm, pal *style.
 		content = max(content, canvas.Width(line.Text))
 	}
 
-	width := min(max(content+Insets, MinWidth), area.Width-2*Margin)
+	width := min(max(content+Insets, MinWidth), area.Width-2*margin)
 	height := len(ask.Lines) + Chrome
 	box := layout.Rect{
 		Col: area.Col + (area.Width-width)/2, Row: area.Row + (area.Height-height)/2, Width: width, Height: height,
 	}
 
 	surface := pal.Style(theme.Text, theme.Surface, false)
-	DrawFrame(cv, &box, ask.Title, pal)
+	drawFrame(cv, &box, ask.Title, pal)
 	cv.Mark(box.Col, box.Row, box.Width, box.Height, Zone{})
 
 	textWidth := width - Insets

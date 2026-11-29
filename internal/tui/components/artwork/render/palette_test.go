@@ -47,7 +47,7 @@ func TestNearest256(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, Nearest256(tt.in))
+			assert.Equal(t, tt.want, nearest256(tt.in))
 		})
 	}
 }
@@ -62,7 +62,7 @@ func TestNearest256Nearest(t *testing.T) {
 		for g := 0; g < 256; g += 15 {
 			for b := 0; b < 256; b += 15 {
 				in := opaque(uint8(r), uint8(g), uint8(b))
-				got := Nearest256(in)
+				got := nearest256(in)
 
 				assert.GreaterOrEqual(t, int(got), cubeFirst, "%+v", in)
 

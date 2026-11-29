@@ -62,14 +62,7 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 			break
 		}
 
-		text := canvas.Fit(data.Cells[i], col.Width)
-
-		start := col.Col
-		if col.AlignRight {
-			start = col.Col + col.Width - canvas.Width(text)
-		}
-
-		cv.Text(start, row, text, styles.Cell(i, tbl.Others), col.Width)
+		col.DrawValue(cv, row, data.Cells[i], styles.cell(i, tbl.Others))
 	}
 }
 

@@ -32,8 +32,8 @@ const (
 	ButtonGap = 2
 	// MinWidth is the narrowest a dialog gets, borders included.
 	MinWidth = 40
-	// Margin is how many cells a dialog keeps clear of each side of the panel it shows over.
-	Margin = 2
+	// margin is how many cells a dialog keeps clear of each side of the panel it shows over.
+	margin = 2
 	// FormWidth is the width of a dialog that asks for a form, such as Add Navidrome / Subsonic,
 	// borders included.
 	FormWidth = 64
@@ -69,13 +69,13 @@ func DrawBox(cv *canvas.Canvas, area *layout.Rect, title string, width, height i
 		Width: width, Height: height,
 	}
 
-	DrawFrame(cv, &box, title, pal)
+	drawFrame(cv, &box, title, pal)
 	cv.Mark(box.Col, box.Row, box.Width, box.Height, Zone{})
 
 	return box
 }
 
-// DrawFrame draws a dialog's box with the border in the focus color on the surface. The title
+// drawFrame draws a dialog's box with the border in the focus color on the surface. The title
 // sits in the top border in the accent and bold, with a space on either side.
 //
 // Parameters:
@@ -83,7 +83,7 @@ func DrawBox(cv *canvas.Canvas, area *layout.Rect, title string, width, height i
 //   - box: the box, including its border.
 //   - title: the title.
 //   - pal: the styles to draw with.
-func DrawFrame(cv *canvas.Canvas, box *layout.Rect, title string, pal *style.Palette) {
+func drawFrame(cv *canvas.Canvas, box *layout.Rect, title string, pal *style.Palette) {
 	surface := pal.Style(theme.Text, theme.Surface, false)
 	style.DrawRoundBox(cv, box, pal.Style(theme.BorderFocus, theme.Surface, false), surface)
 

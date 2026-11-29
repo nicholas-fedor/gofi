@@ -4,9 +4,6 @@
 package albums
 
 import (
-	"context"
-	"fmt"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -19,32 +16,6 @@ import (
 // pageMsg delivers one page of a source's albums, or why it could not be loaded.
 type pageMsg struct {
 	list.PageMsg[catalog.Album]
-}
-
-// Load asks the active source for the pages of albums missing around the cursor. It asks under
-// the current generation, so a source switch cancels them. While the artist filter is set, the
-// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
-// than the list's rows. The pages come in the order the sort menu puts in use. An open album
-// detail asks for its tracks again in a new generation, such as after a refresh.
-//
-// Returns:
-//   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is
-//     no source or nothing is missing.
-func (s *State) Load() tea.Cmd {
-	src, ok := s.rt.Lineup.Active()
-	if !ok {
-		return nil
-	}
-
-	ctx, gen := s.rt.Lineup.Generation()
-
-	s.albums.Follow(src.Key, gen, s.pager(&src))
-
-	if s.grid.On() {
-		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.detail.Load())
-	}
-
-	return tea.Batch(s.albums.Load(ctx, gen), s.detail.Load())
 }
 
 // Update handles the messages of the Albums view: the pages of albums and the album detail's
@@ -70,6 +41,32 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
+// load asks the active source for the pages of albums missing around the cursor. It asks under
+// the current generation, so a source switch cancels them. While the artist filter is set, the
+// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
+// than the list's rows. The pages come in the order the sort menu puts in use. An open album
+// detail asks for its tracks again in a new generation, such as after a refresh.
+//
+// Returns:
+//   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is
+//     no source or nothing is missing.
+func (s *State) load() tea.Cmd {
+	src, ok := s.rt.Lineup.Active()
+	if !ok {
+		return nil
+	}
+
+	ctx, gen := s.rt.Lineup.Generation()
+
+	s.albums.Follow(src.Key, gen, s.pager(&src))
+
+	if s.grid.On() {
+		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.detail.Load())
+	}
+
+	return tea.Batch(s.albums.Load(ctx, gen), s.detail.Load())
+}
+
 // follow takes what the TUI hands the views, which the Albums view follows whether it shows or not:
 //   - a new listing of the active source: another source drops the artist filter and the album
 //     detail, a refresh lists from the top, a scan keeps the cursor on its album, and a dropped
@@ -90,22 +87,22 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 	case view.ListingMsg:
 		s.startOver(msg.Why)
 
-		return s.Load(), true
+		return s.load(), true
 	case view.TabKeyMsg:
 		s.detail.Close()
 
 		return nil, true
 	case view.OpenArtistMsg:
 		s.detail.Close()
-		s.Filter(Artist{Ref: msg.Artist.Ref, Name: msg.Artist.Name})
+		s.filter(listedArtist{Ref: msg.Artist.Ref, Name: msg.Artist.Name})
 		s.Show()
 
-		return s.Load(), true
+		return s.load(), true
 	case view.OpenAlbumMsg:
-		s.Filter(Artist{Ref: "", Name: ""})
+		s.filter(listedArtist{Ref: "", Name: ""})
 		s.Show()
 
-		return tea.Batch(s.detail.Open(&msg.Album), s.Load()), true
+		return tea.Batch(s.detail.Open(&msg.Album), s.load()), true
 	default:
 		return nil, false
 	}
@@ -146,7 +143,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 
 	s.keep()
 
-	cmd := s.Load()
+	cmd := s.load()
 
 	// Once every page around the cursor has landed without the album, it is not near enough to
 	// find. The cursor stays where it is.
@@ -173,14 +170,7 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 		browser = library.FavoriteAlbums{Lister: s.rt.Favorites, Browser: browser, Key: src.Key}
 	}
 
-	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
-		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
-		if err != nil {
-			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
-		}
-
-		return page, nil
-	}
+	return view.AlbumPager(browser, artist, order)
 }
 
 // startOver readies the listing to start over, as the reason it does asks.
@@ -190,13 +180,13 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 func (s *State) startOver(why view.Relist) {
 	switch why {
 	case view.Switched:
-		s.Filter(Artist{Ref: "", Name: ""})
+		s.filter(listedArtist{Ref: "", Name: ""})
 		s.detail.Close()
 		s.Show()
 	case view.Rescanned:
 		s.rescan()
 	case view.Unfiltered:
-		s.Filter(Artist{Ref: "", Name: ""})
+		s.filter(listedArtist{Ref: "", Name: ""})
 		s.Show()
 	default:
 		// A refresh lists the source from the top.

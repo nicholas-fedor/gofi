@@ -51,6 +51,6 @@ func TestParseRefuses(t *testing.T) {
 
 	for _, data := range []string{"M0 0C1 1 2 2 3 3", "M1", "H", "10 10"} {
 		_, err := parse(data)
-		require.ErrorIs(t, err, ErrBadPath, data)
+		require.ErrorIs(t, err, errBadPath, data)
 	}
 }

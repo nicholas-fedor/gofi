@@ -119,7 +119,7 @@ func TestAsk(t *testing.T) {
 	assert.True(t, marks.Track(&track))
 
 	marks.Changed()
-	assert.True(t, marks.Is(key), "the answers keep showing after a change")
+	assert.True(t, marks.is(key), "the answers keep showing after a change")
 
 	lib.favs = nil
 	stale := msg
@@ -127,17 +127,17 @@ func TestAsk(t *testing.T) {
 	require.NotNil(t, cmd, "a change asks again")
 
 	marks.Update(stale)
-	assert.True(t, marks.Is(key), "an answer from before the change is dropped")
+	assert.True(t, marks.is(key), "an answer from before the change is dropped")
 
 	lib.err = errors.New("boom")
 	marks.Update(cmd())
-	assert.True(t, marks.Is(key), "a failed answer is dropped")
+	assert.True(t, marks.is(key), "a failed answer is dropped")
 
 	lib.err = nil
 	cmd = marks.Ask(lib, []favorites.Key{key}, runNow(t))
 	require.NotNil(t, cmd, "a failed key is asked again")
 	marks.Update(cmd())
-	assert.False(t, marks.Is(key))
+	assert.False(t, marks.is(key))
 
 	assert.False(t, marks.Update("other"), "a message of no question")
 }
@@ -167,24 +167,24 @@ func TestAskPlaying(t *testing.T) {
 	require.NotNil(t, next)
 
 	marks.Update(stale)
-	assert.False(t, marks.PlayingIs(&item), "an answer for another item is dropped")
+	assert.False(t, marks.playingIs(&item), "an answer for another item is dropped")
 
 	marks.Update(next())
-	assert.False(t, marks.PlayingIs(&other))
+	assert.False(t, marks.playingIs(&other))
 
 	st.Current = 1
 	marks.Update(marks.AskPlaying(lib, &st, runNow(t))())
-	assert.True(t, marks.PlayingIs(&item))
+	assert.True(t, marks.playingIs(&item))
 
 	lib.err = errors.New("boom")
 	marks.Changed()
 	marks.Update(marks.AskPlaying(lib, &st, runNow(t))())
-	assert.True(t, marks.PlayingIs(&item), "a failed answer keeps the mark")
+	assert.True(t, marks.playingIs(&item), "a failed answer keeps the mark")
 
 	stream := queue.Item{Source: source.RadioKey, Ref: "https://dead.example/air", Title: "Dead Air"}
 	st = playback.State{Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1}
 	marks.Update(marks.AskPlaying(lib, &st, runNow(t))())
-	assert.False(t, marks.PlayingIs(&stream), "a stream of no station is no favorite")
+	assert.False(t, marks.playingIs(&stream), "a stream of no station is no favorite")
 
 	assert.Nil(t, marks.AskPlaying(lib, &playback.State{}, runNow(t)))
 	assert.Empty(t, marks.playing.source, "nothing current clears the mark")

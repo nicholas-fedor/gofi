@@ -19,9 +19,9 @@ func TestStylesCell(t *testing.T) {
 	pal := gofiPalette(t)
 	styles := PlainStyles(&Row{Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: false, Failed: false}, pal)
 
-	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), styles.Cell(0, 2), "a playing row is bright")
-	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), styles.Cell(1, 2))
-	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), styles.Cell(2, 2))
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), styles.cell(0, 2), "a playing row is bright")
+	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), styles.cell(1, 2))
+	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), styles.cell(2, 2))
 }
 
 // TestCursorStyles covers the row under the cursor taking the selection colors throughout, its

@@ -5,11 +5,11 @@ package playlists
 
 import (
 	"context"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Source is a source the Playlists view lists: its key, its display name and its playlists.
-type Source struct {
+// listedSource is a source the Playlists view lists: its key, its display name and its playlists.
+type listedSource struct {
 	// Lists lists the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
 	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
@@ -70,10 +70,7 @@ type Deps struct {
 	//
 	// The command reports how both went for the source with key in the lineup's generation gen. It
 	// names the playlist when its tracks do not load.
-	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
-		act func(ctx context.Context, items []queue.Item) error,
-	) tea.Cmd
+	Load view.Loader
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
 	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
@@ -173,7 +170,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
+		Title: title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
 		Number: view.TabPlaylists, Finds: true, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}
@@ -194,14 +191,14 @@ func (s *State) Warms() warm.Shown {
 		shown.Row = warm.Target{Source: row.Track.Source, Ref: row.Track.Ref}
 	}
 
-	playlist, ok := s.Opened()
+	playlist, ok := s.opened()
 	if !ok {
 		return shown
 	}
 
-	shown.Opened, shown.Loaded = warm.Target{Source: playlist.Source, Ref: playlist.Ref}, s.Loaded()
+	shown.Opened, shown.Loaded = warm.Target{Source: playlist.Source, Ref: playlist.Ref}, s.loaded()
 
-	for track := range s.Tracks() {
+	for track := range s.tracks() {
 		shown.First = warm.Target{Source: track.Source, Ref: track.Ref}
 
 		break
@@ -251,13 +248,26 @@ func (o sources) Listed() string {
 
 // Step lists the source by places after the one listed, or before it for a negative by.
 //
+// The places count in the order of the source menu, wrapping around at either end.
+//
 // Parameters:
 //   - by: the places.
 //
 // Returns:
-//   - tea.Cmd: the commands for its first pages, or nil.
+//   - tea.Cmd: the commands for the source's first pages, or nil when the view lists one source
+//     or none.
 func (o sources) Step(by int) tea.Cmd {
-	return o.state.Step(by)
+	state := o.state
+	listed := state.sources()
+	count := len(listed)
+
+	if count <= 1 {
+		return nil
+	}
+
+	at := max(slices.IndexFunc(listed, func(src listedSource) bool { return src.Key == state.key }), 0)
+
+	return state.Choose(listed[(at+by+count)%count].Key)
 }
 
 // bump starts a new generation and cancels the requests of the current one.
@@ -283,7 +293,7 @@ func (s *State) generation() (context.Context, uint64) {
 //
 // Parameters:
 //   - src: the source.
-func (s *State) name(src *Source) {
+func (s *State) name(src *listedSource) {
 	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
 
 	trail := 0
@@ -313,7 +323,7 @@ func (s *State) noted(key string, err error) {
 //
 // Parameters:
 //   - src: the source.
-func (s *State) show(src *Source) {
+func (s *State) show(src *listedSource) {
 	s.name(src)
 
 	s.detail = nil
@@ -330,14 +340,14 @@ func (s *State) show(src *Source) {
 // Returns:
 //   - Source: the source.
 //   - bool: false when no source the view lists has key.
-func (s *State) sourceOf(key string) (Source, bool) {
+func (s *State) sourceOf(key string) (listedSource, bool) {
 	for _, src := range s.sources() {
 		if src.Key == key {
 			return src, true
 		}
 	}
 
-	return Source{
+	return listedSource{
 		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false,
 	}, false
 }

@@ -31,17 +31,17 @@ func TestRadioClicks(t *testing.T) {
 	player := &fakePlayer{}
 	s := radioWith(t, player, 27)
 
-	cmd, ok := s.Click(RowZone{Index: 2})
+	cmd, ok := s.Click(rowZone{Index: 2})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, s.pos.Cursor)
 
-	cmd, ok = s.Scroll(RowZone{Index: 2}, keymap.Up)
+	cmd, ok = s.Scroll(rowZone{Index: 2}, keymap.Up)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 1, s.pos.Cursor)
 
-	cmd, ok = s.DoubleClick(RowZone{Index: 0})
+	cmd, ok = s.DoubleClick(rowZone{Index: 0})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -97,7 +97,7 @@ func TestBrowseZonesClosed(t *testing.T) {
 
 	cmd, _ = rs.Scroll(browse.FoundZone{Index: 0}, keymap.Down)
 	assert.Nil(t, cmd)
-	assert.False(t, rs.Browsing())
+	assert.False(t, rs.browse.Showing())
 
 	without := newWith(t, lister, &fakePlayer{}, time.Now)
 

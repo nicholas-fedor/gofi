@@ -26,8 +26,8 @@ type Want struct {
 	Size TileSize
 }
 
-// CoverMsg delivers a tile a load drew, or why it drew none.
-type CoverMsg struct {
+// coverMsg delivers a tile a load drew, or why it drew none.
+type coverMsg struct {
 	// err is why the cover could not be loaded, or nil.
 	err error
 	// tile is the drawn cover, or nil when err is set.
@@ -100,7 +100,7 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 // Returns:
 //   - tea.Cmd: the upload of the tile's image, or nil.
 //   - bool: whether the outcome was taken in, false for a stale one.
-func (a *Artwork) land(msg *CoverMsg) (tea.Cmd, bool) {
+func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 	if msg.gen != a.gen {
 		a.images.free(msg.image)
 
@@ -160,12 +160,12 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher) tea.Cmd {
 	return func() tea.Msg {
 		img, err := loader.Load(ctx, src, key.source, key.album)
 		if err != nil {
-			return CoverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
+			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
 		}
 
 		tile, upload, err := paintCover(img, &key, id, term)
 
-		return CoverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, image: id}
+		return coverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, image: id}
 	}
 }
 

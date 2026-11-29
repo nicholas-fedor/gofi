@@ -85,14 +85,6 @@ func (s *State) Crumbs() []string {
 	return []string{Title}
 }
 
-// Cursor returns the place of the focused card in the list.
-//
-// Returns:
-//   - int: the cursor.
-func (s *State) Cursor() int {
-	return s.cursor
-}
-
 // Focused returns the row the shared keys act on, which no card of the Sources view is.
 //
 // Returns:
@@ -100,24 +92,6 @@ func (s *State) Cursor() int {
 //   - bool: always false.
 func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
-}
-
-// FocusedSource returns the source of the focused card, keeping the cursor on the list.
-//
-// Returns:
-//   - sourcecard.Source: the source.
-//   - bool: false when there is no source.
-func (s *State) FocusedSource() (sourcecard.Source, bool) {
-	list := s.deps.Lineup.Sources()
-	if len(list) == 0 {
-		s.cursor = 0
-
-		return sourcecard.Source{}, false
-	}
-
-	s.cursor = max(min(s.cursor, len(list)-1), 0)
-
-	return list[s.cursor], true
 }
 
 // Local returns what the local files are doing, as the watch and the scans last reported it.
@@ -149,7 +123,7 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 // Returns:
 //   - bool: whether either shows.
 func (s *State) Menu() bool {
-	return s.MenuOpen() || s.Removing()
+	return s.menuOpen() || s.removeOpen()
 }
 
 // Scan takes in how far a whole scan of the music folders has come.
@@ -159,17 +133,6 @@ func (s *State) Menu() bool {
 //   - percent: how far it has come, from 0 to 100.
 func (s *State) Scan(running bool, percent int) {
 	s.local.Scanning, s.local.Percent = running, percent
-}
-
-// Server returns the address and user of a server's account, as its card shows them.
-//
-// Parameters:
-//   - key: the server's key.
-//
-// Returns:
-//   - Server: the address and user, or blanks for a key the details do not hold yet.
-func (s *State) Server(key string) Server {
-	return s.details.servers[key]
 }
 
 // Sources returns every source the cards show, in display order.
@@ -259,6 +222,24 @@ func (s *State) cards() []card.Card {
 	}
 
 	return cards
+}
+
+// focusedSource returns the source of the focused card, keeping the cursor on the list.
+//
+// Returns:
+//   - sourcecard.Source: the source.
+//   - bool: false when there is no source.
+func (s *State) focusedSource() (sourcecard.Source, bool) {
+	list := s.deps.Lineup.Sources()
+	if len(list) == 0 {
+		s.cursor = 0
+
+		return sourcecard.Source{}, false
+	}
+
+	s.cursor = max(min(s.cursor, len(list)-1), 0)
+
+	return list[s.cursor], true
 }
 
 // localBadge returns how the local files' card shows their status: the scan while it runs, and

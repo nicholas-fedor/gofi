@@ -136,21 +136,21 @@ func TestFavoritesToggle(t *testing.T) {
 
 	cmd, ok := f.Land(f.Toggle(&row, nil)())
 	require.True(t, ok)
-	assert.True(t, marks.Is(key))
+	assert.True(t, marks.is(key))
 	assert.Equal(t, []tea.Msg{
 		ask.ToastMsg{Err: nil, Title: favoredTitle, Body: "Mezzanine · Massive Attack", Kind: ask.Info},
 		ask.ChangedMsg{Kind: changes.KindFavorites},
 	}, asks(cmd))
 
 	cmd, _ = f.Land(f.Toggle(&row, nil)())
-	assert.False(t, marks.Is(key))
+	assert.False(t, marks.is(key))
 	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
 
 	stream := favorites.Subject{Kind: favorites.KindTrack}
 	stream.Item = &queue.Item{Source: source.RadioKey, Ref: "https://fip.example/hifi", Title: "FIP"}
 
 	f.Land(f.Toggle(&stream, nil)())
-	assert.True(t, marks.Is(favorites.StreamKey("https://fip.example/hifi")))
+	assert.True(t, marks.is(favorites.StreamKey("https://fip.example/hifi")))
 }
 
 // TestFavoritesFound covers a station Browse found: it is kept and marked in one step, and one
@@ -165,7 +165,7 @@ func TestFavoritesFound(t *testing.T) {
 
 	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
 	f.Land(f.Toggle(&sub, found)())
-	assert.True(t, marks.Is(favorites.StationKey(8)))
+	assert.True(t, marks.is(favorites.StationKey(8)))
 
 	taken := NewFavorites(lib, fakeStations{err: stations.ErrExists}, &marks, now(t))
 	assert.Equal(t, ask.ToastMsg{Err: nil, Title: caption.StationKept, Body: "dublab", Kind: ask.Info},
@@ -194,7 +194,7 @@ func TestFavoritesFails(t *testing.T) {
 		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
 	}}, asks(cmd))
 	fav := favorites.FromArtist(&row.Artist)
-	assert.False(t, marks.Is(fav.Key()))
+	assert.False(t, marks.is(fav.Key()))
 
 	removed, _ := f.Land(f.Remove(fav)())
 	require.ErrorIs(t, asks(removed)[0].(ask.ToastMsg).Err, errFake) //nolint:forcetypeassert // The ask is the toast.

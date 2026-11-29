@@ -83,8 +83,8 @@ type themeChoice struct {
 	mode string
 }
 
-// Focus is where the Settings view's focus is, as the Appearance section draws itself.
-type Focus int
+// focus is where the Settings view's focus is, as the Appearance section draws itself.
+type focus int
 
 // appearanceFocus is the control of the Appearance section that takes the movement keys.
 type appearanceFocus int
@@ -92,7 +92,7 @@ type appearanceFocus int
 // Where the Settings view's focus is.
 const (
 	// FocusList is the Settings view's section list, so no control of the section has focus.
-	FocusList Focus = iota + 1
+	FocusList focus = iota + 1
 	// FocusSection is the section's own controls.
 	FocusSection
 )
@@ -319,7 +319,7 @@ func (s *State) listOffset(rows int) int {
 //
 // Returns:
 //   - appearanceFocus: the control, or 0 while the section list has focus.
-func (s *State) paneFocus(focus Focus) appearanceFocus {
+func (s *State) paneFocus(focus focus) appearanceFocus {
 	if focus == FocusList {
 		return 0
 	}

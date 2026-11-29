@@ -63,7 +63,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case tea.PasteMsg:
-		return s.Paste(msg.Content)
+		return s.paste(msg.Content)
 	default:
 		return nil, false
 	}

@@ -47,7 +47,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 
 	switch zone := tag.(type) {
 	case SectionZone:
-		return s.OpenSection(zone.Section), true
+		return s.openSection(zone.Section), true
 	case pane.LineZone:
 		s.pointLine(zone.Stop)
 

@@ -5,7 +5,6 @@ package list
 
 import (
 	"context"
-	"iter"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -46,8 +45,12 @@ type PageMsg[T any] struct {
 //
 // It holds no lock, so only the update loop may use it.
 type List[T any] struct {
-	// window holds the rows that have loaded.
-	window *catalog.Window[T]
+	// Window holds the rows that have loaded.
+	//
+	// The views read the rows through it. They reset it only to list the same rows again. Its
+	// pages land only through Load and Land.
+	*catalog.Window[T]
+
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
 	// wrap makes the view's own message of a page.
@@ -74,7 +77,7 @@ type List[T any] struct {
 //   - *List[T]: the list.
 func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	return &List[T]{
-		window: catalog.NewWindow[T](catalog.DefaultPageSize),
+		Window: catalog.NewWindow[T](catalog.DefaultPageSize),
 		pager:  nil,
 		wrap:   wrap,
 		key:    "",
@@ -85,55 +88,12 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	}
 }
 
-// All returns the rows that have loaded.
-//
-// Returns:
-//   - [iter.Seq][T]: the rows, in no particular order of pages.
-func (l *List[T]) All() iter.Seq[T] {
-	return l.window.All()
-}
-
-// Bound returns how many rows the listing scrolls through: the rows it holds once its total is
-// known, and no bound while more may follow.
-//
-// Returns:
-//   - int: the rows, or [math.MaxInt] for no bound.
-func (l *List[T]) Bound() int {
-	return l.window.Bound()
-}
-
-// Clear empties the rows and keeps the cursor and the first visible row. It is for a listing
-// that loads the same rows again, such as the local files after a scan.
-func (l *List[T]) Clear() {
-	l.window.Reset()
-}
-
 // Count formats how many rows the listing holds, as the panel's count shows it.
 //
 // Returns:
 //   - string: the count, such as 1,046 or 500+, or "" while nothing has loaded.
 func (l *List[T]) Count() string {
-	return paging.CountText(l.window)
-}
-
-// Err returns why the listing failed to load a page, or nil while none failed.
-//
-// Returns:
-//   - error: the failure.
-func (l *List[T]) Err() error {
-	return l.window.Err()
-}
-
-// Find returns the first loaded row that match reports, by its place in the listing.
-//
-// Parameters:
-//   - match: reports whether a row is the one looked for.
-//
-// Returns:
-//   - int: the row's place, or 0 when no loaded row matches.
-//   - bool: whether a loaded row matches.
-func (l *List[T]) Find(match func(row *T) bool) (int, bool) {
-	return l.window.Find(match)
+	return paging.CountText(l.Window)
 }
 
 // Follow points the listing at a generation of the source it lists and at the pager that asks
@@ -157,7 +117,7 @@ func (l *List[T]) Follow(key string, gen uint64, pager Pager[T]) {
 //
 //nolint:ireturn // T is the concrete type the list holds, not an interface.
 func (l *List[T]) Focused() (T, bool) {
-	return l.window.Row(l.pos.Cursor)
+	return l.Row(l.pos.Cursor)
 }
 
 // Gen returns the generation the listing belongs to.
@@ -166,14 +126,6 @@ func (l *List[T]) Focused() (T, bool) {
 //   - uint64: the generation, or 0 before any source is listed.
 func (l *List[T]) Gen() uint64 {
 	return l.gen
-}
-
-// Idle reports whether no page of the listing is in flight.
-//
-// Returns:
-//   - bool: whether every page asked for has landed or failed.
-func (l *List[T]) Idle() bool {
-	return l.window.Idle()
 }
 
 // Key returns the key of the source listed.
@@ -201,24 +153,15 @@ func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
 	}
 
 	if msg.Err != nil {
-		l.window.Fail(msg.Index, msg.Err)
+		l.Fail(msg.Index, msg.Err)
 
 		return true
 	}
 
-	l.window.Store(msg.Index, msg.Page)
+	l.Store(msg.Index, msg.Page)
 	l.keepCursor()
 
 	return true
-}
-
-// Length returns how many rows the listing holds.
-//
-// Returns:
-//   - int: the rows known so far.
-//   - bool: whether more may follow them.
-func (l *List[T]) Length() (int, bool) {
-	return l.window.Length()
 }
 
 // Lists reports whether the listing asks a source for its rows.
@@ -258,7 +201,7 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 		return nil
 	}
 
-	pages := l.window.Missing(l.pos.Cursor, visible)
+	pages := l.Missing(l.pos.Cursor, visible)
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -279,21 +222,7 @@ func (l *List[T]) Reset(key string, gen uint64, pager Pager[T]) {
 	l.key, l.gen, l.pager = key, gen, pager
 	l.pos = paging.Position{Cursor: 0, Offset: 0}
 
-	l.window.Reset()
-}
-
-// Row returns a row of the listing.
-//
-// Parameters:
-//   - i: the row, from 0.
-//
-// Returns:
-//   - T: the row.
-//   - bool: whether the row has loaded.
-//
-//nolint:ireturn // T is the concrete type the list holds, not an interface.
-func (l *List[T]) Row(i int) (T, bool) {
-	return l.window.Row(i)
+	l.Window.Reset()
 }
 
 // ask returns the command that asks the source for one page of the listing.
@@ -305,7 +234,7 @@ func (l *List[T]) Row(i int) (T, bool) {
 // Returns:
 //   - tea.Cmd: the command, which delivers the view's message of the page.
 func (l *List[T]) ask(ctx context.Context, index int) tea.Cmd {
-	gen, key, pager, size, wrap := l.gen, l.key, l.pager, l.window.Size(), l.wrap
+	gen, key, pager, size, wrap := l.gen, l.key, l.pager, l.Size(), l.wrap
 
 	return func() tea.Msg {
 		page, err := pager(ctx, index*size, size)

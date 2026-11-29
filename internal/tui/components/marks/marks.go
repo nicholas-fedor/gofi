@@ -60,7 +60,7 @@ func New() Marks {
 // Returns:
 //   - bool: whether it is.
 func (m *Marks) Album(album *catalog.Album) bool {
-	return m.Is(favorites.AlbumKey(album))
+	return m.is(favorites.AlbumKey(album))
 }
 
 // Artist reports whether an artist is a favorite, as last answered.
@@ -71,7 +71,7 @@ func (m *Marks) Album(album *catalog.Album) bool {
 // Returns:
 //   - bool: whether it is.
 func (m *Marks) Artist(artist *catalog.Artist) bool {
-	return m.Is(favorites.ArtistKey(artist))
+	return m.is(favorites.ArtistKey(artist))
 }
 
 // Changed starts a new generation after the favorites changed. Every key and the current item
@@ -81,17 +81,6 @@ func (m *Marks) Changed() {
 
 	m.asked = nil
 	m.playing.asking = false
-}
-
-// Is reports whether a key is a favorite, as last answered.
-//
-// Parameters:
-//   - key: the key.
-//
-// Returns:
-//   - bool: whether it is, false while it was never answered.
-func (m *Marks) Is(key favorites.Key) bool {
-	return m.known[key]
 }
 
 // Playing returns the mark that follows the player's title: the favorite's mark while the
@@ -104,22 +93,11 @@ func (m *Marks) Is(key favorites.Key) bool {
 //   - string: [style.GlyphFavorite], or "" while nothing is current or the current item is no
 //     favorite.
 func (m *Marks) Playing(st *playback.State) string {
-	if item, ok := st.CurrentItem(); ok && m.PlayingIs(&item) {
+	if item, ok := st.CurrentItem(); ok && m.playingIs(&item) {
 		return style.GlyphFavorite
 	}
 
 	return ""
-}
-
-// PlayingIs reports whether an item is the current item and a favorite, which marks the player.
-//
-// Parameters:
-//   - item: the current item.
-//
-// Returns:
-//   - bool: whether the item was last found to be a favorite.
-func (m *Marks) PlayingIs(item *queue.Item) bool {
-	return m.playing.favorite && m.playing.source == item.Source && m.playing.ref == item.Ref
 }
 
 // Queued reports whether a queue entry is a favorite, as last answered. A radio stream counts as
@@ -132,24 +110,10 @@ func (m *Marks) PlayingIs(item *queue.Item) bool {
 //   - bool: whether it is.
 func (m *Marks) Queued(item *queue.Item) bool {
 	if stations.IsStation(item) {
-		return m.Is(favorites.StreamKey(item.Ref))
+		return m.is(favorites.StreamKey(item.Ref))
 	}
 
-	return m.Is(favorites.TrackKey(item.Source, item.Ref))
-}
-
-// Set records what a key now is, as a change the TUI made says. It takes effect ahead of the
-// answers that follow the change.
-//
-// Parameters:
-//   - key: the key.
-//   - favorite: whether it is a favorite now.
-func (m *Marks) Set(key favorites.Key, favorite bool) {
-	if m.known == nil {
-		m.known = map[favorites.Key]bool{}
-	}
-
-	m.known[key] = favorite
+	return m.is(favorites.TrackKey(item.Source, item.Ref))
 }
 
 // Track reports whether a track is a favorite, as last answered.
@@ -160,5 +124,41 @@ func (m *Marks) Set(key favorites.Key, favorite bool) {
 // Returns:
 //   - bool: whether it is.
 func (m *Marks) Track(track *catalog.Track) bool {
-	return m.Is(favorites.TrackKey(track.Source, track.Ref))
+	return m.is(favorites.TrackKey(track.Source, track.Ref))
+}
+
+// is reports whether a key is a favorite, as last answered.
+//
+// Parameters:
+//   - key: the key.
+//
+// Returns:
+//   - bool: whether it is, false while it was never answered.
+func (m *Marks) is(key favorites.Key) bool {
+	return m.known[key]
+}
+
+// playingIs reports whether an item is the current item and a favorite, which marks the player.
+//
+// Parameters:
+//   - item: the current item.
+//
+// Returns:
+//   - bool: whether the item was last found to be a favorite.
+func (m *Marks) playingIs(item *queue.Item) bool {
+	return m.playing.favorite && m.playing.source == item.Source && m.playing.ref == item.Ref
+}
+
+// set records what a key now is, as a change the TUI made says. It takes effect ahead of the
+// answers that follow the change.
+//
+// Parameters:
+//   - key: the key.
+//   - favorite: whether it is a favorite now.
+func (m *Marks) set(key favorites.Key, favorite bool) {
+	if m.known == nil {
+		m.known = map[favorites.Key]bool{}
+	}
+
+	m.known[key] = favorite
 }

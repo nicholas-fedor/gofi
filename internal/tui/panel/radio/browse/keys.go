@@ -77,7 +77,7 @@ func (s *Browser) Paste(text string) tea.Cmd {
 	return s.pause()
 }
 
-// Pick takes the entry of the open picker's menu at a place, such as for a click on the entry.
+// pick takes the entry of the open picker's menu at a place, such as for a click on the entry.
 //
 // It acts as enter does with the cursor on the entry.
 //
@@ -86,7 +86,7 @@ func (s *Browser) Paste(text string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the query a new choice starts, or nil.
-func (s *Browser) Pick(index int) tea.Cmd {
+func (s *Browser) pick(index int) tea.Cmd {
 	s.filters.Point(index)
 
 	return s.PickKey(keymap.Enter)

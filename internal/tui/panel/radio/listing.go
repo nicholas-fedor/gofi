@@ -19,14 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Cursor returns where the cursor is in the list.
-//
-// Returns:
-//   - int: the cursor's row.
-func (s *State) Cursor() int {
-	return s.pos.Cursor
-}
-
 // favoriteStreams returns the stream addresses of the favorite stations, which Browse marks.
 //
 // Returns:
@@ -41,14 +33,6 @@ func (s *State) favoriteStreams() map[string]bool {
 	}
 
 	return streams
-}
-
-// Browsing reports whether Browse shows in the list's place.
-//
-// Returns:
-//   - bool: whether it does.
-func (s *State) Browsing() bool {
-	return s.browse.Showing()
 }
 
 // Focused returns the row the shared keys act on: the station under the list's cursor, or while
@@ -101,7 +85,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []string: the place.
 func (s *State) Crumbs() []string {
-	if s.Browsing() {
+	if s.browse.Showing() {
 		return []string{Title, browse.Title}
 	}
 
@@ -117,22 +101,6 @@ func (s *State) Crumbs() []string {
 //   - []favorites.Key: keys as they are.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 	return keys
-}
-
-// Loaded reports whether the stations have arrived, or failed to.
-//
-// Returns:
-//   - bool: whether a listing has landed.
-func (s *State) Loaded() bool {
-	return s.loaded
-}
-
-// Stations returns the stations the view lists.
-//
-// Returns:
-//   - []Station: the stations, in display order.
-func (s *State) Stations() []Station {
-	return slices.Clone(s.stations)
 }
 
 // Menu reports whether a picker's menu of Browse shows.
@@ -156,9 +124,9 @@ func (s *State) Typing() bool {
 // Returns:
 //   - Station: the station.
 //   - bool: whether the cursor is on one.
-func (s *State) station() (Station, bool) {
+func (s *State) station() (listedStation, bool) {
 	if s.pos.Cursor >= len(s.stations) {
-		return Station{}, false
+		return listedStation{}, false
 	}
 
 	return s.stations[s.pos.Cursor], true
@@ -173,8 +141,8 @@ func (s *State) station() (Station, bool) {
 //
 // Returns:
 //   - Station: the row.
-func stationRow(station *stations.Station, decoder ffmpeg.Support) Station {
-	return Station{
+func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation {
+	return listedStation{
 		Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
 		Country: station.Country, Kbps: station.Kbps, Decoder: decoder, ID: station.ID, Variable: station.Variable,
 		Favorite: false,
@@ -192,7 +160,7 @@ func stationRow(station *stations.Station, decoder ffmpeg.Support) Station {
 // Returns:
 //   - []Station: the rows.
 //   - error: the failure to list the stations or to mark the favorites.
-func stationRows(ctx context.Context, deps *Deps) ([]Station, error) {
+func stationRows(ctx context.Context, deps *Deps) ([]listedStation, error) {
 	if deps.Stations == nil {
 		return nil, nil
 	}
@@ -207,7 +175,7 @@ func stationRows(ctx context.Context, deps *Deps) ([]Station, error) {
 		return nil, err //nolint:wrapcheck // FavoriteStations says what failed.
 	}
 
-	rows := make([]Station, 0, len(listed))
+	rows := make([]listedStation, 0, len(listed))
 
 	for i := range listed {
 		row := stationRow(&listed[i], deps.Decoder(listed[i].Codec))
@@ -217,7 +185,7 @@ func stationRows(ctx context.Context, deps *Deps) ([]Station, error) {
 		rows = append(rows, row)
 	}
 
-	slices.SortStableFunc(rows, func(a, b Station) int {
+	slices.SortStableFunc(rows, func(a, b listedStation) int {
 		switch {
 		case a.Favorite == b.Favorite:
 			return 0

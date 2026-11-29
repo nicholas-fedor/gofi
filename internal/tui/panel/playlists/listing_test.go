@@ -31,27 +31,27 @@ func TestListingAccessors(t *testing.T) {
 	r.open(t)
 
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
-	assert.Equal(t, "YouTube", r.s.SourceName())
-	assert.False(t, r.s.Detailed())
-	assert.False(t, r.s.Loaded())
-	assert.Empty(t, slices.Collect(r.s.Tracks()))
+	assert.Equal(t, "YouTube", r.s.source)
+	assert.False(t, r.s.detailed())
+	assert.False(t, r.s.loaded())
+	assert.Empty(t, slices.Collect(r.s.tracks()))
 
-	_, ok := r.s.Opened()
+	_, ok := r.s.opened()
 	assert.False(t, ok)
 
 	r.openAt(t, 1)
 
-	assert.Equal(t, 1, r.s.Cursor())
-	assert.True(t, r.s.Detailed())
-	assert.True(t, r.s.Loaded())
-	assert.Len(t, slices.Collect(r.s.Tracks()), playlists.LikedVideos)
+	assert.Equal(t, 1, r.s.playlists.Cursor())
+	assert.True(t, r.s.detailed())
+	assert.True(t, r.s.loaded())
+	assert.Len(t, slices.Collect(r.s.tracks()), playlists.LikedVideos)
 
-	opened, ok := r.s.Opened()
+	opened, ok := r.s.opened()
 	require.True(t, ok)
 	assert.Equal(t, "Liked Videos", opened.Title)
 
-	r.s.Close()
-	assert.False(t, r.s.Detailed())
+	r.s.close()
+	assert.False(t, r.s.detailed())
 }
 
 // TestMarked covers the keys the view asks the favorites about: none before a detail opens, then
@@ -68,7 +68,7 @@ func TestMarked(t *testing.T) {
 	keys := r.s.Marked(nil)
 	require.Len(t, keys, playlists.LikedVideos)
 
-	first := slices.Collect(r.s.Tracks())[0]
+	first := slices.Collect(r.s.tracks())[0]
 	assert.Equal(t, favorites.TrackKey(first.Source, first.Ref), keys[0])
 }
 
@@ -83,20 +83,21 @@ func TestPlace(t *testing.T) {
 	r.open(t)
 
 	assert.Nil(t, r.s.Art(area))
-	assert.Equal(t, []string{Title}, r.s.Crumbs())
+	assert.Equal(t, []string{title}, r.s.Crumbs())
 
 	_, ok := r.s.Click(ToggleZone{Grid: true})
 	require.True(t, ok)
-	assert.Len(t, r.s.Art(area), len(r.s.Shown(area.Width, area.Height)), "one cover per card")
+	assert.Nil(t, r.s.load(), "the cards in view have loaded")
+	assert.Len(t, r.s.Art(area), 10, "one cover per card in view")
 
 	_, ok = r.s.Click(ToggleZone{Grid: false})
 	require.True(t, ok)
 	r.openAt(t, 1)
 
-	opened, ok := r.s.Opened()
+	opened, ok := r.s.opened()
 	require.True(t, ok)
 	assert.Equal(t, []artwork.Want{widget.Art(&opened)}, r.s.Art(area))
-	assert.Equal(t, []string{Title, opened.Title}, r.s.Crumbs())
+	assert.Equal(t, []string{title, opened.Title}, r.s.Crumbs())
 }
 
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys
@@ -151,30 +152,6 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, "Teardrop", row.Play.Title)
 }
 
-// TestShown covers the playlists of the cards the grid shows, as it lays them out, leaving out
-// the cards whose playlists are still loading.
-func TestShown(t *testing.T) {
-	t.Parallel()
-
-	r := newRig(t, nil, youtubeSource(youtubeLister()))
-	r.open(t)
-
-	assert.False(t, r.s.GridOn())
-
-	r.s.grid.Toggle(r.s.playlists)
-	require.True(t, r.s.GridOn())
-	assert.Nil(t, r.s.Load(), "the cards in view have loaded")
-
-	shown := r.s.Shown(fullWidth, fullHeight)
-	require.NotEmpty(t, shown)
-	assert.Equal(t, "Liked Music", shown[0].Title)
-	assert.LessOrEqual(t, len(shown), r.s.grid.Visible())
-
-	r.s.playlists.Clear()
-	assert.Empty(t, r.s.Shown(fullWidth, fullHeight), "the cards still loading are left out")
-	assert.Equal(t, []catalog.Album{}, r.s.Shown(fullWidth, fullHeight))
-}
-
 // TestAlbumOf covers the row a playlist lands as: its title, its owner in the artist's place,
 // and its count and length in the album's.
 func TestAlbumOf(t *testing.T) {
@@ -188,7 +165,7 @@ func TestAlbumOf(t *testing.T) {
 	assert.Equal(t, catalog.Album{
 		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
 		Duration: playlists.HMS(1, 58, 44),
-	}, AlbumOf(&playlist))
+	}, albumOf(&playlist))
 }
 
 // TestPlaylistPager covers the pager asking a source for one page of its playlists, which it
@@ -222,7 +199,7 @@ func TestKeepRow(t *testing.T) {
 	r := likedRig(t)
 	r.s.keepRow()
 
-	opened, _ := r.s.Opened()
+	opened, _ := r.s.opened()
 	assert.Equal(t, "Liked Music", opened.Title)
 
 	gone := r.s.detail.Album()
@@ -230,12 +207,12 @@ func TestKeepRow(t *testing.T) {
 	r.s.detail.SetAlbum(&gone)
 	r.s.keepRow()
 
-	opened, _ = r.s.Opened()
+	opened, _ = r.s.opened()
 	assert.Equal(t, "Gone", opened.Title, "a playlist the listing does not hold keeps its row")
 
-	r.s.Close()
+	r.s.close()
 	r.s.keepRow()
-	assert.False(t, r.s.Detailed())
+	assert.False(t, r.s.detailed())
 }
 
 // lastSort returns the order a lister was last asked for.
@@ -280,7 +257,7 @@ func TestSortMenu(t *testing.T) {
 	settle(t, r.s, menu.Sort(2))
 	assert.Equal(t, catalog.PlaylistChanged, lastSort(t, own))
 	assert.Equal(t, 2, menu.InUse())
-	assert.Equal(t, 0, r.s.Cursor(), "from the top")
+	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the top")
 
 	_, after := r.s.generation()
 	require.Greater(t, after, before, "the order lists in a new generation")

@@ -143,15 +143,15 @@ func TestDrawZones(t *testing.T) {
 		tags[zone.Tag] = true
 	}
 
-	assert.True(t, tags[RowZone{Index: 0}])
-	assert.True(t, tags[ToggleZone{Grid: false}])
-	assert.True(t, tags[ToggleZone{Grid: true}])
+	assert.True(t, tags[rowZone{Index: 0}])
+	assert.True(t, tags[toggleZone{Grid: false}])
+	assert.True(t, tags[toggleZone{Grid: true}])
 
 	for _, order := range []catalog.AlbumSort{catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortAdded} {
-		assert.True(t, tags[ColumnZone{Order: order}], order.String())
+		assert.True(t, tags[columnZone{Order: order}], order.String())
 	}
 
-	assert.False(t, tags[ColumnZone{Order: catalog.SortPlays}], "the local files offer no play counts")
+	assert.False(t, tags[columnZone{Order: catalog.SortPlays}], "the local files offer no play counts")
 }
 
 // TestDrawGrid covers Draw showing the grid while it is on, with its toggle active.
@@ -179,7 +179,7 @@ func TestEnds(t *testing.T) {
 	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 
 	assert.Equal(t, &grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}, s.ends())
-	assert.Equal(t, &grid.Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&look{favorites: nil, cover: nil, menus: nil}, true))
+	assert.Equal(t, &grid.Head{Title: title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&look{favorites: nil, cover: nil, menus: nil}, true))
 }
 
 // gridCanvas draws the view's grid into a canvas the size of the panel, with the panel at its top
@@ -488,8 +488,8 @@ func TestDrawCardsTags(t *testing.T) {
 	}
 
 	for card := range 10 {
-		assert.True(t, tags[CardZone{Index: card}], "card %d", card)
+		assert.True(t, tags[cardZone{Index: card}], "card %d", card)
 	}
 
-	assert.True(t, tags[ToggleZone{Grid: true}])
+	assert.True(t, tags[toggleZone{Grid: true}])
 }

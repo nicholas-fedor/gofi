@@ -127,7 +127,7 @@ func TestDrawRadioNeedsFFmpeg(t *testing.T) {
 
 	area := radio.Panel()
 	s.Resize(area)
-	loaded(t, s, s.Load())
+	loaded(t, s, s.list())
 	s.observe(&st)
 
 	cv := drawnRadio(t, area.Width, area.Height, &st, s)
@@ -175,7 +175,7 @@ func TestDrawRadioStates(t *testing.T) {
 	assert.NotContains(t, low, "load failed", "a panel with no room for rows shows no failure row")
 
 	unknown := newView()
-	unknown.land(&stationsMsg{err: nil, stations: []Station{{
+	unknown.land(&stationsMsg{err: nil, stations: []listedStation{{
 		Name: "Groove Salad", URL: radio.RadioStream, Genre: "", Codec: "", Country: "", Kbps: 0,
 		Decoder: ffmpeg.SupportUnknown, Variable: false,
 	}}})
@@ -264,8 +264,8 @@ func TestDrawRadioZones(t *testing.T) {
 		ButtonZone{Key: keymap.New},
 		ButtonZone{Key: keymap.Import},
 		ButtonZone{Key: keymap.Browse},
-		RowZone{Index: 0},
-		RowZone{Index: len(boardStations()) - 1},
+		rowZone{Index: 0},
+		rowZone{Index: len(boardStations()) - 1},
 	} {
 		assert.Contains(t, tags, want)
 	}

@@ -71,7 +71,7 @@ func answer(t *testing.T, a *Artwork, msgs ...tea.Msg) {
 	t.Helper()
 
 	for _, msg := range msgs {
-		_, ok := a.Probe(msg)
+		_, ok := a.probe(msg)
 		require.True(t, ok, "%T is an answer", msg)
 	}
 }
@@ -88,7 +88,7 @@ func TestProbeKitty(t *testing.T) {
 
 	m := probeArt(t, "auto", &logged)
 
-	cmd, _ := m.Probe(tea.EnvMsg{"TERM=xterm-kitty"})
+	cmd, _ := m.probe(tea.EnvMsg{"TERM=xterm-kitty"})
 	assert.Equal(t, graphics.Probe(graphics.Terminal{Tmux: false, Hidden: false}), sentProbe(t, cmd))
 	assert.Zero(t, m.gfx.protocol, "no pick before the answers")
 
@@ -101,7 +101,7 @@ func TestProbeKitty(t *testing.T) {
 	assert.Contains(t, logged.String(), `"terminal":"kitty(0.49.2)"`)
 	assert.Contains(t, logged.String(), `"cell_width":9`)
 
-	_, _ = m.Probe(probeWaitMsg{})
+	_, _ = m.probe(probeWaitMsg{})
 	assert.Equal(t, graphics.Kitty, m.gfx.protocol, "the wait after the answers changes nothing")
 }
 
@@ -114,7 +114,7 @@ func TestProbeInTmux(t *testing.T) {
 
 	m := probeArt(t, "auto", &logged)
 
-	cmd, _ := m.Probe(tea.EnvMsg{"TMUX=/tmp/tmux-1000/default,1,0"})
+	cmd, _ := m.probe(tea.EnvMsg{"TMUX=/tmp/tmux-1000/default,1,0"})
 	assert.Equal(t, graphics.Probe(graphics.Terminal{Tmux: true, Hidden: false}), sentProbe(t, cmd))
 
 	answer(t, m, uv.CellSizeEvent{Width: 9, Height: 19}, uv.PrimaryDeviceAttributesEvent{1, 2, 4})
@@ -134,10 +134,10 @@ func TestProbeTimesOut(t *testing.T) {
 
 	m := probeArt(t, "auto", &logged)
 
-	_, _ = m.Probe(tea.EnvMsg{"TMUX=/tmp/tmux-1000/default,1,0"})
+	_, _ = m.probe(tea.EnvMsg{"TMUX=/tmp/tmux-1000/default,1,0"})
 	answer(t, m, uv.PrimaryDeviceAttributesEvent{1, 2, 4})
 
-	_, _ = m.Probe(probeWaitMsg{})
+	_, _ = m.probe(probeWaitMsg{})
 	assert.Equal(t, graphics.Blocks, m.gfx.protocol)
 }
 
@@ -149,12 +149,12 @@ func TestProbeSkipped(t *testing.T) {
 	var logged strings.Builder
 
 	blocks := probeArt(t, "blocks", &logged)
-	cmd, _ := blocks.Probe(tea.EnvMsg{"TERM=xterm-kitty"})
+	cmd, _ := blocks.probe(tea.EnvMsg{"TERM=xterm-kitty"})
 	assert.Nil(t, cmd)
 	assert.Equal(t, graphics.Blocks, blocks.gfx.protocol)
 
 	zellij := probeArt(t, "auto", &logged)
-	cmd, _ = zellij.Probe(tea.EnvMsg{"ZELLIJ=0"})
+	cmd, _ = zellij.probe(tea.EnvMsg{"ZELLIJ=0"})
 	assert.Nil(t, cmd)
 	assert.Equal(t, graphics.Blocks, zellij.gfx.protocol)
 }
@@ -171,26 +171,26 @@ func TestUseMode(t *testing.T) {
 
 	m := probeArt(t, "blocks", &logged)
 
-	cmd := m.UseMode("auto")
+	cmd := m.useMode("auto")
 	assert.Nil(t, cmd, "no environment yet")
 
-	assert.Nil(t, m.UseMode("blocks"))
-	cmd, _ = m.Probe(tea.EnvMsg{"TERM=xterm-ghostty"})
+	assert.Nil(t, m.useMode("blocks"))
+	cmd, _ = m.probe(tea.EnvMsg{"TERM=xterm-ghostty"})
 	assert.Nil(t, cmd)
 	assert.Equal(t, graphics.Blocks, m.gfx.protocol)
 
-	cmd = m.UseMode("auto")
+	cmd = m.useMode("auto")
 	assert.Equal(t, graphics.Probe(graphics.Terminal{Tmux: false, Hidden: false}), sentProbe(t, cmd))
 
 	answer(t, m, kittyOK, tea.TerminalVersionMsg{Name: "ghostty 1.3.1"}, uv.CellSizeEvent{Width: 10, Height: 20},
 		uv.PrimaryDeviceAttributesEvent{62, 22, 52})
 	assert.Equal(t, graphics.Kitty, m.gfx.protocol)
 
-	cmd = m.UseMode("sixel")
+	cmd = m.useMode("sixel")
 	assert.Nil(t, cmd)
 	assert.Equal(t, graphics.Sixel, m.gfx.protocol)
 
-	cmd = m.UseMode("auto")
+	cmd = m.useMode("auto")
 	assert.Nil(t, cmd, "asked once")
 	assert.Equal(t, graphics.Kitty, m.gfx.protocol)
 }
@@ -213,14 +213,14 @@ func TestAskCellSize(t *testing.T) {
 
 	a := probeArt(t, "kitty", &logged)
 
-	assert.Nil(t, a.AskCellSize(), "no protocol yet")
+	assert.Nil(t, a.askCellSize(), "no protocol yet")
 
 	a.gfx.protocol = graphics.Blocks
-	assert.Nil(t, a.AskCellSize(), "blocks")
+	assert.Nil(t, a.askCellSize(), "blocks")
 
 	a.gfx.protocol = graphics.Kitty
 
-	raw, ok := a.AskCellSize()().(tea.RawMsg)
+	raw, ok := a.askCellSize()().(tea.RawMsg)
 	require.True(t, ok)
 	assert.Equal(t, graphics.CellQuery, raw.Msg)
 }
@@ -235,7 +235,7 @@ func TestProbeOtherMessages(t *testing.T) {
 		none   *Artwork
 	)
 
-	_, ok := probeArt(t, "auto", &logged).Probe(tea.WindowSizeMsg{Width: 80, Height: 24})
+	_, ok := probeArt(t, "auto", &logged).probe(tea.WindowSizeMsg{Width: 80, Height: 24})
 	assert.False(t, ok)
 	assert.Zero(t, none.Protocol())
 }
@@ -249,7 +249,7 @@ func TestRefusedImage(t *testing.T) {
 	logger := zerolog.New(&logged).Level(zerolog.DebugLevel)
 	a := New(t.Context(), nil, "kitty", &logger)
 
-	_, ok := a.Probe(uv.KittyGraphicsEvent{Options: kitty.Options{ID: 7}, Payload: []byte("ENODATA:no data")})
+	_, ok := a.probe(uv.KittyGraphicsEvent{Options: kitty.Options{ID: 7}, Payload: []byte("ENODATA:no data")})
 	require.True(t, ok)
 	assert.Contains(t, logged.String(), "kitty graphics refused an image")
 	assert.Contains(t, logged.String(), `"image":7`)

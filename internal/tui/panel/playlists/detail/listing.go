@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
+// Row is the Row under the cursor of the playlist detail, which the favorite and add to playlist
 // keys act on: a favorite of Favorites, a play of Recently played, or a track.
 type Row struct {
 	// Favorite is the row of Favorites, or nil.

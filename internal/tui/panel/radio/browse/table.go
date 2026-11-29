@@ -265,14 +265,7 @@ func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Stati
 	}
 
 	for _, cell := range cells {
-		text := canvas.Fit(cell.text, cell.col.Width)
-
-		start := cell.col.Col
-		if cell.col.AlignRight {
-			start += cell.col.Width - canvas.Width(text)
-		}
-
-		cv.Text(start, row, text, cell.style, cell.col.Width)
+		cell.col.DrawValue(cv, row, cell.text, cell.style)
 	}
 }
 

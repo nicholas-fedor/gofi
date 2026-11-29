@@ -36,9 +36,9 @@ const (
 	clicksCopy = "radio-browser.info"
 	// clicksHintCopy follows whether radio-browser.info hears of the plays of its stations.
 	clicksHintCopy = "Counts plays of its stations, as the directory asks."
-	// LinkedAsCopy comes before the account of a linked service, here and in the dialog that
+	// linkedAsCopy comes before the account of a linked service, here and in the dialog that
 	// asks before it is unlinked.
-	LinkedAsCopy = linkedCopy + asCopy
+	linkedAsCopy = linkedCopy + asCopy
 	// linkedCopy says a service is linked to an account the view does not know yet.
 	linkedCopy = "linked"
 	// signInAgainCopy says a service refused the sign-in, so the user signs in again.
@@ -49,8 +49,8 @@ const (
 	queuedCopy = " queued"
 	// linkButtonCopy is the button that links a service.
 	linkButtonCopy = "Link…"
-	// UnlinkCopy is the button that unlinks a service, and the action of its confirm dialog.
-	UnlinkCopy = "Unlink"
+	// unlinkCopy is the button that unlinks a service, and the action of its confirm dialog.
+	unlinkCopy = "Unlink"
 	// unlinkTitleCopy starts the unlink question's title, before the service's name.
 	unlinkTitleCopy = "Unlink "
 	// dropsCopy starts the line that counts the queued plays the unlink drops.
@@ -172,12 +172,12 @@ func (s *State) unlinkQuestion(service string) ask.ConfirmMsg {
 
 	lines := []ask.ConfirmLine{{Text: drops, Tone: theme.TextDim}}
 	if status.User != "" {
-		lines = append([]ask.ConfirmLine{{Text: LinkedAsCopy + status.User, Tone: theme.TextMuted}}, lines...)
+		lines = append([]ask.ConfirmLine{{Text: linkedAsCopy + status.User, Tone: theme.TextMuted}}, lines...)
 	}
 
 	return ask.ConfirmMsg{
 		Yes: func() tea.Cmd { return s.unlink(service) }, Title: unlinkTitleCopy + s.deps.ServiceName(service),
-		Button: UnlinkCopy, Lines: lines,
+		Button: unlinkCopy, Lines: lines,
 	}
 }
 
@@ -225,7 +225,7 @@ func (s *State) linkValue(service string) pane.Value {
 	default:
 		text := account(linkedCopy, status.User) + queuedText(status.Queued)
 
-		return pane.StatusValue(style.GlyphDone, theme.Success, text, UnlinkCopy)
+		return pane.StatusValue(style.GlyphDone, theme.Success, text, unlinkCopy)
 	}
 }
 

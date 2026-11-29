@@ -187,28 +187,6 @@ func (s *Sources) Generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
-// Next makes the source after the active one active, wrapping around to the first and passing
-// over the sources that keep playlists alone. It starts a new generation when the active source
-// changes.
-//
-// Returns:
-//   - bool: whether the active source changed, which needs two sources or more that list albums.
-func (s *Sources) Next() bool {
-	return s.Step(1)
-}
-
-// Noted sets the status of a source from the outcome of a call made for it outside its
-// generations, as the current generation reports it. The outcome of a canceled call says
-// nothing about the source and is dropped. So is one for gofi's own playlists, which are always
-// there.
-//
-// Parameters:
-//   - key: the key of the source.
-//   - err: the call's error, or nil.
-func (s *Sources) Noted(key string, err error) {
-	s.Report(s.gen, key, err)
-}
-
 // Refresh drops what the active source's browser keeps, when it keeps anything, and starts a
 // new generation, so the listing is asked for again.
 func (s *Sources) Refresh() {
@@ -336,14 +314,4 @@ func (s *Sources) activeKey() string {
 //   - int: the position, or -1 when no listed source has key.
 func (s *Sources) indexOf(key string) int {
 	return slices.IndexFunc(s.follower.All(), func(src source.Connection) bool { return src.Key == key })
-}
-
-// previous makes the source before the active one active, wrapping around to the last and
-// passing over the sources that keep playlists alone. It starts a new generation when the active
-// source changes.
-//
-// Returns:
-//   - bool: whether the active source changed, which needs two sources or more that list albums.
-func (s *Sources) previous() bool {
-	return s.Step(-1)
 }

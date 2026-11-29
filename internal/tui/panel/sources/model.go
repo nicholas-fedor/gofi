@@ -150,7 +150,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 		rt: rt, deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		summaries: map[string]source.Tested{}, removing: "",
 		details: details{
-			servers: map[string]Server{}, logins: map[string]youtubelogin.Login{}, googles: nil, backend: "",
+			servers: map[string]serverAccount{}, logins: map[string]youtubelogin.Login{}, googles: nil, backend: "",
 			folders: nil,
 		},
 		local: sourcecard.LocalActivity{
@@ -170,18 +170,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 func Tab() view.Tab {
 	return view.Tab{
 		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
-		Finds: false, Browses: false, Help: Help(),
-	}
-}
-
-// Follow puts the cursor on the card of the source with key, as after a rename moved it.
-//
-// Parameters:
-//   - key: the source's key. A key the sources do not hold leaves the cursor where it is.
-func (s *State) Follow(key string) {
-	index := slices.IndexFunc(s.deps.Lineup.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
-	if index >= 0 {
-		s.cursor = index
+		Finds: false, Browses: false, Help: help(),
 	}
 }
 
@@ -195,7 +184,7 @@ func (s *State) Follow(key string) {
 //   - tea.Cmd: nil, as fitting asks nothing.
 func (s *State) Resize(area layout.Rect) tea.Cmd {
 	if area.Height == 0 {
-		s.CloseMenu()
+		s.closeMenu()
 	}
 
 	return nil
@@ -218,4 +207,15 @@ func (s *State) byKey(key string) (sourcecard.Source, bool) {
 	}
 
 	return list[index], true
+}
+
+// follow puts the cursor on the card of the source with key, as after a rename moved it.
+//
+// Parameters:
+//   - key: the source's key. A key the sources do not hold leaves the cursor where it is.
+func (s *State) follow(key string) {
+	index := slices.IndexFunc(s.deps.Lineup.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
+	if index >= 0 {
+		s.cursor = index
+	}
 }

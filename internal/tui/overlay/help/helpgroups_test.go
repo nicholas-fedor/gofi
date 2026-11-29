@@ -539,8 +539,8 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 		group string
 	}
 
-	sources := sourcesview.Help().Title
-	groups := append(boundGroups(), sourcesview.Help())
+	sources := sourcesview.Tab().Help.Title
+	groups := append(boundGroups(), sourcesview.Tab().Help)
 	keys := []helpKey{}
 
 	synctest.Test(t, func(t *testing.T) {

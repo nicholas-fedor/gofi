@@ -22,10 +22,10 @@ func TestClick(t *testing.T) {
 
 	state, _, _ := shownTracks(t, 250, 250)
 
-	cmd, ok := state.Click(RowZone{Index: 7})
+	cmd, ok := state.Click(rowZone{Index: 7})
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
-	assert.Equal(t, 7, state.Cursor())
+	assert.Equal(t, 7, state.list.Cursor())
 	assert.Equal(t, 0, state.list.Position().Offset)
 
 	cmd, ok = state.Click(struct{}{})
@@ -42,9 +42,9 @@ func TestDoubleClick(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, []queue.Item{queue.ItemOf(browser.Listing[2])}, 0).Return(nil).Once()
 
-	cmd, ok := state.DoubleClick(RowZone{Index: 2})
+	cmd, ok := state.DoubleClick(rowZone{Index: 2})
 	require.True(t, ok)
-	assert.Equal(t, 2, state.Cursor())
+	assert.Equal(t, 2, state.list.Cursor())
 
 	msgs := runCommands(cmd)
 	assert.Equal(t, []tea.Msg{nil}, msgs, "the play goes through")
@@ -60,14 +60,14 @@ func TestScroll(t *testing.T) {
 
 	state, _, _ := shownTracks(t, 250, 250)
 
-	cmd, ok := state.Scroll(RowZone{Index: 0}, keymap.Down)
+	cmd, ok := state.Scroll(rowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
-	assert.Equal(t, 1, state.Cursor())
+	assert.Equal(t, 1, state.list.Cursor())
 
 	_, ok = state.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
-	assert.Equal(t, 1, state.Cursor())
+	assert.Equal(t, 1, state.list.Cursor())
 }
 
 // runCommands runs cmd and the commands of every batch it delivers, and returns the messages

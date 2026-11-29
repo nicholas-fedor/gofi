@@ -20,40 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
-// Act hands the items that play a playlist to the controller, such as playing them or adding
+// act hands the items that play a playlist to the controller, such as playing them or adding
 // them to the queue.
-type Act func(ctx context.Context, items []queue.Item) error
-
-// Delete deletes one of gofi's own playlists, as the dialog that asks first confirms.
-//
-// The library refuses a playlist whose count changed after the dialog showed it.
-//
-// Parameters:
-//   - playlist: the playlist's row, as the dialog showed it.
-//
-// Returns:
-//   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
-func (s *State) Delete(playlist *catalog.Album) tea.Cmd {
-	lib := s.deps.Library
-	if lib == nil {
-		return nil
-	}
-
-	ref, count := playlist.Ref, playlist.Tracks
-
-	return s.edit(func(ctx context.Context) error {
-		id, err := library.ParseRef(ref)
-		if err == nil {
-			_, err = lib.Delete(ctx, id, count)
-		}
-
-		if err != nil {
-			return fmt.Errorf("delete playlist: %w", err)
-		}
-
-		return nil
-	})
-}
+type act func(ctx context.Context, items []queue.Item) error
 
 // Key acts on a key press.
 //
@@ -80,7 +49,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 
 	if key == keymap.Refresh {
-		return s.Refresh(), true
+		return s.refresh(), true
 	}
 
 	if s.detail == nil || (key != keymap.SourceMenu && key != keymap.SortMenu) {
@@ -100,7 +69,38 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listingKey(key)
 }
 
-// LoadFrom loads the tracks of a playlist from its source and hands them to act.
+// delete deletes one of gofi's own playlists, as the dialog that asks first confirms.
+//
+// The library refuses a playlist whose count changed after the dialog showed it.
+//
+// Parameters:
+//   - playlist: the playlist's row, as the dialog showed it.
+//
+// Returns:
+//   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
+func (s *State) delete(playlist *catalog.Album) tea.Cmd {
+	lib := s.deps.Library
+	if lib == nil {
+		return nil
+	}
+
+	ref, count := playlist.Ref, playlist.Tracks
+
+	return s.edit(func(ctx context.Context) error {
+		id, err := library.ParseRef(ref)
+		if err == nil {
+			_, err = lib.Delete(ctx, id, count)
+		}
+
+		if err != nil {
+			return fmt.Errorf("delete playlist: %w", err)
+		}
+
+		return nil
+	})
+}
+
+// loadFrom loads the tracks of a playlist from its source and hands them to act.
 //
 // It runs outside the update loop, under the lineup's generation. The outcome comes back as the
 // caller's own through the Load dependency, which names the playlist when its tracks do not load.
@@ -112,7 +112,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the source lists no playlists.
-func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
+func (s *State) loadFrom(src *listedSource, ref string, act act) tea.Cmd {
 	lister := src.Lists
 	if lister == nil {
 		return nil
@@ -137,7 +137,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 //   - tea.Cmd: the ask.
 func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
 	return ask.Ask(ask.DeletePlaylistMsg{
-		Delete: func() tea.Cmd { return s.Delete(&playlist) }, Title: playlist.Title,
+		Delete: func() tea.Cmd { return s.delete(&playlist) }, Title: playlist.Title,
 		Details: format.Join(format.Tracks(playlist.Tracks), detail.LengthText(playlist.Duration)),
 	})
 }
@@ -151,7 +151,7 @@ func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
 //   - detail.Builtins: the built-in lists, or nil for another source or while gofi keeps none.
 //
 //nolint:ireturn // Another source must reach the caller as a nil interface.
-func (s *State) builtins(src *Source) detail.Builtins {
+func (s *State) builtins(src *listedSource) detail.Builtins {
 	if src.Key != source.PlaylistsKey {
 		return nil
 	}
@@ -203,7 +203,7 @@ func (s *State) gridKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	return s.Load(), true
+	return s.load(), true
 }
 
 // listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks
@@ -237,7 +237,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 
 		s.playlists.Move(key)
 
-		return s.Load(), true
+		return s.load(), true
 	}
 }
 
@@ -285,7 +285,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 //   - bool: whether the detail took the key.
 func (s *State) openKey(key string) (tea.Cmd, bool) {
 	if key == keymap.Esc {
-		s.Close()
+		s.close()
 
 		return nil, true
 	}
@@ -302,7 +302,7 @@ func (s *State) openKey(key string) (tea.Cmd, bool) {
 //   - detail.Library: the playlists, or nil for another source or while gofi keeps none.
 //
 //nolint:ireturn // gofi's own playlists are read through the contract the view consumes.
-func (s *State) own(src *Source) detail.Library {
+func (s *State) own(src *listedSource) detail.Library {
 	if src.Key != source.PlaylistsKey {
 		return nil
 	}
@@ -348,7 +348,7 @@ func (s *State) viewKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command, or nil when the view lists no source or the cursor is on no loaded
 //     playlist.
-func (s *State) withPlaylist(act Act) tea.Cmd {
+func (s *State) withPlaylist(act act) tea.Cmd {
 	src, ok := s.sourceOf(s.key)
 	if !ok {
 		return nil
@@ -359,5 +359,5 @@ func (s *State) withPlaylist(act Act) tea.Cmd {
 		return nil
 	}
 
-	return s.LoadFrom(&src, playlist.Ref, act)
+	return s.loadFrom(&src, playlist.Ref, act)
 }

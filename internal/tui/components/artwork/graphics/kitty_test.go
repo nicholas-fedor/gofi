@@ -179,7 +179,7 @@ func TestDelete(t *testing.T) {
 
 	plain := Delete(0x123456, Terminal{Tmux: false, Hidden: false})
 	assert.Equal(t, "\x1b_Ga=d,d=I,i=1193046,q=2\x1b\\", plain)
-	assert.Equal(t, Passthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
+	assert.Equal(t, passthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
 }
 
 // TestPlaceholder covers a placeholder cell. It is one cell wide as both the canvas and the

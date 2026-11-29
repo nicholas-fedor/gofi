@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TracksMsg reports how loading an album's tracks for play or add went, and how the controller
@@ -46,12 +47,8 @@ type tracksLoader struct {
 //   - run: turns the load into a command that runs outside the update loop.
 //
 // Returns:
-//   - func: the load. Its items loads the tracks as queue items, and act hands them to the
-//     controller.
-func LoadPlaylistItems(run ask.Run) func(
-	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
-	act func(ctx context.Context, items []queue.Item) error,
-) tea.Cmd {
+//   - view.Loader: the load.
+func LoadPlaylistItems(run ask.Run) view.Loader {
 	return tracksLoader{run: run, playlist: true}.load
 }
 
@@ -65,12 +62,8 @@ func LoadPlaylistItems(run ask.Run) func(
 //   - run: turns the load into a command that runs outside the update loop.
 //
 // Returns:
-//   - func: the load. Its items loads the tracks as queue items, and act hands them to the
-//     controller.
-func loadItems(run ask.Run) func(
-	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
-	act func(ctx context.Context, items []queue.Item) error,
-) tea.Cmd {
+//   - view.Loader: the load.
+func loadItems(run ask.Run) view.Loader {
 	return tracksLoader{run: run, playlist: false}.load
 }
 

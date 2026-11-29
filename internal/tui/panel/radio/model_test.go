@@ -45,7 +45,7 @@ type fakeLister struct {
 	// err fails every call when set.
 	err error
 	// stations are the stations it lists, as the view lists them.
-	stations []Station
+	stations []listedStation
 }
 
 // fakePlayer records the play and add commands it receives.
@@ -208,9 +208,9 @@ func (c *clock) now() time.Time {
 //
 // Returns:
 //   - []Station: the stations.
-func boardStations() []Station {
+func boardStations() []listedStation {
 	stored := radio.BoardStations()
-	listed := make([]Station, 0, len(stored))
+	listed := make([]listedStation, 0, len(stored))
 
 	for i := range stored {
 		listed = append(listed, stationRow(&stored[i], radio.Decoder(stored[i].Codec)))
@@ -334,12 +334,12 @@ func browsingWith(t *testing.T, found []directory.Station) (*State, *radio.Direc
 	})
 
 	s.Resize(radio.Panel())
-	loaded(t, s, s.Load())
+	loaded(t, s, s.list())
 
 	cmd, ok := s.Key(keymap.Browse, "")
 	require.True(t, ok)
 	assert.Empty(t, settleView(t, s, cmd))
-	require.True(t, s.Browsing())
+	require.True(t, s.browse.Showing())
 
 	return s, dir, editor
 }
@@ -434,7 +434,7 @@ func radioWith(t *testing.T, player view.Player, rows int) *State {
 	s := newWith(t, &fakeLister{stations: boardStations(), err: nil}, player, time.Now)
 
 	s.Resize(panelOf(rows))
-	loaded(t, s, s.Load())
+	loaded(t, s, s.list())
 
 	return s
 }
@@ -456,7 +456,7 @@ func boardView(t *testing.T, st *playback.State) *State {
 		&Deps{Stations: boardLibrary(t), Favorites: nil, Decoder: radio.Decoder, Directory: nil, Noter: nil, Adder: nil})
 
 	s.Resize(radio.Panel())
-	loaded(t, s, s.Load())
+	loaded(t, s, s.list())
 	s.observe(st)
 
 	at.at = at.at.Add(radio.RadioAge)
@@ -528,7 +528,7 @@ func TestListed(t *testing.T) {
 		Description: "Eclectic", Homepage: "", UUID: "", ID: 4, Kbps: 192, Variable: true,
 	}, ffmpeg.SupportFFmpeg)
 
-	assert.Equal(t, Station{
+	assert.Equal(t, listedStation{
 		Name: "FIP", URL: "https://fip.example/", Genre: "Jazz", Codec: "AAC", Country: "FR",
 		Kbps: 192, Decoder: ffmpeg.SupportFFmpeg, ID: 4, Variable: true, Favorite: false,
 	}, row)
@@ -552,12 +552,12 @@ func TestRadioOpen(t *testing.T) {
 	t.Parallel()
 
 	s := newEmpty(t, time.Now)
-	assert.Nil(t, s.Reload(), "a view that never listed its stations lists them when it opens")
+	assert.Nil(t, s.reload(), "a view that never listed its stations lists them when it opens")
 
 	loaded(t, s, s.Open())
 	assert.Nil(t, s.Open(), "the stations have loaded")
 
-	loaded(t, s, s.Reload())
+	loaded(t, s, s.reload())
 }
 
 // TestRadioObserve covers the view noticing a radio station is current, which takes the NOW
@@ -649,7 +649,7 @@ func TestRadioLoadFailureReported(t *testing.T) {
 		Stations: lister, Favorites: nil, Decoder: radio.Decoder, Directory: nil, Noter: nil, Adder: nil,
 	})
 
-	loaded(t, s, s.Load())
+	loaded(t, s, s.list())
 	assert.Equal(t, []string{source.RadioKey}, lineup.keys)
 	require.Len(t, lineup.errs, 1)
 	require.ErrorIs(t, lineup.errs[0], errRadio)
@@ -675,7 +675,7 @@ func TestRadioResize(t *testing.T) {
 	settleView(t, s, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}))
 	assert.Equal(t, 0, s.rows)
 	assert.False(t, s.Menu(), "a panel with no room closes the menu")
-	assert.True(t, s.Browsing())
+	assert.True(t, s.browse.Showing())
 
 	assert.Nil(t, newEmpty(t, time.Now).Resize(panelOf(10)), "a view without Browse fits the list alone")
 }

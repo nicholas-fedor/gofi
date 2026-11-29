@@ -51,20 +51,22 @@ const (
 	cardGap = 1
 )
 
+// The places of a row's cells that a card shows, which a row builder keeps.
+const (
+	// CellTitle is the album title's place.
+	CellTitle = 0
+	// CellArtist is the artist's place.
+	CellArtist = 1
+	// CellYear is the year's place.
+	CellYear = 2
+)
+
 // New returns the grid, off, with one card in view until Fit measures the panel.
 //
 // Returns:
 //   - Grid: the grid.
 func New() State {
 	return State{size: gridSize{cols: 1, rows: 1}, top: 0, on: false}
-}
-
-// Columns returns how many cards fit across the panel, as Fit last measured it.
-//
-// Returns:
-//   - int: the cards across.
-func (g *State) Columns() int {
-	return g.size.cols
 }
 
 // Fit measures the main panel the grid draws in, after a resize or a layout change.
@@ -160,7 +162,7 @@ func (g *State) Size() (cols, rows int) {
 //   - width: the width of the panel, including its border.
 //   - height: the height of the panel, including its border.
 //   - cursor: the card under the cursor.
-//   - bound: how many cards there are, as [list.List.Bound] gives it.
+//   - bound: how many cards there are, as [catalog.Window.Bound] gives it.
 //
 // Returns:
 //   - first: the first card in view.
@@ -195,6 +197,30 @@ func (g *State) Toggle(rows *list.List[catalog.Album]) {
 //   - int: the columns times the rows of cards.
 func (g *State) Visible() int {
 	return g.size.cols * g.size.rows
+}
+
+// shown returns the rows of the cards a panel shows, as Span lays them out.
+//
+// A card whose row is still loading is left out.
+//
+// Parameters:
+//   - rows: the rows the grid shows.
+//   - width: the width of the panel, including its border.
+//   - height: the height of the panel, including its border.
+//
+// Returns:
+//   - []catalog.Album: the loaded rows in view, in order.
+func (g *State) shown(rows *list.List[catalog.Album], width, height int) []catalog.Album {
+	first, cards := g.Span(width, height, rows.Cursor(), rows.Bound())
+	shown := make([]catalog.Album, 0, cards)
+
+	for i := first; i < first+cards; i++ {
+		if row, ok := rows.Row(i); ok {
+			shown = append(shown, row)
+		}
+	}
+
+	return shown
 }
 
 // gridSizeOf returns how many cards fit in a panel. Cards keep to the left, one column apart,

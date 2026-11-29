@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// RowBuilder returns the table row of a loaded row of a listing: an album, or a playlist the
+// rowBuilder returns the table row of a loaded row of a listing: an album, or a playlist the
 // Playlists view lists as one.
-type RowBuilder func(album *catalog.Album) table.Row
+type rowBuilder func(album *catalog.Album) table.Row
 
 // Ends are the rows a listing shows where it holds no loaded row. One shows while its first page
 // loads, and one shows in a listing that holds nothing. The last follows the listing's last row,
@@ -46,7 +46,7 @@ type Ends struct {
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
 func Rows(
-	rows *list.List[catalog.Album], first, visible int, build RowBuilder, ends *Ends, pal *style.Palette,
+	rows *list.List[catalog.Album], first, visible int, build rowBuilder, ends *Ends, pal *style.Palette,
 ) []table.Row {
 	var last []table.Row
 

@@ -4,30 +4,13 @@
 package search
 
 import (
-	"iter"
+	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
-
-// Albums returns the albums the results hold, group by group.
-//
-// Returns:
-//   - [iter.Seq][catalog.Album]: the albums.
-func (s *State) Albums() iter.Seq[catalog.Album] {
-	return func(yield func(catalog.Album) bool) {
-		for _, group := range s.list.Groups() {
-			for _, album := range group.Results.Albums {
-				if !yield(album) {
-					return
-				}
-			}
-		}
-	}
-}
 
 // Box returns what the header's search box shows. A nil view shows the closed box.
 //
@@ -40,7 +23,7 @@ func (s *State) Box() view.SearchBox {
 	}
 
 	return view.SearchBox{
-		Query: s.query, Scope: s.scopeName(), Kind: s.kindName(), ScopeTag: ScopeZone{}, Open: true, Typing: s.typing,
+		Query: s.query, Scope: s.scopeName(), Kind: s.kindName(), ScopeTag: scopeZone{}, Open: true, Typing: s.typing,
 	}
 }
 
@@ -105,7 +88,7 @@ func (s *State) Crumbs() []string {
 	return []string{Title}
 }
 
-// Marked appends the keys of the albums and the tracks the results hold.
+// Marked appends the keys of the albums and then the tracks the results hold, group by group.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -113,7 +96,17 @@ func (s *State) Crumbs() []string {
 // Returns:
 //   - []favorites.Key: keys with the results'.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return view.TrackKeys(view.AlbumKeys(keys, s.Albums()), s.Tracks())
+	groups := s.list.Groups()
+
+	for i := range groups {
+		keys = view.AlbumKeys(keys, slices.Values(groups[i].Results.Albums))
+	}
+
+	for i := range groups {
+		keys = view.TrackKeys(keys, slices.Values(groups[i].Results.Tracks))
+	}
+
+	return keys
 }
 
 // Menu reports whether the view shows an open menu, which the Search view never does.
@@ -130,22 +123,6 @@ func (s *State) Menu() bool {
 //   - bool: whether the view shows.
 func (s *State) Showing() bool {
 	return s != nil && s.shown
-}
-
-// Tracks returns the tracks the results hold, group by group.
-//
-// Returns:
-//   - [iter.Seq][catalog.Track]: the tracks.
-func (s *State) Tracks() iter.Seq[catalog.Track] {
-	return func(yield func(catalog.Track) bool) {
-		for _, group := range s.list.Groups() {
-			for _, track := range group.Results.Tracks {
-				if !yield(track) {
-					return
-				}
-			}
-		}
-	}
 }
 
 // Typing reports whether the view shows with its input in focus, so it takes every key that

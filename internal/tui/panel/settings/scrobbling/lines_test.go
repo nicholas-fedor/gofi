@@ -82,7 +82,7 @@ func TestScrobbleLines(t *testing.T) {
 	question, ok := unlink.Then.(ask.ConfirmMsg)
 	require.True(t, ok)
 	assert.Equal(t, "Unlink ListenBrainz", question.Title)
-	assert.Equal(t, UnlinkCopy, question.Button)
+	assert.Equal(t, unlinkCopy, question.Button)
 
 	assert.Equal(t, ask.SecretsMsg{Then: ask.LinkScrobbleMsg{Service: scrobble.Lastfm}, Err: nil}, lines[9].Act.Press(0)())
 	assert.Equal(t, settings.ListenBrainzKey, lines[5].Act.Key)
@@ -96,7 +96,7 @@ func TestLinkValue(t *testing.T) {
 
 	state := boardSection(t)
 
-	assert.Equal(t, pane.StatusValue(style.GlyphDone, theme.Success, "linked as nick · 0 queued", UnlinkCopy),
+	assert.Equal(t, pane.StatusValue(style.GlyphDone, theme.Success, "linked as nick · 0 queued", unlinkCopy),
 		state.linkValue(scrobble.ListenBrainz))
 	assert.Equal(t, pane.StatusValue("", theme.Text, sourcecard.NotLinkedCopy, linkButtonCopy), state.linkValue(scrobble.Lastfm))
 
@@ -169,7 +169,7 @@ func TestUnlinkQuestion(t *testing.T) {
 
 			question := state.unlinkQuestion(scrobble.Lastfm)
 			assert.Equal(t, "Unlink Last.fm", question.Title)
-			assert.Equal(t, UnlinkCopy, question.Button)
+			assert.Equal(t, unlinkCopy, question.Button)
 			assert.Equal(t, tt.want, question.Lines)
 		})
 	}

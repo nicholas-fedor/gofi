@@ -164,7 +164,7 @@ func TestLoad(t *testing.T) {
 
 	lineup.ctx = ctx //nolint:fatcontext // The generation runs under a context the test ended.
 
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 
 	require.Len(t, files.Queries, 1)
 	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded},
@@ -173,14 +173,14 @@ func TestLoad(t *testing.T) {
 
 	lineup.ctx = t.Context()
 	s.Show()
-	settle(t, s, s.Load())
-	assert.Nil(t, s.Load(), "the pages around the cursor have loaded")
+	settle(t, s, s.load())
+	assert.Nil(t, s.load(), "the pages around the cursor have loaded")
 
 	s.albums.Point(140)
 	showGrid(s, 136, 43)
 
 	before := len(files.Queries)
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 
 	offsets := make([]int, 0, len(files.Queries))
 	for _, query := range files.Queries[before:] {
@@ -190,7 +190,7 @@ func TestLoad(t *testing.T) {
 	assert.Equal(t, []int{100, 200}, offsets, "the cards in view and the rows around them reach two pages")
 
 	lineupOf(s).list = nil
-	assert.Nil(t, s.Load())
+	assert.Nil(t, s.load())
 }
 
 // TestLoadFavorites covers Favorites only asking the favorites for the pages, and an artist's
@@ -202,13 +202,13 @@ func TestLoadFavorites(t *testing.T) {
 	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:3], Total: 3}
 	s, _ := newState(t, files, favs)
 
-	settle(t, s, s.ListFavorites())
+	settle(t, s, s.listFavorites())
 	require.Len(t, favs.Queries, 1)
 	assert.Empty(t, files.Queries)
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
 	s.Show()
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 
 	require.Len(t, files.Queries, 1, "one artist's albums list in an order alone")
 	assert.Equal(t, "ar-1", files.Queries[0].Artist)
@@ -231,13 +231,13 @@ func TestLoadReadsOrder(t *testing.T) {
 		lineupOf(s).list[0].Sorts = offered
 
 		s.Show()
-		settle(t, s, s.Load())
+		settle(t, s, s.load())
 		require.NotEmpty(t, files.Queries)
 
 		return files.Queries[len(files.Queries)-1].Sort
 	}
 
-	settle(t, s, s.SortBy(catalog.SortName))
+	settle(t, s, s.sortBy(catalog.SortName))
 	assert.Equal(t, catalog.SortName, asked(localSorts()))
 	assert.Equal(t, catalog.SortAdded, asked([]catalog.AlbumSort{catalog.SortAdded}), "the source offers the chosen order no more")
 	assert.Equal(t, catalog.SortName, asked(localSorts()), "the order is read at every ask")
@@ -275,7 +275,7 @@ func TestPageReports(t *testing.T) {
 			t.Parallel()
 
 			s, lineup := newState(t, &library.AlbumsBrowser{}, nil)
-			_ = s.Load()
+			_ = s.load()
 
 			gen := lineup.gen
 			if tt.stale {
@@ -311,7 +311,7 @@ func TestPageCounts(t *testing.T) {
 		name  string
 		ready func(s *State)
 	}{
-		{name: "an artist's albums", ready: func(s *State) { s.Filter(Artist{Ref: "ar-1", Name: "Air"}) }},
+		{name: "an artist's albums", ready: func(s *State) { s.filter(listedArtist{Ref: "ar-1", Name: "Air"}) }},
 		{name: "a random sample", ready: func(s *State) {
 			s.order.offer(serverSorts())
 			s.order.all = catalog.SortRandom
@@ -328,9 +328,9 @@ func TestPageCounts(t *testing.T) {
 			s, lineup := newState(t, files, files)
 			tt.ready(s)
 
-			settle(t, s, s.Load())
+			settle(t, s, s.load())
 
-			length, _ := s.Length()
+			length, _ := s.albums.Length()
 			assert.Equal(t, 30, length, "the page lands")
 			assert.Empty(t, lineup.tallies)
 		})
@@ -346,11 +346,11 @@ func TestPageFailure(t *testing.T) {
 	s, _ := newState(t, files, nil)
 	s.held = "7"
 
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 
 	assert.Empty(t, s.held)
 	require.ErrorIs(t, s.albums.Err(), errRefused)
-	assert.Nil(t, s.Load(), "a failed listing asks for nothing more")
+	assert.Nil(t, s.load(), "a failed listing asks for nothing more")
 
 	lineupOf(s).list = nil
 	s.Show()
@@ -360,7 +360,7 @@ func TestPageFailure(t *testing.T) {
 	})
 	require.True(t, ok)
 
-	length, more := s.Length()
+	length, more := s.albums.Length()
 	assert.Zero(t, length, "no page lands without a source")
 	assert.True(t, more)
 }
@@ -374,15 +374,15 @@ func TestPageKeepsAlbum(t *testing.T) {
 	s, _ := newState(t, files, nil)
 	s.held = "7"
 
-	settle(t, s, s.Load())
-	assert.Equal(t, 7, s.Cursor())
+	settle(t, s, s.load())
+	assert.Equal(t, 7, s.albums.Cursor())
 	assert.Empty(t, s.held)
 
 	s.Show()
 	s.held = "gone"
 
-	settle(t, s, s.Load())
-	assert.Equal(t, 0, s.Cursor())
+	settle(t, s, s.load())
+	assert.Equal(t, 0, s.albums.Cursor())
 	assert.Empty(t, s.held, "an album that is not near enough is given up on")
 }
 
@@ -406,14 +406,14 @@ func TestUpdateOpenAlbum(t *testing.T) {
 	t.Parallel()
 
 	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
-	s.Filter(Artist{Ref: "Massive Attack", Name: "Massive Attack"})
+	s.filter(listedArtist{Ref: "Massive Attack", Name: "Massive Attack"})
 
 	album := library.DetailAlbum()
 
 	cmd, ok := s.Update(view.OpenAlbumMsg{Album: album})
 	require.True(t, ok)
 	assert.NotNil(t, cmd)
-	assert.Empty(t, s.Artist().Ref, "every album of the source shows under it")
+	assert.Empty(t, s.artist.Ref, "every album of the source shows under it")
 
 	opened, ok := s.detail.Album()
 	require.True(t, ok)
@@ -427,7 +427,7 @@ func TestUpdateOpenAlbum(t *testing.T) {
 func TestUpdateListing(t *testing.T) {
 	t.Parallel()
 
-	artist := Artist{Ref: "ar-1", Name: "Massive Attack"}
+	artist := listedArtist{Ref: "ar-1", Name: "Massive Attack"}
 	album := library.DetailAlbum()
 
 	// tests lists each reason with the filter and detail it leaves.
@@ -447,13 +447,13 @@ func TestUpdateListing(t *testing.T) {
 			t.Parallel()
 
 			s, _ := newState(t, &library.AlbumsBrowser{}, nil)
-			s.Filter(artist)
+			s.filter(artist)
 			s.detail.Open(&album)
 
 			cmd, ok := s.Update(view.ListingMsg{Why: tt.why})
 			require.True(t, ok)
 			assert.NotNil(t, cmd, "the first pages load")
-			assert.Equal(t, tt.filtered, s.Artist().Ref != "")
+			assert.Equal(t, tt.filtered, s.artist.Ref != "")
 
 			_, open := s.detail.Album()
 			assert.Equal(t, tt.detailed, open)
@@ -491,7 +491,7 @@ func TestUpdateHandOffs(t *testing.T) {
 	cmd, ok = s.Update(view.OpenArtistMsg{Artist: catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the artist's first albums load")
-	assert.Equal(t, Artist{Ref: "ar-1", Name: "Air"}, s.Artist())
+	assert.Equal(t, listedArtist{Ref: "ar-1", Name: "Air"}, s.artist)
 
 	_, open = s.detail.Album()
 	assert.False(t, open)

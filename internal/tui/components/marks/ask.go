@@ -167,7 +167,7 @@ func (m *Marks) land(msg *answerMsg) {
 	}
 
 	for _, key := range msg.keys {
-		m.Set(key, msg.found[key])
+		m.set(key, msg.found[key])
 	}
 }
 

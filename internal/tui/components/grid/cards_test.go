@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -46,17 +47,24 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
-// TestArt covers the art tiles of the cards in view, one per card on the panel's background.
+// TestArt covers the art tiles of the cards in view, one per loaded card on the panel's
+// background, and none for the cards still loading.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
-	shown := []catalog.Album{{Source: "local", Ref: "moon-safari"}, {Source: "local", Ref: "mezzanine"}}
+	g := newBoardGrid()
+	board := boardList(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}
 
-	assert.Equal(t, []artwork.Want{
-		{Source: "local", Album: "moon-safari", BG: theme.Background, Size: CardTile()},
-		{Source: "local", Album: "mezzanine", BG: theme.Background, Size: CardTile()},
-	}, Art(shown))
-	assert.Empty(t, Art(nil))
+	wanted := g.Art(board, area)
+	require.Len(t, wanted, boardGrid.cols*boardGrid.rows)
+
+	first, _ := board.Row(0)
+	assert.Equal(t, artwork.Want{Source: first.Source, Album: first.Ref, BG: theme.Background, Size: CardTile()},
+		wanted[0])
+
+	board.Window.Reset()
+	assert.Empty(t, g.Art(board, area), "the cards still loading have no tile")
 }
 
 // TestDrawCards covers the cards of a full layout's panel:

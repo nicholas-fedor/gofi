@@ -27,7 +27,7 @@ func TestExport(t *testing.T) {
 	rig := boardCursorRig(t)
 	rig.state.exporter = keeper
 
-	cmd, ok := rig.state.Click(ExportZone{})
+	cmd, ok := rig.state.Click(exportZone{})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 
@@ -36,14 +36,14 @@ func TestExport(t *testing.T) {
 	assert.Equal(t, []*theme.Theme{mocha}, keeper.Exported, "the theme under the cursor")
 
 	keeper.ExportErr = errFake
-	msg, ok := rig.state.Export()().(ask.ThemeExportedMsg)
+	msg, ok := rig.state.export()().(ask.ThemeExportedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.Err, errFake)
 
 	rig.state.exporter = nil
-	assert.Nil(t, rig.state.Export(), "nothing writes themes")
+	assert.Nil(t, rig.state.export(), "nothing writes themes")
 
 	empty := newSettingsRig(t, nil, theme.Pick{Name: "gofi", Mode: theme.ModeAuto})
 	empty.state.exporter = keeper
-	assert.Nil(t, empty.state.Export(), "no theme is under the cursor")
+	assert.Nil(t, empty.state.export(), "no theme is under the cursor")
 }

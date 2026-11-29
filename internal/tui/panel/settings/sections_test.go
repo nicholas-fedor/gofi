@@ -255,7 +255,7 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	})
 	windows.section = SectionPlayback
 
-	assert.Nil(t, windows.OpenSection(SectionDesktop), "nothing to read on Windows")
+	assert.Nil(t, windows.openSection(SectionDesktop), "nothing to read on Windows")
 
 	lines := windows.lines()
 	require.Empty(t, pane.Stops(lines))

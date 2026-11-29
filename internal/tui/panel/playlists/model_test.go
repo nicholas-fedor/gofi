@@ -92,7 +92,7 @@ type rig struct {
 	// ctrl is the player mock.
 	ctrl *viewmocks.MockPlayer
 	// listed are the sources the view lists, which the view reads at each call.
-	listed []Source
+	listed []listedSource
 }
 
 // noCovers has loaded no cover.
@@ -199,12 +199,12 @@ func (r *rig) openAt(t *testing.T, row int) {
 	cmd, ok := r.s.Key(keymap.Enter, "")
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	require.True(t, r.s.Detailed())
-	require.True(t, r.s.Loaded())
+	require.True(t, r.s.detailed())
+	require.True(t, r.s.loaded())
 }
 
 // listedSources lists the sources a test lists, as the view's lineup does.
-type listedSources func() []Source
+type listedSources func() []listedSource
 
 // PlaylistSources returns the sources as connections, in the listed order.
 //
@@ -245,7 +245,7 @@ func (f listedSources) PlaylistTotal(key string) (int, bool) {
 // newRig returns the Playlists view over the sources listed, fitted to the full layout's main
 // panel and listing nothing yet. gofi's own playlists are in lib, or there are none when lib is
 // nil. The built-in lists are those of the listed source of gofi's own playlists, if any.
-func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...Source) *rig {
+func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...listedSource) *rig {
 	t.Helper()
 
 	r := &rig{
@@ -262,7 +262,7 @@ func newRig(t *testing.T, lib *playliststest.PlaylistLibrary, listed ...Source) 
 	}
 
 	deps := Deps{
-		Sources: listedSources(func() []Source { return r.listed }), Load: testLoad(t), SourceName: sourceName,
+		Sources: listedSources(func() []listedSource { return r.listed }), Load: testLoad(t), SourceName: sourceName,
 	}
 
 	if lib != nil {
@@ -290,13 +290,13 @@ func youtubeLister() *playliststest.PlaylistLister {
 }
 
 // youtubeSource returns the YouTube source of the boards, which lists playlists through lister.
-func youtubeSource(lister *playliststest.PlaylistLister) Source {
-	return Source{Lists: lister, Key: accounts.YouTubeKey, Name: "YouTube"}
+func youtubeSource(lister *playliststest.PlaylistLister) listedSource {
+	return listedSource{Lists: lister, Key: accounts.YouTubeKey, Name: "YouTube"}
 }
 
 // serverSource returns the Navidrome server of the boards, which lists playlists through lister.
-func serverSource(lister *playliststest.PlaylistLister) Source {
-	return Source{Lists: lister, Key: designtest.ServerKey, Name: "Navidrome"}
+func serverSource(lister *playliststest.PlaylistLister) listedSource {
+	return listedSource{Lists: lister, Key: designtest.ServerKey, Name: "Navidrome"}
 }
 
 // ownLister returns gofi's own lists as the gofi boards list them, with the boards' favorites and
@@ -315,8 +315,8 @@ func ownLibrary() *playliststest.PlaylistLibrary {
 }
 
 // ownSource returns the source of gofi's own lists, which lists them through lister.
-func ownSource(lister *playliststest.PlaylistLister) Source {
-	return Source{Lists: lister, Key: source.PlaylistsKey, Name: "gofi"}
+func ownSource(lister *playliststest.PlaylistLister) listedSource {
+	return listedSource{Lists: lister, Key: source.PlaylistsKey, Name: "gofi"}
 }
 
 // ownRig returns the view open on gofi's own lists, with Late Night's entries in its library.
@@ -432,11 +432,11 @@ func TestNew(t *testing.T) {
 	ctx, gen := r.s.generation()
 
 	assert.Empty(t, r.s.SourceKey())
-	assert.Empty(t, r.s.SourceName())
+	assert.Empty(t, r.s.source)
 	assert.Equal(t, uint64(1), gen)
 	require.NoError(t, ctx.Err())
-	assert.False(t, r.s.Detailed())
-	assert.Nil(t, r.s.Load(), "there is no source to list")
+	assert.False(t, r.s.detailed())
+	assert.Nil(t, r.s.load(), "there is no source to list")
 	assert.Nil(t, r.s.Open(), "there is no source to open on")
 }
 
@@ -446,7 +446,7 @@ func TestTab(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, view.Tab{
-		Title: Title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
+		Title: title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
 		Number: view.TabPlaylists, Finds: true, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
@@ -467,7 +467,7 @@ func TestWarms(t *testing.T) {
 	r.openAt(t, 1)
 	pointDetail(t, r, 2)
 
-	opened, _ := r.s.Opened()
+	opened, _ := r.s.opened()
 	tracks := playliststest.LikedTracks()
 
 	assert.Equal(t, warm.Shown{
@@ -491,15 +491,15 @@ func TestShow(t *testing.T) {
 	before, gen := r.s.generation()
 	r.s.playlists.Point(3)
 
-	r.s.show(&Source{Key: designtest.ServerKey, Name: "Navidrome"})
+	r.s.show(&listedSource{Key: designtest.ServerKey, Name: "Navidrome"})
 
 	after, next := r.s.generation()
 	length, more := r.s.playlists.Length()
 
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
-	assert.Equal(t, "Navidrome", r.s.SourceName())
+	assert.Equal(t, "Navidrome", r.s.source)
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, r.s.playlists.Position())
-	assert.False(t, r.s.Detailed())
+	assert.False(t, r.s.detailed())
 	assert.Zero(t, length)
 	assert.True(t, more, "the new listing has not loaded")
 	assert.False(t, r.s.creates)
@@ -507,7 +507,7 @@ func TestShow(t *testing.T) {
 	require.ErrorIs(t, before.Err(), context.Canceled)
 	require.NoError(t, after.Err())
 
-	r.s.show(&Source{Key: source.PlaylistsKey, Name: "gofi"})
+	r.s.show(&listedSource{Key: source.PlaylistsKey, Name: "gofi"})
 	assert.True(t, r.s.creates, "gofi's own playlists end with the row that creates one")
 }
 
@@ -641,7 +641,7 @@ func TestFocusedRow(t *testing.T) {
 	require.NotNil(t, row.Favorite)
 	assert.Equal(t, row.Favorite.Kind, row.Kind)
 
-	r.s.Close()
+	r.s.close()
 
 	_, ok = r.s.Focused()
 	assert.False(t, ok)

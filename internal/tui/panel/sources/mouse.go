@@ -11,35 +11,35 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// CardZone is a card of the Sources view. A click focuses it and a double-click presses the
+// cardZone is a card of the Sources view. A click focuses it and a double-click presses the
 // button enter presses. The wheel over it moves between the cards.
-type CardZone struct {
+type cardZone struct {
 	// Index is the card's place in the list.
 	Index int
 }
 
-// ButtonZone is a button on a card of the Sources view, such as Test or Sign in, which a click
+// buttonZone is a button on a card of the Sources view, such as Test or Sign in, which a click
 // presses.
-type ButtonZone struct {
+type buttonZone struct {
 	// Label is the button's label.
 	Label string
 	// Index is the card's place in the list.
 	Index int
 }
 
-// AddZone is the Add source button in the Sources panel's top border. A click opens the add
+// addZone is the Add source button in the Sources panel's top border. A click opens the add
 // source menu, as n does.
-type AddZone struct{}
+type addZone struct{}
 
-// KindZone is an entry of the add source menu. A click picks its kind, as enter does with the
+// kindZone is an entry of the add source menu. A click picks its kind, as enter does with the
 // cursor on it.
-type KindZone struct {
+type kindZone struct {
 	// Index is the kind's place in the menu.
 	Index int
 }
 
-// RemoveZone is a button of the remove dialog, which a click presses as y and n do.
-type RemoveZone struct {
+// removeZone is a button of the remove dialog, which a click presses as y and n do.
+type removeZone struct {
 	// Confirm reports whether the button removes the source rather than cancel.
 	Confirm bool
 }
@@ -61,27 +61,27 @@ type RemoveZone struct {
 //   - bool: whether the zone is the Sources view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch {
-	case s.MenuOpen():
+	case s.menuOpen():
 		return s.menuClick(tag), true
-	case s.Removing() && !Holds(tag):
+	case s.removeOpen() && !holds(tag):
 		return nil, true
 	default:
 	}
 
 	switch zone := tag.(type) {
-	case AddZone:
+	case addZone:
 		s.OpenMenu()
 
 		return nil, true
-	case CardZone:
+	case cardZone:
 		s.cursor = zone.Index
 
 		return nil, true
-	case ButtonZone:
+	case buttonZone:
 		s.cursor = zone.Index
 
 		return s.pressButton(zone.Label), true
-	case RemoveZone:
+	case removeZone:
 		return s.removeClick(zone), true
 	default:
 		return nil, false
@@ -103,7 +103,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	zone, ok := tag.(CardZone)
+	zone, ok := tag.(cardZone)
 	if !ok {
 		return nil, false
 	}
@@ -126,18 +126,18 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the Sources view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	switch {
-	case s.MenuOpen():
+	case s.menuOpen():
 		if inMenu(tag) {
 			s.menuKey(key)
 		}
 
 		return nil, true
-	case s.Removing():
+	case s.removeOpen():
 		return nil, true
 	default:
 	}
 
-	if _, ok := tag.(CardZone); !ok {
+	if _, ok := tag.(cardZone); !ok {
 		return nil, false
 	}
 
@@ -156,12 +156,14 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command asking for the picked kind's add flow, or nil.
 func (s *State) menuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
-	case KindZone:
-		return s.pick(zone.Index)
+	case kindZone:
+		s.adding.cursor = zone.Index
+
+		return s.menuKey(keymap.Enter)
 	case menu.BoxZone:
 		return nil
 	default:
-		s.CloseMenu()
+		s.closeMenu()
 
 		return nil
 	}
@@ -176,7 +178,7 @@ func (s *State) menuClick(tag any) tea.Cmd {
 //   - bool: whether it does.
 func inMenu(tag any) bool {
 	switch tag.(type) {
-	case KindZone, menu.BoxZone:
+	case kindZone, menu.BoxZone:
 		return true
 	default:
 		return false
@@ -191,7 +193,7 @@ func inMenu(tag any) bool {
 //
 // Returns:
 //   - tea.Cmd: the removal, or nil.
-func (s *State) removeClick(zone RemoveZone) tea.Cmd {
+func (s *State) removeClick(zone removeZone) tea.Cmd {
 	if s.removing == "" {
 		return nil
 	}

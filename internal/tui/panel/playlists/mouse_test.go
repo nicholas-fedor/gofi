@@ -45,10 +45,10 @@ func TestListZones(t *testing.T) {
 	assert.Equal(t, 2, r.s.playlists.Cursor())
 
 	click(ToggleZone{Grid: true})
-	require.True(t, r.s.GridOn())
+	require.True(t, r.s.grid.On())
 
 	click(ToggleZone{Grid: true})
-	assert.True(t, r.s.GridOn(), "the grid shows already")
+	assert.True(t, r.s.grid.On(), "the grid shows already")
 
 	click(CardZone{Index: 0})
 	assert.Equal(t, 0, r.s.playlists.Cursor())
@@ -61,20 +61,20 @@ func TestListZones(t *testing.T) {
 	cmd, ok = r.s.DoubleClick(CardZone{Index: 0})
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	require.True(t, r.s.Detailed())
+	require.True(t, r.s.detailed())
 	assert.Equal(t, 0, r.s.playlists.Cursor())
 
-	r.s.Close()
+	r.s.close()
 	click(ToggleZone{Grid: false})
-	assert.False(t, r.s.GridOn())
+	assert.False(t, r.s.grid.On())
 
 	cmd, ok = r.s.DoubleClick(RowZone{Index: 1})
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	require.True(t, r.s.Detailed())
+	require.True(t, r.s.detailed())
 	assert.Equal(t, 1, r.s.playlists.Cursor())
 
-	r.s.Close()
+	r.s.close()
 
 	for _, handled := range []bool{
 		second(r.s.Click("other")), second(r.s.DoubleClick("other")), second(r.s.Scroll("other", keymap.Down)),
@@ -136,7 +136,7 @@ func TestDetailZones(t *testing.T) {
 	cmd, ok = r.s.Click(widget.BackZone{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.False(t, r.s.Detailed(), "the back hint closes the detail")
+	assert.False(t, r.s.detailed(), "the back hint closes the detail")
 }
 
 // second returns the second of two results, whether a zone was the view's.

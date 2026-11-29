@@ -79,7 +79,7 @@ func TestTab(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, view.Tab{
-		Title: Title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
+		Title: title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabQueue, Finds: false, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
@@ -173,7 +173,7 @@ func TestMarked(t *testing.T) {
 		favorites.TrackKey(source.LocalKey, "angel.flac"), favorites.StreamKey("https://groove.example/stream"),
 	}, state.Marked(nil))
 	assert.Nil(t, state.Art(layout.Rect{}))
-	assert.Equal(t, []string{Title}, state.Crumbs())
+	assert.Equal(t, []string{title}, state.Crumbs())
 	assert.False(t, state.Menu())
 	assert.False(t, state.Typing())
 }

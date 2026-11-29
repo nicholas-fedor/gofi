@@ -216,14 +216,14 @@ func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *sty
 		cv.Text(text, row, canvas.FitTail(state.query.Text(), room), fill, room)
 	}
 
-	cv.Mark(col, row, width, 1, SearchZone{})
+	cv.Mark(col, row, width, 1, searchZone{})
 
 	hint := strings.Join(hints, style.Separator)
 	start := inside.Col + inside.Width - 1 - canvas.Width(hint)
 
 	if start > col+width {
 		cv.Text(start, row, hint, pal.Style(theme.TextDim, theme.Background, false), -1)
-		cv.Mark(start+canvas.Width(hint)-canvas.Width(backHint), row, canvas.Width(backHint), 1, BackZone{})
+		cv.Mark(start+canvas.Width(hint)-canvas.Width(backHint), row, canvas.Width(backHint), 1, backZone{})
 	}
 }
 

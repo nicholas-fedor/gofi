@@ -21,12 +21,12 @@ type ChoiceZone struct {
 	Mode string
 }
 
-// ExportZone is the Export… button, which exports the theme under the cursor.
-type ExportZone struct{}
+// exportZone is the Export… button, which exports the theme under the cursor.
+type exportZone struct{}
 
-// NewThemeZone is the New theme… button, which asks the caller for the theme editor with a copy
+// newThemeZone is the New theme… button, which asks the caller for the theme editor with a copy
 // of the theme under the cursor.
-type NewThemeZone struct{}
+type newThemeZone struct{}
 
 // ImportThemeZone is the Import… button, which asks the caller for the Import theme dialog.
 type ImportThemeZone struct{}
@@ -55,9 +55,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		s.focus = focusAppearance
 
 		return s.choose(zone.Mode), true
-	case ExportZone:
-		return s.Export(), true
-	case NewThemeZone:
+	case exportZone:
+		return s.export(), true
+	case newThemeZone:
 		return s.copyAsk(), true
 	case ImportThemeZone:
 		return ask.Ask(ask.ImportThemeMsg{}), true

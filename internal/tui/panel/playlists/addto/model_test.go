@@ -47,7 +47,7 @@ func shownMenu(t *testing.T, lib *playliststest.PlaylistLibrary, request AddRequ
 
 	listed, ok := addTo.ask(request)().(ListedMsg)
 	require.True(t, ok)
-	addTo.Show(&listed)
+	addTo.show(&listed)
 	require.True(t, addTo.Showing())
 
 	return addTo
@@ -166,7 +166,8 @@ func TestAddToNewPlaylist(t *testing.T) {
 
 	addTo := shownMenu(t, addToLibrary(), itemsRequest("Angel", "Massive Attack", false))
 
-	cmd := addTo.pick(2)
+	cmd, took := addTo.Click(menuItemZone{index: 2})
+	require.True(t, took)
 	require.NotNil(t, cmd)
 
 	msg, ok := cmd().(ask.NewPlaylistMsg)

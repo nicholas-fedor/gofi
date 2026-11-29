@@ -25,9 +25,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Station is one row of the Radio view. Only the name and the URL are always known. The rest is
+// listedStation is one row of the Radio view. Only the name and the URL are always known. The rest is
 // blank until something reports it.
-type Station struct {
+type listedStation struct {
 	// Name is what the user calls the station.
 	Name string
 	// URL is the stream address, which plays the station.
@@ -100,7 +100,7 @@ type State struct {
 	// title is the stream title last seen, keyed by the entry that carried it.
 	title streamKey
 	// stations are the stations, in display order.
-	stations []Station
+	stations []listedStation
 	// failed holds the stream addresses of the stations that would not play since gofi started,
 	// until each plays.
 	failed map[string]bool
@@ -144,6 +144,30 @@ var (
 	_ StationFavorites = (*favorites.Library)(nil)
 )
 
+// NewDeps returns what the Radio view lists from and changes.
+//
+// The caller hands each of favs, dir, noter and adder in as a nil interface when it has none,
+// since the view tells a missing one by its nil.
+//
+// Parameters:
+//   - lister: the stations the user keeps.
+//   - favs: marks the favorite stations, or nil while gofi keeps no favorites.
+//   - dir: radio-browser.info, which Browse finds stations in, or nil to offer no Browse.
+//   - noter: remembers the stations played from Browse, or nil.
+//   - adder: adds the stations Browse finds, or nil.
+//   - decoder: tells what decodes a stream of a codec, such as gofi itself or ffmpeg.
+//
+// Returns:
+//   - *Deps: the dependencies.
+func NewDeps(
+	lister StationLister, favs StationFavorites, dir browse.Directory, noter browse.Noter, adder browse.Adder,
+	decoder func(codec string) ffmpeg.Support,
+) *Deps {
+	return &Deps{
+		Stations: lister, Favorites: favs, Decoder: decoder, Directory: dir, Noter: noter, Adder: adder,
+	}
+}
+
 // New returns the Radio view with no stations loaded and Browse closed.
 //
 // Parameters:
@@ -177,34 +201,15 @@ func Tab() view.Tab {
 	}
 }
 
-// Load asks for the stations, outside the update loop.
+// Open lists the stations the first time the view opens.
 //
-// Returns:
-//   - tea.Cmd: the command, which delivers the stations to Update.
-func (s *State) Load() tea.Cmd {
-	return s.list()
-}
-
-// Open lists the stations the first time the view opens. Later openings keep the listing, which
-// Load and Reload bring up to date.
+// Later openings keep the listing. The view lists the stations again when they or the favorites
+// change.
 //
 // Returns:
 //   - tea.Cmd: the command that lists the stations, or nil once they have loaded.
 func (s *State) Open() tea.Cmd {
 	if s.loaded {
-		return nil
-	}
-
-	return s.list()
-}
-
-// Reload lists the stations again once the view has listed them, such as after a gofi radio
-// command changed them. A view that has not listed them yet lists them when it opens.
-//
-// Returns:
-//   - tea.Cmd: the command that lists the stations, or nil.
-func (s *State) Reload() tea.Cmd {
-	if !s.loaded {
 		return nil
 	}
 
@@ -303,4 +308,17 @@ func (s *State) observe(st *playback.State) tea.Cmd {
 	s.move("")
 
 	return reload
+}
+
+// reload lists the stations again once the view has listed them, such as after a gofi radio
+// command changed them. A view that has not listed them yet lists them when it opens.
+//
+// Returns:
+//   - tea.Cmd: the command that lists the stations, or nil.
+func (s *State) reload() tea.Cmd {
+	if !s.loaded {
+		return nil
+	}
+
+	return s.list()
 }

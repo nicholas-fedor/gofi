@@ -83,7 +83,7 @@ func TestSourcesTest(t *testing.T) {
 			s, lineup, _, out := newTestState(t, boardList(server))
 			s.cursor = tt.cursor
 
-			src, ok := s.FocusedSource()
+			src, ok := s.focusedSource()
 			require.True(t, ok)
 
 			cmd, taken := s.Key(keymap.Test, "")
@@ -116,7 +116,7 @@ func TestSourcesTest(t *testing.T) {
 	cmd, ok := s.Key(keymap.Test, "")
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "the local files are not tested")
-	assert.Nil(t, s.Test("nowhere:1"), "a source the lineup does not hold is not tested")
+	assert.Nil(t, s.test("nowhere:1"), "a source the lineup does not hold is not tested")
 
 	quiet := testState(t, numbered(1))
 

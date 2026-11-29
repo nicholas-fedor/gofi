@@ -5,6 +5,7 @@ package view
 
 import (
 	"context"
+	"fmt"
 	"iter"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -44,6 +46,16 @@ type FavoriteLister interface {
 	)
 }
 
+// Loader turns a load of what a key acts on into a command that runs outside the update loop.
+//
+// Its items loads the tracks as queue items, and its act hands them to the player. The command
+// reports how both went for the source with key in generation gen, so the outcome sets the
+// source's status.
+type Loader func(
+	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
+	act func(ctx context.Context, items []queue.Item) error,
+) tea.Cmd
+
 // Runtime is what the TUI hands each view to reach outside itself.
 type Runtime struct {
 	// Ctx is the context the view's requests derive from, which ends as the TUI stops.
@@ -63,10 +75,7 @@ type Runtime struct {
 	// items loads the tracks as queue items, and act hands them to the player. The command
 	// reports how both went for the source with key in generation gen, so the outcome sets the
 	// source's status.
-	Load func(
-		key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
-		act func(ctx context.Context, items []queue.Item) error,
-	) tea.Cmd
+	Load Loader
 	// State returns the latest playback snapshot.
 	State func() *playback.State
 	// Gone reports how much of an item its source lets gofi play, or is nil when nothing is known
@@ -147,6 +156,27 @@ var _ Player = (*playback.Controller)(nil)
 
 // The active sources serve the pickers.
 var _ menu.Sources = ActiveSources{Lineup: nil}
+
+// AlbumPager returns what asks a source for a page of its albums, or of one artist's albums, in
+// an order.
+//
+// Parameters:
+//   - browser: the source's browser.
+//   - artist: the Ref of the artist, or "" for every album.
+//   - order: the order of the albums.
+//
+// Returns:
+//   - list.Pager[catalog.Album]: the pager.
+func AlbumPager(browser source.Browser, artist string, order catalog.AlbumSort) list.Pager[catalog.Album] {
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
+		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
+		if err != nil {
+			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
+		}
+
+		return page, nil
+	}
+}
 
 // AlbumKeys appends the favorites' keys of albums to keys, as [View.Marked] gathers them.
 //

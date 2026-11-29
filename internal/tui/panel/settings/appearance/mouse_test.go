@@ -57,7 +57,7 @@ func TestClick(t *testing.T) {
 
 	latte := rig.state.choices[rig.state.list.Cursor].theme
 
-	cmd, ok = rig.state.Click(NewThemeZone{})
+	cmd, ok = rig.state.Click(newThemeZone{})
 	require.True(t, ok)
 	assert.Equal(t, ask.EditThemeMsg{Theme: latte, InPlace: false}, cmd())
 

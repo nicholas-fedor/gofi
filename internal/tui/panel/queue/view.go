@@ -17,9 +17,9 @@ import (
 
 // Queue panel copy and toolbar geometry, from the design board.
 const (
-	// Title names the Queue view in its panel's top border, the tab strip, the sidebar and the
+	// title names the Queue view in its panel's top border, the tab strip, the sidebar and the
 	// breadcrumb.
-	Title = "Queue"
+	title = "Queue"
 	// toolbarInset is how far the toolbar ends from the right edge: the corner, five rule cells
 	// and a space, as the board places it.
 	toolbarInset = 7
@@ -47,7 +47,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	count := countText(st.Queue)
 
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title:      Title,
+		Title:      title,
 		Count:      count,
 		Footer:     footerText(len(st.Queue), st.Index()),
 		Toolbar:    nil,
@@ -58,7 +58,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		Focused:    true,
 	}, pal)
 
-	titleEnd := area.Col + layout.Margin + canvas.Width(" "+Title) + 1
+	titleEnd := area.Col + layout.Margin + canvas.Width(" "+title) + 1
 	if count != "" {
 		titleEnd += canvas.Width(" " + count)
 	}
@@ -191,6 +191,6 @@ func drawList(
 		}
 
 		cols.drawEntry(cv, row, at, item, length, &styles)
-		cv.Mark(inside.Col, row, inside.Width-1, 1, RowZone{Index: at})
+		cv.Mark(inside.Col, row, inside.Width-1, 1, rowZone{Index: at})
 	}
 }

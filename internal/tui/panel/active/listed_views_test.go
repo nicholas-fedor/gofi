@@ -94,7 +94,7 @@ func newArtists(t *testing.T, height int, browser source.Browser) (*artistsview.
 
 	s := artistsview.New(&panelview.Runtime{
 		Player:    mocks.NewMockControls(t),
-		Lineup:    set.ForTab(sourcelist.CountArtists, &log, artistsview.Title),
+		Lineup:    set.ForTab(sourcelist.CountArtists, &log, artistsview.Tab().Title),
 		Favorites: nil,
 		Call:      testCall(t),
 		Load:      noLoad(t),
@@ -164,7 +164,7 @@ func newTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...s
 
 	state := tracksview.New(&panelview.Runtime{
 		Player:    mocks.NewMockControls(t),
-		Lineup:    set.ForTab(sourcelist.CountTracks, &log, tracksview.Title),
+		Lineup:    set.ForTab(sourcelist.CountTracks, &log, tracksview.Tab().Title),
 		Call:      testCall(t),
 		Load:      noLoad(t),
 		Favorites: liked,

@@ -51,7 +51,7 @@ type Pickers struct {
 	// sorts is the sort side, or nil for a tab with the source picker alone.
 	sorts Sorts
 	// bar holds the menu that shows and its cursor.
-	bar Bar
+	bar bar
 }
 
 // NewPickers returns a tab's pickers with no menu showing.
@@ -63,7 +63,7 @@ type Pickers struct {
 // Returns:
 //   - Pickers: the pickers.
 func NewPickers(sources Sources, sorts Sorts) Pickers {
-	return Pickers{sources: sources, sorts: sorts, bar: Bar{}}
+	return Pickers{sources: sources, sorts: sorts, bar: bar{}}
 }
 
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
@@ -106,9 +106,9 @@ func (p *Pickers) Close() {
 //   - pal: the styles to draw with.
 func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment, pal *style.Palette) {
 	if p.sortNames() == nil {
-		MarkSourcePicker(cv, area, menus)
+		markSourcePicker(cv, area, menus)
 	} else {
-		MarkPickers(cv, area, menus)
+		markPickers(cv, area, menus)
 	}
 
 	rule := 0
@@ -116,7 +116,7 @@ func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segme
 		rule = p.sorts.Rule()
 	}
 
-	p.bar.Draw(cv, area, menus, p.rows(pal), rule, pal)
+	p.bar.draw(cv, area, menus, p.rows(pal), rule, pal)
 }
 
 // Key acts on a key press. While a menu shows, the menu takes every key but the quit keys: the
@@ -162,7 +162,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the source or the sort menu shows.
 func (p *Pickers) Menu() bool {
-	return p.bar.Showing() != None
+	return p.bar.showing() != None
 }
 
 // Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's
@@ -181,7 +181,7 @@ func (p *Pickers) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	if inMenu(tag) {
-		p.bar.Key(key, p.entries())
+		p.bar.key(key, p.entries())
 	}
 
 	return nil, true
@@ -228,7 +228,7 @@ func (p *Pickers) choose(open Which, at int) tea.Cmd {
 // Returns:
 //   - int: the entries.
 func (p *Pickers) entries() int {
-	if p.bar.Showing() == SortPicker {
+	if p.bar.showing() == SortPicker {
 		return len(p.sortNames())
 	}
 
@@ -245,11 +245,11 @@ func (p *Pickers) entries() int {
 func (p *Pickers) menuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
 	case ItemZone:
-		open, entries := p.bar.Showing(), p.entries()
+		open, entries := p.bar.showing(), p.entries()
 
-		p.bar.Point(zone.Index)
+		p.bar.point(zone.Index)
 
-		at, _ := p.bar.Key(keymap.Enter, entries)
+		at, _ := p.bar.key(keymap.Enter, entries)
 		if at < 0 {
 			return nil
 		}
@@ -273,7 +273,7 @@ func (p *Pickers) menuClick(tag any) tea.Cmd {
 //   - tea.Cmd: the command an entry chosen starts, or nil.
 //   - bool: whether the menu took the key, which it does for every key but the quit keys.
 func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
-	open := p.bar.Showing()
+	open := p.bar.showing()
 
 	switch {
 	case key == keymap.SortMenu && open == SourcePicker && p.sorts != nil:
@@ -288,7 +288,7 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 		// The open menu acts on the key.
 	}
 
-	at, ok := p.bar.Key(key, p.entries())
+	at, ok := p.bar.key(key, p.entries())
 	if at < 0 {
 		return nil, ok
 	}
@@ -304,7 +304,7 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 func (p *Pickers) open(which Which) {
 	if which == SortPicker {
 		if p.sortNames() != nil {
-			p.bar.Open(SortPicker, p.sorts.InUse())
+			p.bar.show(SortPicker, p.sorts.InUse())
 		}
 
 		return
@@ -313,7 +313,7 @@ func (p *Pickers) open(which Which) {
 	listed := p.sources.Listed()
 	at := slices.IndexFunc(p.sources.Choices(), func(choice SourceEntry) bool { return choice.Key == listed })
 
-	p.bar.Open(SourcePicker, at)
+	p.bar.show(SourcePicker, at)
 }
 
 // rows returns the open menu's entries as the menu draws them: each source with its status and
@@ -325,7 +325,7 @@ func (p *Pickers) open(which Which) {
 // Returns:
 //   - []Row: the rows, or nil while no menu shows.
 func (p *Pickers) rows(pal *style.Palette) []Row {
-	switch p.bar.Showing() {
+	switch p.bar.showing() {
 	case SourcePicker:
 		choices := p.sources.Choices()
 		rows := make([]Row, 0, len(choices))
@@ -336,7 +336,7 @@ func (p *Pickers) rows(pal *style.Palette) []Row {
 
 		return rows
 	case SortPicker:
-		return SortRows(p.sortNames(), pal)
+		return sortRows(p.sortNames(), pal)
 	default:
 		return nil
 	}

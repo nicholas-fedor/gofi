@@ -161,7 +161,7 @@ func TestRadioAskKeys(t *testing.T) {
 	cmd, handled := s.Key(keymap.Browse, "")
 	assert.True(t, handled)
 	assert.Nil(t, cmd, "no Browse opens without a directory")
-	assert.False(t, s.Browsing())
+	assert.False(t, s.browse.Showing())
 }
 
 // TestRadioRefreshKey covers ctrl+r loading the stations again.
@@ -217,7 +217,7 @@ func TestRadioBrowseKeys(t *testing.T) {
 
 	_, ok = s.Key(keymap.Esc, "")
 	require.True(t, ok)
-	assert.False(t, s.Browsing(), "esc goes back to the list")
+	assert.False(t, s.browse.Showing(), "esc goes back to the list")
 
 	_, ok = s.Key(keymap.Down, "")
 	assert.True(t, ok)

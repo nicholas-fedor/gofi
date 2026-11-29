@@ -49,7 +49,7 @@ func TestKeyMoves(t *testing.T) {
 		require.True(t, ok, step.key)
 		settle(t, s, cmd)
 
-		assert.Equal(t, step.cursor, s.Cursor(), step.key)
+		assert.Equal(t, step.cursor, s.albums.Cursor(), step.key)
 	}
 }
 
@@ -65,7 +65,7 @@ func TestKeyDropsHeldAlbum(t *testing.T) {
 	require.True(t, ok)
 
 	assert.Empty(t, s.held)
-	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
 }
 
 // TestKeyOpens covers enter opening the album detail of the album under the cursor, which asks
@@ -113,7 +113,7 @@ func TestKeyAdds(t *testing.T) {
 		Listing: library.BoardAlbums(), Total: library.AlbumsCount, Tracks: library.DetailTracks(),
 	}
 	s, lineup := newState(t, files, nil)
-	settle(t, s, s.Load())
+	settle(t, s, s.load())
 
 	ctrl := viewmocks.NewMockPlayer(t)
 	s.rt.Player = ctrl
@@ -161,12 +161,12 @@ func TestGridKey(t *testing.T) {
 	cmd, ok := s.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
 	assert.Nil(t, cmd, "the cards in view have loaded")
-	assert.True(t, s.GridOn())
+	assert.True(t, s.grid.On())
 
 	cmd, ok = s.Key("right", "")
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, library.AlbumsCursor+1, s.Cursor())
+	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
 
 	_, ok = s.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
@@ -205,25 +205,25 @@ func TestSortBy(t *testing.T) {
 	s, lineup := boardState(t)
 	lineupOf(s).list = []source.Connection{{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}}
 
-	settle(t, s, s.SortBy(catalog.SortName))
+	settle(t, s, s.sortBy(catalog.SortName))
 
 	assert.Equal(t, uint64(2), lineup.gen, "a new order starts a new generation")
-	assert.Equal(t, 0, s.Cursor())
-	assert.Equal(t, catalog.SortName, s.Order())
+	assert.Equal(t, 0, s.albums.Cursor())
+	assert.Equal(t, catalog.SortName, s.order.inUse(s.artist))
 	require.NotEmpty(t, files.Queries)
 	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
 		files.Queries[len(files.Queries)-1])
 
-	assert.Nil(t, s.SortBy(catalog.SortName), "the order in use lists nothing again")
+	assert.Nil(t, s.sortBy(catalog.SortName), "the order in use lists nothing again")
 
-	settle(t, s, s.SortBy(catalog.SortPlays))
-	assert.Equal(t, catalog.SortAdded, s.Order(), "an order the source does not offer lists as recently added")
+	settle(t, s, s.sortBy(catalog.SortPlays))
+	assert.Equal(t, catalog.SortAdded, s.order.inUse(s.artist), "an order the source does not offer lists as recently added")
 	assert.Equal(t, uint64(3), lineup.gen)
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
-	assert.Nil(t, s.SortBy(catalog.SortYear), "an artist's albums list by year already")
+	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
+	assert.Nil(t, s.sortBy(catalog.SortYear), "an artist's albums list by year already")
 
-	settle(t, s, s.SortBy(catalog.SortArtist))
+	settle(t, s, s.sortBy(catalog.SortArtist))
 	assert.Equal(t, catalog.SortArtist, s.ArtistOrder())
 	assert.Equal(t, catalog.SortPlays, s.order.all, "the order chosen for every album stays")
 }
@@ -239,17 +239,17 @@ func TestListFavorites(t *testing.T) {
 	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:4], Total: 4}
 	s, lineup := newState(t, files, favs)
 
-	settle(t, s, s.ListFavorites())
+	settle(t, s, s.listFavorites())
 
-	assert.True(t, s.FavoritesOnly())
+	assert.True(t, s.listsFavorites())
 	assert.Equal(t, uint64(2), lineup.gen)
-	assert.Nil(t, s.ListFavorites(), "the favorites list already")
+	assert.Nil(t, s.listFavorites(), "the favorites list already")
 
-	length, _ := s.Length()
+	length, _ := s.albums.Length()
 	assert.Equal(t, 4, length)
 
-	settle(t, s, s.SortBy(catalog.SortAdded))
-	assert.False(t, s.FavoritesOnly(), "an order lists every album again")
+	settle(t, s, s.sortBy(catalog.SortAdded))
+	assert.False(t, s.listsFavorites(), "an order lists every album again")
 }
 
 // TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers
@@ -267,15 +267,15 @@ func TestSortsSide(t *testing.T) {
 	assert.Equal(t, 0, side.InUse())
 
 	settle(t, s, side.Sort(3))
-	assert.Equal(t, catalog.SortYear, s.Order())
+	assert.Equal(t, catalog.SortYear, s.order.inUse(s.artist))
 	assert.Equal(t, 3, side.InUse())
 
 	settle(t, s, side.Sort(4))
-	assert.True(t, s.FavoritesOnly())
+	assert.True(t, s.listsFavorites())
 	assert.Equal(t, 4, side.InUse())
 	assert.Equal(t, caption.FavoritesOnly, s.orderName())
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
 	assert.Equal(t, 0, side.Rule(), "one artist's albums offer no Favorites only")
 	assert.Nil(t, side.Sort(9))
 
@@ -294,7 +294,7 @@ func TestKeyLeavesArtist(t *testing.T) {
 	_, ok := s.Key(keymap.Esc, "")
 	assert.False(t, ok)
 
-	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
 
 	cmd, ok := s.Key(keymap.Esc, "")
 	require.True(t, ok)

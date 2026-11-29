@@ -54,7 +54,7 @@ func TestSourcesOpen(t *testing.T) {
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
 
 	want := details{
-		servers: map[string]Server{
+		servers: map[string]serverAccount{
 			designtest.ServerKey: {URL: "https://music.home.lan", User: "nick", Method: signin.MethodPassword},
 			accountstest.PlexKey: {URL: "https://plex.home.lan:32400", User: "", Method: ""},
 			"youtube:5":          {URL: links.Home, User: "", Method: ""},
@@ -219,6 +219,6 @@ func TestServerMethods(t *testing.T) {
 	for key, want := range map[string]string{
 		"subsonic:3": signin.MethodAPIKey, "subsonic:4": signin.MethodPassword, "jellyfin:5": "",
 	} {
-		assert.Equal(t, want, s.Server(key).Method, key)
+		assert.Equal(t, want, s.details.servers[key].Method, key)
 	}
 }

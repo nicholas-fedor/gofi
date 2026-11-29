@@ -39,7 +39,7 @@ func TestOpen(t *testing.T) {
 	assert.Empty(t, r.open(t))
 
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey())
-	assert.Equal(t, "YouTube", r.s.SourceName())
+	assert.Equal(t, "YouTube", r.s.source)
 	assert.Equal(t, []catalog.PlaylistQuery{{Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.PlaylistSourceOrder}}, lister.Pages)
 	assert.Equal(t, []report{{err: nil, key: accounts.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
 	assert.Equal(t, map[string]int{accounts.YouTubeKey: 14}, r.lineup.tallies)
@@ -88,18 +88,18 @@ func TestStep(t *testing.T) {
 	r.open(t)
 	require.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "gofi's own playlists come first")
 
-	settle(t, r.s, r.s.Step(1))
+	settle(t, r.s, sources{state: r.s}.Step(1))
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 
-	settle(t, r.s, r.s.Step(-1))
-	settle(t, r.s, r.s.Step(-1))
+	settle(t, r.s, sources{state: r.s}.Step(-1))
+	settle(t, r.s, sources{state: r.s}.Step(-1))
 	assert.Equal(t, accounts.YouTubeKey, r.s.SourceKey(), "[ wraps around to the last source")
 
-	settle(t, r.s, r.s.Step(1))
+	settle(t, r.s, sources{state: r.s}.Step(1))
 	assert.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "] wraps around to the first source")
 
 	r.listed = r.listed[:1]
-	assert.Nil(t, r.s.Step(1), "one source steps nowhere")
+	assert.Nil(t, sources{state: r.s}.Step(1), "one source steps nowhere")
 }
 
 // TestStalePages covers pages that no longer belong to the listing: a page asked for in an older
@@ -112,7 +112,7 @@ func TestStalePages(t *testing.T) {
 
 	_, gen := r.s.generation()
 	rows := playlists.ServerPlaylistRows()
-	page := catalog.Page[catalog.Album]{Items: []catalog.Album{AlbumOf(&rows[0])}, Total: 99}
+	page := catalog.Page[catalog.Album]{Items: []catalog.Album{albumOf(&rows[0])}, Total: 99}
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []pageMsg{
@@ -157,7 +157,7 @@ func TestRefresh(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 
-	assert.Nil(t, r.s.Refresh(), "nothing to refresh before the view opens")
+	assert.Nil(t, r.s.refresh(), "nothing to refresh before the view opens")
 
 	r.open(t)
 	r.openAt(t, 1)
@@ -167,19 +167,19 @@ func TestRefresh(t *testing.T) {
 	oldPage := func() tea.Msg {
 		return pageMsg{
 			Err: nil, Key: accounts.YouTubeKey, Index: 0, Gen: oldGen,
-			Page: catalog.Page[catalog.Album]{Items: []catalog.Album{AlbumOf(&rows[0])}, Total: 1},
+			Page: catalog.Page[catalog.Album]{Items: []catalog.Album{albumOf(&rows[0])}, Total: 1},
 		}
 	}
 	oldTracks := r.s.reloadDetail()
 	reports := len(r.lineup.reports)
 
-	settle(t, r.s, r.s.Refresh())
+	settle(t, r.s, r.s.refresh())
 
 	assert.Equal(t, []string{accounts.YouTubeKey}, r.lineup.refreshed)
 	assert.Len(t, lister.Pages, 2, "a refresh lists the playlists again")
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
-	assert.True(t, r.s.Detailed(), "the open stays open")
-	assert.True(t, r.s.Loaded())
+	assert.True(t, r.s.detailed(), "the open stays open")
+	assert.True(t, r.s.loaded())
 	assert.Equal(t, []string{"PLboard01", "PLboard01"}, lister.Asked, "the open loads again")
 	assert.Len(t, r.lineup.reports, reports+2)
 
@@ -192,7 +192,7 @@ func TestRefresh(t *testing.T) {
 		require.NotErrorIs(t, each.err, context.Canceled)
 	}
 
-	assert.True(t, r.s.Loaded(), "the stale tracks leave the open's rows alone")
+	assert.True(t, r.s.loaded(), "the stale tracks leave the open's rows alone")
 }
 
 // TestSourcesReadLive covers the sources read at each call. Once the view's source is no longer
@@ -204,17 +204,17 @@ func TestSourcesReadLive(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 	r.open(t)
-	r.s.playlists.Clear()
+	r.s.playlists.Window.Reset()
 
 	r.listed = nil
 
-	assert.Nil(t, r.s.Load())
+	assert.Nil(t, r.s.load())
 	assert.Nil(t, r.s.Choose(accounts.YouTubeKey))
 	assert.Nil(t, r.s.Open())
-	assert.Nil(t, r.s.Refresh())
+	assert.Nil(t, r.s.refresh())
 	assert.Len(t, lister.Pages, 1, "the removed source is asked nothing")
 
-	r.listed = []Source{{Lists: nil, Key: "bare:1", Name: "Bare"}}
+	r.listed = []listedSource{{Lists: nil, Key: "bare:1", Name: "Bare"}}
 	assert.Nil(t, r.s.Choose("bare:1"), "a source with no playlists is asked nothing")
 	assert.Equal(t, "bare:1", r.s.SourceKey())
 }
@@ -252,13 +252,13 @@ func TestChanged(t *testing.T) {
 	lister.Listing = append(lister.Listing, lister.Listing[3])
 	lister.Listing[len(lister.Listing)-1].Title = "Kitchen Disco"
 
-	settle(t, r.s, r.s.Changed())
+	settle(t, r.s, r.s.changed())
 
-	opened, ok := r.s.Opened()
+	opened, ok := r.s.opened()
 	require.True(t, ok, "the open stays open")
 	assert.Equal(t, "Late Late Night", opened.Title)
 	assert.Equal(t, title, focusedTitle(r), "the open keeps its cursor")
-	assert.True(t, r.s.Loaded())
+	assert.True(t, r.s.loaded())
 
 	length, _ := r.s.playlists.Length()
 	assert.Equal(t, playlists.OwnRows+1, length, "the new playlist shows")
@@ -266,13 +266,13 @@ func TestChanged(t *testing.T) {
 	delete(lib.Rows, playlists.LateNightID)
 	reports := len(r.lineup.reports)
 
-	settle(t, r.s, r.s.Changed())
+	settle(t, r.s, r.s.changed())
 
-	assert.False(t, r.s.Detailed(), "the deleted playlist's open closes")
+	assert.False(t, r.s.detailed(), "the deleted playlist's open closes")
 	assert.Len(t, r.lineup.reports, reports+1, "the listing reports, the deleted playlist does not")
 
 	r.s.key = accounts.YouTubeKey
-	assert.Nil(t, r.s.Changed(), "another source lists nothing again")
+	assert.Nil(t, r.s.changed(), "another source lists nothing again")
 }
 
 // TestCreatingRow covers the row that creates a playlist after the last of gofi's own, which the
@@ -303,10 +303,10 @@ func TestUpdate(t *testing.T) {
 	_, gen := r.s.generation()
 
 	rows := playlists.YouTubePlaylistRows()
-	full := slices.Repeat([]catalog.Album{AlbumOf(&rows[0])}, catalog.DefaultPageSize)
+	full := slices.Repeat([]catalog.Album{albumOf(&rows[0])}, catalog.DefaultPageSize)
 	page := catalog.Page[catalog.Album]{Items: full, Total: 2 * catalog.DefaultPageSize}
 
-	_ = r.s.Load()
+	_ = r.s.load()
 
 	_, ok := r.s.Update(pageMsg{
 		Err: nil, Key: accounts.YouTubeKey, Page: page, Index: 0, Gen: gen,
@@ -314,7 +314,7 @@ func TestUpdate(t *testing.T) {
 	assert.True(t, ok)
 
 	r.s.playlists.Point(90)
-	assert.NotNil(t, r.s.Load(), "the listing asks for the pages still missing")
+	assert.NotNil(t, r.s.load(), "the listing asks for the pages still missing")
 
 	cmd, ok := r.s.Update(detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playlists.LikedRef, Gen: gen})
 	assert.True(t, ok)
@@ -347,10 +347,10 @@ func TestUpdateTabKey(t *testing.T) {
 	t.Parallel()
 
 	r := builtinRig(t, 0)
-	require.True(t, r.s.Detailed())
+	require.True(t, r.s.detailed())
 
 	cmd, ok := r.s.Update(view.TabKeyMsg{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.False(t, r.s.Detailed())
+	assert.False(t, r.s.detailed())
 }

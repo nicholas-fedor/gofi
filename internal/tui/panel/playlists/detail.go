@@ -103,6 +103,6 @@ func (s *State) reloadDetail() tea.Cmd {
 //
 // Returns:
 //   - *detail.Rows: where the rows load from.
-func (s *State) rows(src *Source) *detail.Rows {
+func (s *State) rows(src *listedSource) *detail.Rows {
 	return &detail.Rows{Builtins: s.builtins(src), Own: s.own(src), Lists: src.Lists}
 }

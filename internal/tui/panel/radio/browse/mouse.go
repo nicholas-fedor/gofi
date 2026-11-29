@@ -18,8 +18,8 @@ type FoundZone struct {
 	Index int
 }
 
-// SearchZone is the search field of Browse, which a click puts the focus in.
-type SearchZone struct{}
+// searchZone is the search field of Browse, which a click puts the focus in.
+type searchZone struct{}
 
 // FilterZone is a filter picker of Browse, or its sort picker, whose menu a click opens.
 type FilterZone struct {
@@ -34,8 +34,8 @@ type ChoiceZone struct {
 	Index int
 }
 
-// BackZone is the back hint of Browse, which a click goes back to the Radio list with.
-type BackZone struct{}
+// backZone is the back hint of Browse, which a click goes back to the Radio list with.
+type backZone struct{}
 
 // Click acts on a click of one of Browse's zones:
 //   - a row selects its station.
@@ -56,7 +56,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case FoundZone:
 		return s.whileShowing(func() tea.Cmd { return s.clickRow(zone.Index) }), true
-	case SearchZone:
+	case searchZone:
 		return s.whileShowing(func() tea.Cmd {
 			cmd, _ := s.Key(keymap.Search)
 
@@ -64,7 +64,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 		}), true
 	case FilterZone:
 		return s.whileShowing(func() tea.Cmd { return s.openMenu(zone.Picker) }), true
-	case BackZone:
+	case backZone:
 		return s.whileShowing(func() tea.Cmd {
 			s.Close()
 
@@ -121,7 +121,7 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 func (s *Browser) MenuClick(tag any) tea.Cmd {
 	switch zone := tag.(type) {
 	case ChoiceZone:
-		return s.Pick(zone.Index)
+		return s.pick(zone.Index)
 	case menu.BoxZone:
 		return nil
 	default:

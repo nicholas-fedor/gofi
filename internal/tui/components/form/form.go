@@ -6,6 +6,7 @@ package form
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -26,6 +27,14 @@ type Field struct {
 	// Beside reports whether the field shares the row of the field before it, two cells to its
 	// right, as a station's Country shares its Genre's.
 	Beside bool
+}
+
+// Focus is the order the controls of a form take focus in, and the control that has it.
+type Focus struct {
+	// At is the control in focus.
+	At int
+	// Count is how many controls take focus.
+	Count int
 }
 
 // Flow dialog glyphs and layout, from the flow boards.
@@ -52,6 +61,18 @@ const (
 	// FileCopy labels the field that names a file to import, such as a theme or a playlist of
 	// stations.
 	FileCopy = "File"
+)
+
+// The plain http warning of the Add dialogs.
+const (
+	// PlainWarningCopy warns that a server address sends credentials unencrypted. No board
+	// shows it.
+	PlainWarningCopy = style.GlyphFailed + " Not encrypted" + style.Separator + "use https"
+	// plainWarningRow is how far the warning's row sits below its field's label. It is the row
+	// under the field's fill, which holds the field's line while it has focus.
+	plainWarningRow = 2
+	// UnchangedCopy fills an empty password that keeps the stored credentials.
+	UnchangedCopy = "unchanged"
 )
 
 // Gaps returns the blank rows of a form dialog with fields rows of fields, as Height lays it out.
@@ -211,4 +232,63 @@ func DrawLabeledField(cv *canvas.Canvas, place *layout.Rect, field *Field, pal *
 	if field.Tag != nil {
 		cv.Mark(place.Col, place.Row, place.Width, 1, field.Tag)
 	}
+}
+
+// Move handles the keys that move the focus: tab and down to the next control, and shift+tab
+// and up to the one before.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key moved the focus.
+func (r *Focus) Move(key string) bool {
+	switch key {
+	case keymap.NextFocus, keymap.Down:
+		r.Next()
+	case keymap.PrevFocus, keymap.Up:
+		r.prev()
+	default:
+		return false
+	}
+
+	return true
+}
+
+// Next moves the focus to the next control, from the last one back to the first.
+func (r *Focus) Next() {
+	r.At = (r.At + 1) % max(r.Count, 1)
+}
+
+// prev moves the focus to the control before, from the first one round to the last.
+func (r *Focus) prev() {
+	r.At = (r.At - 1 + max(r.Count, 1)) % max(r.Count, 1)
+}
+
+// DrawPlainWarning draws a dim warning on the row under a form's address field, where its line
+// shows while it has focus. The caller draws it for an address that sends credentials
+// unencrypted, such as plain http outside a private network.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - place: the address field's place, as [Places] gives it.
+//   - pal: the styles to draw with.
+func DrawPlainWarning(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
+	dim := pal.Style(theme.TextDim, theme.Surface, false)
+
+	cv.Text(place.Col, place.Row+plainWarningRow, canvas.Fit(PlainWarningCopy, place.Width), dim, place.Width)
+}
+
+// DrawUnchanged writes unchanged in text-dim in an empty password field away from the focus,
+// whose stored credentials an edit keeps.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - place: the field's place, as [Places] gives it.
+//   - pal: the styles to draw with.
+func DrawUnchanged(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
+	col, width := place.Col+TextInset, place.Width-TextInset
+
+	cv.Text(col, place.Row+1, canvas.Fit(UnchangedCopy, width), pal.Style(theme.TextDim, theme.SurfaceAlt, false),
+		width)
 }

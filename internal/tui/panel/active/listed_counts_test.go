@@ -219,8 +219,8 @@ func TestTrackListingCounts(t *testing.T) {
 	}
 
 	chosen, _ := state.Key(keymap.Enter, "")
+	require.NotNil(t, chosen, "Favorites only lists the tracks again")
 	landTracks(t, state, chosen)
-	require.True(t, state.FavoritesOnly())
 
 	_, counted = set.Tally(source.LocalKey, sourcelist.CountTracks)
 	assert.False(t, counted, "the favorites alone are no track count")

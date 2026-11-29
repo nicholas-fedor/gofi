@@ -26,7 +26,7 @@ type stationsMsg struct {
 	// err is why the stations could not be loaded, or nil.
 	err error
 	// stations are the stations, in display order.
-	stations []Station
+	stations []listedStation
 }
 
 // action is what a key does with the station under the cursor, such as play.
@@ -89,7 +89,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 func (s *State) changed(kind changes.Kind) (tea.Cmd, bool) {
 	switch kind {
 	case changes.KindStations, changes.KindFavorites:
-		return s.Reload(), true
+		return s.reload(), true
 	default:
 		return nil, false
 	}
@@ -120,7 +120,7 @@ func (s *State) land(msg *stationsMsg) {
 	if s.pos.Cursor < len(s.stations) {
 		url := s.stations[s.pos.Cursor].URL
 
-		at := slices.IndexFunc(msg.stations, func(station Station) bool { return station.URL == url })
+		at := slices.IndexFunc(msg.stations, func(station listedStation) bool { return station.URL == url })
 		if at >= 0 {
 			s.pos.Cursor = at
 		}
@@ -196,17 +196,4 @@ func enqueue(ctx context.Context, ctrl view.Player, item *queue.Item) error {
 	}
 
 	return nil
-}
-
-// itemOf returns the queue item that plays a station from its stream URL, as the remote
-// control's radio.play builds it.
-//
-// Parameters:
-//   - station: the station.
-//
-// Returns:
-//   - queue.Item: the item, titled with the station's name, with the codec and bitrate known
-//     of its stream.
-func itemOf(station *Station) queue.Item {
-	return stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
 }

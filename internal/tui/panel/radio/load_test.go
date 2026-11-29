@@ -159,7 +159,8 @@ func TestRadioActions(t *testing.T) {
 	t.Parallel()
 
 	player := &fakePlayer{}
-	item := itemOf(&boardStations()[0])
+	first := boardStations()[0]
+	item := stations.Item(first.Name, first.URL, first.Codec, first.Kbps)
 
 	require.NoError(t, play(t.Context(), player, &item))
 	require.NoError(t, enqueue(t.Context(), player, &item))
@@ -238,7 +239,7 @@ func TestDrawRadioFailedStation(t *testing.T) {
 	pal := designtest.Palette(t)
 	st := radio.Playback()
 	s := boardView(t, &st)
-	station := s.Stations()[1]
+	station := s.stations[1]
 
 	failed := failedPlayback(&st, station.Name, station.URL)
 	s.observe(&failed)

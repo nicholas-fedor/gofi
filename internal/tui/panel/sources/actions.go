@@ -16,47 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Test checks the server with key with the server built for it, so it sends one request and
-// reads no credentials. A server that could not be built has nothing to check, and its test
-// gives back the reason it could not be built. Test leaves these alone:
-//   - the local files.
-//   - a source already being tested, which is not tested twice.
-//   - a source with neither a server to check nor a reason.
-//   - a source the sources do not hold.
-//
-// Parameters:
-//   - key: the source's key.
-//
-// Returns:
-//   - tea.Cmd: the command that tests the server and delivers a testedMsg, or nil.
-func (s *State) Test(key string) tea.Cmd {
-	src, ok := s.byKey(key)
-	if !ok || src.Local {
-		return nil
-	}
-
-	if _, running := s.testing[src.Key]; running {
-		return nil
-	}
-
-	built, test := src.Err, src.Test
-	if test == nil && built == nil {
-		return nil
-	}
-
-	s.testing[key] = struct{}{}
-
-	return s.rt.Run(func(ctx context.Context) tea.Msg {
-		if test == nil {
-			return testedMsg{err: built, tested: source.Tested{User: "", Playlists: 0, Counted: false}, key: key}
-		}
-
-		tested, err := test(ctx)
-
-		return testedMsg{err: err, tested: tested, key: key}
-	})
-}
-
 // ToggleSearch puts the source with key in search or leaves it out, unless a change of it is in
 // flight. The Sources view's i and the Settings view's Sources section toggle a source this way.
 //
@@ -83,6 +42,20 @@ func (s *State) ToggleSearch(key string) tea.Cmd {
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		return view.SourceSearchMsg{Err: accts.SetInSearch(ctx, key, on), Key: key, On: on}
 	})
+}
+
+// account returns a source as the account dialog shows it, with the address and user its card
+// shows.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - ask.Source: the source's account.
+func (s *State) account(src *sourcecard.Source) ask.Source {
+	details := s.details.servers[src.Key]
+
+	return ask.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
 }
 
 // landDetails takes in the details the cards show. Details that could not be read are logged,
@@ -121,7 +94,7 @@ func (s *State) landRemoval(msg *removedMsg) tea.Cmd {
 	delete(s.details.servers, msg.key)
 	delete(s.summaries, msg.key)
 	delete(s.testing, msg.key)
-	s.FocusedSource()
+	s.focusedSource()
 
 	return ask.Ask(view.SourcesChangedMsg{Switched: switched})
 }
@@ -176,7 +149,7 @@ func (s *State) landTest(msg *testedMsg) {
 // Returns:
 //   - tea.Cmd: the test, the ask for the source's sign-in, or nil.
 func (s *State) press() tea.Cmd {
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	if !ok || src.Local {
 		return nil
 	}
@@ -202,7 +175,7 @@ func (s *State) press() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the test, the ask for the source's sign-in or edit, or nil.
 func (s *State) pressButton(label string) tea.Cmd {
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	if !ok {
 		return nil
 	}
@@ -227,20 +200,6 @@ func (s *State) pressButton(label string) tea.Cmd {
 	}
 }
 
-// account returns a source as the account dialog shows it, with the address and user its card
-// shows.
-//
-// Parameters:
-//   - src: the source.
-//
-// Returns:
-//   - ask.Source: the source's account.
-func (s *State) account(src *sourcecard.Source) ask.Source {
-	details := s.Server(src.Key)
-
-	return ask.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User, Method: details.Method}
-}
-
 // signIn asks for the sign-in to a source again, as its card's Sign in button and the account
 // dialog's Link again ask for it.
 //
@@ -259,17 +218,58 @@ func (s *State) signIn(key string) tea.Cmd {
 	return nil
 }
 
+// test checks the server with key with the server built for it, so it sends one request and
+// reads no credentials. A server that could not be built has nothing to check, and its test
+// gives back the reason it could not be built. test leaves these alone:
+//   - the local files.
+//   - a source already being tested, which is not tested twice.
+//   - a source with neither a server to check nor a reason.
+//   - a source the sources do not hold.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: the command that tests the server and delivers a testedMsg, or nil.
+func (s *State) test(key string) tea.Cmd {
+	src, ok := s.byKey(key)
+	if !ok || src.Local {
+		return nil
+	}
+
+	if _, running := s.testing[src.Key]; running {
+		return nil
+	}
+
+	built, test := src.Err, src.Test
+	if test == nil && built == nil {
+		return nil
+	}
+
+	s.testing[key] = struct{}{}
+
+	return s.rt.Run(func(ctx context.Context) tea.Msg {
+		if test == nil {
+			return testedMsg{err: built, tested: source.Tested{User: "", Playlists: 0, Counted: false}, key: key}
+		}
+
+		tested, err := test(ctx)
+
+		return testedMsg{err: err, tested: tested, key: key}
+	})
+}
+
 // testFocused checks the server of the focused card, as Test does.
 //
 // Returns:
 //   - tea.Cmd: the command that tests the server and delivers a testedMsg, or nil.
 func (s *State) testFocused() tea.Cmd {
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	if !ok {
 		return nil
 	}
 
-	return s.Test(src.Key)
+	return s.test(src.Key)
 }
 
 // toggle puts the focused source in search or leaves it out, unless a change of it is in
@@ -278,7 +278,7 @@ func (s *State) testFocused() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that records the change and delivers a [view.SourceSearchMsg], or nil.
 func (s *State) toggle() tea.Cmd {
-	src, ok := s.FocusedSource()
+	src, ok := s.focusedSource()
 	if !ok {
 		return nil
 	}

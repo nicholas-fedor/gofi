@@ -120,19 +120,19 @@ func TestPaste(t *testing.T) {
 
 	s := newState(t, library.IdleSearchMembers(t))
 
-	_, ok := s.Paste("boards")
+	_, ok := s.paste("boards")
 	assert.False(t, ok, "a closed view takes no paste")
 
 	openAt(s, 15)
 
-	cmd, ok := s.Paste("boards\nof\tcanada")
+	cmd, ok := s.paste("boards\nof\tcanada")
 	require.True(t, ok)
 	assert.NotNil(t, cmd, "the paste starts the debounce")
 	assert.Equal(t, "boards of canada", s.query)
 
 	resumeAt(s, 15)
 
-	_, ok = s.Paste("x")
+	_, ok = s.paste("x")
 	assert.False(t, ok, "the results take no paste")
 }
 

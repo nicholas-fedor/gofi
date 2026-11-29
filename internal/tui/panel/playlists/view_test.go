@@ -102,7 +102,7 @@ func TestDrawMatchesBoard(t *testing.T) {
 	cv, spec, listed := drawPanel(t, r.s, boardLook(pal, "YouTube"))
 
 	assert.True(t, listed)
-	assert.Equal(t, Title, spec.Title)
+	assert.Equal(t, title, spec.Title)
 	assert.Equal(t, "14", spec.Count)
 	assert.Equal(t, strings.Join(designtest.Region(t, "playlists-120x36.txt", &panel), "\n"), cv.Plain())
 
@@ -190,7 +190,7 @@ func TestHead(t *testing.T) {
 
 	look := boardLook(designtest.Palette(t), "YouTube")
 
-	assert.Equal(t, &grid.Head{Title: Title, Menus: look.menus, CountCells: countCells, Grid: true},
+	assert.Equal(t, &grid.Head{Title: title, Menus: look.menus, CountCells: countCells, Grid: true},
 		head(look, true))
 }
 
@@ -261,7 +261,7 @@ func TestColumns(t *testing.T) {
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
-	liked := AlbumOf(&playlists.YouTubePlaylistRows()[1])
+	liked := albumOf(&playlists.YouTubePlaylistRows()[1])
 	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: library.OriginOf(&liked)}
 
 	row := playlistRow(&liked, &playing)
@@ -299,12 +299,12 @@ func TestCountsAndLengths(t *testing.T) {
 func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()
 
-	reposts := AlbumOf(&catalog.Playlist{
+	reposts := albumOf(&catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
 	})
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
-	likes := AlbumOf(&catalog.Playlist{
+	likes := albumOf(&catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
 	})
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)

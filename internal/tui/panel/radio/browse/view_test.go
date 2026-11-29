@@ -106,7 +106,7 @@ func TestBrowseNarrow(t *testing.T) {
 	assert.NotContains(t, rows[1], backHint)
 	assert.Contains(t, rows[2], "tag any ▾ · country any ▾ · language any ▾")
 	assert.NotContains(t, rows[2], "codec")
-	assert.NotContains(t, zoneTags(cv), BackZone{})
+	assert.NotContains(t, zoneTags(cv), backZone{})
 }
 
 // TestBrowseMenus covers the open picker's menu under it: the tag picker's in the accent, with
@@ -149,8 +149,8 @@ func TestBrowseZones(t *testing.T) {
 	tags := zoneTags(cv)
 
 	for _, want := range []any{
-		SearchZone{},
-		BackZone{},
+		searchZone{},
+		backZone{},
 		FilterZone{Picker: filters.PickTag},
 		FilterZone{Picker: filters.PickCodec},
 		FilterZone{Picker: filters.PickSort},

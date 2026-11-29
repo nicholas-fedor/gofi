@@ -6,7 +6,6 @@ package tracks
 import (
 	"context"
 	"fmt"
-	"iter"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -81,7 +80,7 @@ func New(rt *view.Runtime) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
+		Title: title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
 		Number: view.TabTracks, Finds: true, Browses: true,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}
@@ -103,23 +102,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []string: the title.
 func (s *State) Crumbs() []string {
-	return []string{Title}
-}
-
-// Cursor returns where the cursor is in the listing.
-//
-// Returns:
-//   - int: the cursor's row.
-func (s *State) Cursor() int {
-	return s.list.Cursor()
-}
-
-// FavoritesOnly reports whether the view lists the source's favorite tracks alone.
-//
-// Returns:
-//   - bool: whether Favorites only is chosen.
-func (s *State) FavoritesOnly() bool {
-	return s.favorites
+	return []string{title}
 }
 
 // Focused returns the track under the cursor as the row the shared keys act on.
@@ -144,7 +127,7 @@ func (s *State) Focused() (view.Row, bool) {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return view.TrackKeys(keys, s.Tracks())
+	return view.TrackKeys(keys, s.list.All())
 }
 
 // Menu reports whether a menu of the panel's pickers shows.
@@ -186,22 +169,6 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.list.Resize(max(area.Height-style.BorderCells-table.HeaderRows, 0))
 
 	return s.load()
-}
-
-// Source returns the display name of the source the view lists, such as "Local".
-//
-// Returns:
-//   - string: the name, or "" before the view lists any.
-func (s *State) Source() string {
-	return s.source
-}
-
-// Tracks returns the tracks that have loaded.
-//
-// Returns:
-//   - [iter.Seq][catalog.Track]: the tracks, in the source's order.
-func (s *State) Tracks() iter.Seq[catalog.Track] {
-	return s.list.All()
 }
 
 // Typing reports whether a field of the view has the focus, which the Tracks view never has, since

@@ -129,31 +129,31 @@ func TestArtistsFocusKeys(t *testing.T) {
 
 	settleArtists(t, s, openActive(s))
 	pressArtists(t, s, right)
-	assert.Equal(t, PaneArtists, s.focus, "Air has no albums to move into")
+	assert.Equal(t, paneArtists, s.focus, "Air has no albums to move into")
 
 	pressArtists(t, s, left)
-	assert.Equal(t, PaneArtists, s.focus)
+	assert.Equal(t, paneArtists, s.focus)
 
 	s, _, _ = artistsBoardState(t)
 
 	pressArtists(t, s, right)
-	assert.Equal(t, PaneTracks, s.focus)
+	assert.Equal(t, paneTracks, s.focus)
 
 	pressArtists(t, s, right)
-	assert.Equal(t, PaneTracks, s.focus, "the Tracks column is the last")
+	assert.Equal(t, paneTracks, s.focus, "the Tracks column is the last")
 
 	pressArtists(t, s, "G")
 	assert.Equal(t, 10, s.trackList.Cursor)
 
 	pressArtists(t, s, esc, esc)
-	assert.Equal(t, PaneArtists, s.focus)
+	assert.Equal(t, paneArtists, s.focus)
 
 	_, taken := s.Key(esc, "")
 	assert.False(t, taken, "esc in the Artists column is the model's")
 
 	pressArtists(t, s, "k", "j")
 	pressArtists(t, s, right, right)
-	assert.Equal(t, PaneAlbums, s.focus, "Blue Lines, picked again, has no tracks to move into")
+	assert.Equal(t, paneAlbums, s.focus, "Blue Lines, picked again, has no tracks to move into")
 }
 
 // TestArtistsPlay covers enter:
@@ -178,9 +178,9 @@ func TestArtistsPlay(t *testing.T) {
 	assert.Empty(t, pressArtists(t, s, "G", "k", "k", "k", "k",
 		"k", keymap.Enter))
 
-	s.focus = PaneArtists
+	s.focus = paneArtists
 	assert.Empty(t, pressArtists(t, s, keymap.Enter))
-	assert.Equal(t, PaneAlbums, s.focus)
+	assert.Equal(t, paneAlbums, s.focus)
 }
 
 // TestArtistsAdd covers a and A adding every album of the artist, the album, the track, or the
@@ -202,7 +202,7 @@ func TestArtistsAdd(t *testing.T) {
 
 		pressArtists(t, s, "right", "a", "A")
 
-		s.focus = PaneArtists
+		s.focus = paneArtists
 		pressArtists(t, s, "a", "A")
 	})
 
@@ -211,7 +211,7 @@ func TestArtistsAdd(t *testing.T) {
 
 		s, _, files := artistsBoardState(t)
 		s.order = func() catalog.AlbumSort { return catalog.SortName }
-		s.focus = PaneArtists
+		s.focus = paneArtists
 
 		listing, ok := s.Key("a", "")
 		require.True(t, ok)
@@ -250,7 +250,7 @@ func TestArtistsKeyFailures(t *testing.T) {
 	require.ErrorIs(t, refused.err, errWindowLoad)
 
 	files.Err = errWindowLoad
-	s.focus = PaneAlbums
+	s.focus = paneAlbums
 
 	msgs = pressArtists(t, s, keymap.Enter)
 	require.Len(t, msgs, 1)
@@ -268,7 +268,7 @@ func TestArtistsKeysOnNothing(t *testing.T) {
 
 	s, _ := newArtistsTest(t, boardRows, library.ArtistsBoard())
 
-	for _, pane := range []Pane{PaneArtists, PaneAlbums, PaneTracks} {
+	for _, pane := range []pane{paneArtists, paneAlbums, paneTracks} {
 		s.focus = pane
 
 		for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {

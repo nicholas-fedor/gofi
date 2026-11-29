@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Tone is what the status line of a flow dialog reports.
-type Tone int
+// tone is what the status line of a flow dialog reports.
+type tone int
 
 // Status is the status line of a flow dialog: what a call in flight is doing, or how the
 // last one ended.
@@ -18,13 +18,13 @@ type Status struct {
 	// Text is the line after its mark, or "" for a blank line.
 	Text string
 	// Tone picks the mark and its color.
-	Tone Tone
+	Tone tone
 }
 
 // Status tones.
 const (
 	// ToneNone leaves the status line blank.
-	ToneNone Tone = iota
+	ToneNone tone = iota
 	// ToneBusy marks a call in flight.
 	ToneBusy
 	// ToneDone marks a call that succeeded.

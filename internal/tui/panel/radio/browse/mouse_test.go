@@ -49,7 +49,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 	assert.Equal(t, found[4].Name, r.player.played[0][0].Title)
 	assert.Len(t, r.noter.Notes(), 1, "the play is noted for its click")
 
-	_, ok = r.bs.Click(SearchZone{})
+	_, ok = r.bs.Click(searchZone{})
 	require.True(t, ok)
 	assert.True(t, r.bs.Typing())
 
@@ -59,10 +59,10 @@ func TestBrowseZoneClicks(t *testing.T) {
 	settle(t, r.bs, cmd)
 	assert.True(t, r.bs.Picking())
 
-	settle(t, r.bs, r.bs.Pick(0))
+	settle(t, r.bs, r.bs.pick(0))
 	assert.False(t, r.bs.Picking(), "any is taken")
 
-	_, ok = r.bs.Click(BackZone{})
+	_, ok = r.bs.Click(backZone{})
 	require.True(t, ok)
 	assert.False(t, r.bs.Showing())
 }
@@ -74,7 +74,7 @@ func TestBrowseZonesWhileClosed(t *testing.T) {
 
 	r := newBrowseRig(t)
 
-	for _, tag := range []any{FoundZone{Index: 0}, SearchZone{}, FilterZone{Picker: filters.PickTag}, BackZone{}} {
+	for _, tag := range []any{FoundZone{Index: 0}, searchZone{}, FilterZone{Picker: filters.PickTag}, backZone{}} {
 		cmd, ok := r.bs.Click(tag)
 		assert.True(t, ok)
 		assert.Nil(t, cmd)
@@ -101,6 +101,6 @@ func TestBrowseZonesWhileClosed(t *testing.T) {
 		assert.False(t, ok)
 	}
 
-	_, ok = r.bs.DoubleClick(SearchZone{})
+	_, ok = r.bs.DoubleClick(searchZone{})
 	assert.False(t, ok, "a double-click on the field opens nothing")
 }

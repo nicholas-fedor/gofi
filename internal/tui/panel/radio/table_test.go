@@ -26,8 +26,8 @@ func TestRadioCells(t *testing.T) {
 	t.Parallel()
 
 	// station builds a station with a codec and a bitrate.
-	station := func(codec string, kbps int, variable bool) *Station {
-		return &Station{
+	station := func(codec string, kbps int, variable bool) *listedStation {
+		return &listedStation{
 			Name: "", URL: "", Genre: "", Codec: codec, Country: "", Kbps: kbps, Decoder: ffmpeg.SupportUnknown,
 			Variable: variable,
 		}

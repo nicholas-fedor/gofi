@@ -51,13 +51,13 @@ func newCoverGraphics() coverGraphics {
 	}
 }
 
-// AskCellSize asks the terminal its cell size again, as after a resize. A change of font size
+// askCellSize asks the terminal its cell size again, as after a resize. A change of font size
 // makes a resize. It asks only while covers draw as kitty graphics or sixel, whose pictures are
 // as large as their cells.
 //
 // Returns:
 //   - tea.Cmd: the question, or nil while covers draw as blocks or before the probe settles.
-func (a *Artwork) AskCellSize() tea.Cmd {
+func (a *Artwork) askCellSize() tea.Cmd {
 	if a.gfx.protocol == graphics.Blocks || a.gfx.protocol == 0 {
 		return nil
 	}
@@ -65,7 +65,7 @@ func (a *Artwork) AskCellSize() tea.Cmd {
 	return tea.Raw(graphics.CellQuery)
 }
 
-// Probe handles the messages that find how the terminal draws covers. The program's environment
+// probe handles the messages that find how the terminal draws covers. The program's environment
 // starts the probe. The terminal's answers and the end of the wait for them follow.
 //
 // Parameters:
@@ -74,7 +74,7 @@ func (a *Artwork) AskCellSize() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the probe and its wait, or nil.
 //   - bool: whether the message was one of them.
-func (a *Artwork) Probe(msg tea.Msg) (tea.Cmd, bool) {
+func (a *Artwork) probe(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.EnvMsg:
 		a.gfx.term, a.gfx.env = graphics.TerminalOf(msg.Getenv), true
@@ -103,7 +103,7 @@ func (a *Artwork) Protocol() graphics.Protocol {
 	return a.gfx.protocol
 }
 
-// UseMode takes the ui.cover_art setting after a change of the settings, such as through the
+// useMode takes the ui.cover_art setting after a change of the settings, such as through the
 // Settings view or gofi config set. It picks the protocol again, and probes the terminal first
 // when the setting calls for it.
 //
@@ -112,7 +112,7 @@ func (a *Artwork) Protocol() graphics.Protocol {
 //
 // Returns:
 //   - tea.Cmd: the probe and its wait, or nil.
-func (a *Artwork) UseMode(mode string) tea.Cmd {
+func (a *Artwork) useMode(mode string) tea.Cmd {
 	a.gfx.mode = graphics.ParseMode(mode)
 
 	return a.ask()

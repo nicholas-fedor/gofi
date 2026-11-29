@@ -56,14 +56,14 @@ const (
 	rescanButton
 )
 
-// AddFolder adds a folder to the music folders, as the Add folder dialog keeps it.
+// addFolder adds a folder to the music folders, as the Add folder dialog keeps it.
 //
 // Parameters:
 //   - root: the folder.
 //
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
-func (s *State) AddFolder(root string) tea.Cmd {
+func (s *State) addFolder(root string) tea.Cmd {
 	return s.host.Write(settings.LocalPathsKey, append(s.Folders(), root)...)
 }
 
@@ -75,14 +75,14 @@ func (s *State) Folders() []string {
 	return s.host.Values().Folders()
 }
 
-// RemoveFolder removes a folder from the music folders, as the dialog that asks before it does.
+// removeFolder removes a folder from the music folders, as the dialog that asks before it does.
 //
 // Parameters:
 //   - folder: the folder.
 //
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
-func (s *State) RemoveFolder(folder string) tea.Cmd {
+func (s *State) removeFolder(folder string) tea.Cmd {
 	return s.host.Write(settings.LocalPathsKey, settings.WithoutFolder(s.Folders(), folder)...)
 }
 
@@ -139,7 +139,7 @@ func (s *State) Lines(title string) []pane.Line {
 		pane.PressAct(func(button int) tea.Cmd {
 			switch button {
 			case addFolderButton:
-				return ask.Ask(ask.AddFolderMsg{Keep: s.AddFolder})
+				return ask.Ask(ask.AddFolderMsg{Keep: s.addFolder})
 			case rescanButton:
 				return ask.Ask(pane.ActionMsg{Act: pane.ActionRescan})
 			default:
@@ -160,7 +160,7 @@ func (s *State) Lines(title string) []pane.Line {
 			others := slices.ContainsFunc(folders, func(each string) bool { return each != folder })
 
 			return ask.Ask(ask.RemoveFolderMsg{
-				Remove: func() tea.Cmd { return s.RemoveFolder(folder) }, Folder: folder, Others: others,
+				Remove: func() tea.Cmd { return s.removeFolder(folder) }, Folder: folder, Others: others,
 			})
 		}))
 	}

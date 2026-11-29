@@ -37,8 +37,8 @@ func TestMain(m *testing.M) {
 func TestLineupStep(t *testing.T) {
 	t.Parallel()
 
-	next := func(s *Sources) bool { return s.Next() }
-	previous := func(s *Sources) bool { return s.previous() }
+	next := func(s *Sources) bool { return s.Step(1) }
+	previous := func(s *Sources) bool { return s.Step(-1) }
 
 	// tests lists the sources, the move and where the active source should end up.
 	tests := []struct {
@@ -116,8 +116,8 @@ func TestLineupGeneration(t *testing.T) {
 		// name names the case.
 		name string
 	}{
-		{name: "next", bump: func(s *Sources) { s.Next() }},
-		{name: "previous", bump: func(s *Sources) { s.previous() }},
+		{name: "next", bump: func(s *Sources) { s.Step(1) }},
+		{name: "previous", bump: func(s *Sources) { s.Step(-1) }},
 		{name: "refresh", bump: func(s *Sources) { s.Refresh() }},
 		{name: "bump", bump: func(s *Sources) { s.Bump() }},
 	}
@@ -171,7 +171,7 @@ func TestLineupRefresh(t *testing.T) {
 		set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
 			index.NewConnection(nil), accountstest.Served(t, &acct, server, nil),
 		}))
-		require.True(t, set.Next(), "the server follows the local files")
+		require.True(t, set.Step(1), "the server follows the local files")
 
 		// browse asks the active source for the first page, in the current generation.
 		browse := func() {

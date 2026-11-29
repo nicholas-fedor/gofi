@@ -29,7 +29,7 @@ func TestUpNextZones(t *testing.T) {
 	for i := range upNextMax {
 		zone, ok := zones.At(nowViewTextCol, 15+i)
 		require.True(t, ok, "entry %d", i+1)
-		assert.Equal(t, UpNextZone{ID: next[i].ID}, zone.Tag)
+		assert.Equal(t, upNextZone{ID: next[i].ID}, zone.Tag)
 		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Width, "entry %d", i+1)
 	}
 

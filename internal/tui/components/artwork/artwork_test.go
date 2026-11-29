@@ -388,24 +388,24 @@ func TestTake(t *testing.T) {
 	logger := zerolog.New(&logs).Level(zerolog.DebugLevel)
 	a := New(t.Context(), coverstest.Known(), "auto", &logger)
 
-	assert.True(t, taken(a.Take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})))
+	assert.True(t, taken(a.take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})))
 	assert.Equal(t, render.TrueColor, a.profile)
 
 	gen := a.gen
 
-	assert.True(t, taken(a.Take(CoverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
+	assert.True(t, taken(a.take(coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
 	assert.Empty(t, logs.String(), "an album without a cover is not a failure")
 
-	assert.True(t, taken(a.Take(CoverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(2), gen: gen, image: 0})))
+	assert.True(t, taken(a.take(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(2), gen: gen, image: 0})))
 	assert.Contains(t, logs.String(), "could not load a cover")
 	assert.Contains(t, logs.String(), errOffline.Error())
 
 	logs.Reset()
 
-	assert.True(t, taken(a.Take(CoverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(3), gen: gen - 1, image: 0})))
+	assert.True(t, taken(a.take(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(3), gen: gen - 1, image: 0})))
 	assert.Empty(t, logs.String(), "a stale failure is dropped unlogged")
 
-	assert.False(t, taken(a.Take(tea.WindowSizeMsg{Width: 80, Height: 24})))
+	assert.False(t, taken(a.take(tea.WindowSizeMsg{Width: 80, Height: 24})))
 }
 
 // TestLoads covers which artwork loads covers: one with a loader, and neither one without nor a

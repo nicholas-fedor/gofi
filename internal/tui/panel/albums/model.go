@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Artist is the artist whose albums the Albums view lists, on the active source.
-type Artist struct {
+// listedArtist is the artist whose albums the Albums view lists, on the active source.
+type listedArtist struct {
 	// Ref is the artist's Ref on the active source, for [catalog.AlbumQuery], or "" while the view
 	// lists every album.
 	Ref string
@@ -46,7 +46,7 @@ type State struct {
 	// current generation as it loads and keeps its rows until the view lists again.
 	albums *list.List[catalog.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
-	artist Artist
+	artist listedArtist
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// held is the Ref of the album the cursor goes back to once its row loads, after a scan listed
@@ -93,7 +93,7 @@ func New(rt *view.Runtime) *State {
 		rt:      rt,
 		detail:  detail.New(rt),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		artist:  Artist{Ref: "", Name: ""},
+		artist:  listedArtist{Ref: "", Name: ""},
 		source:  "",
 		held:    "",
 		order:   newOrder(),
@@ -112,19 +112,10 @@ func New(rt *view.Runtime) *State {
 //   - view.Tab: the tab.
 func Tab() view.Tab {
 	return view.Tab{
-		Title: Title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
+		Title: title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
 		Number: view.TabAlbums, Finds: true, Browses: false,
 		Help: keymap.Group{Title: "", Entries: nil},
 	}
-}
-
-// Filter sets the artist whose albums the view lists, or the zero filter for every album. The
-// caller lists the source again with Show and Load.
-//
-// Parameters:
-//   - artist: the artist.
-func (s *State) Filter(artist Artist) {
-	s.artist = artist
 }
 
 // Resize takes the panel the view draws in: the list's rows, the grid's size and the album
@@ -146,7 +137,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 
 	s.detail.Resize(area.Height)
 
-	return s.Load()
+	return s.load()
 }
 
 // Show lists the active source from its first album. It names the source and offers its album
@@ -160,6 +151,15 @@ func (s *State) Show() {
 	s.albums.Reset(src.Key, 0, nil)
 
 	s.held = ""
+}
+
+// filter sets the artist whose albums the view lists, or the zero filter for every album. The
+// caller lists the source again with Show and load.
+//
+// Parameters:
+//   - artist: the artist.
+func (s *State) filter(artist listedArtist) {
+	s.artist = artist
 }
 
 // keep moves the cursor back to the album it was on before the local files were listed again,
@@ -197,7 +197,7 @@ func (s *State) rescan() {
 		held = album.Ref
 	}
 
-	s.albums.Clear()
+	s.albums.Window.Reset()
 
 	s.held = held
 }
@@ -210,7 +210,7 @@ func (s *State) rescan() {
 //
 // Returns:
 //   - catalog.AlbumSort: the order.
-func (o *order) chosen(filter Artist) catalog.AlbumSort {
+func (o *order) chosen(filter listedArtist) catalog.AlbumSort {
 	if filter.Ref != "" {
 		return o.artist
 	}
@@ -227,7 +227,7 @@ func (o *order) chosen(filter Artist) catalog.AlbumSort {
 //
 // Returns:
 //   - bool: whether the listing holds the favorites alone.
-func (o *order) favoritesOnly(filter Artist, liked bool) bool {
+func (o *order) favoritesOnly(filter listedArtist, liked bool) bool {
 	return o.favorites && liked && filter.Ref == ""
 }
 
@@ -241,7 +241,7 @@ func (o *order) favoritesOnly(filter Artist, liked bool) bool {
 //
 // Returns:
 //   - catalog.AlbumSort: the order.
-func (o *order) inUse(filter Artist) catalog.AlbumSort {
+func (o *order) inUse(filter listedArtist) catalog.AlbumSort {
 	return catalog.SupportedSort(o.offered, o.chosen(filter))
 }
 
