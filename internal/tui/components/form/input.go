@@ -19,7 +19,12 @@ import (
 // it masks what it holds, as a password field does. It never logs or formats its text. It
 // overwrites the text it drops, so a password typed into it does not linger in memory it gave
 // up.
+//
+// Keep an Input in place and reach it through a pointer. A copy shares the original's text, so
+// typing into one can wipe the other's. go vet reports a copy.
 type Input struct {
+	// _ makes go vet's copylocks check report a copy of the field.
+	_ noCopy
 	// runes holds the text.
 	runes []rune
 	// cursor is where the next character goes, from 0 before the first rune to len(runes) after
@@ -28,6 +33,10 @@ type Input struct {
 	// masked reports whether the field shows a bullet for each character.
 	masked bool
 }
+
+// noCopy marks a type that must not be copied once in use, through the Lock and Unlock methods
+// go vet's copylocks check looks for.
+type noCopy struct{}
 
 // growth is how many times the text a field's array grows to hold.
 const growth = 2
@@ -177,6 +186,12 @@ func (f *Input) Wipe() {
 
 	f.runes, f.cursor = nil, 0
 }
+
+// Lock does nothing. It marks a noCopy for go vet.
+func (*noCopy) Lock() {}
+
+// Unlock does nothing. It marks a noCopy for go vet.
+func (*noCopy) Unlock() {}
 
 // drawInput draws a text field without focus on the input fill, its text one cell in. Text
 // too long for the fill shows its end.

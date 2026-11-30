@@ -38,8 +38,8 @@ func TestNew(t *testing.T) {
 	require.True(t, named)
 	set := New(soundCloud.Fields())
 	assert.True(t, set.Input(signin.FieldClientID).Empty())
-	assert.False(t, designtest.Masks(t, *set.Input(signin.FieldClientID)), "the client ID shows as it is typed")
-	assert.True(t, designtest.Masks(t, *set.Input(signin.FieldClientSecret)))
+	assert.False(t, designtest.Masks(t, set.Input(signin.FieldClientID)), "the client ID shows as it is typed")
+	assert.True(t, designtest.Masks(t, set.Input(signin.FieldClientSecret)))
 	assert.Nil(t, set.Input(signin.FieldURL))
 }
 

@@ -118,11 +118,11 @@ func TestMasks(t *testing.T) {
 	t.Parallel()
 
 	plain := form.NewInput("")
-	assert.False(t, Masks(t, plain))
+	assert.False(t, Masks(t, &plain))
 	assert.True(t, plain.Empty(), "the field asked about keeps no text")
 
 	password := form.NewMaskedInput()
-	assert.True(t, Masks(t, password))
+	assert.True(t, Masks(t, &password))
 	assert.True(t, password.Empty())
 }
 

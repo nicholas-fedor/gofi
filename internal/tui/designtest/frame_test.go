@@ -87,12 +87,16 @@ func (d *formDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 	}
 
 	inputs := make([]form.Input, len(labels))
-	inputs[0] = d.name
 
 	fields := make([]form.Field, 0, len(labels))
 	for i, label := range labels {
+		input := &inputs[i]
+		if i == 0 {
+			input = &d.name
+		}
+
 		fields = append(fields, form.Field{
-			Tag: dialog.ControlZone{Index: i}, Input: &inputs[i], Label: label, Width: 0, Focused: d.focuses(i),
+			Tag: dialog.ControlZone{Index: i}, Input: input, Label: label, Width: 0, Focused: d.focuses(i),
 			Beside: false,
 		})
 	}

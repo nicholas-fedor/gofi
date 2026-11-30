@@ -52,11 +52,9 @@ func NewHost() *Host {
 //   - key: the setting.
 //   - text: the text the field starts with.
 func (h *Host) EditWith(key, text string) {
-	input := form.NewInput(h.Held.Text(key))
-	input.Wipe()
-	input.Insert(text)
-
-	h.Edit = &pane.FieldEdit{Key: key, Input: input}
+	h.Edit = &pane.FieldEdit{Key: key, Input: form.NewInput(h.Held.Text(key))}
+	h.Edit.Input.Wipe()
+	h.Edit.Input.Insert(text)
 }
 
 // Editing reports whether a text setting is edited in its field.

@@ -43,7 +43,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
 	assert.Equal(t, caption.AddSourceLabel, d.action)
 	assert.True(t, d.inputs.Input(urlField).Empty())
-	assert.True(t, designtest.Masks(t, *d.inputs.Input(passwordField)))
+	assert.True(t, designtest.Masks(t, d.inputs.Input(passwordField)))
 	assert.Equal(t, d.control(signin.FieldURL), designtest.Focused(t, d))
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
@@ -107,7 +107,7 @@ func TestNewEdit(t *testing.T) {
 	assert.Equal(t, "https://music.home.lan", d.inputs.Input(urlField).Text())
 	assert.Equal(t, "nick", d.inputs.Input(userField).Text())
 	assert.True(t, d.inputs.Input(passwordField).Empty())
-	assert.True(t, designtest.Masks(t, *d.inputs.Input(passwordField)))
+	assert.True(t, designtest.Masks(t, d.inputs.Input(passwordField)))
 	assert.Same(t, &d.name, d.field())
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }

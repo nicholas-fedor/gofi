@@ -39,7 +39,7 @@ func TestShow(t *testing.T) {
 
 	wait := New()
 	assert.False(t, wait.Shown())
-	assert.True(t, designtest.Masks(t, *wait.Address()))
+	assert.True(t, designtest.Masks(t, wait.Address()))
 
 	wait.Show(&signin.Prompt{URL: "https://secure.soundcloud.com/authorize"})
 	assert.True(t, wait.Shown())

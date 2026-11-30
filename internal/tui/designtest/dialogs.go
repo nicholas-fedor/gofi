@@ -98,9 +98,8 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 // Masks reports whether an empty field shows a bullet for each character typed into it, as a
 // password field does.
 //
-// It types an x into a copy of the field. A field that masks shows no x however it is drawn. The
-// field must be empty, since a copy of a field with text shares the text the typing overwrites.
-// So Masks fails the test for a field that holds text.
+// It types an x into the field, reads how it shows, then wipes the field empty again. So it fails
+// the test for a field that holds text.
 //
 // Parameters:
 //   - tb: the test.
@@ -108,7 +107,7 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 //
 // Returns:
 //   - bool: whether the field masks what is typed into it.
-func Masks(tb testing.TB, field form.Input) bool {
+func Masks(tb testing.TB, field *form.Input) bool {
 	tb.Helper()
 
 	before, after := field.Shown()
@@ -117,6 +116,8 @@ func Masks(tb testing.TB, field form.Input) bool {
 	field.Insert("x")
 
 	before, after = field.Shown()
+
+	field.Wipe()
 
 	return !strings.Contains(before+after, "x")
 }
