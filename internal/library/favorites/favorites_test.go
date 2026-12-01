@@ -115,6 +115,30 @@ func TestAddKeepsNoAlbumAddress(t *testing.T) {
 	assert.Empty(t, page.Items[0].AlbumRef)
 }
 
+// TestAddKeepsArtistRef covers a track's artist ref coming back from the listing, and one that
+// is an address being left out.
+func TestAddKeepsArtistRef(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t, queuetest.Empty)
+
+	kept, leaked := song("Angel"), song("Teardrop")
+	kept.ArtistRef, leaked.ArtistRef = "ar-9", "https://music.example/artist/1?token=secret"
+	added(t, lib, kept, KindTrack)
+	added(t, lib, leaked, KindTrack)
+
+	page, err := lib.List(ctx, AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
+	require.NoError(t, err)
+
+	refs := map[string]string{}
+	for _, fav := range page.Items {
+		refs[fav.Title] = fav.ArtistRef
+	}
+
+	assert.Equal(t, map[string]string{"Angel": "ar-9", "Teardrop": ""}, refs)
+}
+
 // TestWritesFail covers changes to a closed database, which fail.
 func TestWritesFail(t *testing.T) {
 	t.Parallel()

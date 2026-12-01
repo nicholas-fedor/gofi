@@ -135,7 +135,7 @@ func newPlayer(t *testing.T, queued ...queue.Entry) *player {
 func entry(id uint64, title string, length time.Duration) queue.Entry {
 	return queue.Entry{ID: id, Item: queue.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", Duration: length,
+		ArtistRef: "Massive Attack", Album: "Mezzanine", Duration: length,
 	}}
 }
 

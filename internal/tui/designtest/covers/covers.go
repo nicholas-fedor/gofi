@@ -196,7 +196,8 @@ func Playing(key, album string) playback.State {
 		Err: nil, StreamTitle: "", Stream: audio.Live{}, Gain: replaygain.Applied{},
 		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
 			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
-			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Genre: "", From: catalog.Origin{},
+			Artist: "Massive Attack", ArtistRef: "", Album: "Mezzanine", AlbumRef: album, Genre: "",
+			From:   catalog.Origin{},
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: 1998, Disc: 0, Number: 0, TrackCount: 0,
 			Duration: length,
 		}}},

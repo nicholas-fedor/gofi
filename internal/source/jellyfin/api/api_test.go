@@ -77,6 +77,38 @@ func TestItemAdded(t *testing.T) {
 	assert.Zero(t, (&Item{DateCreated: "yesterday"}).Added())
 }
 
+// TestItemAlbumArtistID covers the album artist a track names: the first of its album artists, or
+// else the first of its artists, or none.
+func TestItemAlbumArtistID(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each track with the album artist ID it names.
+	tests := []struct {
+		// name names the case.
+		name string
+		// item is the track.
+		item Item
+		// want is the ID.
+		want string
+	}{
+		{
+			name: "album artists", want: "a9",
+			item: Item{AlbumArtists: []NameID{{ID: "a9"}, {ID: "a8"}}, ArtistItems: []NameID{{ID: "a1"}}},
+		},
+		{name: "artists alone", item: Item{ArtistItems: []NameID{{ID: "a1"}}}, want: "a1"},
+		{name: "album artist without an ID", item: Item{AlbumArtists: []NameID{{Name: "Nine"}}}, want: ""},
+		{name: "neither", item: Item{}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.item.AlbumArtistID())
+		})
+	}
+}
+
 // TestItemCodec covers naming a track's codec from its audio stream, or from its container when
 // the response lists no streams. It names nothing for a container that lists several formats.
 func TestItemCodec(t *testing.T) {

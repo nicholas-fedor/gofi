@@ -15,8 +15,8 @@ import (
 )
 
 // playColumns lists the columns of a play row, in the order a scan reads them.
-const playColumns = `id, source, ref, title, artist, album, album_ref, year, duration_ms, stream_title, started,
-	heard_ms`
+const playColumns = `id, source, ref, title, artist, artist_ref, album, album_ref, year, duration_ms,
+	stream_title, started, heard_ms`
 
 // List returns one page of the plays, newest first. A page shorter than its limit ends the
 // listing, and an offset at or past the end returns an empty page.
@@ -65,8 +65,8 @@ func scanPlay(rows *sql.Rows) (Play, error) {
 		durationMS, started, heard int64
 	)
 
-	err := rows.Scan(&play.ID, &play.Source, &ref, &play.Title, &play.Artist, &play.Album, &play.AlbumRef, &play.Year,
-		&durationMS, &play.StreamTitle, &started, &heard)
+	err := rows.Scan(&play.ID, &play.Source, &ref, &play.Title, &play.Artist, &play.ArtistRef, &play.Album,
+		&play.AlbumRef, &play.Year, &durationMS, &play.StreamTitle, &started, &heard)
 	if err != nil {
 		return Play{}, fmt.Errorf("read play: %w", err)
 	}

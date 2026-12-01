@@ -191,7 +191,8 @@ func TestServerSearchFailure(t *testing.T) {
 	require.EqualError(t, err, "getAlbumList2: server error 40: Wrong username or password")
 }
 
-// TestServerServerTrack covers a song keeping its album's ID as its album ref. Its replay gain
+// TestServerServerTrack covers a song keeping its album's ID as its album ref and its album
+// artist's ID as its artist ref. Its replay gain
 // becomes gain data, where the values the server leaves out and a peak of 0 count as missing.
 // A song without an ID is left out, since it cannot be opened.
 func TestServerServerTrack(t *testing.T) {
@@ -200,12 +201,13 @@ func TestServerServerTrack(t *testing.T) {
 	server := &server{client: nil, key: serverKey}
 
 	track, ok := server.track(&api.Song{
-		ID: "s1", Title: "Teardrop", AlbumID: "al7",
+		ID: "s1", Title: "Teardrop", AlbumID: "al7", ArtistID: "ar1", AlbumArtists: []api.Artist{{ID: "ar6"}},
 		ReplayGain: api.ReplayGain{TrackGain: new(-3.5), AlbumGain: nil, TrackPeak: new(0.0), AlbumPeak: new(0.9)},
 	})
 	assert.True(t, ok)
 	assert.Equal(t, "s1", track.Ref)
 	assert.Equal(t, "al7", track.AlbumRef)
+	assert.Equal(t, "ar6", track.ArtistRef)
 	assert.Equal(t, audio.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
 	assert.Equal(t, track.Gain, queue.ItemOf(track).Gain, "the queue item carries the gain data")
 

@@ -121,7 +121,8 @@ func LateNightEntries() []playlists.Entry {
 	for i := range LateNightTracks {
 		each := shown[i%len(shown)]
 		item := queue.Item{
-			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist, Album: "",
+			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist,
+			ArtistRef: "", Album: "",
 			AlbumRef: "", Genre: "", From: playlists.Origin(LateNightID), Format: audio.Format{}, Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: each.length,
 		}

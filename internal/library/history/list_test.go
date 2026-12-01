@@ -33,8 +33,9 @@ func TestRecordList(t *testing.T) {
 	assert.Equal(t, []string{"Inertia Creeps", "Teardrop", "Angel"}, titles(all))
 
 	newest := all.Items[0]
-	assert.Equal(t, []any{"local", "/music/Inertia Creeps.flac", "Massive Attack", "Mezzanine", 6 * time.Minute},
-		[]any{newest.Source, newest.Ref, newest.Artist, newest.Album, newest.Duration})
+	assert.Equal(t, []any{
+		"local", "/music/Inertia Creeps.flac", "Massive Attack", "Massive Attack", "Mezzanine", 6 * time.Minute,
+	}, []any{newest.Source, newest.Ref, newest.Artist, newest.ArtistRef, newest.Album, newest.Duration})
 	assert.Equal(t, testStart.Add(2*time.Minute).Unix(), newest.Started.Unix())
 	assert.Equal(t, 30*time.Second, newest.Heard)
 

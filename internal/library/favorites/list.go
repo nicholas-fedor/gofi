@@ -21,7 +21,8 @@ import (
 )
 
 // favoriteColumns lists the columns of a favorite row, in the order a scan reads them.
-const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, added`
+const favoriteColumns = `kind, source, ref, title, artist, artist_ref, album, album_ref, year, duration_ms,
+	added`
 
 // FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells it
 // of their keys. A listing of the stations uses it to mark them and list them first.
@@ -320,8 +321,8 @@ func scanFavorite(rows *sql.Rows) (Favorite, error) {
 		added      int64
 	)
 
-	err := rows.Scan(&kind, &fav.Source, &ref, &fav.Title, &fav.Artist, &fav.Album, &fav.AlbumRef, &fav.Year,
-		&durationMS, &added)
+	err := rows.Scan(&kind, &fav.Source, &ref, &fav.Title, &fav.Artist, &fav.ArtistRef, &fav.Album, &fav.AlbumRef,
+		&fav.Year, &durationMS, &added)
 	if err != nil {
 		return Favorite{}, fmt.Errorf("read favorite: %w", err)
 	}

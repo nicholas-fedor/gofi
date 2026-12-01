@@ -84,7 +84,8 @@ func (b *TracksBrowser) From(
 
 		favs = append(favs, favorites.Favorite{
 			Added: time.Time{}, Source: track.Source, Ref: track.Ref, Title: track.Title, Artist: track.Artist,
-			Album: track.Album, AlbumRef: track.AlbumRef, Year: track.Year, Duration: track.Duration,
+			ArtistRef: "",
+			Album:     track.Album, AlbumRef: track.AlbumRef, Year: track.Year, Duration: track.Duration,
 			Kind: favorites.KindTrack, Availability: availability.Available,
 		})
 	}
@@ -212,7 +213,8 @@ func BoardTracks() []catalog.Track {
 func LocalTrack(title string) catalog.Track {
 	return catalog.Track{
 		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: designtest.BoardArtist,
-		Album: designtest.BoardAlbum, AlbumRef: designtest.BoardArtist + "\x1f" + designtest.BoardAlbum, Genre: "",
+		ArtistRef: "",
+		Album:     designtest.BoardAlbum, AlbumRef: designtest.BoardArtist + "\x1f" + designtest.BoardAlbum, Genre: "",
 		Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(5, 0),
 	}
 }
@@ -232,7 +234,8 @@ func TrackListing(key string, n int) []catalog.Track {
 	for i := range n {
 		tracks = append(tracks, catalog.Track{
 			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
-			Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
+			ArtistRef: "",
+			Album:     "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: designtest.MinSec(3, 0),
 		})
 	}

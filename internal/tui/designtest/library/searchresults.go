@@ -75,7 +75,8 @@ func SearchResults() catalog.Results {
 	for i := range 36 {
 		track := catalog.Track{
 			Source: source.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
-			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, Album: albums[0].title, AlbumRef: "", Genre: "",
+			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, ArtistRef: "", Album: albums[0].title,
+			AlbumRef: "", Genre: "",
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(4, 0),
 		}
 
@@ -102,7 +103,8 @@ func NavidromeSearchResults() catalog.Results {
 	for i, title := range []string{"Music Is Math", "Dawn Chorus"} {
 		tracks = append(tracks, catalog.Track{
 			Source: SearchNavidromeKey, Ref: fmt.Sprintf("tr-%d", i+1), Title: title, Artist: SearchArtist,
-			Album: geogaddi, AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
+			ArtistRef: "",
+			Album:     geogaddi, AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: 0,
 		})
 	}
@@ -193,7 +195,7 @@ func YouTubeSearchResults() catalog.Results {
 //   - catalog.Track: the video.
 func YouTubeVideo(ref, title, channel string, length time.Duration) catalog.Track {
 	return catalog.Track{
-		Source: accounts.YouTubeKey, Ref: ref, Title: title, Artist: channel, Album: "", AlbumRef: ref,
+		Source: accounts.YouTubeKey, Ref: ref, Title: title, Artist: channel, ArtistRef: "", Album: "", AlbumRef: ref,
 		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: length,
 	}
 }

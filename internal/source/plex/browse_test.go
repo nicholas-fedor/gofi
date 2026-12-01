@@ -478,18 +478,20 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.ErrorContains(t, err, badKey)
 }
 
-// TestServerServerTrack covers a track without a file, or with a file that has no key, being left
-// out, since it cannot be opened.
+// TestServerServerTrack covers a track keeping its artist's rating key as its artist ref, and a
+// track without a file, or with a file that has no key, being left out, since it cannot be opened.
 func TestServerServerTrack(t *testing.T) {
 	t.Parallel()
 
 	server := &server{key: plexKey}
 
 	track, ok := server.track(&pms.Metadata{
-		RatingKey: "9", Title: "Exchange", Media: []pms.Media{{Part: []pms.Part{{Key: "/library/parts/9/1/file.flac"}}}},
+		RatingKey: "9", GrandparentRatingKey: "3", Title: "Exchange",
+		Media: []pms.Media{{Part: []pms.Part{{Key: "/library/parts/9/1/file.flac"}}}},
 	})
 	assert.True(t, ok)
 	assert.Equal(t, "9", track.Ref)
+	assert.Equal(t, "3", track.ArtistRef)
 
 	_, ok = server.track(&pms.Metadata{RatingKey: "9", Title: "Exchange"})
 	assert.False(t, ok, "no file")

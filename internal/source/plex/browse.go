@@ -280,7 +280,8 @@ func (s *server) track(track *pms.Metadata) (catalog.Track, bool) {
 
 	return catalog.Track{
 		Source: s.key, Ref: string(track.RatingKey), Title: track.Title, Artist: track.Artist(),
-		Album: track.ParentTitle, AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(),
+		ArtistRef: string(track.GrandparentRatingKey), Album: track.ParentTitle,
+		AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(),
 		Format: plexFormat(track), Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex,
 		Number: track.Index, Duration: track.Length(),
 	}, ok && part.Key != "" && track.RatingKey != ""

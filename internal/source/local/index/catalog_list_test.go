@@ -165,6 +165,7 @@ func TestCatalogTracks(t *testing.T) {
 //   - the catalog's key.
 //   - the file path as the ref.
 //   - the track's own artist rather than the album artist it is filed under.
+//   - the album artist it is filed under as its artist ref, as the Artists view lists it.
 //   - the ref of the album it is filed under.
 //   - its genre, disc and track number.
 //   - the format its header declares.
@@ -174,18 +175,19 @@ func TestCatalogTracksFields(t *testing.T) {
 	page, err := listCatalog(t).Tracks(t.Context(), catalog.ListQuery{Offset: 12, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Track]{Items: []catalog.Track{{
-		Source:   testKey,
-		Ref:      "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
-		Title:    "Black Milk",
-		Artist:   "Massive Attack feat. Elizabeth Fraser",
-		Album:    "Mezzanine",
-		AlbumRef: "Massive Attack\x1fMezzanine",
-		Genre:    "Trip Hop",
-		Format:   audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
-		Year:     1998,
-		Disc:     1,
-		Number:   2,
-		Duration: 380 * time.Second,
+		Source:    testKey,
+		Ref:       "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+		Title:     "Black Milk",
+		Artist:    "Massive Attack feat. Elizabeth Fraser",
+		ArtistRef: "Massive Attack",
+		Album:     "Mezzanine",
+		AlbumRef:  "Massive Attack\x1fMezzanine",
+		Genre:     "Trip Hop",
+		Format:    audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+		Year:      1998,
+		Disc:      1,
+		Number:    2,
+		Duration:  380 * time.Second,
 	}}, Total: len(listOrder)}, page)
 }
 

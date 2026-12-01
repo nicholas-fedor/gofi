@@ -177,7 +177,7 @@ func BoardFavorites() []favorites.Favorite {
 	for i, each := range shown {
 		fav := favorites.Favorite{
 			Added: time.Time{}, Source: each.source, Ref: fmt.Sprintf("fav-%03d", i),
-			Title: each.title, Artist: each.artist, Album: "", AlbumRef: "", Year: 0, Duration: each.length,
+			Title: each.title, Artist: each.artist, ArtistRef: "", Album: "", AlbumRef: "", Year: 0, Duration: each.length,
 			Kind: each.kind, Availability: each.found,
 		}
 
@@ -236,7 +236,8 @@ func BoardPlays() library.Plays {
 	for i, each := range shown {
 		play := history.Play{
 			Started: RecentNow().Add(-each.age), Source: each.source, Ref: fmt.Sprintf("play-%04d", i),
-			Title: each.title, Artist: each.artist, Album: "", AlbumRef: "", StreamTitle: "", ID: int64(PlayCount - i),
+			Title: each.title, Artist: each.artist, ArtistRef: "", Album: "", AlbumRef: "", StreamTitle: "",
+			ID:   int64(PlayCount - i),
 			Year: 0, Duration: designtest.MinSec(4, 0), Heard: 0,
 		}
 

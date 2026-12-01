@@ -209,10 +209,10 @@ func TestListingItems(t *testing.T) {
 	t.Parallel()
 
 	raw := `{"MediaContainer":{"parentTitle":"Mezzanine","grandparentTitle":"Massive Attack","parentYear":1998,
-		"parentIndex":1,"parentRatingKey":"6","Metadata":[
+		"parentIndex":1,"parentRatingKey":"6","grandparentRatingKey":"3","Metadata":[
 			{"ratingKey":"7","type":"track","title":"Angel"},
 			{"ratingKey":"8","type":"track","title":"Teardrop","parentTitle":"Single","parentIndex":2,
-				"parentRatingKey":5},
+				"parentRatingKey":5,"grandparentRatingKey":4},
 			{"type":"track","title":"All tracks"}],
 		"Directory":[{"ratingKey":9,"type":"album","title":"Protection","parentTitle":"Massive Attack"}]}}`
 
@@ -231,6 +231,8 @@ func TestListingItems(t *testing.T) {
 		parent string
 		// parentKey is the parent rating key the item should carry.
 		parentKey string
+		// artistKey is the grandparent rating key the item should carry.
+		artistKey string
 		// artist is the artist the item should report.
 		artist string
 		// item is the listed item.
@@ -241,15 +243,17 @@ func TestListingItems(t *testing.T) {
 		disc int
 	}{
 		{
-			name: "hoisted", parent: "Mezzanine", parentKey: "6", artist: "Massive Attack", item: items[0],
+			name: "hoisted", parent: "Mezzanine", parentKey: "6", artistKey: "3", artist: "Massive Attack", item: items[0],
 			year: 1998, disc: 1,
 		},
 		{
-			name: "own fields win", parent: "Single", parentKey: "5", artist: "Massive Attack", item: items[1],
+			name: "own fields win", parent: "Single", parentKey: "5", artistKey: "4", artist: "Massive Attack",
+			item: items[1],
 			year: 1998, disc: 2,
 		},
 		{
-			name: "directory", parent: "Massive Attack", parentKey: "6", artist: "Massive Attack", item: items[2],
+			name: "directory", parent: "Massive Attack", parentKey: "6", artistKey: "3", artist: "Massive Attack",
+			item: items[2],
 			year: 1998, disc: 1,
 		},
 	}
@@ -260,6 +264,7 @@ func TestListingItems(t *testing.T) {
 
 			assert.Equal(t, tt.parent, tt.item.ParentTitle)
 			assert.Equal(t, flexString(tt.parentKey), tt.item.ParentRatingKey)
+			assert.Equal(t, flexString(tt.artistKey), tt.item.GrandparentRatingKey)
 			assert.Equal(t, tt.artist, tt.item.Artist())
 			assert.Equal(t, tt.year, tt.item.ParentYear)
 			assert.Equal(t, tt.disc, tt.item.ParentIndex)

@@ -205,7 +205,7 @@ func MezzanineTracks() []catalog.Track {
 	for i, track := range lengths {
 		tracks = append(tracks, catalog.Track{
 			Source: source.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.Title,
-			Artist: designtest.BoardArtist, Album: designtest.BoardAlbum, AlbumRef: "", Genre: "",
+			Artist: designtest.BoardArtist, ArtistRef: "", Album: designtest.BoardAlbum, AlbumRef: "", Genre: "",
 			Format: audio.Format{}, Gain: audio.Gain{}, Year: designtest.BoardYear, Disc: 1, Number: i + 1,
 			Duration: track.Length,
 		})

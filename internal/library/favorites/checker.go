@@ -105,8 +105,8 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 		if favs[i].Kind == KindTrack {
 			items = append(items, queue.Item{
 				Source: favs[i].Source, Ref: favs[i].Ref, Title: favs[i].Title, Artist: favs[i].Artist,
-				Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""},
-				Format: audio.Format{}, Gain: audio.Gain{},
+				ArtistRef: favs[i].ArtistRef, Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, Genre: "",
+				From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{}, Gain: audio.Gain{},
 				Year: favs[i].Year, Disc: 0, Number: 0, TrackCount: 0, Duration: favs[i].Duration,
 			})
 			places = append(places, i)

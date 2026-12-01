@@ -30,12 +30,13 @@ var _ source.Source = (*Source)(nil)
 // Item returns a queue item for the file at path, which must be absolute.
 func Item(path string) queue.Item {
 	return queue.Item{
-		Source:   source.LocalKey,
-		Ref:      path,
-		Title:    filepath.Base(path),
-		Artist:   "",
-		Album:    "",
-		AlbumRef: "", Genre: "",
+		Source:    source.LocalKey,
+		Ref:       path,
+		Title:     filepath.Base(path),
+		Artist:    "",
+		ArtistRef: "",
+		Album:     "",
+		AlbumRef:  "", Genre: "",
 		From:       catalog.Origin{Source: "", Ref: ""},
 		Format:     audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Gain:       audio.Gain{},

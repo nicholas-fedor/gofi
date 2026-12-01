@@ -249,8 +249,8 @@ func (s *server) track(item *api.Item) (catalog.Track, bool) {
 	stream := item.AudioStream()
 
 	return catalog.Track{
-		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), Album: item.Album,
-		AlbumRef: item.AlbumID, Genre: item.Genre(),
+		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), ArtistRef: item.AlbumArtistID(),
+		Album: item.Album, AlbumRef: item.AlbumID, Genre: item.Genre(),
 		Format: audio.Format{
 			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
 		},

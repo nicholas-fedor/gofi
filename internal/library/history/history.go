@@ -32,6 +32,8 @@ type Play struct {
 	Title string
 	// Artist is the artist, or "" when unknown.
 	Artist string
+	// ArtistRef is the album artist's ref in its source, or "" when unknown.
+	ArtistRef string
 	// Album is the album, or "" when unknown.
 	Album string
 	// AlbumRef is the album's ref in its source, or "" when unknown.
@@ -166,9 +168,10 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 	}
 
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `INSERT INTO plays (source, ref, title, artist, album, album_ref, year,
-			duration_ms, stream_title, started, heard_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			item.Source, []byte(ref), title, item.Artist, item.Album, safeRef(item.AlbumRef), item.Year,
+		_, execErr := tx.ExecContext(ctx, `INSERT INTO plays (source, ref, title, artist, artist_ref, album, album_ref,
+			year, duration_ms, stream_title, started, heard_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			item.Source, []byte(ref), title, item.Artist, safeRef(item.ArtistRef), item.Album, safeRef(item.AlbumRef),
+			item.Year,
 			item.Duration.Milliseconds(), heard.StreamTitle, heard.Started.Unix(), heard.Heard.Milliseconds())
 		if execErr != nil {
 			return fmt.Errorf("insert play: %w", execErr)

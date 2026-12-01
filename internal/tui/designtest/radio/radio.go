@@ -169,7 +169,8 @@ func Playback() playback.State {
 	return playback.State{
 		Err: nil, StreamTitle: RadioOnAir,
 		Queue: []queue.Entry{{Item: queue.Item{
-			Source: source.RadioKey, Ref: RadioStream, Title: "SomaFM · Groove Salad", Artist: "", Album: "",
+			Source: source.RadioKey, Ref: RadioStream, Title: "SomaFM · Groove Salad", Artist: "", ArtistRef: "",
+			Album:    "",
 			AlbumRef: "", Genre: "", From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{},
 			Gain: audio.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,

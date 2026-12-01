@@ -20,13 +20,15 @@ import (
 
 // Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
 // type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's
-// ParentTitle is its album. Its ParentRatingKey is the album's rating key, and its
-// GrandparentTitle is the album's artist.
+// ParentTitle is its album. Its ParentRatingKey is the album's rating key, its GrandparentTitle
+// is the album's artist, and its GrandparentRatingKey is the artist's rating key.
 type Metadata struct {
 	// RatingKey identifies the item.
 	RatingKey flexString `json:"ratingKey"`
 	// ParentRatingKey identifies an album's artist, or a track's album.
 	ParentRatingKey flexString `json:"parentRatingKey"`
+	// GrandparentRatingKey identifies a track's album artist.
+	GrandparentRatingKey flexString `json:"grandparentRatingKey"`
 	// Type is the item type: [ItemArtist], [ItemAlbum] or [ItemTrack].
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
@@ -87,6 +89,8 @@ type listResponse struct {
 type listingBody struct {
 	// ParentRatingKey is every item's parent rating key, when hoisted.
 	ParentRatingKey flexString `json:"parentRatingKey"`
+	// GrandparentRatingKey is every item's grandparent rating key, when hoisted.
+	GrandparentRatingKey flexString `json:"grandparentRatingKey"`
 	// ParentTitle is every item's parent title, when hoisted.
 	ParentTitle string `json:"parentTitle"`
 	// GrandparentTitle is every item's grandparent title, when hoisted.
@@ -274,6 +278,7 @@ func (b *listingBody) items() []Metadata {
 		item := &items[i]
 
 		item.ParentRatingKey = cmp.Or(item.ParentRatingKey, b.ParentRatingKey)
+		item.GrandparentRatingKey = cmp.Or(item.GrandparentRatingKey, b.GrandparentRatingKey)
 		item.ParentTitle = cmp.Or(item.ParentTitle, b.ParentTitle)
 		item.GrandparentTitle = cmp.Or(item.GrandparentTitle, b.GrandparentTitle)
 		item.ParentYear = cmp.Or(item.ParentYear, b.ParentYear)

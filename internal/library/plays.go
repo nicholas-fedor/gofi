@@ -61,9 +61,10 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 //   - queue.Item: the item.
 func PlayItem(play *history.Play) queue.Item {
 	return queue.Item{
-		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, Album: play.Album,
-		AlbumRef: play.AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""}, Format: audio.Format{},
-		Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
+		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, ArtistRef: play.ArtistRef,
+		Album: play.Album, AlbumRef: play.AlbumRef, Genre: "", From: catalog.Origin{Source: "", Ref: ""},
+		Format: audio.Format{}, Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0,
+		Duration: play.Duration,
 	}
 }
 
@@ -83,9 +84,9 @@ func PlayTrack(play *history.Play) catalog.Track {
 	}
 
 	return catalog.Track{
-		Source: play.Source, Ref: play.Ref, Title: title, Artist: artist, Album: play.Album, AlbumRef: play.AlbumRef,
-		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: play.Year, Disc: 0, Number: 0,
-		Duration: play.Duration,
+		Source: play.Source, Ref: play.Ref, Title: title, Artist: artist, ArtistRef: play.ArtistRef, Album: play.Album,
+		AlbumRef: play.AlbumRef, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: play.Year, Disc: 0,
+		Number: 0, Duration: play.Duration,
 	}
 }
 

@@ -248,10 +248,10 @@ func episodeItem(podcast *Podcast, episode *Episode) queue.Item {
 	}
 
 	return queue.Item{
-		Source: source.PodcastKey, Ref: idRef(episode.ID), Title: episode.Title, Artist: podcast.Author,
+		Source: source.PodcastKey, Ref: idRef(episode.ID), Title: episode.Title, Artist: podcast.Author, ArtistRef: "",
 		Album: podcast.Title, AlbumRef: idRef(podcast.ID), Genre: "", From: catalog.Origin{Source: "", Ref: ""},
-		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Gain:   audio.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
+		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: audio.Gain{}, Year: year,
+		Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
 	}
 }
 

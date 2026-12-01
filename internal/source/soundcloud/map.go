@@ -192,8 +192,9 @@ func (s *service) trackOf(item *track) catalog.Track {
 	s.known.keep(item.URN, note{artwork: artwork, access: availabilityOf(item.Access)})
 
 	return catalog.Track{
-		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
-		Genre: item.Genre, Format: audio.Format{}, Gain: audio.Gain{}, Year: item.ReleaseYear, Disc: 0,
+		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, ArtistRef: "", Album: "",
+		AlbumRef: item.URN,
+		Genre:    item.Genre, Format: audio.Format{}, Gain: audio.Gain{}, Year: item.ReleaseYear, Disc: 0,
 		Number: 0, Duration: length,
 	}
 }

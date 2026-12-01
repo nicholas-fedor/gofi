@@ -25,11 +25,11 @@ type TrackScan struct {
 
 // TrackColumns lists the columns of the track snapshot that the queue and the playlist entries
 // keep, in the order [TrackArgs] gives their values and [TrackScan] reads them.
-const TrackColumns = `source, ref, title, artist, album, album_ref, year, duration_ms, codec, bit_depth,
-	sample_rate, bitrate, disc, track_number, track_gain, track_peak, album_gain, album_peak`
+const TrackColumns = `source, ref, title, artist, artist_ref, album, album_ref, year, duration_ms, codec,
+	bit_depth, sample_rate, bitrate, disc, track_number, track_gain, track_peak, album_gain, album_peak`
 
 // TrackValues is the placeholder list of the [TrackColumns] in an INSERT, one per column.
-const TrackValues = `?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?`
+const TrackValues = `?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?`
 
 // TrackArgs returns the values of the [TrackColumns] for a track.
 //
@@ -42,7 +42,8 @@ func TrackArgs(track *catalog.Track) []any {
 	gain := &track.Gain
 
 	return []any{
-		track.Source, []byte(track.Ref), track.Title, track.Artist, track.Album, track.AlbumRef, track.Year,
+		track.Source, []byte(track.Ref), track.Title, track.Artist, track.ArtistRef, track.Album, track.AlbumRef,
+		track.Year,
 		track.Duration.Milliseconds(), track.Format.Codec, track.Format.BitDepth, track.Format.SampleRate,
 		track.Format.Bitrate, track.Disc, track.Number,
 		sql.NullFloat64{Float64: gain.TrackGain, Valid: gain.TrackGainKnown},
@@ -92,7 +93,8 @@ func (s *TrackScan) Dest() []any {
 	track := s.track
 
 	return []any{
-		&track.Source, &s.ref, &track.Title, &track.Artist, &track.Album, &track.AlbumRef, &track.Year,
+		&track.Source, &s.ref, &track.Title, &track.Artist, &track.ArtistRef, &track.Album, &track.AlbumRef,
+		&track.Year,
 		&s.durationMS, &track.Format.Codec, &track.Format.BitDepth, &track.Format.SampleRate,
 		&track.Format.Bitrate, &track.Disc, &track.Number, &s.gain[0], &s.gain[1], &s.gain[2], &s.gain[3],
 	}

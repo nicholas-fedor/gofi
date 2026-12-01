@@ -58,6 +58,10 @@ type Track struct {
 	Title string
 	// Artist is the track artist, or "" when unknown.
 	Artist string
+	// ArtistRef is the [Artist.Ref] of the track's album artist in its source, as the source lists
+	// its artists, or "" when unknown or when the source lists none. It is opaque and never carries
+	// credentials.
+	ArtistRef string
 	// Album is the album name, or "" when unknown.
 	Album string
 	// AlbumRef is the [Album.Ref] of the track's album in its source, or "" when unknown. The

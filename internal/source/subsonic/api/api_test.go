@@ -49,6 +49,41 @@ func TestSongCodec(t *testing.T) {
 	}
 }
 
+// TestSongAlbumArtistID covers the album artist a song names: the first album artist an
+// OpenSubsonic server sends, or else the song's artist, or none. A song decoded from the server's
+// field names names it too.
+func TestSongAlbumArtistID(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each song with the album artist ID it names.
+	tests := []struct {
+		// name names the case.
+		name string
+		// song is the song.
+		song Song
+		// want is the ID.
+		want string
+	}{
+		{name: "album artists", song: Song{AlbumArtists: []Artist{{ID: "ar6"}, {ID: "ar7"}}, ArtistID: "ar1"}, want: "ar6"},
+		{name: "album artist without an ID", song: Song{AlbumArtists: []Artist{{Name: "Six"}}, ArtistID: "ar1"}, want: "ar1"},
+		{name: "artist alone", song: Song{ArtistID: "ar1"}, want: "ar1"},
+		{name: "neither", song: Song{}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.song.AlbumArtistID())
+		})
+	}
+
+	var decoded Song
+
+	require.NoError(t, json.Unmarshal([]byte(`{"artistId":"ar1","albumArtists":[{"id":"ar6","name":"Six"}]}`), &decoded))
+	assert.Equal(t, "ar6", decoded.AlbumArtistID(), "the server's field names")
+}
+
 // TestSongLength covers a song's length in seconds, and the lengths that read as unknown: none, a
 // negative one, and one too long for a duration, which would otherwise wrap.
 func TestSongLength(t *testing.T) {

@@ -59,6 +59,17 @@ func TestTrackAlbumRef(t *testing.T) {
 	}
 }
 
+// TestTrackArtistRef covers the ref of the artist a track's album is filed under: its album
+// artist, or its artist when it has no album artist, or none.
+func TestTrackArtistRef(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Massive Attack",
+		(&Track{Artist: "Massive Attack feat. Elizabeth Fraser", AlbumArtist: "Massive Attack"}).ArtistRef())
+	assert.Equal(t, "Björk", (&Track{Artist: "Björk"}).ArtistRef())
+	assert.Empty(t, (&Track{}).ArtistRef())
+}
+
 // TestSplitAlbumRef covers splitting an album ref into its artist and its title. A ref that
 // AlbumRef joined splits back into the same two, an empty artist included. A ref with no
 // separator or no title is no album's ref and does not split.

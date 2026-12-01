@@ -42,6 +42,8 @@ type Song struct {
 	AlbumID string `json:"albumId"`
 	// Artist is the track artist.
 	Artist string `json:"artist"`
+	// ArtistID identifies the song's artist on the server, or "" when the server does not say.
+	ArtistID string `json:"artistId"`
 	// DisplayAlbumArtist is the album artist, from OpenSubsonic servers.
 	DisplayAlbumArtist string `json:"displayAlbumArtist"`
 	// Genre is the genre, or "".
@@ -50,6 +52,9 @@ type Song struct {
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
+	// AlbumArtists are the song's album artists, from OpenSubsonic servers, of which only the IDs
+	// and names are read.
+	AlbumArtists []Artist `json:"albumArtists"`
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
 	// Duration is the length in seconds.
@@ -89,6 +94,19 @@ type Stream struct {
 	Body io.ReadCloser
 	// ContentType is the media type the server sent.
 	ContentType string
+}
+
+// AlbumArtistID returns the ID of the song's album artist, as the artist listings name it: the
+// first album artist an OpenSubsonic server sends, or else the song's artist.
+//
+// Returns:
+//   - string: the ID, or "" when the server names none.
+func (s *Song) AlbumArtistID() string {
+	if len(s.AlbumArtists) > 0 && s.AlbumArtists[0].ID != "" {
+		return s.AlbumArtists[0].ID
+	}
+
+	return s.ArtistID
 }
 
 // Codec names the song's file format in upper case, such as FLAC. It is the song's suffix, or

@@ -4,6 +4,7 @@
 package favorites
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -72,8 +73,8 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 // fromItem returns the favorite of a queue item of a kind: the track itself, its album or its
 // artist.
 //
-// A queue item does not carry its artist's ref, so an artist is kept by its name. The name is also
-// the ref of an artist of the local files.
+// An artist is kept by its ref in its source, as the source lists its artists, or by its name when
+// the item does not know the ref.
 //
 // Parameters:
 //   - item: the queue item.
@@ -87,8 +88,8 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
-		Artist: item.Artist, Album: item.Album, AlbumRef: item.AlbumRef, Year: item.Year, Duration: item.Duration,
-		Kind: kind, Availability: availability.Available,
+		Artist: item.Artist, ArtistRef: item.ArtistRef, Album: item.Album, AlbumRef: item.AlbumRef, Year: item.Year,
+		Duration: item.Duration, Kind: kind, Availability: availability.Available,
 	}
 
 	switch kind {
@@ -104,8 +105,8 @@ func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 			return Favorite{}, errNoArtist
 		}
 
-		fav.Ref, fav.Title, fav.Artist, fav.Album, fav.AlbumRef, fav.Year, fav.Duration = item.Artist, item.Artist,
-			"", "", "", 0, 0
+		fav.Ref, fav.Title, fav.Artist, fav.ArtistRef = cmp.Or(item.ArtistRef, item.Artist), item.Artist, "", ""
+		fav.Album, fav.AlbumRef, fav.Year, fav.Duration = "", "", 0, 0
 	case KindStation:
 		return Favorite{}, fmt.Errorf("%w: only a radio stream is a station", errNotKept)
 	case AnyKind:
@@ -133,8 +134,8 @@ func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 func FromAlbum(album *catalog.Album) Favorite {
 	return Favorite{
 		Added: time.Time{}, Source: album.Source, Ref: album.Ref, Title: album.Title,
-		Artist: album.Artist, Album: album.Title, AlbumRef: album.Ref, Year: album.Year, Duration: album.Duration,
-		Kind: KindAlbum, Availability: availability.Available,
+		Artist: album.Artist, ArtistRef: "", Album: album.Title, AlbumRef: album.Ref, Year: album.Year,
+		Duration: album.Duration, Kind: KindAlbum, Availability: availability.Available,
 	}
 }
 
@@ -148,7 +149,7 @@ func FromAlbum(album *catalog.Album) Favorite {
 func fromArtist(artist *catalog.Artist) Favorite {
 	return Favorite{
 		Added: time.Time{}, Source: artist.Source, Ref: artist.Ref, Title: artist.Name,
-		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindArtist,
+		Artist: "", ArtistRef: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindArtist,
 		Availability: availability.Available,
 	}
 }
@@ -163,9 +164,8 @@ func fromArtist(artist *catalog.Artist) Favorite {
 //   - Favorite: the favorite.
 func FromStation(station *stations.Station) Favorite {
 	return Favorite{
-		Added: time.Time{}, Source: source.RadioKey,
-		Ref:   strconv.FormatInt(station.ID, 10),
-		Title: station.Name, Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindStation,
+		Added: time.Time{}, Source: source.RadioKey, Ref: strconv.FormatInt(station.ID, 10), Title: station.Name,
+		Artist: "", ArtistRef: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindStation,
 		Availability: availability.Available,
 	}
 }
@@ -224,10 +224,10 @@ func checkKind(fav *Favorite) error {
 	}
 }
 
-// cleanRef returns an album ref a favorite keeps.
+// cleanRef returns an album or artist ref a favorite keeps.
 //
 // Parameters:
-//   - ref: the album ref.
+//   - ref: the album or artist ref.
 //
 // Returns:
 //   - string: ref, or "" when it is an address.
@@ -257,8 +257,8 @@ func (f *Favorite) AsAlbum() catalog.Album {
 //   - catalog.Track: the track.
 func (f *Favorite) AsTrack() catalog.Track {
 	return catalog.Track{
-		Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, Album: f.Album, AlbumRef: f.AlbumRef,
-		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: f.Year, Disc: 0, Number: 0,
+		Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, ArtistRef: f.ArtistRef, Album: f.Album,
+		AlbumRef: f.AlbumRef, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: f.Year, Disc: 0, Number: 0,
 		Duration: f.Duration,
 	}
 }

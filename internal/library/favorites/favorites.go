@@ -33,6 +33,9 @@ type Favorite struct {
 	// Artist is the track's or the album's artist, or "" when unknown or for an artist or a
 	// station.
 	Artist string
+	// ArtistRef is a track's album artist ref in its source, or "" when unknown or for any other
+	// kind.
+	ArtistRef string
 	// Album is a track's album, or "" when unknown.
 	Album string
 	// AlbumRef is a track's or an album's album ref in its source, or "" when unknown.
@@ -216,11 +219,11 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
-		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
-			album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, artist_ref,
+			album, album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (kind, source, ref) DO NOTHING`,
-			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, fav.Album, cleanRef(fav.AlbumRef),
-			fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
+			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, cleanRef(fav.ArtistRef), fav.Album,
+			cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
 		if execErr != nil {
 			return fmt.Errorf("insert favorite: %w", execErr)
 		}

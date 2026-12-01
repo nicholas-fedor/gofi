@@ -250,8 +250,8 @@ func (b *AlbumsBrowser) counted(ref string) []catalog.Track {
 	for i := range album.Tracks {
 		tracks = append(tracks, catalog.Track{
 			Source: album.Source, Ref: ref + "/" + strconv.Itoa(i+1), Title: strconv.Itoa(i + 1), Artist: album.Artist,
-			Album: album.Title, AlbumRef: ref, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: album.Year,
-			Disc: 0, Number: i + 1, Duration: album.Duration / time.Duration(album.Tracks),
+			ArtistRef: "", Album: album.Title, AlbumRef: ref, Genre: "", Format: audio.Format{}, Gain: audio.Gain{},
+			Year: album.Year, Disc: 0, Number: i + 1, Duration: album.Duration / time.Duration(album.Tracks),
 		})
 	}
 

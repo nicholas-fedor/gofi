@@ -254,19 +254,20 @@ func (c *Catalog) sourceTracks(tracks []local.Track) []catalog.Track {
 		track := &tracks[i]
 
 		out = append(out, catalog.Track{
-			Source:   c.key,
-			Ref:      track.Path,
-			Title:    track.Title,
-			Artist:   track.Artist,
-			Album:    track.Album,
-			AlbumRef: track.AlbumRef(),
-			Genre:    track.Genre,
-			Format:   track.Format(),
-			Gain:     track.Gain,
-			Year:     track.Year,
-			Disc:     track.DiscNo,
-			Number:   track.TrackNo,
-			Duration: track.Duration,
+			Source:    c.key,
+			Ref:       track.Path,
+			Title:     track.Title,
+			Artist:    track.Artist,
+			ArtistRef: track.ArtistRef(),
+			Album:     track.Album,
+			AlbumRef:  track.AlbumRef(),
+			Genre:     track.Genre,
+			Format:    track.Format(),
+			Gain:      track.Gain,
+			Year:      track.Year,
+			Disc:      track.DiscNo,
+			Number:    track.TrackNo,
+			Duration:  track.Duration,
 		})
 	}
 

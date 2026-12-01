@@ -165,7 +165,7 @@ func (e *entry) track(key string) catalog.Track {
 	length, _ := audio.SecondsTime(e.Duration)
 
 	return catalog.Track{
-		Source: key, Ref: e.ID, Title: title, Artist: artist, Album: e.Album, AlbumRef: e.ID, Genre: "",
+		Source: key, Ref: e.ID, Title: title, Artist: artist, ArtistRef: "", Album: e.Album, AlbumRef: e.ID, Genre: "",
 		Format: audio.Format{}, Gain: audio.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
 		Duration: length,
 	}

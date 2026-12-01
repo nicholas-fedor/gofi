@@ -297,6 +297,21 @@ func (it *Item) Added() time.Time {
 	return added
 }
 
+// AlbumArtistID returns the ID of a track's album artist, as the artist listings name it: the
+// first of its album artists, or else the first of its artists.
+//
+// Returns:
+//   - string: the ID, or "" when the server names none.
+func (it *Item) AlbumArtistID() string {
+	for _, artists := range [][]NameID{it.AlbumArtists, it.ArtistItems} {
+		if len(artists) > 0 && artists[0].ID != "" {
+			return artists[0].ID
+		}
+	}
+
+	return ""
+}
+
 // AudioStream returns the first audio stream of a track's file.
 //
 // Returns:

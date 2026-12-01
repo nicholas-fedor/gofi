@@ -84,6 +84,34 @@ func TestFromItem(t *testing.T) {
 	}
 }
 
+// TestFromItemArtistRef covers an artist marked from a server's track sharing one favorites key
+// with the same artist the server's Artists view lists, and a track whose source lists no artists
+// keeping its artist by name.
+func TestFromItemArtistRef(t *testing.T) {
+	t.Parallel()
+
+	item := song("Angel")
+	item.Source, item.Ref, item.ArtistRef = "subsonic:3", "s-1", "ar-9"
+
+	fromTrack, err := fromItem(&item, KindArtist)
+	require.NoError(t, err)
+
+	listed := fromArtist(&catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack", Albums: 6})
+	assert.Equal(t, listed.Key(), fromTrack.Key())
+	assert.Empty(t, fromTrack.ArtistRef, "an artist is its own ref")
+
+	track, err := fromItem(&item, KindTrack)
+	require.NoError(t, err)
+	assert.Equal(t, "ar-9", track.ArtistRef, "a track keeps its artist's ref")
+	assert.Equal(t, "ar-9", track.AsTrack().ArtistRef)
+
+	item.Source, item.ArtistRef = "youtube:1", ""
+
+	byName, err := fromItem(&item, KindArtist)
+	require.NoError(t, err)
+	assert.Equal(t, Key{Source: "youtube:1", Ref: "Massive Attack", Kind: KindArtist}, byName.Key())
+}
+
 // TestFromListings covers the favorites of an album, an artist and a station a listing shows:
 // a station keeps its ID and when it was added, never its stream URL.
 func TestFromListings(t *testing.T) {

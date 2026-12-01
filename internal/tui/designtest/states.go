@@ -194,8 +194,9 @@ func ServerState() playback.State {
 //   - queue.Item: the item, with no Ref.
 func localItem(track *BoardTrack) queue.Item {
 	return queue.Item{
-		Source: source.LocalKey, Ref: "", Title: track.Title, Artist: BoardArtist, Album: BoardAlbum, AlbumRef: "",
-		Genre: "", From: catalog.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: BoardYear, Disc: 0,
+		Source: source.LocalKey, Ref: "", Title: track.Title, Artist: BoardArtist, ArtistRef: "", Album: BoardAlbum,
+		AlbumRef: "",
+		Genre:    "", From: catalog.Origin{}, Format: audio.Format{}, Gain: audio.Gain{}, Year: BoardYear, Disc: 0,
 		Number: 0, TrackCount: 0, Duration: track.Length,
 	}
 }
@@ -257,7 +258,8 @@ func QueueState() playback.State {
 	for i, track := range tracks {
 		queued = append(queued, queue.Entry{ID: uint64(queueFirstID + i), Item: queue.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
-			Album: track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
+			ArtistRef: "",
+			Album:     track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
 			Gain: audio.Gain{}, Year: BoardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}

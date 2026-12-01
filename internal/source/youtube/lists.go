@@ -228,7 +228,7 @@ func (s *service) googlePlaylists(ctx context.Context) ([]catalog.Playlist, erro
 func (s *service) googleTrack(item *google.Item, length time.Duration) catalog.Track {
 	return catalog.Track{
 		Source: s.key, Ref: item.Video, Title: firstOf(item.Title, item.Video), Artist: owner(item.Channel),
-		Album: "", AlbumRef: item.Video, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
+		ArtistRef: "", Album: "", AlbumRef: item.Video, Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
 		Disc: 0, Number: 0, Duration: length,
 	}
 }

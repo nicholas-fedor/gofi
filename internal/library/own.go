@@ -157,8 +157,8 @@ func playlistOf(playlist *playlists.Playlist) catalog.Playlist {
 //   - catalog.Track: the track.
 func Track(item *queue.Item) catalog.Track {
 	return catalog.Track{
-		Source: item.Source, Ref: item.Ref, Title: item.Title, Artist: item.Artist, Album: item.Album,
-		AlbumRef: item.AlbumRef, Genre: "", Format: item.Format, Gain: item.Gain, Year: item.Year, Disc: item.Disc,
-		Number: item.Number, Duration: item.Duration,
+		Source: item.Source, Ref: item.Ref, Title: item.Title, Artist: item.Artist, ArtistRef: item.ArtistRef,
+		Album: item.Album, AlbumRef: item.AlbumRef, Genre: "", Format: item.Format, Gain: item.Gain, Year: item.Year,
+		Disc: item.Disc, Number: item.Number, Duration: item.Duration,
 	}
 }

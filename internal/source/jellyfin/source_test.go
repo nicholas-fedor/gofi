@@ -25,7 +25,7 @@ import (
 )
 
 // TestServerTrack covers an audio item becoming a listed track with its album item's ID as its
-// album ref. The track joins several artists and falls back to the album artist. It names its
+// album ref and its album artist item's ID as its artist ref. The track joins several artists and falls back to the album artist. It names its
 // codec from its container when it has no streams. An item without an ID cannot play.
 func TestServerTrack(t *testing.T) {
 	t.Parallel()
@@ -34,13 +34,13 @@ func TestServerTrack(t *testing.T) {
 	item := api.Item{
 		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumID: "j7", AlbumArtist: "Massive Attack", Container: "mp3",
 		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
-		ParentIndexNumber: 1, ProductionYear: 1998,
+		ParentIndexNumber: 1, ProductionYear: 1998, AlbumArtists: []api.NameID{{ID: "a9", Name: "Massive Attack"}},
 	}
 
 	track, ok := server.track(&item)
 	require.True(t, ok)
 	assert.Equal(t, catalog.Track{
-		Source: serverKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
+		Source: serverKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser", ArtistRef: "a9",
 		Album: "Mezzanine", AlbumRef: "j7", Format: audio.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
 		Year: 1998, Disc: 1,
 		Number: 3, Duration: 329 * time.Second,

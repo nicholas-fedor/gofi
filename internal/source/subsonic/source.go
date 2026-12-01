@@ -293,8 +293,8 @@ func (s *server) searchCounts(
 //   - bool: whether the song can be played, which takes an ID.
 func (s *server) track(song *api.Song) (catalog.Track, bool) {
 	return catalog.Track{
-		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
-		AlbumRef: song.AlbumID, Genre: song.Genre,
+		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, ArtistRef: song.AlbumArtistID(),
+		Album: song.Album, AlbumRef: song.AlbumID, Genre: song.Genre,
 		Format: audio.Format{
 			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: max(song.BitRate, 0),
 		},

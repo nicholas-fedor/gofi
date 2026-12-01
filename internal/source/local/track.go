@@ -70,8 +70,8 @@ const (
 const albumRefSep = "\x1f"
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which the
-// catalog's album tracks and cover take. The ref joins its album artist, or its artist when that
-// tag is empty, with its album title.
+// catalog's album tracks and cover take. The ref joins the track's [Track.ArtistRef] with its
+// album title.
 //
 // Returns:
 //   - string: the ref, or "" for a track without an album title, which belongs to no album.
@@ -80,7 +80,16 @@ func (t *Track) AlbumRef() string {
 		return ""
 	}
 
-	return AlbumRef(cmp.Or(t.AlbumArtist, t.Artist), t.Album)
+	return AlbumRef(t.ArtistRef(), t.Album)
+}
+
+// ArtistRef returns the ref of the artist the catalog files the track's album under, as its
+// Artists view lists it: the album artist tag, or the artist tag when that is empty.
+//
+// Returns:
+//   - string: the ref, or "" for a track with neither tag.
+func (t *Track) ArtistRef() string {
+	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
 // Format returns how the track's file is encoded, for display. The codec is the one its stream
