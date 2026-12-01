@@ -73,6 +73,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		m.toasts.Tick(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
+	case ask.PressMsg:
+		return m.press(msg.Key)
 	default:
 		return m.panel.Lists(msg)
 	}

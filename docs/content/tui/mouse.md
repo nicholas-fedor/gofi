@@ -4,7 +4,7 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
@@ -59,6 +59,25 @@ The panels' borders hold more controls:
 - **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 
 In the source, sort and add source menus and Browse's picker menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. In Add YouTube and Edit YouTube, a click on the **Browser cookies** or **Google account** row checks or unchecks it, a click on a dimmed field checks its row, a click on the browser or profile picker opens its menu, and a click on an entry chooses it. In Import M3U/PLS, a click on a station checks or unchecks it. While a menu or dialog is open, clicks elsewhere do nothing else.
+
+## Context menus
+
+A right click on a track in the Tracks view puts the cursor on it and opens its menu below the pointer, titled with the track. The menu opens above the pointer near the panel's bottom, and to its left near the panel's right edge.
+
+```text
+╭─ Glory Box ─────────────╮
+│ Play              enter │
+│ Add to queue          a │
+│ Add album             A │
+│ Add to playlist…      P │
+│ Favorite              * │
+│─────────────────────────│
+│ Go to album             │
+│ Go to artist            │
+╰─────────────────────────╯
+```
+
+Each entry does what the key at its right does on the row. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player
 

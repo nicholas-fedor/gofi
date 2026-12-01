@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -154,6 +155,8 @@ type Panel struct {
 	cover *cover.Cover
 	// addTo is the Add to playlist menu.
 	addTo AddTo
+	// context is the context menu a right click opens.
+	context *menu.Context
 	// lists is the Playlists view.
 	lists Lists
 	// queue is the Queue view.
@@ -198,11 +201,10 @@ type Panel struct {
 //   - *Panel: the panel.
 func New(ctx context.Context, deps *Deps) *Panel {
 	built := &Panel{
-		tabs: nil, cover: nil, addTo: deps.AddTo, lists: deps.Lists, queue: deps.Queue, sourcesView: deps.SourcesView,
-		lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources,
+		tabs: nil, cover: nil, addTo: deps.AddTo, context: &menu.Context{}, lists: deps.Lists, queue: deps.Queue,
+		sourcesView: deps.SourcesView, lookup: nil, toasts: deps.Toasts, favorites: nil, sources: deps.Sources,
 		listed: nil, follower: deps.Follower, warm: warm.New(ctx, deps.Follower), log: deps.Log, run: deps.Run,
-		now:     deps.Now,
-		control: deps.Control, marks: marks.New(),
+		now: deps.Now, control: deps.Control, marks: marks.New(),
 	}
 
 	// The list reads the open tab and what it counts as it lists the sources, once the tabs and the
@@ -232,7 +234,7 @@ func New(ctx context.Context, deps *Deps) *Panel {
 	built.cover = cover.New(&cover.Deps{
 		Log: deps.Log, Run: deps.Run, Tabs: built.tabs, Search: deps.Search, NowPlaying: deps.NowPlaying,
 		NewSettings: deps.NewSettings, SettingsNoted: deps.SettingsNoted, Scanner: deps.Scanner,
-		Toasts: deps.Toasts, AddTo: deps.AddTo, Beneath: deps.Beneath,
+		Toasts: deps.Toasts, AddTo: deps.AddTo, Context: built.context, Beneath: deps.Beneath,
 		ListedKey: built.listed.ListedKey,
 		Favorite:  built.toggleFavorite, OpenAddTo: built.openAddTo, Browse: built.Browse, Key: deps.Key,
 	})
@@ -260,7 +262,8 @@ func (p *Panel) Cover() *cover.Cover {
 //
 // While the Search view, the Now playing view or the Settings view shows in place of the open tab,
 // it draws that view. Otherwise it draws the open view's panel, with the add source menu over the
-// Sources panel while it is open. The Add to playlist menu shows over the view while it is open.
+// Sources panel while it is open. The Add to playlist menu and the context menu show over the view
+// while they are open, the context menu within the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -273,6 +276,15 @@ func (p *Panel) Draw(
 ) {
 	if p.addTo.Showing() {
 		defer p.addTo.Draw(cv, area, pal)
+	}
+
+	if p.context.Showing() {
+		inside := layout.Rect{
+			Col: area.Col + 1, Row: area.Row + 1, Width: area.Width - style.BorderCells,
+			Height: area.Height - style.BorderCells,
+		}
+
+		defer p.context.Draw(cv, &inside, pal)
 	}
 
 	if p.cover.TabHidden() {

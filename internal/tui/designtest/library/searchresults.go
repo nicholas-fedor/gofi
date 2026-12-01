@@ -103,9 +103,8 @@ func NavidromeSearchResults() catalog.Results {
 	for i, title := range []string{"Music Is Math", "Dawn Chorus"} {
 		tracks = append(tracks, catalog.Track{
 			Source: SearchNavidromeKey, Ref: fmt.Sprintf("tr-%d", i+1), Title: title, Artist: SearchArtist,
-			ArtistRef: "",
-			Album:     geogaddi, AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
-			Disc: 0, Number: 0, Duration: 0,
+			ArtistRef: "", Album: geogaddi, AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{},
+			Year: 0, Disc: 0, Number: 0, Duration: 0,
 		})
 	}
 

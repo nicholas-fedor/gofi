@@ -7,7 +7,9 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+	"testing/synctest"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -52,6 +54,28 @@ func favoredBoards(board string) (boardBuild, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// TestContextMenuFavorite covers the favorite entry of a track's context menu, on the Tracks board
+// with its favorite tracks: Unfavorite on a favorite, such as Glory Box, and Favorite on any other
+// track, such as La femme d'argent.
+func TestContextMenuFavorite(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := tracksBuild(keepTracks)(t, "tracks-120x36", 120, 36)
+
+		col, row := r.Cell("Glory Box")
+		r.RightClick(col, row)
+		assert.Contains(t, r.Frame(), "Unfavorite", "a favorite")
+
+		r.Press(keymap.Esc)
+
+		col, row = r.Cell("La femme d’argent")
+		r.RightClick(col, row)
+		assert.Contains(t, r.Frame(), "│ Favorite ", "a track that is no favorite")
+		assert.NotContains(t, r.Frame(), "Unfavorite")
+	})
 }
 
 // favoriteMarked returns build with the favorite key pressed on the row under the cursor, whose

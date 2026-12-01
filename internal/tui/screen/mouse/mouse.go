@@ -240,7 +240,8 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// mouseDown handles a press of a mouse button. Only the left button clicks. An open source, sort or
+// mouseDown handles a press of a mouse button. The left button clicks, and the right one opens a
+// context menu. An open source, sort or
 // add source menu takes every click, and a click outside it closes it. The Sources view's remove
 // dialog keeps every click from the zones outside it, as it keeps every key. So do the flow dialogs
 // and the first run's Welcome dialog, the one on top. A toast shows over them all and takes a click
@@ -254,6 +255,10 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the click starts, or nil.
 func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 	m.drag = player.SeekDrag{}
+
+	if at.Button == tea.MouseRight {
+		return m.rightClick(at)
+	}
 
 	if at.Button != tea.MouseLeft {
 		return nil
@@ -327,6 +332,30 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 	cmd, _ := m.viewScroll(zone.Tag, key)
 
 	return cmd
+}
+
+// rightClick opens the context menu of the zone a right click hit, at the pointer, closing the
+// Add to playlist menu or a context menu already open. While a view's menu, the help overlay or a
+// dialog is open, a right click does nothing. It gives the focus to the panel it hits, as a click
+// does.
+//
+// Parameters:
+//   - at: where the press came.
+//
+// Returns:
+//   - tea.Cmd: what moving the cursor to the row started, or nil.
+func (m *Mouse) rightClick(at tea.Mouse) tea.Cmd {
+	width, height := m.size()
+	if m.help.Open || m.dialogs.Holds(width, height) || m.panel.Cover().Menu() != nil {
+		return nil
+	}
+
+	zone, _ := m.zones.At(at.X, at.Y)
+
+	m.panel.CloseMenus()
+	m.focus(at.X, at.Y, zone.Tag)
+
+	return m.panel.ContextClick(zone.Tag, at.X, at.Y)
 }
 
 // viewClick hands a click to the open dialog or the view whose zone it hit, among the dialogs and

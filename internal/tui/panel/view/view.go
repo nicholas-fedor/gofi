@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -27,6 +28,11 @@ type Pointer interface {
 	// Scroll acts on a step of the wheel over the zone with tag, where key is the step as a list
 	// key, such as down.
 	Scroll(tag any, key string) (tea.Cmd, bool)
+	// Context acts on a right click of the zone with tag. On a row it puts the cursor there, as a
+	// click does, and returns the entries of its context menu that are the view's own, such as
+	// Play, each naming the key that does the same, with what moving the cursor started. It
+	// reports false for a zone with no menu.
+	Context(tag any) ([]menu.ContextItem, tea.Cmd, bool)
 }
 
 // Shown is a view as the TUI reads it while the main panel shows it: the row under its cursor,

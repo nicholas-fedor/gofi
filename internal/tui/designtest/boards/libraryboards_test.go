@@ -39,10 +39,40 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return artistsAddingBoard, true
 	case "tracks-120x36":
 		return tracksBoard, true
+	case "tracks-120x36-context-menu":
+		return tracksContextBoard, true
 	default:
 		return nil, false
 	}
 }
+
+// tracksContextBoard builds the Tracks board with a right click on Dissolved Girl, the row under
+// the cursor, which opens the track's context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksBoard(t, board, width, height)
+	r.RightClick(contextCol, contextRow)
+
+	return r
+}
+
+// Where the context menu board's right click lands: on Dissolved Girl's title, in the Tracks view.
+const (
+	// contextCol is the column of the right click.
+	contextCol = 30
+	// contextRow is the row of the right click.
+	contextRow = 4
+)
 
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks
 // landed and the cursor on Man Next Door.

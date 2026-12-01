@@ -4,6 +4,7 @@
 package screen_test
 
 import (
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -264,6 +265,83 @@ func TestOtherPickers(t *testing.T) {
 		tracks.clickText(t, "Local ▾", 0)
 		assert.True(t, menuShows(tracks.Rig), "the Tracks view's picker")
 	})
+}
+
+// TestContextMenu covers the context menu a right click opens on a row of the Tracks view:
+//   - the cursor moves to the row, and the menu opens below the pointer, titled with the track. The
+//     view's own entries come first, then Add to playlist…, then Go to album and Go to artist below
+//     a rule.
+//   - enter on Play plays from the track, as enter does on the row.
+//   - a click on Add to queue adds the track, as a does.
+//   - Go to album opens the album's detail.
+//   - esc closes the menu.
+//   - a right click on no row opens nothing.
+func TestContextMenu(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}, nil, nil)
+
+		tracks.clickText(t, "♪ Tracks", 0)
+		col, row := tracks.cellOf(t, "Glory Box", 0)
+
+		tracks.RightClick(col, row)
+		lines := tracks.Lines()
+		require.Contains(t, lines[row+1], "─ Glory Box ─", "titled with the track, below the pointer")
+		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
+		assert.Equal(t, []string{"Play", "Add to queue", "Add album", "Add to playlist…", "Go to album", "Go to artist"},
+			menuLabels(lines[row+2:row+10], box))
+		assert.True(t, selected(t, tracks.Rig, "Glory Box"), "the cursor moves to the row")
+
+		tracks.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
+		tracks.Press("enter")
+		assert.NotContains(t, tracks.Lines()[row+2], "Play", "a choice closes the menu")
+
+		tracks.RightClick(col, row)
+		tracks.Ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once()
+		tracks.clickText(t, "Add to queue", row)
+
+		tracks.RightClick(col, row)
+		tracks.Press("esc")
+		assert.NotContains(t, tracks.Lines()[row+2], "Play", "esc closes the menu")
+
+		tracks.RightClick(col, row)
+		tracks.clickText(t, "Go to album", row)
+		assert.Equal(t, "Albums › Dummy", crumb(tracks.Rig))
+
+		before := tracks.Lines()
+		tracks.RightClick(0, 0)
+		assert.Equal(t, before, tracks.Lines(), "no menu on the header")
+	})
+}
+
+// menuLabels returns the labels of the context menu's entries on rows, read from the box's left
+// border. The rule and the bottom border hold no label.
+//
+// Parameters:
+//   - rows: the menu's rows below its title, the rule among them.
+//   - box: the column of the box's left border.
+//
+// Returns:
+//   - []string: the labels, in order.
+func menuLabels(rows []string, box int) []string {
+	var labels []string
+
+	for _, row := range rows {
+		inside, ok := strings.CutPrefix(string([]rune(row)[box:]), "│ ")
+		if !ok {
+			continue
+		}
+
+		if label, _, _ := strings.Cut(strings.TrimSpace(inside), "  "); label != "" {
+			labels = append(labels, label)
+		}
+	}
+
+	return labels
 }
 
 // TestViewKeepsFrame covers the update keeping the frame it drew, which View renders and which

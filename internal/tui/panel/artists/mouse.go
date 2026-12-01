@@ -6,6 +6,7 @@ package artists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -43,6 +44,19 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 
 	return s.point(zone.Pane, zone.Index), true
+}
+
+// Context opens no context menu, since no zone of the view has one.
+//
+// Parameters:
+//   - tag: unused.
+//
+// Returns:
+//   - []menu.ContextItem: nil.
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
+	return nil, nil, false
 }
 
 // DoubleClick acts on a double-click of a row as enter does: it moves into an artist's albums,

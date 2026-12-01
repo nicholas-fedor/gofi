@@ -11,6 +11,7 @@ import (
 	"charm.land/bubbletea/v2"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -200,6 +201,76 @@ func (_c *MockNowPlaying_Close_Call) Return() *MockNowPlaying_Close_Call {
 
 func (_c *MockNowPlaying_Close_Call) RunAndReturn(run func()) *MockNowPlaying_Close_Call {
 	_c.Run(run)
+	return _c
+}
+
+// Context provides a mock function for the type MockNowPlaying
+func (_mock *MockNowPlaying) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+	ret := _mock.Called(tag)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Context")
+	}
+
+	var r0 []menu.ContextItem
+	var r1 tea.Cmd
+	var r2 bool
+	if returnFunc, ok := ret.Get(0).(func(any) ([]menu.ContextItem, tea.Cmd, bool)); ok {
+		return returnFunc(tag)
+	}
+	if returnFunc, ok := ret.Get(0).(func(any) []menu.ContextItem); ok {
+		r0 = returnFunc(tag)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]menu.ContextItem)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(any) tea.Cmd); ok {
+		r1 = returnFunc(tag)
+	} else {
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(tea.Cmd)
+		}
+	}
+	if returnFunc, ok := ret.Get(2).(func(any) bool); ok {
+		r2 = returnFunc(tag)
+	} else {
+		r2 = ret.Get(2).(bool)
+	}
+	return r0, r1, r2
+}
+
+// MockNowPlaying_Context_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Context'
+type MockNowPlaying_Context_Call struct {
+	*mock.Call
+}
+
+// Context is a helper method to define mock.On call
+//   - tag any
+func (_e *MockNowPlaying_Expecter) Context(tag any) *MockNowPlaying_Context_Call {
+	return &MockNowPlaying_Context_Call{Call: _e.mock.On("Context", tag)}
+}
+
+func (_c *MockNowPlaying_Context_Call) Run(run func(tag any)) *MockNowPlaying_Context_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 any
+		if args[0] != nil {
+			arg0 = args[0].(any)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockNowPlaying_Context_Call) Return(contextItems []menu.ContextItem, cmd tea.Cmd, b bool) *MockNowPlaying_Context_Call {
+	_c.Call.Return(contextItems, cmd, b)
+	return _c
+}
+
+func (_c *MockNowPlaying_Context_Call) RunAndReturn(run func(tag any) ([]menu.ContextItem, tea.Cmd, bool)) *MockNowPlaying_Context_Call {
+	_c.Call.Return(run)
 	return _c
 }
 

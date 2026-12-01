@@ -6,6 +6,7 @@ package settings
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 )
@@ -65,6 +66,19 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	default:
 		return s.appearance.Click(tag)
 	}
+}
+
+// Context opens no context menu, since no zone of the view has one.
+//
+// Parameters:
+//   - tag: unused.
+//
+// Returns:
+//   - []menu.ContextItem: nil.
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
+	return nil, nil, false
 }
 
 // DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.

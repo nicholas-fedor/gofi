@@ -363,8 +363,8 @@ func TestLineupTotals(t *testing.T) {
 	assert.Zero(t, n)
 }
 
-// TestLineupByKey covers finding a source by its key and activating it in a new generation, even
-// when it is active already. An unlisted key changes nothing.
+// TestLineupByKey covers finding a source by its key, telling whether it is listed, and activating
+// it in a new generation, even when it is active already. An unlisted key changes nothing.
 func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 
@@ -373,6 +373,8 @@ func TestLineupByKey(t *testing.T) {
 	src, ok := set.follower.ByKey("s2")
 	assert.Equal(t, "source 2", src.Name)
 	assert.True(t, ok)
+	assert.False(t, set.Lists("gone"))
+	assert.True(t, set.Lists("s2"))
 	assert.False(t, set.Activate("gone"))
 	assert.True(t, set.Activate("s0"), "the active source starts a new generation")
 	assert.True(t, set.Activate("s2"))

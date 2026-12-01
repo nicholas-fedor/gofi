@@ -5,6 +5,8 @@ package radio
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 )
 
 // rowZone is a station row of the Radio view. A click selects the station, and a double-click
@@ -51,6 +53,19 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 
 		return s.browse.Click(tag)
 	}
+}
+
+// Context opens no context menu, since no zone of the view has one.
+//
+// Parameters:
+//   - tag: unused.
+//
+// Returns:
+//   - []menu.ContextItem: nil.
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
+	return nil, nil, false
 }
 
 // DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter

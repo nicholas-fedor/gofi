@@ -50,6 +50,36 @@ func TestItemRow(t *testing.T) {
 	assert.Equal(t, favorites.KindStation, ItemRow(&stream).Kind)
 }
 
+// TestRowTitle covers the title each kind of row gives its context menu.
+func TestRowTitle(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		// row is the row.
+		row Row
+		// want is its title.
+		want string
+	}{
+		"favorite": {row: Row{Favorite: &favorites.Favorite{Title: "Mezzanine"}}, want: "Mezzanine"},
+		"play":     {row: Row{Play: &history.Play{Title: "Angel"}}, want: "Angel"},
+		"item":     {row: Row{Item: &queue.Item{Title: "Teardrop"}}, want: "Teardrop"},
+		"station":  {row: Row{Station: &stations.Station{Name: "FIP"}}, want: "FIP"},
+		"found":    {row: Row{Found: &directory.Station{Name: "NTS"}}, want: "NTS"},
+		"track":    {row: Row{Track: catalog.Track{Title: "Exchange"}}, want: "Exchange"},
+		"album":    {row: Row{Album: catalog.Album{Title: "Blue Lines"}}, want: "Blue Lines"},
+		"artist":   {row: Row{Artist: catalog.Artist{Name: "Portishead"}}, want: "Portishead"},
+		"nothing":  {row: Row{}, want: ""},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.row.Title())
+		})
+	}
+}
+
 // TestRowSubject covers what a row's favorite is made of.
 //
 // The subject holds every field of the row but Found. A play becomes its queue item with the

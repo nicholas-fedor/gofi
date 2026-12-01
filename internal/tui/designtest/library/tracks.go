@@ -84,8 +84,7 @@ func (b *TracksBrowser) From(
 
 		favs = append(favs, favorites.Favorite{
 			Added: time.Time{}, Source: track.Source, Ref: track.Ref, Title: track.Title, Artist: track.Artist,
-			ArtistRef: "",
-			Album:     track.Album, AlbumRef: track.AlbumRef, Year: track.Year, Duration: track.Duration,
+			ArtistRef: "", Album: track.Album, AlbumRef: track.AlbumRef, Year: track.Year, Duration: track.Duration,
 			Kind: favorites.KindTrack, Availability: availability.Available,
 		})
 	}
@@ -153,7 +152,7 @@ func pageOf[T any](
 
 // BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
 // them to a full first page, so the window keeps the total the source reports. Each track's ref is
-// its row.
+// its row, and each named track carries its artist and album refs as the local files give them.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -194,6 +193,7 @@ func BoardTracks() []catalog.Track {
 	tracks := TrackListing(source.LocalKey, catalog.DefaultPageSize)
 	for i, track := range named {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
+		tracks[i].ArtistRef, tracks[i].AlbumRef = track.artist, track.artist+"\x1f"+track.album
 		tracks[i].Duration = track.length
 	}
 
@@ -213,9 +213,9 @@ func BoardTracks() []catalog.Track {
 func LocalTrack(title string) catalog.Track {
 	return catalog.Track{
 		Source: source.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: designtest.BoardArtist,
-		ArtistRef: "",
-		Album:     designtest.BoardAlbum, AlbumRef: designtest.BoardArtist + "\x1f" + designtest.BoardAlbum, Genre: "",
-		Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(5, 0),
+		ArtistRef: "", Album: designtest.BoardAlbum, AlbumRef: designtest.BoardArtist + "\x1f" + designtest.BoardAlbum,
+		Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0, Disc: 0, Number: 0,
+		Duration: designtest.MinSec(5, 0),
 	}
 }
 
@@ -234,9 +234,8 @@ func TrackListing(key string, n int) []catalog.Track {
 	for i := range n {
 		tracks = append(tracks, catalog.Track{
 			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
-			ArtistRef: "",
-			Album:     "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{}, Year: 0,
-			Disc: 0, Number: 0, Duration: designtest.MinSec(3, 0),
+			ArtistRef: "", Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{},
+			Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(3, 0),
 		})
 	}
 

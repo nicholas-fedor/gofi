@@ -258,8 +258,7 @@ func QueueState() playback.State {
 	for i, track := range tracks {
 		queued = append(queued, queue.Entry{ID: uint64(queueFirstID + i), Item: queue.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
-			ArtistRef: "",
-			Album:     track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
+			ArtistRef: "", Album: track.album, AlbumRef: "", Genre: "", From: catalog.Origin{}, Format: audio.Format{},
 			Gain: audio.Gain{}, Year: BoardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}

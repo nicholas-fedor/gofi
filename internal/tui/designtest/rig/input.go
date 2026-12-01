@@ -154,6 +154,18 @@ func (r *Rig) Pressed(key string) tea.Msg {
 	return cmd()
 }
 
+// RightClick presses and releases the right button at a cell, and runs every command each starts.
+//
+// Parameters:
+//   - col: the cell's column.
+//   - row: the cell's row.
+func (r *Rig) RightClick(col, row int) {
+	r.tb.Helper()
+
+	r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseRight, Mod: 0})
+	r.Send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseRight, Mod: 0})
+}
+
 // Type hands the TUI the keys that type text, one rune at a time, without running the commands
 // they start.
 //

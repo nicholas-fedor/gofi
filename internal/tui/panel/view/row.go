@@ -4,6 +4,8 @@
 package view
 
 import (
+	"cmp"
+
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -89,5 +91,28 @@ func (r *Row) Subject() favorites.Subject {
 	return favorites.Subject{
 		Favorite: r.Favorite, Play: play, Item: r.Item, Station: r.Station, Artist: r.Artist, Album: r.Album,
 		Track: r.Track, Kind: r.Kind,
+	}
+}
+
+// Title returns what the row names, as its context menu's title shows it: a track's or an
+// album's title, an artist's name, a station's name, or a queue item's, a favorite's or a play's
+// title.
+//
+// Returns:
+//   - string: the title, or "" for a row that holds nothing.
+func (r *Row) Title() string {
+	switch {
+	case r.Favorite != nil:
+		return r.Favorite.Title
+	case r.Play != nil:
+		return r.Play.Title
+	case r.Item != nil:
+		return r.Item.Title
+	case r.Station != nil:
+		return r.Station.Name
+	case r.Found != nil:
+		return r.Found.Name
+	default:
+		return cmp.Or(r.Track.Title, r.Album.Title, r.Artist.Name)
 	}
 }

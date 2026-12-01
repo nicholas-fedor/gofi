@@ -88,6 +88,19 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// Context opens no context menu, since no zone of the view has one.
+//
+// Parameters:
+//   - tag: unused.
+//
+// Returns:
+//   - []menu.ContextItem: nil.
+//   - tea.Cmd: nil.
+//   - bool: always false.
+func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
+	return nil, nil, false
+}
+
 // DoubleClick acts on a double-click of a card as enter does. It focuses the card and tests its
 // server or asks to sign in to it. While the add source menu or the remove dialog shows, it does
 // nothing.

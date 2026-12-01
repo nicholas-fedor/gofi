@@ -28,10 +28,11 @@ func (p *Panel) Art(area layout.Rect) []artwork.Want {
 	return part.Art(area)
 }
 
-// CloseMenus closes the Add to playlist menu. The views' menus close as a layout without the main
-// panel resizes them.
+// CloseMenus closes the Add to playlist menu and the context menu. The views' menus close as a
+// layout without the main panel resizes them.
 func (p *Panel) CloseMenus() {
 	p.addTo.Close()
+	p.context.Close()
 }
 
 // HelpAllowed reports whether the help key opens the help overlay.
@@ -50,8 +51,8 @@ func (p *Panel) HelpAllowed(width, height int) bool {
 
 // MenuClick hands a click to an open menu.
 //
-// The open tab's view takes every click while it shows a menu. A click outside any other menu
-// closes it.
+// The open tab's view takes every click while it shows a menu. A click on an entry of the context
+// menu chooses it. A click outside any other menu closes it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -66,17 +67,22 @@ func (p *Panel) MenuClick(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
+	if item, chosen := p.context.Click(tag); chosen {
+		return p.choose(&item), true
+	}
+
 	if p.outsideMenu(tag) {
 		p.CloseMenus()
 
 		return nil, true
 	}
 
-	return nil, false
+	return nil, p.context.Holds(tag)
 }
 
-// MenuKey hands a key press to the open menu: one of the open tab's view, or the Add to playlist
-// menu. A view's menu leaves the quit keys to the global keys.
+// MenuKey hands a key press to the open menu: one of the open tab's view, the Add to playlist menu
+// or the context menu, which takes every key. A view's menu leaves the quit keys to the global
+// keys.
 //
 // Parameters:
 //   - key: the key press.
@@ -92,6 +98,12 @@ func (p *Panel) MenuKey(key string) (tea.Cmd, bool) {
 	switch {
 	case p.addTo.Showing():
 		return p.addTo.Key(key), true
+	case p.context.Showing():
+		if item, chosen := p.context.Key(key); chosen {
+			return p.choose(&item), true
+		}
+
+		return nil, true
 	default:
 		return nil, false
 	}
@@ -99,8 +111,9 @@ func (p *Panel) MenuKey(key string) (tea.Cmd, bool) {
 
 // MenuScroll hands a step of the wheel to an open menu.
 //
-// The open tab's view takes every step while it shows a menu. While the Add to playlist menu is
-// open, a step outside it goes nowhere.
+// The open tab's view takes every step while it shows a menu. The context menu moves its cursor
+// for a step over it. While the Add to playlist menu or the context menu is open, a step outside it
+// goes nowhere.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for no zone.
@@ -114,6 +127,12 @@ func (p *Panel) MenuScroll(tag any, key string) (tea.Cmd, bool) {
 		cmd, _ := part.Scroll(tag, key)
 
 		return cmd, true
+	}
+
+	if p.context.Holds(tag) {
+		p.context.Scroll(key)
+
+		return nil, true
 	}
 
 	return nil, p.outsideMenu(tag)
@@ -218,7 +237,7 @@ func (p *Panel) Typed(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether it is.
 func (p *Panel) outsideMenu(tag any) bool {
-	return p.cover.MenuOpen() && !p.addTo.Holds(tag)
+	return p.cover.MenuOpen() && !p.addTo.Holds(tag) && !p.context.Holds(tag)
 }
 
 // typingPart returns the view a field of which has the focus, in a layout that draws the main

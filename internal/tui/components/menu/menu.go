@@ -121,13 +121,32 @@ func Draw(cv *canvas.Canvas, panel *layout.Rect, picker int, geometry *Layout, p
 
 	box := layout.Rect{Col: col, Row: panel.Row + 1, Width: width, Height: rows + ruled + style.BorderCells}
 
+	drawBox(cv, &box, geometry, pal)
+}
+
+// drawBox draws a menu's box with as many of its entries as the box holds, those around the
+// cursor, the box taking the clicks between them with the layout's BoxTag.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the menu, including its border.
+//   - geometry: the menu's rows, its cursor and where its names go.
+//   - pal: the styles to draw with.
+func drawBox(cv *canvas.Canvas, box *layout.Rect, geometry *Layout, pal *style.Palette) {
+	ruled := 0
+	if geometry.Rule > 0 {
+		ruled = 1
+	}
+
+	rows := box.Height - style.BorderCells - ruled
+
 	edge, fill := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
-	style.DrawRoundBox(cv, &box, edge, fill)
+	style.DrawRoundBox(cv, box, edge, fill)
 	cv.Mark(box.Col, box.Row, box.Width, box.Height, geometry.BoxTag)
 
 	first := paging.Scrolled(0, geometry.Cursor, rows, len(geometry.Rows))
 	for i := range rows {
-		drawEntry(cv, &box, geometry, first, first+i, pal)
+		drawEntry(cv, box, geometry, first, first+i, pal)
 	}
 }
 

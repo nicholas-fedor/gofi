@@ -145,6 +145,18 @@ func (s *Sources) Generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
+// Lists reports whether the TUI lists the source with a key, so that it can make it the active
+// one.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *Sources) Lists(key string) bool {
+	return s.follower.IndexOf(key) >= 0
+}
+
 // Refresh drops what the active source's browser keeps, when it keeps anything, and starts a
 // new generation, so the listing is asked for again.
 func (s *Sources) Refresh() {

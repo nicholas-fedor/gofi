@@ -50,6 +50,13 @@ type LinkScrobbleMsg struct {
 	Service string
 }
 
+// PressMsg asks the TUI to act on a key press as if it were typed, as a choice in a context menu
+// does with the key it names.
+type PressMsg struct {
+	// Key is the key press, as [tea.KeyPressMsg.String] names it.
+	Key string
+}
+
 // WelcomeMsg asks for the first run's Welcome dialog, which shows in place of the open tab.
 type WelcomeMsg struct{}
 

@@ -59,6 +59,26 @@ const (
 	TestCopy = "Test"
 )
 
+// Entries of the context menus, from the context menu board.
+const (
+	// PlayLabel plays what the menu acts on.
+	PlayLabel = "Play"
+	// AddToQueueLabel adds it to the queue.
+	AddToQueueLabel = "Add to queue"
+	// AddAlbumLabel adds a track's whole album to the queue.
+	AddAlbumLabel = "Add album"
+	// AddToPlaylistLabel opens the Add to playlist menu for it.
+	AddToPlaylistLabel = "Add to playlist…"
+	// FavoriteLabel marks it as a favorite.
+	FavoriteLabel = "Favorite"
+	// UnfavoriteLabel unmarks a favorite.
+	UnfavoriteLabel = "Unfavorite"
+	// GoToAlbumLabel opens a track's album.
+	GoToAlbumLabel = "Go to album"
+	// GoToArtistLabel opens an artist's albums.
+	GoToArtistLabel = "Go to artist"
+)
+
 // AppearanceLabel returns how an appearance choice names a ui.appearance value.
 //
 // Parameters:

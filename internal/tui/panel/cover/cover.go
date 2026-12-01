@@ -33,6 +33,13 @@ type AddTo interface {
 	Key(key string) tea.Cmd
 }
 
+// ContextMenu is the context menu a right click opens, which shows over the view as the Add to
+// playlist menu does.
+type ContextMenu interface {
+	// Showing reports whether the menu is open.
+	Showing() bool
+}
+
 // Deps is what a [Cover] shows and reaches outside itself through.
 type Deps struct {
 	// Log receives the failures of the rescan the Settings view asks for.
@@ -58,6 +65,8 @@ type Deps struct {
 	Toasts Toasts
 	// AddTo is the Add to playlist menu.
 	AddTo AddTo
+	// Context is the context menu.
+	Context ContextMenu
 	// Beneath reports whether the first run's dialog shows in the open tab's place.
 	Beneath func() bool
 	// ListedKey returns the key of the source the open view lists, or "" for none.
@@ -88,6 +97,8 @@ type Cover struct {
 	toasts Toasts
 	// addTo is the Add to playlist menu.
 	addTo AddTo
+	// context is the context menu.
+	context ContextMenu
 	// log receives the failures of the rescan.
 	log *zerolog.Logger
 	// run turns work into a command that runs outside the update loop.
@@ -122,8 +133,8 @@ type Cover struct {
 func New(deps *Deps) *Cover {
 	return &Cover{
 		search: deps.Search, nowPlaying: deps.NowPlaying, settings: nil, scanner: deps.Scanner, toasts: deps.Toasts,
-		addTo: deps.AddTo, log: deps.Log, run: deps.Run, tabs: deps.Tabs, newSettings: deps.NewSettings,
-		settingsNoted: deps.SettingsNoted, beneath: deps.Beneath,
+		addTo: deps.AddTo, context: deps.Context, log: deps.Log, run: deps.Run, tabs: deps.Tabs,
+		newSettings: deps.NewSettings, settingsNoted: deps.SettingsNoted, beneath: deps.Beneath,
 		listedKey: deps.ListedKey, favorite: deps.Favorite, openAddTo: deps.OpenAddTo, browse: deps.Browse,
 		key: deps.Key,
 	}
@@ -211,13 +222,13 @@ func (c *Cover) Menu() view.View { //nolint:ireturn // The views are of many typ
 
 // MenuOpen reports whether a menu is open, which takes every key press while it shows.
 //
-// That is a menu of the open tab's view, such as the add source menu, or the Add to playlist menu.
-// No two show together.
+// That is a menu of the open tab's view, such as the add source menu, the Add to playlist menu or
+// the context menu. No two show together.
 //
 // Returns:
 //   - bool: whether a menu is open.
 func (c *Cover) MenuOpen() bool {
-	return c.Menu() != nil || c.addTo.Showing()
+	return c.Menu() != nil || c.addTo.Showing() || c.context.Showing()
 }
 
 // NowPlaying returns the Now playing view.
