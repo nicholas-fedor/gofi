@@ -197,6 +197,40 @@ func TestModeIconClicks(t *testing.T) {
 	})
 }
 
+// TestDoubleClickToggles covers a double-click on a control that turns something on or off acting
+// once, as a single click does.
+//
+// Play and pause, shuffle, the mute, the info block and Settings each act once. The controller
+// expects one call for each, so a second call fails the test. The skip control and repeat take
+// both clicks. The fake controller keeps its state, so each repeat click asks for the same next
+// mode.
+func TestDoubleClickToggles(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		top := 36 - nowPlayingRows
+
+		r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
+		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		r.Ctrl.EXPECT().SetVolume(mock.Anything, 0.0).Return(nil).Once()
+		r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Twice()
+		r.Ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Twice()
+
+		r.DoubleClick(r.cellOf(t, style.GlyphPauseLeft, top))
+		r.DoubleClick(r.cellOf(t, style.GlyphShuffle, top))
+		r.DoubleClick(r.cellOf(t, "♪ 72%", top))
+		r.DoubleClick(r.cellOf(t, style.GlyphNext+style.GlyphNextBar, top))
+		r.DoubleClick(r.cellOf(t, style.GlyphRepeat, top))
+
+		r.DoubleClick(r.cellOf(t, "Mezzanine · 1998", top))
+		assert.Equal(t, "Now playing", crumb(r.Rig), "the Now playing view opens and stays open")
+
+		r.DoubleClick(r.cellOf(t, "⚙ Settings", 0))
+		assert.Equal(t, "Settings › Appearance", crumb(r.Rig), "the Settings view opens and stays open")
+	})
+}
+
 // longQueue returns a playing queue of n three-minute tracks with the entry at current playing.
 //
 // Parameters:

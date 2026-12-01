@@ -174,8 +174,9 @@ func (m *Mouse) Reset() {
 }
 
 // clickTag clicks a zone. A second click on the same zone within 400 ms of the first opens it when
-// it opens, and starts the count over. The zones of the views that own their zones take their
-// clicks and double-clicks through the views.
+// it opens, and starts the count over. A second click on a zone that toggles does nothing, so a
+// double-click on it acts once. The zones of the views that own their zones take their clicks and
+// double-clicks through the views.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
@@ -191,6 +192,12 @@ func (m *Mouse) clickTag(tag any) tea.Cmd {
 			m.last = nil
 
 			return cmd
+		}
+
+		if toggles(tag) {
+			m.last = nil
+
+			return nil
 		}
 	}
 

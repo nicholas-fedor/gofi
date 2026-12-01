@@ -118,6 +118,27 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// toggles reports whether a click on a zone of the chrome turns something on or off, so that a
+// double-click on it acts once: Settings, play and pause, shuffle, the mute and the info block,
+// which shows and hides the Now playing view. The skip controls and repeat, which steps through
+// its modes, take every click.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit, or nil.
+//
+// Returns:
+//   - bool: whether the zone toggles.
+func toggles(tag any) bool {
+	switch zone := tag.(type) {
+	case sidebar.SettingsZone, transport.VolumeZone, player.NowViewZone:
+		return true
+	case transport.ControlZone:
+		return zone.Key == keymap.Space || zone.Key == keymap.Shuffle
+	default:
+		return false
+	}
+}
+
 // zoneOpen does what the second click of a double-click on a zone of the chrome does, after the
 // first selected it: an entry of the mini player's up next list or of the Up next panel plays, as
 // enter does on it.

@@ -4,7 +4,7 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing. The skip controls and repeat take every click.
 
 ## Everywhere
 
