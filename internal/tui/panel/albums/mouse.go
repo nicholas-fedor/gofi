@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -86,8 +87,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click while the album detail shows, which takes it: a track's row
-// gives its context menu. The list and the grid give none.
+// Context acts on a right click of a row or a card: it selects the album, as a click does, and
+// gives the entries of its context menu: Open, Play, Shuffle and Add to queue. While the album
+// detail shows, it takes the right click, and a track's row gives the track's entries.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -101,7 +103,19 @@ func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
 		return s.detail.Context(tag)
 	}
 
-	return nil, nil, false
+	switch tag.(type) {
+	case rowZone, cardZone:
+		cmd, _ := s.Click(tag)
+
+		return []menu.ContextItem{
+			{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+			{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
+			{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
+			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+		}, cmd, true
+	default:
+		return nil, nil, false
+	}
 }
 
 // DoubleClick acts on a double-click of a row or a card: it selects the album and opens its album

@@ -42,6 +42,8 @@ func albumsBoards(board string) (boardBuild, bool) {
 		return localAlbumsBoard(keymap.SourceMenu), true
 	case "albums-80x24-sort-menu":
 		return localAlbumsBoard(keymap.SortMenu), true
+	case "albums-120x36-context-menu":
+		return albumsContextBoard, true
 	case "albums-120x36-sidebar-focus":
 		// shift+tab hands the sidebar the focus, with its cursor on the open view's row, Albums.
 		// The cursor goes three rows down, to Queue.
@@ -96,6 +98,26 @@ func localAlbumsBoard(keys ...string) boardBuild {
 
 		return r
 	}
+}
+
+// albumsContextBoard builds the board of the local files' albums with a right click on Moon Safari,
+// the row under the cursor, which opens the album's context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func albumsContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := localAlbumsBoard()(t, board, width, height)
+	r.RightClick(contextCol, albumsContextRow)
+
+	return r
 }
 
 // gridBoard builds the grid board of the local files' albums as cards, with Jellyfin offline.

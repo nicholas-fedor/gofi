@@ -148,6 +148,36 @@ func TestKeyAdds(t *testing.T) {
 	assert.Nil(t, s.add())
 }
 
+// TestPlayAsk covers the ask of the Play and Shuffle entries of an album's context menu: each plays
+// the album under the cursor from its first track through the caller's load, and Shuffle turns
+// shuffle on first.
+func TestPlayAsk(t *testing.T) {
+	t.Parallel()
+
+	files := &library.AlbumsBrowser{
+		Listing: library.BoardAlbums(), Total: library.AlbumsCount, Tracks: library.DetailTracks(),
+	}
+	s, lineup := newState(t, files, nil)
+	settle(t, s, s.load())
+
+	ctrl := viewmocks.NewMockPlayer(t)
+	s.rt.Player = ctrl
+	items := queue.Of(library.DetailTracks())
+	loaded := loadedMsg{err: nil, actErr: nil, key: source.LocalKey, gen: lineup.gen}
+
+	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Twice()
+	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+
+	cmd, ok := s.Update(playMsg{shuffle: false})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Equal(t, loaded, cmd())
+
+	cmd, ok = s.Update(playMsg{shuffle: true})
+	require.True(t, ok)
+	assert.Equal(t, loaded, cmd())
+}
+
 // TestGridKey covers the keys of the grid and the list:
 //   - the view toggle key shows the grid and asks for the cards it shows.
 //   - the movement keys move between its cards while it shows.

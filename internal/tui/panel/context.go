@@ -68,35 +68,31 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 	return ask.Ask(ask.PressMsg{Key: item.Key})
 }
 
-// places returns the entries of a track's context menu that go somewhere from it: its album and
-// its artist on its source. Each shows where the track names its ref and the TUI lists the source.
+// places returns the entries of a context menu that go somewhere from its row on the row's
+// source: a track's album and artist, or an album's artist. Each shows where the row names its ref
+// and the TUI lists the source.
 //
 // Parameters:
 //   - row: the row.
 //
 // Returns:
-//   - []menu.ContextItem: the entries, or none.
+//   - []menu.ContextItem: the entries, or none for a row of any other kind.
 func (p *Panel) places(row *view.Row) []menu.ContextItem {
-	track := &row.Track
-	if track.Ref == "" || !p.sources.Lists(track.Source) {
+	album, ok := rowAlbum(row)
+	if !ok || !p.sources.Lists(album.Source) {
 		return nil
 	}
 
 	var places []menu.ContextItem
 
-	if track.Album != "" && track.AlbumRef != "" {
-		album := catalog.Album{
-			Added: time.Time{}, Source: track.Source, Ref: track.AlbumRef, Title: track.Album, Artist: track.Artist,
-			ArtistRef: track.ArtistRef, Genre: "", Year: track.Year, Tracks: 0, Duration: 0,
-		}
-
+	if row.Kind == favorites.KindTrack && album.Title != "" && album.Ref != "" {
 		places = append(places, menu.ContextItem{
 			Ask: view.OpenAlbumMsg{Album: album}, Label: caption.GoToAlbumLabel, Key: "",
 		})
 	}
 
-	if track.ArtistRef != "" {
-		artist := catalog.Artist{Source: track.Source, Ref: track.ArtistRef, Name: track.Artist, Albums: 0}
+	if album.ArtistRef != "" {
+		artist := catalog.Artist{Source: album.Source, Ref: album.ArtistRef, Name: album.Artist, Albums: 0}
 
 		places = append(places, menu.ContextItem{
 			Ask: view.OpenArtistMsg{Artist: artist}, Label: caption.GoToArtistLabel, Key: "",
@@ -106,8 +102,9 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 	return places
 }
 
-// sharedEntries returns the entries of a track's context menu that the shared keys act with: Add
-// to playlist…, and Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
+// sharedEntries returns the entries of a track's or an album's context menu that the shared keys
+// act with: Add to playlist…, and Favorite, or Unfavorite on a favorite, while gofi keeps
+// favorites.
 //
 // Parameters:
 //   - row: the row.
@@ -115,20 +112,51 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 // Returns:
 //   - []menu.ContextItem: the entries, or none for a row of any other kind.
 func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
-	if row.Kind != favorites.KindTrack || row.Track.Ref == "" {
+	var favorite bool
+
+	switch {
+	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
+		favorite = p.marks.Track(&row.Track)
+	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
+		favorite = p.marks.Album(&row.Album)
+	default:
 		return nil
 	}
 
 	entries := []menu.ContextItem{{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo}}
 
 	if p.lookup != nil {
-		favorite := menu.ContextItem{Ask: nil, Label: caption.FavoriteLabel, Key: keymap.Favorite}
-		if p.marks.Track(&row.Track) {
-			favorite.Label = caption.UnfavoriteLabel
+		label := caption.FavoriteLabel
+		if favorite {
+			label = caption.UnfavoriteLabel
 		}
 
-		entries = append(entries, favorite)
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: label, Key: keymap.Favorite})
 	}
 
 	return entries
+}
+
+// rowAlbum returns the album a track's or an album's row belongs to, as far as the row knows it.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - catalog.Album: the album: a track's names its source, its ref, its title and its artist.
+//   - bool: whether the row is a track or an album with a ref.
+func rowAlbum(row *view.Row) (catalog.Album, bool) {
+	switch {
+	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
+		track := &row.Track
+
+		return catalog.Album{
+			Added: time.Time{}, Source: track.Source, Ref: track.AlbumRef, Title: track.Album, Artist: track.Artist,
+			ArtistRef: track.ArtistRef, Genre: "", Year: track.Year, Tracks: 0, Duration: 0,
+		}, true
+	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
+		return row.Album, true
+	default:
+		return catalog.Album{}, false
+	}
 }

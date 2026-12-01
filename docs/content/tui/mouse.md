@@ -77,7 +77,26 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ╰─────────────────────────╯
 ```
 
-Each entry does what the key at its right does on the row. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
+Each entry does what the key at its right does on the row. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source.
+
+A right click on an album in the Albums view, a row of the list or a card of the grid, opens the album's menu.
+
+```text
+╭─ Moon Safari ───────────╮
+│ Open              enter │
+│ Play                    │
+│ Shuffle                 │
+│ Add to queue          a │
+│ Add to playlist…      P │
+│ Favorite              * │
+│─────────────────────────│
+│ Go to artist            │
+╰─────────────────────────╯
+```
+
+Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Go to artist shows where the album's source names its artist and gofi lists that source.
+
+In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player
 

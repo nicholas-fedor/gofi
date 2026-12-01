@@ -115,8 +115,8 @@ func TestDoubleClick(t *testing.T) {
 
 // TestOtherButtons covers the mouse buttons and moves that do not click.
 //
-// The right button and the middle button change nothing. A release or motion with no drag does
-// nothing, and the wheel turned sideways does nothing too.
+// The middle button changes nothing. A release or motion with no drag does nothing, and the wheel
+// turned sideways does nothing too.
 func TestOtherButtons(t *testing.T) {
 	t.Parallel()
 
@@ -124,10 +124,7 @@ func TestOtherButtons(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		col, row := r.cellOf(t, "Dummy", 0)
 
-		for _, button := range []tea.MouseButton{tea.MouseRight, tea.MouseMiddle} {
-			assert.Nil(t, r.Update(tea.MouseClickMsg{X: col, Y: row, Button: button, Mod: 0}))
-		}
-
+		assert.Nil(t, r.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
@@ -337,6 +334,47 @@ func TestDetailContextMenu(t *testing.T) {
 
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
 		assert.Equal(t, []string{"Play", "Add to queue", "Add album"}, menuLabels(lines[row+2:row+5], box))
+	})
+}
+
+// TestAlbumContextMenu covers a right click on an album of the Albums view opening its context
+// menu, titled with the album, and its entries:
+//   - Play plays the album from its first track, and Shuffle turns shuffle on first.
+//   - Open, the first entry, opens the album's detail, as enter does.
+//   - Go to artist opens the artist's albums.
+func TestAlbumContextMenu(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		col, row := r.cellOf(t, "Mezzanine", fullTop)
+
+		r.RightClick(col, row)
+		lines := r.Lines()
+		require.Contains(t, lines[row+1], "─ Mezzanine ─", "titled with the album, below the pointer")
+		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
+		assert.Equal(t, []string{"Open", "Play", "Shuffle", "Add to queue", "Add to playlist…", "Go to artist"},
+			menuLabels(lines[row+2:row+10], box))
+
+		// Play and Shuffle are the second and third entries, below the title and Open.
+		r.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
+		r.Click(box+layout.Margin, row+3)
+		synctest.Wait()
+
+		r.RightClick(col, row)
+		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		r.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
+		r.Click(box+layout.Margin, row+4)
+		synctest.Wait()
+
+		r.RightClick(col, row)
+		r.Press("enter")
+		assert.Equal(t, "Albums › Mezzanine", crumb(r.Rig), "Open opens the album's detail")
+
+		r.Press("esc")
+		r.RightClick(col, row)
+		r.clickText(t, "Go to artist", row)
+		assert.Equal(t, "Albums › Massive Attack", crumb(r.Rig), "the artist's albums")
 	})
 }
 

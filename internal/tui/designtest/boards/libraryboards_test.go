@@ -66,12 +66,15 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// Where the context menu board's right click lands: on Dissolved Girl's title, in the Tracks view.
+// Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, and
+// on Moon Safari's in the Albums view.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
-	// contextRow is the row of the right click.
+	// contextRow is the row of the right click in the Tracks view.
 	contextRow = 4
+	// albumsContextRow is the row of the right click in the Albums view.
+	albumsContextRow = 6
 )
 
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks

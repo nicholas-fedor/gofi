@@ -56,9 +56,10 @@ func favoredBoards(board string) (boardBuild, bool) {
 	}
 }
 
-// TestContextMenuFavorite covers the favorite entry of a track's context menu, on the Tracks board
-// with its favorite tracks: Unfavorite on a favorite, such as Glory Box, and Favorite on any other
-// track, such as La femme d'argent.
+// TestContextMenuFavorite covers the favorite entry of a context menu:
+//   - on the Tracks board with its favorite tracks, Unfavorite on a favorite, such as Glory Box,
+//     and Favorite on any other track, such as La femme d'argent.
+//   - on the Albums board listing the favorite albums alone, Unfavorite on Blue Lines.
 func TestContextMenuFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -75,6 +76,13 @@ func TestContextMenuFavorite(t *testing.T) {
 		r.RightClick(col, row)
 		assert.Contains(t, r.Frame(), "│ Favorite ", "a track that is no favorite")
 		assert.NotContains(t, r.Frame(), "Unfavorite")
+
+		albums := favoriteAlbumsBoard(t, "albums-120x36-favorites", 120, 36)
+
+		col, row = albums.Cell("Blue Lines")
+		albums.RightClick(col, row)
+		assert.Contains(t, albums.Frame(), "─ Blue Lines ─")
+		assert.Contains(t, albums.Frame(), "Unfavorite", "a favorite album")
 	})
 }
 

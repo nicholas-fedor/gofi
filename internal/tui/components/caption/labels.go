@@ -61,8 +61,12 @@ const (
 
 // Entries of the context menus, from the context menu board.
 const (
+	// OpenLabel opens what the menu acts on, such as an album's detail.
+	OpenLabel = "Open"
 	// PlayLabel plays what the menu acts on.
 	PlayLabel = "Play"
+	// ShuffleLabel plays it with shuffle turned on.
+	ShuffleLabel = "Shuffle"
 	// AddToQueueLabel adds it to the queue.
 	AddToQueueLabel = "Add to queue"
 	// AddAlbumLabel adds a track's whole album to the queue.

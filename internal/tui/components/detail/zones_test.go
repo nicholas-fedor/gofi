@@ -72,6 +72,17 @@ func callsIn(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
+// TestStart covers a button's controller calls in the calling goroutine: Play plays from the first
+// item, and Shuffle turns shuffle on first.
+func TestStart(t *testing.T) {
+	t.Parallel()
+
+	player := &fakePlayer{}
+	require.NoError(t, Start(t.Context(), PlayZone{Shuffle: true}, player, []string{"a", "b"}))
+	assert.Equal(t, []string{"shuffle", "play"}, player.calls)
+	assert.Equal(t, []string{"a", "b"}, player.played)
+}
+
 // TestPlay covers the Play and Shuffle buttons:
 //   - the Play button plays the items from the first.
 //   - the Shuffle button turns shuffle on first.

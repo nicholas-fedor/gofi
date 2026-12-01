@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -184,11 +185,48 @@ func (o sorts) Sort(at int) tea.Cmd {
 }
 
 // add loads the tracks of the album under the cursor and appends them to the queue, outside the
-// update loop. The load reports how it went for the active source in the current generation.
+// update loop.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
 func (s *State) add() tea.Cmd {
+	ctrl := s.rt.Player
+
+	return s.withFocused(func(ctx context.Context, items []queue.Item) error {
+		err := ctrl.Add(ctx, items)
+		if err != nil {
+			return fmt.Errorf("add: %w", err)
+		}
+
+		return nil
+	})
+}
+
+// play loads the tracks of the album under the cursor and plays them from the first, in place of
+// the queue, outside the update loop, as the album detail's Play and Shuffle buttons do.
+//
+// Parameters:
+//   - msg: the ask, which says whether shuffle turns on first.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
+func (s *State) play(msg *playMsg) tea.Cmd {
+	ctrl, button := s.rt.Player, detail.PlayZone{Shuffle: msg.shuffle}
+
+	return s.withFocused(func(ctx context.Context, items []queue.Item) error {
+		return detail.Start(ctx, button, ctrl, items)
+	})
+}
+
+// withFocused loads the tracks of the album under the cursor outside the update loop and hands
+// them to start. The load reports how it went for the active source in the current generation.
+//
+// Parameters:
+//   - start: what to do with the tracks, such as adding them to the queue.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
+func (s *State) withFocused(start func(ctx context.Context, items []queue.Item) error) tea.Cmd {
 	src, ok := s.rt.Lineup.Active()
 	if !ok {
 		return nil
@@ -200,18 +238,11 @@ func (s *State) add() tea.Cmd {
 	}
 
 	_, gen := s.rt.Lineup.Generation()
-	browser, ref, ctrl := src.Browser, album.Ref, s.rt.Player
+	browser, ref := src.Browser, album.Ref
 
 	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
-	}, func(ctx context.Context, items []queue.Item) error {
-		err := ctrl.Add(ctx, items)
-		if err != nil {
-			return fmt.Errorf("add: %w", err)
-		}
-
-		return nil
-	})
+	}, start)
 }
 
 // listAgain lists the active source again from the top in a new generation.

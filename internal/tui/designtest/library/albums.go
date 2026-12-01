@@ -341,7 +341,8 @@ func RowsLoadingAlbums() []catalog.Album {
 }
 
 // listing returns a source's listing of albums, with the named albums from row at on and filler
-// albums in every other row. Each album's ref is its row.
+// albums in every other row. Each album's ref is its row, and its artist's ref is the artist's name, as
+// the local files' index files it.
 //
 // Parameters:
 //   - key: the key of the source, which every album carries.
@@ -364,7 +365,7 @@ func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
 
 		albums = append(albums, catalog.Album{
 			Added: time.Time{}, Source: key, Ref: strconv.Itoa(i), Title: album.title, Artist: album.artist,
-			ArtistRef: "", Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
+			ArtistRef: album.artist, Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
 		})
 	}
 

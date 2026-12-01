@@ -18,6 +18,13 @@ type pageMsg struct {
 	list.PageMsg[catalog.Album]
 }
 
+// playMsg asks the Albums view to play the album under the cursor from its first track, as the
+// album's context menu does.
+type playMsg struct {
+	// shuffle reports whether shuffle turns on before the album plays.
+	shuffle bool
+}
+
 // Update handles the messages of the Albums view: the pages of albums and the album detail's
 // tracks, which arrive whether the view shows or not. It also takes what the TUI hands the views: a
 // new listing of the active source, a tab's key, and an artist or an album to open.
@@ -32,6 +39,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case pageMsg:
 		return s.land(&msg), true
+	case playMsg:
+		return s.play(&msg), true
 	default:
 		if s.detail.Update(msg) {
 			return nil, true
