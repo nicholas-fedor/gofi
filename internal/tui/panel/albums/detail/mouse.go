@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -57,6 +58,27 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// Context acts on a right click of a track's row: it selects the track, as a click does, and gives
+// the entries of its context menu that are the detail's own: Play, Add to queue and Add album.
+//
+// Parameters:
+//   - tag: the tag of the zone the right click hit.
+//
+// Returns:
+//   - []menu.ContextItem: the entries, or nil.
+//   - tea.Cmd: nil, as selecting a track loads nothing.
+//   - bool: whether the zone is a track's row.
+func (d *Detail) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+	zone, ok := tag.(detail.RowZone)
+	if !ok {
+		return nil, nil, false
+	}
+
+	d.list.Point(zone.Index)
+
+	return view.TrackEntries(), nil, true
 }
 
 // DoubleClick acts on a double-click of a track row: it selects the track and plays the

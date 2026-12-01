@@ -62,7 +62,7 @@ In the source, sort and add source menus and Browse's picker menus, a click choo
 
 ## Context menus
 
-A right click on a track in the Tracks view puts the cursor on it and opens its menu below the pointer, titled with the track. The menu opens above the pointer near the panel's bottom, and to its left near the panel's right edge.
+A right click on a track in the Tracks view, the album detail or the search's results puts the cursor on it and opens its menu below the pointer, titled with the track. The menu opens above the pointer near the panel's bottom, and to its left near the panel's right edge.
 
 ```text
 ╭─ Glory Box ─────────────╮
@@ -77,7 +77,7 @@ A right click on a track in the Tracks view puts the cursor on it and opens its 
 ╰─────────────────────────╯
 ```
 
-Each entry does what the key at its right does on the row. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
+Each entry does what the key at its right does on the row. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player
 

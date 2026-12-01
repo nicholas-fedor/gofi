@@ -19,6 +19,23 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
+// TestDetailContext covers a right click on a track's row selecting it, as a click does, and giving
+// the detail's own entries of its menu. A zone that is no row gives none.
+func TestDetailContext(t *testing.T) {
+	t.Parallel()
+
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
+
+	items, cmd, ok := s.Context(widget.RowZone{Index: 3})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 3, s.list.Pos.Cursor)
+	assert.Equal(t, view.TrackEntries(), items)
+
+	_, _, ok = s.Context(widget.BackZone{})
+	assert.False(t, ok)
+}
+
 // TestDetailClick covers these clicks:
 //   - a click on a row selects its track.
 //   - Play plays the album from its first track.

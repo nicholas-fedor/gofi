@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers clicks on the view's zones. A row moves the focus to the results and selects
@@ -45,6 +46,31 @@ func TestClick(t *testing.T) {
 	assert.Equal(t, "local", s.list.Scope())
 
 	_, ok = s.Click("elsewhere")
+	assert.False(t, ok)
+}
+
+// TestContext covers a right click on a track the search found selecting it, as a click does, and
+// giving Play and Add to queue. An album found and a zone that is no row give no menu.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	s := navidromeState(t, nil)
+	openAt(s, 30)
+
+	track := rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 0)
+
+	items, cmd, ok := s.Context(results.RowZone{Row: track})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, track, selected(s))
+	assert.False(t, s.Typing(), "the right click moves the focus to the results")
+	assert.Equal(t, view.PlayEntries(), items)
+
+	album := rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0)
+	_, _, ok = s.Context(results.RowZone{Row: album})
+	assert.False(t, ok, "an album has no menu yet")
+
+	_, _, ok = s.Context(scopeZone{})
 	assert.False(t, ok)
 }
 

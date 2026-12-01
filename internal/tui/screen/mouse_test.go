@@ -318,6 +318,28 @@ func TestContextMenu(t *testing.T) {
 	})
 }
 
+// TestDetailContextMenu covers a right click on a track of the album detail opening its context
+// menu, titled with the track, with the detail's own entries first.
+func TestDetailContextMenu(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.DoubleClick(r.cellOf(t, "Mezzanine", fullTop))
+		require.Equal(t, "Albums › Mezzanine", crumb(r.Rig))
+
+		col, row := r.cellOf(t, "Teardrop", fullTop)
+		r.RightClick(col, row)
+
+		lines := r.Lines()
+		require.Contains(t, lines[row+1], "─ Teardrop ─")
+
+		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
+		assert.Equal(t, []string{"Play", "Add to queue", "Add album"}, menuLabels(lines[row+2:row+5], box))
+	})
+}
+
 // menuLabels returns the labels of the context menu's entries on rows, read from the box's left
 // border. The rule and the bottom border hold no label.
 //

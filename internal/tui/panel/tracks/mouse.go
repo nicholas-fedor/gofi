@@ -6,9 +6,9 @@ package tracks
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // rowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
@@ -58,11 +58,7 @@ func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
 		return nil, nil, false
 	}
 
-	return []menu.ContextItem{
-		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
-		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-		{Ask: nil, Label: caption.AddAlbumLabel, Key: keymap.AddAlbum},
-	}, s.point(zone.Index), true
+	return view.TrackEntries(), s.point(zone.Index), true
 }
 
 // DoubleClick acts on a double-click of a row: it plays the track, as enter does.

@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Row is the row under a view's cursor, which the TUI's shared keys act on, such as the favorite
@@ -51,6 +54,27 @@ func RowOf(kind favorites.Kind) Row {
 		Favorite: nil, Play: nil, Item: nil, Station: nil, Found: nil, Artist: catalog.Artist{}, Album: catalog.Album{},
 		Track: catalog.Track{}, Kind: kind,
 	}
+}
+
+// PlayEntries returns the entries a track's context menu takes from a list where enter plays the
+// track and a adds it: Play and Add to queue.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func PlayEntries() []menu.ContextItem {
+	return []menu.ContextItem{
+		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}
+}
+
+// TrackEntries returns the entries a track's context menu takes from a list of tracks where A also
+// adds the track's album: the [PlayEntries], then Add album.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func TrackEntries() []menu.ContextItem {
+	return append(PlayEntries(), menu.ContextItem{Ask: nil, Label: caption.AddAlbumLabel, Key: keymap.AddAlbum})
 }
 
 // ItemRow returns the row of a queue item: a station's, or a track's.

@@ -86,16 +86,21 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click while the album detail shows, which takes it: a track's row
+// gives its context menu. The list and the grid give none.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
+//   - []menu.ContextItem: the view's own entries of the menu, or nil.
+//   - tea.Cmd: what moving the cursor started, or nil.
+//   - bool: whether the zone has a menu.
+func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+	if s.detail.Showing() {
+		return s.detail.Context(tag)
+	}
+
 	return nil, nil, false
 }
 

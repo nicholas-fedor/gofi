@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // scopeZone is the scope at the right of the open search box, which a click moves on.
@@ -44,17 +45,32 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a track the search found: it selects the track, as a click
+// does, and gives the entries of its context menu that are the view's own: Play and Add to queue.
+// The other results give none.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
-	return nil, nil, false
+//   - []menu.ContextItem: the entries, or nil.
+//   - tea.Cmd: nil, as selecting a result loads nothing.
+//   - bool: whether the zone is a track's row.
+func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+	zone, ok := tag.(results.RowZone)
+	if !ok {
+		return nil, nil, false
+	}
+
+	s.list.Select(zone.Row)
+
+	s.typing = false
+
+	if _, ok := s.list.FocusedTrack(); !ok {
+		return nil, nil, false
+	}
+
+	return view.PlayEntries(), nil, true
 }
 
 // DoubleClick acts on a double-click of a row: it selects the result and plays or opens it, as
