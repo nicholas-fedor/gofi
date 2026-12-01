@@ -4,7 +4,7 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
@@ -13,7 +13,9 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 | The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat |
 | The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click mutes, as `m` does, and a second click restores the volume                               |
 | The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go                                                |
-| The player's cover, title or artist                            | Opens or closes the Now playing view                                                                                         |
+| The player's cover or title                                    | Opens or closes the Now playing view                                                                                         |
+| The player's artist                                            | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                  |
+| The player's album, such as `Mezzanine · 1998`                 | Opens the album on the track's source, where gofi lists it. Elsewhere it does what the title does                            |
 | **Next** and the next track                                    | Opens the Queue view                                                                                                         |
 | The search box in the header                                   | Opens Search                                                                                                                 |
 | The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                                                                         |

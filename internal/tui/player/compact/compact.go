@@ -38,7 +38,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	area, tr := player.InsetBlock(width, row+1, width/layout.Halves-compactShift)
 	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, &surface)
 
-	player.MarkInfoBlock(cv, area.Col, area.Row, tr)
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr, st)
 
 	next, ok := st.Next()
 	if !ok {

@@ -82,7 +82,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, player.NowViewZone{})
-	player.MarkInfoBlock(cv, area.Col, area.Row, tr)
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr, st)
 
 	if next, ok := st.Next(); ok {
 		lines := caption.TrackLines(&next, &surface)

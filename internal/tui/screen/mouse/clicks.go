@@ -81,7 +81,9 @@ func (m *Mouse) frameClick(tag any) (tea.Cmd, bool) {
 // playerClick does what a click on a player, a toast or the Add to playlist menu does:
 //   - a control does what its playback key does, wherever the focus is.
 //   - the volume mutes, or restores the volume from before the mute, as m does.
-//   - the info block opens the Now playing view, or closes it while it shows.
+//   - the art and the title open the Now playing view, or close it while it shows.
+//   - the artist row opens the artist's albums, and the album row the album's detail. Where the
+//     TUI does not list their source, they do what the title does.
 //   - the next track opens the Queue view.
 //   - a row of the mini player's up next list takes the cursor.
 //   - a toast is dismissed.
@@ -99,7 +101,11 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 		return m.key(zone.Key), true
 	case transport.VolumeZone:
 		return m.keys.Mute(m.state()), true
-	case player.NowViewZone:
+	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
+		if cmd, ok := m.openLink(tag); ok {
+			return cmd, true
+		}
+
 		m.panel.Cover().ToggleNowPlaying()
 
 		return nil, true
@@ -118,10 +124,35 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// openLink opens what a link of a player's info block names: the artist's albums of an artist row,
+// or the album's detail of an album row.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the commands that list what opens, or nil.
+//   - bool: whether it opens, which it does not for any other zone or on a source the TUI does not
+//     list.
+func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case player.ArtistZone:
+		artist := zone.Artist()
+
+		return m.panel.OpenArtist(&artist)
+	case player.AlbumZone:
+		album := zone.Album()
+
+		return m.panel.OpenAlbum(&album)
+	default:
+		return nil, false
+	}
+}
+
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a
 // double-click on it acts once: Settings, play and pause, shuffle, the mute and the info block,
-// which shows and hides the Now playing view. The skip controls and repeat, which steps through
-// its modes, take every click.
+// which shows and hides the Now playing view or opens its artist or album. The skip controls and
+// repeat, which steps through its modes, take every click.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -130,7 +161,7 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone toggles.
 func toggles(tag any) bool {
 	switch zone := tag.(type) {
-	case sidebar.SettingsZone, transport.VolumeZone, player.NowViewZone:
+	case sidebar.SettingsZone, transport.VolumeZone, player.NowViewZone, player.ArtistZone, player.AlbumZone:
 		return true
 	case transport.ControlZone:
 		return zone.Key == keymap.Space || zone.Key == keymap.Shuffle

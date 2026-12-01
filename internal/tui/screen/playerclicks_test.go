@@ -61,6 +61,42 @@ func TestNowViewZone(t *testing.T) {
 	})
 }
 
+// TestInfoLinks covers the artist and album rows of the player's info block on a track whose refs
+// its source knows.
+//
+// The artist row opens the artist's albums on the track's source, and the album row the album's
+// detail, each closing the Now playing view. On a source the TUI does not list, both rows open the
+// Now playing view as the title does, and a double-click on one opens it once.
+func TestInfoLinks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		top := 36 - nowPlayingRows
+		st := designtest.State()
+		item := &st.Queue[st.Index()].Item
+		item.Source, item.ArtistRef, item.AlbumRef = "server:1", "artist-7", "album-3"
+		r.Send(live.StateMsg(st))
+
+		r.Press("o")
+		r.clickText(t, "Massive Attack", top)
+		assert.Equal(t, "Albums › Massive Attack", crumb(r.Rig), "the artist's albums")
+		assert.Contains(t, r.Lines()[fullTop], "source server 1", "on the track's source")
+
+		r.Press("o")
+		r.clickText(t, "Mezzanine · 1998", top)
+		assert.Equal(t, "Albums › Mezzanine", crumb(r.Rig), "the album's detail")
+
+		item.Source = "youtube:1"
+		r.Send(live.StateMsg(st))
+		r.clickText(t, "Massive Attack", top)
+		assert.Equal(t, "Now playing", crumb(r.Rig), "a source the TUI does not list")
+
+		r.DoubleClick(r.cellOf(t, "Mezzanine · 1998", top))
+		assert.NotEqual(t, "Now playing", crumb(r.Rig), "a double-click closes the view once")
+	})
+}
+
 // TestQueueViewZone covers the next track at the right of the players, which opens the Queue
 // view.
 //

@@ -45,11 +45,15 @@ func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
 func (p *Panel) Navigate(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case view.OpenArtistMsg:
-		return p.openArtist(&msg.Artist), true
+		cmd, _ := p.OpenArtist(&msg.Artist)
+
+		return cmd, true
 	case view.CloseArtistMsg:
 		return p.leaveArtist(), true
 	case view.OpenAlbumMsg:
-		return p.openAlbum(&msg.Album), true
+		cmd, _ := p.OpenAlbum(&msg.Album)
+
+		return cmd, true
 	case view.ActivateSourceMsg:
 		return p.activateSource(msg), true
 	case view.LibrarySettingsMsg:

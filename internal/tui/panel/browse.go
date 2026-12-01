@@ -137,50 +137,54 @@ func (p *Panel) RefreshSource() tea.Cmd {
 	return p.relist(view.Refreshed)
 }
 
-// openArtist shows an artist's albums.
+// OpenArtist shows an artist's albums.
 //
 // It makes the artist's source active and opens the Albums tab, whose view lists the artist's
-// albums. The Search view closes without stopping, so esc can go back to its results.
+// albums. The Now playing and Settings views close. The Search view closes without stopping, so
+// esc can go back to its results.
 //
 // Parameters:
 //   - artist: the artist, whose Source names the source to list and whose Ref filters it.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages of the artist's albums, or nil when the artist
-//     has no Ref or comes from a source the TUI does not list.
-func (p *Panel) openArtist(artist *catalog.Artist) tea.Cmd {
+//   - tea.Cmd: the commands for the first pages of the artist's albums, or nil.
+//   - bool: whether the albums open, which they do not for an artist with no Ref or from a source
+//     the TUI does not list.
+func (p *Panel) OpenArtist(artist *catalog.Artist) (tea.Cmd, bool) {
 	if artist.Ref == "" || !p.sources.Activate(artist.Source) {
-		return nil
+		return nil, false
 	}
 
+	p.cover.CloseCovers()
 	p.cover.Search().Hide()
 
 	p.tabs.Select(view.TabAlbums)
 
-	return p.tabs.Msg(view.TabAlbums, view.OpenArtistMsg{Artist: *artist})
+	return p.tabs.Msg(view.TabAlbums, view.OpenArtistMsg{Artist: *artist}), true
 }
 
-// openAlbum opens an album's detail on its source, which becomes the active one.
+// OpenAlbum opens an album's detail on its source, which becomes the active one.
 //
-// The Albums tab opens under it and lists the source from the top. The tabs' details close, so the
-// Playlists key goes back to its listing.
+// The Albums tab opens under it and lists the source from the top. The Now playing and Settings
+// views close. The tabs' details close, so the Playlists key goes back to its listing.
 //
 // Parameters:
 //   - album: the album, whose Source names the source to list.
 //
 // Returns:
-//   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil
-//     when the TUI does not list its source.
-func (p *Panel) openAlbum(album *catalog.Album) tea.Cmd {
+//   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil.
+//   - bool: whether the detail opens, which it does not on a source the TUI does not list.
+func (p *Panel) OpenAlbum(album *catalog.Album) (tea.Cmd, bool) {
 	if !p.sources.Activate(album.Source) {
-		return nil
+		return nil, false
 	}
 
+	p.cover.CloseCovers()
 	p.tabs.Select(view.TabAlbums)
 
 	closed := p.tabs.PartsAll(view.TabKeyMsg{})
 
-	return tea.Batch(closed, p.tabs.Msg(view.TabAlbums, view.OpenAlbumMsg{Album: *album}))
+	return tea.Batch(closed, p.tabs.Msg(view.TabAlbums, view.OpenAlbumMsg{Album: *album})), true
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a new

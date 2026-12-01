@@ -47,13 +47,6 @@ type SourceName struct {
 	Tone theme.Token
 }
 
-// NowViewZone is the cover art and the track's info block, which open the Now playing view.
-type NowViewZone struct{}
-
-// QueueViewZone is the next track at the right of a player and the Next label above it, which
-// open the Queue view.
-type QueueViewZone struct{}
-
 // Divider labels.
 const (
 	// NowPlayingLabel names the player at the left of the divider.
@@ -148,20 +141,6 @@ func infoEnds(tr transport.Transport) [layout.BlockRows]int {
 	gap := transport.Gutter
 
 	return [layout.BlockRows]int{tr.ButtonStart() - gap, tr.ShuffleCol() - gap, tr.ButtonStart() - gap}
-}
-
-// MarkInfoBlock marks the rows of a player's info block, each as far as it may run. A click on
-// the title, the artist or the album then opens the Now playing view.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - col: the first column of the block.
-//   - row: the title row.
-//   - tr: the controls beside the block.
-func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr transport.Transport) {
-	for i, end := range infoEnds(tr) {
-		cv.Mark(col, row+i, end-col, 1, NowViewZone{})
-	}
 }
 
 // InsetBlock returns the info area and the boxed controls of a block player that keeps inset

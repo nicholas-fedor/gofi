@@ -305,24 +305,6 @@ func TestLoadingMarkStyle(t *testing.T) {
 	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
 }
 
-// TestMarkInfoBlock covers the info block's rows opening the Now playing view, each as far as it
-// may run beside the controls.
-func TestMarkInfoBlock(t *testing.T) {
-	t.Parallel()
-
-	cv := canvas.New(80, 3, canvas.Style{})
-	tr := transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}
-
-	MarkInfoBlock(cv, 3, 0, tr)
-
-	zones := cv.Zones()
-	require.Len(t, zones, layout.BlockRows)
-
-	for i, end := range infoEnds(tr) {
-		assert.Equal(t, canvas.Zone{Tag: NowViewZone{}, Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])
-	}
-}
-
 // TestDrawDivider covers the rule above the player. It is labeled "Now playing" from 80 columns
 // and bare below that.
 func TestDrawDivider(t *testing.T) {
