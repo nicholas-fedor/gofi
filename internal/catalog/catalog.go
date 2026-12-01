@@ -36,6 +36,10 @@ type Album struct {
 	Title string
 	// Artist is the album artist, or "" when unknown.
 	Artist string
+	// ArtistRef is the [Artist.Ref] of the album artist in its source, as the source lists its
+	// artists, or "" when unknown or when the source lists none. It is opaque and never carries
+	// credentials.
+	ArtistRef string
 	// Genre is the album's genre, or "" when unknown.
 	Genre string
 	// Year is the release year, or 0 when unknown.

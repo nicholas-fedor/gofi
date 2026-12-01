@@ -149,7 +149,7 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Album]{
 		Items: []catalog.Album{{
-			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
+			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", ArtistRef: "310", Genre: "Trip Hop",
 			Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 		}},
 		Total: 1,
@@ -444,12 +444,12 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Track{
 		{
-			Source: plexKey, Ref: "332", Title: "Track 3-1-1", Artist: "Artist 3-0",
+			Source: plexKey, Ref: "332", Title: "Track 3-1-1", Artist: "Artist 3-0", ArtistRef: "310",
 			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzed, Year: 1998, Disc: 1,
 			Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: plexKey, Ref: "333", Title: "Track 3-1-2", Artist: "Artist 3-0",
+			Source: plexKey, Ref: "333", Title: "Track 3-1-2", Artist: "Artist 3-0", ArtistRef: "310",
 			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzedSecond, Year: 1998,
 			Disc: 1, Number: 2, Duration: time.Minute,
 		},
@@ -529,19 +529,19 @@ func TestServerSearch(t *testing.T) {
 			want: catalog.Results{
 				Artists: []catalog.Artist{{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0}},
 				Albums: []catalog.Album{{
-					Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
+					Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", ArtistRef: "310", Genre: "Trip Hop",
 					Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 				}},
 				Tracks: []catalog.Track{
 					{
 						Source: plexKey, Ref: "330", Title: "Track 3-0-1",
-						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
+						Artist: "Artist 3-0", ArtistRef: "310", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 						Year: 1998, Disc: 1,
 						Number: 1, Duration: time.Minute,
 					},
 					{
 						Source: plexKey, Ref: "331", Title: "Track 3-0-2",
-						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Artist: "Artist 3-0", ArtistRef: "310", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
 						Gain: plexAnalyzedSecond,
 						Year: 1998, Disc: 1,
 						Number: 2, Duration: time.Minute,
@@ -555,7 +555,7 @@ func TestServerSearch(t *testing.T) {
 				Artists: []catalog.Artist{}, Albums: []catalog.Album{},
 				Tracks: []catalog.Track{{
 					Source: plexKey, Ref: "330", Title: "Track 3-0-1",
-					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
+					Artist: "Artist 3-0", ArtistRef: "310", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 					Year: 1998, Disc: 1,
 					Number: 1, Duration: time.Minute,
 				}},

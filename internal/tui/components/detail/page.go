@@ -30,6 +30,8 @@ type Page struct {
 	Footer string
 	// Artist is the line below the title.
 	Artist string
+	// ArtistLink is what a click on the artist line hits, or nil when the line links nowhere.
+	ArtistLink any
 	// Meta is the meta row, such as the year, the genre, the track count and the length.
 	Meta string
 	// Encoding is the format the tracks share, as [caption.Encoding] names it.
@@ -136,7 +138,8 @@ func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palet
 }
 
 // drawHead draws the text right of the cover art: the title with the hint at the right edge, the
-// artist, the meta row, the format row and the buttons. A click on the back hint goes back. Play
+// artist, the meta row, the format row and the buttons. A click on the back hint goes back, and one
+// on the artist hits the page's ArtistLink. Play
 // and Shuffle play from the first track, Shuffle with shuffle turned on. Add to queue adds every
 // track.
 //
@@ -153,7 +156,12 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 	cv.Text(hintCol, inner.Row+titleRow, page.Hint, pal.Dim, -1)
 	cv.Mark(end-canvas.Width(BackHint), inner.Row+titleRow, canvas.Width(BackHint), 1, BackZone{})
 	drawTitle(cv, col, inner.Row+titleRow, hintCol-layout.Margin-col, page, pal)
-	cv.Text(col, inner.Row+artistRow, canvas.Fit(page.Artist, end-col), pal.Accent, -1)
+
+	written := cv.Text(col, inner.Row+artistRow, canvas.Fit(page.Artist, end-col), pal.Accent, -1)
+	if page.ArtistLink != nil && written > 0 {
+		cv.Mark(col, inner.Row+artistRow, written, 1, page.ArtistLink)
+	}
+
 	cv.Text(col, inner.Row+metaRow, canvas.Fit(page.Meta, end-col), pal.Muted, -1)
 	cv.Text(col, inner.Row+formatRow, canvas.Fit(page.Encoding, end-col), pal.Dim, -1)
 

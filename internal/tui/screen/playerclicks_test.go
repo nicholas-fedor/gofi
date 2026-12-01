@@ -66,7 +66,8 @@ func TestNowViewZone(t *testing.T) {
 // its source knows.
 //
 // The artist row opens the artist's albums on the track's source, and the album row the album's
-// detail, each closing the Now playing view. On a source the TUI does not list, both rows open the
+// detail, each closing the Now playing view. The detail's artist opens the artist's albums too. On
+// a source the TUI does not list, both rows open the
 // Now playing view as the title does, and a double-click on one opens it once.
 func TestInfoLinks(t *testing.T) {
 	t.Parallel()
@@ -87,6 +88,9 @@ func TestInfoLinks(t *testing.T) {
 		r.Press("o")
 		r.clickText(t, "Mezzanine · 1998", top)
 		assert.Equal(t, "Albums › Mezzanine", crumb(r.Rig), "the album's detail")
+
+		r.clickText(t, "Massive Attack", fullTop)
+		assert.Equal(t, "Albums › Massive Attack", crumb(r.Rig), "the detail's artist")
 
 		item.Source = "youtube:1"
 		r.Send(live.StateMsg(st))

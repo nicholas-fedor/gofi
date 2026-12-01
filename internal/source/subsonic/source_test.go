@@ -74,7 +74,7 @@ func TestServerSearch(t *testing.T) {
 			want: catalog.Results{
 				Artists: []catalog.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
 				Albums: []catalog.Album{{
-					Source: serverKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+					Source: serverKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", ArtistRef: "ar0", Genre: "Trip Hop",
 					Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 				}},
 				Tracks: []catalog.Track{

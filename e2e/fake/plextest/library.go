@@ -51,6 +51,8 @@ type item struct {
 	ParentTitle string `json:"parentTitle,omitempty"`
 	// GrandparentTitle is a track's album artist.
 	GrandparentTitle string `json:"grandparentTitle,omitempty"`
+	// GrandparentRatingKey identifies a track's album artist.
+	GrandparentRatingKey string `json:"grandparentRatingKey,omitempty"`
 	// Media holds a track's file.
 	Media []fakeMedia `json:"Media,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Genre lists an album's genres.
@@ -87,8 +89,8 @@ type listing struct {
 }
 
 // listingBody is the body of a response that lists items. Like a real server, the fake hoists
-// the album, its rating key, artist and year of an album's tracks onto the body instead of
-// repeating them.
+// the album, its rating key, artist, the artist's rating key and year of an album's tracks onto
+// the body instead of repeating them.
 type listingBody struct {
 	// ParentRatingKey is the rating key of an album's tracks' album.
 	ParentRatingKey string `json:"parentRatingKey,omitempty"`
@@ -96,6 +98,8 @@ type listingBody struct {
 	ParentTitle string `json:"parentTitle,omitempty"`
 	// GrandparentTitle is the artist of an album's tracks.
 	GrandparentTitle string `json:"grandparentTitle,omitempty"`
+	// GrandparentRatingKey is the rating key of the artist of an album's tracks.
+	GrandparentRatingKey string `json:"grandparentRatingKey,omitempty"`
 	// Metadata lists the items.
 	Metadata []item `json:"Metadata"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// ParentYear is the year of an album's tracks.
@@ -180,10 +184,11 @@ func (l *library) add(it *item) *entry {
 //
 // Returns:
 //   - *entry: the album's entry.
-func (l *library) addAlbum(section string, number int, artist string) *entry {
+func (l *library) addAlbum(section string, number int, artist *item) *entry {
 	album := l.add(&item{
 		RatingKey: section + albumDigit + strconv.Itoa(number), Type: "album", Title: label("Album", section, number),
-		ParentRatingKey: "", ParentTitle: artist, GrandparentTitle: "", Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
+		ParentRatingKey: artist.RatingKey, ParentTitle: artist.Title, GrandparentRatingKey: "", GrandparentTitle: "",
+		Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
 		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: albumYear, ParentYear: 0,
 		Duration: albumTracks * trackLength, AddedAt: trackAdded - number, ViewCount: number % playCycle,
 	})
@@ -195,8 +200,9 @@ func (l *library) addAlbum(section string, number int, artist string) *entry {
 
 		album.children = append(album.children, l.add(&item{
 			RatingKey: key, Type: "track", Title: label("Track", section, number, track+1),
-			ParentRatingKey: album.item.RatingKey, ParentTitle: album.item.Title, GrandparentTitle: artist,
-			Media: fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
+			ParentRatingKey: album.item.RatingKey, ParentTitle: album.item.Title, GrandparentTitle: artist.Title,
+			GrandparentRatingKey: artist.RatingKey,
+			Media:                fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
 			ParentIndex: 1, Year: 0, ParentYear: albumYear, Duration: trackLength, AddedAt: album.item.AddedAt,
 			ViewCount: 0,
 		}))
@@ -218,14 +224,14 @@ func (l *library) addArtist(section string, first, end int) {
 	artist := l.add(&item{
 		RatingKey: section + artistDigit + strconv.Itoa(number), Type: "artist",
 		Title: label("Artist", section, number), ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "",
-		Media: nil, Genre: nil, LeafCount: (end - first) * albumTracks, Index: 0, ParentIndex: 0, Year: 0,
-		ParentYear: 0, Duration: 0, AddedAt: trackAdded - first, ViewCount: 0,
+		GrandparentRatingKey: "", Media: nil, Genre: nil, LeafCount: (end - first) * albumTracks, Index: 0,
+		ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: trackAdded - first, ViewCount: 0,
 	})
 
 	l.artists[section] = append(l.artists[section], artist)
 
 	for album := first; album < end; album++ {
-		artist.children = append(artist.children, l.addAlbum(section, album, artist.item.Title))
+		artist.children = append(artist.children, l.addAlbum(section, album, &artist.item))
 	}
 }
 
@@ -271,18 +277,19 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 	}
 
 	body := listingBody{
-		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(parent.children),
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "",
+		Metadata:   itemsOf(parent.children),
 		ParentYear: 0, Size: len(parent.children), TotalSize: 0,
 	}
 
 	if parent.item.Type == "album" {
 		body.ParentTitle, body.GrandparentTitle, body.ParentYear = parent.item.Title, parent.item.ParentTitle,
 			parent.item.Year
-		body.ParentRatingKey = parent.item.RatingKey
+		body.ParentRatingKey, body.GrandparentRatingKey = parent.item.RatingKey, parent.item.ParentRatingKey
 
 		for i := range body.Metadata {
 			body.Metadata[i].ParentTitle, body.Metadata[i].GrandparentTitle, body.Metadata[i].ParentYear = "", "", 0
-			body.Metadata[i].ParentRatingKey = ""
+			body.Metadata[i].ParentRatingKey, body.Metadata[i].GrandparentRatingKey = "", ""
 		}
 	}
 
@@ -319,8 +326,8 @@ func (l *library) serveItems(resp http.ResponseWriter, req *http.Request, keys s
 	}
 
 	writeListing(resp, &listingBody{
-		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: items, ParentYear: 0,
-		Size: len(found), TotalSize: 0,
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "", Metadata: items,
+		ParentYear: 0, Size: len(found), TotalSize: 0,
 	})
 }
 

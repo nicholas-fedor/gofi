@@ -10,10 +10,12 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
@@ -23,6 +25,7 @@ import (
 //   - Shuffle turns shuffle on and then does the same.
 //   - Add to queue adds the album.
 //   - the back hint asks to go back.
+//   - the artist asks to open the artist's albums.
 //   - a zone of no detail is left alone.
 func TestDetailClick(t *testing.T) {
 	t.Parallel()
@@ -56,6 +59,13 @@ func TestDetailClick(t *testing.T) {
 
 	_, open := s.Album()
 	assert.False(t, open, "the back hint closes the detail")
+
+	artist := catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack"}
+
+	cmd, ok = s.Click(artistZone{artist: artist})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Equal(t, view.OpenArtistMsg{Artist: artist}, cmd())
 
 	cmd, ok = s.Click("other")
 	assert.False(t, ok)

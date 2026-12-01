@@ -33,8 +33,8 @@ type Favorite struct {
 	// Artist is the track's or the album's artist, or "" when unknown or for an artist or a
 	// station.
 	Artist string
-	// ArtistRef is a track's album artist ref in its source, or "" when unknown or for any other
-	// kind.
+	// ArtistRef is a track's or an album's album artist ref in its source, or "" when unknown or for
+	// an artist or a station.
 	ArtistRef string
 	// Album is a track's album, or "" when unknown.
 	Album string

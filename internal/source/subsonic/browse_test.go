@@ -148,7 +148,7 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	assert.Equal(t, []string{"600", "100"}, []string{second.Get("offset"), second.Get("size")})
 
 	assert.Equal(t, catalog.Album{
-		Source: serverKey, Ref: "al100", Title: "Album 100", Artist: "Artist 50", Genre: "Trip Hop",
+		Source: serverKey, Ref: "al100", Title: "Album 100", Artist: "Artist 50", ArtistRef: "ar50", Genre: "Trip Hop",
 		Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 	}, page.Items[0])
 }

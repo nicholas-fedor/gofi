@@ -162,8 +162,9 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	page, err := server.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Album{{
-		Source: serverKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Genre: "Trip Hop", Added: fakeAdded,
-		Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
+		Source: serverKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", ArtistRef: "r0", Genre: "Trip Hop",
+		Added: fakeAdded,
+		Year:  2001, Tracks: 0, Duration: 2 * time.Minute,
 	}}, page.Items)
 
 	album := server.album(&api.Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})

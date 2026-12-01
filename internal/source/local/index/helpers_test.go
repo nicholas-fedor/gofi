@@ -180,7 +180,7 @@ func catalogRows() []indexRow {
 // Returns:
 //   - map[string]catalog.Album: the albums by title.
 func catalogAlbums() map[string]catalog.Album {
-	return map[string]catalog.Album{
+	albums := map[string]catalog.Album{
 		"Mezzanine": {
 			Source: testKey, Ref: "Massive Attack\x1fMezzanine", Title: "Mezzanine",
 			Artist: "Massive Attack", Genre: "Trip Hop", Added: time.Unix(0, 400), Year: 2019, Tracks: 4,
@@ -211,6 +211,14 @@ func catalogAlbums() map[string]catalog.Album {
 			Tracks: 2, Duration: 3 * time.Second,
 		},
 	}
+
+	// Each album lists under its artist, whose name is its ref.
+	for title, album := range albums {
+		album.ArtistRef = album.Artist
+		albums[title] = album
+	}
+
+	return albums
 }
 
 // fixtureCatalog returns a catalog over the small test index.

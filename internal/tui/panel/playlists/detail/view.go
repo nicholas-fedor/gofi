@@ -108,15 +108,16 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 
 			return row
 		},
-		Title:    d.album.Title,
-		Footer:   footer(d, detail.TrackRows(area.Height)),
-		Artist:   d.album.Artist,
-		Meta:     meta(d),
-		Encoding: caption.Encoding(detail.SharedFormat(d.list.Tracks)),
-		Hint:     detailHint(d),
-		Loading:  loadingText(d),
-		Empty:    empty,
-		Favorite: false,
+		Title:      d.album.Title,
+		Footer:     footer(d, detail.TrackRows(area.Height)),
+		Artist:     d.album.Artist,
+		ArtistLink: nil,
+		Meta:       meta(d),
+		Encoding:   caption.Encoding(detail.SharedFormat(d.list.Tracks)),
+		Hint:       detailHint(d),
+		Loading:    loadingText(d),
+		Empty:      empty,
+		Favorite:   false,
 	}
 
 	detail.DrawPage(cv, area, &page, pal)

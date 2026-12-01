@@ -113,8 +113,8 @@ func servePage(resp http.ResponseWriter, req *http.Request, entries []*entry, so
 	page := entries[from : from+min(size, len(entries)-from)]
 
 	writeListing(resp, &listingBody{
-		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(page), ParentYear: 0,
-		Size: len(page), TotalSize: len(entries),
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "", Metadata: itemsOf(page),
+		ParentYear: 0, Size: len(page), TotalSize: len(entries),
 	})
 }
 

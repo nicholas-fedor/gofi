@@ -6,15 +6,25 @@ package detail
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// artistZone is the album's artist, which opens the artist's albums on its source.
+type artistZone struct {
+	// artist is the artist.
+	artist catalog.Artist
+}
 
 // Click acts on a click of one of the album detail's zones:
 //   - a row selects its track.
 //   - Play and Shuffle play the album from its first track, Shuffle with shuffle turned on first.
 //   - Add to queue adds the album, as A does.
 //   - the back hint closes the detail, as esc does.
+//   - the artist asks to open the artist's albums.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -42,6 +52,8 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 		d.Close()
 
 		return nil, true
+	case artistZone:
+		return ask.Ask(view.OpenArtistMsg{Artist: zone.artist}), true
 	default:
 		return nil, false
 	}

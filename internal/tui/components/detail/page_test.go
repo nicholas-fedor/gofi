@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -59,6 +60,40 @@ func TestDrawPageEmpty(t *testing.T) {
 	DrawPage(cv, &area, &page, pal)
 
 	assert.Equal(t, "│"+strings.Repeat(" ", 94)+"│", strings.Split(cv.Plain(), "\n")[13], "no row without a copy")
+}
+
+// TestDrawPageArtistLink covers the artist line holding the page's link as far as the artist's
+// name, and holding none when the page names no link.
+func TestDrawPageArtistLink(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}
+	linked := emptyPage(BackHint, "")
+	linked.ArtistLink = "artist"
+
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	DrawPage(cv, &area, &linked, pal)
+
+	var marked []canvas.Zone
+
+	for _, zone := range cv.Zones() {
+		if zone.Tag == "artist" {
+			marked = append(marked, zone)
+		}
+	}
+
+	require.Len(t, marked, 1)
+	assert.Equal(t, artistRow+1, marked[0].Row)
+	assert.Equal(t, canvas.Width("gofi"), marked[0].Width)
+
+	plain := emptyPage(BackHint, "")
+	cv = canvas.New(area.Width, area.Height, pal.Base)
+	DrawPage(cv, &area, &plain, pal)
+
+	for _, zone := range cv.Zones() {
+		assert.NotEqual(t, artistRow+1, zone.Row, "no zone on the artist line")
+	}
 }
 
 // TestDrawTitle covers the title of a page. On a favorite's page the favorite's mark follows it in

@@ -134,7 +134,7 @@ func fromItem(item *queue.Item, kind Kind) (Favorite, error) {
 func FromAlbum(album *catalog.Album) Favorite {
 	return Favorite{
 		Added: time.Time{}, Source: album.Source, Ref: album.Ref, Title: album.Title,
-		Artist: album.Artist, ArtistRef: "", Album: album.Title, AlbumRef: album.Ref, Year: album.Year,
+		Artist: album.Artist, ArtistRef: album.ArtistRef, Album: album.Title, AlbumRef: album.Ref, Year: album.Year,
 		Duration: album.Duration, Kind: KindAlbum, Availability: availability.Available,
 	}
 }
@@ -245,8 +245,8 @@ func cleanRef(ref string) string {
 //   - catalog.Album: the album, under the favorite's source and ref.
 func (f *Favorite) AsAlbum() catalog.Album {
 	return catalog.Album{
-		Added: f.Added, Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, Genre: "", Year: f.Year,
-		Tracks: 0, Duration: f.Duration,
+		Added: f.Added, Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, ArtistRef: f.ArtistRef,
+		Genre: "", Year: f.Year, Tracks: 0, Duration: f.Duration,
 	}
 }
 

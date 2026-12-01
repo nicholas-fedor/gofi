@@ -212,11 +212,11 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - catalog.Album: the album, whose Ref is its ID.
+//   - catalog.Album: the album, whose Ref is its ID and whose ArtistRef is its artist's.
 func (s *server) album(album *api.Album) catalog.Album {
 	return catalog.Album{
-		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
-		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
+		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, ArtistRef: album.ArtistID,
+		Genre: album.Genre, Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
 	}
 }
 

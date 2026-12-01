@@ -97,7 +97,7 @@ Below a rule, the menu offers **Favorites only**, which lists the source's favor
 
 ## Album detail
 
-`enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc holds ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.
+`enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. A click on the artist opens the artist's albums, where the source lists artists. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc holds ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.
 
 | Key      | Does                                                                 |
 |----------|----------------------------------------------------------------------|

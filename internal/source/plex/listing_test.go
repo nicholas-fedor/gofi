@@ -142,7 +142,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	tracks, err := server.Tracks(ctx, catalog.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Track{{
-		Source: plexKey, Ref: "431", Title: "Track 4-0-2", Artist: "Artist 4-0",
+		Source: plexKey, Ref: "431", Title: "Track 4-0-2", Artist: "Artist 4-0", ArtistRef: "410",
 		Album: "Album 4-0", AlbumRef: "420", Format: plexListed, Year: 1998, Disc: 1, Number: 2,
 		Duration: time.Minute,
 	}}, tracks.Items)

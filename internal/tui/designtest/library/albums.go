@@ -364,7 +364,7 @@ func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
 
 		albums = append(albums, catalog.Album{
 			Added: time.Time{}, Source: key, Ref: strconv.Itoa(i), Title: album.title, Artist: album.artist,
-			Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
+			ArtistRef: "", Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
 		})
 	}
 

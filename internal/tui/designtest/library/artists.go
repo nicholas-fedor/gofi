@@ -166,7 +166,8 @@ func ArtistsBoard() *ArtistsBrowser {
 	for i, album := range named {
 		albums = append(albums, catalog.Album{
 			Source: source.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title,
-			Artist: designtest.BoardArtist, Genre: "", Year: album.year, Tracks: 0, Duration: 0, Added: time.Time{},
+			Artist: designtest.BoardArtist, ArtistRef: "", Genre: "", Year: album.year, Tracks: 0, Duration: 0,
+			Added: time.Time{},
 		})
 	}
 

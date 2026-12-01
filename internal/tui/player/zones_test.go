@@ -47,7 +47,9 @@ func TestMarkInfoBlock(t *testing.T) {
 			want: [layout.BlockRows]any{
 				NowViewZone{},
 				ArtistZone{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack"},
-				AlbumZone{Source: "subsonic:3", Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack"},
+				AlbumZone{
+					Source: "subsonic:3", Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", ArtistRef: "ar-9",
+				},
 			},
 		},
 		{name: "bare", st: playing(bare), want: [layout.BlockRows]any{NowViewZone{}, NowViewZone{}, NowViewZone{}}},

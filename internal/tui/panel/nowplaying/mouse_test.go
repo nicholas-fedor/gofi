@@ -46,7 +46,8 @@ func TestZones(t *testing.T) {
 		{tag: artistZone{artist: catalog.Artist{Source: item.Source, Ref: "ar-9", Name: "Massive Attack"}}, row: 4, width: 14},
 		{
 			tag: albumZone{album: catalog.Album{
-				Source: item.Source, Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", Year: 1998,
+				Source: item.Source, Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", ArtistRef: "ar-9",
+				Year: 1998,
 			}},
 			row: 5, width: 32,
 		},

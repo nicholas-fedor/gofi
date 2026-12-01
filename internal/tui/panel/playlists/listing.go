@@ -304,7 +304,7 @@ func (s *State) orders() []catalog.PlaylistSort {
 func albumOf(playlist *catalog.Playlist) catalog.Album {
 	return catalog.Album{
 		Added: time.Time{}, Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
-		Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
+		ArtistRef: "", Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
 	}
 }
 

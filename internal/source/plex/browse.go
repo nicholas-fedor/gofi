@@ -225,8 +225,8 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 func (s *server) album(album *pms.Metadata) catalog.Album {
 	return catalog.Album{
 		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
-		Genre: album.Genre(), Added: album.Added(), Year: album.Year, Tracks: album.LeafCount,
-		Duration: album.Length(),
+		ArtistRef: string(album.ParentRatingKey), Genre: album.Genre(), Added: album.Added(), Year: album.Year,
+		Tracks: album.LeafCount, Duration: album.Length(),
 	}
 }
 

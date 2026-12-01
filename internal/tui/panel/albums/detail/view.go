@@ -42,6 +42,14 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 	numbers := caption.TrackNumbers(list.Tracks)
 	playing, _ := frame.Playback.CurrentItem()
 
+	var link any
+
+	if album.ArtistRef != "" {
+		artist := catalog.Artist{Source: album.Source, Ref: album.ArtistRef, Name: album.Artist, Albums: 0}
+
+		link = artistZone{artist: artist}
+	}
+
 	page := detail.Page{
 		Cover:   frame.Covers.Cover(album.Source, album.Ref, detail.Tile(), pal.Theme.Color(theme.Background)),
 		List:    list,
@@ -53,15 +61,16 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 
 			return row
 		},
-		Title:    album.Title,
-		Footer:   detailFooter(album, list),
-		Artist:   album.Artist,
-		Meta:     detailMeta(album, list),
-		Encoding: caption.Encoding(detail.SharedFormat(list.Tracks)),
-		Hint:     detail.BackHint,
-		Loading:  table.LoadingTracks,
-		Empty:    "",
-		Favorite: frame.Marks.Album(album),
+		Title:      album.Title,
+		Footer:     detailFooter(album, list),
+		Artist:     album.Artist,
+		ArtistLink: link,
+		Meta:       detailMeta(album, list),
+		Encoding:   caption.Encoding(detail.SharedFormat(list.Tracks)),
+		Hint:       detail.BackHint,
+		Loading:    table.LoadingTracks,
+		Empty:      "",
+		Favorite:   frame.Marks.Album(album),
 	}
 
 	detail.DrawPage(cv, area, &page, pal)

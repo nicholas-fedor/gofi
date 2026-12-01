@@ -30,7 +30,7 @@ func TestServerSearch(t *testing.T) {
 	assert.Equal(t, catalog.Results{
 		Artists: []catalog.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
 		Albums: []catalog.Album{{
-			Source: serverKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+			Source: serverKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", ArtistRef: "r0", Genre: "Trip Hop",
 			Added: fakeAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 		}},
 		Tracks: []catalog.Track{

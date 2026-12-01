@@ -112,8 +112,8 @@ func (l *library) playlists() []fakePlaylist {
 		if len(tracks) > 0 {
 			tracks = append(tracks, item{
 				RatingKey: section + playlistDigit + fileless, Type: "track", Title: "Missing " + section,
-				ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Media: nil, Genre: nil,
-				LeafCount: 0, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: 0,
+				ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "", Media: nil,
+				Genre: nil, LeafCount: 0, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: 0,
 				ViewCount: 0,
 			})
 		}
@@ -181,8 +181,8 @@ func serveEntries(resp http.ResponseWriter, req *http.Request, entries []item) {
 	page := entries[min(start, len(entries)):min(start+size, len(entries))]
 
 	writeListing(resp, &listingBody{
-		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: page, ParentYear: 0,
-		Size: len(page), TotalSize: len(entries),
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "", Metadata: page,
+		ParentYear: 0, Size: len(page), TotalSize: len(entries),
 	})
 }
 
