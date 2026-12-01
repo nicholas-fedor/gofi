@@ -34,6 +34,8 @@ type look struct {
 const (
 	// title is the Playlists view's name and its panel's title.
 	title = "Playlists"
+	// helpTitle heads the view's keys in the help overlay.
+	helpTitle = "PLAYLISTS"
 	// countCells is how many cells the playlist count keeps free in the title. It is the cells the
 	// album count keeps, less the three Playlists is longer than Albums. So the toolbar keeps its
 	// place, as the boards show.

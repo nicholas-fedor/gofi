@@ -27,7 +27,10 @@ func TestMain(m *testing.M) {
 // Returns:
 //   - []keymap.Group: the groups.
 func boardGroups() []keymap.Group {
-	return Groups(&Bindings{Views: []string{"1", "2", "3", "4", "5", "6", "7"}, Grid: "v", Seek: 5 * time.Second})
+	return Groups(&Bindings{
+		Views: []string{"1", "2", "3", "4", "5", "6", "7"}, Grid: "v", Seek: 5 * time.Second,
+		Jump: 30 * time.Second,
+	})
 }
 
 // TestKey covers the help overlay's keys. While it is closed, the help key opens it and every
@@ -106,7 +109,8 @@ func TestGroups(t *testing.T) {
 	}
 
 	assert.Equal(t, "1–7", described["7"], "the view keys")
-	assert.Equal(t, "list / grid", groups[2].Entries[4].Text, "the grid key")
+	assert.Equal(t, "list / grid", groups[2].Entries[5].Text, "the grid key")
 	assert.Equal(t, "v", described["v"], "the grid key")
 	assert.Equal(t, "seek ±5 s", groups[1].Entries[2].Text, "the seek step")
+	assert.Equal(t, "seek ±30 s", groups[1].Entries[3].Text, "the seek jump")
 }

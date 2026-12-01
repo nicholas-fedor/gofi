@@ -489,7 +489,7 @@ func TestParts(t *testing.T) {
 
 	part := viewmocks.NewMockView(t)
 	radio := panelview.Tab{
-		Title: "Radio", Icon: "", Help: keymap.Group{Title: "", Entries: nil}, Find: catalog.KindAll,
+		Title: "Radio", Icon: "", Find: catalog.KindAll,
 		Count: 0, Number: panelview.TabRadio, Finds: false, Browses: false,
 	}
 	all := tabs.New(&tabs.Deps{

@@ -20,6 +20,8 @@ const (
 	// title names the Queue view in its panel's top border, the tab strip, the sidebar and the
 	// breadcrumb.
 	title = "Queue"
+	// helpTitle heads the view's keys in the help overlay.
+	helpTitle = "QUEUE"
 	// toolbarInset is how far the toolbar ends from the right edge: the corner, five rule cells
 	// and a space, as the board places it.
 	toolbarInset = 7

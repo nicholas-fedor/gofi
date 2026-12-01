@@ -82,7 +82,6 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconTracks, Find: catalog.KindTracks, Count: sourcelist.CountTracks,
 		Number: view.TabTracks, Finds: true, Browses: true,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}
 }
 
@@ -117,6 +116,15 @@ func (s *State) Focused() (view.Row, bool) {
 	row.Track = track
 
 	return row, ok
+}
+
+// Help returns a group with no entries, so the help overlay lists only the global groups over
+// the view.
+//
+// Returns:
+//   - keymap.Group: the empty group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: "", Entries: nil}
 }
 
 // Marked appends the keys of the tracks that have loaded.

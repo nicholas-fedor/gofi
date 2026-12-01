@@ -3,25 +3,25 @@
 │  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
-│  ◇ Playlists       4 ││  Dummy                                   Portishead                        1994   11   49:16 │
-│  ≡ Queue 18        5 ││  Moon Safari                             Air                               1998   10   43:46 │
-│  ◎ Radio    ╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────╮  13   63:03 │
+│  ◇ Playlists╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────╮  11   49:16 │
+│  ≡ Queue 18 │                                                                                          │  10   43:46 │
+│  ◎ Radio    │  GLOBAL                        PLAYBACK                      LISTS                       │  13   63:03 │
 │             │                                                                                          │  10   42:39 │
-│  SOURCES    │  GLOBAL                        PLAYBACK                      LISTS                       │  10   49:56 │
-│▎ ● Local    │                                                                                          │  31   43:16 │
-│  ● Jellyfin │  ?         this help           space     play / pause        ↑↓ j k    move              │  18   60:05 │
-│  ● Navidrome│  /         search              n  p      next / prev track   enter     open / play       │  13   74:26 │
-│  ▲ Plex     │  1–7       library views       ← →       seek ±5 s           a         add to queue      │  18   70:44 │
-│  + Add sourc│  tab       next panel          + −       volume              A         add album         │   9   45:01 │
-│             │  q         close               s  r      shuffle / repeat    v         list / grid       │  10   43:35 │
-│             │  Q         quit gofi           m         mute                esc       back              │  10   71:50 │
-│             │  ctrl+r    refresh source                                    [ ]       change source     │  15   48:51 │
-│             │  ctrl+s    source menu                                       *         favorite          │  12   55:39 │
-│             │  ctrl+o    sort menu                                         P         add to playlist   │  23   66:07 │
-│             │                                                                                          │  12   47:36 │
-│             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │  11   48:36 │
-│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯   4   48:27 │
-│                      ││  The Low End Theory                      A Tribe Called Quest              1991   14   48:03 │
+│  SOURCES    │  ?         this help           space     play / pause        ↑↓ j k    move              │  10   49:56 │
+│▎ ● Local    │  /         search              n  p      next / prev track   g G       top / bottom      │  31   43:16 │
+│  ● Jellyfin │  f         find in list        ← →       seek ±5 s           enter     open / play       │  18   60:05 │
+│  ● Navidrome│  1–7       library views       ⇧← ⇧→     seek ±30 s          a         add to queue      │  13   74:26 │
+│  ▲ Plex     │  o         now playing         + −       volume              A         add album         │  18   70:44 │
+│  + Add sourc│  ,         settings            s  r      shuffle / repeat    v         list / grid       │   9   45:01 │
+│             │  tab       next panel          m         mute                esc       back              │  10   43:35 │
+│             │  q         close                                             [ ]       change source     │  10   71:50 │
+│             │  Q         quit gofi                                         *         favorite          │  15   48:51 │
+│             │  ctrl+r    refresh source                                    P         add to playlist   │  12   55:39 │
+│             │  ctrl+s    source menu                                                                   │  23   66:07 │
+│             │  ctrl+o    sort menu                                                                     │  12   47:36 │
+│             │                                                                                          │  11   48:36 │
+│             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │   4   48:27 │
+│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯  14   48:03 │
 │                      ││  Untrue                                  Burial                            2007   13   50:42 │
 │                      ││  Discovery                               Daft Punk                         2001   14   60:50 │
 │                      ││  Heaven or Las Vegas                     Cocteau Twins                     1990   10   37:47 │

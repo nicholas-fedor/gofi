@@ -257,7 +257,9 @@ func (r *Regions) helpGroups() []keymap.Group {
 		viewKeys = append(viewKeys, each.Key())
 	}
 
-	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: keymap.ViewToggle, Seek: transport.SeekStep})
+	groups := help.Groups(&help.Bindings{
+		Views: viewKeys, Grid: keymap.ViewToggle, Seek: transport.SeekStep, Jump: transport.SeekJump,
+	})
 
 	return append(groups, r.panel.Cover().Help()...)
 }

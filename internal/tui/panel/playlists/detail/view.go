@@ -33,6 +33,10 @@ const (
 	channelWidth = 34
 	// sourceWidth is the width of the Source column, which holds source removed.
 	sourceWidth = 14
+	// playlistHelpTitle heads the keys that edit one of the user's playlists in the help overlay.
+	playlistHelpTitle = "PLAYLIST"
+	// favoritesHelpTitle heads the key of Favorites in the help overlay.
+	favoritesHelpTitle = "FAVORITES"
 	// artistTitle heads the column of a playlist's tracks' artists.
 	artistTitle = "Artist"
 	// channelTitle heads the column of a YouTube playlist's videos' channels.

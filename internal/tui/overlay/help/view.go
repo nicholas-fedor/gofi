@@ -5,6 +5,7 @@ package help
 
 import (
 	"image/color"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -28,16 +29,18 @@ type overlay struct {
 
 // The help overlay's box fits its area as the dialogs do.
 var (
-	_ box.Drawer    = (*overlay)(nil)
-	_ box.GapLister = (*overlay)(nil)
+	_ box.Drawer     = (*overlay)(nil)
+	_ box.GapLister  = (*overlay)(nil)
+	_ box.OverDrawer = (*overlay)(nil)
 )
 
 // Draw dims everything on the canvas and draws the help overlay over it, centered in area.
 // The groups fill as many columns as fit the area's width. They are spaced as on the 120x36
 // board when there is room and packed closer when there is not. When even that is too wide, they
 // stack in fewer columns. The footer wraps between the parts of its mouse line. An area too short
-// for every row leaves out the overlay's blank rows first, then its lowest keys. It keeps the
-// footer.
+// for every row leaves out the overlay's blank rows first, then the footer's lines, then its
+// lowest keys. Once the close hint's line is left out, the hint shows at the right of the bottom
+// border, where a panel shows its footer.
 //
 // Parameters:
 //   - cv: the canvas to draw on, holding the screen under the overlay.
@@ -94,6 +97,33 @@ func (h *overlay) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	}
 
 	drawFooter(cv, placed, footerTop, pal)
+}
+
+// DrawOver draws the close hint at the right of the bottom border when the box as it shows has
+// left out the footer's last line. The hint keeps a rule cell and the corner clear on either side,
+// and a box too narrow for that leaves it out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - shown: the overlay's box as it shows, borders included.
+//   - pal: the styles to draw with.
+func (h *overlay) DrawOver(cv *canvas.Canvas, _, shown *layout.Rect, pal *style.Palette) {
+	height := h.placed.box.Height
+	bottom := height - 1
+	hint := " " + closeHint + " "
+	width := canvas.Width(hint)
+
+	kept := box.KeptRows(height, shown.Height, h.Gaps())
+	fits := width <= shown.Width-layout.Margin-layout.Margin
+
+	// The footer's last line is the row above the bottom border.
+	if shown.Height < style.BorderCells || !fits || slices.Contains(kept, bottom-1) {
+		return
+	}
+
+	right := shown.Col + shown.Width - layout.Margin
+
+	cv.Text(right-width, shown.Row+shown.Height-1, hint, pal.Style(theme.TextDim, theme.Surface, false), width)
 }
 
 // Gaps returns the overlay's blank rows, counted from its top border, in the order a short area

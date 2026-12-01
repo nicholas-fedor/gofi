@@ -333,7 +333,6 @@ func TestArtistsTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
 		Number: view.TabArtists, Finds: true, Browses: true,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
 }
 

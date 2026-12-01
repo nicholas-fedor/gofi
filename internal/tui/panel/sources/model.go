@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -173,8 +174,17 @@ func New(rt *view.Runtime, deps Deps) *State {
 func Tab() view.Tab {
 	return view.Tab{
 		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
-		Finds: false, Browses: false, Help: help(),
+		Finds: false, Browses: false,
 	}
+}
+
+// Help returns the view keys, which the help overlay names after the global groups in the order
+// the key line names them.
+//
+// Returns:
+//   - keymap.Group: the SOURCES group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: helpTitle, Entries: keyEntries()}
 }
 
 // Resize fits the view to the main panel. A panel with no room closes the add source menu. The

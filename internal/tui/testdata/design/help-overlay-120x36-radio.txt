@@ -1,0 +1,36 @@
+  gofi › Radio                         / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Radio 9 stations ───────────────────────────────  + Add station ─ Import M3U/PLS ─ Browse › ╮
+│  ♫ Artists         1 ││  Station                        Genre                    Codec    kbps  Ctry  Decoder        │
+│  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││  BBC Radio 6 Music              Alternative              AAC       320  UK    ▸ ffmpeg       │
+│  ◇ Playl╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────────────╮ve       │
+│  ≡ Queue│                                                                                                  │ve       │
+│▎ ◎ Radio│  GLOBAL                  PLAYBACK                   LISTS                    RADIO               │eg       │
+│         │                                                                                                  │eg       │
+│  SOURCES│  ?       this help       space   play / pause       ↑↓ j k  move             n       add station │ve       │
+│▎ ● Local│  /       search          n  p    next / prev track  g G     top / bottom     e       edit        │ve       │
+│  ● Jelly│  f       find in list    ← →     seek ±5 s          enter   open / play      i       import      │ve       │
+│  ● Navid│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue     b       browse      │ve       │
+│  ▲ Plex │  o       now playing     + −     volume             A       add album                            │         │
+│  + Add s│  ,       settings        s  r    shuffle / repeat   v       list / grid                          │         │
+│         │  tab     next panel      m       mute               esc     back                                 │         │
+│         │  q       close                                      [ ]     change source                        │         │
+│         │  Q       quit gofi                                  *       favorite                             │         │
+│         │  ctrl+r  refresh source                             P       add to playlist                      │         │
+│         │  ctrl+s  source menu                                                                             │         │
+│         │  ctrl+o  sort menu                                                                               │         │
+│         │                                                                                                  │         │
+│         │  Mouse: click selects · double-click plays · scroll · click the bar to seek            esc close │         │
+│         ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯         │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad               ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%            Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
+│            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

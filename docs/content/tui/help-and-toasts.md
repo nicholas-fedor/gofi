@@ -8,16 +8,20 @@ weight: 8
 
 `?` opens the help overlay over the screen, or a click on `? help` in the header. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
 
-It lists the main keys in three groups, side by side when the terminal is wide enough, and a fourth on the Sources view:
+It lists the main keys in three groups, side by side when the terminal is wide enough. A view with keys of its own adds a fourth group, named for it, with the keys it takes as it shows:
 
 ```text
 GLOBAL
 
 ?         this help
 /         search
+f         find in list
 1–7       library views
+o         now playing
+,         settings
 tab       next panel
-q         quit
+q         close
+Q         quit gofi
 ctrl+r    refresh source
 ctrl+s    source menu
 ctrl+o    sort menu
@@ -29,6 +33,7 @@ PLAYBACK
 space     play / pause
 n  p      next / prev track
 ← →       seek ±5 s
+⇧← ⇧→     seek ±30 s
 + −       volume
 s  r      shuffle / repeat
 m         mute
@@ -38,6 +43,7 @@ m         mute
 LISTS
 
 ↑↓ j k    move
+g G       top / bottom
 enter     open / play
 a         add to queue
 A         add album
@@ -48,21 +54,22 @@ esc       back
 P         add to playlist
 ```
 
-```text
-SOURCES
+| Where                          | Its group                                                  |
+|--------------------------------|------------------------------------------------------------|
+| Sources                        | `n` add, `e` edit, `t` test, `i` in search, `x` remove     |
+| Queue                          | `K` `J` move, `x` remove, `c` clear, `S` shuffle           |
+| Radio, while the stations show | `n` add station, `e` edit, `i` import, `b` browse          |
+| Playlists, over gofi's lists   | `n` new playlist, `e` rename, `x` delete                   |
+| One of your playlists          | `K` `J` move, `x` remove, `e` rename, `X` delete           |
+| Favorites                      | `x` remove                                                 |
 
-n         add
-e         edit
-t         test
-i         in search
-x         remove
-```
-
-The **SOURCES** group shows only while the [Sources view](/sources/#the-sources-view) is open. Other views show the first three.
+Elsewhere the overlay shows only the first three groups.
 
 Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
 
-The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `f` to find, `shift+←` `shift+→` to seek 30 seconds, and the keys of the other views. [Keys](/tui/keys/) has them all. Its `tab  next panel` moves the [focus](/tui/keys/#panel-focus) between the sidebar, the main panel and the Up next panel of the full layout. The compact layout has no other panel, so there `tab` only moves between the groups of search results and between the controls of a dialog, as it does in every layout.
+In a short window the overlay leaves out its blank rows first, then its footer, and its lowest keys only after that. Without the footer, `esc close` shows in the overlay's bottom border. At 80×24 every key still shows this way.
+
+[Keys](/tui/keys/) lists every key, including `pgup` and `pgdown`, which the overlay leaves out. Its `tab  next panel` moves the [focus](/tui/keys/#panel-focus) between the sidebar, the main panel and the Up next panel of the full layout. The compact layout has no other panel, so there `tab` only moves between the groups of search results and between the controls of a dialog, as it does in every layout.
 
 The help overlay opens only in the compact and full layouts, and not while a menu or dialog is open or while you type a search.
 

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/advanced"
@@ -275,6 +276,15 @@ func (s *State) Crumbs() []string {
 //   - bool: always false.
 func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
+}
+
+// Help returns a group with no entries, so the help overlay lists only the global groups over
+// the view.
+//
+// Returns:
+//   - keymap.Group: the empty group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: "", Entries: nil}
 }
 
 // Marked appends no keys, since the Settings view shows no favorite's mark.

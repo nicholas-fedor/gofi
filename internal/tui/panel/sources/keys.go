@@ -225,15 +225,6 @@ func (s *State) removeOpen() bool {
 	return s != nil && s.removing != ""
 }
 
-// help returns the group of keys the help overlay names for the Sources view, in the order its
-// key line names them.
-//
-// Returns:
-//   - keymap.Group: the SOURCES group.
-func help() keymap.Group {
-	return keymap.Group{Title: helpTitle, Entries: keyEntries()}
-}
-
 // keyEntries returns the view keys and what each does, in the order the key line and the help
 // overlay name them.
 //

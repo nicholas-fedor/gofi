@@ -197,8 +197,26 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabRadio, Finds: false, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}
+}
+
+// Help returns the keys that add and find stations, which the help overlay names after the
+// global groups while the stations show. Browse, while it shows in their place, takes keys of its
+// own, which the help does not name.
+//
+// Returns:
+//   - keymap.Group: the RADIO group, or a group with no entries while Browse shows.
+func (s *State) Help() keymap.Group {
+	if s.browse.Showing() {
+		return keymap.Group{Title: "", Entries: nil}
+	}
+
+	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
+		{Caps: keymap.New, Text: "add station", Keys: []string{keymap.New}},
+		{Caps: keymap.Edit, Text: "edit", Keys: []string{keymap.Edit}},
+		{Caps: keymap.Import, Text: "import", Keys: []string{keymap.Import}},
+		{Caps: keymap.Browse, Text: "browse", Keys: []string{keymap.Browse}},
+	}}
 }
 
 // Open lists the stations the first time the view opens.

@@ -81,8 +81,27 @@ func TestTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabQueue, Finds: false, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
+}
+
+// TestHelp covers the keys the help overlay names for the view, the keys that change the queue.
+func TestHelp(t *testing.T) {
+	t.Parallel()
+
+	state, _ := newTestState(t, &playback.State{})
+
+	assert.Equal(t, keymap.Group{Title: "QUEUE", Entries: []keymap.Entry{
+		{
+			Caps: "K J", Text: "move",
+			Keys: []string{
+				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift, keymap.MoveUpArrow,
+				keymap.MoveDownArrow,
+			},
+		},
+		{Caps: "x", Text: "remove", Keys: []string{keymap.Remove}},
+		{Caps: "c", Text: "clear", Keys: []string{keymap.Clear}},
+		{Caps: "S", Text: "shuffle", Keys: []string{keymap.ShuffleQueue, keymap.ShuffleQueueShift}},
+	}}, state.Help())
 }
 
 // TestResize covers the visible rows following the panel height, as a page down shows them on a

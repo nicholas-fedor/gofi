@@ -171,7 +171,7 @@ func stateFor(file string) playback.State {
 		st.Loading, st.Position = true, 0
 
 		return st
-	case board == "queue-120x36":
+	case board == "queue-120x36", board == "help-overlay-120x36-queue":
 		return designtest.QueueState()
 	case board == "now-playing-120x36":
 		return designtest.NowPlayingState()
@@ -197,13 +197,14 @@ func stateFor(file string) playback.State {
 	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
 		board == "playlist-detail-120x36-delete":
 		return playlists.LateNightPlayback()
-	case strings.HasPrefix(board, "radio-120x36"):
+	case strings.HasPrefix(board, "radio-120x36"), board == "help-overlay-120x36-radio":
 		return radiotest.ScreenPlayback()
 	case board == "playlists-120x36-navidrome":
 		return playlists.ServerPlaylistPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
 		return soundcloudBoardPlayback()
-	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
+	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"),
+		board == "help-overlay-120x36-playlists":
 		return playlists.YouTubePlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return designtest.HistoryState()

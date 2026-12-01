@@ -328,7 +328,7 @@ func TestTab(t *testing.T) {
 
 	assert.Equal(t, view.Tab{
 		Title: Title, Icon: "", Find: catalog.KindAll, Count: sourcelist.CountAlbums, Number: view.TabSources,
-		Finds: false, Browses: false, Help: help(),
+		Finds: false, Browses: false,
 	}, Tab())
 }
 

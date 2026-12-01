@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -17,6 +18,36 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// Help returns the keys of its own the detail takes, which the help overlay names after the
+// global groups. One of the user's playlists takes the keys that edit it, and Favorites takes x,
+// which unmarks the favorite under the cursor. Other lists take none of their own.
+//
+// Returns:
+//   - keymap.Group: the group, with no entries for a list that takes none.
+func (d *Detail) Help() keymap.Group {
+	switch {
+	case d.builtin() == library.FavoritesRef:
+		return keymap.Group{Title: favoritesHelpTitle, Entries: []keymap.Entry{
+			{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
+		}}
+	case !d.edits():
+		return keymap.Group{Title: "", Entries: nil}
+	default:
+		return keymap.Group{Title: playlistHelpTitle, Entries: []keymap.Entry{
+			{
+				Caps: keymap.MoveUp + " " + keymap.MoveDown, Text: "move",
+				Keys: []string{keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift},
+			},
+			{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
+			{Caps: keymap.Edit, Text: "rename", Keys: []string{keymap.Edit}},
+			{
+				Caps: keymap.DeletePlaylist, Text: "delete",
+				Keys: []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift},
+			},
+		}}
+	}
+}
 
 // Key handles a key press of the playlist detail.
 //
@@ -93,7 +124,7 @@ func (d *Detail) detailKey(key string) (tea.Cmd, bool) {
 	switch {
 	case d.builtin() != "":
 		return d.builtinKey(key)
-	case !d.own() || d.lib == nil:
+	case !d.edits():
 		return nil, false
 	default:
 		return d.editKey(key)

@@ -25,6 +25,7 @@ import (
 
 // ownBoards returns how the rig builds these Playlists boards of gofi's own lists:
 //   - the listing, newest first, with the cursor on Late Night.
+//   - the same with the help overlay open.
 //   - the same with the New playlist dialog open on Trip Hop.
 //   - the listing with its sort menu open, at 120x36 and 80x24.
 //   - the Favorites detail, with its 148 favorites and the cursor on Mezzanine.
@@ -45,6 +46,8 @@ func ownBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "playlists-120x36-gofi":
 		return ownListsBuild(keepOwnLists, repeat(keymap.Down, playlists.OwnCursor)...), true
+	case "help-overlay-120x36-playlists":
+		return ownListsBuild(keepOwnLists, append(repeat(keymap.Down, playlists.OwnCursor), keymap.Help)...), true
 	case "playlists-120x36-new-playlist":
 		return newPlaylistBoard, true
 	case "playlists-120x36-sort-menu", "playlists-80x24-sort-menu":

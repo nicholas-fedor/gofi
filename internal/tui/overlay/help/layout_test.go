@@ -14,7 +14,7 @@ import (
 
 // boardBox returns where the help overlay board draws the overlay, border included.
 func boardBox() layout.Rect {
-	return layout.Rect{Col: 14, Row: 7, Width: 92, Height: 16}
+	return layout.Rect{Col: 14, Row: 5, Width: 92, Height: 19}
 }
 
 // boardArea returns the area the overlay centers in on the board: the window above the player.
@@ -50,16 +50,16 @@ func TestFit(t *testing.T) {
 			footer: 1,
 		},
 		{
-			name: "packed", area: layout.Rect{Col: 0, Row: 0, Width: 80, Height: 19}, want: layout.Rect{Col: 0, Row: 1, Width: 79, Height: 17},
+			name: "packed", area: layout.Rect{Col: 0, Row: 0, Width: 80, Height: 22}, want: layout.Rect{Col: 0, Row: 1, Width: 79, Height: 20},
 			columns: 3, footer: 2,
 		},
 		{
 			name: "tight", area: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 30},
-			want: layout.Rect{Col: 1, Row: 9, Width: 77, Height: 17}, columns: 3, footer: 2,
+			want: layout.Rect{Col: 1, Row: 8, Width: 77, Height: 20}, columns: 3, footer: 2,
 		},
 		{
-			name: "two columns", area: layout.Rect{Col: 0, Row: 0, Width: 60, Height: 30},
-			want: layout.Rect{Col: 2, Row: 2, Width: 55, Height: 26}, columns: 2, footer: 2,
+			name: "two columns", area: layout.Rect{Col: 0, Row: 0, Width: 60, Height: 34},
+			want: layout.Rect{Col: 2, Row: 2, Width: 55, Height: 30}, columns: 2, footer: 2,
 		},
 		{
 			name: "one column", area: layout.Rect{Col: 0, Row: 0, Width: 37, Height: 20},

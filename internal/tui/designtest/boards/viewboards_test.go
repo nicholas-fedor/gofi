@@ -21,6 +21,7 @@ import (
 // viewBoards returns how the rig builds the Queue and Now playing boards:
 //   - the Queue board, with its queue opened on the playing entry and the cursor two entries down
 //     on Black Milk. Black Milk, Glory Box and Kelly Watch the Stars are favorites.
+//   - the help overlay over the Queue board.
 //   - the Now playing board, with the board's audio output and the play sent to Last.fm and
 //     ListenBrainz.
 //
@@ -34,6 +35,8 @@ func viewBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "queue-120x36":
 		return queueBoard, true
+	case "help-overlay-120x36-queue":
+		return queueHelpBoard, true
 	case "now-playing-120x36":
 		return nowPlayingBoard, true
 	default:
@@ -71,6 +74,25 @@ func queueBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	countServer(r)
 	r.Press(panelview.TabQueue.Key())
 	r.Press(repeat(keymap.Down, designtest.QueueCursor-designtest.QueuePlaying)...)
+
+	return r
+}
+
+// queueHelpBoard builds the help overlay board over the Queue board.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func queueHelpBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := queueBoard(t, board, width, height)
+	r.Press(keymap.Help)
 
 	return r
 }

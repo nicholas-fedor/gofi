@@ -92,7 +92,7 @@ func TestSourcesKeyAdd(t *testing.T) {
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
-	group := help()
+	group := testState(t, boardList(&accountstest.TestedServer{Err: nil, Tests: 0})).Help()
 
 	assert.Equal(t, helpTitle, group.Title)
 	assert.Equal(t, []keymap.Entry{

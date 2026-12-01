@@ -542,8 +542,22 @@ func TestTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: title, Icon: style.IconRadio, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabRadio, Finds: false, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
+}
+
+// TestHelp covers the keys the help overlay names for the view: the keys that add and find
+// stations while the stations show, and none while Browse shows in their place.
+func TestHelp(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, keymap.Group{Title: "RADIO", Entries: []keymap.Entry{
+		{Caps: "n", Text: "add station", Keys: []string{keymap.New}},
+		{Caps: "e", Text: "edit", Keys: []string{keymap.Edit}},
+		{Caps: "i", Text: "import", Keys: []string{keymap.Import}},
+		{Caps: "b", Text: "browse", Keys: []string{keymap.Browse}},
+	}}, newEmpty(t, time.Now).Help())
+
+	assert.Equal(t, keymap.Group{Title: "", Entries: nil}, browsingOver(t, nil).Help(), "Browse shows")
 }
 
 // TestRadioOpen covers the first opening listing the stations and later ones listing nothing,

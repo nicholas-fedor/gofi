@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -44,8 +43,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/tui/panel/sources"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -198,7 +197,7 @@ func groupEntries(t *testing.T, rows []string, title string) []string {
 }
 
 // boundGroups returns the global table with the keys the TUI binds: a key for each view, v for
-// the grid and a seek of 5 seconds.
+// the grid, and the seek distances of the arrow keys and of shift with an arrow.
 func boundGroups() []keymap.Group {
 	tabs := panelview.AllTabs()
 	views := make([]string, 0, len(tabs))
@@ -207,7 +206,10 @@ func boundGroups() []keymap.Group {
 		views = append(views, each.Key())
 	}
 
-	return help.Groups(&help.Bindings{Views: views, Grid: keymap.ViewToggle, Seek: 5 * time.Second})
+	return help.Groups(&help.Bindings{
+		Views: views, Grid: keymap.ViewToggle, Seek: transport.SeekStep,
+		Jump: transport.SeekJump,
+	})
 }
 
 // drawnGroups returns the plain rows of a blank window of a size with the help overlay drawn over
@@ -320,6 +322,7 @@ func TestHelpGroups(t *testing.T) {
 		assert.Equal(t, described["1"], described[panelview.TabSources.Key()], "the tab keys")
 		assert.Equal(t, "seek ±5 s", groups[1].Entries[2].Text, "the seek step")
 		assert.Contains(t, strings.Join(cutRows(lines, box), "\n"), "seek ±5 s", "the seek step")
+		assert.Equal(t, "seek ±30 s", groups[1].Entries[3].Text, "the seek jump")
 	})
 }
 
@@ -379,7 +382,7 @@ func TestDrawHelpBoard(t *testing.T) {
 
 		frame := designtest.Frame(t, "help-overlay-120x36.txt")
 		// box is where the board draws the overlay, border included.
-		box := layout.Rect{Col: 14, Row: 7, Width: 92, Height: 16}
+		box := layout.Rect{Col: 14, Row: 5, Width: 92, Height: 19}
 		before := r.Lines()
 
 		require.Len(t, frame, 36)
@@ -420,16 +423,16 @@ func TestDrawHelpStyles(t *testing.T) {
 		// grid reports whether the cell is read from the grid of covers rather than the list.
 		grid bool
 	}{
-		{name: "corner", want: pal.Style(theme.BorderFocus, theme.Surface, false), col: 14, row: 7, grid: false},
+		{name: "corner", want: pal.Style(theme.BorderFocus, theme.Surface, false), col: 14, row: 5, grid: false},
 		{name: "side", want: pal.Style(theme.BorderFocus, theme.Surface, false), col: 105, row: 12, grid: false},
-		{name: "title", want: pal.Style(theme.Accent, theme.Surface, true), col: 17, row: 7, grid: false},
-		{name: "heading", want: pal.Style(theme.TextDim, theme.Surface, true), col: 47, row: 9, grid: false},
+		{name: "title", want: pal.Style(theme.Accent, theme.Surface, true), col: 17, row: 5, grid: false},
+		{name: "heading", want: pal.Style(theme.TextDim, theme.Surface, true), col: 47, row: 7, grid: false},
 		{name: "key", want: pal.Style(theme.Accent, theme.Surface, true), col: 77, row: 17, grid: false},
 		{name: "description", want: pal.Style(theme.TextMuted, theme.Surface, false), col: 57, row: 12, grid: false},
 		{name: "blank", want: pal.Style(theme.Text, theme.Surface, false), col: 60, row: 18, grid: false},
-		{name: "mouse line", want: pal.Style(theme.TextDim, theme.Surface, false), col: 17, row: 21, grid: false},
-		{name: "close hint", want: pal.Style(theme.TextDim, theme.Surface, false), col: 95, row: 21, grid: false},
-		{name: "dimmed text", want: pal.Style(theme.TextDim, theme.Background, false), col: 27, row: 5, grid: false},
+		{name: "mouse line", want: pal.Style(theme.TextDim, theme.Surface, false), col: 17, row: 22, grid: false},
+		{name: "close hint", want: pal.Style(theme.TextDim, theme.Surface, false), col: 95, row: 22, grid: false},
+		{name: "dimmed text", want: pal.Style(theme.TextDim, theme.Background, false), col: 27, row: 4, grid: false},
 		{
 			name: "dimmed cursor row", want: pal.Style(theme.TextDim, theme.SurfaceAlt, false), col: 110,
 			row: cursorRow, grid: false,
@@ -493,9 +496,8 @@ func TestDrawHelpStyles(t *testing.T) {
 // TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel.
 //
 // The board's three columns are too wide, so they pack closer with a single cell between them.
-// The close hint takes a line of its own under the mouse line. The panel is too short for the
-// whole box. So it leaves out the blank rows above the footer and below the top border, and every
-// key shows.
+// The panel is too short for the whole box. So it leaves out the blank rows, then the mouse line
+// and the close hint's line, and every key shows. The close hint shows in the bottom border.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
@@ -509,19 +511,19 @@ func TestDrawHelpCompact(t *testing.T) {
 		assert.Equal(t, []string{
 			"╭─ Keyboard shortcuts ──────────────────────────────────────────────────────╮",
 			"│  GLOBAL                 PLAYBACK                  LISTS                   │",
-			"│                                                                           │",
 			"│  ?       this help      space   play / pause      ↑↓ j k  move            │",
-			"│  /       search         n  p    next / prev track enter   open / play     │",
-			"│  1–7     library views  ← →     seek ±5 s         a       add to queue    │",
-			"│  tab     next panel     + −     volume            A       add album       │",
-			"│  q       close          s  r    shuffle / repeat  v       list / grid     │",
-			"│  Q       quit gofi      m       mute              esc     back            │",
-			"│  ctrl+r  refresh source                           [ ]     change source   │",
-			"│  ctrl+s  source menu                              *       favorite        │",
-			"│  ctrl+o  sort menu                                P       add to playlist │",
-			"│  Mouse: click selects · double-click plays · scroll                       │",
-			"│  click the bar to seek                                          esc close │",
-			"╰───────────────────────────────────────────────────────────────────────────╯",
+			"│  /       search         n  p    next / prev track g G     top / bottom    │",
+			"│  f       find in list   ← →     seek ±5 s         enter   open / play     │",
+			"│  1–7     library views  ⇧← ⇧→   seek ±30 s        a       add to queue    │",
+			"│  o       now playing    + −     volume            A       add album       │",
+			"│  ,       settings       s  r    shuffle / repeat  v       list / grid     │",
+			"│  tab     next panel     m       mute              esc     back            │",
+			"│  q       close                                    [ ]     change source   │",
+			"│  Q       quit gofi                                *       favorite        │",
+			"│  ctrl+r  refresh source                           P       add to playlist │",
+			"│  ctrl+s  source menu                                                      │",
+			"│  ctrl+o  sort menu                                                        │",
+			"╰─────────────────────────────────────────────────────────────── esc close ─╯",
 		}, cutRows(r.Lines(), box))
 	})
 }
@@ -542,8 +544,16 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 		group string
 	}
 
-	sources := sourcesview.Tab().Help.Title
-	groups := append(boundGroups(), sourcesview.Tab().Help)
+	// The help over the Sources view must draw this group, so it is the view's own.
+	sourcesGroup := keymap.Group{Title: "SOURCES", Entries: []keymap.Entry{
+		{Caps: "n", Text: "add", Keys: []string{keymap.New}},
+		{Caps: "e", Text: "edit", Keys: []string{keymap.Edit}},
+		{Caps: "t", Text: "test", Keys: []string{keymap.Test}},
+		{Caps: "i", Text: "in search", Keys: []string{keymap.InSearch}},
+		{Caps: "x", Text: "remove", Keys: []string{keymap.Remove}},
+	}}
+	sources := sourcesGroup.Title
+	groups := append(boundGroups(), sourcesGroup)
 	keys := []helpKey{}
 
 	synctest.Test(t, func(t *testing.T) {

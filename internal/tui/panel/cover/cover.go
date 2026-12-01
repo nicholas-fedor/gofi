@@ -172,20 +172,24 @@ func (c *Cover) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	}, pal)
 }
 
-// Help returns the group of keys named after the open tab's view, for a view with keys of its own
+// Help returns the group of keys of the view the main panel shows, for a view with keys of its own
 // that the help names, such as SOURCES on the Sources view.
 //
-// The Settings, Now playing and Search views cover the view under them, so they show none. The
-// first run's dialog does not hide the group.
+// The first run's dialog does not hide the open tab's group.
 //
 // Returns:
 //   - []keymap.Group: the group, or none.
 func (c *Cover) Help() []keymap.Group {
-	if c.settings != nil || c.nowPlaying.Showing() || c.search.Showing() {
+	shown := c.ShownPart()
+	if shown == nil {
+		shown = c.tabs.Spec(c.tabs.Current()).View
+	}
+
+	if shown == nil {
 		return nil
 	}
 
-	group := c.tabs.Spec(c.tabs.Current()).Tab.Help
+	group := shown.Help()
 	if len(group.Entries) == 0 {
 		return nil
 	}

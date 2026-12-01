@@ -36,6 +36,8 @@ const (
 const (
 	// title is the view's name, which titles its panel and starts its breadcrumb.
 	title = "Radio"
+	// helpTitle heads the view's keys in the help overlay.
+	helpTitle = "RADIO"
 	// streamLabel heads the block about the playing station.
 	streamLabel = "NOW STREAMING"
 	// addButton adds a station.

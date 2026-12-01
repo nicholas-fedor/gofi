@@ -131,7 +131,6 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconArtists, Find: catalog.KindArtists, Count: sourcelist.CountArtists,
 		Number: view.TabArtists, Finds: true, Browses: true,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}
 }
 
@@ -147,6 +146,15 @@ func (s *State) Crumbs() []string {
 	}
 
 	return []string{title, artist.Name}
+}
+
+// Help returns a group with no entries, so the help overlay lists only the global groups over
+// the view.
+//
+// Returns:
+//   - keymap.Group: the empty group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: "", Entries: nil}
 }
 
 // Open lists the active source, with the source menu closed. A listing from another source or an

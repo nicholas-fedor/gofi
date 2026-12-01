@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // TabNumber is one of the library sections in the tab strip.
@@ -23,9 +22,6 @@ type Tab struct {
 	Title string
 	// Icon is the glyph the sidebar shows before the name, or "" for none.
 	Icon string
-	// Help is the group of keys the help overlay names after the view, such as SOURCES, or a
-	// group with no entries for a view whose keys the global groups name.
-	Help keymap.Group
 	// Find is the kind of match a find in the view asks for, when Finds is true.
 	Find catalog.Kind
 	// Count is what the sidebar counts for each source while the view shows.

@@ -47,6 +47,15 @@ func (d *Detail) builtin() string {
 	return ""
 }
 
+// edits reports whether the detail's keys edit the playlist it shows: one of the user's own
+// playlists, while gofi keeps them.
+//
+// Returns:
+//   - bool: whether they do.
+func (d *Detail) edits() bool {
+	return d.own() && d.lib != nil
+}
+
 // marked reports whether the track at a place shows the favorite's mark, which no row of
 // Favorites or Recently played shows.
 //

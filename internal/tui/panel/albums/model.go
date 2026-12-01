@@ -114,8 +114,16 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconAlbums, Find: catalog.KindAlbums, Count: sourcelist.CountAlbums,
 		Number: view.TabAlbums, Finds: true, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}
+}
+
+// Help returns a group with no entries, so the help overlay lists only the global groups over
+// the view.
+//
+// Returns:
+//   - keymap.Group: the empty group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: "", Entries: nil}
 }
 
 // Resize takes the panel the view draws in: the list's rows, the grid's size and the album

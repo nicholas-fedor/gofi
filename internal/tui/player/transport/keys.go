@@ -49,8 +49,8 @@ type Keys struct {
 const (
 	// SeekStep is the seek distance of an arrow key.
 	SeekStep = 5 * time.Second
-	// seekJump is the seek distance of a shift+arrow key.
-	seekJump = 30 * time.Second
+	// SeekJump is the seek distance of a shift+arrow key.
+	SeekJump = 30 * time.Second
 	// volumeStep is how much one volume key press changes the volume.
 	volumeStep = 0.05
 )
@@ -97,7 +97,7 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 		return k.call(func(ctx context.Context) error { return k.ctrl.SetRepeat(ctx, next) }), true
 	case keymap.Left, keymap.Right, keymap.JumpBack, keymap.JumpForward:
 		step := map[string]time.Duration{
-			keymap.Left: -SeekStep, keymap.Right: SeekStep, keymap.JumpBack: -seekJump, keymap.JumpForward: seekJump,
+			keymap.Left: -SeekStep, keymap.Right: SeekStep, keymap.JumpBack: -SeekJump, keymap.JumpForward: SeekJump,
 		}[key]
 
 		return k.Seek(playback.SeekTarget(st.Position, step)), true

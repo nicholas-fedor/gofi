@@ -176,7 +176,27 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
 		Number: view.TabPlaylists, Finds: true, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
+	}
+}
+
+// Help returns the keys of its own the view takes, which the help overlay names after the global
+// groups. Over gofi's own lists, those are the keys that keep the user's playlists. While a detail
+// shows, they are the detail's. Over another source's playlists there are none.
+//
+// Returns:
+//   - keymap.Group: the group, with no entries when the view takes no keys of its own.
+func (s *State) Help() keymap.Group {
+	switch {
+	case s.detail != nil:
+		return s.detail.Help()
+	case s.editsList():
+		return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
+			{Caps: keymap.New, Text: "new playlist", Keys: []string{keymap.New}},
+			{Caps: keymap.Edit, Text: "rename", Keys: []string{keymap.Edit}},
+			{Caps: keymap.Remove, Text: "delete", Keys: []string{keymap.Remove}},
+		}}
+	default:
+		return keymap.Group{Title: "", Entries: nil}
 	}
 }
 

@@ -3,25 +3,25 @@
 │  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
-│  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
-│  ◎ Radio ╭─ Keyboard shortcuts ───────────────────────────────────────────────────────────────────────────╮          │
+│  ◇ Playli╭─ Keyboard shortcuts ───────────────────────────────────────────────────────────────────────────╮  Edit  │ │
+│  ≡ Queue │                                                                                                │────────╯ │
+│  ◎ Radio │  GLOBAL                  PLAYBACK                   LISTS                    SOURCES           │          │
 │          │                                                                                                │nected ─╮ │
-│▎ SOURCES │  GLOBAL                  PLAYBACK                   LISTS                    SOURCES           │        │ │
-│▎ ● Local │                                                                                                │Remove  │ │
-│  ● Jellyf│  ?       this help       space   play / pause       ↑↓ j k  move             n       add       │────────╯ │
-│  ● Navidr│  /       search          n  p    next / prev track  enter   open / play      e       edit      │          │
-│  ▲ Plex  │  1–7     library views   ← →     seek ±5 s          a       add to queue     t       test      │nected ─╮ │
-│  + Add so│  tab     next panel      + −     volume             A       add album        i       in search │        │ │
-│          │  q       close           s  r    shuffle / repeat   v       list / grid      x       remove    │Remove  │ │
-│          │  Q       quit gofi       m       mute               esc     back                               │────────╯ │
-│          │  ctrl+r  refresh source                             [ ]     change source                      │          │
-│          │  ctrl+s  source menu                                *       favorite                           │linked ─╮ │
-│          │  ctrl+o  sort menu                                  P       add to playlist                    │        │ │
-│          │                                                                                                │Remove  │ │
-│          │  Mouse: click selects · double-click plays · scroll · click the bar to seek          esc close │────────╯ │
+│▎ SOURCES │  ?       this help       space   play / pause       ↑↓ j k  move             n       add       │        │ │
+│▎ ● Local │  /       search          n  p    next / prev track  g G     top / bottom     e       edit      │Remove  │ │
+│  ● Jellyf│  f       find in list    ← →     seek ±5 s          enter   open / play      t       test      │────────╯ │
+│  ● Navidr│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue     i       in search │          │
+│  ▲ Plex  │  o       now playing     + −     volume             A       add album        x       remove    │nected ─╮ │
+│  + Add so│  ,       settings        s  r    shuffle / repeat   v       list / grid                        │        │ │
+│          │  tab     next panel      m       mute               esc     back                               │Remove  │ │
+│          │  q       close                                      [ ]     change source                      │────────╯ │
+│          │  Q       quit gofi                                  *       favorite                           │          │
+│          │  ctrl+r  refresh source                             P       add to playlist                    │linked ─╮ │
+│          │  ctrl+s  source menu                                                                           │        │ │
+│          │  ctrl+o  sort menu                                                                             │Remove  │ │
+│          │                                                                                                │────────╯ │
+│          │  Mouse: click selects · double-click plays · scroll · click the bar to seek          esc close │          │
 │          ╰────────────────────────────────────────────────────────────────────────────────────────────────╯          │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

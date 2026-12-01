@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -542,6 +543,50 @@ func (_c *MockSearch_Focused_Call) Return(row view.Row, b bool) *MockSearch_Focu
 }
 
 func (_c *MockSearch_Focused_Call) RunAndReturn(run func() (view.Row, bool)) *MockSearch_Focused_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Help provides a mock function for the type MockSearch
+func (_mock *MockSearch) Help() keymap.Group {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Help")
+	}
+
+	var r0 keymap.Group
+	if returnFunc, ok := ret.Get(0).(func() keymap.Group); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(keymap.Group)
+	}
+	return r0
+}
+
+// MockSearch_Help_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Help'
+type MockSearch_Help_Call struct {
+	*mock.Call
+}
+
+// Help is a helper method to define mock.On call
+func (_e *MockSearch_Expecter) Help() *MockSearch_Help_Call {
+	return &MockSearch_Help_Call{Call: _e.mock.On("Help")}
+}
+
+func (_c *MockSearch_Help_Call) Run(run func()) *MockSearch_Help_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockSearch_Help_Call) Return(group keymap.Group) *MockSearch_Help_Call {
+	_c.Call.Return(group)
+	return _c
+}
+
+func (_c *MockSearch_Help_Call) RunAndReturn(run func() keymap.Group) *MockSearch_Help_Call {
 	_c.Call.Return(run)
 	return _c
 }

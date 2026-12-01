@@ -54,7 +54,6 @@ func Tab() view.Tab {
 	return view.Tab{
 		Title: title, Icon: style.IconQueue, Find: catalog.KindAll, Count: sourcelist.CountAlbums,
 		Number: view.TabQueue, Finds: false, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}
 }
 
@@ -89,6 +88,26 @@ func (s *State) Focused() (view.Row, bool) {
 	}
 
 	return view.ItemRow(&st.Queue[s.cursor.Position(st)].Item), true
+}
+
+// Help returns the keys that change the queue, which the help overlay names after the global
+// groups.
+//
+// Returns:
+//   - keymap.Group: the QUEUE group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
+		{
+			Caps: keymap.MoveUp + " " + keymap.MoveDown, Text: "move",
+			Keys: []string{
+				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift, keymap.MoveUpArrow,
+				keymap.MoveDownArrow,
+			},
+		},
+		{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
+		{Caps: keymap.Clear, Text: "clear", Keys: []string{keymap.Clear}},
+		{Caps: keymap.ShuffleQueue, Text: "shuffle", Keys: []string{keymap.ShuffleQueue, keymap.ShuffleQueueShift}},
+	}}
 }
 
 // Marked appends the keys of the entries the queue holds: a radio stream's under its address, as

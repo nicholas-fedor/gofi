@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -74,6 +75,10 @@ type View interface {
 	// view every key press and the pasted text ahead of its own keys, and the main panel keeps the
 	// focus. The view leaves ctrl+c to the TUI, which quits.
 	Typing() bool
+	// Help returns the keys of its own the view takes as it shows now, which the help overlay
+	// names after the global groups under a heading such as SOURCES. A view whose keys the global
+	// groups name returns a group with no entries.
+	Help() keymap.Group
 }
 
 // Frame is what the TUI hands each view's draw beside the view's own state: what plays, which rows

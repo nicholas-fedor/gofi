@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active"
@@ -153,6 +154,15 @@ func (s *State) Close() {
 // FocusInput gives the focus to the search input.
 func (s *State) FocusInput() {
 	s.typing = true
+}
+
+// Help returns a group with no entries, so the help overlay lists only the global groups over
+// the view.
+//
+// Returns:
+//   - keymap.Group: the empty group.
+func (s *State) Help() keymap.Group {
+	return keymap.Group{Title: "", Entries: nil}
 }
 
 // Hide hides the view without ending the search, so its results can show again.

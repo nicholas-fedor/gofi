@@ -42,6 +42,7 @@ const (
 //   - the Add station board, with NTS Radio 2 typed in with its stream, genre and country.
 //   - the Edit station board, open on NTS Radio 1.
 //   - the Import board, with the playlist read and its six stations listed.
+//   - the help overlay over the Radio board.
 //
 // Parameters:
 //   - board: the board's name.
@@ -61,6 +62,8 @@ func radioBoards(board string) (boardBuild, bool) {
 		return radioBoard(nil, func(_ *testing.T, r *rig.Rig) { r.Press(keymap.Edit) }), true
 	case "radio-120x36-import":
 		return radioBoard(nil, importStations), true
+	case "help-overlay-120x36-radio":
+		return radioBoard(nil, func(_ *testing.T, r *rig.Rig) { r.Press(keymap.Help) }), true
 	default:
 		return nil, false
 	}

@@ -25,6 +25,8 @@ type Bindings struct {
 	Views []string
 	// Seek is how far the arrow keys seek.
 	Seek time.Duration
+	// Jump is how far the shift+arrow keys seek.
+	Jump time.Duration
 }
 
 // Keys and copy of the help overlay, from the help overlay board.
@@ -85,12 +87,16 @@ func (h *State) Key(key string) bool {
 func Groups(bound *Bindings) []keymap.Group {
 	lowest, highest := bound.Views[0], bound.Views[len(bound.Views)-1]
 	seek := "seek ±" + strconv.Itoa(int(bound.Seek/time.Second)) + " s"
+	jump := "seek ±" + strconv.Itoa(int(bound.Jump/time.Second)) + " s"
 
 	return []keymap.Group{
 		{Title: "GLOBAL", Entries: []keymap.Entry{
 			{Caps: keymap.Help, Text: "this help", Keys: []string{keymap.Help}},
 			{Caps: keymap.Search, Text: "search", Keys: []string{keymap.Search}},
+			{Caps: keymap.Find, Text: "find in list", Keys: []string{keymap.Find}},
 			{Caps: lowest + viewsDash + highest, Text: "library views", Keys: bound.Views},
+			{Caps: keymap.NowPlaying, Text: "now playing", Keys: []string{keymap.NowPlaying}},
+			{Caps: keymap.Settings, Text: "settings", Keys: []string{keymap.Settings}},
 			{Caps: keymap.NextFocus, Text: "next panel", Keys: []string{keymap.NextFocus}},
 			{Caps: keymap.Close, Text: "close", Keys: []string{keymap.Close}},
 			{Caps: keymap.QuitGofi, Text: "quit gofi", Keys: []string{keymap.QuitGofi, keymap.QuitGofiShift}},
@@ -105,6 +111,7 @@ func Groups(bound *Bindings) []keymap.Group {
 				Keys: []string{keymap.Next, keymap.Prev},
 			},
 			{Caps: "← →", Text: seek, Keys: []string{keymap.Left, keymap.Right}},
+			{Caps: "⇧← ⇧→", Text: jump, Keys: []string{keymap.JumpBack, keymap.JumpForward}},
 			{Caps: "+ −", Text: "volume", Keys: []string{keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown}},
 			{
 				Caps: keymap.Shuffle + capsGap + keymap.Repeat, Text: "shuffle / repeat",
@@ -116,6 +123,10 @@ func Groups(bound *Bindings) []keymap.Group {
 			{
 				Caps: "↑↓ " + keymap.ListDown + " " + keymap.ListUp, Text: "move",
 				Keys: []string{keymap.Up, keymap.Down, keymap.ListDown, keymap.ListUp},
+			},
+			{
+				Caps: keymap.ListTop + " " + keymap.ListBottom, Text: "top / bottom",
+				Keys: []string{keymap.ListTop, keymap.ListBottom},
 			},
 			{Caps: keymap.Enter, Text: "open / play", Keys: []string{keymap.Enter}},
 			{Caps: keymap.Add, Text: "add to queue", Keys: []string{keymap.Add}},

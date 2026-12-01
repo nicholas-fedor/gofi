@@ -449,8 +449,50 @@ func TestTab(t *testing.T) {
 	assert.Equal(t, view.Tab{
 		Title: title, Icon: style.IconPlaylists, Find: catalog.KindPlaylists, Count: sourcelist.CountPlaylists,
 		Number: view.TabPlaylists, Finds: true, Browses: false,
-		Help: keymap.Group{Title: "", Entries: nil},
 	}, Tab())
+}
+
+// TestHelp covers the keys the help overlay names for the view, which follow what it shows:
+//   - gofi's own lists take the keys that keep the user's playlists.
+//   - one of the user's playlists takes the keys that edit it.
+//   - Favorites takes x, and Recently played takes none.
+//   - another source's playlists, and a detail of one, take none.
+func TestHelp(t *testing.T) {
+	t.Parallel()
+
+	none := keymap.Group{Title: "", Entries: nil}
+
+	r, _, _ := ownRig(t)
+	assert.Equal(t, keymap.Group{Title: "PLAYLISTS", Entries: []keymap.Entry{
+		{Caps: "n", Text: "new playlist", Keys: []string{keymap.New}},
+		{Caps: "e", Text: "rename", Keys: []string{keymap.Edit}},
+		{Caps: "x", Text: "delete", Keys: []string{keymap.Remove}},
+	}}, r.s.Help(), "gofi's own lists")
+
+	r.openAt(t, playliststest.OwnCursor)
+	assert.Equal(t, keymap.Group{Title: "PLAYLIST", Entries: []keymap.Entry{
+		{Caps: "K J", Text: "move", Keys: []string{keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift}},
+		{Caps: "x", Text: "remove", Keys: []string{keymap.Remove}},
+		{Caps: "e", Text: "rename", Keys: []string{keymap.Edit}},
+		{Caps: "X", Text: "delete", Keys: []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift}},
+	}}, r.s.Help(), "one of the user's playlists")
+
+	favorites, _, _ := ownRig(t)
+	favorites.openAt(t, 0)
+	assert.Equal(t, keymap.Group{Title: "FAVORITES", Entries: []keymap.Entry{
+		{Caps: "x", Text: "remove", Keys: []string{keymap.Remove}},
+	}}, favorites.s.Help(), "Favorites")
+
+	plays, _, _ := ownRig(t)
+	plays.openAt(t, 1)
+	assert.Equal(t, none, plays.s.Help(), "Recently played")
+
+	other := newRig(t, ownLibrary(), youtubeSource(youtubeLister()))
+	other.open(t)
+	assert.Equal(t, none, other.s.Help(), "another source's playlists")
+
+	other.openAt(t, 0)
+	assert.Equal(t, none, other.s.Help(), "another source's playlist")
 }
 
 // TestWarms covers what the warms follow in the Playlists view:
