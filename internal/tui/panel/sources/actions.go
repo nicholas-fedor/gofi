@@ -184,7 +184,7 @@ func (s *State) pressButton(label string) tea.Cmd {
 
 	switch {
 	case label == editButtonCopy && src.Local:
-		return ask.Ask(view.LibrarySettingsMsg{})
+		return ask.Ask(view.OpenSettingsMsg{Section: view.SettingsLibrary})
 	case label == editButtonCopy:
 		return ask.Ask(ask.EditSourceMsg{Kind: src.Kind, Source: s.account(&src)})
 	case src.Local:

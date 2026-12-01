@@ -23,6 +23,19 @@ type OpenAlbumMsg struct {
 	Album catalog.Album
 }
 
+// OpenTabMsg asks the TUI to open a tab's view, as its number key does.
+type OpenTabMsg struct {
+	// Tab is the tab.
+	Tab TabNumber
+}
+
+// FocusSourceMsg asks the TUI to open the Sources view with a source's card in focus, which the
+// Sources view takes too.
+type FocusSourceMsg struct {
+	// Key is the source's key. A key the Sources view does not hold leaves its focus where it is.
+	Key string
+}
+
 // CloseArtistMsg asks the TUI to leave the artist whose albums the Albums view lists, as esc does
 // there: the view lists every album again, or the search the artist was found by shows again.
 type CloseArtistMsg struct{}
@@ -37,9 +50,15 @@ type ActivateSourceMsg struct {
 	Step int
 }
 
-// LibrarySettingsMsg asks the TUI to open the Settings view on its Library section, where the
-// music folders live, as the local files' Edit button does.
-type LibrarySettingsMsg struct{}
+// OpenSettingsMsg asks the TUI to open the Settings view on a section, with the focus on its
+// controls, as the local files' Edit button does for the Library section.
+type OpenSettingsMsg struct {
+	// Section is the section.
+	Section SettingsSection
+}
+
+// SettingsSection is a section of the Settings view that another part of the TUI opens it on.
+type SettingsSection int
 
 // RefreshMsg asks the TUI to refresh the active source and list it again, as ctrl+r does, such as
 // after the source was signed in to again.
@@ -64,3 +83,11 @@ type SourceSearchMsg struct {
 	// On reports whether the source was put in search.
 	On bool
 }
+
+// The sections of the Settings view another part of the TUI opens it on.
+const (
+	// SettingsLibrary is the Library section, where the music folders live.
+	SettingsLibrary SettingsSection = iota + 1
+	// SettingsScrobbling is the Scrobbling section, where the scrobbling services are linked.
+	SettingsScrobbling
+)

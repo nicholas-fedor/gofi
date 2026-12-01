@@ -44,6 +44,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                              |
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme        |
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                            |
+| Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                    |
 
 The panels' borders hold more controls:
 

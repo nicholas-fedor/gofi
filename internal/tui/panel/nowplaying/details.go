@@ -21,6 +21,8 @@ import (
 // detail is one row of the Now playing view's details: a label, its value, and a note
 // after the value.
 type detail struct {
+	// zone is what a click on the row opens, or nil.
+	zone any
 	// label names the detail, such as Format.
 	label string
 	// value is what the detail says.
@@ -76,26 +78,29 @@ func detailsOf(item *queue.Item, gain replaygain.Applied, source string, device 
 	var details []detail
 
 	if encoding := caption.Encoding(item.Format); encoding != "" {
-		details = append(details, detail{label: caption.FormatLabel, value: encoding, note: ""})
+		details = append(details, detail{label: caption.FormatLabel, value: encoding, note: "", zone: nil})
 	}
 
 	if gain.Source != replaygain.SourceNone {
 		value, note := gainText(gain)
 
-		details = append(details, detail{label: caption.GainLabel, value: value, note: note})
+		details = append(details, detail{label: caption.GainLabel, value: value, note: note, zone: nil})
 	}
 
-	details = append(details, detail{label: caption.SourceLabel, value: source, note: ""})
+	details = append(details, detail{
+		label: caption.SourceLabel, value: source, note: "", zone: sourceZone{key: item.Source},
+	})
 
 	if label := caption.Output(device); label != "" {
-		details = append(details, detail{label: caption.OutputLabel, value: label, note: ""})
+		details = append(details, detail{label: caption.OutputLabel, value: label, note: "", zone: nil})
 	}
 
 	return details
 }
 
 // drawDetails draws the details from the first detail row down. Each label is dim with its value
-// muted after it. Each note follows its value, dim.
+// muted after it. Each note follows its value, dim. A detail's zone covers its row as far as the
+// row's text.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -114,6 +119,10 @@ func drawDetails(cv *canvas.Canvas, inside *layout.Rect, details []detail, pal *
 
 		if each.note != "" {
 			textAt(cv, inside, value+canvas.Width(each.value), row, each.note, pal.Dim)
+		}
+
+		if each.zone != nil {
+			markSpan(cv, inside, col, row, valueCol+canvas.Width(each.value)+canvas.Width(each.note), each.zone)
 		}
 	}
 }
@@ -186,7 +195,7 @@ func scrobbleLook(play scrobble.PlayState) markLook {
 
 // drawScrobble draws the Scrobble row on a row of the panel, as far as the panel reaches. Its
 // label is dim. Each service's mark follows in its color, with the service's name muted after
-// it. A row with no service draws nothing.
+// it. The row opens the Settings view at Scrobbling. A row with no service draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -199,7 +208,8 @@ func drawScrobble(cv *canvas.Canvas, inside *layout.Rect, row int, marks []scrob
 		return
 	}
 
-	col := inside.Col + infoCol
+	start := inside.Col + infoCol
+	col := start
 
 	textAt(cv, inside, col, row, canvas.Fit(scrobbleLabel, valueCol-1), pal.Dim)
 
@@ -218,4 +228,6 @@ func drawScrobble(cv *canvas.Canvas, inside *layout.Rect, row int, marks []scrob
 
 		col += canvas.Width(mark.name)
 	}
+
+	markSpan(cv, inside, start, row, col-start, scrobbleZone{})
 }

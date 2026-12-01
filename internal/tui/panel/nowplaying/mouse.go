@@ -6,10 +6,17 @@ package nowplaying
 import (
 	"context"
 	"fmt"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // upNextZone is an entry of the up next list. A double-click plays it.
@@ -18,16 +25,57 @@ type upNextZone struct {
 	ID uint64
 }
 
-// Click acts on a click, which no zone of the Now playing view takes.
+// artistZone is the current track's artist, which opens the artist's albums on its source.
+type artistZone struct {
+	// artist is the artist.
+	artist catalog.Artist
+}
+
+// albumZone is the current track's album line, which opens the album's detail on its source.
+type albumZone struct {
+	// album is the album.
+	album catalog.Album
+}
+
+// sourceZone is the Source row, which opens the Sources view on the source's card.
+type sourceZone struct {
+	// key is the source's key.
+	key string
+}
+
+// scrobbleZone is the Scrobble row, which opens the Settings view at Scrobbling.
+type scrobbleZone struct{}
+
+// upNextHeadZone is the up next list's heading, which opens the Queue view.
+type upNextHeadZone struct{}
+
+// Click acts on a click on a link of the view: it asks the TUI to open what the link names.
+//   - the artist opens the artist's albums, and the album line the album's detail.
+//   - the Source row opens the Sources view on the source's card.
+//   - the Scrobble row opens the Settings view at Scrobbling.
+//   - the up next heading opens the Queue view.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the click hit.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Click(any) (tea.Cmd, bool) {
-	return nil, false
+//   - tea.Cmd: the ask, or nil.
+//   - bool: whether the zone is a link of the view.
+func (s *State) Click(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case artistZone:
+		return ask.Ask(view.OpenArtistMsg{Artist: zone.artist}), true
+	case albumZone:
+		return ask.Ask(view.OpenAlbumMsg{Album: zone.album}), true
+	case sourceZone:
+		return ask.Ask(view.FocusSourceMsg{Key: zone.key}), true
+	case scrobbleZone:
+		return ask.Ask(view.OpenSettingsMsg{Section: view.SettingsScrobbling}), true
+	case upNextHeadZone:
+		return ask.Ask(view.OpenTabMsg{Tab: view.TabQueue}), true
+	default:
+		return nil, false
+	}
 }
 
 // DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
@@ -69,16 +117,51 @@ func (s *State) Scroll(any, string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// markUpNext marks a row of the up next list from col to end with the entry's zone.
+// markInfo marks the current track's artist and album line with the links that open them, when
+// its source names their refs.
 //
 // Parameters:
 //   - cv: the canvas to mark.
-//   - col: the first column of the row.
-//   - end: the column just right of the row.
-//   - row: the canvas row.
-//   - id: the entry's ID in the queue.
-func markUpNext(cv *canvas.Canvas, col, end, row int, id uint64) {
-	if end > col {
-		cv.Mark(col, row, end-col, 1, upNextZone{ID: id})
+//   - inside: the inside of the panel.
+//   - row: the artist's row, above the album line.
+//   - item: the current track.
+//   - lines: the title, artist and album lines as the view draws them.
+func markInfo(
+	cv *canvas.Canvas, inside *layout.Rect, row int, item *queue.Item, lines *[layout.BlockRows]style.Segment,
+) {
+	col := inside.Col + infoCol
+
+	if item.ArtistRef != "" {
+		artist := catalog.Artist{Source: item.Source, Ref: item.ArtistRef, Name: item.Artist, Albums: 0}
+
+		markSpan(cv, inside, col, row, canvas.Width(lines[1].Text), artistZone{artist: artist})
 	}
+
+	if item.Album != "" && item.AlbumRef != "" {
+		album := catalog.Album{
+			Added: time.Time{}, Source: item.Source, Ref: item.AlbumRef, Title: item.Album, Artist: item.Artist,
+			Genre: "", Year: item.Year, Tracks: 0, Duration: 0,
+		}
+
+		markSpan(cv, inside, col, row+1, canvas.Width(lines[2].Text), albumZone{album: album})
+	}
+}
+
+// markSpan marks width cells from col on a row of the panel with a zone, cut as [textAt] cuts
+// the text written there.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - inside: the inside of the panel.
+//   - col: the first column.
+//   - row: the canvas row.
+//   - width: how many cells the zone takes.
+//   - tag: the zone's tag.
+func markSpan(cv *canvas.Canvas, inside *layout.Rect, col, row, width int, tag any) {
+	width = min(width, inside.Col+inside.Width-endInset-col)
+	if col < inside.Col || row >= inside.Row+inside.Height || width <= 0 {
+		return
+	}
+
+	cv.Mark(col, row, width, 1, tag)
 }

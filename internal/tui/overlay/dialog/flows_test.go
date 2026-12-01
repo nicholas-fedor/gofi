@@ -1138,7 +1138,7 @@ func TestOpenEdit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fr := editRig(t)
 
-		fr.Send(panelview.LibrarySettingsMsg{})
+		fr.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsLibrary})
 		require.Contains(t, fr.Lines()[0], "Settings › Library")
 
 		fr.Press("esc")

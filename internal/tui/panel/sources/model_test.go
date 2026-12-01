@@ -333,7 +333,7 @@ func TestTab(t *testing.T) {
 }
 
 // TestFollow covers follow moving the cursor to a source's card, and leaving it for a key the
-// sources do not hold.
+// sources do not hold. An ask to focus a source's card follows it too.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 
@@ -344,4 +344,9 @@ func TestFollow(t *testing.T) {
 
 	s.follow("nowhere:1")
 	assert.Equal(t, 1, s.cursor, "a key the sources do not hold leaves the cursor")
+
+	cmd, ok := s.Update(view.FocusSourceMsg{Key: boardList(nil)[0].Key})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 0, s.cursor, "an ask to focus a card follows it")
 }

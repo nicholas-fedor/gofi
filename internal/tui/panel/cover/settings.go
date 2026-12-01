@@ -33,21 +33,22 @@ func (c *Cover) CloseSettings() {
 	c.settings = nil
 }
 
-// OpenLibrarySettings opens the Settings view on its Library section, with the focus on its
-// controls, as the Local card's Edit button does.
+// OpenSettingsOn opens the Settings view on a section, with the focus on its controls, as the
+// Local card's Edit button does for the Library section.
 //
 // Parameters:
+//   - section: the section.
 //   - width: the window width.
 //   - height: the window height.
 //
 // Returns:
 //   - tea.Cmd: the read of the settings and what the section reads as it shows.
-func (c *Cover) OpenLibrarySettings(width, height int) tea.Cmd {
+func (c *Cover) OpenSettingsOn(section view.SettingsSection, width, height int) tea.Cmd {
 	c.nowPlaying.Close()
 
 	cmd := c.openSettings(width, height)
 
-	return tea.Batch(cmd, c.settings.OpenLibrary())
+	return tea.Batch(cmd, c.settings.OpenSection(section))
 }
 
 // SettingsMsg takes in the messages of the Settings view: what its sections ask of the TUI, the

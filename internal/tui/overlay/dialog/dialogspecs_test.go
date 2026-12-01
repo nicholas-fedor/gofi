@@ -250,7 +250,7 @@ func TestOpenFolderDialog(t *testing.T) {
 
 		r := rig.New(t, &rig.Config{})
 		r.Size(120, 36)
-		r.Send(panelview.LibrarySettingsMsg{})
+		r.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsLibrary})
 
 		r.Press("enter")
 		require.Contains(t, r.Frame(), "╭─ Add folder")
@@ -281,7 +281,7 @@ func TestSettingsRemoveFolder(t *testing.T) {
 		_, err := r.Session.Settings.Set(t.Context(), settings.LocalPathsKey, []string{music, settingstest.BoardNASFolder})
 		require.NoError(t, err)
 		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}})
-		r.Send(panelview.LibrarySettingsMsg{})
+		r.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsLibrary})
 		require.Contains(t, r.Frame(), "~/Music")
 		require.Contains(t, r.Frame(), settingstest.BoardNASFolder)
 

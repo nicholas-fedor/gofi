@@ -31,8 +31,9 @@ func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
 // Navigate takes the views' asks to show another place.
 //
 // Those are the artist a search found or a favorite names, the way back from an artist's albums, a
-// favorite album, another active source, a refresh of the active source, and the Settings view's
-// Library section. It also takes the changes the Sources view made to the source list.
+// favorite album, another active source, and a refresh of the active source. They are also a tab,
+// a source's card in the Sources view, and a section of the Settings view. It also takes the
+// changes the Sources view made to the source list.
 //
 // Parameters:
 //   - msg: the message.
@@ -43,25 +44,51 @@ func (p *Panel) GoTo(next view.TabNumber) tea.Cmd {
 //   - tea.Cmd: the command the move starts, or nil.
 //   - bool: whether the message was such an ask.
 func (p *Panel) Navigate(msg tea.Msg, width, height int) (tea.Cmd, bool) {
+	if cmd, ok := p.openPlace(msg, width, height); ok {
+		return cmd, true
+	}
+
+	switch msg := msg.(type) {
+	case view.CloseArtistMsg:
+		return p.leaveArtist(), true
+	case view.ActivateSourceMsg:
+		return p.activateSource(msg), true
+	case view.RefreshMsg:
+		return p.RefreshSource(), true
+	case view.SourcesChangedMsg:
+		return p.sourcesChanged(msg), true
+	default:
+		return nil, false
+	}
+}
+
+// openPlace takes the views' asks to open a place: an artist's albums, an album, a tab, a source's
+// card in the Sources view, or a section of the Settings view.
+//
+// Parameters:
+//   - msg: the message.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the command the place starts as it opens, or nil.
+//   - bool: whether the message was such an ask.
+func (p *Panel) openPlace(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case view.OpenArtistMsg:
 		cmd, _ := p.OpenArtist(&msg.Artist)
 
 		return cmd, true
-	case view.CloseArtistMsg:
-		return p.leaveArtist(), true
 	case view.OpenAlbumMsg:
 		cmd, _ := p.OpenAlbum(&msg.Album)
 
 		return cmd, true
-	case view.ActivateSourceMsg:
-		return p.activateSource(msg), true
-	case view.LibrarySettingsMsg:
-		return p.cover.OpenLibrarySettings(width, height), true
-	case view.RefreshMsg:
-		return p.RefreshSource(), true
-	case view.SourcesChangedMsg:
-		return p.sourcesChanged(msg), true
+	case view.OpenTabMsg:
+		return p.GoTo(msg.Tab), true
+	case view.FocusSourceMsg:
+		return tea.Batch(p.GoTo(view.TabSources), p.tabs.Msg(view.TabSources, msg)), true
+	case view.OpenSettingsMsg:
+		return p.cover.OpenSettingsOn(msg.Section, width, height), true
 	default:
 		return nil, false
 	}

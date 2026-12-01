@@ -63,8 +63,8 @@ type Settings interface {
 	// Appearance returns the Appearance section, which the TUI hands the themes imported, saved
 	// and read elsewhere, and the terminal's appearance as it changes.
 	Appearance() Appearance
-	// OpenLibrary shows the Library section with the focus on its controls.
-	OpenLibrary() tea.Cmd
+	// OpenSection shows a section with the focus on its controls.
+	OpenSection(section SettingsSection) tea.Cmd
 }
 
 // Appearance is the Settings view's Appearance section as the TUI tells it of the themes.

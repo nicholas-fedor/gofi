@@ -75,7 +75,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 
 	switch key {
 	case keymap.Enter, keymap.Right, keymap.ListRight:
-		return s.openSection(s.section), true
+		return s.enterSection(s.section), true
 	case keymap.Left, keymap.ListLeft:
 		return nil, true
 	case keymap.Esc:

@@ -275,7 +275,7 @@ func TestSourcesButtons(t *testing.T) {
 	cmd, ok := s.Key(keymap.Edit, "")
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, view.LibrarySettingsMsg{}, cmd(), "the local files' Edit")
+	assert.Equal(t, view.OpenSettingsMsg{Section: view.SettingsLibrary}, cmd(), "the local files' Edit")
 	assert.Nil(t, s.pressButton(box.RemoveCopy), "the local files cannot be removed")
 
 	s.cursor = 2

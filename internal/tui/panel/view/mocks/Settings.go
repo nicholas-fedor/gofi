@@ -690,17 +690,17 @@ func (_c *MockSettings_Open_Call) RunAndReturn(run func() tea.Cmd) *MockSettings
 	return _c
 }
 
-// OpenLibrary provides a mock function for the type MockSettings
-func (_mock *MockSettings) OpenLibrary() tea.Cmd {
-	ret := _mock.Called()
+// OpenSection provides a mock function for the type MockSettings
+func (_mock *MockSettings) OpenSection(section view.SettingsSection) tea.Cmd {
+	ret := _mock.Called(section)
 
 	if len(ret) == 0 {
-		panic("no return value specified for OpenLibrary")
+		panic("no return value specified for OpenSection")
 	}
 
 	var r0 tea.Cmd
-	if returnFunc, ok := ret.Get(0).(func() tea.Cmd); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(view.SettingsSection) tea.Cmd); ok {
+		r0 = returnFunc(section)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(tea.Cmd)
@@ -709,29 +709,36 @@ func (_mock *MockSettings) OpenLibrary() tea.Cmd {
 	return r0
 }
 
-// MockSettings_OpenLibrary_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OpenLibrary'
-type MockSettings_OpenLibrary_Call struct {
+// MockSettings_OpenSection_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OpenSection'
+type MockSettings_OpenSection_Call struct {
 	*mock.Call
 }
 
-// OpenLibrary is a helper method to define mock.On call
-func (_e *MockSettings_Expecter) OpenLibrary() *MockSettings_OpenLibrary_Call {
-	return &MockSettings_OpenLibrary_Call{Call: _e.mock.On("OpenLibrary")}
+// OpenSection is a helper method to define mock.On call
+//   - section view.SettingsSection
+func (_e *MockSettings_Expecter) OpenSection(section any) *MockSettings_OpenSection_Call {
+	return &MockSettings_OpenSection_Call{Call: _e.mock.On("OpenSection", section)}
 }
 
-func (_c *MockSettings_OpenLibrary_Call) Run(run func()) *MockSettings_OpenLibrary_Call {
+func (_c *MockSettings_OpenSection_Call) Run(run func(section view.SettingsSection)) *MockSettings_OpenSection_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 view.SettingsSection
+		if args[0] != nil {
+			arg0 = args[0].(view.SettingsSection)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
 
-func (_c *MockSettings_OpenLibrary_Call) Return(cmd tea.Cmd) *MockSettings_OpenLibrary_Call {
+func (_c *MockSettings_OpenSection_Call) Return(cmd tea.Cmd) *MockSettings_OpenSection_Call {
 	_c.Call.Return(cmd)
 	return _c
 }
 
-func (_c *MockSettings_OpenLibrary_Call) RunAndReturn(run func() tea.Cmd) *MockSettings_OpenLibrary_Call {
+func (_c *MockSettings_OpenSection_Call) RunAndReturn(run func(section view.SettingsSection) tea.Cmd) *MockSettings_OpenSection_Call {
 	_c.Call.Return(run)
 	return _c
 }

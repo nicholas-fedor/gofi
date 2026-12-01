@@ -304,6 +304,41 @@ func TestSettingsShowSection(t *testing.T) {
 	assert.NotNil(t, rig.state.showSection(sectionScrobbling), "the links are read each time")
 }
 
+// TestOpenSection covers another part of the TUI opening the view on a section, with the focus on
+// its controls. A section the view does not know opens the Library section.
+func TestOpenSection(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each section asked for with the one that shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// asked is the section asked for.
+		asked view.SettingsSection
+		// want is the section that shows.
+		want section
+	}{
+		{name: "library", asked: view.SettingsLibrary, want: sectionLibrary},
+		{name: "scrobbling", asked: view.SettingsScrobbling, want: sectionScrobbling},
+		{name: "unknown", asked: 9, want: sectionLibrary},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rig := newBoardRig(t, func(deps *Deps) {
+				boardLive(t, deps, "")
+				deps.Links = &settings.ScrobbleLinks{Statuses: nil, Err: nil}
+			})
+
+			rig.state.OpenSection(tt.asked)
+			assert.Equal(t, tt.want, rig.state.section)
+			assert.False(t, rig.state.listFocus, "the focus is on the section's controls")
+		})
+	}
+}
+
 // TestSettingsLinesKeepTheCursor covers the cursor of a section whose lines shrank, such as when a
 // folder is removed elsewhere. The cursor stays on the last line it stops on. The test also
 // covers the Appearance section, which draws its own lines.

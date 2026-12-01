@@ -6,25 +6,61 @@ package nowplaying
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestUpNextZones covers the zones of the up next entries. Each entry's row from the info column
-// to the text's end holds the entry's ID, so a double-click plays it. The rows around the list
-// hold none.
-func TestUpNextZones(t *testing.T) {
+// TestZones covers the zones of the board's view, each from the info column as far as its text:
+//   - the artist and the album line, which link to them when the track's source names their refs.
+//   - the Source and Scrobble rows, from their labels to their ends.
+//   - the up next heading, and each up next entry's row to the panel's end, holding the entry's ID
+//     so a double-click plays it.
+//
+// A track whose source names no refs links neither its artist nor its album.
+func TestZones(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.NowPlayingState()
+	item := &st.Queue[st.Index()].Item
+	item.ArtistRef, item.AlbumRef = "ar-9", "al-7"
 	zones := nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Zones()
 	next := st.UpNext()
 
-	require.Len(t, zones, upNextMax)
+	// tests lists each row of a link with the zone it holds and how wide it is.
+	tests := []struct {
+		// tag is the zone's tag.
+		tag any
+		// row is its row.
+		row int
+		// width is how many cells it takes.
+		width int
+	}{
+		{tag: artistZone{artist: catalog.Artist{Source: item.Source, Ref: "ar-9", Name: "Massive Attack"}}, row: 4, width: 14},
+		{
+			tag: albumZone{album: catalog.Album{
+				Source: item.Source, Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", Year: 1998,
+			}},
+			row: 5, width: 32,
+		},
+		{tag: sourceZone{key: item.Source}, row: 9, width: 38},
+		{tag: scrobbleZone{}, row: 11, width: 37},
+		{tag: upNextHeadZone{}, row: 14, width: 7},
+	}
+
+	for _, tt := range tests {
+		zone, ok := zones.At(nowViewTextCol, tt.row)
+		require.True(t, ok, "row %d", tt.row)
+		assert.Equal(t, tt.tag, zone.Tag, "row %d", tt.row)
+		assert.Equal(t, tt.width, zone.Width, "row %d", tt.row)
+	}
 
 	for i := range upNextMax {
 		zone, ok := zones.At(nowViewTextCol, 15+i)
@@ -33,17 +69,68 @@ func TestUpNextZones(t *testing.T) {
 		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Width, "entry %d", i+1)
 	}
 
-	for _, row := range []int{14, 21} {
-		_, ok := zones.At(nowViewTextCol, row)
+	item.ArtistRef, item.AlbumRef = "", ""
+	bare := nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Zones()
+
+	for _, row := range []int{4, 5} {
+		_, ok := bare.At(nowViewTextCol, row)
 		assert.False(t, ok, "row %d", row)
 	}
 }
 
-// TestMarkUpNext covers an entry with no room for its row marking nothing.
-func TestMarkUpNext(t *testing.T) {
+// TestClick covers what a click on each link asks the TUI to open, and a click on any other zone
+// asking nothing.
+func TestClick(t *testing.T) {
 	t.Parallel()
 
-	cv := canvas.New(4, 1, designtest.Palette(t).Base)
-	markUpNext(cv, 3, 3, 0, 1)
-	assert.Empty(t, cv.Zones())
+	s := &State{}
+	artist := catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack"}
+	album := catalog.Album{Source: "subsonic:3", Ref: "al-7", Title: "Mezzanine"}
+
+	// tests lists each zone with the ask a click on it sends.
+	tests := []struct {
+		// name names the case.
+		name string
+		// tag is the zone's tag.
+		tag any
+		// want is the ask.
+		want tea.Msg
+	}{
+		{name: "artist", tag: artistZone{artist: artist}, want: view.OpenArtistMsg{Artist: artist}},
+		{name: "album", tag: albumZone{album: album}, want: view.OpenAlbumMsg{Album: album}},
+		{name: "source", tag: sourceZone{key: "subsonic:3"}, want: view.FocusSourceMsg{Key: "subsonic:3"}},
+		{name: "scrobble", tag: scrobbleZone{}, want: view.OpenSettingsMsg{Section: view.SettingsScrobbling}},
+		{name: "up next heading", tag: upNextHeadZone{}, want: view.OpenTabMsg{Tab: view.TabQueue}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cmd, ok := s.Click(tt.tag)
+			require.True(t, ok)
+			require.NotNil(t, cmd)
+			assert.Equal(t, tt.want, cmd())
+		})
+	}
+
+	cmd, ok := s.Click(upNextZone{ID: 1})
+	assert.False(t, ok, "an up next entry takes a double-click")
+	assert.Nil(t, cmd)
+}
+
+// TestMarkSpan covers a zone cut to the panel, and one with no room marking nothing.
+func TestMarkSpan(t *testing.T) {
+	t.Parallel()
+
+	cv := canvas.New(20, 3, designtest.Palette(t).Base)
+	inside := layout.Rect{Col: 1, Row: 0, Width: 12, Height: 2}
+
+	markSpan(cv, &inside, 4, 0, 30, scrobbleZone{})
+	markSpan(cv, &inside, 0, 1, 3, scrobbleZone{})
+	markSpan(cv, &inside, 4, 2, 3, scrobbleZone{})
+
+	zones := cv.Zones()
+	require.Len(t, zones, 1, "left of the panel and below it mark nothing")
+	assert.Equal(t, inside.Col+inside.Width-endInset-4, zones[0].Width, "cut before the panel's end")
 }

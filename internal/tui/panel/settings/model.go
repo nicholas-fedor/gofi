@@ -306,13 +306,23 @@ func (s *State) Menu() bool {
 	return s.menu != nil
 }
 
-// OpenLibrary shows the Library section with the focus on its controls, as the Local card's Edit
-// button asks.
+// OpenSection shows a section with the focus on its controls, as the Local card's Edit button
+// asks for the Library section.
+//
+// Parameters:
+//   - section: the section.
 //
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) OpenLibrary() tea.Cmd {
-	return s.openSection(sectionLibrary)
+func (s *State) OpenSection(section view.SettingsSection) tea.Cmd {
+	switch section {
+	case view.SettingsScrobbling:
+		return s.enterSection(sectionScrobbling)
+	case view.SettingsLibrary:
+		return s.enterSection(sectionLibrary)
+	default:
+		return s.enterSection(sectionLibrary)
+	}
 }
 
 // Resize fits the theme list to the main panel.
@@ -336,7 +346,7 @@ func (s *State) crumb() string {
 	return sectionNames()[s.section]
 }
 
-// openSection shows a section and moves the focus to its controls, as enter does on it in the
+// enterSection shows a section and moves the focus to its controls, as enter does on it in the
 // section list. The controls are the theme list of the Appearance section and the cursor's line
 // of the others.
 //
@@ -345,7 +355,7 @@ func (s *State) crumb() string {
 //
 // Returns:
 //   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) openSection(at section) tea.Cmd {
+func (s *State) enterSection(at section) tea.Cmd {
 	cmd := s.showSection(at)
 
 	s.listFocus = false

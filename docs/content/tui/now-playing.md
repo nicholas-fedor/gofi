@@ -20,6 +20,20 @@ The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has cou
 
 **UP NEXT** lists up to 6 of the tracks that follow. With nothing playing, the view reads `Nothing playing` and `Pick something from your library`.
 
+## Links
+
+A click on these goes where they point, and closes the view:
+
+| Click on         | Opens                                                                   |
+|------------------|-------------------------------------------------------------------------|
+| The artist       | The artist's albums on the track's source, where gofi lists that source |
+| The album line   | The album on the track's source, where gofi lists that source           |
+| The Source row   | The Sources view, with that source's card in focus                      |
+| The Scrobble row | Settings, at Scrobbling                                                 |
+| **UP NEXT**      | The Queue view                                                          |
+
+A double-click on an UP NEXT entry plays it. The player's artist and album lines link the same way.
+
 While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`. While a [podcast](/sources/podcasts/#podcasts-in-the-tui) episode plays, the artist is the podcast's author, the album is the podcast, and Source reads `Podcast`.
 
 The playback keys keep working while the view is open. `*` marks what plays as a [favorite](/playback/favorites/), or unmarks it, a station as the station, and the player marks a favorite with a `*` after its title, or a station's after its name. `P` opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the track that plays. `1` to `7`, `/`, `,`, `ctrl+s` and `ctrl+o` close the view and then do what they do.

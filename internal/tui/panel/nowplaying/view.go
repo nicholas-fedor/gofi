@@ -217,7 +217,8 @@ func drawArt(
 
 // drawInfo draws the current track's title in bold and its artist in the accent. Its album, year
 // and place on the album follow, muted. Then come its details, with the Scrobble row below them.
-// Without a current track it says that nothing is playing, as the player does.
+// The artist and the album line link to them where the track's source names their refs. Without
+// a current track it says that nothing is playing, as the player does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -250,6 +251,8 @@ func drawInfo(
 		infoText(cv, inside, row+i, line.Text, line.Style)
 	}
 
+	markInfo(cv, inside, row+1, &item, &lines)
+
 	details := detailsOf(&item, st.Gain, look.Source, device)
 
 	drawDetails(cv, inside, details, pal)
@@ -258,7 +261,8 @@ func drawInfo(
 
 // drawUpNext draws the up next header and at most 6 entries below it, as far as the panel
 // reaches. Each entry shows its number, its title and its length at the right. The title of the
-// entry that plays next is bold. A double-click on an entry plays it. An empty list draws nothing.
+// entry that plays next is bold. The header opens the Queue view, and a double-click on an entry
+// plays it. An empty list draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -274,6 +278,7 @@ func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []queue.Entry, pal 
 	col, end := inside.Col+infoCol, inside.Col+inside.Width-endInset
 
 	infoText(cv, inside, header, caption.UpNextHeader, pal.DimBold)
+	markSpan(cv, inside, inside.Col+infoCol, header, canvas.Width(caption.UpNextHeader), upNextHeadZone{})
 
 	for i := range min(len(next), upNextMax, inside.Row+inside.Height-header-1) {
 		item, row := &next[i].Item, header+1+i
@@ -290,7 +295,7 @@ func drawUpNext(cv *canvas.Canvas, inside *layout.Rect, next []queue.Entry, pal 
 		textAt(cv, inside, titleCol, row, canvas.Fit(item.Title, lengthCol-layout.Margin-titleCol), title)
 		textAt(cv, inside, lengthCol, row, length, pal.Dim)
 
-		markUpNext(cv, col, end, row, next[i].ID)
+		markSpan(cv, inside, col, row, end-col, upNextZone{ID: next[i].ID})
 	}
 }
 

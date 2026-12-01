@@ -88,7 +88,7 @@ func (s *State) Open() tea.Cmd {
 // nothing. A test sets the source's status. A change of search or a removal changes the source
 // list, and tells the caller so. Once credentials go to another store, the view reads its details
 // again. An ask to sign in to a source again, as the account dialog's Link again sends it, asks
-// with the source's account.
+// with the source's account. An ask to focus a source's card puts the cursor on it.
 //
 // Parameters:
 //   - msg: the message.
@@ -109,6 +109,10 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case view.SourceSearchMsg:
 		return s.landSearch(&msg), true
+	case view.FocusSourceMsg:
+		s.follow(msg.Key)
+
+		return nil, true
 	case ask.StoreChangedMsg:
 		return s.Open(), true
 	case ask.AgainMsg:

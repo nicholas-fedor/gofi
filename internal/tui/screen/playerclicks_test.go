@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -94,6 +95,54 @@ func TestInfoLinks(t *testing.T) {
 
 		r.DoubleClick(r.cellOf(t, "Mezzanine · 1998", top))
 		assert.NotEqual(t, "Now playing", crumb(r.Rig), "a double-click closes the view once")
+	})
+}
+
+// TestNowViewLinks covers the links of the Now playing view on a track whose refs its source
+// knows. Each closes the view:
+//   - the up next heading opens the Queue view.
+//   - the Source row opens the Sources view with the source's card in focus, which t then tests.
+//   - the artist opens the artist's albums, and the album line the album's detail.
+//
+// The Settings view opens at Scrobbling when the view's Scrobble row asks for it.
+func TestNowViewLinks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		st := designtest.State()
+		item := &st.Queue[st.Index()].Item
+		item.Source, item.ArtistRef, item.AlbumRef = "server:1", "artist-7", "album-3"
+		r.Send(live.StateMsg(st))
+
+		// tests lists each link with the breadcrumb of what it opens.
+		tests := []struct {
+			// text is the link's text, the first on the frame.
+			text string
+			// want is the breadcrumb.
+			want string
+		}{
+			{text: "UP NEXT", want: "Queue"},
+			{text: "server 1", want: "Sources"},
+			{text: "Massive Attack", want: "Albums › Massive Attack"},
+			{text: "Mezzanine · 1998", want: "Albums › Mezzanine"},
+		}
+
+		for _, tt := range tests {
+			r.Press("o")
+			require.Equal(t, "Now playing", crumb(r.Rig))
+
+			r.clickText(t, tt.text, 0)
+			assert.Equal(t, tt.want, crumb(r.Rig), tt.text)
+
+			if tt.want == "Sources" {
+				r.Press("t")
+				assert.Equal(t, 1, r.tested.Tests, "the server's card is in focus")
+			}
+		}
+
+		r.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsScrobbling})
+		assert.Equal(t, "Settings › Scrobbling", crumb(r.Rig))
 	})
 }
 

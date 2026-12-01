@@ -467,7 +467,7 @@ func TestCoversKeepTheTabMenu(t *testing.T) {
 		r.Press(panelview.TabSources.Key(), keymap.New)
 		require.Contains(t, r.Frame(), addMenuEntry, "the add source menu opens")
 
-		r.Send(panelview.LibrarySettingsMsg{})
+		r.Send(panelview.OpenSettingsMsg{Section: panelview.SettingsLibrary})
 		require.Equal(t, []string{caption.SettingsLabel, "Library"}, crumbs(t, r))
 
 		r.Press(keymap.Settings)
