@@ -208,24 +208,15 @@ func (r *Regions) SidebarValues(st *playback.State) sidebar.Values {
 // dialogs as the functions that draw them.
 //
 // While the Search, Now playing or Settings view shows in the open tab's place, no tab is
-// highlighted. Only the full layout draws album covers. The compact layout's views keep their art
-// placeholders, as its board shows them.
+// highlighted.
 //
 // Parameters:
 //   - st: the playback state to show.
-//   - mode: the layout the frame draws.
 //   - pal: the styles to draw with, whose surface color the player's cover loads against.
 //
 // Returns:
 //   - *Values: what the frame shows.
-func (r *Regions) Values(st *playback.State, mode layout.Mode, pal *style.Palette) *Values {
-	// The compact layout draws through a nil Artwork, which the views still receive as their
-	// covers.
-	art := r.art
-	if mode == layout.Compact {
-		art = nil
-	}
-
+func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 	open := int(r.panel.Tabs().Current())
 	if r.panel.Cover().TabHidden() {
 		open = 0
@@ -238,12 +229,12 @@ func (r *Regions) Values(st *playback.State, mode layout.Mode, pal *style.Palett
 
 	vals := &Values{
 		Main: func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-			r.panel.Draw(cv, area, st, art, pal)
+			r.panel.Draw(cv, area, st, r.art, pal)
 		},
 		Dialogs: r.dialogs.Draw,
 		Box:     header.Box(r.panel.Cover().Search().Box()), Toasts: r.toasts, Help: nil, Crumbs: r.panel.Crumbs(),
 		Tabs: r.stripTabs(), Sidebar: r.SidebarValues(st), UpNext: look, Open: open,
-		Playing: r.playing(st, art, pal.Theme.Color(theme.Surface)), Focused: r.focus == FocusMain,
+		Playing: r.playing(st, pal.Theme.Color(theme.Surface)), Focused: r.focus == FocusMain,
 	}
 
 	if r.help.Open {
@@ -280,14 +271,13 @@ func (r *Regions) helpGroups() []keymap.Group {
 //
 // Parameters:
 //   - st: the playback state.
-//   - art: the covers the frame draws, or nil to draw only placeholders.
 //   - surface: the color of the panel behind the cover.
 //
 // Returns:
 //   - player.Playing: what the players show.
-func (r *Regions) playing(st *playback.State, art *artwork.Artwork, surface color.Color) player.Playing {
+func (r *Regions) playing(st *playback.State, surface color.Color) player.Playing {
 	shown := player.Playing{
-		State: st, Icons: art.Icons(), Cover: art.Playing(st, full.PlayerTile(), surface),
+		State: st, Icons: r.art.Icons(), Cover: r.art.Playing(st, full.PlayerTile(), surface),
 		Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: r.panel.Marks().Playing(st),
 		Cursor: r.upnext.Cursor(),
 	}
@@ -324,8 +314,8 @@ func (r *Regions) stripTabs() []tabstrip.Tab {
 
 // wantedArt returns the art tiles a frame of a size shows, as [Draw] draws them.
 //
-// In the full layout, those are the current entry's cover in the Now playing panel and the covers
-// of the main panel. The compact and mini layouts draw no cover.
+// Those are the covers of the main panel, in the full and compact layouts, and the current entry's
+// cover in the full layout's Now playing panel. The mini layouts draw no cover.
 //
 // Parameters:
 //   - width: the window width.
@@ -336,13 +326,14 @@ func (r *Regions) stripTabs() []tabstrip.Tab {
 // Returns:
 //   - []artwork.Want: the tiles, in no particular order.
 func wantedArt(width, height int, st *playback.State, shown func(area layout.Rect) []artwork.Want) []artwork.Want {
-	if layout.For(width, height) != layout.Full {
+	mode := layout.For(width, height)
+	if !layout.Browses(mode) {
 		return nil
 	}
 
 	var wanted []artwork.Want
 
-	if item, playing := st.NowPlaying(); playing {
+	if item, playing := st.NowPlaying(); playing && mode == layout.Full {
 		wanted = append(wanted, artwork.Want{
 			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile(),
 		})

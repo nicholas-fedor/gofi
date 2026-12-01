@@ -6,7 +6,6 @@ package screen
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
@@ -30,7 +29,7 @@ func (m *Model) Frame() *canvas.Canvas {
 		m.canvas.Reset(m.width, m.height, pal.Base)
 	}
 
-	frame.Draw(m.canvas, m.regions.Values(&st, layout.For(m.width, m.height), pal), pal)
+	frame.Draw(m.canvas, m.regions.Values(&st, pal), pal)
 
 	return m.canvas
 }

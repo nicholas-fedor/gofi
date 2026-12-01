@@ -282,8 +282,9 @@ func wantedOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []string {
 // In the full layout, those are the player's cover and the cover in the main panel. The main panel
 // shows the cover of the Now playing view, of the album detail, or of every loaded album card in
 // the grid. The album list, the Search view and the Settings view show none. Nothing current shows
-// no player cover. The compact and mini layouts show no cover at all, whatever view is open. Each
-// tile loads its cover once, in the order the frame shows them.
+// no player cover. The compact layout shows the main panel's covers alone, since its player has no
+// cover, and its shorter Now playing view a smaller square one. The mini layouts show no cover.
+// Each tile loads its cover once, in the order the frame shows them.
 func TestWantedArt(t *testing.T) {
 	t.Parallel()
 
@@ -310,8 +311,8 @@ func TestWantedArt(t *testing.T) {
 			name: "now playing view", width: 120, height: 36, keys: []string{"o"},
 			want: []string{coverstest.CoverRef + " 1", coverstest.CoverRef + " 4"},
 		},
-		{name: "compact now playing view", width: 80, height: 24, keys: []string{"o"}, want: []string{}},
-		{name: "compact album detail", width: 80, height: 24, keys: []string{"enter"}, want: []string{}},
+		{name: "compact now playing view", width: 80, height: 24, keys: []string{"o"}, want: []string{coverstest.CoverRef + " 3"}},
+		{name: "compact album detail", width: 80, height: 24, keys: []string{"enter"}, want: []string{coverstest.CoverRef + " 2"}},
 		{
 			name: "album detail", width: 120, height: 36, keys: []string{"enter"},
 			want: []string{coverstest.CoverRef + " 1", coverstest.CoverRef + " 2"},
@@ -596,10 +597,11 @@ func TestArtTilesPlaceholder(t *testing.T) {
 	}
 }
 
-// TestArtTilesCompact covers the compact layout drawing no cover.
+// TestArtTilesCompact covers the compact layout drawing the album detail's cover.
 //
-// An album detail whose cover drew at 120x36 shows the art placeholder once the window shrinks to
-// 80x24. It shows the cover again once the window grows back, from the tile already drawn.
+// An album detail whose cover drew at 120x36 shows the same cover once the window shrinks to
+// 80x24, at the compact detail's place, and again once the window grows back. The cover loads
+// once, since each size draws from the tile already drawn.
 func TestArtTilesCompact(t *testing.T) {
 	t.Parallel()
 
@@ -623,7 +625,7 @@ func TestArtTilesCompact(t *testing.T) {
 		r.Cell("╭─ Mezzanine")
 
 		// The compact detail's cover starts inside the panel's border, below the header and tabs.
-		assertPlaceholder(t, r.Rows(), detailArtInset+1, compactTop+1+detailArtInset, detail.Tile(), th)
+		assertTile(t, r.Rows(), detailArtInset+1, compactTop+1+detailArtInset, cover)
 
 		r.Size(120, 36)
 		assertTile(t, r.Rows(), panelArtCol, panelArtRow, cover)

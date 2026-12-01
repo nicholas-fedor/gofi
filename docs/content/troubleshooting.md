@@ -110,7 +110,7 @@ On a network share or a FUSE mount, gofi checks for changes every `local.poll_mi
 
 ### No cover art
 
-Covers show only in the full layout, from 120×28, and need a terminal with 256 colours or truecolor. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
+Covers show in the full and compact layouts, from 80×24, and need a terminal with 256 colours or truecolor. The mini player shows none. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
 
 ### Covers look blocky
 

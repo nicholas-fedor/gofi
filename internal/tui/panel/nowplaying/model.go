@@ -63,20 +63,25 @@ func New(rt *view.Runtime, deps Deps) *State {
 }
 
 // Art returns the art tile of the current item's cover, which the view shows, or none while
-// nothing is current.
+// nothing is current or no cover fits.
 //
 // Parameters:
-//   - _: unused, since the cover keeps its size.
+//   - area: where the view's panel goes, including its border.
 //
 // Returns:
 //   - []artwork.Want: the tile, or nil.
-func (s *State) Art(layout.Rect) []artwork.Want {
+func (s *State) Art(area layout.Rect) []artwork.Want {
 	item, ok := s.rt.State().NowPlaying()
 	if !ok {
 		return nil
 	}
 
-	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: tile()}}
+	size := tile(area)
+	if size.Rows == 0 {
+		return nil
+	}
+
+	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: size}}
 }
 
 // Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.

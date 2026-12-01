@@ -254,7 +254,8 @@ func TestMiniQueueRow(t *testing.T) {
 }
 
 // TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at
-// the Now playing panel's size and the main panel's, and none in a smaller one.
+// the Now playing panel's size and the main panel's, in the compact layout the main panel's alone,
+// and none in a mini layout.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -277,5 +278,11 @@ func TestArt(t *testing.T) {
 	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
 	assert.Len(t, wantedArt(120, 36, &playback.State{}, panel), 1, "nothing plays")
-	assert.Nil(t, wantedArt(80, 24, &st, panel), "the compact layout draws no cover")
+
+	compact := wantedArt(80, 24, &st, panel)
+	assert.Equal(t, []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: full.PlayerTile()}},
+		compact, "the compact layout's player draws no cover")
+	assert.Equal(t, layout.MainPanel(80, 24), asked)
+
+	assert.Nil(t, wantedArt(60, 12, &st, panel), "a mini layout draws no cover")
 }

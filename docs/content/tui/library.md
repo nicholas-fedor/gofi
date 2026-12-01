@@ -55,7 +55,7 @@ In the results, `[` and `]` step the find through every source at once and then 
 
 The list has the columns **Album**, **Artist**, **Year** and **Length**, and in a wide panel **Trk**, the number of tracks. In the widest layouts it adds **Genre** and **Added**, which reads `just now`, `3 h ago`, `yesterday`, `2 wk ago` and so on. A `▶` marks the album that is playing, and a `*` in the same place marks a [favorite](/playback/favorites/), except on the album that is playing.
 
-The grid shows each album as its cover with the title, artist and year below. Covers draw only in the full layout, so in the compact layout the grid shows a placeholder in their place. `←` `→` (or `h` `l`) move from album to album, `↑` `↓` (or `k` `j`) keep the column, and `g` `G` go to the first and last album. In the grid the arrows move rather than seek, and `shift+←` `shift+→` still seek.
+The grid shows each album as its cover with the title, artist and year below. `←` `→` (or `h` `l`) move from album to album, `↑` `↓` (or `k` `j`) keep the column, and `g` `G` go to the first and last album. In the grid the arrows move rather than seek, and `shift+←` `shift+→` still seek.
 
 ### Keys
 

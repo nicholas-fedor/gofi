@@ -62,7 +62,7 @@ gofi signs in to Last.fm with an API account you create, and keeps its key and s
 
 ## Why does gofi not show cover art?
 
-Covers need the full layout, a terminal of 120×28 or more, and 256 colours or truecolor. See [No cover art](/troubleshooting/#no-cover-art).
+Covers need the full or compact layout, a terminal of 80×24 or more, and 256 colours or truecolor. See [No cover art](/troubleshooting/#no-cover-art).
 
 ## Why are the covers blocky?
 

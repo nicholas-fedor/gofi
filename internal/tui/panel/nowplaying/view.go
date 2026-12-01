@@ -113,7 +113,7 @@ const (
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	st := frame.Playback
-	look := s.lookOf(st, frame.Covers, pal)
+	look := s.lookOf(st, frame.Covers, tile(*area), pal)
 
 	draw(cv, area, st, s, &look, pal)
 }
@@ -124,11 +124,12 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 // Parameters:
 //   - st: the playback state to show.
 //   - covers: the covers drawn so far, or nil.
+//   - size: the size of the cover in the panel.
 //   - pal: the styles to draw with, whose background the cover sits on.
 //
 // Returns:
 //   - Look: what the view draws.
-func (s *State) lookOf(st *playback.State, covers view.Covers, pal *style.Palette) extras {
+func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.TileSize, pal *style.Palette) extras {
 	shown := extras{Cover: nil, Scrobble: nil, ServiceName: s.deps.ServiceName, Source: ""}
 
 	item, ok := st.NowPlaying()
@@ -137,7 +138,7 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, pal *style.Palett
 	}
 
 	if covers != nil {
-		shown.Cover = covers.Cover(item.Source, item.AlbumRef, tile(), pal.Theme.Color(theme.Background))
+		shown.Cover = covers.Cover(item.Source, item.AlbumRef, size, pal.Theme.Color(theme.Background))
 	}
 
 	if s.deps.Reports != nil {
@@ -166,42 +167,50 @@ func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 
-	drawArt(cv, &inside, st, look.Cover, pal)
+	drawArt(cv, &inside, st, look.Cover, tile(*area), pal)
 	drawInfo(cv, &inside, st, state.Output, look, pal)
 	drawUpNext(cv, &inside, st.UpNext(), pal)
 }
 
-// tile returns the size of the cover in the Now playing view, from its board. A panel too small
-// for it shows its top left part.
+// tile returns the size of the cover in the Now playing view: the board's 32 by 16 cells, or the
+// largest square cover that fits a smaller panel.
+//
+// Parameters:
+//   - area: where the panel goes, including its border.
 //
 // Returns:
-//   - artwork.TileSize: the size.
-func tile() artwork.TileSize {
-	return artwork.TileSize{Cols: artWidth, Rows: artHeight}
+//   - artwork.TileSize: the size, which is empty where no cover fits.
+func tile(area layout.Rect) artwork.TileSize {
+	tall, wide := area.Height-style.BorderCells-artRow, area.Width-style.BorderCells-artCol
+
+	rows := min(artHeight, tall, wide*artHeight/artWidth)
+	if rows <= 0 {
+		return artwork.TileSize{Cols: 0, Rows: 0}
+	}
+
+	return artwork.TileSize{Cols: rows * artWidth / artHeight, Rows: rows}
 }
 
 // drawArt fills the cover art placeholder and draws the current track's cover over it once
-// it has loaded, cut to the inside of the panel. Without a current track the placeholder shows
-// the note glyph in its middle, as the player's art does.
+// it has loaded. Without a current track the placeholder shows the note glyph in its middle, as
+// the player's art does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
+//   - size: the size of the cover in the panel.
 //   - pal: the styles to draw with.
 func drawArt(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, cover *artwork.Tile, pal *style.Palette,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, cover *artwork.Tile, size artwork.TileSize,
+	pal *style.Palette,
 ) {
-	col, row := inside.Col+artCol, inside.Row+artRow
-	width := min(artWidth, inside.Width-artCol)
-	height := min(artHeight, inside.Height-artRow)
-
-	if width <= 0 || height <= 0 {
+	if size.Cols <= 0 || size.Rows <= 0 {
 		return
 	}
 
-	art := layout.Rect{Col: col, Row: row, Width: width, Height: height}
+	art := layout.Rect{Col: inside.Col + artCol, Row: inside.Row + artRow, Width: size.Cols, Height: size.Rows}
 
 	artwork.DrawNowPlaying(cv, &art, st, cover, pal)
 }

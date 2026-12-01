@@ -89,9 +89,13 @@ func TestPart(t *testing.T) {
 
 	item, _ := st.NowPlaying()
 	assert.Equal(t, []artwork.Want{
-		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: tile()},
-	}, s.Art(layout.Rect{}))
-	assert.Nil(t, partOf(t, &playback.State{}, nil).Art(layout.Rect{}), "nothing current shows no cover")
+		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: artwork.TileSize{Cols: 32, Rows: 16}},
+	}, s.Art(layout.MainPanel(120, 36)))
+	assert.Equal(t, []artwork.Want{
+		{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: artwork.TileSize{Cols: 28, Rows: 14}},
+	}, s.Art(layout.MainPanel(80, 24)), "a shorter panel asks for a smaller square cover")
+	assert.Nil(t, s.Art(layout.Rect{}), "a panel with no room shows no cover")
+	assert.Nil(t, partOf(t, &playback.State{}, nil).Art(layout.MainPanel(120, 36)), "nothing current shows no cover")
 
 	row, ok := s.Focused()
 	require.True(t, ok)
@@ -159,13 +163,13 @@ func TestPartLook(t *testing.T) {
 	pal := designtest.Palette(t)
 	item, _ := st.NowPlaying()
 
-	look := s.lookOf(&st, nil, pal)
+	look := s.lookOf(&st, nil, tile(layout.MainPanel(120, 36)), pal)
 	assert.Equal(t, "named "+item.Source, look.Source)
 	require.NotNil(t, look.Scrobble)
 	assert.Equal(t, uint64(7), look.Scrobble.Entry)
 	assert.Nil(t, look.Cover, "no covers draw")
 
-	idle := s.lookOf(&playback.State{Volume: 1}, nil, pal)
+	idle := s.lookOf(&playback.State{Volume: 1}, nil, tile(layout.MainPanel(120, 36)), pal)
 	assert.Empty(t, idle.Source)
 	assert.Nil(t, idle.Scrobble)
 }

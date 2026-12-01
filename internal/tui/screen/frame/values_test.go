@@ -9,7 +9,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -32,12 +31,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// TestValuesCompactArt covers the compact layout drawing through a nil Artwork.
-//
-// The players get no mode icons there, and the open view still gets the nil Artwork as its
-// covers, so its frame holds covers that draw only placeholders. The full layout draws through the
-// covers themselves.
-func TestValuesCompactArt(t *testing.T) {
+// TestValuesArt covers each frame drawing through the screen's covers, as the full and compact
+// boards show them: the players get the covers' mode icons, and the open view gets the covers.
+func TestValuesArt(t *testing.T) {
 	t.Parallel()
 
 	art := loadingArt(t)
@@ -55,25 +51,17 @@ func TestValuesCompactArt(t *testing.T) {
 		},
 	)
 
-	full := regions.Values(&st, layout.Full, pal)
-	assert.Same(t, art.Icons(), full.Playing.Icons, "the full layout draws the covers' mode icons")
+	vals := regions.Values(&st, pal)
+	assert.Same(t, art.Icons(), vals.Playing.Icons, "the players draw the covers' mode icons")
 
-	drawMain(full, pal)
-	assert.Same(t, art, covers, "the full layout's views draw the covers")
-
-	compact := regions.Values(&st, layout.Compact, pal)
-	assert.Nil(t, compact.Playing.Icons, "the compact layout draws no mode icons")
-
-	drawMain(compact, pal)
-	held, typed := covers.(*artwork.Artwork)
-	require.True(t, typed, "the compact layout's views still get covers")
-	assert.Nil(t, held, "the compact layout's covers are a nil Artwork")
+	drawMain(vals, pal)
+	assert.Same(t, art, covers, "the open view draws the covers")
 }
 
-// TestLoadArt covers the covers a frame loads: in the full layout, the tiles the open view shows
-// in the main panel's area.
+// TestLoadArt covers the covers a frame loads: in the full and compact layouts, the tiles the
+// open view shows in the main panel's area.
 //
-// The compact layout loads none, and neither does a TUI whose covers load nothing.
+// A mini layout loads none, and neither does a TUI whose covers load nothing.
 func TestLoadArt(t *testing.T) {
 	t.Parallel()
 
@@ -83,11 +71,13 @@ func TestLoadArt(t *testing.T) {
 
 	albums := viewmocks.NewMockView(t)
 	albums.EXPECT().Art(area).Return(nil).Once()
+	albums.EXPECT().Art(layout.MainPanel(80, 24)).Return(nil).Once()
 
 	regions := regionsOf(t, loadingArt(t), albums)
 
 	assert.Nil(t, regions.LoadArt(120, 36, &st, th), "no tile has a cover to load")
-	assert.Nil(t, regions.LoadArt(80, 24, &st, th), "the compact layout asks the view for no tile")
+	assert.Nil(t, regions.LoadArt(80, 24, &st, th), "the compact layout asks the view for its tiles")
+	assert.Nil(t, regions.LoadArt(60, 12, &st, th), "a mini layout asks the view for no tile")
 
 	nop := zerolog.Nop()
 	unloaded := regionsOf(t, artwork.New(t.Context(), nil, "auto", &nop), viewmocks.NewMockView(t))

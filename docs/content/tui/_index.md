@@ -4,7 +4,7 @@ description: gofi's terminal interface, its layouts for every terminal size, and
 weight: 2
 ---
 
-`gofi` with no arguments opens the terminal interface. It fits itself to the terminal's size, from a full layout with a sidebar and cover art down to a mini player of a few lines, and redraws as you resize.
+`gofi` with no arguments opens the terminal interface. It fits itself to the terminal's size, from a full layout with a sidebar down to a mini player of a few lines, and redraws as you resize.
 
 ## Layouts
 
@@ -35,11 +35,11 @@ Each source's count follows the open view: its artists in the Artists view, its 
 
 gofi asks no server for anything only to count it, so a server's count shows once you have browsed that view on it since gofi started, and stays blank until then. Local counts its artists, albums and tracks from its index from the start, and has no playlists to count. YouTube and SoundCloud count only their playlists, so their rows are blank in every view but Playlists. A server that does not say how many it holds, such as a Subsonic server's tracks, shows its count once the view has listed them to the end.
 
-Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album and playlist details, and the albums and playlists grids. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place. [Cover art](#cover-art) says how sharp it draws.
+Cover art shows in the full and compact layouts: in the Now playing view, the album and playlist details, and the albums and playlists grids. The full layout's Now playing panel shows the playing album's cover too. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place. [Cover art](#cover-art) says how sharp it draws.
 
 ### Compact
 
-The header is the same. Below it, a tab strip, ` 1 Artists ` to ` 7 Sources `, picks the view, and a five-row player along the bottom has the track, the controls, the volume, the next track and the progress bar. The compact layout draws no cover art.
+The header is the same. Below it, a tab strip, ` 1 Artists ` to ` 7 Sources `, picks the view, and a five-row player along the bottom has the track, the controls, the volume, the next track and the progress bar. The compact player has no cover.
 
 ### Mini
 
