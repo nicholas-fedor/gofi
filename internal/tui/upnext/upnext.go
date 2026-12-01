@@ -5,10 +5,12 @@ package upnext
 
 import (
 	"context"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -183,6 +185,18 @@ func (p *Panel) MiniKey(key string, st *playback.State) tea.Cmd {
 func (p *Panel) OpenFocus(height int, st *playback.State) {
 	p.list.Open()
 	p.reveal(height, st)
+}
+
+// Point puts the Up next panel's cursor on the entry a click hit. An entry no longer queued
+// leaves the cursor where it is.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - id: the entry's ID in the queue.
+func (p *Panel) Point(st *playback.State, id uint64) {
+	if at := slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == id }); at >= 0 {
+		p.list.Point(st, at)
+	}
 }
 
 // SetCursor highlights a row of the Mini player's queue, as a click on it does.

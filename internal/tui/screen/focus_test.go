@@ -56,6 +56,40 @@ func focusRig(t *testing.T, width, height int) *mouseRig {
 	return r
 }
 
+// TestPressFocus covers a press of the mouse giving the focus to the panel it hits at 200x50:
+//   - a press on an entry of the Up next panel focuses the panel with its cursor on the entry, so
+//     x removes that entry.
+//   - a press on the sidebar or the player leaves the focus where it is.
+//   - a press on the main panel gives the focus back to it.
+//   - a press that closes the help overlay leaves the focus where it is.
+func TestPressFocus(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := focusRig(t, 200, 50)
+		st := designtest.HistoryState()
+		main := layout.MainPanel(200, 50)
+		at := st.Index() + 2
+
+		r.ClickAlone(200-upNextWidth+1+upNextTitleInset, fullTop+1+at)
+		require.Equal(t, focusUpNext, focused(t, r.Rig, 200, 50))
+
+		r.Ctrl.EXPECT().Remove(mock.Anything, st.Queue[at].ID).Return(nil).Once()
+		r.Press("x")
+
+		r.ClickAlone(1, main.Row+main.Height-2)
+		r.ClickAlone(main.Col, 50-1)
+		assert.Equal(t, focusUpNext, focused(t, r.Rig, 200, 50), "the sidebar and the player keep it")
+
+		r.ClickAlone(main.Col+main.Width/2, main.Row+main.Height-2)
+		assert.Equal(t, focusMain, focused(t, r.Rig, 200, 50))
+
+		r.Press("?")
+		r.ClickAlone(200-upNextWidth/2, main.Row+main.Height-2)
+		assert.Equal(t, focusMain, focused(t, r.Rig, 200, 50), "the press closes the help")
+	})
+}
+
 // focused returns the panels whose top left corner shows in the focus border color.
 //
 // The sidebar and the Up next panel show it over their surface, and the main panel over the

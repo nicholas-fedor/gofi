@@ -184,8 +184,8 @@ func New(ctx context.Context, deps *Deps) *Model {
 
 	model.mouse = mouse.New(&mouse.Deps{
 		Clock: time.Now, State: func() *playback.State { return model.state }, Size: model.Size, Key: model.Key,
-		Panel: model.panel, Keys: model.keys, UpNext: model.upNext, Dialogs: model.dialogs, Toasts: model.toasts,
-		Help: &model.help, On: deps.Mouse,
+		Focus: model.focusPress, Panel: model.panel, Keys: model.keys, UpNext: model.upNext, Dialogs: model.dialogs,
+		Toasts: model.toasts, Help: &model.help, On: deps.Mouse,
 	})
 	model.regions = frame.New(&frame.Deps{
 		Panel: model.panel, UpNext: model.upNext, Dialogs: model.dialogs, Toasts: model.toasts, Art: model.art,

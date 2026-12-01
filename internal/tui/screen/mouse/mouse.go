@@ -30,6 +30,9 @@ type Deps struct {
 	Size func() (int, int)
 	// Key handles a global or playback key, as a click on a player control does what its key does.
 	Key func(key string) tea.Cmd
+	// Focus gives the focus to the panel a press hit, at its column and row, and puts the panel's
+	// cursor on the zone pressed, as the TUI's focus decides.
+	Focus func(col, row int, hit any)
 	// Panel is the main panel, with its menus, its views and what covers them.
 	Panel *panel.Panel
 	// Keys are the player's transport keys, which the volume and the progress bar act through.
@@ -62,6 +65,8 @@ type Mouse struct {
 	size func() (int, int)
 	// key handles a global or playback key.
 	key func(key string) tea.Cmd
+	// focus gives the focus to the panel a press hit.
+	focus func(col, row int, hit any)
 	// panel is the main panel.
 	panel *panel.Panel
 	// keys are the player's transport keys.
@@ -96,8 +101,8 @@ const doubleClick = 400 * time.Millisecond
 func New(deps *Deps) *Mouse {
 	return &Mouse{
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
-		panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs, toasts: deps.Toasts,
-		help: deps.Help, zones: nil, drag: player.SeekDrag{}, on: deps.On,
+		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
+		toasts: deps.Toasts, help: deps.Help, zones: nil, drag: player.SeekDrag{}, on: deps.On,
 	}
 }
 
@@ -239,8 +244,8 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 // add source menu takes every click, and a click outside it closes it. The Sources view's remove
 // dialog keeps every click from the zones outside it, as it keeps every key. So do the flow dialogs
 // and the first run's Welcome dialog, the one on top. A toast shows over them all and takes a click
-// on it. A press on the progress bar starts a drag, and a press anywhere ends a drag whose release
-// never came.
+// on it. A press no menu, dialog or toast takes gives the focus to the panel it hits. A press on the
+// progress bar starts a drag, and a press anywhere ends a drag whose release never came.
 //
 // Parameters:
 //   - at: where the press came and which button it was.
@@ -268,8 +273,10 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 		// The toasts show over the dialogs, so a click on one reaches it.
 	case m.dialogs.Holds(width, height) && !m.dialogs.Takes(zone.Tag):
 		return nil
+	case m.dialogs.Holds(width, height):
+		// The dialog's own control takes the click, and the panels under it keep the focus.
 	default:
-		// Nothing open keeps the click from the zone.
+		m.focus(at.X, at.Y, zone.Tag)
 	}
 
 	if _, ok := zone.Tag.(player.SeekZone); ok {

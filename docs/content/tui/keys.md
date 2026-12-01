@@ -57,7 +57,7 @@ In the [full layout](/tui/#full), `tab` moves the focus from the sidebar to the 
 | Sidebar | The list keys move its cursor. `enter` opens the view, browses the source, opens the add source menu, or opens or closes Settings |
 | Up next | The list keys move its cursor. `enter`, `x`, `J`, `K`, `c` and `S` do what they do in the [Queue view](#queue-view)               |
 
-The sidebar's cursor starts on the open view, and the Up next panel's on the current entry. The sidebar keeps the focus after `enter`, so `tab` then moves it to the view you opened. Every other key does what it does with the main panel in focus, and the playback keys keep working. Search, a menu or a dialog gives the focus back to the main panel.
+The sidebar's cursor starts on the open view, and the Up next panel's on the current entry. The sidebar keeps the focus after `enter`, so `tab` then moves it to the view you opened. A click on the main panel gives it the focus, and a click on an entry of the Up next panel gives that panel the focus with its cursor on the entry. A click on the sidebar opens what its row opens and leaves the focus where it is. Every other key does what it does with the main panel in focus, and the playback keys keep working. Search, a menu or a dialog gives the focus back to the main panel.
 
 ## Library views
 

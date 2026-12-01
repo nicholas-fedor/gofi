@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // focusOrder returns the panels that take focus in a window, from the left: the sidebar, the
@@ -68,19 +69,16 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// moveFocus moves the focus step panels along the panels that take focus in the window, from the
-// left, and around from the last panel to the first. The sidebar takes its cursor on the open
-// view's row, and the Up next panel on the current entry, scrolled into view.
+// focusPanel gives a panel the focus. The sidebar takes its cursor on the open view's row, or on
+// Settings while the Settings view shows, and the Up next panel on the current entry, scrolled
+// into view.
 //
 // Parameters:
-//   - step: 1 for the next panel, or -1 for the previous one.
-func (m *Model) moveFocus(step int) {
-	order := focusOrder(m.width, m.height)
-	at := max(slices.Index(order, m.regions.Focus()), 0)
+//   - target: the panel.
+func (m *Model) focusPanel(target frame.Focus) {
+	m.regions.SetFocus(target)
 
-	m.regions.SetFocus(order[((at+step)%len(order)+len(order))%len(order)])
-
-	switch m.regions.Focus() {
+	switch target {
 	case frame.FocusSidebar:
 		if m.panel.Cover().Settings() != nil {
 			m.side.OpenSettings(m.sidebarRows())
@@ -94,6 +92,49 @@ func (m *Model) moveFocus(step int) {
 	default:
 		// No other panel takes focus.
 	}
+}
+
+// focusPress gives the focus to the panel a press of the mouse hit in the full layout: the main
+// panel, or the Up next panel with its cursor on the entry pressed. A press on the sidebar acts on
+// its row and leaves the focus where it is, so the keys then reach what the row opened. So does a
+// press outside the panels, such as on the header or the player, and one that closes the help
+// overlay. The other layouts have no panel to move the focus to.
+//
+// Parameters:
+//   - col: the column of the press.
+//   - row: the row of the press.
+//   - hit: the tag of the zone pressed, or nil.
+func (m *Model) focusPress(col, row int, hit any) {
+	main := layout.MainPanel(m.width, m.height)
+
+	switch {
+	case m.help.Open, layout.For(m.width, m.height) != layout.Full:
+		return
+	case row < main.Row || row >= main.Row+main.Height || col < main.Col:
+		return
+	case col < main.Col+main.Width:
+		m.focusPanel(frame.FocusMain)
+	default:
+		if m.regions.Focus() != frame.FocusUpNext {
+			m.focusPanel(frame.FocusUpNext)
+		}
+
+		if zone, ok := hit.(upnext.PanelZone); ok {
+			m.upNext.Point(m.state, zone.ID)
+		}
+	}
+}
+
+// moveFocus moves the focus step panels along the panels that take focus in the window, from the
+// left, and around from the last panel to the first.
+//
+// Parameters:
+//   - step: 1 for the next panel, or -1 for the previous one.
+func (m *Model) moveFocus(step int) {
+	order := focusOrder(m.width, m.height)
+	at := max(slices.Index(order, m.regions.Focus()), 0)
+
+	m.focusPanel(order[((at+step)%len(order)+len(order))%len(order)])
 }
 
 // keepFocus gives the focus back to the main panel when the panel that has it stops showing. It

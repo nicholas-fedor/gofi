@@ -41,7 +41,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                |
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                              |
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme        |
-| Up next panel   |                                                      | Plays the entry                                                                                                           | Scrolls                            |
+| Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                            |
 
 The panels' borders hold more controls:
 

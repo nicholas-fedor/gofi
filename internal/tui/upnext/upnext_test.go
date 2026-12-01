@@ -109,6 +109,22 @@ func TestFocusKey(t *testing.T) {
 	assert.Equal(t, Look{scroll: panel.scroll, Cursor: -1}, panel.Look(), "no cursor shows without focus")
 }
 
+// TestPoint covers a click putting the Up next panel's cursor on an entry, and an entry no longer
+// queued leaving it where it is.
+func TestPoint(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
+	panel := newPanel(t, &st, nil, nil)
+
+	panel.OpenFocus(focusHeight, &st)
+	panel.Point(&st, st.Queue[34].ID)
+	assert.Equal(t, 34, panel.FocusedLook(&st).Cursor)
+
+	panel.Point(&st, 999)
+	assert.Equal(t, 34, panel.FocusedLook(&st).Cursor, "an entry no longer queued")
+}
+
 // TestMiniKey covers the Mini player's queue:
 //   - the list keys move its cursor over the entries up next.
 //   - enter plays the entry under the cursor.
