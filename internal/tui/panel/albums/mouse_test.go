@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers clicks on the view's zones:
@@ -58,32 +59,32 @@ func TestClick(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestContext covers a right click on a row or a card selecting its album and giving the entries
-// of its context menu, and a right click elsewhere giving none.
+// TestContext covers a right click on a row or a card selecting its album and giving its title and
+// the entries of its context menu, and a right click elsewhere giving none.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
 
-	entries, cmd, ok := s.Context(rowZone{Index: 5})
+	own, cmd, ok := s.Context(rowZone{Index: 5})
 	require.True(t, ok)
 	settle(t, s, cmd)
 	assert.Equal(t, 5, s.albums.Cursor())
-	assert.Equal(t, []menu.ContextItem{
+	assert.Equal(t, view.ContextMenu{Title: "Kid A", Entries: []menu.ContextItem{
 		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
 		{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
 		{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
 		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-	}, entries)
+	}}, own)
 
 	_, cmd, ok = s.Context(cardZone{Index: 8})
 	require.True(t, ok)
 	settle(t, s, cmd)
 	assert.Equal(t, 8, s.albums.Cursor())
 
-	entries, cmd, ok = s.Context(toggleZone{Grid: true})
+	own, cmd, ok = s.Context(toggleZone{Grid: true})
 	assert.False(t, ok)
-	assert.Nil(t, entries)
+	assert.Zero(t, own)
 	assert.Nil(t, cmd)
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // rowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel
@@ -95,10 +96,10 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: the view's own entries of the menu, or nil.
+//   - view.ContextMenu: the row's title and the view's own entries of its menu.
 //   - tea.Cmd: what moving the cursor started, or nil.
 //   - bool: whether the zone has a menu.
-func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	if s.detail.Showing() {
 		return s.detail.Context(tag)
 	}
@@ -106,15 +107,16 @@ func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
 	switch tag.(type) {
 	case rowZone, cardZone:
 		cmd, _ := s.Click(tag)
+		row, _ := s.Focused()
 
-		return []menu.ContextItem{
+		return view.ContextMenu{Title: row.Title(), Entries: []menu.ContextItem{
 			{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
 			{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
 			{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
 			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-		}, cmd, true
+		}}, cmd, true
 	default:
-		return nil, nil, false
+		return view.ContextMenu{}, nil, false
 	}
 }
 

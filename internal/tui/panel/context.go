@@ -42,12 +42,13 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 		return cmd
 	}
 
-	focused, ok := part.Focused()
-	if !ok {
-		return cmd
+	actions, places := own.Entries, []menu.ContextItem(nil)
+
+	if focused, ok := part.Focused(); ok {
+		actions, places = append(actions, p.sharedEntries(&focused)...), p.places(&focused)
 	}
 
-	p.context.Open(focused.Title(), append(own, p.sharedEntries(&focused)...), p.places(&focused), col, row)
+	p.context.Open(own.Title, actions, places, col, row)
 
 	return cmd
 }

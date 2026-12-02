@@ -50,7 +50,8 @@ func TestClick(t *testing.T) {
 }
 
 // TestContext covers a right click on a track the search found selecting it, as a click does, and
-// giving Play and Add to queue. An album found and a zone that is no row give no menu.
+// giving the track's title with Play and Add to queue. An album found and a zone that is no row
+// give no menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -59,12 +60,14 @@ func TestContext(t *testing.T) {
 
 	track := rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 0)
 
-	items, cmd, ok := s.Context(results.RowZone{Row: track})
+	own, cmd, ok := s.Context(results.RowZone{Row: track})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, track, selected(s))
 	assert.False(t, s.Typing(), "the right click moves the focus to the results")
-	assert.Equal(t, view.PlayEntries(), items)
+
+	found, _ := s.list.FocusedTrack()
+	assert.Equal(t, view.ContextMenu{Title: found.Title, Entries: view.PlayEntries()}, own)
 
 	album := rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0)
 	_, _, ok = s.Context(results.RowZone{Row: album})

@@ -36,26 +36,31 @@ func TestClick(t *testing.T) {
 }
 
 // TestContext covers a right click on a row selecting its track, as a click does, and giving the
-// view's own entries of its context menu. A zone that is not a row has no menu.
+// track's title and the view's own entries of its context menu. A zone that is not a row has no
+// menu.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
 	state, _, _ := shownTracks(t, 250, 250)
 
-	items, cmd, ok := state.Context(rowZone{Index: 7})
+	own, cmd, ok := state.Context(rowZone{Index: 7})
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
 	assert.Equal(t, 7, state.list.Cursor())
+
+	row, _ := state.Focused()
+	require.NotEmpty(t, row.Title())
+	assert.Equal(t, row.Title(), own.Title)
 	assert.Equal(t, []menu.ContextItem{
 		{Label: caption.PlayLabel, Key: keymap.Enter},
 		{Label: caption.AddToQueueLabel, Key: keymap.Add},
 		{Label: caption.AddAlbumLabel, Key: keymap.AddAlbum},
-	}, items)
+	}, own.Entries)
 
-	items, cmd, ok = state.Context(struct{}{})
+	own, cmd, ok = state.Context(struct{}{})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Empty(t, items)
+	assert.Zero(t, own)
 }
 
 // TestDoubleClick covers a double-click on a row playing from its track, as enter does. One on

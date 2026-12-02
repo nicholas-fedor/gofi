@@ -20,17 +20,17 @@ import (
 )
 
 // TestDetailContext covers a right click on a track's row selecting it, as a click does, and giving
-// the detail's own entries of its menu. A zone that is no row gives none.
+// the track's title and the detail's own entries of its menu. A zone that is no row gives none.
 func TestDetailContext(t *testing.T) {
 	t.Parallel()
 
 	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
 
-	items, cmd, ok := s.Context(widget.RowZone{Index: 3})
+	own, cmd, ok := s.Context(widget.RowZone{Index: 3})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 3, s.list.Pos.Cursor)
-	assert.Equal(t, view.TrackEntries(), items)
+	assert.Equal(t, view.ContextMenu{Title: "Inertia Creeps", Entries: view.TrackEntries()}, own)
 
 	_, _, ok = s.Context(widget.BackZone{})
 	assert.False(t, ok)

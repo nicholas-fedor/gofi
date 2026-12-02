@@ -6,10 +6,10 @@ package queue
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // rowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
@@ -55,11 +55,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tag: unused.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
+//   - view.ContextMenu: none.
 //   - tea.Cmd: nil.
 //   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
-	return nil, nil, false
+func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
+	return view.ContextMenu{}, nil, false
 }
 
 // DoubleClick acts on a double-click of one of the Queue view's zones: a row plays its entry, as

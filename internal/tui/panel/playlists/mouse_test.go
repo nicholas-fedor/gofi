@@ -12,11 +12,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
@@ -82,6 +85,38 @@ func TestListZones(t *testing.T) {
 	} {
 		assert.False(t, handled)
 	}
+}
+
+// TestContext covers a right click on a playlist's row or card selecting it and giving its title
+// with Open, Play, Shuffle and Add to queue. A playlist of a source's own has no Rename… or
+// Delete…. A zone that is not a playlist's, and any zone while the detail shows, has no menu.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
+
+	own, cmd, ok := r.s.Context(rowZone{Index: 1})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 1, r.s.playlists.Cursor())
+	assert.Equal(t, view.ContextMenu{Title: lister.Listing[1].Title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+		{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
+		{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}}, own)
+
+	_, _, ok = r.s.Context(toggleZone{Grid: true})
+	assert.False(t, ok)
+
+	cmd, _ = r.s.DoubleClick(rowZone{Index: 1})
+	settle(t, r.s, cmd)
+	require.True(t, r.s.detailed())
+
+	_, _, ok = r.s.Context(rowZone{Index: 0})
+	assert.False(t, ok, "the detail shows")
 }
 
 // TestDetailZones covers the zones of the detail. A click selects a video and the wheel moves the

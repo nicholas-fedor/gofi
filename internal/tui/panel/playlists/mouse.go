@@ -4,10 +4,16 @@
 package playlists
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // rowZone is a row of the Playlists list. A click selects it and a double-click opens it. The
@@ -80,17 +86,51 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a row or a card: it selects the playlist, as a click does, and
+// gives its title and the entries of its context menu: Open, Play, Shuffle and Add to queue, and
+// on one of gofi's own playlists Rename… and Delete…. The row that creates a playlist has no menu.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
-	return nil, nil, false
+//   - view.ContextMenu: the playlist's title and the view's own entries of its menu.
+//   - tea.Cmd: what selecting the playlist started, or nil.
+//   - bool: whether the zone has a menu.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if s.detail != nil {
+		return view.ContextMenu{}, nil, false
+	}
+
+	switch tag.(type) {
+	case rowZone, cardZone:
+		// A playlist's row or card has a menu.
+	default:
+		return view.ContextMenu{}, nil, false
+	}
+
+	cmd, _ := s.Click(tag)
+
+	playlist, ok := s.playlists.Focused()
+	if !ok || s.creating() {
+		return view.ContextMenu{}, cmd, false
+	}
+
+	own := view.ContextMenu{Title: playlist.Title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+		{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
+		{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}}
+
+	if _, mine := s.ownRow(); mine && s.editsList() {
+		own.Entries = append(own.Entries,
+			menu.ContextItem{Ask: nil, Label: caption.RenameLabel, Key: keymap.Edit},
+			menu.ContextItem{Ask: nil, Label: caption.DeleteLabel, Key: keymap.Remove},
+		)
+	}
+
+	return own, cmd, true
 }
 
 // DoubleClick acts on a double-click of a row or a card, or of a track of the detail. On a row or
@@ -149,6 +189,24 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// play loads the tracks of the playlist under the cursor that can play and plays them from the
+// first, in place of the queue, outside the update loop, as the detail's Play and Shuffle buttons
+// do.
+//
+// Parameters:
+//   - msg: the ask, which says whether shuffle turns on first.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when the view lists no source or the cursor is on no loaded
+//     playlist.
+func (s *State) play(msg *playMsg) tea.Cmd {
+	ctrl, button := s.rt.Player, detail.PlayZone{Shuffle: msg.shuffle}
+
+	return s.withPlaylist(func(ctx context.Context, items []queue.Item) error {
+		return detail.Start(ctx, button, ctrl, items)
+	})
 }
 
 // pointRow puts the cursor on a playlist a click picked and asks for the pages the list may now

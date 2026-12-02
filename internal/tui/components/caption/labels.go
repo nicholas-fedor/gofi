@@ -67,6 +67,10 @@ const (
 	PlayLabel = "Play"
 	// ShuffleLabel plays it with shuffle turned on.
 	ShuffleLabel = "Shuffle"
+	// RenameLabel opens the dialog that renames it.
+	RenameLabel = "Rename…"
+	// DeleteLabel opens the dialog that asks before it is deleted.
+	DeleteLabel = "Delete…"
 	// AddToQueueLabel adds it to the queue.
 	AddToQueueLabel = "Add to queue"
 	// AddAlbumLabel adds a track's whole album to the queue.

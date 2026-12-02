@@ -24,6 +24,13 @@ type pageMsg struct {
 	list.PageMsg[catalog.Album]
 }
 
+// playMsg asks the Playlists view to play the playlist under the cursor from its first track that
+// can play, as the playlist's context menu does.
+type playMsg struct {
+	// shuffle reports whether shuffle turns on before the playlist plays.
+	shuffle bool
+}
+
 // editFailedTitle is the title of the toast of a change to gofi's own playlists that failed.
 const editFailedTitle = "Could not change playlist"
 
@@ -114,6 +121,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case pageMsg:
 		return s.landPage(&msg), true
+	case playMsg:
+		return s.play(&msg), true
 	case detail.TracksMsg:
 		s.landDetail(&msg)
 

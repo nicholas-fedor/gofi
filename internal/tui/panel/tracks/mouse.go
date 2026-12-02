@@ -6,7 +6,6 @@ package tracks
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -52,13 +51,16 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - []menu.ContextItem: the entries.
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 //   - bool: whether the zone is a row.
-func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	zone, ok := tag.(rowZone)
 	if !ok {
-		return nil, nil, false
+		return view.ContextMenu{}, nil, false
 	}
 
-	return view.TrackEntries(), s.point(zone.Index), true
+	cmd := s.point(zone.Index)
+	row, _ := s.Focused()
+
+	return view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries()}, cmd, true
 }
 
 // DoubleClick acts on a double-click of a row: it plays the track, as enter does.

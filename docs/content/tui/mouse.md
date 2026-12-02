@@ -108,6 +108,19 @@ In the Artists view, a right click on a row moves the focus to its column, as a 
 
 An album in the Albums column offers Play, which plays it as `enter` does there, and Add to queue, then the album's other entries. A track in the Tracks column offers the track menu.
 
+In the Playlists view, a right click on a playlist's row or card opens its menu with Open, Play, Shuffle and Add to queue. Play and Shuffle play the tracks that can play, as the playlist's **▶ Play** and **⇄ Shuffle** buttons do. One of gofi's own playlists adds Rename… and Delete…, which open the same dialogs as `e` and `x`.
+
+```text
+╭─ Late Night ────────╮
+│ Open          enter │
+│ Play                │
+│ Shuffle             │
+│ Add to queue      a │
+│ Rename…           e │
+│ Delete…           x │
+╰─────────────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

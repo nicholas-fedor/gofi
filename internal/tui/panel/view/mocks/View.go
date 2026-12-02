@@ -11,7 +11,6 @@ import (
 	"charm.land/bubbletea/v2"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -172,25 +171,23 @@ func (_c *MockView_Click_Call) RunAndReturn(run func(tag any) (tea.Cmd, bool)) *
 }
 
 // Context provides a mock function for the type MockView
-func (_mock *MockView) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+func (_mock *MockView) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	ret := _mock.Called(tag)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Context")
 	}
 
-	var r0 []menu.ContextItem
+	var r0 view.ContextMenu
 	var r1 tea.Cmd
 	var r2 bool
-	if returnFunc, ok := ret.Get(0).(func(any) ([]menu.ContextItem, tea.Cmd, bool)); ok {
+	if returnFunc, ok := ret.Get(0).(func(any) (view.ContextMenu, tea.Cmd, bool)); ok {
 		return returnFunc(tag)
 	}
-	if returnFunc, ok := ret.Get(0).(func(any) []menu.ContextItem); ok {
+	if returnFunc, ok := ret.Get(0).(func(any) view.ContextMenu); ok {
 		r0 = returnFunc(tag)
 	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]menu.ContextItem)
-		}
+		r0 = ret.Get(0).(view.ContextMenu)
 	}
 	if returnFunc, ok := ret.Get(1).(func(any) tea.Cmd); ok {
 		r1 = returnFunc(tag)
@@ -231,12 +228,12 @@ func (_c *MockView_Context_Call) Run(run func(tag any)) *MockView_Context_Call {
 	return _c
 }
 
-func (_c *MockView_Context_Call) Return(contextItems []menu.ContextItem, cmd tea.Cmd, b bool) *MockView_Context_Call {
-	_c.Call.Return(contextItems, cmd, b)
+func (_c *MockView_Context_Call) Return(contextMenu view.ContextMenu, cmd tea.Cmd, b bool) *MockView_Context_Call {
+	_c.Call.Return(contextMenu, cmd, b)
 	return _c
 }
 
-func (_c *MockView_Context_Call) RunAndReturn(run func(tag any) ([]menu.ContextItem, tea.Cmd, bool)) *MockView_Context_Call {
+func (_c *MockView_Context_Call) RunAndReturn(run func(tag any) (view.ContextMenu, tea.Cmd, bool)) *MockView_Context_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -58,28 +58,32 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: the view's own entries of the menu, or nil.
+//   - view.ContextMenu: the row's title and the view's own entries of its menu.
 //   - tea.Cmd: what selecting the row started, or nil.
 //   - bool: whether the zone has a menu.
-func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	zone, ok := tag.(rowZone)
 	if !ok {
-		return nil, nil, false
+		return view.ContextMenu{}, nil, false
 	}
 
 	cmd := s.point(zone.Pane, zone.Index)
+	row, _ := s.Focused()
+	own := view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries()}
 
 	switch zone.Pane {
 	case paneArtists:
-		return []menu.ContextItem{
+		own.Entries = []menu.ContextItem{
 			{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
 			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-		}, cmd, true
+		}
 	case paneAlbums:
-		return view.PlayEntries(), cmd, true
+		own.Entries = view.PlayEntries()
 	default:
-		return view.TrackEntries(), cmd, true
+		// A track takes the track entries.
 	}
+
+	return own, cmd, true
 }
 
 // DoubleClick acts on a double-click of a row as enter does: it moves into an artist's albums,

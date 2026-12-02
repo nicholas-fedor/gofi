@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -370,6 +371,40 @@ func TestOwnPlaylistAdd(t *testing.T) {
 
 		r.Ctrl.EXPECT().Add(mock.Anything, []queue.Item{entries[0], entries[3]}).Return(nil).Once()
 		r.Press(keymap.Add)
+	})
+}
+
+// TestOwnPlaylistContext covers the context menu of one of gofi's own playlists.
+//
+// A right click on Late Night opens its menu with Rename… and Delete…. Play plays the entries that
+// can still play from the first, and Shuffle turns shuffle on first.
+func TestOwnPlaylistContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := ownModel(t)
+		entries := queuedEntries(1)
+		playable := []queue.Item{entries[0], entries[3]}
+
+		col, row := r.Cell("Late Night")
+		r.RightClick(col, row)
+
+		frame := r.Frame()
+		require.Contains(t, frame, "─ Late Night ─")
+		assert.Contains(t, frame, "│ Rename…           e │")
+		assert.Contains(t, frame, "│ Delete…           x │")
+
+		// Play and Shuffle are the second and third entries, below the title and Open.
+		top := r.Lines()[row+1]
+		box := len([]rune(top[:strings.Index(top, "╭")]))
+
+		r.Ctrl.EXPECT().Play(mock.Anything, playable, 0).Return(nil).Once()
+		r.Click(box+layout.Margin, row+3)
+
+		r.RightClick(col, row)
+		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		r.Ctrl.EXPECT().Play(mock.Anything, playable, 0).Return(nil).Once()
+		r.Click(box+layout.Margin, row+4)
 	})
 }
 

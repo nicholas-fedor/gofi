@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -85,11 +84,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tag: unused.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
+//   - view.ContextMenu: none.
 //   - tea.Cmd: nil.
 //   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
-	return nil, nil, false
+func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
+	return view.ContextMenu{}, nil, false
 }
 
 // DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
