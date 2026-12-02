@@ -35,6 +35,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return addToPlaylistBoard, true
 	case "artists-120x36":
 		return artistsBoard, true
+	case "artists-120x36-context-menu":
+		return artistsContextBoard, true
 	case "artists-120x36-adding":
 		return artistsAddingBoard, true
 	case "tracks-120x36":
@@ -66,8 +68,8 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, and
-// on Moon Safari's in the Albums view.
+// Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
+// Moon Safari's in the Albums view and on Massive Attack's name in the Artists view.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
@@ -75,6 +77,8 @@ const (
 	contextRow = 4
 	// albumsContextRow is the row of the right click in the Albums view.
 	albumsContextRow = 6
+	// artistsContextRow is the row of the right click in the Artists view.
+	artistsContextRow = 18
 )
 
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks
@@ -163,6 +167,26 @@ func artistsBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	r.Press("1")
 	r.Press(repeat(keymap.Down, library.ArtistsArtistRow)...)
 	r.Press(keymap.Right, keymap.ListDown, keymap.ListDown)
+
+	return r
+}
+
+// artistsContextBoard builds the Artists board with a right click on Massive Attack, the artist under
+// the cursor, which moves the focus to the Artists column and opens the artist's context menu.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func artistsContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := artistsBoard(t, board, width, height)
+	r.RightClick(contextCol, artistsContextRow)
 
 	return r
 }

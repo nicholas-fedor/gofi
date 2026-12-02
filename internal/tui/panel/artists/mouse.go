@@ -6,11 +6,13 @@ package artists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // rowZone is a row of a column of the Artists view. A click selects it and a double-click acts
@@ -46,17 +48,38 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	return s.point(zone.Pane, zone.Index), true
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a row: it selects the row, as a click does, and gives the
+// entries of its context menu, each doing what its key does in the row's column:
+//   - an artist: Open and Add to queue.
+//   - an album: Play and Add to queue.
+//   - a track: Play, Add to queue and Add album.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: nil.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) ([]menu.ContextItem, tea.Cmd, bool) {
-	return nil, nil, false
+//   - []menu.ContextItem: the view's own entries of the menu, or nil.
+//   - tea.Cmd: what selecting the row started, or nil.
+//   - bool: whether the zone has a menu.
+func (s *State) Context(tag any) ([]menu.ContextItem, tea.Cmd, bool) {
+	zone, ok := tag.(rowZone)
+	if !ok {
+		return nil, nil, false
+	}
+
+	cmd := s.point(zone.Pane, zone.Index)
+
+	switch zone.Pane {
+	case paneArtists:
+		return []menu.ContextItem{
+			{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+		}, cmd, true
+	case paneAlbums:
+		return view.PlayEntries(), cmd, true
+	default:
+		return view.TrackEntries(), cmd, true
+	}
 }
 
 // DoubleClick acts on a double-click of a row as enter does: it moves into an artist's albums,

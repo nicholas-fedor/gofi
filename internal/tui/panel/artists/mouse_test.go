@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -43,6 +45,42 @@ func TestClick(t *testing.T) {
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Nil(t, s.point(pane(9), 0), "a column the view does not have picks nothing")
+}
+
+// TestContext covers a right click on a row selecting it, as a click does, and giving its column's
+// entries: Open and Add to queue on an artist, the play entries on an album and the track entries
+// on a track. A zone that is not the view's has no menu.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	entries, cmd, ok := s.Context(rowZone{Pane: paneArtists, Index: 0})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+	assert.Equal(t, paneArtists, s.focus)
+	assert.Equal(t, "artist-0", s.artist.ref)
+	assert.Equal(t, []menu.ContextItem{
+		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}, entries)
+
+	entries, cmd, ok = s.Context(rowZone{Pane: paneAlbums, Index: 1})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+	assert.Equal(t, paneAlbums, s.focus)
+	assert.Equal(t, view.PlayEntries(), entries)
+
+	entries, cmd, ok = s.Context(rowZone{Pane: paneTracks, Index: 2})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, paneTracks, s.focus)
+	assert.Equal(t, view.TrackEntries(), entries)
+
+	entries, cmd, ok = s.Context(struct{}{})
+	assert.False(t, ok)
+	assert.Nil(t, entries)
+	assert.Nil(t, cmd)
 }
 
 // TestDoubleClick covers a double-click on a track playing its album from it, and one on a zone

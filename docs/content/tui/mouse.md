@@ -96,6 +96,18 @@ A right click on an album in the Albums view, a row of the list or a card of the
 
 Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Go to artist shows where the album's source names its artist and gofi lists that source.
 
+In the Artists view, a right click on a row moves the focus to its column, as a click does, and opens the row's menu. An artist's menu holds Open, Add to queue and Favorite. There is no Add to playlist…, as a playlist takes no artist.
+
+```text
+╭─ Massive Attack ────╮
+│ Open          enter │
+│ Add to queue      a │
+│ Favorite          * │
+╰─────────────────────╯
+```
+
+An album in the Albums column offers Play, which plays it as `enter` does there, and Add to queue, then the album's other entries. A track in the Tracks column offers the track menu.
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

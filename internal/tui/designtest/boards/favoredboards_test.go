@@ -60,6 +60,7 @@ func favoredBoards(board string) (boardBuild, bool) {
 //   - on the Tracks board with its favorite tracks, Unfavorite on a favorite, such as Glory Box,
 //     and Favorite on any other track, such as La femme d'argent.
 //   - on the Albums board listing the favorite albums alone, Unfavorite on Blue Lines.
+//   - on the Artists board with its favorite artists, Unfavorite on Björk and Favorite on Air.
 func TestContextMenuFavorite(t *testing.T) {
 	t.Parallel()
 
@@ -83,6 +84,19 @@ func TestContextMenuFavorite(t *testing.T) {
 		albums.RightClick(col, row)
 		assert.Contains(t, albums.Frame(), "─ Blue Lines ─")
 		assert.Contains(t, albums.Frame(), "Unfavorite", "a favorite album")
+
+		artists := favoriteArtistsBoard(t, "artists-120x36-favorites", 120, 36)
+
+		col, row = artists.Cell("Björk")
+		artists.RightClick(col, row)
+		assert.Contains(t, artists.Frame(), "Unfavorite", "a favorite artist")
+
+		artists.Press(keymap.Esc)
+
+		col, row = artists.Cell("Air")
+		artists.RightClick(col, row)
+		assert.Contains(t, artists.Frame(), "│ Favorite ", "an artist that is no favorite")
+		assert.NotContains(t, artists.Frame(), "Add to playlist", "a playlist takes no artist")
 	})
 }
 

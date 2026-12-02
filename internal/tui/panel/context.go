@@ -102,9 +102,9 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 	return places
 }
 
-// sharedEntries returns the entries of a track's or an album's context menu that the shared keys
-// act with: Add to playlist…, and Favorite, or Unfavorite on a favorite, while gofi keeps
-// favorites.
+// sharedEntries returns the entries of a track's, an album's or an artist's context menu that the
+// shared keys act with: Add to playlist… on a track or an album, and Favorite, or Unfavorite on a
+// favorite, while gofi keeps favorites.
 //
 // Parameters:
 //   - row: the row.
@@ -112,18 +112,23 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 // Returns:
 //   - []menu.ContextItem: the entries, or none for a row of any other kind.
 func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
-	var favorite bool
+	var (
+		entries  []menu.ContextItem
+		favorite bool
+	)
+
+	addTo := menu.ContextItem{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo}
 
 	switch {
 	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
-		favorite = p.marks.Track(&row.Track)
+		entries, favorite = append(entries, addTo), p.marks.Track(&row.Track)
 	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
-		favorite = p.marks.Album(&row.Album)
+		entries, favorite = append(entries, addTo), p.marks.Album(&row.Album)
+	case row.Kind == favorites.KindArtist && row.Artist.Ref != "":
+		favorite = p.marks.Artist(&row.Artist)
 	default:
 		return nil
 	}
-
-	entries := []menu.ContextItem{{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo}}
 
 	if p.lookup != nil {
 		label := caption.FavoriteLabel
