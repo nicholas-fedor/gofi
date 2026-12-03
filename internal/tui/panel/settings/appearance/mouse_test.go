@@ -9,10 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers the Appearance section under the mouse.
@@ -67,4 +70,27 @@ func TestClick(t *testing.T) {
 
 	_, ok = rig.state.Click(struct{}{})
 	assert.False(t, ok, "a zone of no section")
+}
+
+// TestContext covers a right click on a theme row moving the cursor there, as a click does, and
+// giving the theme's name with Use theme, New from this…, Edit… and Export…. Another zone has no
+// menu.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	rig := newBoardRig(t)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: panelWidth, Height: panelHeight})
+
+	own, ok := rig.state.Context(ThemeRowZone{Index: 6})
+	require.True(t, ok)
+	assert.Equal(t, "Catppuccin Latte", rig.state.choices[rig.state.list.Cursor].theme.Name)
+	assert.Equal(t, view.ContextMenu{Title: "Catppuccin Latte", Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.UseThemeLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.NewFromThemeLabel, Key: keymap.New},
+		{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit},
+		{Ask: exportMsg{}, Label: caption.ExportLabel, Key: ""},
+	}, Places: nil}, own)
+
+	_, ok = rig.state.Context(ChoiceZone{Mode: theme.ModeLight})
+	assert.False(t, ok)
 }

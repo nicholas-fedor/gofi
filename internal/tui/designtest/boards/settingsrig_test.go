@@ -64,9 +64,30 @@ type settingsSection struct {
 	stop int
 }
 
+// themeContextBoard builds the Appearance board with a right click on gofi Dark, the theme in use,
+// which moves the cursor there and opens the theme's context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func themeContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := appearanceBoard(t, board, width, height)
+	r.RightClick(themeContextCol, themeContextRow)
+
+	return r
+}
+
 // settingsBoards returns how the rig builds the settings section boards, the Scrobbling link
 // boards, the Appearance board and the theme editor boards:
-//   - the Appearance board lists the first nine themes with the cursor on Catppuccin Mocha.
+//   - the Appearance board lists the first nine themes with the cursor on Catppuccin Mocha. Its
+//     context menu board right clicks gofi Dark, the theme in use.
 //   - each section board opens its section with the cursor on the board's row. The Terminal and
 //     Sample rate boards open their picker.
 //   - each link board opens the Link dialog of its service from the Scrobbling section and types
@@ -85,6 +106,8 @@ func settingsBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "settings-appearance-120x36":
 		return appearanceBoard, true
+	case "settings-appearance-120x36-context-menu":
+		return themeContextBoard, true
 	case "settings-appearance-120x36-theme-saved", boardSaveFailed:
 		return savedThemeBoard, true
 	case "settings-appearance-120x36-new-theme":

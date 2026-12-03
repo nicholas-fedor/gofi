@@ -47,3 +47,23 @@ func TestExport(t *testing.T) {
 	empty.state.exporter = keeper
 	assert.Nil(t, empty.state.export(), "no theme is under the cursor")
 }
+
+// TestUpdate covers the export the context menu's Export… asks for, which exports the theme under
+// the cursor as the button does, and a message that is not the section's.
+func TestUpdate(t *testing.T) {
+	t.Parallel()
+
+	keeper := settingstest.NewThemeFiles(nil)
+	keeper.ExportPath = "/themes/exported/catppuccin-mocha.toml"
+
+	rig := boardCursorRig(t)
+	rig.state.exporter = keeper
+
+	cmd, ok := rig.state.Update(exportMsg{})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Equal(t, ask.ThemeExportedMsg{Err: nil, Name: "Catppuccin Mocha", Path: keeper.ExportPath}, cmd())
+
+	_, ok = rig.state.Update(ask.ImportThemeMsg{})
+	assert.False(t, ok)
+}

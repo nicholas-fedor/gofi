@@ -6,7 +6,11 @@ package appearance
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // ThemeRowZone is a row of the theme list.
@@ -64,6 +68,37 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// Context handles a right click on a theme row: it moves the cursor to the theme, as a click does,
+// and gives the theme's name and the entries of its context menu: Use theme, New from this…,
+// Edit… and Export….
+//
+// Parameters:
+//   - tag: the tag of the zone the right click hit.
+//
+// Returns:
+//   - view.ContextMenu: the theme's name and the section's entries.
+//   - bool: whether the zone is a theme row.
+func (s *State) Context(tag any) (view.ContextMenu, bool) {
+	zone, ok := tag.(ThemeRowZone)
+	if !ok {
+		return view.ContextMenu{}, false
+	}
+
+	s.point(zone.Index)
+
+	chosen, ok := s.current()
+	if !ok {
+		return view.ContextMenu{}, false
+	}
+
+	return view.ContextMenu{Title: chosen.Name, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.UseThemeLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.NewFromThemeLabel, Key: keymap.New},
+		{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit},
+		{Ask: exportMsg{}, Label: caption.ExportLabel, Key: ""},
+	}, Places: nil}, true
 }
 
 // DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.

@@ -79,6 +79,12 @@ const (
 	IncludeInSearchLabel = "Include in search"
 	// LeaveOutOfSearchLabel makes a search of every source pass the source over.
 	LeaveOutOfSearchLabel = "Leave out of search"
+	// UseThemeLabel keeps a theme as the one gofi draws with.
+	UseThemeLabel = "Use theme"
+	// NewFromThemeLabel opens the theme editor with a copy of a theme.
+	NewFromThemeLabel = "New from this…"
+	// ExportLabel exports a theme as a file.
+	ExportLabel = "Export…"
 	// RenameLabel opens the dialog that renames it.
 	RenameLabel = "Rename…"
 	// DeleteLabel opens the dialog that asks before it is deleted.

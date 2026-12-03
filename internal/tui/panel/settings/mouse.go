@@ -68,17 +68,26 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a theme row in the Appearance section: it moves the focus to
+// the theme list and gives the theme's menu, as the section makes it.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: none.
+//   - view.ContextMenu: the theme's name and the section's entries.
 //   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
-	return view.ContextMenu{}, nil, false
+//   - bool: whether the zone is a theme row.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if _, ok := tag.(appearance.ThemeRowZone); !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	s.edit, s.menu, s.listFocus = nil, nil, false
+
+	own, ok := s.appearance.Context(tag)
+
+	return own, nil, ok
 }
 
 // DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.

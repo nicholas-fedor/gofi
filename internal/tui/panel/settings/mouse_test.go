@@ -121,6 +121,27 @@ func TestSettingsZoneScroll(t *testing.T) {
 	assert.False(t, ok, "a line takes no double-click")
 }
 
+// TestThemeContext covers a right click on a theme row moving the focus to the theme list and the
+// cursor to the theme, and giving the theme's menu. A section's row has no menu.
+func TestThemeContext(t *testing.T) {
+	t.Parallel()
+
+	rig := newBoardRig(t)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
+
+	rig.state.listFocus = true
+	own, cmd, ok := rig.state.Context(appearance.ThemeRowZone{Index: 6})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.False(t, rig.state.listFocus)
+	assert.Equal(t, "Catppuccin Latte light", current(t, rig.state))
+	assert.Equal(t, "Catppuccin Latte", own.Title)
+	assert.Len(t, own.Entries, 4)
+
+	_, _, ok = rig.state.Context(sectionZone{at: 1})
+	assert.False(t, ok)
+}
+
 // TestAppearanceZones covers the Appearance section's zones through the Settings view.
 //
 // A click on a theme or an appearance choice, a step of the wheel over a theme and a double-click

@@ -122,6 +122,10 @@ func (s *State) land(msg tea.Msg) (tea.Cmd, bool) {
 			return cmd, true
 		}
 
+		if cmd, ok := s.appearance.Update(msg); ok {
+			return cmd, true
+		}
+
 		return s.desktop.Update(msg)
 	}
 }

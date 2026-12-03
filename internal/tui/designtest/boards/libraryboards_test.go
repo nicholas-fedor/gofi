@@ -94,8 +94,8 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 // Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
 // Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's
 // in the Playlists view, on Roads' in Late Night's detail, on Teardrop's in the Queue view, on FIP's
-// in the Radio view, on Ellinikos 93.2's in Browse, on Navidrome's card in the Sources view and on
-// the full player's title.
+// in the Radio view, on Ellinikos 93.2's in Browse, on Navidrome's card in the Sources view, on gofi
+// Dark in the Appearance section and on the full player's title.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
@@ -117,6 +117,10 @@ const (
 	browseContextRow = 11
 	// sourcesContextRow is the row of the right click in the Sources view.
 	sourcesContextRow = 14
+	// themeContextCol is the column of the right click in the Appearance section's theme list.
+	themeContextCol = 50
+	// themeContextRow is the row of the right click in the Appearance section's theme list.
+	themeContextRow = 8
 	// playerTitleCol is the column of the right click on the full player's title.
 	playerTitleCol = 14
 	// playerTitleRow is the row of the right click on the full player's title.
