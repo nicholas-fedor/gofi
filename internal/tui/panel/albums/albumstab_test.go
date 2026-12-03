@@ -314,6 +314,29 @@ func TestAlbumDetailInModel(t *testing.T) {
 	})
 }
 
+// TestCrumbClick covers a click on the breadcrumb's Albums while an album's detail shows, which goes
+// back to the album list as esc does. A click on the current place does nothing.
+func TestCrumbClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r, _ := detailModel(t)
+
+		r.Press(keymap.ListDown, keymap.Enter)
+		require.True(t, detailShows(r))
+
+		header := r.Lines()[0]
+		require.Contains(t, header, "gofi › Albums › Dummy")
+
+		r.Click(len([]rune(header[:strings.Index(header, "Dummy")])), 0)
+		assert.True(t, detailShows(r), "the current place takes no click")
+
+		r.Click(len([]rune(header[:strings.Index(header, "Albums")])), 0)
+		assert.False(t, detailShows(r), "Albums goes back to the list")
+		assert.Equal(t, 1, listCursor(t, r), "the list keeps its cursor")
+	})
+}
+
 // TestAlbumDetailCloses covers the album detail closing on a tab key, the Albums key included.
 //
 // It also closes on a source switch, which drops its late tracks too. The keys of the album list,

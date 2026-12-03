@@ -69,6 +69,35 @@ func (p *Panel) Crumbs() []string {
 	return part.Crumbs()
 }
 
+// Back goes back places in the view the main panel shows, as a click on a part of the breadcrumb
+// does: it hands the view esc once for each place, and stops where the view does not take it. So
+// the click goes no further than the view, and never closes what covers the tab as esc would.
+//
+// Parameters:
+//   - places: how many places to go back.
+//
+// Returns:
+//   - tea.Cmd: the commands the view starts, or nil.
+func (p *Panel) Back(places int) tea.Cmd {
+	part := p.cover.ShownPart()
+	if part == nil {
+		return nil
+	}
+
+	cmds := make([]tea.Cmd, 0, places)
+
+	for range places {
+		cmd, ok := part.Key(keymap.Esc, "")
+		if !ok {
+			break
+		}
+
+		cmds = append(cmds, cmd)
+	}
+
+	return tea.Batch(cmds...)
+}
+
 // LandScan takes in a scan of the music folders: the first run's, the one gofi local scan asked
 // for, or a rescan gofi started itself.
 //

@@ -35,13 +35,12 @@ func (m *Mouse) ZoneClick(tag any) (tea.Cmd, bool) {
 	return m.playerClick(tag)
 }
 
-// frameClick does what a click on the header, the tab strip or the sidebar does:
+// frameClick does what a click on the tab strip, the sidebar or the header does:
 //   - a view's row or tab opens the view, as its number key does.
 //   - a source lists it on the Playlists view or as the active source.
 //   - Add source opens the add source menu over the Sources view.
 //   - Settings opens the Settings view, or closes it while it shows.
-//   - the search box opens the Search view with the input in focus.
-//   - the help hint opens the help overlay, and a click anywhere on it closes it.
+//   - the header's zones do what [Mouse.headerClick] says.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -61,6 +60,26 @@ func (m *Mouse) frameClick(tag any) (tea.Cmd, bool) {
 		return m.panel.OpenAddMenu(m.size()), true
 	case sidebar.SettingsZone:
 		return m.panel.Cover().ToggleSettings(m.size()), true
+	default:
+		return m.headerClick(tag)
+	}
+}
+
+// headerClick does what a click on the header or the help overlay does:
+//   - a part of the breadcrumb before the current place goes back to it.
+//   - the search box opens the Search view with the input in focus.
+//   - the help hint opens the help overlay, and a click anywhere on it closes it.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit, or nil.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether the zone is one of them.
+func (m *Mouse) headerClick(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case header.CrumbZone:
+		return m.panel.Back(zone.Up), true
 	case header.BoxZone:
 		m.panel.Cover().FocusSearch()
 
@@ -80,7 +99,8 @@ func (m *Mouse) frameClick(tag any) (tea.Cmd, bool) {
 
 // playerClick does what a click on a player, a toast or the Add to playlist menu does:
 //   - a control does what its playback key does, wherever the focus is.
-//   - the volume mutes, or restores the volume from before the mute, as m does.
+//   - the volume mutes or unmutes, as m does.
+//   - the time at the end of the progress turns between the length and the time left.
 //   - the art and the title open the Now playing view, or close it while it shows.
 //   - the artist row opens the artist's albums, and the album row the album's detail. Where the
 //     TUI does not list their source, they do what the title does.

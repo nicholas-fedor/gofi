@@ -95,3 +95,24 @@ func TestDrawHeaderZones(t *testing.T) {
 	place = zoneOf(t, full, BoxZone{})
 	assert.Equal(t, [2]int{38, 44}, [2]int{place.Cells.Col, place.Cells.Width})
 }
+
+// TestDrawCrumbZones covers the parts of the breadcrumb a click goes back to: each part before the
+// current place takes the clicks on its own cells, naming how many places back it is. The current
+// place and the app name take none.
+func TestDrawCrumbZones(t *testing.T) {
+	t.Parallel()
+
+	cv := header(t, 120, []string{"Albums", "Massive Attack", "Mezzanine"}, layout.Full)
+
+	// "  gofi › " is 9 cells, so Albums takes columns 9 to 14 and the artist starts at 18.
+	albums := zoneOf(t, cv, CrumbZone{Up: 2})
+	assert.Equal(t, layout.Rect{Col: 9, Row: 0, Width: 6, Height: 1}, albums.Cells)
+
+	artist := zoneOf(t, cv, CrumbZone{Up: 1})
+	assert.Equal(t, layout.Rect{Col: 18, Row: 0, Width: 14, Height: 1}, artist.Cells)
+
+	for _, zone := range cv.Zones() {
+		_, crumb := zone.Tag.(CrumbZone)
+		assert.False(t, crumb && zone.Cells.Col > 32, "the current place takes no clicks")
+	}
+}

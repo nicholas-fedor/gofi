@@ -147,6 +147,24 @@ func TestSettingsZone(t *testing.T) {
 	})
 }
 
+// TestSettingsCrumb covers a click on the breadcrumb's Settings, which goes back from a section's
+// rows to the section list, as esc does there. On the list it does nothing, so it never closes the
+// Settings view.
+func TestSettingsCrumb(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.clickText(t, "⚙ Settings", 0)
+		require.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"))
+
+		r.clickText(t, "Settings", 0)
+		r.clickText(t, "Settings", 0)
+		assert.True(t, strings.HasPrefix(crumb(r.Rig), "Settings"), "the Settings view stays")
+	})
+}
+
 // TestSearchBoxZone covers clicks on the search box and on its scope.
 //
 // A click on the box opens the Search view in place of the Now playing view. While the results

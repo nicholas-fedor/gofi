@@ -18,6 +18,7 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 | The player's artist                                            | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                  |
 | The player's album, such as `Mezzanine · 1998`                 | Opens the album on the track's source, where gofi lists it. Elsewhere it does what the title does                            |
 | **Next** and the next track                                    | Opens the Queue view                                                                                                         |
+| `Albums` in the breadcrumb `gofi › Albums › Dummy`             | Goes back to that place, as `esc` does as many times. The last part takes no click                                           |
 | The search box in the header                                   | Opens Search                                                                                                                 |
 | The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                                                                         |
 | `? help`                                                       | Opens the help overlay. A click anywhere closes it                                                                           |

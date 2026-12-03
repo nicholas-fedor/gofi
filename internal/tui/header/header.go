@@ -17,6 +17,12 @@ type BoxZone struct{}
 // HelpZone is the help hint in the header, which opens the help overlay.
 type HelpZone struct{}
 
+// CrumbZone is a part of the breadcrumb before the current place, which a click goes back to.
+type CrumbZone struct {
+	// Up is how many places back from the current one the part names.
+	Up int
+}
+
 // Header layout, from the compact and full design boards.
 const (
 	// searchInset is how far the compact layout's search box starts from each side of the header.
@@ -83,7 +89,8 @@ func boxPlace(width int, mode layout.Mode) layout.Rect {
 	return layout.Rect{Col: searchInset, Row: 0, Width: width - searchInset - searchInset, Height: 1}
 }
 
-// drawCrumbs draws the app name and the breadcrumb after it, with the last part in bold.
+// drawCrumbs draws the app name and the breadcrumb after it, with the last part in bold. Each part
+// before the last takes the clicks that go back to it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -98,7 +105,15 @@ func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *style.Palette)
 
 	for i, crumb := range crumbs {
 		col += cv.Text(col, 0, crumbSeparator, pal.Style(theme.TextDim, theme.Surface, false), -1)
-		col += cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.Style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
+
+		last := i == len(crumbs)-1
+		written := cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.Style(theme.Text, theme.Surface, last), -1)
+
+		if !last && written > 0 {
+			cv.Mark(col, 0, written, 1, CrumbZone{Up: len(crumbs) - 1 - i})
+		}
+
+		col += written
 	}
 
 	return col
