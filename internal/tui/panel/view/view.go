@@ -112,6 +112,10 @@ type PlaybackMsg struct {
 // Relist is why the active source's listing starts over.
 type Relist int
 
+// Pick is how a click with a modifier held picks rows of a view whose rows the user picks several
+// of, as a desktop list selects them.
+type Pick int
+
 // ListingMsg tells every view that the active source's listing starts over in a new generation,
 // and why, so a view that lists the active source while its tab is hidden lists it again.
 type ListingMsg struct {
@@ -129,6 +133,15 @@ type Covers interface {
 	// loaded and the placeholder shows.
 	Cover(source, album string, size artwork.TileSize, bg color.Color) *artwork.Tile
 }
+
+// How a click with a modifier held picks rows.
+const (
+	// PickOne picks the row clicked, or drops it while it is picked, as ctrl and a click do.
+	PickOne Pick = iota + 1
+	// PickRange picks the rows from the anchor to the row clicked, in place of the rows picked
+	// before, as shift and a click do.
+	PickRange
+)
 
 // Why the active source's listing starts over.
 const (

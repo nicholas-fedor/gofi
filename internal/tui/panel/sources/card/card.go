@@ -94,7 +94,7 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, item *Card, pal *style.Palette) 
 	name := canvas.Fit(item.Name, max(room, 1))
 
 	style.DrawPanel(cv, rect, &style.Panel{
-		Title: name, Count: "", Footer: "", Toolbar: nil,
+		Title: name, Count: "", Picked: "", Footer: "", Toolbar: nil,
 		Menus:      []style.Segment{{Style: pal.Style(item.Status.Tone, theme.Background, true), Text: status}},
 		Background: theme.Background, CountCells: 0, Dashes: 0, Focused: item.Focused,
 	}, pal)

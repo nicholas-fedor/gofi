@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -100,6 +101,7 @@ func panelOf(state *State, menus []style.Segment, first, visible int) style.Pane
 	return style.Panel{
 		Title:      title,
 		Count:      count,
+		Picked:     caption.Selected(state.list.Selecting()),
 		Footer:     paging.RangeText(first, visible, length, count),
 		Background: theme.Background,
 		Toolbar:    nil,
@@ -193,7 +195,7 @@ func trackRow(track *catalog.Track, playing *queue.Item) table.Row {
 		Note:     nil,
 		Playing:  playing.IsTrack(track),
 		Pending:  false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -212,7 +214,7 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 			Style: pal.Style(theme.TextMuted, theme.Background, false),
 			Text:  loadingCopy + source + style.GlyphPending,
 		},
-	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }
 
 // unlistedRow returns the row shown for a source that lists no tracks, such as a plain
@@ -227,5 +229,5 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 func unlistedRow(source string, pal *style.Palette) table.Row {
 	return table.Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: unlistedCopy + source},
-	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }

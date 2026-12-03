@@ -108,7 +108,8 @@ const (
 //   - pal: the styles to draw with.
 func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palette) {
 	spec := style.Panel{
-		Title: page.Title, Count: "", Footer: page.Footer, Background: theme.Background, Toolbar: nil, Menus: nil,
+		Title: page.Title, Count: "",
+		Picked: "", Footer: page.Footer, Background: theme.Background, Toolbar: nil, Menus: nil,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}
 

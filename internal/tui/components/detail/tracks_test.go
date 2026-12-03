@@ -61,6 +61,7 @@ func TestTrackStyles(t *testing.T) {
 	assert.Equal(t, table.Styles{
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
 		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
+		Selected: pal.Style(theme.Accent, theme.Background, false),
 	}, styles)
 	assert.Equal(t, pal.CursorBold, cursorStyles(pal).Secondary)
 }

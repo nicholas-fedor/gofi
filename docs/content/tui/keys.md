@@ -62,22 +62,31 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 
 ## Library views
 
-| Key      | View                                       | Does                                                                        |
-|----------|--------------------------------------------|-----------------------------------------------------------------------------|
-| `f`      | Albums, detail, Artists, Tracks, Playlists | Find albums, artists, tracks or playlists in the source you browse          |
-| `ctrl+s` | Albums, Artists, Tracks, Playlists         | Source menu                                                                 |
-| `[`, `]` | Albums, Artists, Tracks, Playlists, detail | Previous or next source                                                     |
-| `ctrl+o` | Albums, Tracks                             | Sort menu, with Favorites only while gofi keeps favorites                   |
-| `v`      | Albums, Playlists                          | List or grid                                                                |
-| `a`      | Albums, Artists, Tracks, Playlists, detail | Add what the cursor is on to the queue                                      |
-| `A`      | Albums, Artists, Tracks, Playlists, detail | Add the album or playlist, or all the artist's albums                       |
-| `*`      | Albums, Artists, Tracks, detail, Radio     | Mark the row under the cursor as a favorite, or unmark it                   |
-| `P`      | Albums, Artists, Tracks, detail            | Add the track, or the album with all its tracks, to one of gofi's playlists |
-| `h`, `l` | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
-| `←`, `→` | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
-| `esc`    | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
+| Key                  | View                                       | Does                                                                        |
+|----------------------|--------------------------------------------|-----------------------------------------------------------------------------|
+| `f`                  | Albums, detail, Artists, Tracks, Playlists | Find albums, artists, tracks or playlists in the source you browse          |
+| `ctrl+s`             | Albums, Artists, Tracks, Playlists         | Source menu                                                                 |
+| `[`, `]`             | Albums, Artists, Tracks, Playlists, detail | Previous or next source                                                     |
+| `ctrl+o`             | Albums, Tracks                             | Sort menu, with Favorites only while gofi keeps favorites                   |
+| `v`                  | Albums, Playlists                          | List or grid                                                                |
+| `a`                  | Albums, Artists, Tracks, Playlists, detail | Add what the cursor is on to the queue                                      |
+| `A`                  | Albums, Artists, Tracks, Playlists, detail | Add the album or playlist, or all the artist's albums                       |
+| `*`                  | Albums, Artists, Tracks, detail, Radio     | Mark the row under the cursor as a favorite, or unmark it                   |
+| `P`                  | Albums, Artists, Tracks, detail            | Add the track, or the album with all its tracks, to one of gofi's playlists |
+| `h`, `l`             | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
+| `←`, `→`             | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
+| `esc`                | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
+| `t`                  | Tracks                                     | Select the track under the cursor, or take it out of the selection          |
+| `shift+↑`, `shift+↓` | Tracks                                     | Move and select every track from where the selection started                |
+| `esc`                | Tracks                                     | Clear the selection                                                         |
 
 `shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
+
+### Selecting several tracks
+
+In the Tracks view you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
+
+While tracks are selected, `enter` plays them, `a` adds them to the queue, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
 
 `.` opens the album of the track that plays with the cursor on the track. A station has no album, so there `.` opens the Queue view at the current entry instead. It does the same when nothing plays or gofi doesn't list the track's source.
 

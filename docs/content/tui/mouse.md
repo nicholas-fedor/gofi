@@ -39,7 +39,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Playlists       | Selects                                              | Opens the playlist                                                                                                        | Moves a row or card row            |
 | Playlist detail | Selects a track                                      | Plays from that track                                                                                                     | Moves                              |
 | Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                                    | Moves the column under the pointer |
-| Tracks          | Selects                                              | Plays from that track                                                                                                     | Moves                              |
+| Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Moves                              |
 | Queue           | Selects                                              | Plays the entry                                                                                                           | Moves                              |
 | Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Moves                              |
 | Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                |
@@ -47,6 +47,8 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme        |
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                            |
 | Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                    |
+
+In the Tracks view, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
 
 The panels' borders hold more controls:
 
@@ -81,6 +83,8 @@ A right click on a track in the Tracks view, the album detail or the search's re
 │ Go to artist            │
 ╰─────────────────────────╯
 ```
+
+A right click on a track you [selected](/tui/keys/#selecting-several-tracks) in the Tracks view opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next and Add to queue, which act on them all. A right click on a track outside the selection clears it.
 
 Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 

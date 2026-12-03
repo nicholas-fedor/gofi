@@ -17,8 +17,8 @@ import (
 //   - the album detail boards, with Mezzanine's tracks or OK Computer OKNOTOK's two discs.
 //   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
-//   - the Tracks board, with the local files' tracks, and with the track menu or the menu of what
-//     plays open over it.
+//   - the Tracks board, with the local files' tracks, with the track menu or the menu of what
+//     plays open over it, and with four tracks picked.
 //
 // Parameters:
 //   - board: the board's name.
@@ -48,9 +48,33 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksPlayerMenuBoard, true
 	case "tracks-120x36-details":
 		return tracksDetailsBoard, true
+	case "tracks-120x36-selection":
+		return tracksSelectionBoard, true
 	default:
 		return nil, false
 	}
+}
+
+// tracksSelectionBoard builds the Tracks board with Glory Box to Reckoner picked: t picks Glory
+// Box, and shift and down pick the range down to Reckoner, where the cursor ends.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksSelectionBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksBoard(t, board, width, height)
+	r.Press(repeat(keymap.Up, library.TracksCursor-1)...)
+	r.Press(keymap.Select)
+	r.Press(repeat(keymap.SelectDown, library.TracksCursor-1)...)
+
+	return r
 }
 
 // tracksPlayerMenuBoard builds the Tracks board with a right click on the player's title, which

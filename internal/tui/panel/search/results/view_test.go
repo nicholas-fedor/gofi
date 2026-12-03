@@ -125,7 +125,7 @@ func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look
 
 	pal := designtest.Palette(t)
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: "Search", Count: l.Counts(), Footer: l.Footer(area.Height - style.BorderCells), Toolbar: nil,
+		Title: "Search", Count: l.Counts(), Picked: "", Footer: l.Footer(area.Height - style.BorderCells), Toolbar: nil,
 		Menus: nil, Background: theme.Background, CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 

@@ -109,8 +109,8 @@ func (s *State) panel(
 		s.detail.Draw(cv, area, frame, pal)
 
 		return style.Panel{
-			Title: "", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil, CountCells: 0,
-			Dashes: 0, Focused: false,
+			Title: "", Count: "", Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+			CountCells: 0, Dashes: 0, Focused: false,
 		}, false
 	}
 
@@ -283,7 +283,7 @@ func playlistRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 		Note:     nil,
 		Playing:  playing.IsFrom(library.OriginOf(playlist)),
 		Pending:  false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -307,7 +307,7 @@ func cardRow(playlist *catalog.Album, playing *queue.Item, kinds accounts.Declar
 		Note:     nil,
 		Playing:  playing.IsFrom(library.OriginOf(playlist)),
 		Pending:  false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -352,6 +352,6 @@ func videosText(count int) string {
 func newPlaylistRow() table.Row {
 	return table.Row{
 		Cells: []string{addto.NewPlaylistCopy}, Note: nil, Playing: false, Pending: true, Favorite: false,
-		Failed: false,
+		Failed: false, Selected: false,
 	}
 }

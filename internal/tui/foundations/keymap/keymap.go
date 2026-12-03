@@ -96,10 +96,12 @@ const (
 	MoveDown = "J"
 	// MoveDownShift is MoveDown as a terminal that reports the shift key names it.
 	MoveDownShift = "shift+j"
-	// MoveUpArrow moves the queue entry under the cursor one place up, as MoveUp does.
-	MoveUpArrow = "shift+up"
-	// MoveDownArrow moves the queue entry under the cursor one place down, as MoveDown does.
-	MoveDownArrow = "shift+down"
+	// MoveUpArrow moves the queue entry under the cursor one place up, as MoveUp does. It is the
+	// key that picks rows of a track list, SelectUp.
+	MoveUpArrow = SelectUp
+	// MoveDownArrow moves the queue entry under the cursor one place down, as MoveDown does. It is
+	// the key that picks rows of a track list, SelectDown.
+	MoveDownArrow = SelectDown
 	// Clear removes every queue entry but the current one.
 	Clear = "c"
 	// ShuffleQueue shuffles the queue's entries up next once.
@@ -151,6 +153,16 @@ const (
 	PrevSource = "["
 	// NextSource shows the source after the active one.
 	NextSource = "]"
+)
+
+// Keys that pick rows of a track list, as a desktop list selects them.
+const (
+	// Select picks the row under the cursor, or drops it while it is picked.
+	Select = "t"
+	// SelectUp moves the cursor up and picks the rows from the anchor to it.
+	SelectUp = "shift+up"
+	// SelectDown moves the cursor down and picks the rows from the anchor to it.
+	SelectDown = "shift+down"
 )
 
 // Keys that open menus, views and overlays from the views of the compact and full layouts, as

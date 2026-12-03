@@ -23,37 +23,45 @@ type Styles struct {
 	Favorite canvas.Style
 	// Failed styles the failed mark.
 	Failed canvas.Style
+	// Selected styles the selection mark.
+	Selected canvas.Style
 }
 
 // PlainStyles returns the styles of a row away from the cursor.
 //
 // Parameters:
 //   - data: the row, whose playing flag brightens the primary column and whose pending flag
-//     dims it.
+//     dims it. A row the user picked draws every column in the accent, its primary column bold
+//     while it plays.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - Styles: the row's styles.
 func PlainStyles(data *Row, pal *style.Palette) Styles {
-	primary := pal.Style(theme.Text, theme.Background, false)
+	accent := pal.Style(theme.Accent, theme.Background, false)
+	styles := Styles{
+		Primary:   pal.Style(theme.Text, theme.Background, false),
+		Secondary: pal.Style(theme.Text, theme.Background, false),
+		Other:     pal.Style(theme.TextMuted, theme.Background, false),
+		Marker:    pal.Style(theme.Playing, theme.Background, false),
+		Favorite:  accent,
+		Failed:    pal.Style(theme.Error, theme.Background, false),
+		Selected:  accent,
+	}
 
 	switch {
+	case data.Selected:
+		styles.Primary = pal.Style(theme.Accent, theme.Background, data.Playing)
+		styles.Secondary, styles.Other = accent, accent
 	case data.Playing:
-		primary = pal.Style(theme.Playing, theme.Background, true)
+		styles.Primary = pal.Style(theme.Playing, theme.Background, true)
 	case data.Pending:
-		primary = pal.Style(theme.TextDim, theme.Background, false)
+		styles.Primary = pal.Style(theme.TextDim, theme.Background, false)
 	default:
 		// Other rows keep the body text.
 	}
 
-	return Styles{
-		Primary:   primary,
-		Secondary: pal.Style(theme.Text, theme.Background, false),
-		Other:     pal.Style(theme.TextMuted, theme.Background, false),
-		Marker:    pal.Style(theme.Playing, theme.Background, false),
-		Favorite:  pal.Style(theme.Accent, theme.Background, false),
-		Failed:    pal.Style(theme.Error, theme.Background, false),
-	}
+	return styles
 }
 
 // CursorStyles returns the styles of the row under the cursor.
@@ -73,6 +81,7 @@ func CursorStyles(pal *style.Palette) Styles {
 		Marker:    selected,
 		Favorite:  selected,
 		Failed:    selected,
+		Selected:  selected,
 	}
 }
 
@@ -89,7 +98,7 @@ func FailedStyles(pal *style.Palette) Styles {
 
 	return Styles{
 		Primary: dim, Secondary: dim, Other: dim, Marker: dim, Favorite: dim,
-		Failed: pal.Style(theme.Error, theme.Background, false),
+		Failed: pal.Style(theme.Error, theme.Background, false), Selected: dim,
 	}
 }
 

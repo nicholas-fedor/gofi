@@ -28,7 +28,7 @@ func TestToolbarCol(t *testing.T) {
 
 	for _, count := range []string{"", "12", "1,046", "123,456"} {
 		spec := Panel{
-			Title: "Albums", Count: count, Footer: "", Background: theme.Background, Toolbar: toolbar, Menus: nil,
+			Title: "Albums", Count: count, Picked: "", Footer: "", Background: theme.Background, Toolbar: toolbar, Menus: nil,
 			CountCells: 6, Dashes: 2, Focused: true,
 		}
 
@@ -49,7 +49,7 @@ func TestMarkToolbar(t *testing.T) {
 	pal := gofiPalette(t)
 	area := layout.Rect{Col: 3, Row: 0, Width: 90, Height: 4}
 	spec := Panel{
-		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Menus: nil, CountCells: 6, Dashes: 2,
+		Title: "Albums", Count: "", Picked: "", Footer: "", Background: theme.Background, Menus: nil, CountCells: 6, Dashes: 2,
 		Toolbar: []Segment{
 			{Style: pal.Text, Text: " ≡ List "}, {Style: pal.Text, Text: " ▦ Grid "}, {Style: pal.Text, Text: " more "},
 		},
@@ -76,8 +76,8 @@ func TestDrawPanel(t *testing.T) {
 	pal := gofiPalette(t)
 	area := layout.Rect{Col: 1, Row: 1, Width: 30, Height: 5}
 	spec := Panel{
-		Title: "Queue", Count: "12", Footer: "1–3 of 12", Background: theme.Background, Toolbar: nil, Menus: nil,
-		CountCells: 0, Dashes: 0, Focused: true,
+		Title: "Queue", Count: "12", Picked: "", Footer: "1–3 of 12", Background: theme.Background, Toolbar: nil,
+		Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 
 	cv := canvas.New(32, 7, pal.Base)
@@ -100,6 +100,28 @@ func TestDrawPanel(t *testing.T) {
 	assert.Equal(t, pal.Theme.Color(theme.TextMuted), cv.StyleAt(5, 1).FG, "a blurred title")
 }
 
+// TestDrawPanelPicked covers the count of the rows the user picked, after the count and a dot in
+// the accent, and the toolbar that moves past it.
+func TestDrawPanelPicked(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
+	spec := Panel{
+		Title: "Tracks", Count: "8", Picked: "4 selected", Footer: "", Background: theme.Background,
+		Toolbar: nil, Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
+	}
+
+	cv := canvas.New(40, 3, pal.Base)
+	DrawPanel(cv, &area, &spec, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, "╭─ Tracks 8 · 4 selected ──────────────╮", rows[0])
+	assert.Equal(t, pal.Theme.Color(theme.TextMuted), cv.StyleAt(12, 0).FG, "a muted dot")
+	assert.Equal(t, pal.Theme.Color(theme.Accent), cv.StyleAt(14, 0).FG, "the picked count in the accent")
+	assert.Equal(t, 26, toolbarCol(&area, &spec), "a toolbar starts past the picked count")
+}
+
 // TestPanelMenus covers the menus at the right of the top border, which end three cells from the
 // right edge. It also covers the cells they take.
 func TestPanelMenus(t *testing.T) {
@@ -109,7 +131,7 @@ func TestPanelMenus(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
 	menus := []Segment{{Style: pal.Text, Text: "Local ▾"}, {Style: pal.Text, Text: Separator}, {Style: pal.Text, Text: "Year ▾"}}
 	spec := Panel{
-		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
+		Title: "Albums", Count: "", Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
 		CountCells: 0, Dashes: 0, Focused: false,
 	}
 
@@ -131,7 +153,7 @@ func TestMenusFit(t *testing.T) {
 	pal := gofiPalette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
 	spec := Panel{
-		Title: "Artists", Count: "336", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+		Title: "Artists", Count: "336", Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
 		CountCells: 0, Dashes: 0, Focused: false,
 	}
 

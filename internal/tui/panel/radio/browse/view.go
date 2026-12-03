@@ -94,7 +94,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 	offset := state.results.Visible(visible).Offset
 
 	spec := style.Panel{
-		Title: Title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
+		Title: Title, Count: stationCount(state), Picked: "", Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: sortMenus(state, pal), CountCells: 0, Dashes: 0, Focused: true,
 	}
 

@@ -4,6 +4,7 @@
 package caption
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -173,4 +174,19 @@ func AppearanceLabel(mode string) string {
 	default:
 		return "Auto"
 	}
+}
+
+// Selected returns how a list's title counts the rows the user picked.
+//
+// Parameters:
+//   - count: how many rows are picked.
+//
+// Returns:
+//   - string: such as 4 selected, or "" while none is picked.
+func Selected(count int) string {
+	if count == 0 {
+		return ""
+	}
+
+	return format.Thousands(count) + " selected"
 }

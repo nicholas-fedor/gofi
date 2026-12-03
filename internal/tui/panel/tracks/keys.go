@@ -41,8 +41,11 @@ var _ menu.Sorts = sorts{state: nil}
 // but the quit keys. Otherwise:
 //   - [ and ] ask the TUI to make the source before or after the active one active.
 //   - ctrl+s opens the source menu, and ctrl+o opens the sort menu while gofi keeps favorites.
-//   - enter plays the tracks from the cursor on, up to a page of them.
-//   - a adds the track under the cursor to the queue, and A adds its album.
+//   - enter plays the tracks the user picked, or those from the cursor on, up to a page of them.
+//   - a adds the tracks the user picked to the queue, or the track under the cursor, and A adds
+//     the album of the track under the cursor.
+//   - t picks the track under the cursor or drops it, shift+up and shift+down pick a range, and
+//     esc drops every track picked.
 //   - the list keys move the cursor.
 //
 // A key the view binds first follows a new active source or generation, and is taken to start
@@ -63,11 +66,15 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if !binds(key) {
+	if !s.binds(key) {
 		return nil, false
 	}
 
 	if s.sync() {
+		return s.load(), true
+	}
+
+	if s.list.SelectKey(key) {
 		return s.load(), true
 	}
 
@@ -133,20 +140,27 @@ func (o sorts) Sort(at int) tea.Cmd {
 	return o.state.listEvery()
 }
 
-// enqueue hands the track under the cursor to the queue, as a and Play next do.
+// enqueue hands the tracks the user picked to the queue, or the track under the cursor, as a and
+// Play next do.
 //
 // Parameters:
-//   - act: how the track joins the queue.
+//   - act: how the tracks join the queue.
 //
 // Returns:
-//   - tea.Cmd: the player's call, or nil when the cursor is on no loaded track.
+//   - tea.Cmd: the player's call, or nil when nothing is picked and the cursor is on no loaded
+//     track.
 func (s *State) enqueue(act view.Enqueue) tea.Cmd {
-	track, ok := s.list.Focused()
-	if !ok {
-		return nil
+	items := s.pickedItems()
+	if len(items) == 0 {
+		track, ok := s.list.Focused()
+		if !ok {
+			return nil
+		}
+
+		items = []queue.Item{queue.ItemOf(track)}
 	}
 
-	player, items := s.rt.Player, []queue.Item{queue.ItemOf(track)}
+	player := s.rt.Player
 
 	return s.rt.Call(func(ctx context.Context) error { return act(ctx, player, items) })
 }
@@ -244,13 +258,19 @@ func (s *State) order() string {
 	return sortLabel
 }
 
-// play replaces the queue with the track under the cursor and the loaded tracks after it, and
-// plays the first. It queues as many as a page holds, up to the first track still loading.
+// play replaces the queue with the tracks the user picked and plays the first. With none picked,
+// it queues the track under the cursor and the loaded tracks after it, as many as a page holds, up
+// to the first track still loading.
 //
 // Returns:
-//   - tea.Cmd: the play command, or nil when the cursor is on no loaded track.
+//   - tea.Cmd: the play command, or nil when nothing is picked and the cursor is on no loaded
+//     track.
 func (s *State) play() tea.Cmd {
-	items := s.from(s.list.Cursor(), playLimit)
+	items := s.pickedItems()
+	if len(items) == 0 {
+		items = s.from(s.list.Cursor(), playLimit)
+	}
+
 	if len(items) == 0 {
 		return nil
 	}
@@ -267,19 +287,40 @@ func (s *State) play() tea.Cmd {
 	})
 }
 
-// binds reports whether the Tracks view acts on a key with its listing: enter, the add keys and
-// the list keys.
+// binds reports whether the Tracks view acts on a key with its listing: enter, the add keys, the
+// select keys, esc while the user picked tracks, and the list keys.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
 //   - bool: whether the key is one the listing takes.
-func binds(key string) bool {
+func (s *State) binds(key string) bool {
 	switch key {
-	case keymap.Enter, keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
+	case keymap.Enter, keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift, keymap.Select, keymap.SelectUp,
+		keymap.SelectDown:
 		return true
+	case keymap.Esc:
+		return s.list.Selecting() > 0
 	default:
 		return paging.Moves(key)
 	}
+}
+
+// pickedItems returns the tracks the user picked as queue items, in listing order.
+//
+// Returns:
+//   - []queue.Item: the items, or nil while none is picked.
+func (s *State) pickedItems() []queue.Item {
+	tracks := s.list.Picked()
+	if len(tracks) == 0 {
+		return nil
+	}
+
+	items := make([]queue.Item, 0, len(tracks))
+	for _, track := range tracks {
+		items = append(items, queue.ItemOf(track))
+	}
+
+	return items
 }

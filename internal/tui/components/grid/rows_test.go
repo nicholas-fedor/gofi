@@ -26,7 +26,7 @@ import (
 //   - table.Row: the row.
 func titleRow(album *catalog.Album) table.Row {
 	return table.Row{
-		Cells: []string{album.Title}, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false,
+		Cells: []string{album.Title}, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -40,7 +40,7 @@ func TestRows(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	last := table.Row{
-		Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
+		Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false,
 	}
 	ends := Ends{Last: &last, Loading: " loading albums from Local", Empty: "No albums yet"}
 	albums := library.BoardAlbums()[:2]

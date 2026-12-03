@@ -72,5 +72,5 @@ func loadingRow(text string, pal *style.Palette) table.Row {
 	return table.Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: text + style.GlyphPending},
-	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }

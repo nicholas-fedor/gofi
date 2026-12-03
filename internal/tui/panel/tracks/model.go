@@ -159,6 +159,27 @@ func (s *State) Open() tea.Cmd {
 	return s.load()
 }
 
+// Picked returns the loaded tracks the user picked, in listing order.
+//
+// Returns:
+//   - []view.Row: the rows of the tracks, or nil while none is picked.
+func (s *State) Picked() []view.Row {
+	tracks := s.list.Picked()
+	if len(tracks) == 0 {
+		return nil
+	}
+
+	rows := make([]view.Row, 0, len(tracks))
+	for _, track := range tracks {
+		row := view.RowOf(favorites.KindTrack)
+
+		row.Track = track
+		rows = append(rows, row)
+	}
+
+	return rows
+}
+
 // Resize takes the panel the view draws in and keeps the cursor in view. It asks for the tracks
 // the larger list may now show. It never starts a listing. Before the view opens, it asks for
 // nothing. After the source changes, it asks for nothing until the view opens again. An empty

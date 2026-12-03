@@ -522,7 +522,7 @@ func TestDrawHelpCompact(t *testing.T) {
 			"│  Q       quit gofi                                *       favorite        │",
 			"│  ctrl+r  refresh source                           P       add to playlist │",
 			"│  ctrl+s  source menu                              ⇧F10    menu            │",
-			"│  ctrl+o  sort menu                                                        │",
+			"│  ctrl+o  sort menu                                t ⇧↑↓   select          │",
 			"╰─────────────────────────────────────────────────────────────── esc close ─╯",
 		}, cutRows(r.Lines(), box))
 	})
@@ -533,7 +533,8 @@ func TestDrawHelpCompact(t *testing.T) {
 // Each key of the global table starts a command or changes the frame. It is pressed on the Albums
 // view of 120x36 with an album under the cursor and gofi keeping favorites and playlists. Esc goes
 // back from the album that enter opens. The Albums view's key opens it from the Artists view. The
-// [ and ] keys change the source among two. Each key of the SOURCES group does the same from the
+// [ and ] keys change the source among two. The select keys pick tracks of the Tracks view. Each
+// key of the SOURCES group does the same from the
 // Sources view over the local files and a server.
 func TestHelpKeysReachHandlers(t *testing.T) {
 	t.Parallel()
@@ -592,6 +593,14 @@ func TestHelpKeysReachHandlers(t *testing.T) {
 						rig.ListingBrowser(source.LocalKey, 30, 30), rig.ListingBrowser("server:1", 30, 30),
 					)})
 					r.Size(120, 36)
+				case key == keymap.Select || key == keymap.SelectUp || key == keymap.SelectDown:
+					// The Tracks view picks its tracks.
+					r = rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: rig.Over(&library.TracksBrowser{
+						Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+						Queries: nil, Total: library.TracksTotal,
+					})})
+					r.Size(120, 36)
+					r.Press(panelview.TabTracks.Key())
 				default:
 					r = listsRig(t)
 				}

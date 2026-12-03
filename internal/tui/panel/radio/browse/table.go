@@ -126,16 +126,20 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 		plays := stations.PlaysStream(shown.playing, found.StreamURL())
 		mark := table.Row{
 			Cells: nil, Note: nil, Playing: plays, Pending: false, Favorite: favorite(&found, shown.streams),
-			Failed: !plays && shown.failed[found.StreamURL()],
+			Failed: !plays && shown.failed[found.StreamURL()], Selected: false,
 		}
 
 		styles := plainStyles(&found, shown.playing, pal)
 		if mark.Failed {
-			styles = styledRow(table.FailedStyles(pal))
+			failed := table.FailedStyles(pal)
+
+			styles = styledRow(&failed)
 		}
 
 		if index == state.results.Cursor() {
-			styles = styledRow(table.CursorStyles(pal))
+			cursor := table.CursorStyles(pal)
+
+			styles = styledRow(&cursor)
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}
 
@@ -211,7 +215,7 @@ func offline(pal *style.Palette) []style.Segment {
 func plainStyles(found *directory.Station, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}, pal)
 
 	return rowStyles{Styles: plain, country: pal.Style(theme.TextDim, theme.Background, false)}
@@ -225,8 +229,8 @@ func plainStyles(found *directory.Station, playing *queue.Item, pal *style.Palet
 //
 // Returns:
 //   - rowStyles: the row's styles.
-func styledRow(styles table.Styles) rowStyles {
-	return rowStyles{Styles: styles, country: styles.Other}
+func styledRow(styles *table.Styles) rowStyles {
+	return rowStyles{Styles: *styles, country: styles.Other}
 }
 
 // favorite reports whether a station Browse found is a favorite: one of the favorite stations

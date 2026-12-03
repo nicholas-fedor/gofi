@@ -20,3 +20,13 @@ func TestAppearanceLabel(t *testing.T) {
 	assert.Equal(t, "Light", AppearanceLabel(theme.ModeLight))
 	assert.Equal(t, "Auto", AppearanceLabel("sepia"))
 }
+
+// TestSelected covers the count of the rows the user picked: none shows nothing, and the count
+// takes thousands separators.
+func TestSelected(t *testing.T) {
+	t.Parallel()
+
+	assert.Empty(t, Selected(0))
+	assert.Equal(t, "4 selected", Selected(4))
+	assert.Equal(t, "1,204 selected", Selected(1204))
+}

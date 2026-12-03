@@ -57,6 +57,8 @@ type List[T any] struct {
 	wrap func(page PageMsg[T]) tea.Msg
 	// key is the key of the source listed, or "" before any is.
 	key string
+	// sel is the rows the user picked.
+	sel paging.Selection
 	// pos is the cursor and the first visible row.
 	pos paging.Position
 	// rows is how many rows show at once, or 0 before the first resize.
@@ -82,6 +84,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		wrap:   wrap,
 		key:    "",
 		pos:    paging.Position{Cursor: 0, Offset: 0},
+		sel:    paging.Selection{},
 		rows:   0,
 		trail:  0,
 		gen:    0,
@@ -211,8 +214,8 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 	return tea.Batch(cmds...)
 }
 
-// Reset starts a new listing of a source under a generation: it empties the rows and puts the
-// cursor on the first one.
+// Reset starts a new listing of a source under a generation: it empties the rows, drops the rows
+// the user picked and puts the cursor on the first one.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -222,6 +225,7 @@ func (l *List[T]) Reset(key string, gen uint64, pager Pager[T]) {
 	l.key, l.gen, l.pager = key, gen, pager
 	l.pos = paging.Position{Cursor: 0, Offset: 0}
 
+	l.sel.Clear()
 	l.Window.Reset()
 }
 

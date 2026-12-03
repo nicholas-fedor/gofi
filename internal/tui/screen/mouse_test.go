@@ -333,6 +333,44 @@ func TestContextMenu(t *testing.T) {
 	})
 }
 
+// TestPickClicks covers clicks with a modifier held on the Tracks view's rows:
+//   - ctrl picks one track and shift the tracks from it, which the title counts.
+//   - a right click on a track picked opens their menu, titled with their count and without the
+//     entries that act on one track, and Play next queues them all.
+//   - a plain click drops them.
+func TestPickClicks(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}, nil, nil)
+
+		tracks.clickText(t, "♪ Tracks", 0)
+		col, glory := tracks.cellOf(t, "Glory Box", 0)
+		_, midnight := tracks.cellOf(t, "Midnight in a Perfect World", 0)
+
+		tracks.Send(tea.MouseClickMsg{X: col, Y: glory, Button: tea.MouseLeft, Mod: tea.ModCtrl})
+		tracks.Send(tea.MouseClickMsg{X: col, Y: midnight, Button: tea.MouseLeft, Mod: tea.ModShift})
+		require.Contains(t, tracks.Lines()[1], "Tracks 8,412 · 3 selected")
+
+		tracks.RightClick(col, midnight)
+		lines := tracks.Lines()
+		require.Contains(t, lines[midnight+1], "─ 3 tracks ─")
+		box := len([]rune(lines[midnight+1][:strings.Index(lines[midnight+1], "╭")]))
+		assert.Equal(t, []string{"Play", "Play next", "Add to queue"}, menuLabels(lines[midnight+2:midnight+5], box))
+
+		tracks.Ctrl.EXPECT().PlayNext(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
+			return len(items) == 3 && items[0].Title == "Glory Box"
+		})).Return(nil).Once()
+		tracks.clickText(t, "Play next", midnight)
+
+		tracks.Click(col, glory)
+		assert.NotContains(t, tracks.Lines()[1], "selected", "a plain click drops the tracks picked")
+	})
+}
+
 // TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row,
 // as a right click on it does:
 //   - shift+f10 opens the menu of the track under the Tracks view's cursor.

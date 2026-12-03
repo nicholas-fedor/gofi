@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestClick covers a click on a row selecting its track, keeping the rows that show where they
-// are. A click on a zone that is not the view's is left to the caller.
+// TestClick covers a click on a row putting the cursor on its track, keeping the rows that show
+// where they are. A click on a zone that is not the view's is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -63,6 +63,58 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Zero(t, own)
+}
+
+// TestPick covers a click with ctrl or shift held: ctrl picks the track and shift the tracks from
+// the anchor, moving the cursor. A plain click then drops them. A zone that is not a row is left to
+// the caller.
+func TestPick(t *testing.T) {
+	t.Parallel()
+
+	state, _, _ := shownTracks(t, 250, 250)
+
+	cmd, ok := state.Pick(rowZone{Index: 2}, view.PickOne)
+	require.True(t, ok)
+	landTrackPages(t, state, cmd)
+
+	cmd, ok = state.Pick(rowZone{Index: 5}, view.PickRange)
+	require.True(t, ok)
+	landTrackPages(t, state, cmd)
+	assert.Equal(t, 5, state.list.Cursor())
+	assert.Len(t, state.Picked(), 4)
+
+	cmd, ok = state.Pick(struct{}{}, view.PickOne)
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+
+	_, ok = state.Click(rowZone{Index: 9})
+	require.True(t, ok)
+	assert.Nil(t, state.Picked(), "a plain click drops the tracks picked")
+}
+
+// TestContextPicked covers a right click with tracks picked. On a track picked, the menu acts on
+// them all, titled with their count, without Add album. On a track not picked, it drops them and
+// gives the track's own menu.
+func TestContextPicked(t *testing.T) {
+	t.Parallel()
+
+	state, _, _ := shownTracks(t, 250, 250)
+
+	for _, index := range []int{3, 6} {
+		_, ok := state.Pick(rowZone{Index: index}, view.PickOne)
+		require.True(t, ok)
+	}
+
+	own, _, ok := state.Context(rowZone{Index: 6})
+	require.True(t, ok)
+	assert.Equal(t, "2 tracks", own.Title)
+	assert.Equal(t, view.PlayEntries(), own.Entries)
+	assert.Len(t, state.Picked(), 2)
+
+	own, _, ok = state.Context(rowZone{Index: 8})
+	require.True(t, ok)
+	assert.Nil(t, state.Picked())
+	assert.Equal(t, view.TrackEntries(), own.Entries)
 }
 
 // TestDoubleClick covers a double-click on a row playing from its track, as enter does. One on

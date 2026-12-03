@@ -176,8 +176,8 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 		Col: 0, Row: layout.FullTop, Width: layout.SidebarWidth, Height: layout.PanelHeight(cv.Height()),
 	}
 	inside := style.DrawPanel(cv, &area, &style.Panel{
-		Title: caption.LibraryLabel, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Surface,
-		CountCells: 0, Dashes: 0, Focused: side.Cursor >= 0,
+		Title: caption.LibraryLabel, Count: "", Picked: "", Footer: "", Toolbar: nil, Menus: nil,
+		Background: theme.Surface, CountCells: 0, Dashes: 0, Focused: side.Cursor >= 0,
 	}, pal)
 	surface := style.On(pal.Theme, theme.Surface)
 	cursor := side.cursorTag(cv.Height())

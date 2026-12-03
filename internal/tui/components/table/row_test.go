@@ -47,7 +47,7 @@ func TestDrawRow(t *testing.T) {
 		Rows: nil, MarkerCol: 0, Cursor: -1, Others: 1,
 	}
 	data := Row{
-		Cells: []string{"Abbey Road", "47"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
+		Cells: []string{"Abbey Road", "47"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false,
 	}
 	styles := PlainStyles(&data, pal)
 	cv := canvas.New(16, 1, pal.Base)
@@ -61,14 +61,17 @@ func TestDrawRow(t *testing.T) {
 
 // TestDrawMarker covers the marker cell:
 //   - the playing marker before the failed mark.
-//   - the failed mark before the favorite's.
+//   - the failed mark before the selection mark.
+//   - the selection mark before the favorite's.
 //   - the favorite's mark alone.
 //   - no mark at all.
 func TestDrawMarker(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	styles := PlainStyles(&Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false}, pal)
+	styles := PlainStyles(&Row{
+		Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
+	}, pal)
 
 	tests := []struct {
 		// name names the case.
@@ -78,10 +81,21 @@ func TestDrawMarker(t *testing.T) {
 		// want is the marker cell.
 		want string
 	}{
-		{"playing", Row{Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: true, Failed: true}, style.GlyphPlaying},
-		{"failed", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: true}, style.GlyphFailed},
-		{"favorite", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: false}, style.GlyphFavorite},
-		{"none", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false}, " "},
+		{"playing", Row{
+			Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: true, Failed: true, Selected: true,
+		}, style.GlyphPlaying},
+		{"failed", Row{
+			Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: true, Selected: true,
+		}, style.GlyphFailed},
+		{"selected", Row{
+			Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: false, Selected: true,
+		}, style.GlyphSelected},
+		{"favorite", Row{
+			Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: false, Selected: false,
+		}, style.GlyphFavorite},
+		{"none", Row{
+			Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
+		}, " "},
 	}
 
 	for _, tt := range tests {

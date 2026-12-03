@@ -29,7 +29,7 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 		Note:     nil,
 		Playing:  playing,
 		Pending:  false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -54,6 +54,7 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	if data.Pending {
 		return table.Styles{
 			Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim, Favorite: favorite, Failed: pal.Dim,
+			Selected: favorite,
 		}
 	}
 
@@ -64,6 +65,7 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  favorite,
 		Failed:    pal.Style(theme.Error, theme.Background, false),
+		Selected:  favorite,
 	}
 }
 
@@ -201,6 +203,6 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 func cursorStyles(pal *style.Palette) table.Styles {
 	return table.Styles{
 		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Marker: pal.Cursor, Favorite: pal.Cursor,
-		Failed: pal.Cursor,
+		Failed: pal.Cursor, Selected: pal.Cursor,
 	}
 }

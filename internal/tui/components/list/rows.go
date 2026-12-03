@@ -42,7 +42,7 @@ type Gaps[R any] struct {
 }
 
 // Rows returns the visible table rows of the listing, as [Lines] lays them out, with a dim
-// ellipsis for each row still loading.
+// ellipsis for each row still loading. A loaded row the user picked is marked selected.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -53,16 +53,24 @@ type Gaps[R any] struct {
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
 func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *Ends) []table.Row {
-	return Lines(l, first, visible, row, &Gaps[table.Row]{
+	rows := Lines(l, first, visible, row, &Gaps[table.Row]{
 		Loading: ends.Loading,
 		Failed:  ends.Failed,
 		Pending: table.Row{
 			Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
-			Failed: false,
+			Failed: false, Selected: false,
 		},
 		Empty: []table.Row{ends.Empty},
 		Last:  ends.Last,
 	})
+
+	for i := range rows {
+		if _, loaded := l.Row(first + i); loaded {
+			rows[i].Selected = l.sel.Has(first + i)
+		}
+	}
+
+	return rows
 }
 
 // Lines returns the visible lines of a listing. A loaded row shows as line makes it, and a row

@@ -217,7 +217,7 @@ func progress(t *testing.T, a *State, width int) string {
 	pal := designtest.Palette(t)
 	picker := []style.Segment{{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: "source Local ▾"}}
 	panel := style.Panel{
-		Title: boardTitle, Count: strconv.Itoa(library.ArtistsCount), Footer: "", Background: theme.Background,
+		Title: boardTitle, Count: strconv.Itoa(library.ArtistsCount), Picked: "", Footer: "", Background: theme.Background,
 		Toolbar: nil, Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 	menus := a.AddMenus(&layout.Rect{Col: 0, Row: 0, Width: width, Height: boardRows}, picker, &panel, pal)

@@ -134,7 +134,7 @@ func builtinRow(open *Detail, at int, number string, raw *queue.Item) table.Row 
 	row := table.Row{
 		Cells:   []string{number, track.Title, track.Artist, detailOrigin(open, at), ""},
 		Note:    nil,
-		Playing: false, Pending: false, Favorite: false, Failed: false,
+		Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
 	}
 
 	switch {

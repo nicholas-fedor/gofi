@@ -165,7 +165,7 @@ func TestBarZones(t *testing.T) {
 
 	menus := b.Segments("Local", "Year", 80, pal)
 	spec := style.Panel{
-		Title: "Tracks", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
+		Title: "Tracks", Count: "", Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}
 	cv := canvas.New(area.Width, area.Height, pal.Base)

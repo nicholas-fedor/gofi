@@ -51,6 +51,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title:      title,
 		Count:      count,
+		Picked:     "",
 		Footer:     footerText(len(st.Queue), st.Index()),
 		Toolbar:    nil,
 		Menus:      nil,

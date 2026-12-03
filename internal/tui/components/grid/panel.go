@@ -78,6 +78,7 @@ func Panel(
 	return style.Panel{
 		Title:  head.Title,
 		Count:  count,
+		Picked: "",
 		Footer: paging.RangeText(first, visible, length, count),
 		Toolbar: []style.Segment{
 			{Style: listTab, Text: " " + listIcon + " List "},

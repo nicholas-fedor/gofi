@@ -161,7 +161,7 @@ func albumRow(album *catalog.Album, playing *queue.Item, now time.Time) table.Ro
 		Note:     nil,
 		Playing:  playing.IsOfAlbum(album),
 		Pending:  false,
-		Favorite: false, Failed: false,
+		Favorite: false, Failed: false, Selected: false,
 	}
 }
 

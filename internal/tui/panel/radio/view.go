@@ -81,7 +81,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - pal: the styles to draw with.
 func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, pal *style.Palette) {
 	spec := style.Panel{
-		Title: title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
+		Title: title, Count: stationCount(state), Picked: "", Footer: "", Background: theme.Background, Toolbar: nil,
 		Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 

@@ -25,6 +25,9 @@ type Panel struct {
 	Title string
 	// Count follows the title in a dimmer style, such as the number of items.
 	Count string
+	// Picked follows the count after a dot in the accent, such as how many rows the user picked,
+	// or is "" for none.
+	Picked string
 	// Footer is shown at the right of the bottom border, such as the visible range.
 	Footer string
 	// Background is the token of the panel's background, such as [theme.Background] for the main
@@ -70,6 +73,25 @@ const (
 	// SwatchCells is the width of one swatch of a theme's color.
 	SwatchCells = 2
 )
+
+// countWidth returns how many cells the count and what the user picked take after the title,
+// with the space before the count and the dot before the picked count.
+//
+// Returns:
+//   - int: the cells, 0 while the panel shows neither.
+func (p *Panel) countWidth() int {
+	width := 0
+
+	if p.Count != "" {
+		width += canvas.Width(" " + p.Count)
+	}
+
+	if p.Picked != "" {
+		width += canvas.Width(Separator + p.Picked)
+	}
+
+	return width
+}
 
 // DrawPanel draws a rounded panel with its title, toolbar and menus in the top border and its
 // footer in the bottom border. A focused panel draws its border in the focus color and its title
@@ -130,6 +152,11 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 		col += cv.Text(col, area.Row, " "+spec.Count, pal.Style(theme.TextDim, spec.Background, false), -1)
 	}
 
+	if spec.Picked != "" {
+		col += cv.Text(col, area.Row, Separator, pal.Style(theme.TextMuted, spec.Background, false), -1)
+		col += cv.Text(col, area.Row, spec.Picked, pal.Style(theme.Accent, spec.Background, false), -1)
+	}
+
 	col += cv.Text(col, area.Row, " ", blank, 1)
 
 	if len(spec.Toolbar) > 0 {
@@ -169,10 +196,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 // Returns:
 //   - int: the column of the toolbar's first segment.
 func toolbarCol(area *layout.Rect, spec *Panel) int {
-	col := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
-	if spec.Count != "" {
-		col += canvas.Width(" " + spec.Count)
-	}
+	col := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
 
 	return col + toolbarDashes(spec) + 1
 }
@@ -208,12 +232,7 @@ func MarkToolbar(cv *canvas.Canvas, area *layout.Rect, spec *Panel, tags []any) 
 // Returns:
 //   - int: the rule's length in cells.
 func toolbarDashes(spec *Panel) int {
-	count := 0
-	if spec.Count != "" {
-		count = canvas.Width(" " + spec.Count)
-	}
-
-	return spec.Dashes + max(spec.CountCells-count, 0)
+	return spec.Dashes + max(spec.CountCells-spec.countWidth(), 0)
 }
 
 // MenusCol returns the column where the menus of a panel start, so they end 3 cells from its
@@ -240,10 +259,7 @@ func MenusCol(area *layout.Rect, menus []Segment) int {
 //   - bool: whether the menus fit.
 func MenusFit(area *layout.Rect, spec *Panel) bool {
 	// The first cell past the title, the count and the space after them.
-	end := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
-	if spec.Count != "" {
-		end += canvas.Width(" " + spec.Count)
-	}
+	end := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
 
 	if len(spec.Toolbar) > 0 {
 		end = toolbarCol(area, spec) + MenusWidth(spec.Toolbar) + 1

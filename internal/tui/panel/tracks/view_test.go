@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -164,6 +165,48 @@ func TestTracksColors(t *testing.T) {
 		{text: "In Rainbows", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
 		{text: "4:50", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
 		{text: "1–25 of 8,412", row: 28, style: pal.Style(theme.TextDim, theme.Background, false)},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
+		})
+	}
+}
+
+// TestTracksPickedColors covers the 120x36 selection board's styles: the picked count in the
+// accent after a muted dot, the picked rows and their marks in the accent, and the cursor row's
+// mark in the selection colors.
+func TestTracksPickedColors(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	st := library.TracksPlayback()
+	state := boardTrackView(t)
+
+	state.list.Point(1)
+	state.list.SelectKey(keymap.Select)
+	state.list.ExtendTo(library.TracksCursor)
+
+	rows := strings.Split(tracksCanvas(t, tracksBoardArea, &st, state).Render(), "\n")
+	accent := pal.Style(theme.Accent, theme.Background, false)
+
+	// tests lists a text of the panel, the panel row it is on and the style it should have.
+	tests := []struct {
+		text  string
+		style canvas.Style
+		row   int
+	}{
+		{text: "4 selected", row: 0, style: accent},
+		{text: "▎", row: 4, style: accent},
+		{text: "Glory Box", row: 4, style: accent},
+		{text: "Dummy", row: 4, style: accent},
+		{text: "5:06", row: 4, style: accent},
+		{text: "Midnight", row: 6, style: accent},
+		{text: "▎", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "Everything", row: 8, style: pal.Style(theme.Text, theme.Background, false)},
 	}
 
 	for _, tt := range tests {

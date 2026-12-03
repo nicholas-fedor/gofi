@@ -182,17 +182,23 @@ func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag = time.Time{}, nil, nil, player.SeekDrag{}
 }
 
-// clickTag clicks a zone. A second click on the same zone within 400 ms of the first opens it when
-// it opens, and starts the count over. A second click on a zone that toggles does nothing, so a
-// double-click on it acts once. The zones of the views that own their zones take their clicks and
-// double-clicks through the views.
+// clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
+// several of picks a range, and one with ctrl held picks the row. A second click on the same zone within
+// 400 ms of the first opens it when it opens, and starts the count over. A second click on a zone
+// that toggles does nothing, so a double-click on it acts once. The zones of the views that own
+// their zones take their clicks and double-clicks through the views.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
+//   - mod: the modifiers held.
 //
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
-func (m *Mouse) clickTag(tag any) tea.Cmd {
+func (m *Mouse) clickTag(tag any, mod tea.KeyMod) tea.Cmd {
+	if cmd, ok := m.viewPick(tag, mod); ok {
+		return cmd
+	}
+
 	now := m.clock()
 	again := now.Sub(m.at) <= doubleClick
 
@@ -294,7 +300,7 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 		return nil
 	}
 
-	return m.clickTag(zone.Tag)
+	return m.clickTag(zone.Tag, at.Mod)
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the

@@ -18,6 +18,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
+// picker is a view whose rows the user picks several of, which takes a click with ctrl or shift
+// held on its rows.
+type picker interface {
+	// Pick acts on a click with a modifier held, as pick names it, on the zone with tag. It
+	// reports false for a zone that holds none of its rows.
+	Pick(tag any, pick view.Pick) (tea.Cmd, bool)
+}
+
 // ZoneClick does what a click on a zone of the chrome or of the Add to playlist menu does, as
 // enter does on the sidebar's row under its cursor.
 //
@@ -169,6 +177,45 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// viewPick hands a click with ctrl or shift held to the view whose row it hit, among the views
+// whose rows the user picks several of: shift picks a range and ctrl one row. The click starts no
+// double-click.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - mod: the modifiers held.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether a view took the click, which is false without ctrl or shift.
+func (m *Mouse) viewPick(tag any, mod tea.KeyMod) (tea.Cmd, bool) {
+	var pick view.Pick
+
+	switch {
+	case mod.Contains(tea.ModShift):
+		pick = view.PickRange
+	case mod.Contains(tea.ModCtrl):
+		pick = view.PickOne
+	default:
+		return nil, false
+	}
+
+	for _, part := range m.panel.Pointers() {
+		picks, ok := part.(picker)
+		if !ok {
+			continue
+		}
+
+		if cmd, ok := picks.Pick(tag, pick); ok {
+			m.last = nil
+
+			return cmd, true
+		}
+	}
+
+	return nil, false
 }
 
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a

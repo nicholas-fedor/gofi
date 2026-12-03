@@ -53,6 +53,8 @@ esc       back
 [ ]       change source
 *         favorite
 P         add to playlist
+⇧F10      menu
+t ⇧↑↓     select
 ```
 
 | Where                          | Its group                                                                |

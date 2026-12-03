@@ -28,10 +28,10 @@ func TestCardCell(t *testing.T) {
 
 	row := table.Row{
 		Cells: []string{"Dummy", "Portishead", "1994"}, Note: nil, Playing: false, Pending: false, Favorite: false,
-		Failed: false,
+		Failed: false, Selected: false,
 	}
 	short := table.Row{
-		Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
+		Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false,
 	}
 
 	assert.Equal(t, "Dummy", cardCell(&row, CellTitle))
@@ -87,12 +87,12 @@ func TestDrawCards(t *testing.T) {
 	card := func(i int) table.Row {
 		return table.Row{
 			Cells: []string{albums[i].Title, albums[i].Artist, "1998"}, Note: nil, Playing: i == 0,
-			Pending: i == 1, Favorite: false, Failed: false,
+			Pending: i == 1, Favorite: false, Failed: false, Selected: false,
 		}
 	}
 	note := table.Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Base, Text: strings.Repeat("x", 40)}, {Style: pal.Base, Text: "never drawn"},
-	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 
 	area := layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}
 	inside := layout.Rect{Col: 1, Row: 1, Width: fullWidth - 2, Height: fullHeight - 2}

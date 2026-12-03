@@ -6,6 +6,7 @@ package tracks
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -20,7 +21,8 @@ type rowZone struct {
 
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
 // enter does with the cursor on it, and one outside the menu closes it. Otherwise a click on a row
-// selects the track, and one on a picker opens its menu, as ctrl+s and ctrl+o do.
+// puts the cursor on the track and drops the tracks the user picked, and one on a picker opens its
+// menu, as ctrl+s and ctrl+o do.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -39,17 +41,21 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
+	s.list.Unselect()
+
 	return s.point(zone.Index), true
 }
 
-// Context acts on a right click of a row: it selects the track, as a click does, and returns the
-// entries of its context menu that are the view's own: Play, Add to queue and Add album.
+// Context acts on a right click of a row. On a track the user picked it returns the menu of every
+// track picked, titled with their count: Play, Play next and Add to queue. On any other track it
+// drops the tracks picked, puts the cursor on the track, as a click does, and returns the entries
+// of its context menu that are the view's own: Play, Play next, Add to queue and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - []menu.ContextItem: the entries.
+//   - view.ContextMenu: the menu's title and the view's own entries.
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 //   - bool: whether the zone is a row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
@@ -61,6 +67,15 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	if !ok {
 		return view.ContextMenu{}, nil, false
 	}
+
+	if s.list.Selected(zone.Index) {
+		cmd := s.point(zone.Index)
+		title := format.Tracks(s.list.Selecting())
+
+		return view.ContextMenu{Title: title, Entries: view.PlayEntries(), Places: nil}, cmd, true
+	}
+
+	s.list.Unselect()
 
 	cmd := s.point(zone.Index)
 	row, _ := s.Focused()
@@ -99,6 +114,34 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	play, _ := s.Key(keymap.Enter, "")
 
 	return tea.Batch(load, play), true
+}
+
+// Pick acts on a click with ctrl or shift held on a row: ctrl picks the track, or drops it while
+// it is picked, and shift picks the tracks from the anchor to it. The cursor moves to the track.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - pick: how the click picks.
+//
+// Returns:
+//   - tea.Cmd: the commands for the tracks the list may now show, or nil.
+//   - bool: whether the zone is a row, which a menu that shows leaves to a plain click.
+func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
+	zone, ok := tag.(rowZone)
+	if !ok || s.Menu() {
+		return nil, false
+	}
+
+	switch pick {
+	case view.PickRange:
+		s.list.ExtendTo(zone.Index)
+	case view.PickOne:
+		s.list.SelectAt(zone.Index)
+	default:
+		return nil, false
+	}
+
+	return s.load(), true
 }
 
 // Scroll acts on a step of the wheel, as the arrow keys do: over a row it moves the list's

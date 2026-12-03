@@ -145,6 +145,52 @@ func TestTrackAdd(t *testing.T) {
 	assert.Nil(t, cmd())
 }
 
+// TestTrackSelect covers the keys that pick tracks and what acts on the tracks picked:
+//   - t picks the track under the cursor, and shift and down pick on from it.
+//   - enter plays the tracks picked alone, a adds them and Play next queues them next.
+//   - esc drops them and is taken, and with none picked it is left to the TUI.
+func TestTrackSelect(t *testing.T) {
+	t.Parallel()
+
+	state, browser, ctrl := shownTracks(t, 250, 250)
+
+	for _, key := range []string{"j", keymap.Select, keymap.SelectDown, keymap.SelectDown} {
+		cmd, handled := press(state, key)
+		require.True(t, handled, key)
+		landTrackPages(t, state, cmd)
+	}
+
+	items := []queue.Item{
+		queue.ItemOf(browser.Listing[1]), queue.ItemOf(browser.Listing[2]), queue.ItemOf(browser.Listing[3]),
+	}
+
+	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
+	ctrl.EXPECT().PlayNext(mock.Anything, items).Return(nil).Once()
+
+	for _, key := range []string{keymap.Enter, keymap.Add} {
+		cmd, handled := press(state, key)
+		require.True(t, handled)
+		require.NotNil(t, cmd)
+		assert.Nil(t, cmd())
+	}
+
+	cmd, ok := state.Update(view.PlayNextMsg{})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Nil(t, cmd())
+
+	assert.Len(t, state.Picked(), 3)
+
+	cmd, handled := press(state, keymap.Esc)
+	assert.True(t, handled)
+	assert.Nil(t, cmd)
+	assert.Nil(t, state.Picked())
+
+	_, handled = press(state, keymap.Esc)
+	assert.False(t, handled, "with nothing picked esc is the TUI's")
+}
+
 // TestTrackCommandFails covers a refused play or add coming back as a failMsg that wraps the
 // controller's error.
 func TestTrackCommandFails(t *testing.T) {

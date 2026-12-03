@@ -39,7 +39,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	state := s
 
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: caption.SettingsLabel, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		Title: caption.SettingsLabel, Count: "",
+		Picked: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 

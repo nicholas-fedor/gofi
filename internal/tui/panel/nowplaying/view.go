@@ -153,7 +153,7 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.Tile
 //   - pal: the styles to draw with.
 func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: viewTitle, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		Title: viewTitle, Count: "", Picked: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 

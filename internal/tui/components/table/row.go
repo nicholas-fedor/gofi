@@ -27,6 +27,10 @@ type Row struct {
 	// Failed marks a row whose item would not play, such as a station whose stream failed. Its
 	// marker cell shows the failed mark while it shows no playing marker.
 	Failed bool
+	// Selected marks a row the user picked. Its marker cell shows the selection mark while it
+	// shows no playing marker and no failed marker, and away from the cursor its cells take the
+	// accent.
+	Selected bool
 }
 
 // FailedCopy follows [style.GlyphFailed] in the row shown where a page of a listing failed to
@@ -69,6 +73,7 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 // DrawMarker draws a row's marker cell:
 //   - the playing marker on the row that holds what is being heard.
 //   - else the failed mark on a row that would not play.
+//   - else the selection mark on a row the user picked.
 //   - else the favorite's mark on a favorite.
 //
 // A list that draws its own cells, such as a station list, draws its marker through it.
@@ -85,6 +90,8 @@ func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 		cv.Text(col, row, style.GlyphPlaying, styles.Marker, 1)
 	case data.Failed:
 		cv.Text(col, row, style.GlyphFailed, styles.Failed, 1)
+	case data.Selected:
+		cv.Text(col, row, style.GlyphSelected, styles.Selected, 1)
 	case data.Favorite:
 		cv.Text(col, row, style.GlyphFavorite, styles.Favorite, 1)
 	default:
@@ -103,7 +110,7 @@ func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 func EmptyRow(note string, pal *style.Palette) Row {
 	return Row{
 		Cells: nil, Note: []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: note}},
-		Playing: false, Pending: false, Favorite: false, Failed: false,
+		Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -119,5 +126,5 @@ func FailedRow(pal *style.Palette) Row {
 		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + FailedCopy},
 		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
-	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }

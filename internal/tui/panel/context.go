@@ -17,6 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
+// selector is a view whose rows the user picks several of. Its menu of the rows picked acts on
+// them alone.
+type selector interface {
+	// Picked returns the rows the user picked, or nil while none is picked.
+	Picked() []view.Row
+}
+
 // favorAsk is the Favorite entry of a context menu, which marks or unmarks the row the menu opened
 // on.
 type favorAsk struct {
@@ -40,8 +47,8 @@ type detailsAsk struct {
 
 // ContextClick opens the context menu of the zone a right click hit, at the pointer, as
 // [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
-// own entries and the row the shared entries act on. On the panel's background the view gives its
-// own menu alone. A zone with no menu leaves the menu closed.
+// own entries and the row the shared entries act on. On the panel's background, and on the rows
+// the user picked, the view gives its own menu alone. A zone with no menu leaves the menu closed.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil for no zone.
@@ -65,8 +72,14 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 
 	var focused *view.Row
 
-	// The view's own menu of the panel's background acts on no row.
-	if _, background := tag.(view.BackgroundZone); !background {
+	// The view's own menu of the panel's background acts on no row, and its menu of the rows the
+	// user picked acts on them alone.
+	_, ownOnly := tag.(view.BackgroundZone)
+	if picking, ok := part.(selector); ok && len(picking.Picked()) > 0 {
+		ownOnly = true
+	}
+
+	if !ownOnly {
 		if shown, ok := part.Focused(); ok {
 			focused = &shown
 		}

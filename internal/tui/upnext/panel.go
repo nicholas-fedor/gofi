@@ -72,7 +72,7 @@ func DrawPanel(
 	cv *canvas.Canvas, area *layout.Rect, st *playback.State, look *Look, pal *style.Palette,
 ) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: panelTitle, Count: summary(st.UpNext()), Footer: "", Toolbar: nil, Menus: nil,
+		Title: panelTitle, Count: summary(st.UpNext()), Picked: "", Footer: "", Toolbar: nil, Menus: nil,
 		Background: theme.Surface, CountCells: 0, Dashes: 0, Focused: look.Cursor >= 0,
 	}, pal)
 

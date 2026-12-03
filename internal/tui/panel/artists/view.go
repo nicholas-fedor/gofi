@@ -174,7 +174,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - style.Panel: the panel's title, count and menus.
 func panelOf(state *State, menus []style.Segment) style.Panel {
 	return style.Panel{
-		Title: title, Count: state.artists.Count(), Footer: "", Background: theme.Background,
+		Title: title, Count: state.artists.Count(), Picked: "", Footer: "", Background: theme.Background,
 		Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0, Focused: true,
 	}
 }

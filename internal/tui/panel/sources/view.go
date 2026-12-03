@@ -54,7 +54,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 
 	menus := addButton(pal)
 	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: Title, Count: format.Thousands(count) + " " + configuredCopy, Footer: footer,
+		Title: Title, Count: format.Thousands(count) + " " + configuredCopy, Picked: "", Footer: footer,
 		Background: theme.Background, Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0,
 		Focused: state.removing == "",
 	}, pal)

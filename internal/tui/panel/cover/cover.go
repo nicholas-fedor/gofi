@@ -174,7 +174,8 @@ func (c *Cover) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	}
 
 	style.DrawPanel(cv, area, &style.Panel{
-		Title: caption.LibraryLabel, Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+		Title: caption.LibraryLabel, Count: "",
+		Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
 		CountCells: 0, Dashes: 0, Focused: false,
 	}, pal)
 }

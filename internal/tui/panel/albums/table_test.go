@@ -265,7 +265,7 @@ func TestRowsEnd(t *testing.T) {
 	win := listOf(pagerOf(library.BoardAlbums()[:2], 2))
 	landAll(t, win, win.Load(t.Context(), testGen))
 
-	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false}
+	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false}
 	build := func(album *catalog.Album) table.Row { return albumRow(album, &queue.Item{}, time.Time{}) }
 	ends := grid.Ends{Last: &last, Loading: "", Empty: emptyCopy}
 
