@@ -45,6 +45,8 @@ type Deps struct {
 	Toasts *toast.Stack
 	// Help is the state of the help overlay, which the help hint opens and a click on it closes.
 	Help *help.State
+	// End is what the time at the end of the players' progress shows, which a click on it turns.
+	End *transport.EndTime
 	// On reports whether gofi takes the mouse, as ui.mouse says. Off, every mouse message is
 	// dropped.
 	On bool
@@ -79,6 +81,8 @@ type Mouse struct {
 	toasts *toast.Stack
 	// help is the state of the help overlay.
 	help *help.State
+	// end is what the time at the end of the players' progress shows.
+	end *transport.EndTime
 	// zones are the zones of the frame on screen, which the update loop keeps after every
 	// message.
 	zones canvas.Zones
@@ -102,7 +106,7 @@ func New(deps *Deps) *Mouse {
 	return &Mouse{
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
-		toasts: deps.Toasts, help: deps.Help, zones: nil, drag: player.SeekDrag{}, on: deps.On,
+		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, on: deps.On,
 	}
 }
 

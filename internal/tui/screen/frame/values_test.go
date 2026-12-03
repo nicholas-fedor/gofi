@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/tabs"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
+	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
@@ -149,6 +150,7 @@ func regionsOf(t *testing.T, art *artwork.Artwork, albums panelview.View) *Regio
 			Specs: func() []dialog.Spec { return nil },
 		}),
 		Toasts: stack, Art: art, Help: &help.State{Open: false}, Side: &sidebar.Cursor{}, Follower: follower,
+		End: new(transport.EndTime),
 	})
 }
 

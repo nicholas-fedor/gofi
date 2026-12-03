@@ -6,6 +6,7 @@ package screen_test
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"testing/synctest"
 
@@ -283,6 +284,29 @@ func TestModeIconClicks(t *testing.T) {
 			col, row = r.cellOf(t, style.GlyphRepeat, from)
 			r.ClickAlone(col, row)
 		}
+	})
+}
+
+// TestEndTimeClick covers a click on the time at the end of the progress, which turns it from the
+// length to the time left and back. A double-click turns it once. The time shows the same in
+// every player, as the mini player at 60x12 shows it too.
+func TestEndTimeClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		top := 36 - nowPlayingRows
+
+		r.Click(r.cellOf(t, "6:05", top))
+		assert.Contains(t, r.Frame(), "-3:58", "the time left shows")
+		assert.NotContains(t, strings.Join(r.Lines()[top:], "\n"), "6:05")
+
+		r.DoubleClick(r.cellOf(t, "-3:58", top))
+		assert.Contains(t, r.Frame(), "6:05", "a double-click turns it back once")
+
+		r.Click(r.cellOf(t, "6:05", top))
+		r.Size(60, 12)
+		assert.Contains(t, r.Frame(), "-3:58", "every player shows the time left")
 	})
 }
 

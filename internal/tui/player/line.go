@@ -4,8 +4,6 @@
 package player
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -26,20 +24,18 @@ const (
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the info row.
 //   - tr: where the controls go, below the info row.
-//   - st: the playback state to show.
-//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
+//   - playing: what the player shows: the state, the mode icons and what the time at the end of
+//     the progress shows.
 //   - pal: the styles to draw with.
-func DrawLine(
-	cv *canvas.Canvas, row int, tr transport.Transport, st *playback.State, icons *artwork.ModeIcons,
-	pal *style.Palette,
-) {
+func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
+	st := playing.State
 
 	drawInfoLine(cv, inset, row, width-inset-inset, st, pal)
-	transport.Draw(cv, tr, st, icons, pal)
+	transport.Draw(cv, tr, st, playing.Icons, pal)
 	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
-	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
+	drawProgress(cv, inset, height-1, width-inset-inset, st, playing.End, pal)
 }
 
 // DrawShort draws the player of windows too low for the queue. From six rows, it draws the info
@@ -48,11 +44,12 @@ func DrawLine(
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - st: the playback state to show.
+//   - playing: what the player shows: the state and what the time at the end shows.
 //   - pal: the styles to draw with.
-func DrawShort(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
+func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	inset := layout.PlayerInset(width)
+	st := playing.State
 
 	// Row 0 is padding, and so is the last row.
 	const infoRow = 1
@@ -65,11 +62,11 @@ func DrawShort(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
 	transport.Draw(cv, tr, st, nil, pal)
 
 	if height == layout.MinHeight {
-		transport.DrawTimes(cv, tr, inset, width-inset, st, pal)
+		transport.DrawTimes(cv, tr, inset, width-inset, st, playing.End, pal)
 
 		return
 	}
 
 	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
-	drawProgress(cv, inset, height-1-1, width-inset-inset, st, pal)
+	drawProgress(cv, inset, height-1-1, width-inset-inset, st, playing.End, pal)
 }

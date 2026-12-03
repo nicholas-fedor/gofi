@@ -11,8 +11,9 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 | Where                                                          | Does                                                                                                                         |
 |----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
 | The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat |
-| The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click mutes, as `m` does, and a second click restores the volume                               |
+| The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click mutes, as `m` does, and a second click unmutes                                           |
 | The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go                                                |
+| The length at the end of the progress, such as `6:05`          | Shows the time left, as `-3:58`, in every player. A second click shows the length again                                      |
 | The player's cover or title                                    | Opens or closes the Now playing view                                                                                         |
 | The player's artist                                            | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                  |
 | The player's album, such as `Mezzanine · 1998`                 | Opens the album on the track's source, where gofi lists it. Elsewhere it does what the title does                            |

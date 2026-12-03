@@ -55,6 +55,8 @@ type Deps struct {
 	Side *sidebar.Cursor
 	// Follower holds the sources, which fetch the covers.
 	Follower *sourcelist.Follower
+	// End is what the time at the end of the players' progress shows.
+	End *transport.EndTime
 }
 
 // Regions builds what each region of the screen shows in a frame, and holds which panel has focus.
@@ -75,6 +77,8 @@ type Regions struct {
 	side *sidebar.Cursor
 	// follower holds the sources, which fetch the covers.
 	follower *sourcelist.Follower
+	// end is what the time at the end of the players' progress shows.
+	end *transport.EndTime
 	// focus is the panel of the full layout that has focus.
 	focus Focus
 }
@@ -102,7 +106,7 @@ const (
 func New(deps *Deps) *Regions {
 	return &Regions{
 		panel: deps.Panel, upnext: deps.UpNext, dialogs: deps.Dialogs, toasts: deps.Toasts, art: deps.Art,
-		help: deps.Help, side: deps.Side, follower: deps.Follower, focus: FocusMain,
+		help: deps.Help, side: deps.Side, follower: deps.Follower, end: deps.End, focus: FocusMain,
 	}
 }
 
@@ -281,7 +285,7 @@ func (r *Regions) playing(st *playback.State, surface color.Color) player.Playin
 	shown := player.Playing{
 		State: st, Icons: r.art.Icons(), Cover: r.art.Playing(st, full.PlayerTile(), surface),
 		Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: r.panel.Marks().Playing(st),
-		Cursor: r.upnext.Cursor(),
+		Cursor: r.upnext.Cursor(), End: *r.end,
 	}
 
 	item, ok := st.NowPlaying()

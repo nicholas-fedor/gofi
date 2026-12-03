@@ -499,7 +499,7 @@ func TestPassesSearch(t *testing.T) {
 
 		r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 		r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
-		r.Ctrl.EXPECT().SetVolume(mock.Anything, mock.Anything).Return(nil).Once()
+		r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once()
 		r.Ctrl.EXPECT().Seek(mock.Anything, mock.Anything).Return(nil).Twice()
 
 		r.Press("space", "n", "m", "shift+left", "shift+right")

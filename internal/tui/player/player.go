@@ -34,6 +34,8 @@ type Playing struct {
 	Mark string
 	// Cursor is the entry under the mini player's up next cursor.
 	Cursor int
+	// End is what the time at the end of the progress shows.
+	End transport.EndTime
 }
 
 // SourceName is how the Now playing panel names the current item's source: its name, and its
@@ -97,20 +99,19 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - area: the info area. The block starts at its left column on its first row, and the
 //     progress row spans its width on the row below the block.
 //   - tr: where the controls go, on the block's middle row.
-//   - st: the playback state to show.
-//   - mark: the mark that follows the current item's title, such as [style.GlyphFavorite] for a
-//     favorite, or "" for none.
-//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
+//   - playing: what the player shows: the state, the mark that follows the title, the mode icons
+//     and what the time at the end of the progress shows.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - [layout.BlockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
 func DrawBlock(
-	cv *canvas.Canvas, area *layout.Rect, tr transport.Transport, st *playback.State, mark string,
-	icons *artwork.ModeIcons, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, tr transport.Transport, playing *Playing, pal *style.Palette,
 ) [layout.BlockRows]int {
-	transport.Draw(cv, tr, st, icons, pal)
+	st := playing.State
+
+	transport.Draw(cv, tr, st, playing.Icons, pal)
 
 	volumeEnd := tr.End(st.Repeat)
 	if _, ok := st.NowPlaying(); ok {
@@ -122,8 +123,8 @@ func DrawBlock(
 		cv.Mark(col, tr.Row, volumeEnd-col, 1, transport.VolumeZone{})
 	}
 
-	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, mark, pal)
-	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, pal)
+	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, playing.Mark, pal)
+	drawProgress(cv, area.Col, area.Row+layout.BlockRows, area.Width, st, playing.End, pal)
 
 	gap := transport.Gutter
 
@@ -266,8 +267,9 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 
 // drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
 // the empty bar alone. A radio station has no length, so it draws the live row instead. The
-// bar of a track with a length seeks when clicked or dragged. While the track opens, the loading
-// mark takes the elapsed time's place, in the accent.
+// bar of a track with a length seeks when clicked or dragged, and a click on the time at its end
+// turns that time between the length and the time left. While the track opens, the loading mark
+// takes the elapsed time's place, in the accent.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -275,8 +277,11 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 //   - row: the row to draw on.
 //   - width: the width of the span in cells.
 //   - st: the playback state to show.
+//   - shown: what the time at the end shows.
 //   - pal: the styles to draw with.
-func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
+func drawProgress(
+	cv *canvas.Canvas, col, row, width int, st *playback.State, shown transport.EndTime, pal *style.Palette,
+) {
 	if _, live := stations.Current(st); live {
 		drawLiveRow(cv, col, row, width, st, pal)
 
@@ -284,7 +289,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	}
 
 	// The bar sits between the times, with a blank cell on each side. It keeps at least one cell.
-	right := format.Clock(st.Duration)
+	right := transport.EndText(st, shown)
 	texts, paint := transport.ElapsedTexts(st, pal, format.Clock(st.Position))
 	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)
 	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1
@@ -302,6 +307,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 
 	if st.Duration > 0 {
 		cv.Mark(start, row, length, 1, SeekZone{})
+		cv.Mark(end+1, row, canvas.Width(right), 1, transport.EndZone{})
 	}
 
 	cv.Text(col, row, left, paint, -1)

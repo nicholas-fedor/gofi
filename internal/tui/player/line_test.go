@@ -23,7 +23,7 @@ func TestDrawShort(t *testing.T) {
 	st := designState()
 
 	cv := canvas.New(37, 7, pal.Base)
-	DrawShort(cv, &st, pal)
+	DrawShort(cv, &Playing{State: &st}, pal)
 	assert.Equal(t, []string{
 		"                                     ",
 		"   Dissolved Girl · Massive Attack   ",
@@ -39,7 +39,7 @@ func TestDrawShort(t *testing.T) {
 	assert.Equal(t, transport.VolumeZone{}, zone.Tag)
 
 	low := canvas.New(37, 5, pal.Base)
-	DrawShort(low, &st, pal)
+	DrawShort(low, &Playing{State: &st}, pal)
 	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕   ↻   6:05  ", strings.Split(low.Plain(), "\n")[3])
 }
 
@@ -53,7 +53,7 @@ func TestDrawLine(t *testing.T) {
 	cv := canvas.New(44, 8, pal.Base)
 
 	tr := transport.Transport{Center: 22, Row: 5, Gap: transport.ModeGap, Boxed: true, Icons: true}
-	DrawLine(cv, 2, tr, &st, nil, pal)
+	DrawLine(cv, 2, tr, &Playing{State: &st}, pal)
 
 	assert.Equal(t, []string{
 		"       Dissolved Girl · Massive Attack      ",

@@ -98,6 +98,9 @@ type Model struct {
 	started bool
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help help.State
+	// end is what the time at the end of the players' progress shows, the length until a click on
+	// it shows the time left.
+	end transport.EndTime
 }
 
 // Deps is what a [Model] holds: the owners the TUI root builds, and the state the screen shares
@@ -175,6 +178,7 @@ func New(ctx context.Context, deps *Deps) *Model {
 		art: artwork.New(ctx, deps.Covers, deps.CoverArt, deps.Log), quit: terminal.NewQuit(deps.Stop, deps.Quits),
 		mouse: nil, regions: nil,
 		drawn: nil, canvas: nil, opening: nil, side: sidebar.Cursor{}, help: help.State{Open: false},
+		end:   transport.EndLength,
 		width: 0, height: 0, started: false,
 	}
 
@@ -185,11 +189,11 @@ func New(ctx context.Context, deps *Deps) *Model {
 	model.mouse = mouse.New(&mouse.Deps{
 		Clock: time.Now, State: func() *playback.State { return model.state }, Size: model.Size, Key: model.Key,
 		Focus: model.focusPress, Panel: model.panel, Keys: model.keys, UpNext: model.upNext, Dialogs: model.dialogs,
-		Toasts: model.toasts, Help: &model.help, On: deps.Mouse,
+		Toasts: model.toasts, Help: &model.help, End: &model.end, On: deps.Mouse,
 	})
 	model.regions = frame.New(&frame.Deps{
 		Panel: model.panel, UpNext: model.upNext, Dialogs: model.dialogs, Toasts: model.toasts, Art: model.art,
-		Help: &model.help, Side: &model.side, Follower: model.follower,
+		Help: &model.help, Side: &model.side, Follower: model.follower, End: &model.end,
 	})
 
 	model.panel.Listed().ListSources()

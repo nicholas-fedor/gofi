@@ -101,6 +101,10 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 		return m.key(zone.Key), true
 	case transport.VolumeZone:
 		return m.keys.Mute(m.state()), true
+	case transport.EndZone:
+		*m.end = m.end.Toggled()
+
+		return nil, true
 	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
 		if cmd, ok := m.openLink(tag); ok {
 			return cmd, true
@@ -150,9 +154,9 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 }
 
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a
-// double-click on it acts once: Settings, play and pause, shuffle, the mute and the info block,
-// which shows and hides the Now playing view or opens its artist or album. The skip controls and
-// repeat, which steps through its modes, take every click.
+// double-click on it acts once: Settings, play and pause, shuffle, the mute, the time at the end of
+// the progress and the info block, which shows and hides the Now playing view or opens its artist
+// or album. The skip controls and repeat, which steps through its modes, take every click.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -161,7 +165,8 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone toggles.
 func toggles(tag any) bool {
 	switch zone := tag.(type) {
-	case sidebar.SettingsZone, transport.VolumeZone, player.NowViewZone, player.ArtistZone, player.AlbumZone:
+	case sidebar.SettingsZone, transport.VolumeZone, transport.EndZone, player.NowViewZone, player.ArtistZone,
+		player.AlbumZone:
 		return true
 	case transport.ControlZone:
 		return zone.Key == keymap.Space || zone.Key == keymap.Shuffle

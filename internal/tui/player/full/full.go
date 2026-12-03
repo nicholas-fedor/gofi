@@ -79,7 +79,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	tr := transport.Transport{
 		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: transport.WideModeGap, Boxed: true, Icons: true,
 	}
-	free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, &surface)
+	free := player.DrawBlock(cv, &area, tr, playing, &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, player.NowViewZone{})
 	player.MarkInfoBlock(cv, area.Col, area.Row, tr, st)

@@ -113,7 +113,7 @@ func TestDrawBlock(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 3, Row: 0, Width: 74, Height: 4}, area)
 	assert.Equal(t, transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}, tr)
 
-	free := DrawBlock(cv, &area, tr, &st, style.GlyphFavorite, nil, pal)
+	free := DrawBlock(cv, &area, tr, &Playing{State: &st, Mark: style.GlyphFavorite}, pal)
 	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
 
 	next, ok := st.Next()
@@ -157,7 +157,7 @@ func TestDrawBlockIdle(t *testing.T) {
 	cv := canvas.New(60, 5, pal.Base)
 	area, tr := InsetBlock(60, 0, 30)
 
-	DrawBlock(cv, &area, tr, &idle, "", nil, pal)
+	DrawBlock(cv, &area, tr, &Playing{State: &idle}, pal)
 
 	assert.Equal(t, []string{
 		"  Nothing playing          ╭─────╮                          ",
@@ -287,20 +287,20 @@ func TestLoadingMarkStyle(t *testing.T) {
 	st.Loading = true
 
 	row := canvas.New(40, 1, pal.Base)
-	drawProgress(row, 0, 0, 40, &st, pal)
+	drawProgress(row, 0, 0, 40, &st, transport.EndLength, pal)
 	require.True(t, strings.HasPrefix(row.Plain(), "◐ loading ━"), row.Plain())
 	assert.Equal(t, pal.Accent, row.StyleAt(0, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.Base)
 	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false, Icons: false}
-	transport.DrawTimes(low, tr, layout.Margin, 49, &st, pal)
+	transport.DrawTimes(low, tr, layout.Margin, 49, &st, transport.EndLength, pal)
 	require.True(t, strings.HasPrefix(low.Plain(), "  ◐ loading"), low.Plain())
 	assert.Equal(t, pal.Accent, low.StyleAt(layout.Margin, 0))
 
 	st.Loading = false
 
 	row = canvas.New(40, 1, pal.Base)
-	drawProgress(row, 0, 0, 40, &st, pal)
+	drawProgress(row, 0, 0, 40, &st, transport.EndLength, pal)
 	assert.NotContains(t, row.Plain(), style.GlyphLoading, "the elapsed time is back")
 	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
 }

@@ -19,6 +19,10 @@ type ControlZone struct {
 // VolumeZone is the volume of a player, which the wheel turns up and down and a click mutes.
 type VolumeZone struct{}
 
+// EndZone is the time at the end of a player's progress, which a click turns between the length
+// and the time left.
+type EndZone struct{}
+
 // controlPad is how far a control's zone reaches past its glyphs on either side, so a click next
 // to a narrow glyph still hits it.
 const controlPad = 1

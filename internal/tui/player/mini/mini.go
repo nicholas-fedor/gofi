@@ -58,7 +58,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) (int, 
 
 	switch {
 	case height < queueMinHeight:
-		player.DrawShort(cv, st, pal)
+		player.DrawShort(cv, playing, pal)
 
 		return 0, false
 	case width >= blockMinWidth:
@@ -68,7 +68,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) (int, 
 
 		player.DrawDivider(cv, divider, pal)
 
-		free := player.DrawBlock(cv, &area, tr, st, playing.Mark, playing.Icons, pal)
+		free := player.DrawBlock(cv, &area, tr, playing, pal)
 
 		player.DrawLiveDescription(cv, free[layout.BlockRows-1], area.Col+area.Width, divider+layout.BlockRows, st, pal)
 	default:
@@ -111,7 +111,7 @@ func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette
 	}
 
 	player.DrawDivider(cv, divider, pal)
-	player.DrawLine(cv, divider+1+1, tr, playing.State, playing.Icons, pal)
+	player.DrawLine(cv, divider+1+1, tr, playing, pal)
 
 	return divider
 }

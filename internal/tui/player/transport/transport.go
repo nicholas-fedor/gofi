@@ -8,7 +8,6 @@ import (
 	"math"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -230,39 +229,6 @@ func DrawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State,
 	cv.Mark(end-width, tr.Row, width, 1, VolumeZone{})
 }
 
-// DrawTimes draws the elapsed time left of the controls and the total time ending just before
-// column end, each only when it leaves a blank cell beside the controls.
-//
-// A radio station shows the LIVE badge in the total time's place. While the track opens, the
-// loading mark takes the elapsed time's place, in the accent. Where the text does not fit, the
-// mark shows alone.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - tr: where the controls go.
-//   - col: the first column of the elapsed time.
-//   - end: the column just right of the total time.
-//   - st: the playback state to show.
-//   - pal: the styles to draw with.
-func DrawTimes(cv *canvas.Canvas, tr Transport, col, end int, st *playback.State, pal *style.Palette) {
-	if _, ok := st.NowPlaying(); !ok {
-		return
-	}
-
-	if _, live := stations.Current(st); live {
-		drawLiveTimes(cv, tr, col, end, st, pal)
-
-		return
-	}
-
-	texts, paint := ElapsedTexts(st, pal, format.Clock(st.Position))
-	if elapsed := style.FirstFit(texts, tr.ShuffleCol()-col); col+canvas.Width(elapsed) < tr.ShuffleCol() {
-		cv.Text(col, tr.Row, elapsed, paint, -1)
-	}
-
-	drawRightOf(cv, tr.End(st.Repeat), end, tr.Row, []string{format.Clock(st.Duration)}, pal.Muted)
-}
-
 // drawRightOf draws the first of texts that, ending just before column end, starts after a
 // blank cell right of column limit.
 //
@@ -366,26 +332,4 @@ func drawFrame(cv *canvas.Canvas, left, right, row int, paint canvas.Style) {
 	cv.Text(left, row, style.EdgeVertical, paint, 1)
 	cv.Text(right, row, style.EdgeVertical, paint, 1)
 	cv.Text(left, row+1, style.CornerBottomLeft+rule+style.CornerBottomRight, paint, -1)
-}
-
-// ElapsedTexts returns the texts that show how far the current entry has played, longest first,
-// with their style.
-//
-// While the entry opens, they are the loading mark in the accent. Otherwise they are the times,
-// muted.
-//
-// Parameters:
-//   - st: the playback state.
-//   - pal: the styles to draw with.
-//   - times: how far the entry has played, longest form first.
-//
-// Returns:
-//   - []string: the texts to try in turn.
-//   - canvas.Style: the style to draw them in.
-func ElapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
-	if st.Loading {
-		return []string{loadingText, loadingShort}, pal.Accent
-	}
-
-	return times, pal.Muted
 }
