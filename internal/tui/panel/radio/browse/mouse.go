@@ -6,9 +6,11 @@ package browse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // foundZone is a station row of Browse. A click selects the station, and a double-click plays it.
@@ -73,6 +75,35 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// Context acts on a right click of a station row: it selects the station, as a click does, and
+// gives its name and Browse's entries of its context menu: Play and Add to stations.
+//
+// Parameters:
+//   - tag: the tag of the zone the right click hit.
+//
+// Returns:
+//   - view.ContextMenu: the station's name and Browse's entries.
+//   - tea.Cmd: the commands for the stations the list may now show, or nil.
+//   - bool: whether the zone is a loaded station's row while Browse shows.
+func (s *Browser) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	zone, ok := tag.(foundZone)
+	if !ok || !s.Showing() {
+		return view.ContextMenu{}, nil, false
+	}
+
+	cmd := s.clickRow(zone.Index)
+
+	found, ok := s.Station()
+	if !ok {
+		return view.ContextMenu{}, cmd, false
+	}
+
+	return view.ContextMenu{Title: found.Name, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToStationsLabel, Key: keymap.Add},
+	}, Places: nil}, cmd, true
 }
 
 // DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter

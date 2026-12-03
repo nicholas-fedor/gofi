@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
@@ -71,6 +72,65 @@ func TestRadioClicks(t *testing.T) {
 		_, ok = s.Scroll(tag, keymap.Down)
 		assert.False(t, ok)
 	}
+}
+
+// TestRadioContext covers a right click on a station row selecting the station and giving its name
+// with Play, Add to queue and Edit…, then Favorite, or Unfavorite on a favorite. A button has no
+// menu.
+func TestRadioContext(t *testing.T) {
+	t.Parallel()
+
+	s := radioWith(t, &fakePlayer{}, 27)
+
+	for at := range []int{0, 1, 2} {
+		own, cmd, ok := s.Context(rowZone{Index: at})
+		require.True(t, ok)
+		assert.Nil(t, cmd)
+		assert.Equal(t, at, s.pos.Cursor)
+		assert.Equal(t, s.stations[at].Name, own.Title)
+
+		favorite := caption.FavoriteLabel
+		if s.stations[at].Favorite {
+			favorite = caption.UnfavoriteLabel
+		}
+
+		assert.Equal(t, []menu.ContextItem{
+			{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+			{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit},
+			{Ask: nil, Label: favorite, Key: keymap.Favorite},
+		}, own.Entries, s.stations[at].Name)
+	}
+
+	_, _, ok := s.Context(buttonZone{Key: keymap.Browse})
+	assert.False(t, ok)
+}
+
+// TestRadioBrowseContext covers a right click on a station Browse found selecting it and giving its
+// name with Play and Add to stations, then Favorite. A zone Browse has no menu for gives none.
+func TestRadioBrowseContext(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := browsingRadio(t)
+	third := browseZone(t, s, radio.BrowseStations()[2].Name, "browse.foundZone {Index:2}")
+
+	own, cmd, ok := s.Context(third)
+	require.True(t, ok)
+	settleView(t, s, cmd)
+
+	row, ok := s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, radio.BrowseStations()[2].Name, row.Found.Name)
+	assert.Equal(t, radio.BrowseStations()[2].Name, own.Title)
+	assert.Equal(t, []menu.ContextItem{
+		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToStationsLabel, Key: keymap.Add},
+		{Ask: nil, Label: caption.FavoriteLabel, Key: keymap.Favorite},
+	}, own.Entries)
+
+	codec := browseZone(t, s, "codec any", fmt.Sprintf("browse.filterZone {Picker:%d}", filters.PickCodec))
+	_, _, ok = s.Context(codec)
+	assert.False(t, ok, "a picker")
 }
 
 // TestBrowseZonesClosed covers the zones of Browse once it has closed, or before it opens.

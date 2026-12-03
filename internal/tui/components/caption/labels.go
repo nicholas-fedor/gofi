@@ -67,6 +67,10 @@ const (
 	PlayLabel = "Play"
 	// ShuffleLabel plays it with shuffle turned on.
 	ShuffleLabel = "Shuffle"
+	// EditLabel opens the dialog that edits it.
+	EditLabel = "Edit…"
+	// AddToStationsLabel adds a station the directory lists to the user's stations.
+	AddToStationsLabel = "Add to stations"
 	// RenameLabel opens the dialog that renames it.
 	RenameLabel = "Rename…"
 	// DeleteLabel opens the dialog that asks before it is deleted.

@@ -41,6 +41,7 @@ var errBrowseBoard = errors.New("no radio-browser server answered")
 //   - the board whose query's 250 stations have loaded with NTS Radio 1 highlighted. NTS Radio 1
 //     is a favorite station the user added, with the stream address the directory lists for it,
 //     and Talk Radio Europe would not play.
+//   - the same with a right click on Ellinikos 93.2, which opens its context menu.
 //   - the board whose first page is still on its way.
 //   - the board whose directory does not answer.
 //
@@ -54,6 +55,8 @@ func browseBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "radio-120x36-browse":
 		return loadedBrowseBoard, true
+	case "radio-120x36-browse-context-menu":
+		return browseContextBoard, true
 	case "radio-120x36-browse-loading":
 		return pickedBrowseBoard(nil, func(r *rig.Rig) { inFlight(r, keymap.Enter) }), true
 	case "radio-120x36-browse-error":
@@ -61,6 +64,26 @@ func browseBoards(board string) (boardBuild, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// browseContextBoard builds the loaded Browse board with a right click on Ellinikos 93.2, which
+// moves the cursor there and opens the station's context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func browseContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := loadedBrowseBoard(t, board, width, height)
+	r.RightClick(contextCol, browseContextRow)
+
+	return r
 }
 
 // pickedBrowseBoard returns the build of a Browse board whose directory fails its searches with err,
@@ -151,7 +174,7 @@ func openBrowse(t *testing.T, board string, width, height int, err error) *rig.R
 	r := openBoard(t, board, width, height, cfg)
 	countServer(r)
 
-	if board == "radio-120x36-browse" {
+	if board == "radio-120x36-browse" || board == "radio-120x36-browse-context-menu" {
 		keepBrowsed(t, r, cfg.Favorites)
 		failBrowsed(r, board)
 	}

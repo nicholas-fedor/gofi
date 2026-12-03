@@ -6,6 +6,9 @@ package radio
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -55,17 +58,55 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a station: it selects the station, as a click does, and gives
+// its name and the entries of its context menu. A station the user added takes Play, Add to queue
+// and Edit…, whose dialog also removes it. While Browse shows, a station it found takes Browse's
+// entries. Either takes Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: none.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
-	return view.ContextMenu{}, nil, false
+//   - view.ContextMenu: the station's name and the view's own entries of its menu.
+//   - tea.Cmd: what selecting the station started, or nil.
+//   - bool: whether the zone is a station's row.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if s.Menu() {
+		return view.ContextMenu{}, nil, false
+	}
+
+	if s.browse.Showing() {
+		own, cmd, ok := s.browse.Context(tag)
+		if !ok {
+			return own, cmd, false
+		}
+
+		found, _ := s.browse.Station()
+
+		own.Entries = append(own.Entries, s.favoriteEntry(found.StreamURL())...)
+
+		return own, cmd, true
+	}
+
+	zone, ok := tag.(rowZone)
+	if !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	s.pos.Point(zone.Index, s.listRows(), len(s.stations))
+
+	listed, ok := s.station()
+	if !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	entries := append([]menu.ContextItem{
+		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+		{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit},
+	}, s.favoriteEntry(listed.URL)...)
+
+	return view.ContextMenu{Title: listed.Name, Entries: entries, Places: nil}, nil, true
 }
 
 // DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter
@@ -122,4 +163,26 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	s.move(key)
 
 	return nil, true
+}
+
+// favoriteEntry returns a station's Favorite entry, which reads Unfavorite when one of the favorite
+// stations streams from the same address, and presses the favorite key on the station under the
+// cursor.
+//
+// Parameters:
+//   - stream: the station's stream address.
+//
+// Returns:
+//   - []menu.ContextItem: the entry, or none while gofi keeps no favorites.
+func (s *State) favoriteEntry(stream string) []menu.ContextItem {
+	if s.deps.Favorites == nil {
+		return nil
+	}
+
+	label := caption.FavoriteLabel
+	if s.favoriteStreams()[stream] {
+		label = caption.UnfavoriteLabel
+	}
+
+	return []menu.ContextItem{{Ask: nil, Label: label, Key: keymap.Favorite}}
 }

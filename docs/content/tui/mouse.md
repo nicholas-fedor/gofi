@@ -166,6 +166,17 @@ A right click on a player's title, artist or album, or on the title, artist, alb
 ╰─────────────────────────╯
 ```
 
+In the Radio view, a right click on a station opens its menu with Play, Add to queue and Edit…, as `enter`, `a` and `e` do. Edit station also removes the station. Favorite, or Unfavorite on a favorite, follows while gofi keeps favorites. In Browse, a station it found offers Play, Add to stations and Favorite.
+
+```text
+╭─ FIP ───────────────╮
+│ Play          enter │
+│ Add to queue      a │
+│ Edit…             e │
+│ Favorite          * │
+╰─────────────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

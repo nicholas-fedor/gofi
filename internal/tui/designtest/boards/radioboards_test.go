@@ -43,6 +43,7 @@ const (
 //   - the Edit station board, open on NTS Radio 1.
 //   - the Import board, with the playlist read and its six stations listed.
 //   - the help overlay over the Radio board.
+//   - the Radio board with a right click on FIP, which opens its context menu.
 //
 // Parameters:
 //   - board: the board's name.
@@ -64,6 +65,8 @@ func radioBoards(board string) (boardBuild, bool) {
 		return radioBoard(nil, importStations), true
 	case "help-overlay-120x36-radio":
 		return radioBoard(nil, func(_ *testing.T, r *rig.Rig) { r.Press(keymap.Help) }), true
+	case "radio-120x36-context-menu":
+		return radioBoard(nil, func(_ *testing.T, r *rig.Rig) { r.RightClick(contextCol, radioContextRow) }), true
 	default:
 		return nil, false
 	}

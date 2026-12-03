@@ -1,0 +1,36 @@
+  gofi › Radio › Browse                / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Browse 250 stations ─────────────────────────────────────────────────────── sort Popular ▾ ─╮
+│  ♫ Artists         1 ││  / Search stations…                   enter play · a add to stations · * favorite · esc back │
+│  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
+│  ♪ Tracks          3 ││                                                                                              │
+│  ◇ Playlists       4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
+│  ≡ Queue 18        5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│▎ ◎ Radio           6 ││  Radio Paradise Main Mix (EU) 320k… AAC     320  US    california, eclectic, fre…    319,146 │
+│                      ││  Radio Paradise Rock Mix 320k AAC   AAC     320  US    california, alternative…       15,441 │
+│  SOURCES           7 ││  Radio Paradise Mellow Mix 320k AAC AAC     320  US    california, alternative…        7,974 │
+│▎ ● Local       1,046 ││  Radio Paradise Main Mix 128 AAC    AAC     128  US    california, eclectic, fre…      6,626 │
+│  ● Jellyfin          ││  Ellinikos 93.2                     MP3     128  GR    ballads, eclectic, greek        6,203 │
+│  ● Navidrome   2,104 ││  BBC╭─ Ellinikos 93.2 ───────╮      HLS          GB    alternative, blues, dance…      3,361 │
+│  ▲ Plex      sign in ││  Rad│ Play             enter │      OGG    1441  US    california, alternative…        2,920 │
+│  + Add source        ││  Som│ Add to stations      a │P3)   MP3     128  US    avant-garde, eclectic, ja…      2,537 │
+│                      ││  Rad│ Favorite             * │C     OGG    1441  US    california, alternative…        2,376 │
+│                      ││  Rad╰────────────────────────╯64k…  AAC      64  US    california, eclectic, fre…      1,868 │
+│                      ││* NTS Radio 1                        MP3     256  GB    community radio, dj sets…       1,850 │
+│                      ││  Radio Paradise Main Mix FLAC       OGG    1441  US    california, eclectic, fre…      1,737 │
+│                      ││  Radio Paradise World/Etc Mix 320k… AAC     320  US    california, eclectic, wor…      1,511 │
+│                      ││  Radio Paradise Main Mix (EU) FLAC… OGG    1442  US    california, eclectic, fre…      1,361 │
+│                      ││  NTS Radio 2                        MP3     256  GB    community radio, dj sets…       1,359 │
+│                      ││× Talk Radio Europe                  MP3     128  ES    eclectic, news, sport, ta…      1,293 │
+│                      ││  FIP (no pub)                       HLS          FR    eclectic, m3u8, public ra…      1,228 │
+│                      ││  Le Bon Mix HiFi Flac 1411 Kbps     OGG          FR    eclectic, electro, jazz…        1,168 │
+│                      ││  Radio Paradise Mellow Mix 64k AAC  AAC      64  US    california, alternative…        1,063 │
+│                      ││  Radio Paradise World/Etc Mix FLAC  OGG    1441  US    california, eclectic, wor…        999 │
+│                      ││  Mousikos 98.6                      AAC+    160  GR    ballads, eclectic, greek          933 │
+│  ⚙ Settings          ││  Radio Paradise Rock Mix FLAC+meta  OGG    1442  US    california, alternative…          906 │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────── 1–22 of 250 ─╯
+╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad               ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%            Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
+│            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
