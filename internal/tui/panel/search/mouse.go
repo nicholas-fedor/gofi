@@ -73,6 +73,20 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return view.ContextMenu{Title: track.Title, Entries: view.PlayEntries(), Places: nil}, nil, true
 }
 
+// CursorZone returns the tag of the row of the result under the cursor, whose menu the menu key
+// opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	row, ok := s.list.Selected()
+	if !ok {
+		return nil
+	}
+
+	return results.RowZone{Row: row}
+}
+
 // DoubleClick acts on a double-click of a row: it selects the result and plays or opens it, as
 // enter does.
 //

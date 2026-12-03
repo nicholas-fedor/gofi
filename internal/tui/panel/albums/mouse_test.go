@@ -187,3 +187,18 @@ func TestBackground(t *testing.T) {
 		}, view.BrowseEntries()...), Places: nil,
 	}, own)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor, the card in
+// the grid, and the detail's track row while the detail shows.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	_, _, ok := s.Context(rowZone{Index: 5})
+	require.True(t, ok)
+	assert.Equal(t, rowZone{Index: 5}, s.CursorZone())
+
+	s.grid.Key(keymap.ViewToggle, s.albums)
+	assert.Equal(t, cardZone{Index: 5}, s.CursorZone(), "the grid")
+}

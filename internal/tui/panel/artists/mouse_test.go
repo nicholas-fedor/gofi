@@ -196,3 +196,15 @@ func TestBackground(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, view.ContextMenu{Title: title, Entries: view.BrowseEntries(), Places: nil}, own)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor of the
+// column with focus.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	_, _, ok := s.Context(rowZone{Pane: paneTracks, Index: 2})
+	require.True(t, ok)
+	assert.Equal(t, rowZone{Pane: paneTracks, Index: 2}, s.CursorZone())
+}

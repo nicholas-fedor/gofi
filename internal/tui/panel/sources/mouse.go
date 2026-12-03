@@ -136,6 +136,18 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return view.ContextMenu{Title: src.Name, Entries: append(entries, search), Places: nil}, nil, true
 }
 
+// CursorZone returns the tag of the card in focus, whose menu the menu key opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	if _, ok := s.focusedSource(); !ok {
+		return nil
+	}
+
+	return cardZone{Index: s.cursor}
+}
+
 // DoubleClick acts on a double-click of a card as enter does. It focuses the card and tests its
 // server or asks to sign in to it. While the add source menu or the remove dialog shows, it does
 // nothing.

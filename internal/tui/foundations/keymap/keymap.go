@@ -160,6 +160,12 @@ const (
 	Favorite = "*"
 	// Help opens the help overlay, and closes it while it shows.
 	Help = "?"
+	// ContextMenu opens the context menu of the row under the cursor, as a right click on the row
+	// does, or the view's own menu where the cursor is on no row.
+	ContextMenu = "shift+f10"
+	// ContextMenuKey is the keyboard's Menu key, which does what ContextMenu does where the
+	// terminal reports it.
+	ContextMenuKey = "menu"
 	// Search opens the Search view from any view of the compact and full layouts. In the
 	// results it moves focus back to the input.
 	Search = "/"

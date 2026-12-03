@@ -46,6 +46,8 @@ var named = map[string]rune{
 	"end":       tea.KeyEnd,
 	"pgup":      tea.KeyPgUp,
 	"pgdown":    tea.KeyPgDown,
+	"f10":       tea.KeyF10,
+	"menu":      tea.KeyMenu,
 }
 
 // Click presses and releases the left button at a cell, and runs every command each starts. Two

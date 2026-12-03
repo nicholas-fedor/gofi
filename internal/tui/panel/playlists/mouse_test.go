@@ -212,3 +212,23 @@ func TestBackground(t *testing.T) {
 	_, _, ok = r.s.Context(view.BackgroundZone{})
 	assert.False(t, ok, "the detail shows")
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the playlist's row, and the row
+// under the detail's cursor while the detail shows.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
+
+	_, cmd, ok := r.s.Context(rowZone{Index: 1})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, rowZone{Index: 1}, r.s.CursorZone())
+
+	cmd, _ = r.s.DoubleClick(rowZone{Index: 1})
+	settle(t, r.s, cmd)
+	require.True(t, r.s.detailed())
+	assert.Equal(t, widget.RowZone{Index: 0}, r.s.CursorZone(), "the detail")
+}

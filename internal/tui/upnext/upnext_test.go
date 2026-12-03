@@ -145,6 +145,25 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok, "an entry no longer queued")
 }
 
+// TestCursorEntry covers the entry under the Up next panel's cursor, which the menu key opens a menu
+// on, and none for an empty queue.
+func TestCursorEntry(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
+	panel := newPanel(t, &st, nil, nil)
+
+	panel.OpenFocus(focusHeight, &st)
+	panel.Point(&st, st.Queue[34].ID)
+
+	id, ok := panel.CursorEntry(&st)
+	require.True(t, ok)
+	assert.Equal(t, st.Queue[34].ID, id)
+
+	_, ok = panel.CursorEntry(&playback.State{})
+	assert.False(t, ok, "an empty queue")
+}
+
 // TestMiniKey covers the Mini player's queue:
 //   - the list keys move its cursor over the entries up next.
 //   - enter plays the entry under the cursor.

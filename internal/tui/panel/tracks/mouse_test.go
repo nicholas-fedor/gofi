@@ -144,3 +144,15 @@ func TestBackground(t *testing.T) {
 		Title: title, Entries: append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...), Places: nil,
 	}, own)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the row of the track under the
+// cursor.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	state, _, _ := shownTracks(t, 250, 250)
+
+	_, _, ok := state.Context(rowZone{Index: 7})
+	require.True(t, ok)
+	assert.Equal(t, rowZone{Index: 7}, state.CursorZone())
+}

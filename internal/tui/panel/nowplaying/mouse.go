@@ -102,6 +102,18 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	}
 }
 
+// CursorZone returns the tag of the current track's title, whose menu the menu key opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	if _, ok := s.rt.State().CurrentItem(); !ok {
+		return nil
+	}
+
+	return trackZone{}
+}
+
 // DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
 //
 // Parameters:

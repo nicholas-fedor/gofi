@@ -76,6 +76,8 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `←`, `→` | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
 | `esc`    | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
 
+`shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
+
 In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 
 ## Playlists view

@@ -90,6 +90,15 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return own, nil, ok
 }
 
+// CursorZone returns the tag of the theme row under the cursor while the Appearance section's
+// theme list shows, whose menu the menu key opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	return s.appearance.CursorZone()
+}
+
 // DoubleClick handles a double-click on a theme row, which keeps the theme, as enter does.
 //
 // Parameters:

@@ -139,6 +139,7 @@ func Groups(bound *Bindings) []keymap.Group {
 			},
 			{Caps: keymap.Favorite, Text: "favorite", Keys: []string{keymap.Favorite}},
 			{Caps: keymap.AddTo, Text: "add to playlist", Keys: []string{keymap.AddTo, keymap.AddToShift}},
+			{Caps: "⇧F10", Text: "menu", Keys: []string{keymap.ContextMenu, keymap.ContextMenuKey}},
 		}},
 	}
 }

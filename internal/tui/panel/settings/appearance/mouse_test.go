@@ -94,3 +94,19 @@ func TestContext(t *testing.T) {
 	_, ok = rig.state.Context(ChoiceZone{Mode: theme.ModeLight})
 	assert.False(t, ok)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the theme row under the cursor while
+// the theme list has focus, and none while the appearance choice has it.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	rig := newBoardRig(t)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: panelWidth, Height: panelHeight})
+
+	_, ok := rig.state.Context(ThemeRowZone{Index: 6})
+	require.True(t, ok)
+	assert.Equal(t, ThemeRowZone{Index: 6}, rig.state.CursorZone())
+
+	rig.state.focus = focusAppearance
+	assert.Nil(t, rig.state.CursorZone())
+}

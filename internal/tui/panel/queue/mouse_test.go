@@ -166,3 +166,21 @@ func TestBackground(t *testing.T) {
 		{Ask: nil, Label: caption.ClearLabel, Key: keymap.Clear},
 	}, Places: nil}, own)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the entry under the cursor, and none
+// for an empty queue.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
+
+	state.Open()
+	_, _, ok := state.Context(rowZone{Index: 2})
+	require.True(t, ok)
+	assert.Equal(t, rowZone{Index: 2}, state.CursorZone())
+
+	empty := playback.State{}
+	idle, _ := newTestState(t, &empty)
+	assert.Nil(t, idle.CursorZone())
+}

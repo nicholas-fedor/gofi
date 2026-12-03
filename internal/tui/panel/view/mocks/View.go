@@ -284,6 +284,52 @@ func (_c *MockView_Crumbs_Call) RunAndReturn(run func() []string) *MockView_Crum
 	return _c
 }
 
+// CursorZone provides a mock function for the type MockView
+func (_mock *MockView) CursorZone() any {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for CursorZone")
+	}
+
+	var r0 any
+	if returnFunc, ok := ret.Get(0).(func() any); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(any)
+		}
+	}
+	return r0
+}
+
+// MockView_CursorZone_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CursorZone'
+type MockView_CursorZone_Call struct {
+	*mock.Call
+}
+
+// CursorZone is a helper method to define mock.On call
+func (_e *MockView_Expecter) CursorZone() *MockView_CursorZone_Call {
+	return &MockView_CursorZone_Call{Call: _e.mock.On("CursorZone")}
+}
+
+func (_c *MockView_CursorZone_Call) Run(run func()) *MockView_CursorZone_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockView_CursorZone_Call) Return(anyMoqParam any) *MockView_CursorZone_Call {
+	_c.Call.Return(anyMoqParam)
+	return _c
+}
+
+func (_c *MockView_CursorZone_Call) RunAndReturn(run func() any) *MockView_CursorZone_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DoubleClick provides a mock function for the type MockView
 func (_mock *MockView) DoubleClick(tag any) (tea.Cmd, bool) {
 	ret := _mock.Called(tag)

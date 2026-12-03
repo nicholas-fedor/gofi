@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
+	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
 // Key handles a global or playback key press and returns the command it starts, if any.
@@ -33,6 +35,8 @@ func (m *Model) Key(key string) tea.Cmd {
 		return tea.Quit
 	case keymap.Refresh:
 		return m.panel.RefreshSource()
+	case keymap.ContextMenu, keymap.ContextMenuKey:
+		return m.mouse.OpenMenu(m.menuTarget())
 	default:
 		if cmd, ok := m.keys.Key(key, m.state); ok {
 			return cmd
@@ -105,4 +109,38 @@ func (m *Model) press(key string) tea.Cmd {
 	}
 
 	return m.Key(key)
+}
+
+// menuTarget returns what the menu key opens a context menu on: the entry under the Up next
+// panel's cursor while that panel has focus, or else the zone under the cursor of the view the
+// main panel shows.
+//
+// Returns:
+//   - func(tag any) bool: reports whether a zone's tag is the target, or nil for no target, where
+//     the key opens the view's own menu.
+func (m *Model) menuTarget() func(tag any) bool {
+	if m.regions.Focus() == frame.FocusUpNext {
+		id, ok := m.upNext.CursorEntry(m.state)
+		if !ok {
+			return nil
+		}
+
+		return func(tag any) bool {
+			zone, ok := tag.(upnext.PanelZone)
+
+			return ok && zone.ID == id
+		}
+	}
+
+	part := m.panel.Cover().ShownPart()
+	if part == nil {
+		return nil
+	}
+
+	want := part.CursorZone()
+	if want == nil {
+		return nil
+	}
+
+	return func(tag any) bool { return tag == want }
 }

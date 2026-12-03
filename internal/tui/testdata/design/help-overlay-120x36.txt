@@ -17,7 +17,7 @@
 │             │  q         close                                             [ ]       change source     │  10   71:50 │
 │             │  Q         quit gofi                                         *         favorite          │  15   48:51 │
 │             │  ctrl+r    refresh source                                    P         add to playlist   │  12   55:39 │
-│             │  ctrl+s    source menu                                                                   │  23   66:07 │
+│             │  ctrl+s    source menu                                       ⇧F10      menu              │  23   66:07 │
 │             │  ctrl+o    sort menu                                                                     │  12   47:36 │
 │             │                                                                                          │  11   48:36 │
 │             │  Mouse: click selects · double-click plays · right-click opens a menu · scroll           │   4   48:27 │

@@ -74,6 +74,18 @@ func (d *Detail) Context(tag any) (view.ContextMenu, bool) {
 	return view.ContextMenu{Title: row.Title(), Entries: d.contextEntries(&row), Places: nil}, true
 }
 
+// CursorZone returns the tag of the row under the cursor, whose menu the menu key opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (d *Detail) CursorZone() any {
+	if d.list.Pos.Cursor >= len(d.list.Tracks) {
+		return nil
+	}
+
+	return detail.RowZone{Index: d.list.Pos.Cursor}
+}
+
 // DoubleClick acts on a double-click of a track, which selects the track and plays from it.
 //
 // Parameters:

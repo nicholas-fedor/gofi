@@ -164,3 +164,13 @@ func TestMarkSpan(t *testing.T) {
 	require.Len(t, zones, 1, "left of the panel and below it mark nothing")
 	assert.Equal(t, inside.Col+inside.Width-endInset-4, zones[0].Width, "cut before the panel's end")
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the current track's title, and none
+// with nothing playing.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.NowPlayingState()
+	assert.Equal(t, trackZone{}, partOf(t, &st, viewmocks.NewMockPlayer(t)).CursorZone())
+	assert.Nil(t, partOf(t, &playback.State{}, viewmocks.NewMockPlayer(t)).CursorZone())
+}

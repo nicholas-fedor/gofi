@@ -90,6 +90,19 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return own, cmd, true
 }
 
+// CursorZone returns the tag of the row under the cursor of the column with focus, whose menu the
+// menu key opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	if _, ok := s.Focused(); !ok {
+		return nil
+	}
+
+	return rowZone{Pane: s.focus, Index: s.visible(s.focus, s.rows).Cursor}
+}
+
 // DoubleClick acts on a double-click of a row as enter does: it moves into an artist's albums,
 // and plays an album or an album from a track.
 //

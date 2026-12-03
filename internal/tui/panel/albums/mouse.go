@@ -124,6 +124,27 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	}
 }
 
+// CursorZone returns the tag of the zone under the cursor, whose menu the menu key opens: the
+// album's row or card, or the track's row while the detail shows.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	if s.detail.Showing() {
+		return s.detail.CursorZone()
+	}
+
+	if _, ok := s.albums.Focused(); !ok {
+		return nil
+	}
+
+	if s.grid.On() {
+		return cardZone{Index: s.albums.Cursor()}
+	}
+
+	return rowZone{Index: s.albums.Cursor()}
+}
+
 // DoubleClick acts on a double-click of a row or a card: it selects the album and opens its album
 // detail, as enter does. In the album detail, a double-click on a track plays the album from it.
 //

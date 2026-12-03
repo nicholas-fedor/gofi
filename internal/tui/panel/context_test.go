@@ -256,3 +256,31 @@ func TestBackgroundContext(t *testing.T) {
 		assert.Equal(t, before, r.Frame(), "no menu on the sidebar's empty rows")
 	})
 }
+
+// TestMenuKeyTargets covers what the menu key opens a menu on beside a view's row:
+//   - the Queue view with an empty queue, where the cursor is on no row, opens the view's own menu.
+//   - while the Up next panel of a 200-column window has focus, the entry under its cursor.
+func TestMenuKeyTargets(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+
+		r.Press(panelview.TabQueue.Key(), keymap.ContextMenu)
+		require.Contains(t, r.Frame(), "─ Queue ─", "the view's own menu")
+		r.Press(keymap.Esc)
+
+		angel, teardrop := queue.ItemOf(library.LocalTrack("Angel")), queue.ItemOf(library.LocalTrack("Teardrop"))
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: angel, ID: 1}, {Item: teardrop, ID: 2}}, Current: 1,
+			Status: playback.StatusPlaying, Volume: 1,
+		}))
+		r.Size(200, 50)
+		r.Press(panelview.TabAlbums.Key(), keymap.NextFocus, keymap.Down, keymap.ContextMenu)
+
+		frame := r.Frame()
+		require.Contains(t, frame, "─ "+teardrop.Title+" ─", "the entry under the Up next panel's cursor")
+		assert.Contains(t, frame, "│ Remove")
+	})
+}

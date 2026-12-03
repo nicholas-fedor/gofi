@@ -315,6 +315,39 @@ func TestContextMenu(t *testing.T) {
 	})
 }
 
+// TestMenuKey covers the menu key opening the context menu of the row under the cursor at the row,
+// as a right click on it does:
+//   - shift+f10 opens the menu of the track under the Tracks view's cursor.
+//   - the Menu key does the same.
+//   - in the mini layout the key opens nothing.
+func TestMenuKey(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}, nil, nil)
+
+		tracks.clickText(t, "♪ Tracks", 0)
+		_, row := tracks.cellOf(t, "Glory Box", 0)
+		tracks.clickText(t, "Glory Box", 0)
+
+		for _, key := range []string{keymap.ContextMenu, keymap.ContextMenuKey} {
+			tracks.Press(key)
+			require.Contains(t, tracks.Lines()[row+1], "─ Glory Box ─", "%s opens the menu below the row", key)
+
+			tracks.Press("esc")
+			assert.NotContains(t, tracks.Lines()[row+1], "─ Glory Box ─")
+		}
+
+		tracks.Size(37, 12)
+		before := tracks.Lines()
+		tracks.Press(keymap.ContextMenu)
+		assert.Equal(t, before, tracks.Lines(), "no menu in the mini layout")
+	})
+}
+
 // TestDetailContextMenu covers a right click on a track of the album detail opening its context
 // menu, titled with the track, with the detail's own entries first.
 func TestDetailContextMenu(t *testing.T) {

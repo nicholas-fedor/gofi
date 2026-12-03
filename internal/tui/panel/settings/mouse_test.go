@@ -281,3 +281,16 @@ func importZone(t *testing.T, state *State) any {
 
 	return tag
 }
+
+// TestThemeCursorZone covers the zone the menu key opens a menu at in Settings: the Appearance
+// section's theme row under the cursor.
+func TestThemeCursorZone(t *testing.T) {
+	t.Parallel()
+
+	rig := newBoardRig(t)
+	rig.state.Resize(layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight})
+
+	_, _, ok := rig.state.Context(appearance.ThemeRowZone{Index: 6})
+	require.True(t, ok)
+	assert.Equal(t, appearance.ThemeRowZone{Index: 6}, rig.state.CursorZone())
+}

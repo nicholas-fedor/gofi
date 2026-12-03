@@ -108,3 +108,17 @@ func recentRig(t *testing.T) *rig {
 
 	return builtinRig(t, 1)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor, and none
+// past the loaded rows.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	r := likedRig(t)
+	r.d.list.Point(2)
+
+	assert.Equal(t, detail.RowZone{Index: 2}, r.d.CursorZone())
+
+	r.d.list.Pos.Cursor = len(r.d.list.Tracks)
+	assert.Nil(t, r.d.CursorZone())
+}

@@ -4,6 +4,8 @@
 package mouse
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -15,12 +17,69 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// rightClick opens the context menu of the zone a right click hit, at the pointer: an Up next
-// entry's, a row's of the view the main panel shows, or the view's own menu where the main panel
-// holds no zone. It closes the Add to playlist menu or a
-// context menu already open first. While a view's menu, the help overlay or a
-// dialog is open, a right click does nothing. It gives the focus to the panel it hits, as a click
+// OpenMenu opens a context menu as the menu key asks: at the zone of the frame on screen that
+// target picks, as a right click on it would, or the view's own menu at the main panel's top left
+// where no zone is the target. It does nothing in the mini layout.
+//
+// Parameters:
+//   - target: reports whether a zone's tag is the target, or nil for none.
+//
+// Returns:
+//   - tea.Cmd: what moving the cursor to the row started, or nil.
+func (m *Mouse) OpenMenu(target func(tag any) bool) tea.Cmd {
+	width, height := m.size()
+	if !layout.Browses(layout.For(width, height)) {
+		return nil
+	}
+
+	if target != nil {
+		for _, v := range slices.Backward(m.zones) {
+			if zone := v; target(zone.Tag) {
+				return m.contextAt(zone.Col+1, zone.Row, zone.Tag)
+			}
+		}
+	}
+
+	main := layout.MainPanel(width, height)
+
+	return m.contextAt(main.Col+1, main.Row+1, view.BackgroundZone{})
+}
+
+// contextAt opens the context menu of a zone at a cell: an Up next entry's, a row's of the view the
+// main panel shows, or the view's own menu where the main panel holds no zone. It closes the Add
+// to playlist menu or a context menu already open first. While a view's menu, the help overlay or a
+// dialog is open, it does nothing. It gives the focus to the panel the cell lies in, as a click
 // does.
+//
+// Parameters:
+//   - col: the cell's column, where the menu opens.
+//   - row: the cell's row.
+//   - tag: the tag of the zone at the cell, or nil for none.
+//
+// Returns:
+//   - tea.Cmd: what moving the cursor to the row started, or nil.
+func (m *Mouse) contextAt(col, row int, tag any) tea.Cmd {
+	width, height := m.size()
+	if m.help.Open || m.dialogs.Holds(width, height) || m.panel.Cover().Menu() != nil {
+		return nil
+	}
+
+	m.panel.CloseMenus()
+	m.focus(col, row, tag)
+
+	if m.zoneContext(tag, col, row) {
+		return nil
+	}
+
+	if tag == nil && layout.Browses(layout.For(width, height)) && layout.MainPanel(width, height).Holds(col, row) {
+		tag = view.BackgroundZone{}
+	}
+
+	return m.panel.ContextClick(tag, col, row)
+}
+
+// rightClick opens the context menu of the zone a right click hit, at the pointer, as
+// [Mouse.contextAt] does.
 //
 // Parameters:
 //   - at: where the press came.
@@ -28,26 +87,9 @@ import (
 // Returns:
 //   - tea.Cmd: what moving the cursor to the row started, or nil.
 func (m *Mouse) rightClick(at tea.Mouse) tea.Cmd {
-	width, height := m.size()
-	if m.help.Open || m.dialogs.Holds(width, height) || m.panel.Cover().Menu() != nil {
-		return nil
-	}
-
 	zone, _ := m.zones.At(at.X, at.Y)
 
-	m.panel.CloseMenus()
-	m.focus(at.X, at.Y, zone.Tag)
-
-	if m.zoneContext(zone.Tag, at.X, at.Y) {
-		return nil
-	}
-
-	tag := zone.Tag
-	if tag == nil && layout.Browses(layout.For(width, height)) && layout.MainPanel(width, height).Holds(at.X, at.Y) {
-		tag = view.BackgroundZone{}
-	}
-
-	return m.panel.ContextClick(tag, at.X, at.Y)
+	return m.contextAt(at.X, at.Y, zone.Tag)
 }
 
 // zoneContext opens the context menu of a zone of the chrome a right click hit:

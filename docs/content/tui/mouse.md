@@ -209,6 +209,8 @@ A right click on the main panel where it holds no row, such as below a short lis
 ╰───────────────╯
 ```
 
+`shift+F10`, or the Menu key where the terminal sends it, opens the same menu for the row under the cursor, at the row, or the view's own menu where the cursor is on no row.
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

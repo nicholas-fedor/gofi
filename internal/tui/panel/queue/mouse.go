@@ -87,6 +87,20 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	}, nil, true
 }
 
+// CursorZone returns the tag of the row of the entry under the cursor, whose menu the menu key
+// opens.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	st := s.rt.State()
+	if len(st.Queue) == 0 {
+		return nil
+	}
+
+	return rowZone{Index: s.cursor.Position(st)}
+}
+
 // DoubleClick acts on a double-click of one of the Queue view's zones: a row plays its entry, as
 // enter does.
 //

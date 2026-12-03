@@ -242,3 +242,13 @@ func TestSourcesBackground(t *testing.T) {
 		{Ask: nil, Label: caption.AddSourceLabel, Key: keymap.New},
 	}, Places: nil}, own)
 }
+
+// TestSourcesCursorZone covers the zone the menu key opens a menu at: the card in focus.
+func TestSourcesCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
+	s.cursor = 2
+
+	assert.Equal(t, cardZone{Index: 2}, s.CursorZone())
+}

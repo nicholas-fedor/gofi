@@ -134,6 +134,22 @@ func (p *Panel) Cursor() int {
 	return p.cursor
 }
 
+// CursorEntry returns the ID of the entry under the Up next panel's cursor.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//
+// Returns:
+//   - uint64: the entry's ID in the queue.
+//   - bool: whether the queue holds an entry.
+func (p *Panel) CursorEntry(st *playback.State) (uint64, bool) {
+	if len(st.Queue) == 0 {
+		return 0, false
+	}
+
+	return st.Queue[p.list.Position(st)].ID, true
+}
+
 // FocusKey handles a key press while the Up next panel has focus.
 //
 // Its keys are the Queue view's, as [table.QueueCursor.Key] lists them, and the panel scrolls to

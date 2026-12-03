@@ -113,6 +113,23 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return view.ContextMenu{Title: listed.Name, Entries: entries, Places: nil}, nil, true
 }
 
+// CursorZone returns the tag of the row of the station under the cursor, whose menu the menu key
+// opens, of Browse while it shows.
+//
+// Returns:
+//   - any: the tag, or nil while the cursor is on no row.
+func (s *State) CursorZone() any {
+	if s.browse.Showing() {
+		return s.browse.CursorZone()
+	}
+
+	if _, ok := s.station(); !ok {
+		return nil
+	}
+
+	return rowZone{Index: s.pos.Cursor}
+}
+
 // DoubleClick acts on a double-click of a row: it selects the station and plays it, as enter
 // does. A double-click of a station Browse found plays it. While a picker's menu of Browse shows,
 // a double-click does nothing.

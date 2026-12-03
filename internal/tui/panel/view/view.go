@@ -31,6 +31,9 @@ type Pointer interface {
 	// click does, and returns the row's title and the entries of its context menu that are the
 	// view's own, with what moving the cursor started. It reports false for a zone with no menu.
 	Context(tag any) (ContextMenu, tea.Cmd, bool)
+	// CursorZone returns the tag of the zone under the view's cursor, whose menu the menu key
+	// opens as a right click on the zone would, or nil while the cursor is on no row.
+	CursorZone() any
 }
 
 // Shown is a view as the TUI reads it while the main panel shows it: the row under its cursor,

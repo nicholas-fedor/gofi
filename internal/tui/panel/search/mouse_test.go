@@ -105,3 +105,18 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	_, ok = s.Scroll(scopeZone{}, keymap.Down)
 	assert.False(t, ok)
 }
+
+// TestCursorZone covers the zone the menu key opens a menu at: the row of the result under the
+// cursor.
+func TestCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s := navidromeState(t, nil)
+	openAt(s, 30)
+
+	track := rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 0)
+
+	_, _, ok := s.Context(results.RowZone{Row: track})
+	require.True(t, ok)
+	assert.Equal(t, results.RowZone{Row: track}, s.CursorZone())
+}

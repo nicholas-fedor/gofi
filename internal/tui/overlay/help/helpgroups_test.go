@@ -521,7 +521,7 @@ func TestDrawHelpCompact(t *testing.T) {
 			"│  q       close                                    [ ]     change source   │",
 			"│  Q       quit gofi                                *       favorite        │",
 			"│  ctrl+r  refresh source                           P       add to playlist │",
-			"│  ctrl+s  source menu                                                      │",
+			"│  ctrl+s  source menu                              ⇧F10    menu            │",
 			"│  ctrl+o  sort menu                                                        │",
 			"╰─────────────────────────────────────────────────────────────── esc close ─╯",
 		}, cutRows(r.Lines(), box))

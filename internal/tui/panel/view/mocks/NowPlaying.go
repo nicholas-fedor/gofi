@@ -317,6 +317,52 @@ func (_c *MockNowPlaying_Crumbs_Call) RunAndReturn(run func() []string) *MockNow
 	return _c
 }
 
+// CursorZone provides a mock function for the type MockNowPlaying
+func (_mock *MockNowPlaying) CursorZone() any {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for CursorZone")
+	}
+
+	var r0 any
+	if returnFunc, ok := ret.Get(0).(func() any); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(any)
+		}
+	}
+	return r0
+}
+
+// MockNowPlaying_CursorZone_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CursorZone'
+type MockNowPlaying_CursorZone_Call struct {
+	*mock.Call
+}
+
+// CursorZone is a helper method to define mock.On call
+func (_e *MockNowPlaying_Expecter) CursorZone() *MockNowPlaying_CursorZone_Call {
+	return &MockNowPlaying_CursorZone_Call{Call: _e.mock.On("CursorZone")}
+}
+
+func (_c *MockNowPlaying_CursorZone_Call) Run(run func()) *MockNowPlaying_CursorZone_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockNowPlaying_CursorZone_Call) Return(anyMoqParam any) *MockNowPlaying_CursorZone_Call {
+	_c.Call.Return(anyMoqParam)
+	return _c
+}
+
+func (_c *MockNowPlaying_CursorZone_Call) RunAndReturn(run func() any) *MockNowPlaying_CursorZone_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DoubleClick provides a mock function for the type MockNowPlaying
 func (_mock *MockNowPlaying) DoubleClick(tag any) (tea.Cmd, bool) {
 	ret := _mock.Called(tag)

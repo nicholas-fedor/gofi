@@ -295,3 +295,22 @@ func TestRadioBackground(t *testing.T) {
 	require.True(t, ok)
 	assert.Contains(t, own.Entries, menu.ContextItem{Ask: nil, Label: caption.BrowseLabel, Key: keymap.Browse})
 }
+
+// TestRadioCursorZone covers the zone the menu key opens a menu at: the station under the list's
+// cursor, and the station under Browse's while Browse shows.
+func TestRadioCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s := radioWith(t, &fakePlayer{}, 27)
+	_, _, ok := s.Context(rowZone{Index: 2})
+	require.True(t, ok)
+	assert.Equal(t, rowZone{Index: 2}, s.CursorZone())
+
+	browsing, _, _ := browsingRadio(t)
+	third := browseZone(t, browsing, radio.BrowseStations()[2].Name, "browse.foundZone {Index:2}")
+
+	_, cmd, ok := browsing.Context(third)
+	require.True(t, ok)
+	settleView(t, browsing, cmd)
+	assert.Equal(t, third, browsing.CursorZone())
+}

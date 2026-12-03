@@ -170,3 +170,17 @@ func TestDetailPlayZonePlay(t *testing.T) {
 
 	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, []queue.Item(nil)), "nothing plays without items")
 }
+
+// TestDetailCursorZone covers the zone the menu key opens a menu at: the row of the track under the
+// cursor, and none before the tracks load.
+func TestDetailCursorZone(t *testing.T) {
+	t.Parallel()
+
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
+	s.list.Point(3)
+
+	assert.Equal(t, widget.RowZone{Index: 3}, s.CursorZone())
+
+	s.list.Tracks = nil
+	assert.Nil(t, s.CursorZone(), "no tracks yet")
+}
