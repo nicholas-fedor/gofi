@@ -169,8 +169,8 @@ func (c *Controller) Restore(ctx context.Context, saved *queue.Saved) error {
 			c.resumeAt = c.state.Position
 		}
 
-		c.state.Volume = volumeOr(saved.Volume, 1)
-		c.sink.SetVolume(c.state.Volume)
+		c.state.Volume, c.state.Muted = volumeOr(saved.Volume, 1), false
+		c.sink.SetVolume(c.state.OutputVolume())
 
 		c.state.Repeat = saved.Repeat
 
@@ -220,12 +220,22 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
-// SetVolume sets the output gain, clamped to the range 0 to 1. A volume that is not a number,
-// such as one sent over D-Bus, leaves the gain as it is.
+// SetMuted silences the output, or brings it back to the volume, which a mute keeps as it is.
+func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
+	return c.do(ctx, func(context.Context) error {
+		c.state.Muted = muted
+		c.sink.SetVolume(c.state.OutputVolume())
+
+		return nil
+	})
+}
+
+// SetVolume sets the output gain, clamped to the range 0 to 1, and ends a mute. A volume that is
+// not a number, such as one sent over D-Bus, leaves the gain as it is.
 func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	return c.do(ctx, func(context.Context) error {
-		c.state.Volume = volumeOr(volume, c.state.Volume)
-		c.sink.SetVolume(c.state.Volume)
+		c.state.Volume, c.state.Muted = volumeOr(volume, c.state.Volume), false
+		c.sink.SetVolume(c.state.OutputVolume())
 
 		return nil
 	})

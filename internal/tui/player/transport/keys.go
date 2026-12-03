@@ -25,15 +25,17 @@ type Controls interface {
 	Prev(ctx context.Context) error
 	// Seek moves the current entry to pos.
 	Seek(ctx context.Context, pos time.Duration) error
-	// SetVolume sets the volume, from 0 to 1.
+	// SetVolume sets the volume, from 0 to 1, and ends a mute.
 	SetVolume(ctx context.Context, volume float64) error
+	// SetMuted silences the output, or brings it back to the volume.
+	SetMuted(ctx context.Context, muted bool) error
 	// SetRepeat sets the repeat mode.
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }
 
-// Keys is the transport keys of every player, and the volume a mute keeps to restore.
+// Keys is the transport keys of every player.
 //
 // They drive playback as the controls of the button row do when clicked.
 type Keys struct {
@@ -41,8 +43,6 @@ type Keys struct {
 	ctrl Controls
 	// call turns a controller call into a command that reports its failure.
 	call ask.Call
-	// unmuted is the volume to restore when mute ends, or zero when not muted.
-	unmuted float64
 }
 
 // Seek and volume steps of the transport keys.
@@ -55,7 +55,7 @@ const (
 	volumeStep = 0.05
 )
 
-// NewKeys returns the transport keys, not muted.
+// NewKeys returns the transport keys.
 //
 // Parameters:
 //   - ctrl: the controller the keys drive.
@@ -64,7 +64,7 @@ const (
 // Returns:
 //   - *Keys: the keys.
 func NewKeys(ctrl Controls, call ask.Call) *Keys {
-	return &Keys{ctrl: ctrl, call: call, unmuted: 0}
+	return &Keys{ctrl: ctrl, call: call}
 }
 
 // Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys,
@@ -110,23 +110,17 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 	}
 }
 
-// Mute silences output, or restores the volume from before the mute.
+// Mute silences the output, or brings it back to the volume the mute kept.
 //
 // Parameters:
-//   - st: the playback state, for the volume.
+//   - st: the playback state, for whether the output is muted.
 //
 // Returns:
-//   - tea.Cmd: the volume command.
+//   - tea.Cmd: the mute command.
 func (k *Keys) Mute(st *playback.State) tea.Cmd {
-	target := 0.0
+	muted := !st.Muted
 
-	if k.unmuted > 0 {
-		target, k.unmuted = k.unmuted, 0
-	} else if st.Volume > 0 {
-		k.unmuted = st.Volume
-	}
-
-	return k.call(func(ctx context.Context) error { return k.ctrl.SetVolume(ctx, target) })
+	return k.call(func(ctx context.Context) error { return k.ctrl.SetMuted(ctx, muted) })
 }
 
 // Seek moves the current entry to a position, as the seek keys and a drag of the progress bar
@@ -158,8 +152,6 @@ func (k *Keys) Volume(key string, st *playback.State) tea.Cmd {
 	}
 
 	target := playback.VolumeTarget(st.Volume, step)
-
-	k.unmuted = 0
 
 	return k.call(func(ctx context.Context) error { return k.ctrl.SetVolume(ctx, target) })
 }

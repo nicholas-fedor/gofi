@@ -80,6 +80,7 @@ func TestShowStatus(t *testing.T) {
 //   - a playback error.
 //   - an empty queue.
 //   - an entry that is opening.
+//   - a muted output, whose volume is the level it returns to.
 func TestWriteStatus(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +97,12 @@ func TestWriteStatus(t *testing.T) {
 		"error  decode failed\n", out.String())
 
 	require.ErrorIs(t, writeStatus(failWriter{}, &st), errWrite)
+
+	muted := designStatus()
+	muted.Muted = true
+	out.Reset()
+	require.NoError(t, writeStatus(&out, &muted))
+	assert.Contains(t, out.String(), " · volume 70% muted · ")
 
 	radio := designStatus()
 	radio.StreamTitle = "Air - La femme d'argent"

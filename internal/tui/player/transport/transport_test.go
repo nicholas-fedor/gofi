@@ -74,12 +74,28 @@ func TestRepeatGlyph(t *testing.T) {
 	assert.False(t, repeatOn(queue.Repeat(9)))
 }
 
-// TestVolumeText covers the volume rounding to a whole percentage after the note glyph.
-func TestVolumeText(t *testing.T) {
+// TestVolumeLabel covers the volume as the players show it: the note and the percentage in
+// text-muted, and while muted the muted glyph and the level the output returns to in text-dim.
+func TestVolumeLabel(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "♪ 72%", VolumeText(0.72))
-	assert.Equal(t, "♪ 100%", VolumeText(1))
+	pal := designtest.Palette(t)
+
+	label, paint := VolumeLabel(&playback.State{Volume: 0.72}, pal)
+	assert.Equal(t, "♪ 72%", label)
+	assert.Equal(t, pal.Muted, paint)
+
+	label, paint = VolumeLabel(&playback.State{Volume: 0.72, Muted: true}, pal)
+	assert.Equal(t, "× 72%", label)
+	assert.Equal(t, pal.Dim, paint)
+}
+
+// TestPercentText covers the volume rounding to a whole percentage.
+func TestPercentText(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "72%", percentText(0.72))
+	assert.Equal(t, "100%", percentText(1))
 	assert.Equal(t, "0%", percentText(0.004))
 }
 

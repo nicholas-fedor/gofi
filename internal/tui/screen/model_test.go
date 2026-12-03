@@ -101,8 +101,8 @@ func TestSeekDoesNotGoBelowZero(t *testing.T) {
 	})
 }
 
-// TestMuteRestoresVolume covers mute silencing output and a second mute restoring the volume
-// from before it.
+// TestMuteRestoresVolume covers mute asking the controller to silence the output, and a second
+// mute, once the state shows it muted, asking it to bring the volume back.
 func TestMuteRestoresVolume(t *testing.T) {
 	t.Parallel()
 
@@ -110,14 +110,14 @@ func TestMuteRestoresVolume(t *testing.T) {
 		r := newTestModel(t, "dark")
 
 		mock.InOrder(
-			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
-			r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.72)).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once(),
+			r.Ctrl.EXPECT().SetMuted(mock.Anything, false).Return(nil).Once(),
 		)
 
 		r.Pressed("m")
 
 		muted := designtest.State()
-		muted.Volume = 0
+		muted.Muted = true
 		r.Send(live.StateMsg(muted))
 
 		r.Pressed("m")

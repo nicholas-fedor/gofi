@@ -26,6 +26,8 @@ const (
 	loadingStatus = "loading"
 	// offlineStatus is the status a JSON follow writes while gofi is not running.
 	offlineStatus = "offline"
+	// mutedWord follows the volume while the output is muted.
+	mutedWord = "muted"
 )
 
 // showStatus writes what is playing.
@@ -79,7 +81,8 @@ func showStatusJSON(ctx context.Context, player Player, out io.Writer) error {
 func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	offline := remote.Status{
 		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", Entry: nil, Version: 0, QueueVersion: 0,
-		Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false, Loading: false,
+		Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false, Muted: false,
+		Loading: false,
 	}
 
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
@@ -129,15 +132,20 @@ func writeStatus(out io.Writer, st *remote.Status) error {
 		shuffle = "on"
 	}
 
+	volume := fmt.Sprintf("%d%%", int(math.Round(st.Volume*percent)))
+	if st.Muted {
+		volume += " " + mutedWord
+	}
+
 	status := st.Status
 	if st.Loading {
 		status = loadingStatus
 	}
 
-	err := output.Line(out, "%s  %s\n%s / %s%svolume %d%%%srepeat %s%sshuffle %s\n",
+	err := output.Line(out, "%s  %s\n%s / %s%svolume %s%srepeat %s%sshuffle %s\n",
 		status, now,
 		format.Clock(msDuration(st.PositionMs)), format.Clock(msDuration(st.DurationMs)), separator,
-		int(math.Round(st.Volume*percent)), separator, st.Repeat, separator, shuffle)
+		volume, separator, st.Repeat, separator, shuffle)
 	if err != nil {
 		return err
 	}

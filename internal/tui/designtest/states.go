@@ -218,8 +218,8 @@ func playing(queued []queue.Entry, current uint64) playback.State {
 		Err: nil, StreamTitle: "", Queue: queued, Stream: audio.Live{}, Gain: replaygain.Applied{},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: BoardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
-		Shuffle:      false,
-		Reconnecting: false, Loading: false, Output: output.Device{Backend: "", Format: "", SampleRate: 0},
+		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,
+		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }
 

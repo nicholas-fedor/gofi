@@ -116,7 +116,9 @@ func DrawBlock(
 	if _, ok := st.NowPlaying(); ok {
 		col := tr.FollowCol()
 
-		volumeEnd = col + cv.Text(col, tr.Row, transport.VolumeText(st.Volume), pal.Muted, -1)
+		label, paint := transport.VolumeLabel(st, pal)
+
+		volumeEnd = col + cv.Text(col, tr.Row, label, paint, -1)
 		cv.Mark(col, tr.Row, volumeEnd-col, 1, transport.VolumeZone{})
 	}
 

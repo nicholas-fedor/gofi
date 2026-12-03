@@ -666,6 +666,63 @@ func (_c *MockControls_Seek_Call) RunAndReturn(run func(ctx context.Context, pos
 	return _c
 }
 
+// SetMuted provides a mock function for the type MockControls
+func (_mock *MockControls) SetMuted(ctx context.Context, muted bool) error {
+	ret := _mock.Called(ctx, muted)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetMuted")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bool) error); ok {
+		r0 = returnFunc(ctx, muted)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_SetMuted_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetMuted'
+type MockControls_SetMuted_Call struct {
+	*mock.Call
+}
+
+// SetMuted is a helper method to define mock.On call
+//   - ctx context.Context
+//   - muted bool
+func (_e *MockControls_Expecter) SetMuted(ctx any, muted any) *MockControls_SetMuted_Call {
+	return &MockControls_SetMuted_Call{Call: _e.mock.On("SetMuted", ctx, muted)}
+}
+
+func (_c *MockControls_SetMuted_Call) Run(run func(ctx context.Context, muted bool)) *MockControls_SetMuted_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 bool
+		if args[1] != nil {
+			arg1 = args[1].(bool)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_SetMuted_Call) Return(err error) *MockControls_SetMuted_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_SetMuted_Call) RunAndReturn(run func(ctx context.Context, muted bool) error) *MockControls_SetMuted_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetRepeat provides a mock function for the type MockControls
 func (_mock *MockControls) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	ret := _mock.Called(ctx, mode)

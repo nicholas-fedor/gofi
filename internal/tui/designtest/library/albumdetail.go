@@ -102,7 +102,7 @@ func DetailPlayback(key string) playback.State {
 		Gain: replaygain.Applied{}, Version: 0, QueueVersion: 0, Seeks: 0, Current: 1,
 		Position: designtest.MinSec(2, 7), Duration: designtest.MinSec(6, 5), Volume: 0.72,
 		Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
-		Shuffle: false, Reconnecting: false, Loading: false,
+		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

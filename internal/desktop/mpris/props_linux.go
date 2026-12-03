@@ -100,7 +100,7 @@ func playerProps(st *playback.State) map[string]dbus.Variant {
 		"MaximumRate":    dbus.MakeVariant(normalRate),
 		propShuffle:      dbus.MakeVariant(st.Shuffle),
 		propMetadata:     dbus.MakeVariant(metadata(st)),
-		propVolume:       dbus.MakeVariant(st.Volume),
+		propVolume:       dbus.MakeVariant(st.OutputVolume()),
 		propPosition:     dbus.MakeVariant(st.Position.Microseconds()),
 		"CanGoNext":      dbus.MakeVariant(canGoNext(st, idx)),
 		"CanGoPrevious":  dbus.MakeVariant(current),

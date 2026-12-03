@@ -271,8 +271,8 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 // TestWheelVolume covers the wheel over the volume at each window size that shows it.
 //
-// A step up turns the volume up by the volume key's step and ends a mute. A step down turns it
-// down by the same step.
+// A step up turns the volume up by the volume key's step from the level a mute kept, which ends
+// the mute. A step down turns it down by the same step.
 func TestWheelVolume(t *testing.T) {
 	t.Parallel()
 
@@ -283,28 +283,23 @@ func TestWheelVolume(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				r := mouseRig(t, size[0], size[1])
 
-				half := designtest.State()
-				half.Volume = 0.5
-
 				mock.InOrder(
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
+					r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once(),
 					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.77)).Return(nil).Once(),
 					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.67)).Return(nil).Once(),
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
 				)
 
-				// A mute at half volume, which the state then shows at 72%.
-				r.Send(live.StateMsg(half))
 				r.Press(keymap.Mute)
-				r.Send(live.StateMsg(designtest.State()))
 
-				col, row := r.Cell("♪ 72%")
+				muted := designtest.State()
+				muted.Muted = true
+				r.Send(live.StateMsg(muted))
 
+				col, row := r.Cell("× 72%")
 				r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelUp, Mod: 0})
-				r.Send(tea.MouseWheelMsg{X: col + 4, Y: row, Button: tea.MouseWheelDown, Mod: 0})
 
-				// With the mute ended, the mute key mutes again rather than restoring half volume.
-				r.Press(keymap.Mute)
+				r.Send(live.StateMsg(designtest.State()))
+				r.Send(tea.MouseWheelMsg{X: col + 4, Y: row, Button: tea.MouseWheelDown, Mod: 0})
 			})
 		})
 	}
@@ -312,7 +307,7 @@ func TestWheelVolume(t *testing.T) {
 
 // TestClickVolume covers a click on the volume at each window size that shows it.
 //
-// A click mutes, as m does. A second click restores the volume from before the mute.
+// A click mutes, as m does, and the player shows the level the mute keeps. A second click unmutes.
 func TestClickVolume(t *testing.T) {
 	t.Parallel()
 
@@ -325,20 +320,17 @@ func TestClickVolume(t *testing.T) {
 				col, row := r.Cell("♪ 72%")
 
 				mock.InOrder(
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.72)).Return(nil).Once(),
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0)).Return(nil).Once(),
+					r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once(),
+					r.Ctrl.EXPECT().SetMuted(mock.Anything, false).Return(nil).Once(),
 				)
 
 				r.ClickAlone(col, row)
 
 				muted := designtest.State()
-				muted.Volume = 0
+				muted.Muted = true
 				r.Send(live.StateMsg(muted))
+				require.Contains(t, r.Lines()[row], "× 72%", "the player shows the level a mute keeps")
 
-				r.ClickAlone(col+2, row)
-
-				// With the mute ended, a third click at no volume mutes rather than restoring 72%.
 				r.ClickAlone(col+2, row)
 			})
 		})

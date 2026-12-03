@@ -62,7 +62,7 @@ type State struct {
 	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it
 	// is the length its queue item gives.
 	Duration time.Duration
-	// Volume is the output gain from 0 to 1.
+	// Volume is the output gain from 0 to 1, or while Muted, the level the output returns to.
 	Volume float64
 	// Status is the transport status. While the current entry opens, it is what the entry does
 	// once it opens: [StatusPlaying] or [StatusPaused].
@@ -71,6 +71,8 @@ type State struct {
 	Repeat queue.Repeat
 	// Shuffle reports whether shuffle mode is on.
 	Shuffle bool
+	// Muted reports whether the output is silent while Volume keeps its level.
+	Muted bool
 	// Reconnecting reports whether the current entry's live stream lost its connection and is
 	// being redialed, while it plays silence.
 	Reconnecting bool
@@ -186,6 +188,18 @@ func (s *State) NowPlaying() (queue.Item, bool) {
 	}
 
 	return item, true
+}
+
+// OutputVolume returns the gain the output plays at: the volume, or 0 while muted.
+//
+// Returns:
+//   - float64: the gain, from 0 to 1.
+func (s *State) OutputVolume() float64 {
+	if s.Muted {
+		return 0
+	}
+
+	return s.Volume
 }
 
 // Saved returns the part of the snapshot that is restored on the next start.
@@ -329,6 +343,7 @@ func startState() State {
 		Status:       StatusStopped,
 		Repeat:       queue.RepeatOff,
 		Shuffle:      false,
+		Muted:        false,
 		Reconnecting: false,
 		Loading:      false,
 	}

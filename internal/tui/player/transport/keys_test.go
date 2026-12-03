@@ -105,10 +105,8 @@ func TestShuffleKeyReadsThePress(t *testing.T) {
 	cmd()
 }
 
-// TestMute covers m silencing the output and the next m restoring the volume from before.
-//
-// A volume key in between ends the mute, so m silences again. Nothing is kept while the volume is
-// already zero.
+// TestMute covers m asking the controller to mute an output that plays, and to unmute a muted
+// one. A volume key steps from the level the mute kept.
 func TestMute(t *testing.T) {
 	t.Parallel()
 
@@ -116,28 +114,16 @@ func TestMute(t *testing.T) {
 	ctrl := mocks.NewMockControls(t)
 	keys := NewKeys(ctrl, runCall(t))
 
-	ctrl.EXPECT().SetVolume(t.Context(), 0.0).Return(nil).Times(3)
-	ctrl.EXPECT().SetVolume(t.Context(), 0.6).Return(nil).Once()
-
+	ctrl.EXPECT().SetMuted(t.Context(), true).Return(nil).Once()
 	press(t, keys, keymap.Mute, &st)
-	assert.InDelta(t, 0.6, keys.unmuted, 0, "the volume to restore")
 
-	st.Volume = 0
+	st.Muted = true
+
+	ctrl.EXPECT().SetMuted(t.Context(), false).Return(nil).Once()
 	keys.Mute(&st)()
-	assert.Zero(t, keys.unmuted, "the mute ended")
-
-	keys.Mute(&st)()
-	assert.Zero(t, keys.unmuted, "nothing to restore from zero")
-
-	st.Volume = 0.6
-	keys.unmuted = 0.6
 
 	ctrl.EXPECT().SetVolume(t.Context(), 0.65).Return(nil).Once()
 	keys.Volume(keymap.VolumeUp, &st)()
-	assert.Zero(t, keys.unmuted, "a volume key ends the mute")
-
-	keys.Mute(&st)()
-	assert.InDelta(t, 0.6, keys.unmuted, 0)
 }
 
 // TestSeek covers a seek to a position, as a drag of the progress bar ends.

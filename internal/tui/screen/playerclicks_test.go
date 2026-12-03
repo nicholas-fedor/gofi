@@ -302,7 +302,7 @@ func TestDoubleClickToggles(t *testing.T) {
 
 		r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-		r.Ctrl.EXPECT().SetVolume(mock.Anything, 0.0).Return(nil).Once()
+		r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once()
 		r.Ctrl.EXPECT().Next(mock.Anything).Return(nil).Twice()
 		r.Ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Twice()
 

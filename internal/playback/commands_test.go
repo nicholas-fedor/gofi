@@ -295,6 +295,45 @@ func TestTransportAndVolume(t *testing.T) {
 	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
 }
 
+// TestMute covers SetMuted. Muting silences the output and keeps the volume as the level to
+// return to, and unmuting brings that level back. A volume change ends the mute at the new level.
+// Restoring a saved queue leaves the output unmuted.
+func TestMute(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, map[string]int{"a": 1000})
+	require.NoError(t, h.c.SetVolume(ctx, 0.72))
+
+	require.NoError(t, h.c.SetMuted(ctx, true))
+
+	st := h.settle(t)
+	assert.True(t, st.Muted)
+	assert.InDelta(t, 0.72, st.Volume, 0, "the volume is the level to return to")
+	assert.InDelta(t, 0.0, st.OutputVolume(), 0)
+	assert.InDelta(t, 0.0, h.sink.Volume(), 0, "the output is silent")
+
+	require.NoError(t, h.c.SetMuted(ctx, false))
+
+	st = h.settle(t)
+	assert.False(t, st.Muted)
+	assert.InDelta(t, 0.72, h.sink.Volume(), 0, "unmuting brings the level back")
+
+	require.NoError(t, h.c.SetMuted(ctx, true))
+	require.NoError(t, h.c.SetVolume(ctx, 0.5))
+
+	st = h.settle(t)
+	assert.False(t, st.Muted, "a volume change ends the mute")
+	assert.InDelta(t, 0.5, h.sink.Volume(), 0)
+
+	require.NoError(t, h.c.SetMuted(ctx, true))
+	require.NoError(t, h.c.Restore(ctx, &queue.Saved{Items: items("a"), Current: 0, Volume: 0.3}))
+
+	st = h.settle(t)
+	assert.False(t, st.Muted, "a restored queue plays unmuted")
+	assert.InDelta(t, 0.3, h.sink.Volume(), 0)
+}
+
 // TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where
 // the entry starts, whatever its item says. A queue saved at the entry's start, as a stop leaves
 // it, starts the entry where its item resumes.

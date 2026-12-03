@@ -38,6 +38,8 @@ const (
 	GlyphRepeat = "↻"
 	// GlyphNote marks the track that plays.
 	GlyphNote = "♪"
+	// GlyphMuted takes the note's place before the volume while the output is muted.
+	GlyphMuted = "×"
 	// GlyphAdd marks a control that adds, such as the row that adds a source.
 	GlyphAdd = "+"
 	// GlyphCaret follows the text typed into an input.

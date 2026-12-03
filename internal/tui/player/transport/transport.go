@@ -224,8 +224,8 @@ func DrawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State,
 		return
 	}
 
-	texts := []string{VolumeText(st.Volume), percentText(st.Volume)}
-	width := drawRightOf(cv, tr.slotEnd(), end, tr.Row, texts, pal.Muted)
+	label, paint := VolumeLabel(st, pal)
+	width := drawRightOf(cv, tr.slotEnd(), end, tr.Row, []string{label, percentText(st.Volume)}, paint)
 
 	cv.Mark(end-width, tr.Row, width, 1, VolumeZone{})
 }
@@ -321,15 +321,22 @@ func repeatOn(mode queue.Repeat) bool {
 	}
 }
 
-// VolumeText formats the volume as "♪ 72%".
+// VolumeLabel returns the volume as the players show it, "♪ 72%", and the style it shows in. While
+// the output is muted it reads "× 72%" in text-dim, with the level the output returns to.
 //
 // Parameters:
-//   - volume: the volume from 0 to 1.
+//   - st: the playback state, for the volume and whether it is muted.
+//   - pal: the styles to draw with.
 //
 // Returns:
-//   - string: the note glyph and the percentage.
-func VolumeText(volume float64) string {
-	return style.GlyphNote + " " + percentText(volume)
+//   - string: the glyph and the percentage.
+//   - canvas.Style: the style.
+func VolumeLabel(st *playback.State, pal *style.Palette) (string, canvas.Style) {
+	if st.Muted {
+		return style.GlyphMuted + " " + percentText(st.Volume), pal.Dim
+	}
+
+	return style.GlyphNote + " " + percentText(st.Volume), pal.Muted
 }
 
 // percentText formats the volume as a percentage, such as "72%".

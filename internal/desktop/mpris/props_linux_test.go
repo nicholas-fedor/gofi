@@ -64,6 +64,9 @@ func TestPlayerProps(t *testing.T) {
 	pausedOpening := song(playback.StatusPaused, 0)
 	pausedOpening.Loading = true
 
+	muted := song(playback.StatusPlaying, 0)
+	muted.Volume, muted.Muted = 0.5, true
+
 	// tests lists snapshots with the properties they give.
 	tests := []struct {
 		st   *playback.State
@@ -89,6 +92,7 @@ func TestPlayerProps(t *testing.T) {
 		{name: "stopped", st: stopped, want: map[string]any{"CanSeek": false, "CanPause": true}},
 		{name: "opening", st: opening, want: map[string]any{"PlaybackStatus": "Playing", "CanPause": true}},
 		{name: "opening paused", st: pausedOpening, want: map[string]any{"PlaybackStatus": "Paused"}},
+		{name: "muted", st: muted, want: map[string]any{"Volume": 0.0}},
 	}
 
 	for _, tt := range tests {

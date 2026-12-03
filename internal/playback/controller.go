@@ -180,7 +180,7 @@ func (c *Controller) Run(ctx context.Context) error {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 
-	c.sink.SetVolume(c.state.Volume)
+	c.sink.SetVolume(c.state.OutputVolume())
 	c.publish()
 
 	for {

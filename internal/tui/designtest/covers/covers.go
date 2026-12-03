@@ -202,7 +202,8 @@ func Playing(key, album string) playback.State {
 			Duration: length,
 		}}},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: 1, Position: time.Second, Duration: length, Volume: 1,
-		Status: playback.StatusPlaying, Repeat: queue.RepeatOff, Shuffle: false, Reconnecting: false, Loading: false,
-		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
+		Status: playback.StatusPlaying, Repeat: queue.RepeatOff, Shuffle: false, Muted: false, Reconnecting: false,
+		Loading: false,
+		Output:  output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

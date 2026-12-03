@@ -36,10 +36,12 @@ type Status struct {
 	DurationMs int64 `json:"durationMs"`
 	// QueueLength is how many entries the queue holds.
 	QueueLength int `json:"queueLength"`
-	// Volume is the gain from 0 to 1.
+	// Volume is the gain from 0 to 1, or while Muted, the level the output returns to.
 	Volume float64 `json:"volume"`
 	// Shuffle reports whether play order is shuffled.
 	Shuffle bool `json:"shuffle"`
+	// Muted reports whether the output is silent while Volume keeps its level.
+	Muted bool `json:"muted,omitempty"`
 	// Loading reports whether the current entry is opening, so nothing of it plays yet.
 	Loading bool `json:"loading,omitempty"`
 }
@@ -113,6 +115,7 @@ func statusOf(st *playback.State) Status {
 		QueueLength:  len(st.Queue),
 		Volume:       st.Volume,
 		Shuffle:      st.Shuffle,
+		Muted:        st.Muted,
 		Loading:      st.Loading,
 	}
 }
