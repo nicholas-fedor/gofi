@@ -90,6 +90,19 @@ func (p *Panel) actionRow() (view.Row, bool) {
 	return part.Focused()
 }
 
+// favor marks a row as a favorite, or unmarks it when it is one.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - tea.Cmd: the change, or nil while gofi keeps no favorites.
+func (p *Panel) favor(row *view.Row) tea.Cmd {
+	sub := row.Subject()
+
+	return p.favorites.Toggle(&sub, row.Found)
+}
+
 // marked returns the keys of the rows the view the main panel shows holds that show a favorite's
 // mark, as the view's [view.View.Marked] gives them.
 //
@@ -129,7 +142,5 @@ func (p *Panel) toggleFavorite() tea.Cmd {
 		return nil
 	}
 
-	sub := row.Subject()
-
-	return p.favorites.Toggle(&sub, row.Found)
+	return p.favor(&row)
 }

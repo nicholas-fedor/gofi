@@ -50,6 +50,35 @@ func TestItemRow(t *testing.T) {
 	assert.Equal(t, favorites.KindStation, ItemRow(&stream).Kind)
 }
 
+// TestRowSong covers the track a row holds: a track row's own, a queue item's as a track of its
+// source, and none for a station or a row of another kind.
+func TestRowSong(t *testing.T) {
+	t.Parallel()
+
+	item := queue.Item{Source: source.LocalKey, Ref: "/music/angel.flac", Title: "Angel", AlbumRef: "mezzanine"}
+	stream := queue.Item{Source: source.RadioKey, Ref: "https://radio", Title: "Groove Salad"}
+
+	track, ok := new(ItemRow(&item)).Song()
+	require.True(t, ok)
+	assert.Equal(t, "mezzanine", track.AlbumRef)
+
+	row := RowOf(favorites.KindTrack)
+	row.Track = catalog.Track{Source: source.LocalKey, Ref: "/music/roads.flac", Title: "Roads"}
+
+	track, ok = row.Song()
+	require.True(t, ok)
+	assert.Equal(t, "Roads", track.Title)
+
+	_, ok = new(ItemRow(&stream)).Song()
+	assert.False(t, ok, "a station")
+
+	_, ok = new(RowOf(favorites.KindAlbum)).Song()
+	assert.False(t, ok, "an album")
+
+	_, ok = new(RowOf(favorites.KindTrack)).Song()
+	assert.False(t, ok, "a track with no ref")
+}
+
 // TestRowTitle covers the title each kind of row gives its context menu.
 func TestRowTitle(t *testing.T) {
 	t.Parallel()

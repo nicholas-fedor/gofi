@@ -17,10 +17,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// ContextClick opens the context menu of the zone a right click hit, at the pointer, titled with
-// the row it acts on. The view the main panel shows puts its cursor on the row and gives its own
-// entries first. The entries the shared keys act with follow, then the places the row goes to. A
-// zone with no menu leaves the menu closed.
+// favorAsk is the Favorite entry of a context menu, which marks or unmarks the row the menu opened
+// on.
+type favorAsk struct {
+	// Row is the row.
+	Row view.Row
+}
+
+// addToAsk is the Add to playlist… entry of a context menu, which opens the Add to playlist menu
+// for the row the menu opened on.
+type addToAsk struct {
+	// Row is the row.
+	Row view.Row
+}
+
+// ContextClick opens the context menu of the zone a right click hit, at the pointer, as
+// [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
+// own entries and the row the shared entries act on. A zone with no menu leaves the menu closed.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil for no zone.
@@ -42,31 +55,55 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 		return cmd
 	}
 
-	actions, places := own.Entries, []menu.ContextItem(nil)
+	var focused *view.Row
 
-	if focused, ok := part.Focused(); ok {
-		actions, places = append(actions, p.sharedEntries(&focused)...), p.places(&focused)
+	if shown, ok := part.Focused(); ok {
+		focused = &shown
 	}
 
-	p.context.Open(own.Title, actions, places, col, row)
+	p.OpenContext(own, focused, col, row)
 
 	return cmd
 }
 
-// choose acts on an entry of the context menu: it asks for what the entry names, or for a press
-// of its key, which then acts on the row under the cursor.
+// OpenContext opens a context menu at the pointer, titled with the row it acts on. Its owner's
+// entries come first. The entries of the shared keys follow, acting on the row whatever the cursor
+// later moves to, then the places the row goes to.
+//
+// Parameters:
+//   - own: the title and the entries of the menu's owner, such as a view.
+//   - focused: the row the shared entries act on, or nil for none.
+//   - col: the pointer's column.
+//   - row: the pointer's row.
+func (p *Panel) OpenContext(own view.ContextMenu, focused *view.Row, col, row int) {
+	actions, places := own.Entries, []menu.ContextItem(nil)
+
+	if focused != nil {
+		actions, places = append(actions, p.sharedEntries(focused)...), p.places(focused)
+	}
+
+	p.context.Open(own.Title, actions, places, col, row)
+}
+
+// choose acts on an entry of the context menu. The shared entries act on their row. Another entry
+// asks for what it names, or for a press of its key, which then acts on the row under the cursor.
 //
 // Parameters:
 //   - item: the entry.
 //
 // Returns:
-//   - tea.Cmd: the ask.
+//   - tea.Cmd: the command or the ask.
 func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
-	if item.Ask != nil {
-		return ask.Ask(item.Ask)
+	switch chosen := item.Ask.(type) {
+	case favorAsk:
+		return p.favor(&chosen.Row)
+	case addToAsk:
+		return p.addTo.Open(&chosen.Row)
+	case nil:
+		return ask.Ask(ask.PressMsg{Key: item.Key})
+	default:
+		return ask.Ask(chosen)
 	}
-
-	return ask.Ask(ask.PressMsg{Key: item.Key})
 }
 
 // places returns the entries of a context menu that go somewhere from its row on the row's
@@ -116,7 +153,9 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 	var entries []menu.ContextItem
 
 	if _, ok := rowAlbum(row); ok {
-		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo})
+		entries = append(entries, menu.ContextItem{
+			Ask: addToAsk{Row: *row}, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo,
+		})
 	}
 
 	favorite, ok := p.favored(row)
@@ -129,11 +168,11 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 		label = caption.UnfavoriteLabel
 	}
 
-	return append(entries, menu.ContextItem{Ask: nil, Label: label, Key: keymap.Favorite})
+	return append(entries, menu.ContextItem{Ask: favorAsk{Row: *row}, Label: label, Key: keymap.Favorite})
 }
 
-// favored reports whether a row is a favorite. A row of Favorites is one, and a track, an album or
-// an artist is one when the marks say so.
+// favored reports whether a row is a favorite. A row of Favorites is one, and a queue item, a
+// track, an album or an artist is one when the marks say so.
 //
 // Parameters:
 //   - row: the row.
@@ -145,6 +184,8 @@ func (p *Panel) favored(row *view.Row) (favorite, ok bool) { //nolint:nonamedret
 	switch {
 	case row.Favorite != nil:
 		return true, true
+	case row.Item != nil:
+		return p.marks.Queued(row.Item), true
 	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
 		return p.marks.Track(&row.Track), true
 	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
@@ -168,16 +209,17 @@ func rowAlbum(row *view.Row) (catalog.Album, bool) {
 	switch {
 	case row.Kind == favorites.KindAlbum && row.Favorite != nil:
 		return row.Favorite.AsAlbum(), true
-	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
-		track := &row.Track
+	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
+		return row.Album, true
+	default:
+		track, ok := row.Song()
+		if !ok {
+			return catalog.Album{}, false
+		}
 
 		return catalog.Album{
 			Added: time.Time{}, Source: track.Source, Ref: track.AlbumRef, Title: track.Album, Artist: track.Artist,
 			ArtistRef: track.ArtistRef, Genre: "", Year: track.Year, Tracks: 0, Duration: 0,
 		}, true
-	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
-		return row.Album, true
-	default:
-		return catalog.Album{}, false
 	}
 }

@@ -49,17 +49,34 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a row: it selects the entry, as a click does, and gives its
+// title and the queue's entries of its context menu: Play, Move up and Move down, each left out
+// where the entry cannot move that way, and Remove.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: none.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
-	return view.ContextMenu{}, nil, false
+//   - view.ContextMenu: the entry's title and the view's own entries of its menu.
+//   - tea.Cmd: nil, as selecting an entry starts no command.
+//   - bool: whether the zone is an entry's row.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	zone, ok := tag.(rowZone)
+	if !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	st := s.rt.State()
+	s.cursor.Point(st, zone.Index)
+
+	row, ok := s.Focused()
+	if !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	return view.ContextMenu{
+		Title: row.Title(), Entries: view.QueueEntries(s.cursor.Position(st), len(st.Queue)),
+	}, nil, true
 }
 
 // DoubleClick acts on a double-click of one of the Queue view's zones: a row plays its entry, as

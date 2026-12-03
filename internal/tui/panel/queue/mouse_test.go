@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers clicks on the view's zones:
@@ -46,6 +47,27 @@ func TestClick(t *testing.T) {
 	cmd, ok = state.Click(repeatZone{})
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
+}
+
+// TestContext covers a right click on a row selecting its entry and giving the entry's title with
+// the queue's entries. A toolbar button has no menu.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
+
+	state.Open()
+
+	own, cmd, ok := state.Context(rowZone{Index: 2})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 2, state.cursor.Position(&st))
+	assert.Equal(t, st.Queue[2].Item.Title, own.Title)
+	assert.Equal(t, view.QueueEntries(2, len(st.Queue)), own.Entries)
+
+	_, _, ok = state.Context(toolZone{Key: keymap.Clear})
+	assert.False(t, ok)
 }
 
 // TestDoubleClick covers a double-click on a row playing its entry. A double-click on a toolbar

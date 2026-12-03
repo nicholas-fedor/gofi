@@ -171,7 +171,7 @@ func stateFor(file string) playback.State {
 		st.Loading, st.Position = true, 0
 
 		return st
-	case board == "queue-120x36", board == "help-overlay-120x36-queue":
+	case board == "queue-120x36", board == "help-overlay-120x36-queue", board == "queue-120x36-context-menu":
 		return designtest.QueueState()
 	case board == "now-playing-120x36":
 		return designtest.NowPlayingState()

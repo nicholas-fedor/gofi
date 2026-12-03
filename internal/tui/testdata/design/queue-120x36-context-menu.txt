@@ -1,0 +1,36 @@
+  gofi › Queue                         / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Queue 18 tracks · 1 h 38 min ──────────────────────  ⇄ Shuffle ─ ↻ Repeat all ─ Clear  ─────╮
+│  ♫ Artists         1 ││   #  Title                           Artist                  Album                    Length │
+│  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││   1  Angel                           Massive Attack          Mezzanine                  6:18 │
+│  ◇ Playlists       4 ││   2  Risingson                       Massive Attack          Mezzanine                  4:58 │
+│▎ ≡ Queue 18        5 ││   3  Teardrop                        Massive Attack          Mezzanine                  5:29 │
+│  ◎ Radio           6 ││   4 ╭─ Teardrop ──────────────╮      Massive Attack          Mezzanine                  5:56 │
+│                      ││   5 │ Play              enter │      Massive Attack          Mezzanine                  4:11 │
+│  SOURCES           7 ││▶  6 │ Move up               K │      Massive Attack          Mezzanine                  6:05 │
+│▎ ● Local       1,046 ││   7 │ Move down             J │      Massive Attack          Mezzanine                  5:55 │
+│  ● Jellyfin          ││*  8 │ Remove                x │      Massive Attack          Mezzanine                  6:20 │
+│  ● Navidrome   2,104 ││   9 │ Add to playlist…      P │      Massive Attack          Mezzanine                  5:54 │
+│  ▲ Plex      sign in ││  10 │ Favorite              * │      Massive Attack          Mezzanine                  8:13 │
+│  + Add source        ││  11 ╰─────────────────────────╯      Massive Attack          Mezzanine                  4:12 │
+│                      ││* 12  Glory Box                       Portishead              Dummy                      5:06 │
+│                      ││  13  Roads                           Portishead              Dummy                      5:05 │
+│                      ││  14  Sour Times                      Portishead              Dummy                      4:11 │
+│                      ││  15  La femme d’argent               Air                     Moon Safari                7:11 │
+│                      ││  16  Sexy Boy                        Air                     Moon Safari                4:58 │
+│                      ││* 17  Kelly Watch the Stars           Air                     Moon Safari                3:44 │
+│                      ││  18  All I Need                      Air                     Moon Safari                4:28 │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰────────────────────────────────────────────────────────────────────── played 5 · up next 12 ─╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%                     Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

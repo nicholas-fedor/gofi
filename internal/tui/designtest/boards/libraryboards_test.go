@@ -70,7 +70,7 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 
 // Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
 // Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's
-// in the Playlists view and on Roads' in Late Night's detail.
+// in the Playlists view, on Roads' in Late Night's detail and on Teardrop's in the Queue view.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
@@ -84,6 +84,8 @@ const (
 	playlistsContextRow = 6
 	// playlistDetailContextRow is the row of the right click in a playlist's detail.
 	playlistDetailContextRow = 15
+	// queueContextRow is the row of the right click in the Queue view.
+	queueContextRow = 6
 )
 
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks

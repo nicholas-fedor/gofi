@@ -170,6 +170,35 @@ func toggles(tag any) bool {
 	}
 }
 
+// zoneContext opens the context menu of a zone of the chrome a right click hit: an entry of the
+// Up next panel, with the queue's entries and the shared entries for its item.
+//
+// Parameters:
+//   - tag: the tag of the zone the right click hit, or nil.
+//   - col: the pointer's column.
+//   - row: the pointer's row.
+//
+// Returns:
+//   - bool: whether the zone is one of them.
+func (m *Mouse) zoneContext(tag any, col, row int) bool {
+	zone, ok := tag.(upnext.PanelZone)
+	if !ok {
+		return false
+	}
+
+	st := m.state()
+
+	item, at, queued := m.upNext.Context(st, zone.ID)
+	if queued {
+		focused := view.ItemRow(&item)
+		own := view.ContextMenu{Title: focused.Title(), Entries: view.QueueEntries(at, len(st.Queue))}
+
+		m.panel.OpenContext(own, &focused, col, row)
+	}
+
+	return true
+}
+
 // zoneOpen does what the second click of a double-click on a zone of the chrome does, after the
 // first selected it: an entry of the mini player's up next list or of the Up next panel plays, as
 // enter does on it.

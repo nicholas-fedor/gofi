@@ -334,8 +334,9 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 	return cmd
 }
 
-// rightClick opens the context menu of the zone a right click hit, at the pointer, closing the
-// Add to playlist menu or a context menu already open. While a view's menu, the help overlay or a
+// rightClick opens the context menu of the zone a right click hit, at the pointer: an Up next
+// entry's, or a row's of the view the main panel shows. It closes the Add to playlist menu or a
+// context menu already open first. While a view's menu, the help overlay or a
 // dialog is open, a right click does nothing. It gives the focus to the panel it hits, as a click
 // does.
 //
@@ -354,6 +355,10 @@ func (m *Mouse) rightClick(at tea.Mouse) tea.Cmd {
 
 	m.panel.CloseMenus()
 	m.focus(at.X, at.Y, zone.Tag)
+
+	if m.zoneContext(zone.Tag, at.X, at.Y) {
+		return nil
+	}
 
 	return m.panel.ContextClick(zone.Tag, at.X, at.Y)
 }

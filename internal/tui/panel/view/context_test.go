@@ -24,6 +24,20 @@ func TestEntries(t *testing.T) {
 	})
 }
 
+// TestQueueEntries covers the entries a queue entry's menu takes from the queue's keys: Play,
+// Move up, Move down and Remove, without Move up on the first entry or Move down on the last.
+func TestQueueEntries(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []string{"Play", "Move down", "Remove"}, labelsOf(QueueEntries(0, 3)))
+	assert.Equal(t, []string{"Play", "Move up", "Move down", "Remove"}, labelsOf(QueueEntries(1, 3)))
+	assert.Equal(t, []string{"Play", "Move up", "Remove"}, labelsOf(QueueEntries(2, 3)))
+	assert.Equal(t, []string{"Play", "Remove"}, labelsOf(QueueEntries(0, 1)), "the only entry")
+	assert.Equal(t, []string{keymap.Enter, keymap.MoveUp, keymap.MoveDown, keymap.Remove}, []string{
+		QueueEntries(1, 3)[0].Key, QueueEntries(1, 3)[1].Key, QueueEntries(1, 3)[2].Key, QueueEntries(1, 3)[3].Key,
+	})
+}
+
 // labelsOf returns the labels of a menu's entries.
 //
 // Parameters:

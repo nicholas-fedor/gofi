@@ -125,6 +125,26 @@ func TestPoint(t *testing.T) {
 	assert.Equal(t, 34, panel.FocusedLook(&st).Cursor, "an entry no longer queued")
 }
 
+// TestContext covers a right click on an Up next entry: it puts the panel's cursor on the entry
+// and gives the entry's item and position. An entry no longer queued gives nothing.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
+	panel := newPanel(t, &st, nil, nil)
+
+	panel.OpenFocus(focusHeight, &st)
+
+	item, at, ok := panel.Context(&st, st.Queue[34].ID)
+	require.True(t, ok)
+	assert.Equal(t, 34, panel.FocusedLook(&st).Cursor)
+	assert.Equal(t, st.Queue[34].Item, item)
+	assert.Equal(t, 34, at)
+
+	_, _, ok = panel.Context(&st, 999)
+	assert.False(t, ok, "an entry no longer queued")
+}
+
 // TestMiniKey covers the Mini player's queue:
 //   - the list keys move its cursor over the entries up next.
 //   - enter plays the entry under the cursor.

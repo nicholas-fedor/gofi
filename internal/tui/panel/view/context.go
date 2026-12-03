@@ -31,6 +31,29 @@ func PlayEntries() []menu.ContextItem {
 	}
 }
 
+// QueueEntries returns the entries a queue entry's context menu takes from the queue's keys: Play,
+// Move up unless the entry is first, Move down unless it is last, and Remove.
+//
+// Parameters:
+//   - at: the entry's position in play order.
+//   - count: how many entries the queue holds.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func QueueEntries(at, count int) []menu.ContextItem {
+	entries := []menu.ContextItem{{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter}}
+
+	if at > 0 {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveUpLabel, Key: keymap.MoveUp})
+	}
+
+	if at < count-1 {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveDownLabel, Key: keymap.MoveDown})
+	}
+
+	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
+}
+
 // TrackEntries returns the entries a track's context menu takes from a list of tracks where A also
 // adds the track's album: the [PlayEntries], then Add album.
 //

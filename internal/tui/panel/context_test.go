@@ -11,7 +11,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // TestContextClick covers the context menu of an album, which the main panel opens on a right click
@@ -98,5 +105,61 @@ func TestFavoritesContext(t *testing.T) {
 		synctest.Wait()
 
 		assert.Contains(t, r.Frame(), "1–3 of 3", "the album is no favorite")
+	})
+}
+
+// TestQueueContext covers the context menu of a queue entry, in the Queue view and in the Up next
+// panel of a 200-column window:
+//   - the Queue view's entry offers the queue's entries, then Add to playlist… and Favorite, then
+//     Go to album, since the local files name the track's album.
+//   - an Up next entry offers the same, without Move down on the last entry.
+//   - Favorite on the Up next entry marks that entry, not the row of the view the main panel
+//     shows.
+func TestQueueContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		angel, teardrop := queue.ItemOf(library.LocalTrack("Angel")), queue.ItemOf(library.LocalTrack("Teardrop"))
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: angel, ID: 1}, {Item: teardrop, ID: 2}}, Current: 1,
+			Status: playback.StatusPlaying, Volume: 1,
+		}))
+		r.Press(panelview.TabQueue.Key())
+
+		col, row := r.Cell(angel.Title)
+		r.RightClick(col, row)
+
+		frame := r.Frame()
+		require.Contains(t, frame, "─ "+angel.Title+" ─")
+
+		for _, line := range []string{
+			"│ Play              enter │", "│ Move down             J │", "│ Remove                x │",
+			"│ Add to playlist…      P │", "│ Favorite              * │", "│ Go to album             │",
+		} {
+			assert.Contains(t, frame, line)
+		}
+
+		assert.NotContains(t, frame, "Move up", "the first entry")
+
+		r.Press(keymap.Esc)
+		r.Size(200, 50)
+		r.Press(panelview.TabAlbums.Key())
+
+		col, row = r.Cell(teardrop.Title)
+		r.RightClick(col, row)
+		require.Contains(t, r.Frame(), "─ "+teardrop.Title+" ─")
+		assert.NotContains(t, r.Frame(), "Move down", "the last entry")
+
+		// Favorite is the fifth entry, after Play, Move up, Remove and Add to playlist….
+		r.Press(slices.Repeat([]string{keymap.Down}, 4)...)
+		r.Press(keymap.Enter)
+		synctest.Wait()
+
+		page, err := r.favs.List(t.Context(), favorites.AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
+		require.NoError(t, err)
+		require.Len(t, page.Items, 1)
+		assert.Equal(t, teardrop.Title, page.Items[0].Title, "the Up next entry is the favorite")
 	})
 }

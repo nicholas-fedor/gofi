@@ -73,6 +73,21 @@ func ItemRow(item *queue.Item) Row {
 	return row
 }
 
+// Song returns the track a track's row holds: its track, or its queue item as a track of the
+// item's source.
+//
+// Returns:
+//   - catalog.Track: the track.
+//   - bool: whether the row is a track with a ref.
+func (r *Row) Song() (catalog.Track, bool) {
+	track := r.Track
+	if r.Item != nil {
+		track = library.Track(r.Item)
+	}
+
+	return track, r.Kind == favorites.KindTrack && track.Ref != ""
+}
+
 // Subject returns what the row's favorite is made of. A play becomes its queue item, which keeps
 // the play's Ref, so a station's play still names the station by its ID. A station Browse found
 // has no subject of its own, so its subject holds the row's kind alone.

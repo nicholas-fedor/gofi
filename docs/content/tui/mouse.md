@@ -138,6 +138,19 @@ In a playlist's detail, a right click on a track opens its menu with Play, Add t
 
 Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play.
 
+A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist….
+
+```text
+╭─ Teardrop ──────────────╮
+│ Play              enter │
+│ Move up               K │
+│ Move down             J │
+│ Remove                x │
+│ Add to playlist…      P │
+│ Favorite              * │
+╰─────────────────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

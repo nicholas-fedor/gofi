@@ -73,6 +73,18 @@ func New(list *table.QueueCursor, ctrl Jumper, call ask.Call) *Panel {
 	return &Panel{ctrl: ctrl, list: list, call: call, scroll: scrollOffset{anchor: 0, shift: 0}, cursor: 0}
 }
 
+// entryAt returns the position of a queue entry in play order.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - id: the entry's ID in the queue.
+//
+// Returns:
+//   - int: the position, or -1 when the entry is not queued.
+func entryAt(st *playback.State, id uint64) int {
+	return slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == id })
+}
+
 // panelRows returns how many entries the Up next panel shows, its rows inside the border.
 //
 // Parameters:
@@ -90,6 +102,28 @@ func panelRows(height int) int {
 //   - count: how many entries are up next.
 func (p *Panel) Clamp(count int) {
 	p.cursor = min(p.cursor, max(count-1, 0))
+}
+
+// Context puts the Up next panel's cursor on the entry a right click hit and gives what its
+// context menu needs.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - id: the entry's ID in the queue.
+//
+// Returns:
+//   - queue.Item: the entry's item.
+//   - int: the entry's position in play order.
+//   - bool: whether the entry is still queued.
+func (p *Panel) Context(st *playback.State, id uint64) (queue.Item, int, bool) {
+	at := entryAt(st, id)
+	if at < 0 {
+		return queue.Item{}, 0, false
+	}
+
+	p.list.Point(st, at)
+
+	return st.Queue[at].Item, at, true
 }
 
 // Cursor returns the highlighted row of the Mini player's queue.
@@ -194,7 +228,7 @@ func (p *Panel) OpenFocus(height int, st *playback.State) {
 //   - st: the playback state whose queue is shown.
 //   - id: the entry's ID in the queue.
 func (p *Panel) Point(st *playback.State, id uint64) {
-	if at := slices.IndexFunc(st.Queue, func(e queue.Entry) bool { return e.ID == id }); at >= 0 {
+	if at := entryAt(st, id); at >= 0 {
 		p.list.Point(st, at)
 	}
 }
