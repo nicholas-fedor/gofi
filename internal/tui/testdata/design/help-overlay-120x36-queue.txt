@@ -14,7 +14,7 @@
 │  ▲ Plex   │  o       now playing     + −     volume             A       add album                        │      8:13 │
 │  + Add sou│  ,       settings        s  r    shuffle / repeat   v       list / grid                      │      4:12 │
 │           │  tab     next panel      m       mute               esc     back                             │      5:06 │
-│           │  q       close                                      [ ]     change source                    │      5:05 │
+│           │  q       close           .       show playing       [ ]     change source                    │      5:05 │
 │           │  Q       quit gofi                                  *       favorite                         │      4:11 │
 │           │  ctrl+r  refresh source                             P       add to playlist                  │      7:11 │
 │           │  ctrl+s  source menu                                ⇧F10    menu                             │      4:58 │

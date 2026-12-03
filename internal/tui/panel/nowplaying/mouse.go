@@ -34,10 +34,11 @@ type artistZone struct {
 	artist catalog.Artist
 }
 
-// albumZone is the current track's album line, which opens the album's detail on its source.
+// albumZone is the current track's album line, which opens the album's detail on its source with
+// the cursor on the track.
 type albumZone struct {
-	// album is the album.
-	album catalog.Album
+	// open is the ask that opens the album.
+	open view.OpenAlbumMsg
 }
 
 // sourceZone is the Source row, which opens the Sources view on the source's card.
@@ -53,7 +54,7 @@ type scrobbleZone struct{}
 type upNextHeadZone struct{}
 
 // Click acts on a click on a link of the view: it asks the TUI to open what the link names.
-//   - the artist opens the artist's albums, and the album line the album's detail.
+//   - the artist opens the artist's albums, and the album line the album's detail on the track.
 //   - the Source row opens the Sources view on the source's card.
 //   - the Scrobble row opens the Settings view at Scrobbling.
 //   - the up next heading opens the Queue view.
@@ -69,7 +70,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	case artistZone:
 		return ask.Ask(view.OpenArtistMsg{Artist: zone.artist}), true
 	case albumZone:
-		return ask.Ask(view.OpenAlbumMsg{Album: zone.album}), true
+		return ask.Ask(zone.open), true
 	case sourceZone:
 		return ask.Ask(view.FocusSourceMsg{Key: zone.key}), true
 	case scrobbleZone:
@@ -182,7 +183,9 @@ func markInfo(
 			ArtistRef: item.ArtistRef, Genre: "", Year: item.Year, Tracks: 0, Duration: 0,
 		}
 
-		markSpan(cv, inside, col, row+1, canvas.Width(lines[2].Text), albumZone{album: album})
+		open := view.OpenAlbumMsg{Album: album, Track: item.Ref}
+
+		markSpan(cv, inside, col, row+1, canvas.Width(lines[2].Text), albumZone{open: open})
 	}
 }
 

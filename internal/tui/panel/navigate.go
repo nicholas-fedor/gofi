@@ -80,7 +80,7 @@ func (p *Panel) openPlace(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 
 		return cmd, true
 	case view.OpenAlbumMsg:
-		cmd, _ := p.OpenAlbum(&msg.Album)
+		cmd, _ := p.OpenAlbum(&msg)
 
 		return cmd, true
 	case view.OpenTabMsg:

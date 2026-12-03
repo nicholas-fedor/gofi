@@ -40,6 +40,8 @@ type AlbumZone struct {
 	Artist string
 	// ArtistRef is the album artist's ref in its source, or "".
 	ArtistRef string
+	// Track is the ref of the track that plays, which the detail puts its cursor on.
+	Track string
 }
 
 // QueueViewZone is the next track at the right of a player and the Next label above it, which
@@ -86,7 +88,7 @@ func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr transport.Transport, st *
 		if item.Album != "" && item.AlbumRef != "" {
 			tags[2] = AlbumZone{
 				Source: item.Source, Ref: item.AlbumRef, Title: item.Album, Artist: item.Artist,
-				ArtistRef: item.ArtistRef,
+				ArtistRef: item.ArtistRef, Track: item.Ref,
 			}
 		}
 	}

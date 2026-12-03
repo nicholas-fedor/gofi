@@ -37,6 +37,7 @@ n  p      next / prev track
 + −       volume
 s  r      shuffle / repeat
 m         mute
+.         show playing
 ```
 
 ```text

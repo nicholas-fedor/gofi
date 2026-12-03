@@ -183,6 +183,9 @@ const (
 	Refresh = "ctrl+r"
 	// NowPlaying opens and closes the Now playing view.
 	NowPlaying = "o"
+	// ShowPlaying opens the album of the track that plays with the cursor on the track, or the
+	// Queue view where the track has no album the TUI lists.
+	ShowPlaying = "."
 	// Settings opens the Settings view, and closes it while it shows.
 	Settings = ","
 	// ViewToggle switches the Albums view or the Playlists view between the list and the grid.

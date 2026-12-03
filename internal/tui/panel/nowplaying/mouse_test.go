@@ -23,6 +23,7 @@ import (
 // TestZones covers the zones of the board's view, each from the info column as far as its text:
 //   - the title, whose right click opens the menu of what plays.
 //   - the artist and the album line, which link to them when the track's source names their refs.
+//     The album's link puts the cursor on the track.
 //   - the Source and Scrobble rows, from their labels to their ends.
 //   - the up next heading, and each up next entry's row to the panel's end, holding the entry's ID
 //     so a double-click plays it.
@@ -49,10 +50,10 @@ func TestZones(t *testing.T) {
 		{tag: trackZone{}, row: 3, width: canvas.Width(item.Title)},
 		{tag: artistZone{artist: catalog.Artist{Source: item.Source, Ref: "ar-9", Name: "Massive Attack"}}, row: 4, width: 14},
 		{
-			tag: albumZone{album: catalog.Album{
+			tag: albumZone{open: view.OpenAlbumMsg{Album: catalog.Album{
 				Source: item.Source, Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", ArtistRef: "ar-9",
 				Year: 1998,
-			}},
+			}, Track: item.Ref}},
 			row: 5, width: 32,
 		},
 		{tag: sourceZone{key: item.Source}, row: 9, width: 38},
@@ -91,6 +92,7 @@ func TestClick(t *testing.T) {
 	s := &State{}
 	artist := catalog.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack"}
 	album := catalog.Album{Source: "subsonic:3", Ref: "al-7", Title: "Mezzanine"}
+	open := view.OpenAlbumMsg{Album: album, Track: "tr-2"}
 
 	// tests lists each zone with the ask a click on it sends.
 	tests := []struct {
@@ -102,7 +104,7 @@ func TestClick(t *testing.T) {
 		want tea.Msg
 	}{
 		{name: "artist", tag: artistZone{artist: artist}, want: view.OpenArtistMsg{Artist: artist}},
-		{name: "album", tag: albumZone{album: album}, want: view.OpenAlbumMsg{Album: album}},
+		{name: "album", tag: albumZone{open: open}, want: open},
 		{name: "source", tag: sourceZone{key: "subsonic:3"}, want: view.FocusSourceMsg{Key: "subsonic:3"}},
 		{name: "scrobble", tag: scrobbleZone{}, want: view.OpenSettingsMsg{Section: view.SettingsScrobbling}},
 		{name: "up next heading", tag: upNextHeadZone{}, want: view.OpenTabMsg{Tab: view.TabQueue}},

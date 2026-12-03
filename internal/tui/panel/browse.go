@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -21,18 +22,18 @@ import (
 //   - the search and find keys.
 //   - the keys that change the source.
 //   - the favorite and add to playlist keys, which act on the row under the cursor.
+//   - the key that shows what plays.
 //   - the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
+//   - st: the playback state.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
-func (p *Panel) Browse(key string) tea.Cmd {
-	for _, each := range view.AllTabs() {
-		if key == each.Key() {
-			return p.tabs.Open(each)
-		}
+func (p *Panel) Browse(key string, st *playback.State) tea.Cmd {
+	if tab, ok := view.TabFor(key); ok {
+		return p.tabs.Open(tab)
 	}
 
 	if key == keymap.Search {
@@ -50,6 +51,8 @@ func (p *Panel) Browse(key string) tea.Cmd {
 		return p.toggleFavorite()
 	case keymap.AddTo, keymap.AddToShift:
 		return p.openAddTo()
+	case keymap.ShowPlaying:
+		return p.showPlaying(st)
 	default:
 		return nil
 	}
@@ -198,13 +201,13 @@ func (p *Panel) OpenArtist(artist *catalog.Artist) (tea.Cmd, bool) {
 // views close. The tabs' details close, so the Playlists key goes back to its listing.
 //
 // Parameters:
-//   - album: the album, whose Source names the source to list.
+//   - open: the album, whose Source names the source to list, and the track to put the cursor on.
 //
 // Returns:
 //   - tea.Cmd: the commands that load the album's tracks and the source's first albums, or nil.
 //   - bool: whether the detail opens, which it does not on a source the TUI does not list.
-func (p *Panel) OpenAlbum(album *catalog.Album) (tea.Cmd, bool) {
-	if !p.sources.Activate(album.Source) {
+func (p *Panel) OpenAlbum(open *view.OpenAlbumMsg) (tea.Cmd, bool) {
+	if !p.sources.Activate(open.Album.Source) {
 		return nil, false
 	}
 
@@ -213,7 +216,30 @@ func (p *Panel) OpenAlbum(album *catalog.Album) (tea.Cmd, bool) {
 
 	closed := p.tabs.PartsAll(view.TabKeyMsg{})
 
-	return tea.Batch(closed, p.tabs.Msg(view.TabAlbums, view.OpenAlbumMsg{Album: *album})), true
+	return tea.Batch(closed, p.tabs.Msg(view.TabAlbums, *open)), true
+}
+
+// showPlaying opens the album of the track that plays with the cursor on the track. Where nothing
+// plays, or the track has no album on a source the TUI lists, it opens the Queue view, whose
+// cursor goes to the current entry.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - tea.Cmd: the commands the album or the Queue view starts as it opens, or nil.
+func (p *Panel) showPlaying(st *playback.State) tea.Cmd {
+	if item, ok := st.CurrentItem(); ok {
+		row := view.ItemRow(&item)
+
+		if open, ok := trackAlbum(&row); ok {
+			if cmd, opened := p.OpenAlbum(&open); opened {
+				return cmd
+			}
+		}
+	}
+
+	return p.GoTo(view.TabQueue)
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a new

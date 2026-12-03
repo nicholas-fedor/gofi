@@ -4,8 +4,6 @@
 package cover
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -117,15 +115,17 @@ func (c *Cover) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 		return cmd
 	}
 
+	if tab, ok := view.TabFor(key); ok {
+		c.search.Close()
+
+		return c.tabs.Open(tab)
+	}
+
 	switch {
 	case key == keymap.Favorite:
 		return c.favorite()
 	case key == keymap.AddTo, key == keymap.AddToShift:
 		return c.openAddTo()
-	case isTabKey(key):
-		c.search.Close()
-
-		return c.browse(key)
 	case passesSearch(key):
 		return c.key(key)
 	default:
@@ -149,19 +149,6 @@ func (c *Cover) findKind(open view.TabNumber) (catalog.Kind, bool) {
 	}
 
 	return spec.Tab.Find, true
-}
-
-// isTabKey reports whether a key opens a tab.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - bool: whether key is the number of a tab.
-func isTabKey(key string) bool {
-	return slices.ContainsFunc(view.AllTabs(), func(each view.TabNumber) bool {
-		return each.Key() == key
-	})
 }
 
 // passesSearch reports whether a key keeps its global meaning while the search results have

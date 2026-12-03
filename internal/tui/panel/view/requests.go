@@ -19,6 +19,9 @@ type OpenArtistMsg struct {
 // active one, as enter on a favorite album does. The Albums tab opens with every album of the
 // source under the detail.
 type OpenAlbumMsg struct {
+	// Track is the Ref of the album's track the cursor goes to once the tracks load, or "" for
+	// the first track.
+	Track string
 	// Album is the album, whose Source and Ref load its tracks.
 	Album catalog.Album
 }

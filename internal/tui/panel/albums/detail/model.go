@@ -24,6 +24,8 @@ import (
 type Detail struct {
 	// rt is what the detail reaches outside itself through.
 	rt *view.Runtime
+	// focus is the Ref of the track the cursor goes to once the tracks load, or "".
+	focus string
 	// album is the album.
 	album catalog.Album
 	// list holds the album's tracks, the cursor and the scroll position.
@@ -44,7 +46,7 @@ type Detail struct {
 //   - *Detail: the widget.
 func New(rt *view.Runtime) *Detail {
 	return &Detail{
-		rt: rt, album: catalog.Album{}, height: 0, shown: false,
+		rt: rt, album: catalog.Album{}, focus: "", height: 0, shown: false,
 		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 		},
@@ -112,11 +114,12 @@ func (d *Detail) Marked(keys []favorites.Key) []favorites.Key {
 //
 // Parameters:
 //   - album: the album.
+//   - track: the Ref of the track the cursor goes to once the tracks load, or "" for the first.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when there is no active source.
-func (d *Detail) Open(album *catalog.Album) tea.Cmd {
-	d.album, d.shown = *album, true
+func (d *Detail) Open(album *catalog.Album, track string) tea.Cmd {
+	d.album, d.focus, d.shown = *album, track, true
 	d.list = detail.List{
 		Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 	}

@@ -114,7 +114,7 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 		s.filter(listedArtist{Ref: "", Name: ""})
 		s.Show()
 
-		return tea.Batch(s.detail.Open(&msg.Album), s.load()), true
+		return tea.Batch(s.detail.Open(&msg.Album, msg.Track), s.load()), true
 	default:
 		return nil, false
 	}

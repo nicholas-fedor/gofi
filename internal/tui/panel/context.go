@@ -138,10 +138,8 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 
 	var places []menu.ContextItem
 
-	if row.Kind == favorites.KindTrack && album.Title != "" && album.Ref != "" {
-		places = append(places, menu.ContextItem{
-			Ask: view.OpenAlbumMsg{Album: album}, Label: caption.GoToAlbumLabel, Key: "",
-		})
+	if open, ok := trackAlbum(row); ok {
+		places = append(places, menu.ContextItem{Ask: open, Label: caption.GoToAlbumLabel, Key: ""})
 	}
 
 	if album.ArtistRef != "" {
@@ -214,6 +212,25 @@ func (p *Panel) favored(row *view.Row) (favorite, ok bool) { //nolint:nonamedret
 	default:
 		return false, false
 	}
+}
+
+// trackAlbum returns the ask that opens a track's album with the cursor on the track.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - view.OpenAlbumMsg: the ask.
+//   - bool: whether the row is a track with a ref whose album has a title and a ref.
+func trackAlbum(row *view.Row) (view.OpenAlbumMsg, bool) {
+	track, ok := row.Song()
+	if !ok || track.Album == "" || track.AlbumRef == "" {
+		return view.OpenAlbumMsg{}, false
+	}
+
+	album, _ := rowAlbum(row)
+
+	return view.OpenAlbumMsg{Album: album, Track: track.Ref}, true
 }
 
 // rowAlbum returns the album a track's or an album's row belongs to, as far as the row knows it.

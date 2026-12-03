@@ -75,8 +75,6 @@ type Deps struct {
 	Favorite func() tea.Cmd
 	// OpenAddTo opens the Add to playlist menu for the row under the cursor, or what plays.
 	OpenAddTo func() tea.Cmd
-	// Browse handles a key of the compact and full layouts, such as a tab's key.
-	Browse func(key string) tea.Cmd
 	// Key handles a global or playback key.
 	Key func(key string) tea.Cmd
 }
@@ -117,8 +115,6 @@ type Cover struct {
 	favorite func() tea.Cmd
 	// openAddTo opens the Add to playlist menu.
 	openAddTo func() tea.Cmd
-	// browse handles a key of the compact and full layouts.
-	browse func(key string) tea.Cmd
 	// key handles a global or playback key.
 	key func(key string) tea.Cmd
 }
@@ -135,7 +131,7 @@ func New(deps *Deps) *Cover {
 		search: deps.Search, nowPlaying: deps.NowPlaying, settings: nil, scanner: deps.Scanner, toasts: deps.Toasts,
 		addTo: deps.AddTo, context: deps.Context, log: deps.Log, run: deps.Run, tabs: deps.Tabs,
 		newSettings: deps.NewSettings, settingsNoted: deps.SettingsNoted, beneath: deps.Beneath,
-		listedKey: deps.ListedKey, favorite: deps.Favorite, openAddTo: deps.OpenAddTo, browse: deps.Browse,
+		listedKey: deps.ListedKey, favorite: deps.Favorite, openAddTo: deps.OpenAddTo,
 		key: deps.Key,
 	}
 }

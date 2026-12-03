@@ -12,12 +12,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // newCompactModel builds an 80x24 TUI browsing the design albums of the local files.
@@ -86,6 +92,39 @@ func TestBrowseKeys(t *testing.T) {
 		assert.Contains(t, r.Frame(), "╭─ Albums", "the Albums tab shows")
 		assert.Equal(t, 0, listCursor(t, r, "Albums"), "other tabs leave the album cursor alone")
 		assert.Contains(t, r.Frame(), "Local ▾")
+	})
+}
+
+// TestShowPlaying covers the key that shows what plays:
+//   - a track opens its album's detail on the Albums tab, with the cursor on the track.
+//   - a station, which has no album, opens the Queue view.
+func TestShowPlaying(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		r.files.Tracks = library.DetailTracks()
+
+		playing := queue.ItemOf(r.files.Tracks[5])
+		playing.AlbumRef = "mezzanine"
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: playing, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		}))
+		r.Press(panelview.TabQueue.Key())
+		r.Press(keymap.ShowPlaying)
+
+		require.Contains(t, r.Lines()[0], "Albums › "+playing.Album)
+
+		row := r.favoredRow(t)
+		assert.Equal(t, favorites.KindTrack, row.Kind)
+		assert.Equal(t, playing.Title, row.Title)
+
+		stream := stations.Item("FIP", "https://fip.example", "", 0)
+		r.Send(live.StateMsg(playback.State{Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1}))
+		r.Press(keymap.ShowPlaying)
+
+		assert.Contains(t, r.Frame(), "╭─ Queue", "the Queue view shows")
 	})
 }
 

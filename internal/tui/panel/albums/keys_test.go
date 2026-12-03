@@ -310,7 +310,7 @@ func TestSortsSide(t *testing.T) {
 	assert.Nil(t, side.Sort(9))
 
 	album := library.BoardAlbums()[0]
-	s.detail.Open(&album)
+	s.detail.Open(&album, "")
 	assert.Nil(t, side.Names())
 }
 

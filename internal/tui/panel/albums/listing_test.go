@@ -58,7 +58,7 @@ func openedDetail(t *testing.T) *State {
 	s, _ := newState(t, &library.AlbumsBrowser{Tracks: library.DetailTracks()}, nil)
 	album := library.DetailAlbum()
 
-	_, ok := s.Update(s.detail.Open(&album)())
+	_, ok := s.Update(s.detail.Open(&album, "")())
 	require.True(t, ok)
 	require.True(t, s.detail.Showing())
 	require.Len(t, s.detail.Marked(nil), 1+len(library.DetailTracks()), "the album's tracks landed")

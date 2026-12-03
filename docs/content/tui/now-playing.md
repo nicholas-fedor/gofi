@@ -27,7 +27,7 @@ A click on these goes where they point, and closes the view:
 | Click on         | Opens                                                                   |
 |------------------|-------------------------------------------------------------------------|
 | The artist       | The artist's albums on the track's source, where gofi lists that source |
-| The album line   | The album on the track's source, where gofi lists that source           |
+| The album line   | The album on the track's source at the track, where gofi lists it       |
 | The Source row   | The Sources view, with that source's card in focus                      |
 | The Scrobble row | Settings, at Scrobbling                                                 |
 | **UP NEXT**      | The Queue view                                                          |

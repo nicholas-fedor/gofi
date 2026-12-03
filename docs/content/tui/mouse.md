@@ -81,7 +81,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ╰─────────────────────────╯
 ```
 
-Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source.
+Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 
 Copy puts the track's artist and title on the clipboard, as Artist - Title, and a toast shows what it copied. gofi sends the text with the terminal's OSC 52 sequence, so it also reaches your own clipboard over SSH. Some terminals ask first or need a setting turned on, as iTerm2 does. Some, such as GNOME Terminal and Apple's Terminal, do not support it, and the copy does nothing there.
 

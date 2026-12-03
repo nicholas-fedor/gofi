@@ -15,6 +15,7 @@ These work in every view of the compact and full layouts. The playback keys also
 | `1` to `7`           | Artists, Albums, Tracks, Playlists, Queue, Radio, Sources  |
 | `/`                  | Search                                                     |
 | `o`                  | Now playing view                                           |
+| `.`                  | Show what plays: its album at the track, or the Queue      |
 | `,`                  | Settings                                                   |
 | `?`                  | Help overlay                                               |
 | `q`                  | Close the TUI. See [Closing and quitting](#closing-and-quitting) |
@@ -77,6 +78,8 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `esc`    | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
 
 `shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
+
+`.` opens the album of the track that plays with the cursor on the track. A station has no album, so there `.` opens the Queue view at the current entry instead. It does the same when nothing plays or gofi doesn't list the track's source.
 
 In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 

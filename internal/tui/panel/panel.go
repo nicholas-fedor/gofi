@@ -236,7 +236,7 @@ func New(ctx context.Context, deps *Deps) *Panel {
 		NewSettings: deps.NewSettings, SettingsNoted: deps.SettingsNoted, Scanner: deps.Scanner,
 		Toasts: deps.Toasts, AddTo: deps.AddTo, Context: built.context, Beneath: deps.Beneath,
 		ListedKey: built.listed.ListedKey,
-		Favorite:  built.toggleFavorite, OpenAddTo: built.openAddTo, Browse: built.Browse, Key: deps.Key,
+		Favorite:  built.toggleFavorite, OpenAddTo: built.openAddTo, Key: deps.Key,
 	})
 
 	return built

@@ -448,7 +448,7 @@ func TestUpdateListing(t *testing.T) {
 
 			s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 			s.filter(artist)
-			s.detail.Open(&album)
+			s.detail.Open(&album, "")
 
 			cmd, ok := s.Update(view.ListingMsg{Why: tt.why})
 			require.True(t, ok)
@@ -477,7 +477,7 @@ func TestUpdateHandOffs(t *testing.T) {
 	s, _ := newState(t, &library.AlbumsBrowser{}, nil)
 	album := library.DetailAlbum()
 
-	s.detail.Open(&album)
+	s.detail.Open(&album, "")
 
 	cmd, ok := s.Update(view.TabKeyMsg{})
 	require.True(t, ok)
@@ -486,7 +486,7 @@ func TestUpdateHandOffs(t *testing.T) {
 	_, open := s.detail.Album()
 	assert.False(t, open, "a tab's key closes the detail")
 
-	s.detail.Open(&album)
+	s.detail.Open(&album, "")
 
 	cmd, ok = s.Update(view.OpenArtistMsg{Artist: catalog.Artist{Source: source.LocalKey, Ref: "ar-1", Name: "Air"}})
 	require.True(t, ok)

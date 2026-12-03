@@ -143,7 +143,7 @@ func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 	album := library.DetailAlbum()
 
 	d.Resize(29)
-	d.Open(&album)
+	d.Open(&album, "")
 
 	return d, lineup
 }

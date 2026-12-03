@@ -149,7 +149,7 @@ func (d *Detail) openRow(row *view.Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindStation && row.Play != nil:
 		return d.playStation(row.Play.Ref), true
 	case row.Kind == favorites.KindAlbum:
-		return ask.Ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum()}), true
+		return ask.Ask(view.OpenAlbumMsg{Album: row.Favorite.AsAlbum(), Track: ""}), true
 	case row.Kind == favorites.KindArtist:
 		return ask.Ask(view.OpenArtistMsg{Artist: catalog.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,

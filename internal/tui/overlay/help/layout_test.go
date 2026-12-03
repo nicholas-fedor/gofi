@@ -60,7 +60,7 @@ func TestFit(t *testing.T) {
 		},
 		{
 			name: "two columns", area: layout.Rect{Col: 0, Row: 0, Width: 60, Height: 34},
-			want: layout.Rect{Col: 2, Row: 1, Width: 55, Height: 31}, columns: 2, footer: 3,
+			want: layout.Rect{Col: 2, Row: 1, Width: 55, Height: 32}, columns: 2, footer: 3,
 		},
 		{
 			name: "one column", area: layout.Rect{Col: 0, Row: 0, Width: 37, Height: 20},

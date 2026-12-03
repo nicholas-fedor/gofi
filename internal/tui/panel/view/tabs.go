@@ -5,6 +5,7 @@ package view
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -68,6 +69,23 @@ const (
 //   - string: the tab's number.
 func (t TabNumber) Key() string {
 	return strconv.Itoa(int(t))
+}
+
+// TabFor returns the tab a key opens.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - TabNumber: the tab.
+//   - bool: whether the key is the number of a tab.
+func TabFor(key string) (TabNumber, bool) {
+	at := slices.IndexFunc(AllTabs(), func(each TabNumber) bool { return each.Key() == key })
+	if at < 0 {
+		return 0, false
+	}
+
+	return AllTabs()[at], true
 }
 
 // AllTabs returns every tab in strip order, which is the order of their numbers.

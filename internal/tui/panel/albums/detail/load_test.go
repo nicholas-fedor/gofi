@@ -89,6 +89,52 @@ func TestDetailUpdateLandsTheOpenAlbum(t *testing.T) {
 	assert.Equal(t, []report{{err: nil, key: source.LocalKey, gen: 2}}, lineup.reports)
 }
 
+// TestDetailUpdateLandsOnTrack covers a detail opened on a track: the cursor goes to the track
+// once the tracks land, scrolled into view, and to the first track where the album lacks it. A
+// later load of the same detail starts from the first track.
+func TestDetailUpdateLandsOnTrack(t *testing.T) {
+	t.Parallel()
+
+	tracks := library.DetailTracks()
+
+	// tests lists each track the detail opens on with where the cursor lands.
+	tests := []struct {
+		// name names the case.
+		name string
+		// track is the Ref the detail opens on.
+		track string
+		// cursor is where the cursor lands.
+		cursor int
+	}{
+		{name: "the album's last track", track: tracks[10].Ref, cursor: 10},
+		{name: "a track the album lacks", track: "elsewhere/01", cursor: 0},
+		{name: "no track", track: "", cursor: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s, lineup := newDetail(t, viewmocks.NewMockPlayer(t))
+			album := library.DetailAlbum()
+
+			s.Resize(20) // Six track rows, below the header and the cover.
+			listFrom(s, &detailBrowser{err: nil, tracks: tracks, asked: nil})
+			lineup.gen = 2
+
+			require.True(t, s.Update(s.Open(&album, tt.track)()))
+			assert.Equal(t, tt.cursor, s.list.Pos.Cursor)
+			assert.LessOrEqual(t, s.list.Pos.Offset, s.list.Pos.Cursor)
+			assert.Greater(t, s.list.Pos.Offset+s.list.Rows, s.list.Pos.Cursor, "the cursor shows")
+
+			lineup.gen = 3
+
+			require.True(t, s.Update(s.Load()()))
+			assert.Equal(t, 0, s.list.Pos.Cursor, "a reload starts from the first track")
+		})
+	}
+}
+
 // TestDetailUpdateLandsFailure covers a failed load, which keeps the detail out of its loaded state with
 // the error and reports it. A new load clears both for the next answer.
 func TestDetailUpdateLandsFailure(t *testing.T) {

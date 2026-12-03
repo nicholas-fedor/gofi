@@ -300,5 +300,5 @@ func (s *State) openFocused() tea.Cmd {
 		return nil
 	}
 
-	return s.detail.Open(&album)
+	return s.detail.Open(&album, "")
 }

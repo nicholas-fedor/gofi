@@ -4,8 +4,6 @@
 package cover
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -148,8 +146,8 @@ func (c *Cover) nowPlayingKey(key string) bool {
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the
-// Settings view: a library view, the Search view, Settings, Now playing, or the source or sort
-// menu.
+// Settings view: a library view, the Search view, Settings, Now playing, the place of what plays,
+// or the source or sort menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -158,12 +156,12 @@ func (c *Cover) nowPlayingKey(key string) bool {
 //   - bool: whether the key closes the view that covers the open tab.
 func coverLeaves(key string) bool {
 	switch key {
-	case keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.SourceMenu, keymap.SortMenu:
+	case keymap.Search, keymap.Settings, keymap.NowPlaying, keymap.ShowPlaying, keymap.SourceMenu, keymap.SortMenu:
 		return true
 	default:
-		return slices.ContainsFunc(view.AllTabs(), func(each view.TabNumber) bool {
-			return each.Key() == key
-		})
+		_, ok := view.TabFor(key)
+
+		return ok
 	}
 }
 

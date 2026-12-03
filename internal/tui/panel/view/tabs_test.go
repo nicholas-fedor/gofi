@@ -162,6 +162,22 @@ func keepStations(t *testing.T, r *rig.Rig) {
 	require.NoError(t, err)
 }
 
+// TestTabFor covers the tab each number key opens, and keys that open none.
+func TestTabFor(t *testing.T) {
+	t.Parallel()
+
+	for _, tab := range panelview.AllTabs() {
+		got, ok := panelview.TabFor(tab.Key())
+		require.True(t, ok, tab.Key())
+		assert.Equal(t, tab, got)
+	}
+
+	for _, key := range []string{"0", "8", keymap.ShowPlaying, ""} {
+		_, ok := panelview.TabFor(key)
+		assert.False(t, ok, "%q", key)
+	}
+}
+
 // TestPartMenuKeys covers the keys while the open tab's part shows a menu.
 //
 // The menu takes the playback and focus keys ahead of the global keys. It leaves the quit key to

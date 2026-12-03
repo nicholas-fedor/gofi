@@ -118,6 +118,7 @@ func Groups(bound *Bindings) []keymap.Group {
 				Keys: []string{keymap.Shuffle, keymap.Repeat},
 			},
 			{Caps: keymap.Mute, Text: "mute", Keys: []string{keymap.Mute}},
+			{Caps: keymap.ShowPlaying, Text: "show playing", Keys: []string{keymap.ShowPlaying}},
 		}},
 		{Title: "LISTS", Entries: []keymap.Entry{
 			{

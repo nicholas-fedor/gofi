@@ -44,7 +44,7 @@ func (m *Model) Key(key string) tea.Cmd {
 	}
 
 	if layout.Browses(layout.For(m.width, m.height)) {
-		return m.panel.Browse(key)
+		return m.panel.Browse(key, m.state)
 	}
 
 	return m.upNext.MiniKey(key, m.state)

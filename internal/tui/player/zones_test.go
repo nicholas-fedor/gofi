@@ -49,6 +49,7 @@ func TestMarkInfoBlock(t *testing.T) {
 				ArtistZone{Source: "subsonic:3", Ref: "ar-9", Name: "Massive Attack"},
 				AlbumZone{
 					Source: "subsonic:3", Ref: "al-7", Title: "Mezzanine", Artist: "Massive Attack", ArtistRef: "ar-9",
+					Track: "s-1",
 				},
 			},
 		},

@@ -149,7 +149,7 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 }
 
 // openLink opens what a link of a player's info block names: the artist's albums of an artist row,
-// or the album's detail of an album row.
+// or the album's detail of an album row, with the cursor on the track that plays.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -165,9 +165,7 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 
 		return m.panel.OpenArtist(&artist)
 	case player.AlbumZone:
-		album := zone.Album()
-
-		return m.panel.OpenAlbum(&album)
+		return m.panel.OpenAlbum(&view.OpenAlbumMsg{Album: zone.Album(), Track: zone.Track})
 	default:
 		return nil, false
 	}

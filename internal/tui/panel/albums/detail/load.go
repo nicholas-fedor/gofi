@@ -6,6 +6,7 @@ package detail
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -60,8 +61,9 @@ func (d *Detail) Load() tea.Cmd {
 	}
 }
 
-// Update takes in the tracks of the open album and reports how they loaded to the lineup. An
-// answer for another album, from an older generation, or for a detail that has closed is dropped.
+// Update takes in the tracks of the open album and reports how they loaded to the lineup. The
+// cursor goes to the track the detail opened on, where the album holds it. An answer for another
+// album, from an older generation, or for a detail that has closed is dropped.
 //
 // Parameters:
 //   - msg: the message.
@@ -80,6 +82,15 @@ func (d *Detail) Update(msg tea.Msg) bool {
 
 	d.list.Land(loaded.tracks, loaded.err)
 	d.rt.Lineup.Report(loaded.gen, loaded.key, loaded.err)
+
+	focus := d.focus
+
+	d.focus = ""
+
+	at := slices.IndexFunc(d.list.Tracks, func(track catalog.Track) bool { return focus != "" && track.Ref == focus })
+	if at >= 0 {
+		d.list.Point(at)
+	}
 
 	return true
 }
