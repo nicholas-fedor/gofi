@@ -33,8 +33,8 @@ func (m *Mouse) OpenMenu(target func(tag any) bool) tea.Cmd {
 	}
 
 	if target != nil {
-		for _, v := range slices.Backward(m.zones) {
-			if zone := v; target(zone.Tag) {
+		for _, zone := range slices.Backward(m.zones) {
+			if target(zone.Tag) {
 				return m.contextAt(zone.Cells.Col+1, zone.Cells.Row, zone.Tag)
 			}
 		}

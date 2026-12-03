@@ -32,7 +32,7 @@ func TestDrawBoxFits(t *testing.T) {
 }
 
 // TestDrawBoxCenters covers a dialog smaller than its area showing in its middle, its box
-// marked so Box finds it again.
+// marked so Drawn finds it again.
 func TestDrawBoxCenters(t *testing.T) {
 	t.Parallel()
 
@@ -46,17 +46,17 @@ func TestDrawBoxCenters(t *testing.T) {
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "     ╭─ A v… ─╮     ", rows[3], "the title is cut to the box")
 
-	found, ok := drawnBox(cv)
+	found, ok := Drawn(cv)
 	require.True(t, ok)
 	assert.Equal(t, box, found)
 }
 
-// TestBoxNone covers a canvas without a dialog's box.
-func TestBoxNone(t *testing.T) {
+// TestDrawnNone covers a canvas without a dialog's box.
+func TestDrawnNone(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
 
-	_, ok := drawnBox(canvas.New(4, 4, pal.Base))
+	_, ok := Drawn(canvas.New(4, 4, pal.Base))
 	assert.False(t, ok)
 }

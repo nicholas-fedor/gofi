@@ -130,7 +130,7 @@ func Title(tb testing.TB, shown box.Drawer) string {
 
 	cv := offscreen(tb, shown)
 
-	rect, ok := Box(cv)
+	rect, ok := box.Drawn(cv)
 	require.True(tb, ok, "the dialog draws its box")
 
 	border := []rune(strings.Split(cv.Plain(), "\n")[rect.Row])[rect.Col : rect.Col+rect.Width]
@@ -159,7 +159,7 @@ func Rows(tb testing.TB, shown box.Drawer) []string {
 
 	cv := offscreen(tb, shown)
 
-	rect, ok := Box(cv)
+	rect, ok := box.Drawn(cv)
 	require.True(tb, ok, "the dialog draws its box")
 
 	lines := strings.Split(cv.Plain(), "\n")
@@ -228,7 +228,7 @@ func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 
 	off := offscreen(tb, shown)
 
-	rect, ok := Box(off)
+	rect, ok := box.Drawn(off)
 	require.True(tb, ok, name)
 
 	lister, listed := shown.(box.GapLister)
@@ -243,24 +243,6 @@ func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 		inside := string([]rune(rows[rect.Row+gap])[rect.Col+1 : rect.Col+rect.Width-1])
 		assert.Equal(tb, strings.Repeat(" ", rect.Width-style.BorderCells), inside, "%s row %d", name, gap)
 	}
-}
-
-// Box returns the box a dialog drew on a canvas, as the zone tagged with a [box.Zone] covers it.
-//
-// Parameters:
-//   - cv: the canvas the dialog drew on.
-//
-// Returns:
-//   - layout.Rect: the box, including its border.
-//   - bool: whether the canvas holds a dialog's box.
-func Box(cv *canvas.Canvas) (layout.Rect, bool) {
-	for _, zone := range cv.Zones() {
-		if _, ok := zone.Tag.(box.Zone); ok {
-			return zone.Cells, true
-		}
-	}
-
-	return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
 }
 
 // WarningRow draws a dialog over the rows above the player at 120x36. Server URL is the first

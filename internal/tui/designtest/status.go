@@ -47,7 +47,7 @@ func StatusLine(tb testing.TB, shown box.Drawer) form.Status {
 
 	cv := offscreen(tb, shown)
 
-	rect, ok := Box(cv)
+	rect, ok := box.Drawn(cv)
 	require.True(tb, ok, "the dialog draws its box")
 
 	reader := statusReader{tb: tb, shown: shown, drawn: cv, rows: strings.Split(cv.Plain(), "\n")}

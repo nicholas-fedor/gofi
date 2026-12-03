@@ -347,7 +347,7 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	box.DrawFitted(cv, &area, d, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
-	rect, ok := designtest.Box(cv)
+	rect, ok := box.Drawn(cv)
 	require.True(t, ok)
 
 	entry := -1

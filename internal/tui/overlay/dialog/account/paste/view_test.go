@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -38,7 +39,7 @@ func TestDraw(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	wait.Draw(cv, &area, &look, pal)
 
-	rect, ok := designtest.Box(cv)
+	rect, ok := box.Drawn(cv)
 	assert.True(t, ok)
 	assert.Equal(t, 13, rect.Height)
 
@@ -72,7 +73,7 @@ func TestDrawPage(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	DrawPage(cv, &area, &look, pal)
 
-	rect, ok := designtest.Box(cv)
+	rect, ok := box.Drawn(cv)
 	assert.True(t, ok)
 	assert.Equal(t, 9, rect.Height)
 

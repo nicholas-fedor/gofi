@@ -75,6 +75,24 @@ func DrawBox(cv *canvas.Canvas, area *layout.Rect, title string, width, height i
 	return box
 }
 
+// Drawn returns the box a dialog drew on a canvas, as its [Zone] covers it.
+//
+// Parameters:
+//   - cv: the canvas the dialog drew on.
+//
+// Returns:
+//   - layout.Rect: the box, including its border.
+//   - bool: whether the canvas holds a dialog's box.
+func Drawn(cv *canvas.Canvas) (layout.Rect, bool) {
+	for _, zone := range cv.Zones() {
+		if _, ok := zone.Tag.(Zone); ok {
+			return zone.Cells, true
+		}
+	}
+
+	return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
+}
+
 // drawFrame draws a dialog's box with the border in the focus color on the surface. The title
 // sits in the top border in the accent and bold, with a space on either side.
 //
@@ -92,22 +110,4 @@ func drawFrame(cv *canvas.Canvas, box *layout.Rect, title string, pal *style.Pal
 
 	cv.Text(box.Col+layout.Margin, box.Row, " ", surface, 1)
 	cv.Text(box.Col+layout.Margin+1+written, box.Row, " ", surface, 1)
-}
-
-// drawnBox returns the box a dialog drew, as its [Zone] covers it.
-//
-// Parameters:
-//   - cv: the canvas the dialog drew on.
-//
-// Returns:
-//   - layout.Rect: the box, including its border.
-//   - bool: whether the canvas holds a dialog's box.
-func drawnBox(cv *canvas.Canvas) (layout.Rect, bool) {
-	for _, zone := range cv.Zones() {
-		if _, ok := zone.Tag.(Zone); ok {
-			return zone.Cells, true
-		}
-	}
-
-	return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
 }

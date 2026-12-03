@@ -32,7 +32,7 @@ func drawnBox(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	cv := canvas.New(120, 30, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
-	rect, ok := designtest.Box(cv)
+	rect, ok := box.Drawn(cv)
 	require.True(t, ok)
 
 	return cv, rect

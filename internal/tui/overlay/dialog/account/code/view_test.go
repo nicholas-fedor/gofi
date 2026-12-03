@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -79,6 +80,6 @@ func TestDraw(t *testing.T) {
 		assert.Contains(t, alone.Plain(), want)
 	}
 
-	_, ok := designtest.Box(alone)
+	_, ok := box.Drawn(alone)
 	assert.True(t, ok)
 }
