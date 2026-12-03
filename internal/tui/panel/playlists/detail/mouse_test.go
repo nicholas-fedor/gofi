@@ -29,6 +29,7 @@ func TestContext(t *testing.T) {
 
 	tracks := []menu.ContextItem{
 		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: view.PlayNextMsg{}, Label: caption.PlayNextLabel, Key: ""},
 		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
 		{Ask: nil, Label: caption.AddPlaylistLabel, Key: keymap.AddAlbum},
 	}
@@ -48,9 +49,9 @@ func TestContext(t *testing.T) {
 		row  int
 	}{
 		{likedRig, "a video of Liked Music", tracks, 1},
-		{ownRig, "the first entry of Late Night", append(tracks[:3:3], down, remove), 0},
-		{ownRig, "an entry of Late Night", append(tracks[:3:3], up, down, remove), 1},
-		{ownRig, "the last entry of Late Night", append(tracks[:3:3], up, remove), last},
+		{ownRig, "the first entry of Late Night", append(tracks[:4:4], down, remove), 0},
+		{ownRig, "an entry of Late Night", append(tracks[:4:4], up, down, remove), 1},
+		{ownRig, "the last entry of Late Night", append(tracks[:4:4], up, remove), last},
 		{favoritesRig, "a favorite track", tracks, 0},
 		{favoritesRig, "a favorite album", open, 1},
 		{favoritesRig, "a favorite station", play, 3},

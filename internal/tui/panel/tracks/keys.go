@@ -75,7 +75,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	case keymap.Enter:
 		return s.play(), true
 	case keymap.Add:
-		return s.add(), true
+		return s.enqueue(view.AddToQueue), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
 	default:
@@ -133,11 +133,14 @@ func (o sorts) Sort(at int) tea.Cmd {
 	return o.state.listEvery()
 }
 
-// add appends the track under the cursor to the queue.
+// enqueue hands the track under the cursor to the queue, as a and Play next do.
+//
+// Parameters:
+//   - act: how the track joins the queue.
 //
 // Returns:
-//   - tea.Cmd: the add command, or nil when the cursor is on no loaded track.
-func (s *State) add() tea.Cmd {
+//   - tea.Cmd: the player's call, or nil when the cursor is on no loaded track.
+func (s *State) enqueue(act view.Enqueue) tea.Cmd {
 	track, ok := s.list.Focused()
 	if !ok {
 		return nil
@@ -145,7 +148,7 @@ func (s *State) add() tea.Cmd {
 
 	player, items := s.rt.Player, []queue.Item{queue.ItemOf(track)}
 
-	return s.rt.Call(func(ctx context.Context) error { return addAll(ctx, player, items) })
+	return s.rt.Call(func(ctx context.Context) error { return act(ctx, player, items) })
 }
 
 // addAlbum appends the album of the track under the cursor to the queue, as A does on a track
@@ -169,7 +172,7 @@ func (s *State) addAlbum() tea.Cmd {
 	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return source.AlbumItems(ctx, browser, ref)
 	}, func(ctx context.Context, items []queue.Item) error {
-		return addAll(ctx, player, items)
+		return view.AddToQueue(ctx, player, items)
 	})
 }
 
@@ -262,24 +265,6 @@ func (s *State) play() tea.Cmd {
 
 		return nil
 	})
-}
-
-// addAll appends items to the queue.
-//
-// Parameters:
-//   - ctx: bounds the player's call.
-//   - player: the player.
-//   - items: the items to add.
-//
-// Returns:
-//   - error: the player's refusal.
-func addAll(ctx context.Context, player view.Player, items []queue.Item) error {
-	err := player.Add(ctx, items)
-	if err != nil {
-		return fmt.Errorf("add: %w", err)
-	}
-
-	return nil
 }
 
 // binds reports whether the Tracks view acts on a key with its listing: enter, the add keys and

@@ -113,6 +113,8 @@ const (
 	RenameLabel = "Rename…"
 	// DeleteLabel opens the dialog that asks before it is deleted.
 	DeleteLabel = "Delete…"
+	// PlayNextLabel adds a track to play right after what plays.
+	PlayNextLabel = "Play next"
 	// AddToQueueLabel adds it to the queue.
 	AddToQueueLabel = "Add to queue"
 	// AddAlbumLabel adds a track's whole album to the queue.

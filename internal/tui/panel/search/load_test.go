@@ -12,13 +12,17 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
@@ -47,6 +51,27 @@ func TestUpdate(t *testing.T) {
 
 	_, ok = s.Update(tea.KeyPressMsg{})
 	assert.False(t, ok)
+}
+
+// TestUpdatePlayNext covers Play next, which has the track under the cursor play right after
+// what plays. On an artist it does nothing.
+func TestUpdatePlayNext(t *testing.T) {
+	t.Parallel()
+
+	ctrl := viewmocks.NewMockPlayer(t)
+	s := navidromeState(t, ctrl)
+	found := library.NavidromeSearchResults()
+
+	cmd, ok := s.Update(view.PlayNextMsg{})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "an artist plays nothing next")
+
+	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 1))
+	ctrl.EXPECT().PlayNext(mock.Anything, []queue.Item{queue.ItemOf(found.Tracks[1])}).Return(nil).Once()
+
+	cmd, ok = s.Update(view.PlayNextMsg{})
+	require.True(t, ok)
+	assert.Nil(t, run(t, cmd))
 }
 
 // TestSearchStatusReports covers an answer to the current query reporting to the lineup, so it

@@ -109,7 +109,8 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 // open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
 // or not. A change that failed asks the TUI for a toast that points at the log. Either way the
 // view lists gofi's own playlists again, as it does after the playlists, the favorites or the plays
-// changed. A tab's key closes the playlist detail.
+// changed. A tab's key closes the playlist detail. Play next has the detail's track under the
+// cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -135,6 +136,12 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.close()
 
 		return nil, true
+	case view.PlayNextMsg:
+		if s.detail == nil {
+			return nil, true
+		}
+
+		return s.detail.EnqueueTrack(view.PlayNext), true
 	default:
 		return nil, false
 	}

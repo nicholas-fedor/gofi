@@ -18,26 +18,26 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// trackAction is what a key does with the track under the cursor, such as playing it in place of
-// the queue.
-type trackAction func(ctx context.Context, ctrl view.Player, items []queue.Item) error
-
-// add appends the track under the cursor to the queue, unless its source found it cannot play.
-// On an album or a playlist, it adds the album's tracks or the playlist's videos.
+// enqueue hands the track under the cursor to the queue, as a and Play next do, unless its source
+// found it cannot play. On an album or a playlist, it hands over the album's tracks or the
+// playlist's videos.
+//
+// Parameters:
+//   - act: how the tracks join the queue.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on none of them.
-func (s *State) add() tea.Cmd {
+func (s *State) enqueue(act view.Enqueue) tea.Cmd {
 	if track, ok := s.list.FocusedTrack(); ok {
-		return s.withTrack(&track, addItems)
+		return s.withTrack(&track, act)
 	}
 
 	if album, ok := s.list.FocusedAlbum(); ok {
-		return s.withAlbum(&album, addItems)
+		return s.withAlbum(&album, act)
 	}
 
 	if playlist, ok := s.list.FocusedPlaylist(); ok {
-		return s.withPlaylist(&playlist, addItems)
+		return s.withPlaylist(&playlist, act)
 	}
 
 	return nil
@@ -124,11 +124,11 @@ func (s *State) seeAll() tea.Cmd {
 //
 // Parameters:
 //   - album: the album.
-//   - fn: what to do with its tracks, such as play them.
+//   - fn: how its tracks join the queue.
 //
 // Returns:
 //   - tea.Cmd: the load, or nil.
-func (s *State) withAlbum(album *catalog.Album, fn trackAction) tea.Cmd {
+func (s *State) withAlbum(album *catalog.Album, fn view.Enqueue) tea.Cmd {
 	conn, ok := s.deps.Lineup.Connection(album.Source)
 	if !ok || conn.Browser == nil {
 		return nil
@@ -147,11 +147,11 @@ func (s *State) withAlbum(album *catalog.Album, fn trackAction) tea.Cmd {
 //
 // Parameters:
 //   - playlist: the playlist.
-//   - fn: what to do with its tracks, such as play them.
+//   - fn: how its tracks join the queue.
 //
 // Returns:
 //   - tea.Cmd: the load, or nil.
-func (s *State) withPlaylist(playlist *catalog.Playlist, fn trackAction) tea.Cmd {
+func (s *State) withPlaylist(playlist *catalog.Playlist, fn view.Enqueue) tea.Cmd {
 	conn, ok := s.deps.Lineup.Connection(playlist.Source)
 	if !ok || conn.Lists == nil {
 		return nil
@@ -171,12 +171,12 @@ func (s *State) withPlaylist(playlist *catalog.Playlist, fn trackAction) tea.Cmd
 //
 // Parameters:
 //   - track: the track.
-//   - fn: what to do with the track.
+//   - fn: how the track joins the queue.
 //
 // Returns:
 //   - tea.Cmd: the command, which reports fn's failure, or nil for a track that does not play in
 //     full.
-func (s *State) withTrack(track *catalog.Track, fn trackAction) tea.Cmd {
+func (s *State) withTrack(track *catalog.Track, fn view.Enqueue) tea.Cmd {
 	if s.gone(track) {
 		return nil
 	}
@@ -199,24 +199,6 @@ func playItems(ctx context.Context, ctrl view.Player, items []queue.Item) error 
 	err := ctrl.Play(ctx, items, 0)
 	if err != nil {
 		return fmt.Errorf("play: %w", err)
-	}
-
-	return nil
-}
-
-// addItems appends items to the queue.
-//
-// Parameters:
-//   - ctx: bounds the controller call.
-//   - ctrl: the controller.
-//   - items: the items to add.
-//
-// Returns:
-//   - error: the controller's refusal.
-func addItems(ctx context.Context, ctrl view.Player, items []queue.Item) error {
-	err := ctrl.Add(ctx, items)
-	if err != nil {
-		return fmt.Errorf("add: %w", err)
 	}
 
 	return nil

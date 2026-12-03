@@ -73,7 +73,7 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 	case keymap.Enter:
 		return d.play(), true
 	case keymap.Add:
-		return d.addTrack(), true
+		return d.EnqueueTrack(view.AddToQueue), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return d.addAlbum(), true
 	default:

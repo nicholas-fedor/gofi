@@ -5,13 +5,16 @@ package view
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -24,8 +27,24 @@ type fakeCatalog struct {
 	list []source.Connection
 }
 
+// recordingPlayer records the items handed to its Add and PlayNext, and refuses with err. Its
+// other methods are the nil player's, which the tests never call.
+type recordingPlayer struct {
+	Player
+
+	// err is what Add and PlayNext return.
+	err error
+	// added holds the items of each Add.
+	added [][]queue.Item
+	// next holds the items of each PlayNext.
+	next [][]queue.Item
+}
+
 // The fake serves the active sources.
 var _ Catalog = fakeCatalog{list: nil}
+
+// errRefused is the failure the tests' player refuses with.
+var errRefused = errors.New("the player refused")
 
 // Active returns the first source.
 func (c fakeCatalog) Active() (source.Connection, bool) {
@@ -62,6 +81,34 @@ func (fakeCatalog) Report(uint64, string, error) {}
 // Tallied drops the count.
 func (fakeCatalog) Tallied(string, int) {}
 
+// Add records items.
+//
+// Parameters:
+//   - ctx: unused.
+//   - items: the items.
+//
+// Returns:
+//   - error: the player's err.
+func (p *recordingPlayer) Add(_ context.Context, items []queue.Item) error {
+	p.added = append(p.added, items)
+
+	return p.err
+}
+
+// PlayNext records items.
+//
+// Parameters:
+//   - ctx: unused.
+//   - items: the items.
+//
+// Returns:
+//   - error: the player's err.
+func (p *recordingPlayer) PlayNext(_ context.Context, items []queue.Item) error {
+	p.next = append(p.next, items)
+
+	return p.err
+}
+
 // TestKeys covers the keys of albums and tracks, each appended after the keys so far.
 func TestKeys(t *testing.T) {
 	t.Parallel()
@@ -93,4 +140,23 @@ func TestActiveSources(t *testing.T) {
 	assert.Equal(t, ActivateSourceMsg{Key: "server:1", Step: 0}, side.Choose("server:1")())
 	assert.Equal(t, ActivateSourceMsg{Key: "", Step: -1}, side.Step(-1)())
 	assert.Empty(t, ActiveSources{Lineup: fakeCatalog{list: nil}}.Listed(), "no source")
+}
+
+// TestEnqueue covers the two ways items join the queue: AddToQueue appends them through the
+// player's Add, and PlayNext has them play next through its PlayNext. Each wraps the player's
+// refusal.
+func TestEnqueue(t *testing.T) {
+	t.Parallel()
+
+	items := []queue.Item{queue.ItemOf(catalog.Track{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A"})}
+	player := &recordingPlayer{Player: nil, added: nil, next: nil, err: nil}
+
+	require.NoError(t, AddToQueue(t.Context(), player, items))
+	require.NoError(t, PlayNext(t.Context(), player, items))
+	assert.Equal(t, [][]queue.Item{items}, player.added)
+	assert.Equal(t, [][]queue.Item{items}, player.next)
+
+	player.err = errRefused
+	require.ErrorIs(t, AddToQueue(t.Context(), player, items), errRefused)
+	require.ErrorIs(t, PlayNext(t.Context(), player, items), errRefused)
 }

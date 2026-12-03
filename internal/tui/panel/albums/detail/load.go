@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // tracksMsg delivers the tracks of the album the detail asked for, or why they could not
@@ -83,24 +84,21 @@ func (d *Detail) Update(msg tea.Msg) bool {
 	return true
 }
 
-// add appends items to the queue.
+// EnqueueTrack hands the track under the cursor to the queue, as a and Play next do.
 //
 // Parameters:
-//   - items: the items.
+//   - act: how the track joins the queue.
 //
 // Returns:
-//   - tea.Cmd: the add command.
-func (d *Detail) add(items []queue.Item) tea.Cmd {
-	player := d.rt.Player
-
-	return d.rt.Call(func(ctx context.Context) error {
-		err := player.Add(ctx, items)
-		if err != nil {
-			return fmt.Errorf("add: %w", err)
-		}
-
+//   - tea.Cmd: the player's call, or nil while no track has loaded.
+func (d *Detail) EnqueueTrack(act view.Enqueue) tea.Cmd {
+	if len(d.list.Tracks) == 0 {
 		return nil
-	})
+	}
+
+	at := d.list.Pos.Cursor
+
+	return d.enqueue(queue.Of(d.list.Tracks)[at:at+1], act)
 }
 
 // addAlbum appends every track of the album to the queue.
@@ -112,21 +110,21 @@ func (d *Detail) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	return d.add(queue.Of(d.list.Tracks))
+	return d.enqueue(queue.Of(d.list.Tracks), view.AddToQueue)
 }
 
-// addTrack appends the track under the cursor to the queue.
+// enqueue hands items to the queue.
+//
+// Parameters:
+//   - items: the items.
+//   - act: how they join the queue.
 //
 // Returns:
-//   - tea.Cmd: the add command, or nil while no track has loaded.
-func (d *Detail) addTrack() tea.Cmd {
-	if len(d.list.Tracks) == 0 {
-		return nil
-	}
+//   - tea.Cmd: the player's call.
+func (d *Detail) enqueue(items []queue.Item, act view.Enqueue) tea.Cmd {
+	player := d.rt.Player
 
-	at := d.list.Pos.Cursor
-
-	return d.add(queue.Of(d.list.Tracks)[at : at+1])
+	return d.rt.Call(func(ctx context.Context) error { return act(ctx, player, items) })
 }
 
 // play replaces the queue with the album and plays it from the track under the cursor.

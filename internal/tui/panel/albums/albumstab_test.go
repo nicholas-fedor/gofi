@@ -274,6 +274,7 @@ func detailModel(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 //   - enter on an album opens it under the breadcrumb Albums › title and loads its tracks.
 //   - enter plays from the track under the cursor.
 //   - a adds that track and A the whole album.
+//   - Play next in a track's context menu has that track play right after what plays.
 //   - esc goes back to the album list where it was.
 func TestAlbumDetailInModel(t *testing.T) {
 	t.Parallel()
@@ -301,6 +302,10 @@ func TestAlbumDetailInModel(t *testing.T) {
 		for _, key := range []string{keymap.ListDown, keymap.Enter, keymap.Add, keymap.AddAlbum} {
 			assert.Nil(t, press(r, key), key)
 		}
+
+		r.Ctrl.EXPECT().PlayNext(mock.Anything, items[5:6]).Return(nil).Once()
+		r.RightClick(r.Cell("Dissolved Girl"))
+		r.ClickText("Play next")
 
 		r.Press(keymap.Esc)
 		assert.False(t, detailShows(r))

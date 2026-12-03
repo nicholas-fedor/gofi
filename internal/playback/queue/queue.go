@@ -32,34 +32,6 @@ func New(rng *rand.Rand) *Queue {
 	return &Queue{rng: rng, Entries: nil, Order: nil, played: nil, nextID: 0, Version: 0, Shuffle: false}
 }
 
-// Add appends items and returns their entry IDs.
-func (q *Queue) Add(items []Item) []uint64 {
-	q.touch()
-
-	ids := make([]uint64, 0, len(items))
-
-	for i := range items {
-		q.nextID++
-
-		q.Entries = append(q.Entries, Entry{ID: q.nextID, Item: items[i]})
-		ids = append(ids, q.nextID)
-	}
-
-	// New entries play after everything already queued, in shuffled order when shuffling.
-	added := make([]int, 0, len(items))
-	for i := range items {
-		added = append(added, len(q.Entries)-len(items)+i)
-	}
-
-	if q.Shuffle {
-		q.rng.Shuffle(len(added), func(i, j int) { added[i], added[j] = added[j], added[i] })
-	}
-
-	q.Order = append(q.Order, added...)
-
-	return ids
-}
-
 // BesideAlbum reports whether the entry before or after id in the play order is on the same
 // album as id, so that the queue plays the album's tracks in a row.
 //
@@ -264,45 +236,6 @@ func (q *Queue) RemoveSource(key string, keep uint64) {
 	q.Entries, q.Order = entries, order
 }
 
-// Replace sets the queue to items and returns the ID of the entry at start.
-func (q *Queue) Replace(items []Item, start int) uint64 {
-	q.touch()
-
-	q.Entries = q.Entries[:0]
-	q.Order = q.Order[:0]
-	q.Add(items)
-
-	if start < 0 || start >= len(q.Entries) {
-		return 0
-	}
-
-	id := q.Entries[start].ID
-	q.reorder(id)
-
-	return id
-}
-
-// Restore replaces the queue with items in added order and order as the play order. An order
-// that is not a permutation of the items is replaced by the added order. It returns the new
-// entry IDs, indexed like items.
-func (q *Queue) Restore(items []Item, order []int, shuffle bool) []uint64 {
-	q.touch()
-
-	q.Entries = q.Entries[:0]
-	q.Order = q.Order[:0]
-	q.Shuffle = false
-
-	ids := q.Add(items)
-
-	if isPermutation(order, len(items)) {
-		q.Order = append(q.Order[:0], order...)
-	}
-
-	q.Shuffle = shuffle
-
-	return ids
-}
-
 // SetShuffle turns shuffle on or off, keeping current first in the new order. Setting the mode
 // the queue already has keeps the play order, so moved or reshuffled entries stay where they
 // are.
@@ -370,20 +303,4 @@ func (q *Queue) reorder(current uint64) {
 func (q *Queue) touch() {
 	q.played = nil
 	q.Version++
-}
-
-// isPermutation reports whether order holds each of 0 to count-1 exactly once.
-func isPermutation(order []int, count int) bool {
-	if len(order) != count {
-		return false
-	}
-
-	// Sorted, a permutation of 0 to count-1 is exactly the identity.
-	for i, idx := range slices.Sorted(slices.Values(order)) {
-		if idx != i {
-			return false
-		}
-	}
-
-	return true
 }

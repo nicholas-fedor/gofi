@@ -15,6 +15,10 @@ import (
 // view's own menu, such as a list's Sort… and Refresh, which the view gives for this tag.
 type BackgroundZone struct{}
 
+// PlayNextMsg asks the open view to have what its cursor is on play right after what plays, as
+// the Play next entry of a context menu does.
+type PlayNextMsg struct{}
+
 // ContextMenu is a view's part of the context menu of the row a right click hit: the title the
 // menu shows and the entries that are the view's own. The TUI adds the entries the shared keys
 // act with on the row [Shown.Focused] returns.
@@ -73,13 +77,14 @@ func SortEntry() menu.ContextItem {
 }
 
 // PlayEntries returns the entries a track's context menu takes from a list where enter plays the
-// track and a adds it: Play and Add to queue.
+// track and a adds it: Play, Play next and Add to queue.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
 func PlayEntries() []menu.ContextItem {
 	return []menu.ContextItem{
 		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: PlayNextMsg{}, Label: caption.PlayNextLabel, Key: ""},
 		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
 	}
 }

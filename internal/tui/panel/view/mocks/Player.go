@@ -341,6 +341,63 @@ func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, items
 	return _c
 }
 
+// PlayNext provides a mock function for the type MockPlayer
+func (_mock *MockPlayer) PlayNext(ctx context.Context, items []queue.Item) error {
+	ret := _mock.Called(ctx, items)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PlayNext")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []queue.Item) error); ok {
+		r0 = returnFunc(ctx, items)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockPlayer_PlayNext_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PlayNext'
+type MockPlayer_PlayNext_Call struct {
+	*mock.Call
+}
+
+// PlayNext is a helper method to define mock.On call
+//   - ctx context.Context
+//   - items []queue.Item
+func (_e *MockPlayer_Expecter) PlayNext(ctx any, items any) *MockPlayer_PlayNext_Call {
+	return &MockPlayer_PlayNext_Call{Call: _e.mock.On("PlayNext", ctx, items)}
+}
+
+func (_c *MockPlayer_PlayNext_Call) Run(run func(ctx context.Context, items []queue.Item)) *MockPlayer_PlayNext_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []queue.Item
+		if args[1] != nil {
+			arg1 = args[1].([]queue.Item)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPlayer_PlayNext_Call) Return(err error) *MockPlayer_PlayNext_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockPlayer_PlayNext_Call) RunAndReturn(run func(ctx context.Context, items []queue.Item) error) *MockPlayer_PlayNext_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Remove provides a mock function for the type MockPlayer
 func (_mock *MockPlayer) Remove(ctx context.Context, id uint64) error {
 	ret := _mock.Called(ctx, id)

@@ -54,6 +54,7 @@ func TestContext(t *testing.T) {
 	assert.Equal(t, row.Title(), own.Title)
 	assert.Equal(t, []menu.ContextItem{
 		{Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: view.PlayNextMsg{}, Label: caption.PlayNextLabel},
 		{Label: caption.AddToQueueLabel, Key: keymap.Add},
 		{Label: caption.AddAlbumLabel, Key: keymap.AddAlbum},
 	}, own.Entries)

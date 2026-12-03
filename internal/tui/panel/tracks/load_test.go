@@ -11,10 +11,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -74,6 +76,29 @@ func TestUpdate(t *testing.T) {
 
 	_, ok = state.Update(tea.WindowSizeMsg{Width: 1, Height: 1})
 	assert.False(t, ok, "other messages are not the view's")
+}
+
+// TestPlayNext covers Play next, which has the track under the cursor play right after what
+// plays. With no track loaded it does nothing.
+func TestPlayNext(t *testing.T) {
+	t.Parallel()
+
+	state, browser, ctrl := shownTracks(t, 250, 250)
+
+	cmd, _ := press(state, "j")
+	require.Nil(t, cmd)
+
+	ctrl.EXPECT().PlayNext(mock.Anything, []queue.Item{queue.ItemOf(browser.Listing[1])}).Return(nil).Once()
+
+	cmd, ok := state.Update(view.PlayNextMsg{})
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Nil(t, cmd())
+
+	empty, _, _ := newTestTracks(t, boardRows)
+	cmd, ok = empty.Update(view.PlayNextMsg{})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "no track, nothing to play next")
 }
 
 // TestFavoriteBrowser covers the listing of a source's favorite tracks:

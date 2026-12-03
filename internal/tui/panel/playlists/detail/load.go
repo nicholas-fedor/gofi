@@ -147,15 +147,19 @@ func (d *Detail) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	return d.call(func(ctx context.Context) error { return AddAll(ctx, ctrl, items) })
+	return d.call(func(ctx context.Context) error { return view.AddToQueue(ctx, ctrl, items) })
 }
 
-// addTrack appends the track under the cursor to the queue, unless it is an entry of one of
-// gofi's own playlists that can no longer play, or a track its source found cannot play.
+// EnqueueTrack hands the track under the cursor to the queue, as a and Play next do, unless it is
+// an entry of one of gofi's own playlists that can no longer play, or a track its source found
+// cannot play.
+//
+// Parameters:
+//   - act: how the track joins the queue.
 //
 // Returns:
-//   - tea.Cmd: the add command, or nil while no track has loaded.
-func (d *Detail) addTrack() tea.Cmd {
+//   - tea.Cmd: the player's call, or nil while no track has loaded.
+func (d *Detail) EnqueueTrack(act view.Enqueue) tea.Cmd {
 	if len(d.list.Tracks) == 0 {
 		return nil
 	}
@@ -171,7 +175,7 @@ func (d *Detail) addTrack() tea.Cmd {
 
 	ctrl := d.ctrl
 
-	return d.call(func(ctx context.Context) error { return AddAll(ctx, ctrl, []queue.Item{item}) })
+	return d.call(func(ctx context.Context) error { return act(ctx, ctrl, []queue.Item{item}) })
 }
 
 // load asks for the playlist's tracks in a generation.
@@ -246,24 +250,6 @@ func (d *Detail) queue() []queue.Item {
 	items, _ := d.openList().Queue(0)
 
 	return items
-}
-
-// AddAll appends items to the queue.
-//
-// Parameters:
-//   - ctx: bounds the controller call.
-//   - ctrl: the controller.
-//   - items: the items to add.
-//
-// Returns:
-//   - error: the controller's refusal.
-func AddAll(ctx context.Context, ctrl view.Player, items []queue.Item) error {
-	err := ctrl.Add(ctx, items)
-	if err != nil {
-		return fmt.Errorf("add: %w", err)
-	}
-
-	return nil
 }
 
 // loadTracks returns the command that loads the tracks of a playlist.

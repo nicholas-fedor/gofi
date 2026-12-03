@@ -15,24 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// TestQueueReplace covers that replace swaps the queue contents and never reuses entry IDs. It
-// returns zero for an out-of-range start or no items.
-func TestQueueReplace(t *testing.T) {
-	t.Parallel()
-
-	q := newTestQueue()
-
-	first := q.Replace(items("a", "b"), 1)
-	assert.Equal(t, []string{"a", "b"}, queueRefs(q))
-
-	second := q.Replace(items("c"), 0)
-	assert.Equal(t, []string{"c"}, queueRefs(q))
-	assert.NotEqual(t, first, second, "entry IDs are never reused")
-
-	assert.Zero(t, q.Replace(items("d"), 5), "out of range start")
-	assert.Zero(t, q.Replace(nil, 0))
-}
-
 // TestQueueFollowingAndPreceding covers the next and previous entry for each repeat mode, for
 // auto advance and for manual skips. It also covers unknown IDs and an empty queue.
 func TestQueueFollowingAndPreceding(t *testing.T) {

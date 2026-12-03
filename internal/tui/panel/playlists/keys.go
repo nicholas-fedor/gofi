@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // act hands the items that play a playlist to the controller, such as playing them or adding
@@ -228,7 +229,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 		ctrl := s.rt.Player
 
 		return s.withPlaylist(func(ctx context.Context, items []queue.Item) error {
-			return detail.AddAll(ctx, ctrl, items)
+			return view.AddToQueue(ctx, ctrl, items)
 		}), true
 	default:
 		if !paging.Moves(key) {

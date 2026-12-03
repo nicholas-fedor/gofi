@@ -54,7 +54,7 @@ func (s *State) act(key string) tea.Cmd {
 			return s.withAlbum(playAll(s.rt.Player))
 		}
 
-		return s.withAlbum(addAll(s.rt.Player))
+		return s.withAlbum(enqueued(s.rt.Player, view.AddToQueue))
 	case paneTracks:
 		return s.trackAction(key)
 	default:
@@ -204,10 +204,44 @@ func (s *State) trackAction(key string) tea.Cmd {
 			return nil
 		})
 	case keymap.Add:
-		return s.rt.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items[start:start+1]) })
+		return s.enqueueTrack(view.AddToQueue)
 	default:
-		return s.rt.Call(func(ctx context.Context) error { return addAll(ctrl)(ctx, items) })
+		return s.rt.Call(func(ctx context.Context) error { return view.AddToQueue(ctx, ctrl, items) })
 	}
+}
+
+// playNext has what the cursor of the column in focus is on play right after what plays, as the
+// Play next entry of a context menu does: the album under the album cursor, or the track under
+// the track cursor.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when the cursor is on nothing loaded or on an artist.
+func (s *State) playNext() tea.Cmd {
+	switch s.focus {
+	case paneAlbums:
+		return s.withAlbum(enqueued(s.rt.Player, view.PlayNext))
+	case paneTracks:
+		return s.enqueueTrack(view.PlayNext)
+	default:
+		return nil
+	}
+}
+
+// enqueueTrack hands the track under the track cursor to the queue, as a and Play next do.
+//
+// Parameters:
+//   - act: how the track joins the queue.
+//
+// Returns:
+//   - tea.Cmd: the player's call, or nil when no track has loaded.
+func (s *State) enqueueTrack(act view.Enqueue) tea.Cmd {
+	if s.trackList.Cursor >= len(s.tracks) {
+		return nil
+	}
+
+	items, ctrl, at := queue.Of(s.tracks), s.rt.Player, s.trackList.Cursor
+
+	return s.rt.Call(func(ctx context.Context) error { return act(ctx, ctrl, items[at:at+1]) })
 }
 
 // withAlbum loads the tracks of the album under the album cursor and hands them to act.
@@ -245,22 +279,16 @@ func moved(pos paging.Position, length, rows int, key string) paging.Position {
 	return pos
 }
 
-// addAll returns the act that appends items to the queue.
+// enqueued returns the act that hands items to the queue.
 //
 // Parameters:
 //   - ctrl: the controller.
+//   - act: how the items join the queue.
 //
 // Returns:
 //   - actFunc: the act, which reports the controller's refusal.
-func addAll(ctrl view.Player) actFunc {
-	return func(ctx context.Context, items []queue.Item) error {
-		err := ctrl.Add(ctx, items)
-		if err != nil {
-			return fmt.Errorf("add: %w", err)
-		}
-
-		return nil
-	}
+func enqueued(ctrl view.Player, act view.Enqueue) actFunc {
+	return func(ctx context.Context, items []queue.Item) error { return act(ctx, ctrl, items) }
 }
 
 // playAll returns the act that replaces the queue with items and plays the first.

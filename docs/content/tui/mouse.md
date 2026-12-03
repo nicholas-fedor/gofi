@@ -67,6 +67,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ```text
 ╭─ Glory Box ─────────────╮
 │ Play              enter │
+│ Play next               │
 │ Add to queue          a │
 │ Add album             A │
 │ Add to playlist…      P │
@@ -78,7 +79,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ╰─────────────────────────╯
 ```
 
-Each entry does what the key at its right does on the row. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source.
+Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source.
 
 Copy puts the track's artist and title on the clipboard, as Artist - Title, and a toast shows what it copied. gofi sends the text with the terminal's OSC 52 sequence, so it also reaches your own clipboard over SSH. Some terminals ask first or need a setting turned on, as iTerm2 does. Some, such as GNOME Terminal and Apple's Terminal, do not support it, and the copy does nothing there.
 
@@ -111,7 +112,7 @@ In the Artists view, a right click on a row moves the focus to its column, as a 
 ╰─────────────────────╯
 ```
 
-An album in the Albums column offers Play, which plays it as `enter` does there, and Add to queue, then the album's other entries. A track in the Tracks column offers the track menu.
+An album in the Albums column offers Play, which plays it as `enter` does there, Play next, which queues the whole album right after what plays, and Add to queue, then the album's other entries. A track in the Tracks column offers the track menu.
 
 In the Playlists view, a right click on a playlist's row or card opens its menu with Open, Play, Shuffle and Add to queue. Play and Shuffle play the tracks that can play, as the playlist's **▶ Play** and **⇄ Shuffle** buttons do. One of gofi's own playlists adds Rename… and Delete…, which open the same dialogs as `e` and `x`.
 
@@ -126,11 +127,12 @@ In the Playlists view, a right click on a playlist's row or card opens its menu 
 ╰─────────────────────╯
 ```
 
-In a playlist's detail, a right click on a track opens its menu with Play, Add to queue and Add playlist, which adds the whole playlist as `A` does there. In one of gofi's own playlists, Move up, Move down and Remove follow, as `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down.
+In a playlist's detail, a right click on a track opens its menu with Play, Play next, Add to queue and Add playlist, which adds the whole playlist as `A` does there. In one of gofi's own playlists, Move up, Move down and Remove follow, as `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down.
 
 ```text
 ╭─ Roads ─────────────────╮
 │ Play              enter │
+│ Play next               │
 │ Add to queue          a │
 │ Add playlist          A │
 │ Move up               K │

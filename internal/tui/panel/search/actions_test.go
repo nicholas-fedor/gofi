@@ -154,7 +154,7 @@ func TestEnterAndAdd(t *testing.T) {
 	found := library.NavidromeSearchResults()
 
 	assert.Equal(t, view.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
-	assert.Nil(t, s.add(), "an artist adds nothing")
+	assert.Nil(t, s.enqueue(view.AddToQueue), "an artist adds nothing")
 
 	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "ALBUMS", 0))
 	assert.Nil(t, s.enter(), "the album's source is not listed")
@@ -174,20 +174,20 @@ func TestEnterAndAdd(t *testing.T) {
 	)
 
 	assert.Nil(t, run(t, s.enter()))
-	assert.Nil(t, run(t, s.add()))
+	assert.Nil(t, run(t, s.enqueue(view.AddToQueue)))
 	assert.Equal(t, []string{found.Albums[0].Ref, found.Albums[0].Ref}, browser.Refs, "the album's tracks load")
 
 	s.list.Select(rowOf(t, s, library.SearchNavidromeKey, "TRACKS", 1))
 	assert.Nil(t, run(t, s.enter()))
 
-	err, ok := run(t, s.add()).(error)
+	err, ok := run(t, s.enqueue(view.AddToQueue)).(error)
 	require.True(t, ok)
 	require.ErrorIs(t, err, errRefused)
 	require.ErrorContains(t, err, "add: ")
 
 	s.stop(s.list.Scope())
 	assert.Nil(t, s.enter(), "no match plays nothing")
-	assert.Nil(t, s.add(), "no match adds nothing")
+	assert.Nil(t, s.enqueue(view.AddToQueue), "no match adds nothing")
 }
 
 // TestPlaylistActions covers enter and a on a playlist, whose tracks load from its own source and
@@ -215,7 +215,7 @@ func TestPlaylistActions(t *testing.T) {
 	)
 
 	assert.Nil(t, run(t, s.enter()))
-	assert.Nil(t, run(t, s.add()))
+	assert.Nil(t, run(t, s.enqueue(view.AddToQueue)))
 	assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.Asked)
 }
 
@@ -231,7 +231,7 @@ func TestSearchEnterHeldBack(t *testing.T) {
 	s.list.Select(rowOf(t, s, soundcloudKey, "TRACKS", 0))
 
 	assert.Nil(t, s.enter(), "enter on a preview plays nothing")
-	assert.Nil(t, s.add(), "a on a preview queues nothing")
+	assert.Nil(t, s.enqueue(view.AddToQueue), "a on a preview queues nothing")
 
 	s.list.Select(rowOf(t, s, soundcloudKey, "TRACKS", 1))
 	assert.Nil(t, run(t, s.enter()), "enter on a track that plays plays it")

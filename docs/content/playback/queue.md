@@ -40,6 +40,8 @@ A folder becomes every audio file under it, in name order, counting subfolders. 
 
 `a` adds what the cursor is on to the end of the queue without interrupting what plays: a track in the album detail, Artists and Tracks views, a whole album in the Albums view, or a station in the Radio view. `A` adds the album the cursor is in, or every album of the artist under the cursor in the Artists view. With shuffle on, the new entries are shuffled among themselves.
 
+**Play next**, in a track's [context menu](/tui/mouse/#context-menus), queues the track right after what plays instead, ahead of the rest of the queue. It keeps that place with shuffle on too, and an album's Play next in the Artists view keeps the album's track order. Turning shuffle off later returns those tracks to the order they were added in, at the end.
+
 ```bash
 gofi queue add ~/Music/Portishead/Dummy
 ```

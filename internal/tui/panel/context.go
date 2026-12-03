@@ -89,8 +89,10 @@ func (p *Panel) OpenContext(own view.ContextMenu, focused *view.Row, col, row in
 	p.context.Open(own.Title, actions, places, col, row)
 }
 
-// choose acts on an entry of the context menu. The shared entries act on their row. Another entry
-// asks for what it names, or for a press of its key, which then acts on the row under the cursor.
+// choose acts on an entry of the context menu. The shared entries act on their row. Play next goes
+// to the view the menu is the view's own entries of, which acts on the row under its cursor.
+// Another entry asks for what it names, or for a press of its key, which then acts on the row
+// under the cursor.
 //
 // Parameters:
 //   - item: the entry.
@@ -103,6 +105,15 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 		return p.favor(&chosen.Row)
 	case addToAsk:
 		return p.addTo.Open(&chosen.Row)
+	case view.PlayNextMsg:
+		part := p.cover.ShownPart()
+		if part == nil {
+			return nil
+		}
+
+		cmd, _ := part.Update(chosen)
+
+		return cmd
 	case nil:
 		return ask.Ask(ask.PressMsg{Key: item.Key})
 	default:

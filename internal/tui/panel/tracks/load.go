@@ -36,7 +36,8 @@ type favoriteTracks struct {
 var _ source.TrackBrowser = favoriteTracks{lister: nil, key: ""}
 
 // Update handles the messages of the Tracks view: the pages of tracks, which arrive whether the
-// view shows or not.
+// view shows or not, and Play next, which has the track under the cursor play right after what
+// plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -45,12 +46,14 @@ var _ source.TrackBrowser = favoriteTracks{lister: nil, key: ""}
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 //   - bool: whether the message was the Tracks view's to handle.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
-	page, ok := msg.(pageMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case pageMsg:
+		return s.land(&msg), true
+	case view.PlayNextMsg:
+		return s.enqueue(view.PlayNext), true
+	default:
 		return nil, false
 	}
-
-	return s.land(&page), true
 }
 
 // Tracks returns one page of the source's favorite tracks, newest first.

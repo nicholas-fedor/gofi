@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -242,4 +243,32 @@ func TestArtistsFailures(t *testing.T) {
 
 	pressArtists(t, s, "left", "j")
 	assert.ErrorIs(t, s.albums.Err(), errWindowLoad)
+}
+
+// TestArtistsPlayNext covers Play next, which has the album under the album cursor, or the track
+// under the track cursor, play right after what plays. On an artist it does nothing.
+func TestArtistsPlayNext(t *testing.T) {
+	t.Parallel()
+
+	s, ctrl, _ := artistsBoardState(t)
+	items := artistsMezzanineItems()
+
+	ctrl.EXPECT().PlayNext(mock.Anything, items).Return(nil).Once()
+	ctrl.EXPECT().PlayNext(mock.Anything, items[:1]).Return(nil).Once()
+
+	cmd, ok := s.Update(view.PlayNextMsg{})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+
+	pressArtists(t, s, "right")
+
+	cmd, ok = s.Update(view.PlayNextMsg{})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+
+	s.focus = paneArtists
+
+	cmd, ok = s.Update(view.PlayNextMsg{})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "an artist plays nothing next")
 }

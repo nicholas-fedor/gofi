@@ -5,16 +5,16 @@
 │▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine                     6:05 │
 │  ◇ Playlists       4 ││  Glo╭─ Dissolved Girl ────────╮  Portishead               Dummy                         5:06 │
 │  ≡ Queue 18        5 ││  La │ Play              enter │  Air                      Moon Safari                   7:11 │
-│  ◎ Radio           6 ││  Mid│ Add to queue          a │  DJ Shadow                Endtroducing.....             5:02 │
-│                      ││  Rec│ Add album             A │  Radiohead                In Rainbows                   4:50 │
-│  SOURCES           7 ││  Eve│ Add to playlist…      P │  Radiohead                Kid A                         4:11 │
-│▎ ● Local       8,412 ││  Wor│ Favorite              * │  J Dilla                  Donuts                        2:57 │
-│  ● Jellyfin          ││  Sin│ Copy                    │  The Avalanches           Since I Left You              4:21 │
-│  ● Navidrome  23,565 ││  Xta│─────────────────────────│  Aphex Twin               Selected Ambient Works 85…    4:54 │
-│  ▲ Plex      sign in ││  Roy│ Go to album             │  Boards of Canada         Music Has the Right to Ch…    2:31 │
-│  + Add source        ││  Unf│ Go to artist            │  Massive Attack           Blue Lines                    5:08 │
-│                      ││  Jóg╰─────────────────────────╯  Björk                    Homogenic                     5:05 │
-│                      ││  Svefn-g-englar                  Sigur Rós                Ágætis byrjun                10:04 │
+│  ◎ Radio           6 ││  Mid│ Play next               │  DJ Shadow                Endtroducing.....             5:02 │
+│                      ││  Rec│ Add to queue          a │  Radiohead                In Rainbows                   4:50 │
+│  SOURCES           7 ││  Eve│ Add album             A │  Radiohead                Kid A                         4:11 │
+│▎ ● Local       8,412 ││  Wor│ Add to playlist…      P │  J Dilla                  Donuts                        2:57 │
+│  ● Jellyfin          ││  Sin│ Favorite              * │  The Avalanches           Since I Left You              4:21 │
+│  ● Navidrome  23,565 ││  Xta│ Copy                    │  Aphex Twin               Selected Ambient Works 85…    4:54 │
+│  ▲ Plex      sign in ││  Roy│─────────────────────────│  Boards of Canada         Music Has the Right to Ch…    2:31 │
+│  + Add source        ││  Unf│ Go to album             │  Massive Attack           Blue Lines                    5:08 │
+│                      ││  Jóg│ Go to artist            │  Björk                    Homogenic                     5:05 │
+│                      ││  Sve╰─────────────────────────╯  Sigur Rós                Ágætis byrjun                10:04 │
 │                      ││  Rhymes Like Dimes               MF DOOM                  Mm..Food                      4:19 │
 │                      ││  Hidden Place                    Björk                    Vespertine                    5:28 │
 │                      ││  Dawn Chorus                     Boards of Canada         Geogaddi                      3:53 │

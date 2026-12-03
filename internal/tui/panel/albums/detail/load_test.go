@@ -12,8 +12,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
@@ -135,7 +137,8 @@ func TestDetailActionsWaitForTracks(t *testing.T) {
 	s, _ := newDetail(t, viewmocks.NewMockPlayer(t))
 
 	assert.Nil(t, s.play())
-	assert.Nil(t, s.addTrack())
+	assert.Nil(t, s.EnqueueTrack(view.AddToQueue))
+	assert.Nil(t, s.EnqueueTrack(view.PlayNext))
 	assert.Nil(t, s.addAlbum())
 }
 
@@ -162,4 +165,21 @@ func TestDetailAddFailureReports(t *testing.T) {
 	msg, ok := loadedDetail(t, ctrl, 15).addAlbum()().(failedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone)
+}
+
+// TestDetailPlayNext covers Play next, which has the track under the cursor play right after what
+// plays.
+func TestDetailPlayNext(t *testing.T) {
+	t.Parallel()
+
+	items := queue.Of(library.DetailTracks())
+	ctrl := viewmocks.NewMockPlayer(t)
+	ctrl.EXPECT().PlayNext(mock.Anything, items[6:7]).Return(nil).Once()
+
+	s := loadedDetail(t, ctrl, 15)
+	s.list.Pos.Cursor = 6
+
+	cmd := s.EnqueueTrack(view.PlayNext)
+	require.NotNil(t, cmd)
+	assert.Nil(t, cmd())
 }

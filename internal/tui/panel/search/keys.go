@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Key handles a key press while the view shows. While the input has focus, it takes every key.
@@ -140,7 +141,7 @@ func (s *State) resultKey(key string) (tea.Cmd, bool) {
 	case keymap.Enter:
 		return s.enter(), true
 	case keymap.Add:
-		return s.add(), true
+		return s.enqueue(view.AddToQueue), true
 	default:
 		return nil, false
 	}

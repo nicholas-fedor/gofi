@@ -45,7 +45,8 @@ type tracksMsg struct {
 }
 
 // Update handles the messages of the Artists view: the pages of artists and albums, the tracks,
-// and the steps of an artist's add, which arrive whether the view shows or not.
+// and the steps of an artist's add, which arrive whether the view shows or not, and Play next,
+// which has the album or the track under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -67,6 +68,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.add.LandListed(&msg), true
 	case adding.AddedMsg:
 		return s.add.LandAdded(&msg), true
+	case view.PlayNextMsg:
+		return s.playNext(), true
 	default:
 		return nil, false
 	}

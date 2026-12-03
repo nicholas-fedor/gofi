@@ -17,16 +17,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestEntries covers the entries a track's menu takes from a list: Play and Add to queue, with Add
-// album after them where A adds the album.
+// TestEntries covers the entries a track's menu takes from a list: Play, Play next and Add to
+// queue, with Add album after them where A adds the album. Play next has no key and asks the view
+// with a [PlayNextMsg].
 func TestEntries(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []string{"Play", "Add to queue"}, labelsOf(PlayEntries()))
-	assert.Equal(t, []string{"Play", "Add to queue", "Add album"}, labelsOf(TrackEntries()))
-	assert.Equal(t, []string{keymap.Enter, keymap.Add, keymap.AddAlbum}, []string{
-		TrackEntries()[0].Key, TrackEntries()[1].Key, TrackEntries()[2].Key,
+	assert.Equal(t, []string{"Play", "Play next", "Add to queue"}, labelsOf(PlayEntries()))
+	assert.Equal(t, []string{"Play", "Play next", "Add to queue", "Add album"}, labelsOf(TrackEntries()))
+	assert.Equal(t, []string{keymap.Enter, "", keymap.Add, keymap.AddAlbum}, []string{
+		TrackEntries()[0].Key, TrackEntries()[1].Key, TrackEntries()[2].Key, TrackEntries()[3].Key,
 	})
+	assert.Equal(t, PlayNextMsg{}, PlayEntries()[1].Ask)
 }
 
 // TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it

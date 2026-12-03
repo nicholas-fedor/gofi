@@ -27,7 +27,8 @@ type playMsg struct {
 
 // Update handles the messages of the Albums view: the pages of albums and the album detail's
 // tracks, which arrive whether the view shows or not. It also takes what the TUI hands the views: a
-// new listing of the active source, a tab's key, and an artist or an album to open.
+// new listing of the active source, a tab's key, and an artist or an album to open. Play next has
+// the album detail's track under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -41,6 +42,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.land(&msg), true
 	case playMsg:
 		return s.play(&msg), true
+	case view.PlayNextMsg:
+		return s.detail.EnqueueTrack(view.PlayNext), true
 	default:
 		if s.detail.Update(msg) {
 			return nil, true

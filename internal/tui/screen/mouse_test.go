@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -269,7 +270,7 @@ func TestOtherPickers(t *testing.T) {
 //     view's own entries come first, then Add to playlist… and Copy, then Go to album and Go to
 //     artist below a rule.
 //   - enter on Play plays from the track, as enter does on the row.
-//   - a click on Add to queue adds the track, as a does.
+//   - a click on Add to queue adds the track, as a does, and one on Play next has it play next.
 //   - Go to album opens the album's detail.
 //   - esc closes the menu.
 //   - a right click on no row opens nothing.
@@ -290,10 +291,10 @@ func TestContextMenu(t *testing.T) {
 		require.Contains(t, lines[row+1], "─ Glory Box ─", "titled with the track, below the pointer")
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
 		assert.Equal(t, []string{
-			"Play", "Add to queue", "Add album", "Add to playlist…", "Copy", "Go to album",
+			"Play", "Play next", "Add to queue", "Add album", "Add to playlist…", "Copy", "Go to album",
 			"Go to artist",
 		},
-			menuLabels(lines[row+2:row+10], box))
+			menuLabels(lines[row+2:row+11], box))
 		assert.True(t, selected(t, tracks.Rig, "Glory Box"), "the cursor moves to the row")
 
 		tracks.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
@@ -303,6 +304,12 @@ func TestContextMenu(t *testing.T) {
 		tracks.RightClick(col, row)
 		tracks.Ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once()
 		tracks.clickText(t, "Add to queue", row)
+
+		tracks.RightClick(col, row)
+		tracks.Ctrl.EXPECT().PlayNext(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
+			return len(items) == 1 && items[0].Title == "Glory Box"
+		})).Return(nil).Once()
+		tracks.clickText(t, "Play next", row)
 
 		tracks.RightClick(col, row)
 		tracks.Press("esc")
@@ -369,7 +376,8 @@ func TestDetailContextMenu(t *testing.T) {
 		require.Contains(t, lines[row+1], "─ Teardrop ─")
 
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
-		assert.Equal(t, []string{"Play", "Add to queue", "Add album"}, menuLabels(lines[row+2:row+5], box))
+		assert.Equal(t, []string{"Play", "Play next", "Add to queue", "Add album"},
+			menuLabels(lines[row+2:row+6], box))
 	})
 }
 
@@ -389,10 +397,10 @@ func TestContextMenuCopy(t *testing.T) {
 
 		tracks.RightClick(col, row)
 		box := len([]rune(tracks.Lines()[row+1][:strings.Index(tracks.Lines()[row+1], "╭")]))
-		require.Equal(t, "Copy", menuLabels(tracks.Lines()[row+6:row+7], box)[0], "Copy is the fifth entry")
+		require.Equal(t, "Copy", menuLabels(tracks.Lines()[row+7:row+8], box)[0], "Copy is the sixth entry")
 
 		tracks.HoldTimers()
-		tracks.Click(box+layout.Margin, row+6)
+		tracks.Click(box+layout.Margin, row+7)
 		assert.Equal(t, []rig.Toast{{Title: "Copied", Body: "Portishead - Glory Box"}}, tracks.Toasts())
 	})
 }

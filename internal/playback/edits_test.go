@@ -310,6 +310,47 @@ func TestQueueEditsChangeWhatPlaysNext(t *testing.T) {
 	})
 }
 
+// TestPlayNext covers items added to play next. While the first of three plays, they follow it
+// in the order given, playback goes on, and the first of them is opened to follow. They then play
+// in turn. With nothing current they play first, and nothing starts.
+func TestPlayNext(t *testing.T) {
+	t.Parallel()
+
+	frames := uniform(1000, "b", "c", "x", "y")
+	frames["a"] = 100
+
+	t.Run("while playing", func(t *testing.T) {
+		t.Parallel()
+
+		h := newHarness(t, frames)
+		require.NoError(t, h.c.Play(t.Context(), items("a", "b", "c"), 0))
+		h.play(t, 30)
+
+		require.NoError(t, h.c.PlayNext(t.Context(), items("x", "y")))
+
+		st := h.settle(t)
+		assert.Equal(t, []string{"a", "x", "y", "b", "c"}, refs(&st))
+		assert.Equal(t, "a", current(&st), "the current entry stays current")
+		assert.Equal(t, StatusPlaying, st.Status)
+		assert.Equal(t, 30*time.Millisecond, st.Position, "playback is not interrupted")
+		assert.Equal(t, st.Queue[1].ID, h.queuedNext(t), "the first item is opened to follow")
+
+		st = h.play(t, 120)
+		assert.Equal(t, "x", current(&st))
+	})
+
+	t.Run("nothing current", func(t *testing.T) {
+		t.Parallel()
+
+		h := newHarness(t, frames)
+		require.NoError(t, h.c.PlayNext(t.Context(), items("x")))
+
+		st := h.settle(t)
+		assert.Equal(t, []string{"x"}, refs(&st))
+		assert.Equal(t, StatusStopped, st.Status, "adding starts nothing")
+	})
+}
+
 // TestQueueEditsPublish covers that Move, Clear and Reshuffle each publish a newer snapshot with
 // the edited queue, which is what subscribers such as the resume saver receive.
 func TestQueueEditsPublish(t *testing.T) {

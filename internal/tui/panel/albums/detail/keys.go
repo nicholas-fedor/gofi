@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Key acts on a key press of the album detail: enter plays the album from the track under the
@@ -24,7 +25,7 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 	case keymap.Enter:
 		return d.play(), true
 	case keymap.Add:
-		return d.addTrack(), true
+		return d.EnqueueTrack(view.AddToQueue), true
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return d.addAlbum(), true
 	case keymap.Esc:

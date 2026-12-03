@@ -118,6 +118,25 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	})
 }
 
+// TestPlaylistDetailPlayNext covers Play next in the context menu of a playlist's video, which
+// has that video play right after what plays, as an item that names the playlist.
+func TestPlaylistDetailPlayNext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lister := newFakeLister()
+		r := playlistsRig(t, lister)
+		items := playlistItems(lister.lists.Tracks, catalog.Origin{Source: accountstest.YouTubeKey, Ref: playliststest.LikedRef})
+
+		r.Press(panelview.TabPlaylists.Key(), keymap.Enter)
+		require.True(t, detailed(r))
+
+		r.Ctrl.EXPECT().PlayNext(mock.Anything, items[1:2]).Return(nil).Once()
+		r.RightClick(r.Cell(items[1].Title))
+		r.ClickText("Play next")
+	})
+}
+
 // TestPlaylistZones covers the rows, the cards and the toggle of the Playlists view through the
 // TUI's mouse routing.
 //

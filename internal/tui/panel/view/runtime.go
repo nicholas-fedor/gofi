@@ -33,9 +33,15 @@ type Player interface {
 	Play(ctx context.Context, items []queue.Item, start int) error
 	// Add appends items to the queue.
 	Add(ctx context.Context, items []queue.Item) error
+	// PlayNext adds items to play right after the current entry.
+	PlayNext(ctx context.Context, items []queue.Item) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }
+
+// Enqueue hands items to a player's queue, as [AddToQueue] and [PlayNext] do, and reports the
+// player's refusal.
+type Enqueue func(ctx context.Context, player Player, items []queue.Item) error
 
 // FavoriteLister lists the favorites of one source, as the favorites library does. Its calls run
 // outside the update loop.
@@ -156,6 +162,42 @@ var _ Player = (*playback.Controller)(nil)
 
 // The active sources serve the pickers.
 var _ menu.Sources = ActiveSources{Lineup: nil}
+
+// AddToQueue appends items to the queue, as a does.
+//
+// Parameters:
+//   - ctx: bounds the player's call.
+//   - player: the player.
+//   - items: the items.
+//
+// Returns:
+//   - error: the player's refusal.
+func AddToQueue(ctx context.Context, player Player, items []queue.Item) error {
+	err := player.Add(ctx, items)
+	if err != nil {
+		return fmt.Errorf("add: %w", err)
+	}
+
+	return nil
+}
+
+// PlayNext has items play right after what plays, as a context menu's Play next entry does.
+//
+// Parameters:
+//   - ctx: bounds the player's call.
+//   - player: the player.
+//   - items: the items.
+//
+// Returns:
+//   - error: the player's refusal.
+func PlayNext(ctx context.Context, player Player, items []queue.Item) error {
+	err := player.PlayNext(ctx, items)
+	if err != nil {
+		return fmt.Errorf("play next: %w", err)
+	}
+
+	return nil
+}
 
 // AlbumPager returns what asks a source for a page of its albums, or of one artist's albums, in
 // an order.

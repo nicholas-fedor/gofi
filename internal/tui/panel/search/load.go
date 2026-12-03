@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // tickMsg starts the search of a generation, once typing has paused.
@@ -46,7 +47,8 @@ func (s *State) Find(scope string, kind catalog.Kind) {
 }
 
 // Update handles the messages of the Search view: the debounce ticks and the answers, which
-// arrive whether the view shows or not, and text pasted while its input has the focus.
+// arrive whether the view shows or not, text pasted while its input has the focus, and Play next,
+// which has the result under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -64,6 +66,8 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case tea.PasteMsg:
 		return s.paste(msg.Content)
+	case view.PlayNextMsg:
+		return s.enqueue(view.PlayNext), true
 	default:
 		return nil, false
 	}

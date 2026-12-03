@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
-	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestDetailLoads covers the loader asking for the playlist's own Ref under the context it is
@@ -115,7 +114,7 @@ func TestDetailWaitsForTracks(t *testing.T) {
 	s := New(&liked, &view.Runtime{}, &Deps{})
 
 	assert.Nil(t, s.play())
-	assert.Nil(t, s.addTrack())
+	assert.Nil(t, s.EnqueueTrack(view.AddToQueue))
 	assert.Nil(t, s.addAlbum())
 	items, _ := s.openList().Queue(0)
 	assert.Empty(t, items)
@@ -145,10 +144,10 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	open.list.Pos.Cursor = 4
 	assert.Nil(t, open.play()(), "the first entry after Glory Box plays")
-	assert.Nil(t, open.addTrack(), "an entry whose source is gone is not added")
+	assert.Nil(t, open.EnqueueTrack(view.AddToQueue), "an entry whose source is gone is not added")
 
 	open.list.Pos.Cursor = 5
-	assert.Nil(t, open.addTrack()())
+	assert.Nil(t, open.EnqueueTrack(view.AddToQueue)())
 	assert.Nil(t, open.addAlbum()())
 
 	open.entries = []playlists.Entry{}
@@ -179,11 +178,11 @@ func TestFavoritesPlay(t *testing.T) {
 	)
 
 	assert.Nil(t, open.play()())
-	assert.Nil(t, open.addTrack()())
+	assert.Nil(t, open.EnqueueTrack(view.AddToQueue)())
 	assert.Nil(t, open.addAlbum()())
 
 	open.list.Pos.Cursor = 3
-	assert.Nil(t, open.addTrack(), "a station goes in no queue as a track")
+	assert.Nil(t, open.EnqueueTrack(view.AddToQueue), "a station goes in no queue as a track")
 	assert.Equal(t, queued, open.queue())
 }
 
@@ -196,7 +195,7 @@ func TestSoundCloudDetail(t *testing.T) {
 
 	assert.True(t, open.heldBack())
 	assert.Nil(t, open.play(), "enter on a preview plays nothing")
-	assert.Nil(t, open.addTrack(), "a on a preview queues nothing")
+	assert.Nil(t, open.EnqueueTrack(view.AddToQueue), "a on a preview queues nothing")
 
 	items := open.queue()
 	require.Len(t, items, 1, "playing the playlist leaves the held-back tracks out")
@@ -208,20 +207,6 @@ func TestSoundCloudDetail(t *testing.T) {
 	open.list.Pos.Cursor = 1
 	assert.True(t, open.heldBack())
 	assert.Nil(t, open.play(), "no track from the cursor on can play")
-}
-
-// TestAddAll covers adding items to the queue, and the controller's refusal, wrapped.
-func TestAddAll(t *testing.T) {
-	t.Parallel()
-
-	ctrl := viewmocks.NewMockPlayer(t)
-	items := queue.OfList(playliststest.LikedTracks()[:1], catalog.Origin{Source: accounts.YouTubeKey, Ref: "PL1"})
-
-	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
-	ctrl.EXPECT().Add(mock.Anything, []queue.Item(nil)).Return(errRefused).Once()
-
-	require.NoError(t, AddAll(t.Context(), ctrl, items))
-	require.ErrorIs(t, AddAll(t.Context(), ctrl, nil), errRefused)
 }
 
 // TestEmptyTracks covers the answer that holds no tracks yet, for its playlist and generation.
