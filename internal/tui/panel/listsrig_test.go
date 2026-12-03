@@ -107,7 +107,7 @@ func (r *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 
 	time.Sleep(time.Second)
 
-	_, err := r.favs.Toggle(t.Context(), &fav)
+	_, err := r.favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 
 	r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})

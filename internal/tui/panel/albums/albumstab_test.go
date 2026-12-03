@@ -489,7 +489,7 @@ func TestAlbumDetailMarks(t *testing.T) {
 		require.NoError(t, err)
 
 		for _, fav := range []favorites.Favorite{favAlbum, favTrack} {
-			_, err = favs.Toggle(t.Context(), &fav)
+			_, err = favs.Toggle(t.Context(), []favorites.Favorite{fav})
 			require.NoError(t, err)
 		}
 
@@ -649,7 +649,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 		r.Size(120, 36)
 
 		fav := favorites.FromAlbum(&files.Listing[3])
-		_, err := favs.Toggle(t.Context(), &fav)
+		_, err := favs.Toggle(t.Context(), []favorites.Favorite{fav})
 		require.NoError(t, err)
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 

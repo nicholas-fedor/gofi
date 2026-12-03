@@ -74,33 +74,53 @@ func (p *Panel) LoadMarks(st *playback.State) tea.Cmd {
 	return tea.Batch(p.marks.Ask(p.lookup, p.marked(), p.run), p.marks.AskPlaying(p.lookup, st, p.run))
 }
 
-// actionRow returns the row under the cursor of the view the main panel shows, which the shared
-// keys act on: the current item while the Now playing view shows it, a match of the Search view,
-// or a row of the open tab.
+// actionRows returns the rows of the view the main panel shows that the shared keys act on: the
+// rows the user picked, or else the row under the cursor, which is the current item while the Now
+// playing view shows it, a match of the Search view, or a row of the open tab.
 //
 // Returns:
-//   - view.Row: the row.
-//   - bool: whether the cursor is on a row the keys act on.
-func (p *Panel) actionRow() (view.Row, bool) {
+//   - []view.Row: the rows, or none while the cursor is on no row the keys act on.
+func (p *Panel) actionRows() []view.Row {
 	part := p.cover.ShownPart()
 	if part == nil {
-		return view.Row{}, false
+		return nil
 	}
 
-	return part.Focused()
+	if picking, ok := part.(selector); ok {
+		if picked := picking.Picked(); len(picked) > 0 {
+			return picked
+		}
+	}
+
+	row, ok := part.Focused()
+	if !ok {
+		return nil
+	}
+
+	return []view.Row{row}
 }
 
-// favor marks a row as a favorite, or unmarks it when it is one.
+// favor marks a row as a favorite, or unmarks it when it is one. Several rows are marked together,
+// or unmarked together when each is a favorite.
 //
 // Parameters:
-//   - row: the row.
+//   - rows: the row, or the rows the user picked.
 //
 // Returns:
 //   - tea.Cmd: the change, or nil while gofi keeps no favorites.
-func (p *Panel) favor(row *view.Row) tea.Cmd {
-	sub := row.Subject()
+func (p *Panel) favor(rows []view.Row) tea.Cmd {
+	if len(rows) == 1 {
+		sub := rows[0].Subject()
 
-	return p.favorites.Toggle(&sub, row.Found)
+		return p.favorites.Toggle(&sub, rows[0].Found)
+	}
+
+	subs := make([]favorites.Subject, 0, len(rows))
+	for i := range rows {
+		subs = append(subs, rows[i].Subject())
+	}
+
+	return p.favorites.ToggleAll(subs)
 }
 
 // marked returns the keys of the rows the view the main panel shows holds that show a favorite's
@@ -117,30 +137,26 @@ func (p *Panel) marked() []favorites.Key {
 	return part.Marked(nil)
 }
 
-// openAddTo opens the Add to playlist menu for the row under the cursor, as the menu opens on it.
+// openAddTo opens the Add to playlist menu for the rows the user picked, or the row under the
+// cursor, as the add to playlist key does.
 //
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil while the cursor is on no
 //     row.
 func (p *Panel) openAddTo() tea.Cmd {
-	row, ok := p.actionRow()
-	if !ok {
-		return nil
-	}
-
-	return p.addTo.Open(&row)
+	return p.addTo.Open(p.actionRows())
 }
 
-// toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one, as
-// the favorite key does.
+// toggleFavorite marks the rows the user picked, or the row under the cursor, as favorites, or
+// unmarks them, as the favorite key does.
 //
 // Returns:
 //   - tea.Cmd: the change, or nil while gofi keeps no favorites or the cursor is on no row.
 func (p *Panel) toggleFavorite() tea.Cmd {
-	row, ok := p.actionRow()
-	if !ok {
+	rows := p.actionRows()
+	if len(rows) == 0 {
 		return nil
 	}
 
-	return p.favor(&row)
+	return p.favor(rows)
 }

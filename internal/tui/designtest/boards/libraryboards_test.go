@@ -18,7 +18,7 @@ import (
 //   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
 //   - the Tracks board, with the local files' tracks, with the track menu or the menu of what
-//     plays open over it, and with four tracks picked.
+//     plays open over it, and with four tracks picked, alone or with their menu open.
 //
 // Parameters:
 //   - board: the board's name.
@@ -50,6 +50,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksDetailsBoard, true
 	case "tracks-120x36-selection":
 		return tracksSelectionBoard, true
+	case "tracks-120x36-selection-menu":
+		return tracksSelectionMenuBoard, true
 	default:
 		return nil, false
 	}
@@ -73,6 +75,26 @@ func tracksSelectionBoard(t *testing.T, board string, width, height int) *rig.Ri
 	r.Press(repeat(keymap.Up, library.TracksCursor-1)...)
 	r.Press(keymap.Select)
 	r.Press(repeat(keymap.SelectDown, library.TracksCursor-1)...)
+
+	return r
+}
+
+// tracksSelectionMenuBoard builds the Tracks board with Glory Box to Reckoner picked and a right
+// click on Reckoner, which opens the menu of the four tracks below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksSelectionMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksSelectionBoard(t, board, width, height)
+	r.RightClick(contextCol, contextRow+library.TracksCursor)
 
 	return r
 }

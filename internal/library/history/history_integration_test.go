@@ -113,7 +113,7 @@ func mark(t *testing.T, favs *favorites.Library, item *queue.Item) {
 	fav, err := favs.Current(t.Context(), item, favorites.KindTrack)
 	require.NoError(t, err)
 
-	marked, err := favs.Toggle(t.Context(), &fav)
+	marked, err := favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 	require.True(t, marked)
 }

@@ -89,7 +89,7 @@ func (r *listsRig) favor(t *testing.T, item queue.Item, kind favorites.Kind) {
 	fav, err := r.favs.Current(t.Context(), &item, kind)
 	require.NoError(t, err)
 
-	_, err = r.favs.Toggle(t.Context(), &fav)
+	_, err = r.favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 }
 

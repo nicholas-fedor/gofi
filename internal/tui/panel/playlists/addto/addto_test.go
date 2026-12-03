@@ -284,7 +284,7 @@ func favor(t *testing.T, lists *listsRig, fav favorites.Favorite) {
 
 	time.Sleep(time.Second)
 
-	_, err := lists.favs.Toggle(t.Context(), &fav)
+	_, err := lists.favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 }
 

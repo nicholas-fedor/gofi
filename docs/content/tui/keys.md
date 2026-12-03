@@ -86,7 +86,7 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 
 In the Tracks view you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
 
-While tracks are selected, `enter` plays them, `a` adds them to the queue, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
+While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` adds them to one of gofi's playlists, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `*` marks them all as favorites, or unmarks them all when each is one already. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
 
 `.` opens the album of the track that plays with the cursor on the track. A station has no album, so there `.` opens the Queue view at the current entry instead. It does the same when nothing plays or gofi doesn't list the track's source.
 

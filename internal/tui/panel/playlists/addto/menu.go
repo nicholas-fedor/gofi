@@ -42,27 +42,28 @@ const (
 	toastNoStationBody = "Playlists keep no stations"
 )
 
-// Open opens the menu for a row once gofi's own playlists have listed.
+// Open opens the menu for rows once gofi's own playlists have listed.
 //
-// A track opens it, and so does an album with all its tracks. A station goes in no playlist,
-// which a toast says. An artist and a station Browse found open nothing, and nothing opens while
-// gofi keeps no playlists.
+// A track opens it, and so does an album with all its tracks. Several rows, such as the tracks the
+// user picked, add their tracks in their order. A station goes in no playlist, which a toast says.
+// An artist and a station Browse found open nothing, and nothing opens while gofi keeps no
+// playlists.
 //
 // Parameters:
-//   - row: the row under the cursor of the view that shows.
+//   - rows: the row under the cursor of the view that shows, or the rows the user picked.
 //
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil.
-func (m *Menu) Open(row *view.Row) tea.Cmd {
-	if m.lib == nil || row.Found != nil {
+func (m *Menu) Open(rows []view.Row) tea.Cmd {
+	if m.lib == nil || len(rows) == 0 {
 		return nil
 	}
 
-	if row.Kind == favorites.KindStation {
+	if len(rows) == 1 && rows[0].Kind == favorites.KindStation && rows[0].Found == nil {
 		return m.toasts.Push(ask.Info, toastNoStationTitle, toastNoStationBody)
 	}
 
-	request, ok := m.request(row)
+	request, ok := m.rowsRequest(rows)
 	if !ok {
 		return nil
 	}
@@ -175,8 +176,61 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	case row.Kind == favorites.KindTrack:
 		return itemRequest(new(queue.ItemOf(row.Track))), true
 	default:
-		return addRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
 	}
+}
+
+// rowsRequest returns what the menu adds for rows: one row's request, or for several rows the
+// tracks of each in turn. A station and a station Browse found add nothing among several rows.
+//
+// Parameters:
+//   - rows: the rows.
+//
+// Returns:
+//   - addRequest: the request.
+//   - bool: whether any row adds something.
+func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
+	if len(rows) == 1 {
+		if rows[0].Found != nil {
+			return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+		}
+
+		return m.request(&rows[0])
+	}
+
+	requests := make([]addRequest, 0, len(rows))
+
+	for i := range rows {
+		if rows[i].Found != nil || rows[i].Kind == favorites.KindStation {
+			continue
+		}
+
+		if request, ok := m.request(&rows[i]); ok {
+			requests = append(requests, request)
+		}
+	}
+
+	if len(requests) == 0 {
+		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+	}
+
+	return addRequest{
+		Load: func(ctx context.Context) ([]queue.Item, error) {
+			var items []queue.Item
+
+			for _, request := range requests {
+				loaded, err := request.Load(ctx)
+				if err != nil {
+					return nil, err
+				}
+
+				items = append(items, loaded...)
+			}
+
+			return items, nil
+		},
+		Title: "", Artist: "", Album: false, Several: true,
+	}, true
 }
 
 // albumRequest returns the request that adds an album with all its tracks, loaded from its
@@ -193,14 +247,14 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 func (m *Menu) albumRequest(key, ref, title string) (addRequest, bool) {
 	src, ok := m.sources(key)
 	if !ok || src.Browser == nil {
-		return addRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
 	}
 
 	browser := src.Browser
 
 	return addRequest{
 		Load:  func(ctx context.Context) ([]queue.Item, error) { return source.AlbumItems(ctx, browser, ref) },
-		Title: title, Artist: "", Album: true,
+		Title: title, Artist: "", Album: true, Several: false,
 	}, true
 }
 
@@ -218,6 +272,6 @@ func itemRequest(item *queue.Item) addRequest {
 
 	return addRequest{
 		Load:  func(context.Context) ([]queue.Item, error) { return []queue.Item{added}, nil },
-		Title: item.Title, Artist: item.Artist, Album: false,
+		Title: item.Title, Artist: item.Artist, Album: false, Several: false,
 	}
 }

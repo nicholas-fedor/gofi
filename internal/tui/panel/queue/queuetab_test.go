@@ -235,7 +235,7 @@ func TestQueueMarksLoad(t *testing.T) {
 		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &angel})
 		require.NoError(t, err)
 
-		_, err = lib.favs.Toggle(t.Context(), &fav)
+		_, err = lib.favs.Toggle(t.Context(), []favorites.Favorite{fav})
 		require.NoError(t, err)
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
@@ -246,7 +246,7 @@ func TestQueueMarksLoad(t *testing.T) {
 		require.NotContains(t, r.Frame(), "╭─ Queue ", "another view shows")
 
 		station := favorites.FromStation(&groove)
-		_, err = lib.favs.Toggle(t.Context(), &station)
+		_, err = lib.favs.Toggle(t.Context(), []favorites.Favorite{station})
 		require.NoError(t, err)
 
 		openQueue(t, r)

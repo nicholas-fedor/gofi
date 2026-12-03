@@ -190,8 +190,8 @@ func (_c *MockLibrary_Remove_Call) RunAndReturn(run func(ctx context.Context, ke
 }
 
 // Toggle provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Toggle(ctx context.Context, fav *favorites.Favorite) (bool, error) {
-	ret := _mock.Called(ctx, fav)
+func (_mock *MockLibrary) Toggle(ctx context.Context, favs []favorites.Favorite) (bool, error) {
+	ret := _mock.Called(ctx, favs)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Toggle")
@@ -199,16 +199,16 @@ func (_mock *MockLibrary) Toggle(ctx context.Context, fav *favorites.Favorite) (
 
 	var r0 bool
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *favorites.Favorite) (bool, error)); ok {
-		return returnFunc(ctx, fav)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []favorites.Favorite) (bool, error)); ok {
+		return returnFunc(ctx, favs)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *favorites.Favorite) bool); ok {
-		r0 = returnFunc(ctx, fav)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []favorites.Favorite) bool); ok {
+		r0 = returnFunc(ctx, favs)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *favorites.Favorite) error); ok {
-		r1 = returnFunc(ctx, fav)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []favorites.Favorite) error); ok {
+		r1 = returnFunc(ctx, favs)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -222,20 +222,20 @@ type MockLibrary_Toggle_Call struct {
 
 // Toggle is a helper method to define mock.On call
 //   - ctx context.Context
-//   - fav *favorites.Favorite
-func (_e *MockLibrary_Expecter) Toggle(ctx any, fav any) *MockLibrary_Toggle_Call {
-	return &MockLibrary_Toggle_Call{Call: _e.mock.On("Toggle", ctx, fav)}
+//   - favs []favorites.Favorite
+func (_e *MockLibrary_Expecter) Toggle(ctx any, favs any) *MockLibrary_Toggle_Call {
+	return &MockLibrary_Toggle_Call{Call: _e.mock.On("Toggle", ctx, favs)}
 }
 
-func (_c *MockLibrary_Toggle_Call) Run(run func(ctx context.Context, fav *favorites.Favorite)) *MockLibrary_Toggle_Call {
+func (_c *MockLibrary_Toggle_Call) Run(run func(ctx context.Context, favs []favorites.Favorite)) *MockLibrary_Toggle_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *favorites.Favorite
+		var arg1 []favorites.Favorite
 		if args[1] != nil {
-			arg1 = args[1].(*favorites.Favorite)
+			arg1 = args[1].([]favorites.Favorite)
 		}
 		run(
 			arg0,
@@ -250,7 +250,7 @@ func (_c *MockLibrary_Toggle_Call) Return(b bool, err error) *MockLibrary_Toggle
 	return _c
 }
 
-func (_c *MockLibrary_Toggle_Call) RunAndReturn(run func(ctx context.Context, fav *favorites.Favorite) (bool, error)) *MockLibrary_Toggle_Call {
+func (_c *MockLibrary_Toggle_Call) RunAndReturn(run func(ctx context.Context, favs []favorites.Favorite) (bool, error)) *MockLibrary_Toggle_Call {
 	_c.Call.Return(run)
 	return _c
 }

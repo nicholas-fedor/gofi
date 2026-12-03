@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -24,8 +25,9 @@ import (
 type Library interface {
 	// Current returns the favorite of a queue item of a kind.
 	Current(ctx context.Context, item *queue.Item, kind favorites.Kind) (favorites.Favorite, error)
-	// Toggle marks a favorite, or unmarks it when it is one, and reports whether it marked it.
-	Toggle(ctx context.Context, fav *favorites.Favorite) (bool, error)
+	// Toggle marks every favorite of a set, or unmarks them all when each is one already, and
+	// reports whether it marked them.
+	Toggle(ctx context.Context, favs []favorites.Favorite) (bool, error)
 	// Remove unmarks the favorite with a key and reports whether it was one.
 	Remove(ctx context.Context, key favorites.Key) (bool, error)
 }
@@ -65,6 +67,16 @@ type toggledMsg struct {
 	added bool
 }
 
+// toggledAllMsg reports how a change of several rows' favorites went.
+type toggledAllMsg struct {
+	// err is why the favorites did not change, or nil.
+	err error
+	// favs are the favorites the change marked or unmarked.
+	favs []favorites.Favorite
+	// added reports whether the change marked them, rather than unmarked them.
+	added bool
+}
+
 // Copy of the favorites' toasts, from the favorites toasts legend.
 const (
 	// favoredTitle reports a favorite marked.
@@ -90,7 +102,8 @@ func NewFavorites(lib Library, kept Stations, marks *Marks, run ask.Run) *Favori
 }
 
 // Land takes in how a change went. The row's mark follows at once, and the views that list the
-// favorites list them again. A toast names what changed, or says it could not.
+// favorites list them again. A toast names what changed, or says it could not. A change of several
+// rows gets one toast, which counts them.
 //
 // Parameters:
 //   - msg: the message.
@@ -99,6 +112,10 @@ func NewFavorites(lib Library, kept Stations, marks *Marks, run ask.Run) *Favori
 //   - tea.Cmd: the asks for the toast and for the views to list the favorites again, or nil.
 //   - bool: whether the message was a change's outcome.
 func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
+	if all, ok := msg.(toggledAllMsg); ok {
+		return f.landAll(&all), true
+	}
+
 	toggled, ok := msg.(toggledMsg)
 	if !ok {
 		return nil, false
@@ -194,6 +211,70 @@ func (f *Favorites) Toggle(sub *favorites.Subject, found *directory.Station) tea
 	})
 }
 
+// ToggleAll marks several rows as favorites, or unmarks them all when each is one already, as the
+// favorite key does on the tracks the user picked. The favorites say what the rows are now, so the
+// change never acts on marks that are out of date.
+//
+// Parameters:
+//   - subs: what the rows' favorites are made of.
+//
+// Returns:
+//   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites or no
+//     row is given.
+func (f *Favorites) ToggleAll(subs []favorites.Subject) tea.Cmd {
+	lib, kept := f.lib, f.kept
+	if lib == nil || len(subs) == 0 {
+		return nil
+	}
+
+	// The change runs outside the update loop, so it holds its own copy of the subjects.
+	held := slices.Clone(subs)
+
+	return f.run(func(ctx context.Context) tea.Msg {
+		favs := make([]favorites.Favorite, 0, len(held))
+
+		for i := range held {
+			fav, err := favorites.Resolve(ctx, lib, kept, &held[i])
+			if err != nil {
+				return toggledAllMsg{err: err, favs: nil, added: false}
+			}
+
+			favs = append(favs, fav)
+		}
+
+		added, err := lib.Toggle(ctx, favs)
+
+		return toggledAllMsg{err: err, favs: favs, added: added}
+	})
+}
+
+// landAll takes in how a change of several rows went: their marks follow at once, the views that
+// list the favorites list them again, and one toast counts the tracks that changed, or says they
+// could not.
+//
+// Parameters:
+//   - msg: how the change went.
+//
+// Returns:
+//   - tea.Cmd: the asks for the toast and for the views to list the favorites again.
+func (f *Favorites) landAll(msg *toggledAllMsg) tea.Cmd {
+	if msg.err != nil {
+		return ask.Ask(ask.ToastMsg{Err: msg.err, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error})
+	}
+
+	for i := range msg.favs {
+		f.marks.set(msg.favs[i].Key(), msg.added)
+	}
+
+	title := unfavoredTitle
+	if msg.added {
+		title = favoredTitle
+	}
+
+	return tea.Batch(ask.Ask(ask.ToastMsg{Err: nil, Title: title, Body: format.Tracks(len(msg.favs)), Kind: ask.Info}),
+		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites}))
+}
+
 // toggleFound marks a station the radio directory lists as a favorite, or unmarks it when it is
 // one. A station the stations do not hold, by its stream address, is added to them with what the
 // directory lists of it and marked in one step. A station they hold keeps its place in them
@@ -239,7 +320,7 @@ func (f *Favorites) toggleFound(found *directory.Station) tea.Cmd {
 // Returns:
 //   - toggledMsg: how the change went.
 func toggled(ctx context.Context, lib Library, fav *favorites.Favorite) toggledMsg {
-	added, err := lib.Toggle(ctx, fav)
+	added, err := lib.Toggle(ctx, []favorites.Favorite{*fav})
 
 	return toggledMsg{err: err, fav: *fav, stream: "", added: added}
 }

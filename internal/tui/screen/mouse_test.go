@@ -335,8 +335,8 @@ func TestContextMenu(t *testing.T) {
 
 // TestPickClicks covers clicks with a modifier held on the Tracks view's rows:
 //   - ctrl picks one track and shift the tracks from it, which the title counts.
-//   - a right click on a track picked opens their menu, titled with their count and without the
-//     entries that act on one track, and Play next queues them all.
+//   - a right click on a track picked opens their menu, titled with their count, with Add to
+//     playlist… but without the entries that act on one track, and Play next queues them all.
 //   - a plain click drops them.
 func TestPickClicks(t *testing.T) {
 	t.Parallel()
@@ -359,7 +359,8 @@ func TestPickClicks(t *testing.T) {
 		lines := tracks.Lines()
 		require.Contains(t, lines[midnight+1], "─ 3 tracks ─")
 		box := len([]rune(lines[midnight+1][:strings.Index(lines[midnight+1], "╭")]))
-		assert.Equal(t, []string{"Play", "Play next", "Add to queue"}, menuLabels(lines[midnight+2:midnight+5], box))
+		assert.Equal(t, []string{"Play", "Play next", "Add to queue", "Add to playlist…"},
+			menuLabels(lines[midnight+2:midnight+6], box), "the rig keeps no favorites")
 
 		tracks.Ctrl.EXPECT().PlayNext(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) == 3 && items[0].Title == "Glory Box"

@@ -209,42 +209,6 @@ func TestStationNewID(t *testing.T) {
 	assert.Equal(t, map[string]availability.Availability{"Lush": availability.Available, "Drone Zone": availability.Missing}, byTitle)
 }
 
-// TestToggle covers the favorite key's change, which goes by what the favorites say at the press:
-//   - a row that is no favorite is marked.
-//   - a row that is a favorite is unmarked.
-//   - a library that cannot read fails.
-func TestToggle(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	lib := testLibrary(t, queuetest.Empty)
-
-	angel := song("Angel")
-	fav, err := fromItem(&angel, KindTrack)
-	require.NoError(t, err)
-
-	now, err := lib.Toggle(ctx, &fav)
-	require.NoError(t, err)
-	assert.True(t, now)
-
-	found, err := lib.Is(ctx, []Key{fav.Key()})
-	require.NoError(t, err)
-	assert.True(t, found[fav.Key()])
-
-	now, err = lib.Toggle(ctx, &fav)
-	require.NoError(t, err)
-	assert.False(t, now)
-
-	found, err = lib.Is(ctx, []Key{fav.Key()})
-	require.NoError(t, err)
-	assert.False(t, found[fav.Key()])
-
-	require.NoError(t, lib.db.Close())
-
-	_, err = lib.Toggle(ctx, &fav)
-	require.Error(t, err)
-}
-
 // TestOnChange covers telling of the changes to the favorites. An add and a remove that go through
 // each tell of themselves once. One that changes nothing and a refused add tell nothing.
 func TestOnChange(t *testing.T) {

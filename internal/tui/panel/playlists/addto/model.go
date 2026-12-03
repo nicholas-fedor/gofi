@@ -63,6 +63,9 @@ type addRequest struct {
 	Artist string
 	// Album reports whether the request adds an album, whose outcome counts its tracks.
 	Album bool
+	// Several reports whether the request adds several rows, such as the tracks the user picked,
+	// whose outcome counts their tracks alone.
+	Several bool
 }
 
 // Menu is the Add to playlist menu, which hangs under the row under the cursor and lists gofi's own
@@ -130,7 +133,8 @@ func New(deps Deps) *Menu {
 	return &Menu{
 		lib: deps.Library, run: deps.Run, sources: deps.Sources, toasts: deps.Toasts, log: deps.Log,
 		changed: deps.Changed, covered: deps.Covered,
-		adding: addRequest{Load: nil, Title: "", Artist: "", Album: false}, names: nil, cursor: 0, open: false,
+		adding: addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false},
+		names:  nil, cursor: 0, open: false,
 	}
 }
 
@@ -213,17 +217,22 @@ func (m *Menu) show(msg *listedMsg) {
 	m.adding, m.names, m.cursor, m.open = msg.Request, msg.Names, 0, true
 }
 
-// body says what a request added, for its outcome: a track's title and artist, or an album's
-// title and how many of its tracks joined.
+// body says what a request added, for its outcome: a track's title and artist, an album's title
+// and how many of its tracks joined, or how many tracks several rows added.
 //
 // Parameters:
 //   - count: how many items were added.
 //
 // Returns:
-//   - string: the body, such as Teardrop · Massive Attack or Mezzanine · 11 tracks.
+//   - string: the body, such as Teardrop · Massive Attack, Mezzanine · 11 tracks or 4 tracks.
 func (r *addRequest) body(count int) string {
-	if r.Album {
+	switch {
+	case r.Several:
+		return format.Tracks(count)
+	case r.Album:
 		return format.Join(r.Title, format.Tracks(count))
+	default:
+		// One track names itself.
 	}
 
 	return format.Join(r.Title, r.Artist)

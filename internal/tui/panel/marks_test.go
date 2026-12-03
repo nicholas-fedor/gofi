@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -169,7 +170,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &video})
 		require.NoError(t, err)
 
-		_, err = favs.Toggle(t.Context(), &fav)
+		_, err = favs.Toggle(t.Context(), []favorites.Favorite{fav})
 		require.NoError(t, err)
 
 		r.Press(keymap.Enter)
@@ -220,6 +221,61 @@ func TestToggleFavorite(t *testing.T) {
 		page, err := r.favs.List(t.Context(), favorites.AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
 		require.NoError(t, err)
 		assert.Len(t, page.Items, 1, "the album stays, the track goes")
+	})
+}
+
+// TestPickedSharedKeys covers the shared keys on the tracks the user picked in the Tracks view: *
+// marks them all with one toast that counts them, a second * unmarks them all, and P adds them to
+// the playlist chosen in their order.
+func TestPickedSharedKeys(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = db.Close() })
+
+		own := playlists.NewLibrary(db, queuetest.Empty, playliststest.RefChecker{})
+		favs := favorites.NewLibrary(db, queuetest.Empty, playliststest.FavoriteChecker{Gone: nil, Missing: nil})
+		_, err = own.Create(t.Context(), "Late Night")
+		require.NoError(t, err)
+
+		tracks := &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}
+		r := rig.New(t, &rig.Config{Sources: rig.Over(tracks), HoldTimers: true, Options: func(opts *assembly.Options) {
+			opts.Playlists, opts.Favorites = own, favs
+		}})
+		r.Size(120, 36)
+
+		r.Press(panelview.TabTracks.Key(), keymap.Down, keymap.Select, keymap.SelectDown, keymap.SelectDown)
+
+		picked := tracks.Listing[1:4]
+		keys := make([]favorites.Key, 0, len(picked))
+
+		for i := range picked {
+			keys = append(keys, favorites.TrackKey(source.LocalKey, picked[i].Ref))
+		}
+
+		r.Press(keymap.Favorite)
+
+		found, err := favs.Is(t.Context(), keys)
+		require.NoError(t, err)
+		assert.Len(t, found, 3, "every track picked is marked")
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoredTitle, Body: "3 tracks"})
+
+		r.Press(keymap.Favorite)
+
+		found, err = favs.Is(t.Context(), keys)
+		require.NoError(t, err)
+		assert.Empty(t, found, "every track picked is unmarked")
+
+		r.Press(keymap.AddTo, keymap.Enter)
+
+		added, err := own.Find(t.Context(), "Late Night")
+		require.NoError(t, err)
+		assert.Equal(t, 3, added.Count)
 	})
 }
 

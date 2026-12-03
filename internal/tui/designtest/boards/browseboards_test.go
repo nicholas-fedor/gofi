@@ -204,7 +204,7 @@ func keepBrowsed(t *testing.T, r *rig.Rig, favs *favorites.Library) {
 		Added: time.Time{}, Source: source.RadioKey, Ref: strconv.FormatInt(kept.ID, 10), Title: kept.Name, Artist: "",
 		Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: favorites.KindStation, Availability: 0,
 	}
-	_, err = favs.Toggle(t.Context(), &fav)
+	_, err = favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 }
 

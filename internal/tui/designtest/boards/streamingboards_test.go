@@ -133,7 +133,7 @@ func favorDub(t *testing.T, favs *favorites.Library) {
 		fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 		require.NoError(t, err)
 
-		_, err = favs.Toggle(t.Context(), &fav)
+		_, err = favs.Toggle(t.Context(), []favorites.Favorite{fav})
 		require.NoError(t, err)
 	}
 }

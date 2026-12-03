@@ -169,7 +169,7 @@ func TestStationRows(t *testing.T) {
 
 	favs := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
 	fav := favorites.FromStation(&paradise)
-	_, err = favs.Toggle(t.Context(), &fav)
+	_, err = favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 
 	deps.Favorites = favs

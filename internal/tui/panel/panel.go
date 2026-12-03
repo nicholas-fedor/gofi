@@ -44,8 +44,8 @@ type AddTo interface {
 	Click(tag any) (tea.Cmd, bool)
 	// Close closes the menu.
 	Close()
-	// Open opens the menu for a row.
-	Open(row *view.Row) tea.Cmd
+	// Open opens the menu for the row under the cursor, or the rows the user picked.
+	Open(rows []view.Row) tea.Cmd
 	// Holds reports whether a zone is the menu's.
 	Holds(tag any) bool
 	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether

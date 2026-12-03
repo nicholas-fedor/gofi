@@ -64,16 +64,23 @@ func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.K
 	return favorites.Resolve(ctx, nil, nil, &favorites.Subject{Play: item})
 }
 
-// Toggle marks a favorite, or unmarks it when it is one.
-func (l *fakeLibrary) Toggle(_ context.Context, fav *favorites.Favorite) (bool, error) {
+// Toggle marks every favorite, or unmarks them all when each is one already.
+func (l *fakeLibrary) Toggle(_ context.Context, favs []favorites.Favorite) (bool, error) {
 	if l.err != nil {
 		return false, l.err
 	}
 
-	key := fav.Key()
-	l.kept[key] = !l.kept[key]
+	mark := false
 
-	return l.kept[key], nil
+	for i := range favs {
+		mark = mark || !l.kept[favs[i].Key()]
+	}
+
+	for i := range favs {
+		l.kept[favs[i].Key()] = mark
+	}
+
+	return mark, nil
 }
 
 // Remove unmarks a favorite.
@@ -155,6 +162,51 @@ func TestFavoritesToggle(t *testing.T) {
 
 	f.Land(f.Toggle(&stream, nil)())
 	assert.True(t, marks.is(favorites.StreamKey("https://fip.example/hifi")))
+}
+
+// TestFavoritesToggleAll covers the favorite key on the tracks the user picked: one change marks
+// them all and their marks follow as it lands, with one toast that counts them. A second press
+// unmarks them all, a failure points at the log, and no rows change nothing.
+func TestFavoritesToggleAll(t *testing.T) {
+	t.Parallel()
+
+	marks := New()
+	lib := &fakeLibrary{err: nil, kept: map[favorites.Key]bool{}}
+	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
+
+	subs := make([]favorites.Subject, 0, 2)
+	keys := make([]favorites.Key, 0, 2)
+
+	for _, title := range []string{"Teardrop", "Angel"} {
+		sub := favorites.Subject{Kind: favorites.KindTrack}
+		sub.Track = catalog.Track{Source: source.LocalKey, Ref: title, Title: title, Artist: "Massive Attack"}
+		subs = append(subs, sub)
+		keys = append(keys, favorites.TrackKey(source.LocalKey, title))
+	}
+
+	lib.kept[keys[0]] = true
+
+	cmd, ok := f.Land(f.ToggleAll(subs)())
+	require.True(t, ok)
+	assert.True(t, marks.is(keys[0]))
+	assert.True(t, marks.is(keys[1]))
+	assert.Equal(t, []tea.Msg{
+		ask.ToastMsg{Err: nil, Title: favoredTitle, Body: "2 tracks", Kind: ask.Info},
+		ask.ChangedMsg{Kind: changes.KindFavorites},
+	}, asks(cmd))
+
+	cmd, _ = f.Land(f.ToggleAll(subs)())
+	assert.False(t, marks.is(keys[1]))
+	assert.Equal(t, unfavoredTitle, asks(cmd)[0].(ask.ToastMsg).Title) //nolint:forcetypeassert // The first ask is the toast.
+
+	lib.err = errFake
+	cmd, _ = f.Land(f.ToggleAll(subs)())
+	assert.Equal(t, []tea.Msg{ask.ToastMsg{
+		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
+	}}, asks(cmd))
+
+	assert.Nil(t, f.ToggleAll(nil), "no rows")
+	assert.Nil(t, NewFavorites(nil, nil, &marks, now(t)).ToggleAll(subs), "gofi keeps no favorites")
 }
 
 // TestFavoritesFound covers a station Browse found: it is kept and marked in one step, and one

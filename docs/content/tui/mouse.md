@@ -84,7 +84,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ╰─────────────────────────╯
 ```
 
-A right click on a track you [selected](/tui/keys/#selecting-several-tracks) in the Tracks view opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next and Add to queue, which act on them all. A right click on a track outside the selection clears it.
+A right click on a track you [selected](/tui/keys/#selecting-several-tracks) in the Tracks view opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next, Add to queue, Add to playlist… and Favorite, which act on them all. Favorite reads Unfavorite when each selected track is a favorite. A right click on a track outside the selection clears it.
 
 Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 

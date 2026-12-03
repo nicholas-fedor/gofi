@@ -323,6 +323,6 @@ func keepCurrent(t *testing.T, cfg *rig.Config, st playback.State) {
 func keepFavorite(t *testing.T, cfg *rig.Config, fav favorites.Favorite) {
 	t.Helper()
 
-	_, err := cfg.Favorites.Toggle(t.Context(), &fav)
+	_, err := cfg.Favorites.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 }

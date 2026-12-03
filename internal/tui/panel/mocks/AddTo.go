@@ -366,16 +366,16 @@ func (_c *MockAddTo_Land_Call) RunAndReturn(run func(msg tea.Msg) (tea.Cmd, bool
 }
 
 // Open provides a mock function for the type MockAddTo
-func (_mock *MockAddTo) Open(row *view.Row) tea.Cmd {
-	ret := _mock.Called(row)
+func (_mock *MockAddTo) Open(rows []view.Row) tea.Cmd {
+	ret := _mock.Called(rows)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Open")
 	}
 
 	var r0 tea.Cmd
-	if returnFunc, ok := ret.Get(0).(func(*view.Row) tea.Cmd); ok {
-		r0 = returnFunc(row)
+	if returnFunc, ok := ret.Get(0).(func([]view.Row) tea.Cmd); ok {
+		r0 = returnFunc(rows)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(tea.Cmd)
@@ -390,16 +390,16 @@ type MockAddTo_Open_Call struct {
 }
 
 // Open is a helper method to define mock.On call
-//   - row *view.Row
-func (_e *MockAddTo_Expecter) Open(row any) *MockAddTo_Open_Call {
-	return &MockAddTo_Open_Call{Call: _e.mock.On("Open", row)}
+//   - rows []view.Row
+func (_e *MockAddTo_Expecter) Open(rows any) *MockAddTo_Open_Call {
+	return &MockAddTo_Open_Call{Call: _e.mock.On("Open", rows)}
 }
 
-func (_c *MockAddTo_Open_Call) Run(run func(row *view.Row)) *MockAddTo_Open_Call {
+func (_c *MockAddTo_Open_Call) Run(run func(rows []view.Row)) *MockAddTo_Open_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *view.Row
+		var arg0 []view.Row
 		if args[0] != nil {
-			arg0 = args[0].(*view.Row)
+			arg0 = args[0].([]view.Row)
 		}
 		run(
 			arg0,
@@ -413,7 +413,7 @@ func (_c *MockAddTo_Open_Call) Return(cmd tea.Cmd) *MockAddTo_Open_Call {
 	return _c
 }
 
-func (_c *MockAddTo_Open_Call) RunAndReturn(run func(row *view.Row) tea.Cmd) *MockAddTo_Open_Call {
+func (_c *MockAddTo_Open_Call) RunAndReturn(run func(rows []view.Row) tea.Cmd) *MockAddTo_Open_Call {
 	_c.Call.Return(run)
 	return _c
 }

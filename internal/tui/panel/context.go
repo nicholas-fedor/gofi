@@ -24,18 +24,18 @@ type selector interface {
 	Picked() []view.Row
 }
 
-// favorAsk is the Favorite entry of a context menu, which marks or unmarks the row the menu opened
-// on.
+// favorAsk is the Favorite entry of a context menu, which marks or unmarks the rows the menu
+// opened on.
 type favorAsk struct {
-	// Row is the row.
-	Row view.Row
+	// Rows are the row, or the rows the user picked.
+	Rows []view.Row
 }
 
 // addToAsk is the Add to playlist… entry of a context menu, which opens the Add to playlist menu
-// for the row the menu opened on.
+// for the rows the menu opened on.
 type addToAsk struct {
-	// Row is the row.
-	Row view.Row
+	// Rows are the row, or the rows the user picked.
+	Rows []view.Row
 }
 
 // detailsAsk is the Details… entry of a context menu, which opens the details of the track the
@@ -47,8 +47,8 @@ type detailsAsk struct {
 
 // ContextClick opens the context menu of the zone a right click hit, at the pointer, as
 // [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
-// own entries and the row the shared entries act on. On the panel's background, and on the rows
-// the user picked, the view gives its own menu alone. A zone with no menu leaves the menu closed.
+// own entries and the row the shared entries act on. On the rows the user picked, the shared
+// entries act on them all. On the panel's background the view gives its own menu alone.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil for no zone.
@@ -70,40 +70,38 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 		return cmd
 	}
 
-	var focused *view.Row
+	// The view's own menu of the panel's background acts on no row.
+	if _, background := tag.(view.BackgroundZone); background {
+		p.OpenContext(own, nil, col, row)
 
-	// The view's own menu of the panel's background acts on no row, and its menu of the rows the
-	// user picked acts on them alone.
-	_, ownOnly := tag.(view.BackgroundZone)
-	if picking, ok := part.(selector); ok && len(picking.Picked()) > 0 {
-		ownOnly = true
+		return cmd
 	}
 
-	if !ownOnly {
-		if shown, ok := part.Focused(); ok {
-			focused = &shown
-		}
-	}
-
-	p.OpenContext(own, focused, col, row)
+	p.OpenContext(own, p.actionRows(), col, row)
 
 	return cmd
 }
 
-// OpenContext opens a context menu at the pointer, titled with the row it acts on. Its owner's
-// entries come first. The entries of the shared keys follow, acting on the row whatever the cursor
-// later moves to. Below the rule come the places the row goes to, then its owner's places.
+// OpenContext opens a context menu at the pointer, titled with what it acts on. Its owner's entries
+// come first. The entries of the shared keys follow, acting on the rows whatever the cursor later
+// moves to. Below the rule come the places one row goes to, then its owner's places. Several rows,
+// such as the tracks the user picked, take Add to playlist… and Favorite alone.
 //
 // Parameters:
 //   - own: the title and the entries of the menu's owner, such as a view.
-//   - focused: the row the shared entries act on, or nil for none.
+//   - rows: the rows the shared entries act on: one row, the rows the user picked, or none.
 //   - col: the pointer's column.
 //   - row: the pointer's row.
-func (p *Panel) OpenContext(own view.ContextMenu, focused *view.Row, col, row int) {
+func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int) {
 	actions, places := own.Entries, own.Places
 
-	if focused != nil {
-		actions, places = append(actions, p.sharedEntries(focused)...), append(p.places(focused), own.Places...)
+	switch len(rows) {
+	case 0:
+		// The owner's menu acts on no row.
+	case 1:
+		actions, places = append(actions, p.sharedEntries(&rows[0])...), append(p.places(&rows[0]), own.Places...)
+	default:
+		actions = append(actions, p.pickedEntries(rows)...)
 	}
 
 	p.context.Open(own.Title, actions, places, col, row)
@@ -122,9 +120,9 @@ func (p *Panel) OpenContext(own view.ContextMenu, focused *view.Row, col, row in
 func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 	switch chosen := item.Ask.(type) {
 	case favorAsk:
-		return p.favor(&chosen.Row)
+		return p.favor(chosen.Rows)
 	case addToAsk:
-		return p.addTo.Open(&chosen.Row)
+		return p.addTo.Open(chosen.Rows)
 	case detailsAsk:
 		return ask.Ask(p.details(&chosen.Track))
 	case view.PlayNextMsg:
@@ -191,7 +189,7 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 
 	if _, ok := rowAlbum(row); ok {
 		entries = append(entries, menu.ContextItem{
-			Ask: addToAsk{Row: *row}, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo,
+			Ask: addToAsk{Rows: []view.Row{*row}}, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo,
 		})
 	}
 
@@ -201,7 +199,9 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 			label = caption.UnfavoriteLabel
 		}
 
-		entries = append(entries, menu.ContextItem{Ask: favorAsk{Row: *row}, Label: label, Key: keymap.Favorite})
+		entries = append(entries, menu.ContextItem{
+			Ask: favorAsk{Rows: []view.Row{*row}}, Label: label, Key: keymap.Favorite,
+		})
 	}
 
 	if copied, ok := row.CopyEntry(); ok {
@@ -213,6 +213,35 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 	}
 
 	return entries
+}
+
+// pickedEntries returns the shared entries of the rows the user picked, which act on them all:
+//   - Add to playlist….
+//   - Favorite, or Unfavorite when each row is a favorite, while gofi keeps favorites.
+//
+// Parameters:
+//   - rows: the rows.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func (p *Panel) pickedEntries(rows []view.Row) []menu.ContextItem {
+	addTo := menu.ContextItem{Ask: addToAsk{Rows: rows}, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo}
+
+	if p.lookup == nil {
+		return []menu.ContextItem{addTo}
+	}
+
+	label := caption.UnfavoriteLabel
+
+	for i := range rows {
+		if favorite, _ := p.favored(&rows[i]); !favorite {
+			label = caption.FavoriteLabel
+
+			break
+		}
+	}
+
+	return []menu.ContextItem{addTo, {Ask: favorAsk{Rows: rows}, Label: label, Key: keymap.Favorite}}
 }
 
 // details returns the ask for the details of a track, with its source's name and, for a source

@@ -146,13 +146,9 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
-		removed, execErr = store.Affected(ctx, tx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
-			key.Kind.String(), key.Source, []byte(key.Ref))
-		if execErr != nil {
-			return fmt.Errorf("delete favorite: %w", execErr)
-		}
+		removed, execErr = deleteRow(ctx, tx, key)
 
-		return nil
+		return execErr
 	})
 	if err != nil {
 		return false, fmt.Errorf("remove favorite: %w", err)
@@ -163,35 +159,6 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	}
 
 	return removed > 0, nil
-}
-
-// Toggle marks a favorite, or unmarks it when it is one. It goes by what the favorites say now, so
-// a press never acts on a mark that is out of date.
-//
-// Parameters:
-//   - ctx: bounds the queries.
-//   - fav: the favorite.
-//
-// Returns:
-//   - bool: whether it is a favorite now.
-//   - error: the query or write failure.
-func (l *Library) Toggle(ctx context.Context, fav *Favorite) (bool, error) {
-	key := fav.Key()
-
-	found, err := l.Is(ctx, []Key{key})
-	if err != nil {
-		return false, fmt.Errorf("find favorite: %w", err)
-	}
-
-	if found[key] {
-		_, err = l.Remove(ctx, key)
-
-		return false, err
-	}
-
-	_, err = l.add(ctx, fav)
-
-	return true, err
 }
 
 // add marks a favorite, with the snapshot it carries.
@@ -219,16 +186,9 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
-		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, artist_ref,
-			album, album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (kind, source, ref) DO NOTHING`,
-			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, cleanRef(fav.ArtistRef), fav.Album,
-			cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
-		if execErr != nil {
-			return fmt.Errorf("insert favorite: %w", execErr)
-		}
+		added, execErr = l.insertRow(ctx, tx, fav)
 
-		return nil
+		return execErr
 	})
 	if err != nil {
 		return false, fmt.Errorf("add favorite: %w", err)
@@ -239,6 +199,29 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	}
 
 	return added > 0, nil
+}
+
+// insertRow writes a favorite in a transaction unless it is one already.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - tx: the transaction.
+//   - fav: the favorite, checked.
+//
+// Returns:
+//   - int64: 1 for a favorite written, 0 for one that was a favorite before.
+//   - error: the write failure.
+func (l *Library) insertRow(ctx context.Context, tx *sql.Tx, fav *Favorite) (int64, error) {
+	added, err := store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, artist_ref,
+		album, album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (kind, source, ref) DO NOTHING`,
+		fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, cleanRef(fav.ArtistRef), fav.Album,
+		cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
+	if err != nil {
+		return 0, fmt.Errorf("insert favorite: %w", err)
+	}
+
+	return added, nil
 }
 
 // Key returns the favorite's kind, source and ref.
@@ -294,6 +277,26 @@ func (k Kind) String() string {
 	default:
 		return "unknown"
 	}
+}
+
+// deleteRow deletes the favorite with a key in a transaction.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - tx: the transaction.
+//   - key: the favorite's kind, source and ref.
+//
+// Returns:
+//   - int64: 1 for a favorite deleted, 0 for none.
+//   - error: the write failure.
+func deleteRow(ctx context.Context, tx *sql.Tx, key Key) (int64, error) {
+	removed, err := store.Affected(ctx, tx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
+		key.Kind.String(), key.Source, []byte(key.Ref))
+	if err != nil {
+		return 0, fmt.Errorf("delete favorite: %w", err)
+	}
+
+	return removed, nil
 }
 
 // TrackKey returns the key of a track.

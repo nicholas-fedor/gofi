@@ -114,7 +114,7 @@ func (m *Mouse) zoneContext(tag any, col, row int) bool {
 			focused := view.ItemRow(&item)
 			own := view.ContextMenu{Title: focused.Title(), Entries: view.QueueEntries(at, len(st.Queue)), Places: nil}
 
-			m.panel.OpenContext(own, &focused, col, row)
+			m.panel.OpenContext(own, []view.Row{focused}, col, row)
 		}
 	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
 		own, focused, playing := view.PlayingMenu(st)
@@ -128,7 +128,7 @@ func (m *Mouse) zoneContext(tag any, col, row int) bool {
 			own.Places = append([]menu.ContextItem{open}, own.Places...)
 		}
 
-		m.panel.OpenContext(own, &focused, col, row)
+		m.panel.OpenContext(own, []view.Row{focused}, col, row)
 	default:
 		return false
 	}

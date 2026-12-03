@@ -290,7 +290,7 @@ func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 func (lr *listsRig) favor(t *testing.T, fav favorites.Favorite) {
 	t.Helper()
 
-	_, err := lr.favs.Toggle(t.Context(), &fav)
+	_, err := lr.favs.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 
 	lr.r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})

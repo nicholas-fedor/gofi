@@ -274,7 +274,7 @@ func keepFavorites(t *testing.T, cfg *rig.Config) {
 			fav.Source, fav.Ref = source.RadioKey, strconv.Itoa(i+1)
 		}
 
-		_, err := cfg.Favorites.Toggle(t.Context(), &fav)
+		_, err := cfg.Favorites.Toggle(t.Context(), []favorites.Favorite{fav})
 		require.NoError(t, err)
 	}
 }
@@ -317,7 +317,7 @@ func keepOwnLists(t *testing.T, cfg *rig.Config) {
 
 	playing.Ref = "own-lists-" + playing.Ref
 
-	_, err = cfg.Favorites.Toggle(t.Context(), &playing)
+	_, err = cfg.Favorites.Toggle(t.Context(), []favorites.Favorite{playing})
 	require.NoError(t, err)
 
 	recordPlays(t, cfg)
@@ -406,6 +406,6 @@ func keepTrack(t *testing.T, cfg *rig.Config, item *queue.Item) {
 	fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: item})
 	require.NoError(t, err)
 
-	_, err = cfg.Favorites.Toggle(t.Context(), &fav)
+	_, err = cfg.Favorites.Toggle(t.Context(), []favorites.Favorite{fav})
 	require.NoError(t, err)
 }

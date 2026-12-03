@@ -105,7 +105,7 @@ func TestSidebarName(t *testing.T) {
 			fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Play: &item})
 			require.NoError(t, err)
 
-			_, err = liked.Toggle(t.Context(), &fav)
+			_, err = liked.Toggle(t.Context(), []favorites.Favorite{fav})
 			require.NoError(t, err)
 		}
 
