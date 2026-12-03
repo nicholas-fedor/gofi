@@ -52,6 +52,8 @@ The volume is gofi's own, from 0% to 100%, separate from your system's volume. g
 | macOS   | Core Audio, through Audio Queue Services                                                                                |
 | Windows | WASAPI, or WinMM where WASAPI is not available                                                                          |
 
+gofi plays through the system's default output device. On Linux, to play through another device, move gofi's stream in your desktop's sound settings or in `pavucontrol`. PulseAudio and WirePlumber, which runs PipeWire's sessions, remember the device for gofi's stream and use it again the next time gofi plays.
+
 gofi is built without cgo, so none of these is needed at build time. On Linux, gofi talks to the PulseAudio server directly and loads `libasound.so.2` only when it falls back to ALSA. Audio plays on the machine that runs gofi, so over SSH it plays on the remote machine.
 
 When gofi cannot open the audio device, the TUI does not start, and gofi prints the reason with a hint to run [`gofi doctor`](/troubleshooting/#gofi-doctor). A device that fails while music plays stops playback, with an **Audio device unavailable** toast.
