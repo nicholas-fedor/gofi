@@ -132,6 +132,27 @@ func TestBrowserEvicts(t *testing.T) {
 	}
 }
 
+// TestBrowserKeysShelves covers one genre's and one decade's albums, which each keep an answer of
+// their own beside every album's, so a listing never takes the answer of another.
+func TestBrowserKeysShelves(t *testing.T) {
+	t.Parallel()
+
+	next := newFakeBrowser()
+	cached := newBrowser(next, time.Minute, 8)
+
+	every := albumsReq("", 0, 100)
+	genre, decade := every, every
+	genre.genre, decade.decade = "Trip hop", 1990
+
+	for _, req := range []request{every, genre, decade, every, genre, decade} {
+		askAll(t, browsing(cached), req)
+	}
+
+	assert.Equal(t, 1, next.count(every))
+	assert.Equal(t, 1, next.count(genre), "the genre's albums are asked for once")
+	assert.Equal(t, 1, next.count(decade), "the decade's albums are asked for once")
+}
+
 // TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It
 // also covers the answer to a canceled call reaching the caller as next gave it. Neither is
 // kept. The next ask goes to next again, and its answer is kept.

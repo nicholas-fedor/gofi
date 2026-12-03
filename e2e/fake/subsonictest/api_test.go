@@ -89,7 +89,7 @@ func TestSubsonicAlbumList(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			albums, total, err := client.AlbumList(t.Context(), tt.sort, 0, 10)
+			albums, total, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: tt.sort}, 0, 10)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, titles(albums))
 			assert.Equal(t, len(tt.want), total)
@@ -99,7 +99,7 @@ func TestSubsonicAlbumList(t *testing.T) {
 	t.Run("play counts", func(t *testing.T) {
 		t.Parallel()
 
-		albums, _, err := client.AlbumList(t.Context(), catalog.SortPlays, 0, 10)
+		albums, _, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.SortPlays}, 0, 10)
 		require.NoError(t, err)
 		require.Len(t, albums, 2)
 		assert.Equal(t, []int{9, 3}, []int{albums[0].PlayCount, albums[1].PlayCount})
@@ -108,7 +108,7 @@ func TestSubsonicAlbumList(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		albums, total, err := client.AlbumList(t.Context(), catalog.SortRandom, 0, 10)
+		albums, total, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.SortRandom}, 0, 10)
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{"Mezzanine", "blue Lines", "Geogaddi", "Homogenic"}, titles(albums))
 		assert.Equal(t, 4, total)

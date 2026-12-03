@@ -20,10 +20,45 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
+
+// TestServerShelves covers the server's genre and decade listings: its albums' genres as the server
+// names them, and the decades of their years, newest first, each once, leaving out an album with
+// no year.
+func TestServerShelves(t *testing.T) {
+	t.Parallel()
+
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/Genres":
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"g1","Name":"Ambient"}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"Years":[1998,0,1991,2007,1995]}`))
+		}
+	}))
+	t.Cleanup(fake.Close)
+
+	acct := accounts.Account{
+		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
+		Extra: map[string]string{extraUser: "u1", extraDevice: "device-1"},
+	}
+	server, err := newServer(&acct, map[string]secrets.Secret{fieldToken: secrets.New("token")}, httpx.NewClient(), "")
+	require.NoError(t, err)
+
+	shelves := server.Shelves()
+
+	genres, err := shelves.Genres(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Ambient"}, genres)
+
+	decades, err := shelves.Decades(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []int{2000, 1990}, decades)
+}
 
 // TestServerListings covers pages of the album artists and of every track. Each page is one
 // request that carries the page and asks for the listing's total. It also covers the totals and

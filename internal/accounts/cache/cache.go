@@ -56,6 +56,10 @@ type request struct {
 	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the
 	// playlist Ref of a PlaylistTracks call, or "" for the artist, track and playlist listings.
 	ref string
+	// genre is the genre of an Albums call, or "" for every genre and the other methods.
+	genre string
+	// decade is the decade of an Albums call, or 0 for every year and the other methods.
+	decade int
 	// offset is how many entries come before the page of a listing, or 0 for AlbumTracks and
 	// PlaylistTracks.
 	offset int
@@ -176,7 +180,8 @@ func (b *browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 //   - error: the failure next returned.
 func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{
-		ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, lists: 0, kind: kindAlbums,
+		ref: query.Artist, genre: query.Genre, decade: query.Decade, offset: query.Offset, limit: query.Limit,
+		sort: query.Sort, lists: 0, kind: kindAlbums,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -300,7 +305,7 @@ func (b *browser) refresh() {
 func (b *browser) trackList(
 	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
 ) ([]catalog.Track, error) {
-	req := request{ref: ref, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind}
+	req := request{ref: ref, genre: "", decade: 0, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind}
 
 	held, gen, ok := b.lookup(req)
 	if ok {

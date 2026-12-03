@@ -51,6 +51,9 @@ type server struct {
 // several calls.
 const subsonicPage = 500
 
+// oldestDecade is the first year of the oldest decade the decade menu of a Subsonic server lists.
+const oldestDecade = 1950
+
 // errUnknownFormat is returned for a stream whose media type gofi cannot decode.
 var errUnknownFormat = errors.New("unknown audio format")
 

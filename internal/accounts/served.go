@@ -89,8 +89,11 @@ func Served(
 		return conn
 	}
 
+	shelves := server.Shelves()
+
 	conn.Browser, conn.Artists, conn.Tracks, conn.Lists = server, server, server, server
 	conn.Searcher, conn.Art = server, server
+	conn.Genres, conn.Decades = shelves.Genres, shelves.Decades
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		_, err := server.Describe(ctx)
 

@@ -5,6 +5,10 @@ package subsonic
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -52,6 +56,16 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	}
 }
 
+// Shelves returns the server's genre and decade listings. The genres are the server's own. A
+// Subsonic server lists no years, so the decades run from this one back to the 1950s, and a decade
+// without albums lists none.
+//
+// Returns:
+//   - source.Shelves: the listings.
+func (s *server) Shelves() source.Shelves {
+	return source.Shelves{Genres: s.genres, Decades: decades}
+}
+
 // albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
 // as the server's page limit takes.
 //
@@ -68,7 +82,7 @@ func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catal
 	for len(page.Items) < query.Limit {
 		want := min(query.Limit-len(page.Items), subsonicPage)
 
-		albums, total, err := s.client.AlbumList(ctx, query.Sort, query.Offset+len(page.Items), want)
+		albums, total, err := s.client.AlbumList(ctx, &query, query.Offset+len(page.Items), want)
 		if err != nil {
 			return catalog.Page[catalog.Album]{}, err
 		}
@@ -81,6 +95,37 @@ func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catal
 	}
 
 	return page, nil
+}
+
+// genres lists the genres that carry albums or songs, in name order. A server that counts no
+// albums for a genre, as an older one does, keeps it while it counts songs.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - []string: the genres.
+//   - error: the call failure.
+func (s *server) genres(ctx context.Context) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	found, err := s.client.Genres(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list genres: %w", err)
+	}
+
+	names := make([]string, 0, len(found))
+
+	for _, genre := range found {
+		if genre.Value != "" && (genre.AlbumCount > 0 || genre.SongCount > 0) {
+			names = append(names, genre.Value)
+		}
+	}
+
+	slices.SortFunc(names, func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
+
+	return names, nil
 }
 
 // artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order. It
@@ -129,7 +174,9 @@ func (s *server) played(album *api.Album) catalog.PlayedAlbum {
 //   - catalog.Page[catalog.Album]: the sample, whose total is its size.
 //   - error: the call failure.
 func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
-	albums, _, err := s.client.AlbumList(ctx, catalog.SortRandom, 0, min(limit, subsonicPage))
+	random := catalog.AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortRandom}
+
+	albums, _, err := s.client.AlbumList(ctx, &random, 0, min(limit, subsonicPage))
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, err
 	}
@@ -259,4 +306,20 @@ func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Pa
 	}
 
 	return page, nil
+}
+
+// decades lists the decades from this one back to the 1950s, newest first, each by its first year.
+//
+// Returns:
+//   - []int: the decades.
+//   - error: always nil, as a Subsonic server is not asked.
+func decades(context.Context) ([]int, error) {
+	this := time.Now().Year() / catalog.DecadeYears * catalog.DecadeYears
+
+	listed := make([]int, 0, (this-oldestDecade)/catalog.DecadeYears+1)
+	for decade := this; decade >= oldestDecade; decade -= catalog.DecadeYears {
+		listed = append(listed, decade)
+	}
+
+	return listed, nil
 }

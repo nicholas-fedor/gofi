@@ -45,42 +45,6 @@ type envelope struct {
 	Response response `json:"subsonic-response"`
 }
 
-// response is the body of every response, with the fields of the calls gofi makes.
-type response struct {
-	// Error is set when Status is failed.
-	Error *APIError `json:"error"`
-	// SearchResult3 holds search3 results.
-	SearchResult3 *searchResult `json:"searchResult3"`
-	// AlbumList2 holds getAlbumList2 results.
-	AlbumList2 *albumList `json:"albumList2"`
-	// Album holds a getAlbum result.
-	Album *albumWithSongs `json:"album"`
-	// Artist holds a getArtist result.
-	Artist *artistWithAlbums `json:"artist"`
-	// Artists holds the getArtists index.
-	Artists *artistIndex `json:"artists"`
-	// Playlists holds the getPlaylists list.
-	Playlists *playlistList `json:"playlists"`
-	// Playlist holds a getPlaylist result.
-	Playlist *playlistWithSongs `json:"playlist"`
-	// header holds the HTTP response headers, which the client adds to the decoded answer because
-	// they are not part of the JSON body. Navidrome sends a list's total in one.
-	header http.Header
-	// Status is ok or failed.
-	Status string `json:"status"`
-	// Version is the API version the server speaks.
-	Version string `json:"version"`
-	// Type names the server software, such as navidrome.
-	Type string `json:"type"`
-	// ServerVersion is the server software's version.
-	ServerVersion string `json:"serverVersion"`
-	// Extensions lists the OpenSubsonic extensions the server supports.
-	//nolint:tagliatelle // The OpenSubsonic wire format names it so.
-	Extensions []extension `json:"openSubsonicExtensions"`
-	// OpenSubsonic reports support for the OpenSubsonic extensions.
-	OpenSubsonic bool `json:"openSubsonic"`
-}
-
 // extension is an OpenSubsonic extension the server supports.
 type extension struct {
 	// Name names the extension, such as transcodeOffset.

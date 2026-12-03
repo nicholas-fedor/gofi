@@ -4,6 +4,7 @@
 package accounts
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -58,6 +59,10 @@ func TestServe(t *testing.T) {
 		acct := Account{ID: 3, Name: "subsonic", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
+
+		genres := func(context.Context) ([]string, error) { return []string{"Jazz"}, nil }
+		server.EXPECT().Shelves().Return(source.Shelves{Genres: genres, Decades: nil}).Once()
+
 		lists := []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}
 		src := Served(&acct, "Subsonic", lists, server, nil)
 
@@ -75,6 +80,8 @@ func TestServe(t *testing.T) {
 		}
 
 		require.NotNil(t, src.Refresh, "a cache in front of the server's browser answers again")
+		require.NotNil(t, src.Genres, "the server lists its genres")
+		assert.Nil(t, src.Decades, "and not its decades")
 		assert.Same(t, server, src.Searcher)
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")

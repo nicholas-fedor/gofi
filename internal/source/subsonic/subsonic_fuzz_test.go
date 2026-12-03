@@ -180,7 +180,7 @@ func convertListings(ctx context.Context, server *server) {
 		catalog.Convert(found.Albums, server.album)
 	}
 
-	albums, _, err := server.client.AlbumList(ctx, catalog.SortAdded, 0, fuzzPage)
+	albums, _, err := server.client.AlbumList(ctx, &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, fuzzPage)
 	if err == nil {
 		catalog.Convert(albums, server.album)
 	}

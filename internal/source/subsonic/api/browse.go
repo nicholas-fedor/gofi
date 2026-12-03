@@ -117,13 +117,14 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	return *resp.Album.Album, resp.Album.Song, nil
 }
 
-// AlbumList returns one page of the album list in an order through getAlbumList2: the newest,
-// alphabeticalByName, alphabeticalByArtist, byYear, frequent or random list. The byYear list
-// spans every year, oldest first.
+// AlbumList returns one page of an album list through getAlbumList2: the newest,
+// alphabeticalByName, alphabeticalByArtist, byYear, frequent or random list for an order, where
+// the byYear list spans every year, oldest first. A genre's albums come from the byGenre list and a
+// decade's from the byYear list of its years, each in the server's order.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - sort: the order of the list.
+//   - query: the listing's genre, decade and order. Its offset and limit are not read.
 //   - offset: how many albums to skip, where below 0 counts as 0.
 //   - size: the page size, clamped to 1 through 500.
 //
@@ -131,10 +132,12 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 //   - []Album: the page, shorter than size at the end of the list.
 //   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
 //     is [catalog.TotalUnknown] when the server sends none.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, which sends no
-//     request. Otherwise the call failure.
-func (c *Client) AlbumList(ctx context.Context, sort catalog.AlbumSort, offset, size int) ([]Album, int, error) {
-	params, err := listParams(sort)
+//   - error: [catalog.ErrUnsupportedSort] for an order with no list and no genre or decade, which
+//     sends no request. Otherwise the call failure.
+func (c *Client) AlbumList(
+	ctx context.Context, query *catalog.AlbumQuery, offset, size int,
+) ([]Album, int, error) {
+	params, err := listParams(query)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -138,6 +138,53 @@ func TestAlbums(t *testing.T) {
 	}
 }
 
+// TestAlbumShelves covers browsing the albums by genre and decade: a genre's or a decade's albums
+// ask /Items for its genre or its ten years, /Genres lists the genres the albums carry and
+// /Items/Filters the years they come from.
+func TestAlbumShelves(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		assert.Equal(t, "MusicAlbum", query.Get("IncludeItemTypes"), r.URL.Path)
+
+		switch r.URL.Path {
+		case "/Items":
+			if genre := query.Get("Genres"); genre != "" {
+				assert.Equal(t, "Trip hop", genre)
+			} else {
+				assert.Equal(t, "1990,1991,1992,1993,1994,1995,1996,1997,1998,1999", query.Get("Years"))
+			}
+
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"al1","Name":"Mezzanine"}],"TotalRecordCount":1}`))
+		case "/Genres":
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"g1","Name":"Ambient"},{"Id":"g2","Name":"Trip hop"}]}`))
+		case "/Items/Filters":
+			_, _ = w.Write([]byte(`{"Genres":["Ambient"],"Years":[1998,1991,2007]}`))
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	client := newClient(t, server, jellyfintest.ServerToken)
+
+	for _, query := range []catalog.AlbumQuery{{Genre: "Trip hop", Limit: 5}, {Decade: 1990, Limit: 5}} {
+		albums, total, err := client.Albums(t.Context(), "u1", query)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"al1"}, ids(albums))
+		assert.Equal(t, 1, total)
+	}
+
+	genres, err := client.AlbumGenres(t.Context(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Ambient", "Trip hop"}, genres)
+
+	years, err := client.AlbumYears(t.Context(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, []int{1998, 1991, 2007}, years)
+}
+
 // TestAlbumsDecode covers an album as Jellyfin sends it: its album artists with their IDs, its
 // child count and the length of all its tracks.
 func TestAlbumsDecode(t *testing.T) {

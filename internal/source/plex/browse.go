@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
@@ -142,6 +143,15 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		Tracks:    catalog.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
+}
+
+// Shelves returns no genre or decade listings: gofi lists a Plex server's albums in their orders
+// alone. Its genres are tags of each music library, so one name has a key of its own in each.
+//
+// Returns:
+//   - source.Shelves: no listings.
+func (s *server) Shelves() source.Shelves {
+	return source.Shelves{Genres: nil, Decades: nil}
 }
 
 // artistAlbums returns one page of an artist's albums from the whole list one call returns.

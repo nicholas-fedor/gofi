@@ -97,7 +97,9 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Tr
 //   - catalog.Page[catalog.Album]: the page.
 //   - error: the injected failure.
 func (f *fakeBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	req := request{ref: q.Artist, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums}
+	req := request{
+		ref: q.Artist, genre: q.Genre, decade: q.Decade, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums,
+	}
 
 	err := f.called(req)
 	if err != nil {
@@ -299,7 +301,9 @@ func fakePage[T any](req request, entry func(n int) T) catalog.Page[T] {
 func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
-		query := catalog.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort}
+		query := catalog.AlbumQuery{
+			Artist: req.ref, Genre: req.genre, Decade: req.decade, Offset: req.offset, Limit: req.limit, Sort: req.sort,
+		}
 		page, err := conn.Browser.Albums(ctx, query)
 
 		return answer{albums: page, tracks: nil}, err

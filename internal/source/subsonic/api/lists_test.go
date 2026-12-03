@@ -274,12 +274,78 @@ func TestAlbumListSorts(t *testing.T) {
 				subsonictest.WriteJSON(w, pageOfOne)
 			})
 
-			albums, _, err := newClient(t, server, subsonictest.ServerPassword).AlbumList(t.Context(), tt.sort, 20, 5)
+			client := newClient(t, server, subsonictest.ServerPassword)
+			albums, _, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: tt.sort}, 20, 5)
 			require.NoError(t, err)
 			require.Len(t, albums, 1)
 			assert.Equal(t, "al1", albums[0].ID)
 		})
 	}
+}
+
+// TestAlbumListShelves covers a genre's albums, asked of the byGenre list, and a decade's, asked of
+// the byYear list of its years, whatever order the query names.
+func TestAlbumListShelves(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// query is the listing.
+		query catalog.AlbumQuery
+		// want are the list parameters it sends.
+		want url.Values
+	}{
+		{
+			query: catalog.AlbumQuery{Genre: "Trip hop", Sort: catalog.SortName},
+			want:  url.Values{"type": {"byGenre"}, "genre": {"Trip hop"}},
+		},
+		{
+			query: catalog.AlbumQuery{Decade: 1990, Sort: catalog.SortAdded},
+			want:  url.Values{"type": {"byYear"}, "fromYear": {"1990"}, "toYear": {"1999"}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.want.Get("type"), func(t *testing.T) {
+			t.Parallel()
+
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+				query := r.URL.Query()
+
+				for _, name := range []string{"type", "genre", "fromYear", "toYear"} {
+					assert.Equal(t, tt.want.Get(name), query.Get(name), name)
+				}
+
+				subsonictest.WriteJSON(w, pageOfOne)
+			})
+
+			albums, _, err := newClient(t, server, subsonictest.ServerPassword).AlbumList(t.Context(), &tt.query, 0, 5)
+			require.NoError(t, err)
+			assert.Len(t, albums, 1)
+		})
+	}
+}
+
+// TestGenres covers the server's genres through getGenres, and a server that has none.
+func TestGenres(t *testing.T) {
+	t.Parallel()
+
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/rest/getGenres", r.URL.Path)
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[`+
+			`{"value":"Trip hop","albumCount":3,"songCount":30},{"value":"Jazz","songCount":4}]}}}`)
+	})
+
+	genres, err := newClient(t, server, subsonictest.ServerPassword).Genres(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []Genre{{Value: "Trip hop", AlbumCount: 3, SongCount: 30}, {Value: "Jazz", SongCount: 4}}, genres)
+
+	none := subsonictest.NewServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1"}}`)
+	})
+
+	genres, err = newClient(t, none, subsonictest.ServerPassword).Genres(t.Context())
+	require.NoError(t, err)
+	assert.Nil(t, genres)
 }
 
 // TestAlbumListUnknownSort covers refusing a value that names no order before any request,
@@ -294,7 +360,8 @@ func TestAlbumListUnknownSort(t *testing.T) {
 		subsonictest.WriteJSON(w, pageOfOne)
 	})
 
-	albums, total, err := newClient(t, server, subsonictest.ServerPassword).AlbumList(t.Context(), catalog.AlbumSort(99), 0, 5)
+	client := newClient(t, server, subsonictest.ServerPassword)
+	albums, total, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.AlbumSort(99)}, 0, 5)
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 	require.ErrorContains(t, err, "AlbumSort(99)")
 	assert.Nil(t, albums)
@@ -314,7 +381,8 @@ func TestAlbumPlayCount(t *testing.T) {
 		]}}}`)
 	})
 
-	albums, _, err := newClient(t, server, subsonictest.ServerPassword).AlbumList(t.Context(), catalog.SortPlays, 0, 5)
+	client := newClient(t, server, subsonictest.ServerPassword)
+	albums, _, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.SortPlays}, 0, 5)
 	require.NoError(t, err)
 	require.Len(t, albums, 2)
 	assert.Equal(t, 42, albums[0].PlayCount)

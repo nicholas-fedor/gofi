@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
@@ -67,13 +68,14 @@ const (
 
 // Albums returns one page of the user's albums in the order page.Sort names. The albums carry
 // their genres and when the server added them. The server sorts an album artist's albums too,
-// so page.Artist selects them in the same order. A random order is shuffled again on every call.
+// so page.Artist selects them in the same order, and so do page.Genre and page.Decade. A random
+// order is shuffled again on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose library is listed.
 //   - page: the page, whose Artist is the ID of the album artist whose albums to list, or ""
-//     for every album.
+//     for every album, and whose Genre and Decade keep to one genre or decade where set.
 //
 // Returns:
 //   - []Item: the albums, fewer than page.Limit only at the end of the listing.
@@ -98,6 +100,14 @@ func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQu
 		query.Set("AlbumArtistIds", page.Artist)
 	}
 
+	if page.Genre != "" {
+		query.Set("Genres", page.Genre)
+	}
+
+	if page.Decade != 0 {
+		query.Set("Years", decadeYears(page.Decade))
+	}
+
 	var result itemsResult
 
 	err = c.getJSON(ctx, "/Items", query, &result)
@@ -106,6 +116,58 @@ func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQu
 	}
 
 	return result.Items, result.TotalRecordCount, nil
+}
+
+// AlbumGenres returns the genres the user's albums carry, by name.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - userID: the user whose library is listed.
+//
+// Returns:
+//   - []string: the genres, in the server's name order.
+//   - error: the call failure.
+func (c *Client) AlbumGenres(ctx context.Context, userID string) ([]string, error) {
+	query := listQuery(userID, typeAlbum)
+	query.Set("SortBy", "SortName")
+
+	var result itemsResult
+
+	err := c.getJSON(ctx, "/Genres", query, &result)
+	if err != nil {
+		return nil, fmt.Errorf("album genres: %w", err)
+	}
+
+	names := make([]string, 0, len(result.Items))
+	for i := range result.Items {
+		names = append(names, result.Items[i].Name)
+	}
+
+	return names, nil
+}
+
+// AlbumYears returns the years the user's albums come from, through the legacy filters the
+// server lists for them.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - userID: the user whose library is listed.
+//
+// Returns:
+//   - []int: the years, in the server's order.
+//   - error: the call failure.
+func (c *Client) AlbumYears(ctx context.Context, userID string) ([]int, error) {
+	var filters struct {
+		// Years are the years the albums come from.
+		Years []int `json:"Years"` //nolint:tagliatelle // The Jellyfin wire format names it so.
+	}
+
+	err := c.getJSON(ctx, "/Items/Filters", listQuery(userID, typeAlbum), &filters)
+	if err != nil {
+		return nil, fmt.Errorf("album years: %w", err)
+	}
+
+	return filters.Years, nil
 }
 
 // AlbumTracks returns an album's tracks in disc and track order, with their genres and
@@ -296,4 +358,20 @@ func (c *Client) page(ctx context.Context, path string, query url.Values, offset
 	}
 
 	return result.Items, result.TotalRecordCount, nil
+}
+
+// decadeYears returns the years of a decade as the Years parameter lists them.
+//
+// Parameters:
+//   - first: the decade's first year, such as 1990.
+//
+// Returns:
+//   - string: the years, comma separated, such as 1990,1991,…,1999.
+func decadeYears(first int) string {
+	years := make([]string, 0, catalog.DecadeYears)
+	for year := first; year < first+catalog.DecadeYears; year++ {
+		years = append(years, strconv.Itoa(year))
+	}
+
+	return strings.Join(years, ",")
 }

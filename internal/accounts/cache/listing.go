@@ -61,7 +61,8 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	req := request{
-		ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0, kind: kindArtists,
+		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
+		kind: kindArtists,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -95,7 +96,8 @@ func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 //   - error: the failure the listing behind the cache returned.
 func (b *browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	req := request{
-		ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0, kind: kindTracks,
+		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
+		kind: kindTracks,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -131,8 +133,8 @@ func (b *browser) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
 	req := request{
-		ref: "", offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: query.Sort,
-		kind: kindPlaylists,
+		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded,
+		lists: query.Sort, kind: kindPlaylists,
 	}
 
 	held, gen, ok := b.lookup(req)

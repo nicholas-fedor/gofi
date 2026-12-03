@@ -18,6 +18,22 @@ type artistIndex struct {
 	Index []artistGroup `json:"index"`
 }
 
+// genreList is the getGenres result.
+type genreList struct {
+	// Genre lists the server's genres.
+	Genre []Genre `json:"genre"`
+}
+
+// Genre is one genre of the server, with how many albums carry it.
+type Genre struct {
+	// Value is the genre's name.
+	Value string `json:"value"`
+	// AlbumCount is how many albums carry it.
+	AlbumCount int `json:"albumCount"`
+	// SongCount is how many songs carry it.
+	SongCount int `json:"songCount"`
+}
+
 // artistGroup is one index letter of the getArtists result.
 type artistGroup struct {
 	// Artist lists the group's artists in the server's order.
@@ -40,6 +56,8 @@ const (
 	listFrequent = "frequent"
 	// listRandom is a random list, shuffled again on every call.
 	listRandom = "random"
+	// listByGenre is the list of one genre's albums, in the server's order.
+	listByGenre = "byGenre"
 	// firstYear is the fromYear of the byYear list. It is 0 so that albums without a year are
 	// listed too, first. Servers give such albums year 0.
 	firstYear = "0"
@@ -54,16 +72,29 @@ const (
 // and gonic both recognize that form, and Navidrome releases such as 0.55 recognize no other.
 const matchAll = `""`
 
-// listParams returns the getAlbumList2 parameters that select the list in an order.
+// listParams returns the getAlbumList2 parameters that select a listing: one genre's albums, one
+// decade's in the byYear list, or every album in an order. A genre or a decade lists in the
+// server's order, whatever order the query names.
 //
 // Parameters:
-//   - sort: the order.
+//   - query: the listing, whose genre, decade and order are read.
 //
 // Returns:
-//   - [url.Values]: the list type, and the years of the byYear list.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
-func listParams(sort catalog.AlbumSort) (url.Values, error) {
-	switch sort {
+//   - [url.Values]: the list type, with its genre or its years.
+//   - error: [catalog.ErrUnsupportedSort] for an order with no list, unless a genre or a decade
+//     is named.
+func listParams(query *catalog.AlbumQuery) (url.Values, error) {
+	switch {
+	case query.Genre != "":
+		return url.Values{typeParam: {listByGenre}, "genre": {query.Genre}}, nil
+	case query.Decade != 0:
+		return url.Values{
+			typeParam: {listByYear}, "fromYear": {strconv.Itoa(query.Decade)},
+			"toYear": {strconv.Itoa(query.Decade + catalog.DecadeYears - 1)},
+		}, nil
+	}
+
+	switch query.Sort {
 	case catalog.SortAdded:
 		return url.Values{typeParam: {listNewest}}, nil
 	case catalog.SortName:
@@ -77,8 +108,29 @@ func listParams(sort catalog.AlbumSort) (url.Values, error) {
 	case catalog.SortRandom:
 		return url.Values{typeParam: {listRandom}}, nil
 	default:
-		return nil, fmt.Errorf("getAlbumList2: %w: %s", catalog.ErrUnsupportedSort, sort)
+		return nil, fmt.Errorf("getAlbumList2: %w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
+}
+
+// Genres returns the server's genres through one getGenres call, which API 1.9.0 brought.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - []Genre: the genres, in the server's order, or nil when it has none.
+//   - error: the call failure.
+func (c *Client) Genres(ctx context.Context) ([]Genre, error) {
+	resp, err := c.call(ctx, "getGenres", url.Values{})
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.Genres == nil {
+		return nil, nil
+	}
+
+	return resp.Genres.Genre, nil
 }
 
 // Artists returns every artist on the server through one getArtists call, with the server's

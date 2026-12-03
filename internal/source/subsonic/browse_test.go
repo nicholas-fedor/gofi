@@ -5,9 +5,12 @@ package subsonic
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,7 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
@@ -355,6 +361,49 @@ func TestServerAlbumsUnknownSort(t *testing.T) {
 		require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 		assert.Zero(t, count.total())
 	}
+}
+
+// TestServerShelves covers the server's genre and decade listings: the genres that carry albums or
+// songs in name order, whatever case, a failure to list them, and the decades from this one back
+// to the 1950s.
+func TestServerShelves(t *testing.T) {
+	t.Parallel()
+
+	var fail atomic.Bool
+
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if fail.Load() {
+			w.WriteHeader(http.StatusInternalServerError)
+
+			return
+		}
+
+		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[`+
+			`{"value":"trip hop","albumCount":3},{"value":"Ambient","songCount":2},{"value":"Empty"},{"value":""}]}}}`)
+	}))
+	t.Cleanup(fake.Close)
+
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("key")}, httpx.NewClient())
+	require.NoError(t, err)
+
+	shelves := server.Shelves()
+	require.NotNil(t, shelves.Genres)
+	require.NotNil(t, shelves.Decades)
+
+	genres, err := shelves.Genres(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Ambient", "trip hop"}, genres)
+
+	fail.Store(true)
+
+	_, err = shelves.Genres(t.Context())
+	require.Error(t, err)
+
+	decades, err := shelves.Decades(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, time.Now().Year()/10*10, decades[0], "this decade first")
+	assert.Equal(t, oldestDecade, decades[len(decades)-1])
 }
 
 // TestServerArtists covers pages cut from the whole index one getArtists call returns, in the

@@ -5,6 +5,7 @@ package jellyfin
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -15,6 +16,15 @@ import (
 
 // The Jellyfin server lists its playlists.
 var _ source.PlaylistBrowser = (*server)(nil)
+
+// Shelves returns the server's genre and decade listings: the genres its albums carry, and the
+// decades of the years they come from.
+//
+// Returns:
+//   - source.Shelves: the listings.
+func (s *server) Shelves() source.Shelves {
+	return source.Shelves{Genres: s.genres, Decades: s.decades}
+}
 
 // Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is
 // its item ID, which selects its albums through [catalog.AlbumQuery.Artist].
@@ -182,4 +192,50 @@ func (s *server) playlist(item *api.Item) catalog.Playlist {
 //   - []catalog.PlaylistSort: the orders, in a new slice.
 func playlistSorts() []catalog.PlaylistSort {
 	return []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistTracks}
+}
+
+// decades lists the decades the user's albums come from, newest first, each by its first year.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - []int: the decades.
+//   - error: the call failure.
+func (s *server) decades(ctx context.Context) ([]int, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	years, err := s.client.AlbumYears(ctx, s.userID)
+	if err != nil {
+		return nil, err
+	}
+
+	var decades []int
+
+	for _, year := range years {
+		if year > 0 {
+			decades = append(decades, year/catalog.DecadeYears*catalog.DecadeYears)
+		}
+	}
+
+	slices.Sort(decades)
+	slices.Reverse(decades)
+
+	return slices.Compact(decades), nil
+}
+
+// genres lists the genres the user's albums carry, in name order.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - []string: the genres.
+//   - error: the call failure.
+func (s *server) genres(ctx context.Context) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	return s.client.AlbumGenres(ctx, s.userID)
 }

@@ -769,6 +769,50 @@ func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, que
 	return _c
 }
 
+// Shelves provides a mock function for the type MockServer
+func (_mock *MockServer) Shelves() source.Shelves {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Shelves")
+	}
+
+	var r0 source.Shelves
+	if returnFunc, ok := ret.Get(0).(func() source.Shelves); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(source.Shelves)
+	}
+	return r0
+}
+
+// MockServer_Shelves_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Shelves'
+type MockServer_Shelves_Call struct {
+	*mock.Call
+}
+
+// Shelves is a helper method to define mock.On call
+func (_e *MockServer_Expecter) Shelves() *MockServer_Shelves_Call {
+	return &MockServer_Shelves_Call{Call: _e.mock.On("Shelves")}
+}
+
+func (_c *MockServer_Shelves_Call) Run(run func()) *MockServer_Shelves_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockServer_Shelves_Call) Return(shelves source.Shelves) *MockServer_Shelves_Call {
+	_c.Call.Return(shelves)
+	return _c
+}
+
+func (_c *MockServer_Shelves_Call) RunAndReturn(run func() source.Shelves) *MockServer_Shelves_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Source provides a mock function for the type MockServer
 func (_mock *MockServer) Source() source.Seekable {
 	ret := _mock.Called()

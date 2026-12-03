@@ -165,6 +165,7 @@ func TestLineupRefresh(t *testing.T) {
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 		server.EXPECT().Source().Return(nil).Once()
+		server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
 		set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{

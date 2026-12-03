@@ -188,6 +188,20 @@ type Server interface {
 	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() Seekable
+	// Shelves returns how the server's albums can be browsed beside their orders: its genre and
+	// decade listings, each nil where the server cannot list its albums that way.
+	Shelves() Shelves
+}
+
+// Shelves are a source's listings of what its albums can be browsed by, as
+// [Connection.Genres] and [Connection.Decades] hold them. Either is nil where the source cannot
+// list its albums that way.
+type Shelves struct {
+	// Genres lists the genres the source's albums carry, in name order.
+	Genres func(ctx context.Context) ([]string, error)
+	// Decades lists the decades the source's albums come from, newest first, each by its first
+	// year.
+	Decades func(ctx context.Context) ([]int, error)
 }
 
 // ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every
