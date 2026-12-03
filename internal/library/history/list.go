@@ -50,6 +50,26 @@ func (l *Log) List(ctx context.Context, query catalog.ListQuery) (catalog.Page[P
 	return catalog.Page[Play]{Items: plays, Total: total}, nil
 }
 
+// Length returns how long the plays' entries are together, as Recently played adds them up. A
+// play of a station, which has no length, adds nothing.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - [time.Duration]: the length.
+//   - error: the query failure.
+func (l *Log) Length(ctx context.Context) (time.Duration, error) {
+	var total int64
+
+	err := l.db.Read().QueryRowContext(ctx, `SELECT COALESCE(SUM(duration_ms), 0) FROM plays`).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("add up plays: %w", err)
+	}
+
+	return time.Duration(total) * time.Millisecond, nil
+}
+
 // scanPlay reads one play row.
 //
 // Parameters:

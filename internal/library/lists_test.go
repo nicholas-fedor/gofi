@@ -109,7 +109,7 @@ func (r *listsRig) played(t *testing.T, item queue.Item, ago time.Duration) {
 
 // TestListsRows covers gofi's own lists as the Playlists view lists them, page by page:
 //   - Favorites, which counts the favorite tracks and their length.
-//   - Recently played, which counts the plays.
+//   - Recently played, which counts the plays and adds up their length.
 //   - the user's playlists.
 //
 // It also covers the tracks each list plays.
@@ -136,7 +136,7 @@ func TestListsRows(t *testing.T) {
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
 	assert.Equal(t, builtInList(FavoritesRef, favoritesTitle, 2, 8*time.Minute), page.Items[0])
-	assert.Equal(t, builtInList(RecentRef, recentTitle, 1, 0), page.Items[1])
+	assert.Equal(t, builtInList(RecentRef, recentTitle, 1, 4*time.Minute), page.Items[1])
 	assert.Equal(t, "Late Night", page.Items[2].Title)
 
 	page, err = lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 1, Limit: 1, Sort: playlists.DefaultSort})

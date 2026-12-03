@@ -189,7 +189,12 @@ func (l *Lists) builtIns(ctx context.Context) ([]catalog.Playlist, error) {
 			return nil, fmt.Errorf("list plays: %w", err)
 		}
 
-		rows = append(rows, builtInList(RecentRef, recentTitle, page.Total, 0))
+		length, err := l.plays.Length(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("add up plays: %w", err)
+		}
+
+		rows = append(rows, builtInList(RecentRef, recentTitle, page.Total, length))
 	}
 
 	return rows, nil

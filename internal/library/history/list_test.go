@@ -48,3 +48,23 @@ func TestRecordList(t *testing.T) {
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 3, past.Total)
 }
+
+// TestLength covers adding up how long the plays are: nothing with no plays, and the plays'
+// lengths together once some are kept.
+func TestLength(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	plays := NewLog(newStore(t))
+
+	length, err := plays.Length(ctx)
+	require.NoError(t, err)
+	assert.Zero(t, length)
+
+	record(t, plays, entry(1, "Angel", 6*time.Minute).Item, 0)
+	record(t, plays, entry(2, "Teardrop", 5*time.Minute).Item, 1)
+
+	length, err = plays.Length(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 11*time.Minute, length)
+}
