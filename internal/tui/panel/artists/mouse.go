@@ -69,7 +69,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 
 	cmd := s.point(zone.Pane, zone.Index)
 	row, _ := s.Focused()
-	own := view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries()}
+	own := view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries(), Places: nil}
 
 	switch zone.Pane {
 	case paneArtists:

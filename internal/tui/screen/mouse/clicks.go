@@ -6,6 +6,8 @@ package mouse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
@@ -170,8 +172,10 @@ func toggles(tag any) bool {
 	}
 }
 
-// zoneContext opens the context menu of a zone of the chrome a right click hit: an entry of the
-// Up next panel, with the queue's entries and the shared entries for its item.
+// zoneContext opens the context menu of a zone of the chrome a right click hit:
+//   - an entry of the Up next panel, with the queue's entries and the shared entries for its item.
+//   - a player's title, artist or album, with the menu of what plays and Open Now playing first
+//     among its places while that view is closed.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil.
@@ -181,19 +185,32 @@ func toggles(tag any) bool {
 // Returns:
 //   - bool: whether the zone is one of them.
 func (m *Mouse) zoneContext(tag any, col, row int) bool {
-	zone, ok := tag.(upnext.PanelZone)
-	if !ok {
-		return false
-	}
-
 	st := m.state()
 
-	item, at, queued := m.upNext.Context(st, zone.ID)
-	if queued {
-		focused := view.ItemRow(&item)
-		own := view.ContextMenu{Title: focused.Title(), Entries: view.QueueEntries(at, len(st.Queue))}
+	switch zone := tag.(type) {
+	case upnext.PanelZone:
+		item, at, queued := m.upNext.Context(st, zone.ID)
+		if queued {
+			focused := view.ItemRow(&item)
+			own := view.ContextMenu{Title: focused.Title(), Entries: view.QueueEntries(at, len(st.Queue)), Places: nil}
+
+			m.panel.OpenContext(own, &focused, col, row)
+		}
+	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
+		own, focused, playing := view.PlayingMenu(st)
+		if !playing {
+			return true
+		}
+
+		if !m.panel.Cover().NowPlaying().Showing() {
+			open := menu.ContextItem{Ask: nil, Label: caption.OpenNowPlayingLabel, Key: keymap.NowPlaying}
+
+			own.Places = append([]menu.ContextItem{open}, own.Places...)
+		}
 
 		m.panel.OpenContext(own, &focused, col, row)
+	default:
+		return false
 	}
 
 	return true

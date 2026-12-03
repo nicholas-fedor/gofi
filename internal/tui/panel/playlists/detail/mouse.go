@@ -71,7 +71,7 @@ func (d *Detail) Context(tag any) (view.ContextMenu, bool) {
 		return view.ContextMenu{}, false
 	}
 
-	return view.ContextMenu{Title: row.Title(), Entries: d.contextEntries(&row)}, true
+	return view.ContextMenu{Title: row.Title(), Entries: d.contextEntries(&row), Places: nil}, true
 }
 
 // DoubleClick acts on a double-click of a track, which selects the track and plays from it.

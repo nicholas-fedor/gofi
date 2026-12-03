@@ -7,6 +7,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -22,6 +27,34 @@ func TestEntries(t *testing.T) {
 	assert.Equal(t, []string{keymap.Enter, keymap.Add, keymap.AddAlbum}, []string{
 		TrackEntries()[0].Key, TrackEntries()[1].Key, TrackEntries()[2].Key,
 	})
+}
+
+// TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it
+// plays and Play while it is paused, then Next and Previous, with Open Queue as its place. With
+// nothing current there is no menu.
+func TestPlayingMenu(t *testing.T) {
+	t.Parallel()
+
+	item := queue.Item{Source: source.LocalKey, Ref: "/music/angel.flac", Title: "Angel"}
+	st := playback.State{Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying}
+
+	own, row, ok := PlayingMenu(&st)
+	require.True(t, ok)
+	assert.Equal(t, "Angel", own.Title)
+	assert.Equal(t, []string{"Pause", "Next", "Previous"}, labelsOf(own.Entries))
+	assert.Equal(t, []string{keymap.Space, keymap.Next, keymap.Prev}, []string{
+		own.Entries[0].Key, own.Entries[1].Key, own.Entries[2].Key,
+	})
+	assert.Equal(t, []string{"Open Queue"}, labelsOf(own.Places))
+	assert.Equal(t, TabQueue.Key(), own.Places[0].Key)
+	assert.Equal(t, ItemRow(&item), row)
+
+	st.Status = playback.StatusPaused
+	own, _, _ = PlayingMenu(&st)
+	assert.Equal(t, "Play", own.Entries[0].Label)
+
+	_, _, ok = PlayingMenu(&playback.State{})
+	assert.False(t, ok, "nothing current")
 }
 
 // TestQueueEntries covers the entries a queue entry's menu takes from the queue's keys: Play,

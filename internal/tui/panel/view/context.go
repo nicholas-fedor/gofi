@@ -4,6 +4,7 @@
 package view
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -17,6 +18,8 @@ type ContextMenu struct {
 	Title string
 	// Entries are the view's own entries, such as Play, each naming the key that does the same.
 	Entries []menu.ContextItem
+	// Places are the view's own places, such as Open Queue, which follow the row's own places.
+	Places []menu.ContextItem
 }
 
 // PlayEntries returns the entries a track's context menu takes from a list where enter plays the
@@ -29,6 +32,40 @@ func PlayEntries() []menu.ContextItem {
 		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
 		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
 	}
+}
+
+// PlayingMenu returns the context menu of what plays, titled with the current item: Pause while it
+// plays, or Play, then Next and Previous, as the playback keys do, and Open Queue as a place.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - ContextMenu: the menu.
+//   - Row: the current item's row, which the shared entries act on.
+//   - bool: whether an item is current.
+func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
+	item, ok := st.CurrentItem()
+	if !ok {
+		return ContextMenu{}, Row{}, false
+	}
+
+	row := ItemRow(&item)
+
+	toggle := caption.PlayLabel
+	if st.Status == playback.StatusPlaying {
+		toggle = caption.PauseLabel
+	}
+
+	return ContextMenu{
+		Title: row.Title(),
+		Entries: []menu.ContextItem{
+			{Ask: nil, Label: toggle, Key: keymap.Space},
+			{Ask: nil, Label: caption.NextLabel, Key: keymap.Next},
+			{Ask: nil, Label: caption.PreviousLabel, Key: keymap.Prev},
+		},
+		Places: []menu.ContextItem{{Ask: nil, Label: caption.OpenQueueLabel, Key: TabQueue.Key()}},
+	}, row, true
 }
 
 // QueueEntries returns the entries a queue entry's context menu takes from the queue's keys: Play,

@@ -60,7 +60,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	cmd := s.point(zone.Index)
 	row, _ := s.Focused()
 
-	return view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries()}, cmd, true
+	return view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries(), Places: nil}, cmd, true
 }
 
 // DoubleClick acts on a double-click of a row: it plays the track, as enter does.

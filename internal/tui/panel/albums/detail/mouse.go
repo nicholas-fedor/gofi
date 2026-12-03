@@ -79,7 +79,7 @@ func (d *Detail) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 
 	row, _ := d.Focused()
 
-	return view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries()}, nil, true
+	return view.ContextMenu{Title: row.Title(), Entries: view.TrackEntries(), Places: nil}, nil, true
 }
 
 // DoubleClick acts on a double-click of a track row: it selects the track and plays the

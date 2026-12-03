@@ -25,6 +25,9 @@ type upNextZone struct {
 	ID uint64
 }
 
+// trackZone is the current track's title, whose right click opens the menu of what plays.
+type trackZone struct{}
+
 // artistZone is the current track's artist, which opens the artist's albums on its source.
 type artistZone struct {
 	// artist is the artist.
@@ -78,17 +81,25 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of the current track's title, artist, album or source line: it
+// gives the menu of what plays, as [view.PlayingMenu] makes it.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: none.
+//   - view.ContextMenu: the menu.
 //   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
-	return view.ContextMenu{}, nil, false
+//   - bool: whether the zone is one of those lines and an item is current.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	switch tag.(type) {
+	case trackZone, artistZone, albumZone, sourceZone:
+		own, _, ok := view.PlayingMenu(s.rt.State())
+
+		return own, nil, ok
+	default:
+		return view.ContextMenu{}, nil, false
+	}
 }
 
 // DoubleClick acts on a double-click of an entry of the up next list: it plays the entry.
@@ -130,8 +141,9 @@ func (s *State) Scroll(any, string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// markInfo marks the current track's artist and album line with the links that open them, when
-// its source names their refs.
+// markInfo marks the current track's title with the zone whose right click opens the menu of what
+// plays, and its artist and album lines with the links that open them, when its source names their
+// refs.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -143,6 +155,8 @@ func markInfo(
 	cv *canvas.Canvas, inside *layout.Rect, row int, item *queue.Item, lines *[layout.BlockRows]style.Segment,
 ) {
 	col := inside.Col + infoCol
+
+	markSpan(cv, inside, col, row-1, canvas.Width(lines[0].Text), trackZone{})
 
 	if item.ArtistRef != "" {
 		artist := catalog.Artist{Source: item.Source, Ref: item.ArtistRef, Name: item.Artist, Albums: 0}

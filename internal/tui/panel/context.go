@@ -68,7 +68,7 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 
 // OpenContext opens a context menu at the pointer, titled with the row it acts on. Its owner's
 // entries come first. The entries of the shared keys follow, acting on the row whatever the cursor
-// later moves to, then the places the row goes to.
+// later moves to. Below the rule come the places the row goes to, then its owner's places.
 //
 // Parameters:
 //   - own: the title and the entries of the menu's owner, such as a view.
@@ -76,10 +76,10 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 //   - col: the pointer's column.
 //   - row: the pointer's row.
 func (p *Panel) OpenContext(own view.ContextMenu, focused *view.Row, col, row int) {
-	actions, places := own.Entries, []menu.ContextItem(nil)
+	actions, places := own.Entries, own.Places
 
 	if focused != nil {
-		actions, places = append(actions, p.sharedEntries(focused)...), p.places(focused)
+		actions, places = append(actions, p.sharedEntries(focused)...), append(p.places(focused), own.Places...)
 	}
 
 	p.context.Open(own.Title, actions, places, col, row)

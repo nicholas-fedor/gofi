@@ -163,3 +163,51 @@ func TestQueueContext(t *testing.T) {
 		assert.Equal(t, teardrop.Title, page.Items[0].Title, "the Up next entry is the favorite")
 	})
 }
+
+// TestPlayingContext covers the menu of what plays, which a right click on the player's title
+// opens:
+//   - it offers Pause, Next and Previous, then Add to playlist… and Favorite for the current item,
+//     then Go to album, Open Now playing and Open Queue.
+//   - Favorite marks the current item.
+//   - while the Now playing view shows, the menu leaves out Open Now playing.
+func TestPlayingContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		angel := queue.ItemOf(library.LocalTrack("Angel"))
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		}))
+
+		col, row := r.Cell(angel.Title)
+		r.RightClick(col, row)
+
+		frame := r.Frame()
+		require.Contains(t, frame, "─ "+angel.Title+" ─")
+
+		for _, line := range []string{
+			"│ Pause             space │", "│ Next                  n │", "│ Previous              p │",
+			"│ Add to playlist…      P │", "│ Favorite              * │", "│ Go to album             │",
+			"│ Open Now playing      o │", "│ Open Queue            5 │",
+		} {
+			assert.Contains(t, frame, line)
+		}
+
+		// Favorite is the fifth entry, after Pause, Next, Previous and Add to playlist….
+		r.Press(slices.Repeat([]string{keymap.Down}, 4)...)
+		r.Press(keymap.Enter)
+		synctest.Wait()
+
+		page, err := r.favs.List(t.Context(), favorites.AnyKind, catalog.ListQuery{Offset: 0, Limit: 0})
+		require.NoError(t, err)
+		require.Len(t, page.Items, 1)
+		assert.Equal(t, angel.Title, page.Items[0].Title)
+
+		r.Press(keymap.NowPlaying)
+		r.RightClick(col, row)
+		require.Contains(t, r.Frame(), "─ "+angel.Title+" ─")
+		assert.NotContains(t, r.Frame(), "Open Now playing", "the view shows")
+	})
+}

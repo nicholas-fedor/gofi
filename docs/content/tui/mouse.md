@@ -151,6 +151,21 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 ╰─────────────────────────╯
 ```
 
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Add to playlist…, Favorite and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+
+```text
+╭─ Dissolved Girl ────────╮
+│ Pause             space │
+│ Next                  n │
+│ Previous              p │
+│ Add to playlist…      P │
+│ Favorite              * │
+│─────────────────────────│
+│ Open Now playing      o │
+│ Open Queue            5 │
+╰─────────────────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

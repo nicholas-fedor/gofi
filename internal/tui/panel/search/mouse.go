@@ -70,7 +70,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, nil, false
 	}
 
-	return view.ContextMenu{Title: track.Title, Entries: view.PlayEntries()}, nil, true
+	return view.ContextMenu{Title: track.Title, Entries: view.PlayEntries(), Places: nil}, nil, true
 }
 
 // DoubleClick acts on a double-click of a row: it selects the result and plays or opens it, as

@@ -17,7 +17,8 @@ import (
 //   - the album detail boards, with Mezzanine's tracks or OK Computer OKNOTOK's two discs.
 //   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
-//   - the Tracks board, with the local files' tracks.
+//   - the Tracks board, with the local files' tracks, and with the track menu or the menu of what
+//     plays open over it.
 //
 // Parameters:
 //   - board: the board's name.
@@ -43,9 +44,31 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksBoard, true
 	case "tracks-120x36-context-menu":
 		return tracksContextBoard, true
+	case "tracks-120x36-player-menu":
+		return tracksPlayerMenuBoard, true
 	default:
 		return nil, false
 	}
+}
+
+// tracksPlayerMenuBoard builds the Tracks board with a right click on the player's title, which
+// opens the menu of what plays above the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksPlayerMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksBoard(t, board, width, height)
+	r.RightClick(playerTitleCol, playerTitleRow)
+
+	return r
 }
 
 // tracksContextBoard builds the Tracks board with a right click on Dissolved Girl, the row under
@@ -70,7 +93,8 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 
 // Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
 // Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's
-// in the Playlists view, on Roads' in Late Night's detail and on Teardrop's in the Queue view.
+// in the Playlists view, on Roads' in Late Night's detail, on Teardrop's in the Queue view and on
+// the full player's title.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30
@@ -86,6 +110,10 @@ const (
 	playlistDetailContextRow = 15
 	// queueContextRow is the row of the right click in the Queue view.
 	queueContextRow = 6
+	// playerTitleCol is the column of the right click on the full player's title.
+	playerTitleCol = 14
+	// playerTitleRow is the row of the right click on the full player's title.
+	playerTitleRow = 31
 )
 
 // albumDetailBoard builds the album detail board of Mezzanine, opened from its row, with its tracks

@@ -89,6 +89,16 @@ const (
 	FavoriteLabel = "Favorite"
 	// UnfavoriteLabel unmarks a favorite.
 	UnfavoriteLabel = "Unfavorite"
+	// PauseLabel pauses what plays.
+	PauseLabel = "Pause"
+	// NextLabel skips to the next entry of the queue.
+	NextLabel = "Next"
+	// PreviousLabel goes back to the previous entry of the queue.
+	PreviousLabel = "Previous"
+	// OpenNowPlayingLabel opens the Now playing view.
+	OpenNowPlayingLabel = "Open Now playing"
+	// OpenQueueLabel opens the Queue view.
+	OpenQueueLabel = "Open Queue"
 	// GoToAlbumLabel opens a track's album.
 	GoToAlbumLabel = "Go to album"
 	// GoToArtistLabel opens an artist's albums.

@@ -114,7 +114,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 			{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
 			{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
 			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-		}}, cmd, true
+		}, Places: nil}, cmd, true
 	default:
 		return view.ContextMenu{}, nil, false
 	}

@@ -76,6 +76,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 
 	return view.ContextMenu{
 		Title: row.Title(), Entries: view.QueueEntries(s.cursor.Position(st), len(st.Queue)),
+		Places: nil,
 	}, nil, true
 }
 

@@ -11,14 +11,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
 // TestZones covers the zones of the board's view, each from the info column as far as its text:
+//   - the title, whose right click opens the menu of what plays.
 //   - the artist and the album line, which link to them when the track's source names their refs.
 //   - the Source and Scrobble rows, from their labels to their ends.
 //   - the up next heading, and each up next entry's row to the panel's end, holding the entry's ID
@@ -43,6 +46,7 @@ func TestZones(t *testing.T) {
 		// width is how many cells it takes.
 		width int
 	}{
+		{tag: trackZone{}, row: 3, width: canvas.Width(item.Title)},
 		{tag: artistZone{artist: catalog.Artist{Source: item.Source, Ref: "ar-9", Name: "Massive Attack"}}, row: 4, width: 14},
 		{
 			tag: albumZone{album: catalog.Album{
@@ -118,6 +122,31 @@ func TestClick(t *testing.T) {
 	cmd, ok := s.Click(upNextZone{ID: 1})
 	assert.False(t, ok, "an up next entry takes a double-click")
 	assert.Nil(t, cmd)
+}
+
+// TestContext covers a right click on the title, the artist, the album or the source line giving
+// the menu of what plays, and on any other zone, or with nothing playing, giving none.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.NowPlayingState()
+	s := partOf(t, &st, viewmocks.NewMockPlayer(t))
+	want, _, playing := view.PlayingMenu(&st)
+	require.True(t, playing)
+
+	for _, tag := range []any{trackZone{}, artistZone{}, albumZone{}, sourceZone{key: "local"}} {
+		own, cmd, ok := s.Context(tag)
+		require.True(t, ok, "%T", tag)
+		assert.Nil(t, cmd)
+		assert.Equal(t, want, own, "%T", tag)
+	}
+
+	_, _, ok := s.Context(upNextZone{ID: 1})
+	assert.False(t, ok, "an up next entry")
+
+	idle := partOf(t, &playback.State{}, viewmocks.NewMockPlayer(t))
+	_, _, ok = idle.Context(trackZone{})
+	assert.False(t, ok, "nothing playing")
 }
 
 // TestMarkSpan covers a zone cut to the panel, and one with no room marking nothing.
