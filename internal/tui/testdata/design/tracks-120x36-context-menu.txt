@@ -9,11 +9,11 @@
 │                      ││  Rec│ Add album             A │  Radiohead                In Rainbows                   4:50 │
 │  SOURCES           7 ││  Eve│ Add to playlist…      P │  Radiohead                Kid A                         4:11 │
 │▎ ● Local       8,412 ││  Wor│ Favorite              * │  J Dilla                  Donuts                        2:57 │
-│  ● Jellyfin          ││  Sin│─────────────────────────│  The Avalanches           Since I Left You              4:21 │
-│  ● Navidrome  23,565 ││  Xta│ Go to album             │  Aphex Twin               Selected Ambient Works 85…    4:54 │
-│  ▲ Plex      sign in ││  Roy│ Go to artist            │  Boards of Canada         Music Has the Right to Ch…    2:31 │
-│  + Add source        ││  Unf╰─────────────────────────╯  Massive Attack           Blue Lines                    5:08 │
-│                      ││  Jóga                            Björk                    Homogenic                     5:05 │
+│  ● Jellyfin          ││  Sin│ Copy                    │  The Avalanches           Since I Left You              4:21 │
+│  ● Navidrome  23,565 ││  Xta│─────────────────────────│  Aphex Twin               Selected Ambient Works 85…    4:54 │
+│  ▲ Plex      sign in ││  Roy│ Go to album             │  Boards of Canada         Music Has the Right to Ch…    2:31 │
+│  + Add source        ││  Unf│ Go to artist            │  Massive Attack           Blue Lines                    5:08 │
+│                      ││  Jóg╰─────────────────────────╯  Björk                    Homogenic                     5:05 │
 │                      ││  Svefn-g-englar                  Sigur Rós                Ágætis byrjun                10:04 │
 │                      ││  Rhymes Like Dimes               MF DOOM                  Mm..Food                      4:19 │
 │                      ││  Hidden Place                    Björk                    Vespertine                    5:28 │

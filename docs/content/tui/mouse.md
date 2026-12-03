@@ -71,6 +71,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 │ Add album             A │
 │ Add to playlist…      P │
 │ Favorite              * │
+│ Copy                    │
 │─────────────────────────│
 │ Go to album             │
 │ Go to artist            │
@@ -78,6 +79,8 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ```
 
 Each entry does what the key at its right does on the row. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source.
+
+Copy puts the track's artist and title on the clipboard, as Artist - Title, and a toast shows what it copied. gofi sends the text with the terminal's OSC 52 sequence, so it also reaches your own clipboard over SSH. Some terminals ask first or need a setting turned on, as iTerm2 does. Some, such as GNOME Terminal and Apple's Terminal, do not support it, and the copy does nothing there.
 
 A right click on an album in the Albums view, a row of the list or a card of the grid, opens the album's menu.
 
@@ -89,20 +92,22 @@ A right click on an album in the Albums view, a row of the list or a card of the
 │ Add to queue          a │
 │ Add to playlist…      P │
 │ Favorite              * │
+│ Copy                    │
 │─────────────────────────│
 │ Go to artist            │
 ╰─────────────────────────╯
 ```
 
-Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Go to artist shows where the album's source names its artist and gofi lists that source.
+Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Copy copies the album as Artist - Album. Go to artist shows where the album's source names its artist and gofi lists that source.
 
-In the Artists view, a right click on a row moves the focus to its column, as a click does, and opens the row's menu. An artist's menu holds Open, Add to queue and Favorite. There is no Add to playlist…, as a playlist takes no artist.
+In the Artists view, a right click on a row moves the focus to its column, as a click does, and opens the row's menu. An artist's menu holds Open, Add to queue, Favorite and Copy, which copies the artist's name. There is no Add to playlist…, as a playlist takes no artist.
 
 ```text
 ╭─ Massive Attack ────╮
 │ Open          enter │
 │ Add to queue      a │
 │ Favorite          * │
+│ Copy                │
 ╰─────────────────────╯
 ```
 
@@ -133,12 +138,13 @@ In a playlist's detail, a right click on a track opens its menu with Play, Add t
 │ Remove                x │
 │ Add to playlist…      P │
 │ Favorite              * │
+│ Copy                    │
 ╰─────────────────────────╯
 ```
 
-Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play.
+Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play, and no Copy, as gofi keeps no stream address for it there.
 
-A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist….
+A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite, Copy and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist…, and its Copy address copies its stream address.
 
 ```text
 ╭─ Teardrop ──────────────╮
@@ -148,10 +154,11 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 │ Remove                x │
 │ Add to playlist…      P │
 │ Favorite              * │
+│ Copy                    │
 ╰─────────────────────────╯
 ```
 
-A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Add to playlist…, Favorite and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Add to playlist…, Favorite, Copy and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
 
 ```text
 ╭─ Dissolved Girl ────────╮
@@ -160,13 +167,14 @@ A right click on a player's title, artist or album, or on the title, artist, alb
 │ Previous              p │
 │ Add to playlist…      P │
 │ Favorite              * │
+│ Copy                    │
 │─────────────────────────│
 │ Open Now playing      o │
 │ Open Queue            5 │
 ╰─────────────────────────╯
 ```
 
-In the Radio view, a right click on a station opens its menu with Play, Add to queue and Edit…, as `enter`, `a` and `e` do. Edit station also removes the station. Favorite, or Unfavorite on a favorite, follows while gofi keeps favorites. In Browse, a station it found offers Play, Add to stations and Favorite.
+In the Radio view, a right click on a station opens its menu with Play, Add to queue and Edit…, as `enter`, `a` and `e` do. Edit station also removes the station. Favorite, or Unfavorite on a favorite, follows while gofi keeps favorites. Copy address comes last and copies the station's stream address. In Browse, a station it found offers Play, Add to stations, Favorite and Copy address.
 
 ```text
 ╭─ FIP ───────────────╮
@@ -174,10 +182,11 @@ In the Radio view, a right click on a station opens its menu with Play, Add to q
 │ Add to queue      a │
 │ Edit…             e │
 │ Favorite          * │
+│ Copy address        │
 ╰─────────────────────╯
 ```
 
-In the Sources view, a right click on a card opens its menu with the card's buttons: Test, Sign in…, Edit… and Remove…, as the card shows them. Include in search or Leave out of search follows, as `i` does.
+In the Sources view, a right click on a card opens its menu with the card's buttons: Test, Sign in…, Edit… and Remove…, as the card shows them. Include in search or Leave out of search follows, as `i` does. A server with an address ends with Copy address, which copies it.
 
 ```text
 ╭─ Navidrome ────────────╮
@@ -185,6 +194,7 @@ In the Sources view, a right click on a card opens its menu with the card's butt
 │ Edit…                e │
 │ Remove…              x │
 │ Leave out of search  i │
+│ Copy address           │
 ╰────────────────────────╯
 ```
 

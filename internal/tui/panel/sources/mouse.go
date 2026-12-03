@@ -94,7 +94,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 // Context acts on a right click of a source card: it selects the card, as a click does, and gives
 // the source's name and the entries of its context menu. They are the card's buttons, Test,
 // Sign in…, Edit… and Remove… as the card shows them, then Include in search or Leave out of
-// search.
+// search. A server with an address ends with Copy address.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -133,7 +133,13 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		search.Label = caption.LeaveOutOfSearchLabel
 	}
 
-	return view.ContextMenu{Title: src.Name, Entries: append(entries, search), Places: nil}, nil, true
+	entries = append(entries, search)
+
+	if address := s.details.servers[src.Key].URL; address != "" {
+		entries = append(entries, view.CopyAddressEntry(address))
+	}
+
+	return view.ContextMenu{Title: src.Name, Entries: entries, Places: nil}, nil, true
 }
 
 // CursorZone returns the tag of the card in focus, whose menu the menu key opens.

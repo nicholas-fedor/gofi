@@ -12,10 +12,10 @@
 │  ● Jellyfin          ││  Sin│ Add to queue          a │          The Avalanches                    2000   18   60:05 │
 │  ● Navidrome   2,104 ││  Sel│ Add to playlist…      P │          Aphex Twin                        1992   13   74:26 │
 │  ▲ Plex      sign in ││  Mus│ Favorite              * │n         Boards of Canada                  1998   18   70:44 │
-│  + Add source        ││  Blu│─────────────────────────│          Massive Attack                    1991    9   45:01 │
-│                      ││  Hom│ Go to artist            │          Björk                             1997   10   43:35 │
-│                      ││  Ágæ╰─────────────────────────╯          Sigur Rós                         1999   10   71:50 │
-│                      ││  Mm..Food                                MF DOOM                           2004   15   48:51 │
+│  + Add source        ││  Blu│ Copy                    │          Massive Attack                    1991    9   45:01 │
+│                      ││  Hom│─────────────────────────│          Björk                             1997   10   43:35 │
+│                      ││  Ágæ│ Go to artist            │          Sigur Rós                         1999   10   71:50 │
+│                      ││  Mm.╰─────────────────────────╯          MF DOOM                           2004   15   48:51 │
 │                      ││  Vespertine                              Björk                             2001   12   55:39 │
 │                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07 │
 │                      ││  Hounds of Love                          Kate Bush                         1985   12   47:36 │

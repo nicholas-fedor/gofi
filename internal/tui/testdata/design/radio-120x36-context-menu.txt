@@ -10,8 +10,8 @@
 │  SOURCES           7 ││  Rad│ Add to queue      a │     Eclectic                 FLAC     ~900  US    ✓ native       │
 │▎ ● Local       1,046 ││  Som│ Edit…             e │     Ambient                  Vorbis    128  US    ✓ native       │
 │  ● Jellyfin          ││▶ Som│ Favorite          * │     Ambient / downtempo      MP3       128  US    ✓ native       │
-│  ● Navidrome   2,104 ││  WFM╰─────────────────────╯     Freeform                 MP3       128  US    ✓ native       │
-│  ▲ Plex      sign in ││                                                                                              │
+│  ● Navidrome   2,104 ││  WFM│ Copy address        │     Freeform                 MP3       128  US    ✓ native       │
+│  ▲ Plex      sign in ││     ╰─────────────────────╯                                                                  │
 │  + Add source        ││                                                                                              │
 │                      ││ NOW STREAMING                                                                                │
 │                      ││ Bonobo - Kerala                                                                              │

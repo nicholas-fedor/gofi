@@ -23,8 +23,8 @@
 │                      ││*  9 │ Remove                x │     Massive Attack                    Local             5:08 │
 │                      ││  10 │ Add to playlist…      P │     Burial                            Navidrome         3:58 │
 │                      ││  11 │ Favorite              * │     Aphex Twin                        YouTube           2:05 │
-│                      ││* 12 ╰─────────────────────────╯     Boards of Canada                  Local             2:31 │
-│                      ││  13  So What                        Miles Davis                       Local             9:22 │
+│                      ││* 12 │ Copy                    │     Boards of Canada                  Local             2:31 │
+│                      ││  13 ╰─────────────────────────╯     Miles Davis                       Local             9:22 │
 │                      ││  14  Cherry-coloured Funk           Cocteau Twins                     Local             3:12 │
 │  ⚙ Settings          ││  15  Breathe Me                     Sia                               YouTube           4:31 │
 ╰──────────────────────╯╰───────────────────────────────────────────────────────────────────────────────── 1–15 of 27 ─╯

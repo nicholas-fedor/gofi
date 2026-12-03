@@ -21,8 +21,8 @@
 │                      ││ My B│ Open          enter │                             │                                    │
 │                      ││ Nick│ Add to queue      a │                             │                                    │
 │                      ││ Port│ Favorite          * │                             │                                    │
-│                      ││ Radi╰─────────────────────╯                             │                                    │
-│                      ││ Sigur Rós                │                              │                                    │
+│                      ││ Radi│ Copy                │                             │                                    │
+│                      ││ Sigu╰─────────────────────╯                             │                                    │
 │                      ││ Stereolab                │                              │                                    │
 │                      ││ Tricky                   │                              │                                    │
 │                      ││ Zero 7                   │                              │                                    │

@@ -266,8 +266,8 @@ func TestOtherPickers(t *testing.T) {
 
 // TestContextMenu covers the context menu a right click opens on a row of the Tracks view:
 //   - the cursor moves to the row, and the menu opens below the pointer, titled with the track. The
-//     view's own entries come first, then Add to playlist…, then Go to album and Go to artist below
-//     a rule.
+//     view's own entries come first, then Add to playlist… and Copy, then Go to album and Go to
+//     artist below a rule.
 //   - enter on Play plays from the track, as enter does on the row.
 //   - a click on Add to queue adds the track, as a does.
 //   - Go to album opens the album's detail.
@@ -289,7 +289,10 @@ func TestContextMenu(t *testing.T) {
 		lines := tracks.Lines()
 		require.Contains(t, lines[row+1], "─ Glory Box ─", "titled with the track, below the pointer")
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
-		assert.Equal(t, []string{"Play", "Add to queue", "Add album", "Add to playlist…", "Go to album", "Go to artist"},
+		assert.Equal(t, []string{
+			"Play", "Add to queue", "Add album", "Add to playlist…", "Copy", "Go to album",
+			"Go to artist",
+		},
 			menuLabels(lines[row+2:row+10], box))
 		assert.True(t, selected(t, tracks.Rig, "Glory Box"), "the cursor moves to the row")
 
@@ -370,6 +373,30 @@ func TestDetailContextMenu(t *testing.T) {
 	})
 }
 
+// TestContextMenuCopy covers the Copy entry of a track's context menu, which copies the track's
+// artist and title and shows a toast that says what it copied.
+func TestContextMenuCopy(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := rigOver(t, 120, 36, &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}, nil, nil)
+
+		tracks.clickText(t, "♪ Tracks", 0)
+		col, row := tracks.cellOf(t, "Glory Box", 0)
+
+		tracks.RightClick(col, row)
+		box := len([]rune(tracks.Lines()[row+1][:strings.Index(tracks.Lines()[row+1], "╭")]))
+		require.Equal(t, "Copy", menuLabels(tracks.Lines()[row+6:row+7], box)[0], "Copy is the fifth entry")
+
+		tracks.HoldTimers()
+		tracks.Click(box+layout.Margin, row+6)
+		assert.Equal(t, []rig.Toast{{Title: "Copied", Body: "Portishead - Glory Box"}}, tracks.Toasts())
+	})
+}
+
 // TestAlbumContextMenu covers a right click on an album of the Albums view opening its context
 // menu, titled with the album, and its entries:
 //   - Play plays the album from its first track, and Shuffle turns shuffle on first.
@@ -386,7 +413,7 @@ func TestAlbumContextMenu(t *testing.T) {
 		lines := r.Lines()
 		require.Contains(t, lines[row+1], "─ Mezzanine ─", "titled with the album, below the pointer")
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
-		assert.Equal(t, []string{"Open", "Play", "Shuffle", "Add to queue", "Add to playlist…", "Go to artist"},
+		assert.Equal(t, []string{"Open", "Play", "Shuffle", "Add to queue", "Add to playlist…", "Copy", "Go to artist"},
 			menuLabels(lines[row+2:row+10], box))
 
 		// Play and Shuffle are the second and third entries, below the title and Open.

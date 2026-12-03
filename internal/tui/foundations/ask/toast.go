@@ -43,6 +43,8 @@ const (
 	AlbumTitle = "Could not load album"
 	// PlaylistTitle reports a playlist whose videos would not load for play or add.
 	PlaylistTitle = "Could not load playlist"
+	// CopiedTitle reports text put on the clipboard. The text is the toast's body.
+	CopiedTitle = "Copied"
 	// LogBody points at the log, which holds the error.
 	LogBody = "Details in gofi.log"
 	// deviceTitle reports the audio device failing.

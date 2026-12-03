@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TestRowOf covers a row of a kind, which holds no value yet.
@@ -105,6 +107,88 @@ func TestRowTitle(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.want, tt.row.Title())
+		})
+	}
+}
+
+// TestRowCopyEntry covers what each kind of row copies. A track and an album copy Artist - Title,
+// or the title alone without an artist, and an artist its name. A station the user added, one
+// Browse found and a queued one take Copy address, for the stream address. A favorite or a play of
+// a station, and a row that holds nothing, have no entry.
+func TestRowCopyEntry(t *testing.T) {
+	t.Parallel()
+
+	const stream = "https://icecast.radiofrance.fr/fip-hifi.aac"
+
+	queued := RowOf(favorites.KindStation)
+	queued.Item = &queue.Item{Source: source.RadioKey, Ref: stream, Title: "FIP"}
+
+	tests := map[string]struct {
+		// row is the row.
+		row Row
+		// label is the entry's label, or "" for no entry.
+		label string
+		// text is what the entry copies.
+		text string
+	}{
+		"track": {
+			row:   Row{Kind: favorites.KindTrack, Track: catalog.Track{Title: "Teardrop", Artist: "Massive Attack"}},
+			label: "Copy", text: "Massive Attack - Teardrop",
+		},
+		"track without an artist": {
+			row: Row{Kind: favorites.KindTrack, Track: catalog.Track{Title: "Untitled"}}, label: "Copy", text: "Untitled",
+		},
+		"album": {
+			row:   Row{Kind: favorites.KindAlbum, Album: catalog.Album{Title: "Dummy", Artist: "Portishead"}},
+			label: "Copy", text: "Portishead - Dummy",
+		},
+		"artist": {
+			row: Row{Kind: favorites.KindArtist, Artist: catalog.Artist{Name: "Björk"}}, label: "Copy", text: "Björk",
+		},
+		"favorite album": {
+			row: Row{
+				Kind: favorites.KindAlbum, Favorite: &favorites.Favorite{Title: "Mezzanine", Artist: "Massive Attack"},
+			},
+			label: "Copy", text: "Massive Attack - Mezzanine",
+		},
+		"favorite artist": {
+			row:   Row{Kind: favorites.KindArtist, Favorite: &favorites.Favorite{Title: "Air", Artist: "Air"}},
+			label: "Copy", text: "Air",
+		},
+		"play": {
+			row:   Row{Kind: favorites.KindTrack, Play: &history.Play{Title: "Angel", Artist: "Massive Attack"}},
+			label: "Copy", text: "Massive Attack - Angel",
+		},
+		"queued track": {
+			row:   ItemRow(&queue.Item{Ref: "/music/a.flac", Title: "Roads", Artist: "Portishead"}),
+			label: "Copy", text: "Portishead - Roads",
+		},
+		"queued station": {row: queued, label: "Copy address", text: stream},
+		"station": {
+			row:   Row{Kind: favorites.KindStation, Station: &stations.Station{Name: "FIP", URL: stream}},
+			label: "Copy address", text: stream,
+		},
+		"found": {
+			row:   Row{Kind: favorites.KindStation, Found: &directory.Station{Name: "dublab", URL: "https://dublab.example/live"}},
+			label: "Copy address", text: "https://dublab.example/live",
+		},
+		"favorite station": {
+			row: Row{Kind: favorites.KindStation, Favorite: &favorites.Favorite{Title: "FIP", Kind: favorites.KindStation}},
+		},
+		"play of a station": {row: Row{Kind: favorites.KindStation, Play: &history.Play{Title: "FIP"}}},
+		"nothing":           {row: Row{}},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			entry, ok := tt.row.CopyEntry()
+			require.Equal(t, tt.label != "", ok)
+
+			if ok {
+				assert.Equal(t, menu.ContextItem{Ask: ask.CopyMsg{Text: tt.text}, Label: tt.label, Key: ""}, entry)
+			}
 		})
 	}
 }

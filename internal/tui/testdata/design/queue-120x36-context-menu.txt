@@ -12,8 +12,8 @@
 │  ● Jellyfin          ││*  8 │ Remove                x │      Massive Attack          Mezzanine                  6:20 │
 │  ● Navidrome   2,104 ││   9 │ Add to playlist…      P │      Massive Attack          Mezzanine                  5:54 │
 │  ▲ Plex      sign in ││  10 │ Favorite              * │      Massive Attack          Mezzanine                  8:13 │
-│  + Add source        ││  11 ╰─────────────────────────╯      Massive Attack          Mezzanine                  4:12 │
-│                      ││* 12  Glory Box                       Portishead              Dummy                      5:06 │
+│  + Add source        ││  11 │ Copy                    │      Massive Attack          Mezzanine                  4:12 │
+│                      ││* 12 ╰─────────────────────────╯      Portishead              Dummy                      5:06 │
 │                      ││  13  Roads                           Portishead              Dummy                      5:05 │
 │                      ││  14  Sour Times                      Portishead              Dummy                      4:11 │
 │                      ││  15  La femme d’argent               Air                     Moon Safari                7:11 │

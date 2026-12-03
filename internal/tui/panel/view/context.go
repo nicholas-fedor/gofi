@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -37,6 +38,18 @@ func BrowseEntries() []menu.ContextItem {
 		{Ask: nil, Label: caption.FindLabel, Key: keymap.Find},
 		{Ask: nil, Label: caption.RefreshLabel, Key: keymap.Refresh},
 	}
+}
+
+// CopyAddressEntry returns the Copy address entry of a context menu, which copies an address, such
+// as a station's stream address or a server's.
+//
+// Parameters:
+//   - address: the address.
+//
+// Returns:
+//   - menu.ContextItem: the entry.
+func CopyAddressEntry(address string) menu.ContextItem {
+	return menu.ContextItem{Ask: ask.CopyMsg{Text: address}, Label: caption.CopyAddressLabel, Key: ""}
 }
 
 // LayoutEntry returns the entry that switches a list between its rows and its grid, as v does.

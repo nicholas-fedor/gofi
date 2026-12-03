@@ -52,7 +52,8 @@ func TestSourcesClick(t *testing.T) {
 // TestSourcesContext covers a right click on a card or its button focusing the card and giving the
 // source's name with the card's buttons as entries, then the search entry:
 //   - the local files' card offers Edit… and Leave out of search.
-//   - a server's card offers Test, Edit… and Remove….
+//   - a server's card offers Test, Edit… and Remove…, and ends with Copy address, for the address
+//     the server's account holds.
 //   - Plex, waiting to be linked, offers Sign in…, which asks for the sign-in, and Include in
 //     search.
 //
@@ -61,6 +62,9 @@ func TestSourcesContext(t *testing.T) {
 	t.Parallel()
 
 	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
+	s.details.servers = map[string]serverAccount{
+		designtest.ServerKey: {URL: "https://music.home.lan", User: "nick", Method: ""},
+	}
 
 	edit := menu.ContextItem{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit}
 	remove := menu.ContextItem{Ask: nil, Label: caption.RemoveAskLabel, Key: keymap.Remove}
@@ -76,7 +80,9 @@ func TestSourcesContext(t *testing.T) {
 	}{
 		{cardZone{Index: 0}, "the local files", []menu.ContextItem{edit, leave}, 0},
 		{cardZone{Index: 2}, "a server", []menu.ContextItem{
-			{Ask: nil, Label: caption.TestCopy, Key: keymap.Test}, edit, remove, leave,
+			{Ask: nil, Label: caption.TestCopy, Key: keymap.Test},
+			edit, remove, leave,
+			{Ask: ask.CopyMsg{Text: "https://music.home.lan"}, Label: caption.CopyAddressLabel, Key: ""},
 		}, 2},
 		{buttonZone{Label: editButtonCopy, Index: 3}, "Plex, waiting to be linked", []menu.ContextItem{
 			{Ask: ask.AgainMsg{Key: accounts.PlexKey}, Label: caption.SignInLabel, Key: ""}, edit, remove, include,

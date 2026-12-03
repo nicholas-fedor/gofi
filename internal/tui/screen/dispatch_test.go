@@ -10,6 +10,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -89,6 +90,54 @@ func TestToastAsk(t *testing.T) {
 			})
 		})
 	}
+}
+
+// TestCopyAsk covers an ask to copy text. The TUI sends the text to the terminal's clipboard with
+// OSC 52 and shows a toast titled Copied with the text as its body.
+func TestCopyAsk(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rig.New(t, &rig.Config{
+			Settings: map[string]string{settings.AppearanceKey: "dark"}, Options: nil, Sources: []source.Connection{},
+		})
+		r.Size(120, 36)
+		r.Send(live.StateMsg(designtest.State()))
+
+		const text = "https://icecast.radiofrance.fr/fip-hifi.aac"
+
+		cmd := r.Update(ask.CopyMsg{Text: text})
+		assert.Equal(t, []rig.Toast{{Title: ask.CopiedTitle, Body: text}}, r.Toasts())
+		assert.Contains(t, delivered(cmd), tea.SetClipboard(text)(), "the text goes to the clipboard")
+	})
+}
+
+// delivered runs a command and the commands of every batch it delivers.
+//
+// Parameters:
+//   - cmd: the command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages, batches left out.
+func delivered(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+
+	msg := cmd()
+
+	batch, ok := msg.(tea.BatchMsg)
+	if !ok {
+		return []tea.Msg{msg}
+	}
+
+	var msgs []tea.Msg
+
+	for _, next := range batch {
+		msgs = append(msgs, delivered(next)...)
+	}
+
+	return msgs
 }
 
 // TestFlowKeysNeedTheMainPanel covers the keys of the layouts without a main panel, which no dialog

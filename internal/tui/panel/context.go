@@ -144,15 +144,16 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 	return places
 }
 
-// sharedEntries returns the entries of a track's, an album's or an artist's context menu, or a
-// favorite's, that the shared keys act with: Add to playlist… on a track or an album, and
-// Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
+// sharedEntries returns the entries every view's context menu gives a row, in this order:
+//   - Add to playlist… on a track or an album.
+//   - Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
+//   - The row's Copy entry, as [view.Row.CopyEntry] gives it.
 //
 // Parameters:
 //   - row: the row.
 //
 // Returns:
-//   - []menu.ContextItem: the entries, or none for a row of any other kind.
+//   - []menu.ContextItem: the entries, or none for a row with none of them.
 func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 	var entries []menu.ContextItem
 
@@ -162,17 +163,20 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 		})
 	}
 
-	favorite, ok := p.favored(row)
-	if !ok || p.lookup == nil {
-		return entries
+	if favorite, ok := p.favored(row); ok && p.lookup != nil {
+		label := caption.FavoriteLabel
+		if favorite {
+			label = caption.UnfavoriteLabel
+		}
+
+		entries = append(entries, menu.ContextItem{Ask: favorAsk{Row: *row}, Label: label, Key: keymap.Favorite})
 	}
 
-	label := caption.FavoriteLabel
-	if favorite {
-		label = caption.UnfavoriteLabel
+	if copied, ok := row.CopyEntry(); ok {
+		entries = append(entries, copied)
 	}
 
-	return append(entries, menu.ContextItem{Ask: favorAsk{Row: *row}, Label: label, Key: keymap.Favorite})
+	return entries
 }
 
 // favored reports whether a row is a favorite. A row of Favorites is one, and a queue item, a

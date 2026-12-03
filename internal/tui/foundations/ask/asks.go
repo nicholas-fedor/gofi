@@ -50,6 +50,13 @@ type LinkScrobbleMsg struct {
 	Service string
 }
 
+// CopyMsg asks the TUI to put text on the clipboard, as a context menu's Copy entry does. The
+// TUI sends it to the terminal with OSC 52 and shows a toast that says what it copied.
+type CopyMsg struct {
+	// Text is what to copy, such as a station's stream address.
+	Text string
+}
+
 // PressMsg asks the TUI to act on a key press as if it were typed, as a choice in a context menu
 // does with the key it names.
 type PressMsg struct {

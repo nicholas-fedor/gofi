@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // Row is the row under a view's cursor, which the TUI's shared keys act on, such as the favorite
@@ -73,6 +76,42 @@ func ItemRow(item *queue.Item) Row {
 	return row
 }
 
+// CopyEntry returns the Copy entry of the row's context menu, which copies:
+//   - a track's or an album's artist and title, as Artist - Title, or its title alone without an
+//     artist.
+//   - an artist's name.
+//   - as Copy address, the stream address of a station the user added, one Browse found or a
+//     queued one.
+//
+// A favorite or a play of a station keeps no address, so it has no entry.
+//
+// Returns:
+//   - menu.ContextItem: the entry.
+//   - bool: whether the row has something to copy.
+func (r *Row) CopyEntry() (menu.ContextItem, bool) {
+	var address string
+
+	switch {
+	case r.Station != nil:
+		address = r.Station.URL
+	case r.Found != nil:
+		address = r.Found.URL
+	case r.Item != nil && r.Kind == favorites.KindStation:
+		address = r.Item.Ref
+	case r.Kind == favorites.KindStation:
+		return menu.ContextItem{Ask: nil, Label: "", Key: ""}, false
+	default:
+		text := r.Title()
+		if artist := r.artist(); artist != "" && text != "" && r.Kind != favorites.KindArtist {
+			text = artist + " - " + text
+		}
+
+		return menu.ContextItem{Ask: ask.CopyMsg{Text: text}, Label: caption.CopyLabel, Key: ""}, text != ""
+	}
+
+	return CopyAddressEntry(address), address != ""
+}
+
 // Song returns the track a track's row holds: its track, or its queue item as a track of the
 // item's source.
 //
@@ -129,5 +168,24 @@ func (r *Row) Title() string {
 		return r.Found.Name
 	default:
 		return cmp.Or(r.Track.Title, r.Album.Title, r.Artist.Name)
+	}
+}
+
+// artist returns the artist a track's or an album's row names.
+//
+// Returns:
+//   - string: the artist, or "" when the row names none.
+func (r *Row) artist() string {
+	switch {
+	case r.Favorite != nil:
+		return r.Favorite.Artist
+	case r.Play != nil:
+		return r.Play.Artist
+	case r.Item != nil:
+		return r.Item.Artist
+	case r.Kind == favorites.KindAlbum:
+		return r.Album.Artist
+	default:
+		return r.Track.Artist
 	}
 }

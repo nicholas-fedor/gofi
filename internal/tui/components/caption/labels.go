@@ -131,6 +131,10 @@ const (
 	FavoriteLabel = "Favorite"
 	// UnfavoriteLabel unmarks a favorite.
 	UnfavoriteLabel = "Unfavorite"
+	// CopyLabel copies what a row names, such as a track's artist and title.
+	CopyLabel = "Copy"
+	// CopyAddressLabel copies a station's stream address or a server's address.
+	CopyAddressLabel = "Copy address"
 	// PauseLabel pauses what plays.
 	PauseLabel = "Pause"
 	// NextLabel skips to the next entry of the queue.

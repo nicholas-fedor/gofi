@@ -34,8 +34,8 @@ const (
 
 // TestContextClick covers the context menu of an album, which the main panel opens on a right click
 // of its row:
-//   - titled with the album, with the shared entries after the view's own and Go to artist below
-//     the rule, since the local files name the album's artist and gofi lists them.
+//   - titled with the album, with the shared entries after the view's own, Copy last, and Go to
+//     artist below the rule, since the local files name the album's artist and gofi lists them.
 //   - its Favorite entry presses the favorite key on the album, after which the entry reads
 //     Unfavorite.
 //   - a right click on the table's head opens the Albums view's own menu, which acts on no album.
@@ -53,6 +53,7 @@ func TestContextClick(t *testing.T) {
 		require.Contains(t, frame, "─ "+title+" ─")
 		assert.Contains(t, frame, "│ Add to playlist…      P │")
 		assert.Contains(t, frame, "│ Favorite              * │")
+		assert.Contains(t, frame, "│ Copy                    │")
 		assert.Contains(t, frame, "│ Go to artist            │")
 
 		// Favorite is the sixth entry, after Open, Play, Shuffle, Add to queue and Add to playlist….
@@ -76,8 +77,9 @@ func TestContextClick(t *testing.T) {
 }
 
 // TestFavoritesContext covers the context menus of Favorites' rows, each of which is a favorite:
-//   - an album takes Open, Add to playlist… and Unfavorite, then Go to artist.
-//   - an artist takes Open and Unfavorite, and a station Play and Unfavorite.
+//   - an album takes Open, Add to playlist…, Unfavorite and Copy, then Go to artist.
+//   - an artist takes Open, Unfavorite and Copy.
+//   - a station takes Play and Unfavorite, and no Copy, since a favorite keeps no stream address.
 //   - Unfavorite on the album unmarks it, which takes it off the list.
 func TestFavoritesContext(t *testing.T) {
 	t.Parallel()
@@ -90,11 +92,11 @@ func TestFavoritesContext(t *testing.T) {
 			name  string
 			lines []string
 		}{
-			{"Air", []string{"│ Open        enter │", "│ Unfavorite      * │"}},
+			{"Air", []string{"│ Open        enter │", "│ Unfavorite      * │", "│ Copy              │"}},
 			{station.Name, []string{"│ Play        enter │", "│ Unfavorite      * │"}},
 			{r.files.Listing[1].Title, []string{
 				"│ Open              enter │", "│ Add to playlist…      P │", "│ Unfavorite            * │",
-				"│ Go to artist            │",
+				"│ Copy                    │", "│ Go to artist            │",
 			}},
 		}
 
@@ -107,6 +109,10 @@ func TestFavoritesContext(t *testing.T) {
 
 			for _, line := range tt.lines {
 				assert.Contains(t, frame, line, tt.name)
+			}
+
+			if tt.name == station.Name {
+				assert.NotContains(t, frame, "│ Copy", "a favorite station has no Copy")
 			}
 
 			r.Press(keymap.Esc)

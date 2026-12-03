@@ -14,8 +14,8 @@
 │  ▲ Plex      sign in ││  Rad│ Play             enter │      OGG    1441  US    california, alternative…        2,920 │
 │  + Add source        ││  Som│ Add to stations      a │P3)   MP3     128  US    avant-garde, eclectic, ja…      2,537 │
 │                      ││  Rad│ Favorite             * │C     OGG    1441  US    california, alternative…        2,376 │
-│                      ││  Rad╰────────────────────────╯64k…  AAC      64  US    california, eclectic, fre…      1,868 │
-│                      ││* NTS Radio 1                        MP3     256  GB    community radio, dj sets…       1,850 │
+│                      ││  Rad│ Copy address           │64k…  AAC      64  US    california, eclectic, fre…      1,868 │
+│                      ││* NTS╰────────────────────────╯      MP3     256  GB    community radio, dj sets…       1,850 │
 │                      ││  Radio Paradise Main Mix FLAC       OGG    1441  US    california, eclectic, fre…      1,737 │
 │                      ││  Radio Paradise World/Etc Mix 320k… AAC     320  US    california, eclectic, wor…      1,511 │
 │                      ││  Radio Paradise Main Mix (EU) FLAC… OGG    1442  US    california, eclectic, fre…      1,361 │
