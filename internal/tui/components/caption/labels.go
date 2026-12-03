@@ -135,6 +135,8 @@ const (
 	UnfavoriteLabel = "Unfavorite"
 	// CopyLabel copies what a row names, such as a track's artist and title.
 	CopyLabel = "Copy"
+	// DetailsLabel opens the details of a track.
+	DetailsLabel = "Details…"
 	// CopyAddressLabel copies a station's stream address or a server's address.
 	CopyAddressLabel = "Copy address"
 	// PauseLabel pauses what plays.

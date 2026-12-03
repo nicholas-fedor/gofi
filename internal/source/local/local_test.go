@@ -75,6 +75,13 @@ func TestOpen(t *testing.T) {
 	}
 }
 
+// TestFile covers the file a local track plays from, which is its Ref.
+func TestFile(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "/music/Mezzanine/06 Dissolved Girl.flac", File("/music/Mezzanine/06 Dissolved Girl.flac"))
+}
+
 // TestItem covers building a playback item from a path, titled by its base name.
 func TestItem(t *testing.T) {
 	t.Parallel()

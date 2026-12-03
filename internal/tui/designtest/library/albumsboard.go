@@ -26,7 +26,7 @@ var errPageFailed = errors.New("page failed")
 func BoardAlbums() []catalog.Album {
 	named := []designAlbum{
 		{
-			designtest.BoardAlbum, designtest.BoardArtist, "Trip hop", designtest.MinSec(63, 23), 150 * time.Minute,
+			designtest.BoardAlbum, designtest.BoardArtist, detailGenre, designtest.MinSec(63, 23), 150 * time.Minute,
 			1998, 11,
 		},
 		{boardDummy, designtest.BoardPortishead, "Trip hop", designtest.MinSec(49, 16), 30 * time.Hour, 1994, 11},

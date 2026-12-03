@@ -13,8 +13,8 @@
 │  ● Navidrome   2,104 ││   9 │ Add to playlist…      P │      Massive Attack          Mezzanine                  5:54 │
 │  ▲ Plex      sign in ││  10 │ Favorite              * │      Massive Attack          Mezzanine                  8:13 │
 │  + Add source        ││  11 │ Copy                    │      Massive Attack          Mezzanine                  4:12 │
-│                      ││* 12 ╰─────────────────────────╯      Portishead              Dummy                      5:06 │
-│                      ││  13  Roads                           Portishead              Dummy                      5:05 │
+│                      ││* 12 │ Details…                │      Portishead              Dummy                      5:06 │
+│                      ││  13 ╰─────────────────────────╯      Portishead              Dummy                      5:05 │
 │                      ││  14  Sour Times                      Portishead              Dummy                      4:11 │
 │                      ││  15  La femme d’argent               Air                     Moon Safari                7:11 │
 │                      ││  16  Sexy Boy                        Air                     Moon Safari                4:58 │

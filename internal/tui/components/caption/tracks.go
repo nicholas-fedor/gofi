@@ -19,6 +19,45 @@ const discSeparator = "-"
 // videoNoun counts a playlist's videos, as in 412 videos.
 const videoNoun = "video"
 
+// Copy for where a track sits on its album, from the Now playing view's 120x36 board.
+const (
+	// placeDisc comes before a track's disc on an album of several discs, as in disc 2.
+	placeDisc = "disc "
+	// placeTrack comes before a track's number on its disc, as in track 6.
+	placeTrack = "track "
+	// placeOf comes between a track's number and its disc's track count, as in track 6 of 11.
+	placeOf = " of "
+)
+
+// TrackPlace says where a track sits on its album, such as track 6 of 11. On an album of several
+// discs the disc comes first, as in disc 2 · track 3 of 9, the way the album detail numbers such
+// a track 2-3. The count is left out while it is not known, as in track 6.
+//
+// Parameters:
+//   - disc: the track's disc, or 0 when it is not known.
+//   - number: the track's number on its disc, or 0 when it is not known.
+//   - count: how many tracks the disc holds, or 0 when it is not known.
+//
+// Returns:
+//   - string: the place, or "" when neither the disc nor the number is known.
+func TrackPlace(disc, number, count int) string {
+	discPart, trackPart := "", ""
+
+	if disc > 0 {
+		discPart = placeDisc + strconv.Itoa(disc)
+	}
+
+	if number > 0 {
+		trackPart = placeTrack + strconv.Itoa(number)
+
+		if count > 0 {
+			trackPart += placeOf + strconv.Itoa(count)
+		}
+	}
+
+	return format.Join(discPart, trackPart)
+}
+
 // TrackNumbers returns the numbers the tracks of an album show, in album order. Each is the
 // track's number on its disc. When the album has several discs, the disc comes before it, such
 // as 2-6. On an album of several discs where a disc holds ten tracks or more, every number is

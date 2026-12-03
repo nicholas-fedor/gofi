@@ -267,12 +267,13 @@ func TestOtherPickers(t *testing.T) {
 
 // TestContextMenu covers the context menu a right click opens on a row of the Tracks view:
 //   - the cursor moves to the row, and the menu opens below the pointer, titled with the track. The
-//     view's own entries come first, then Add to playlist… and Copy, then Go to album and Go to
-//     artist below a rule.
+//     view's own entries come first, then Add to playlist…, Copy and Details…, then Go to album and
+//     Go to artist below a rule.
 //   - enter on Play plays from the track, as enter does on the row.
 //   - a click on Add to queue adds the track, as a does, and one on Play next has it play next.
 //   - Go to album opens the album's detail.
 //   - esc closes the menu.
+//   - Details… opens the track's details over the main panel, and esc closes them.
 //   - a right click on no row opens nothing.
 func TestContextMenu(t *testing.T) {
 	t.Parallel()
@@ -291,10 +292,10 @@ func TestContextMenu(t *testing.T) {
 		require.Contains(t, lines[row+1], "─ Glory Box ─", "titled with the track, below the pointer")
 		box := len([]rune(lines[row+1][:strings.Index(lines[row+1], "╭")]))
 		assert.Equal(t, []string{
-			"Play", "Play next", "Add to queue", "Add album", "Add to playlist…", "Copy", "Go to album",
-			"Go to artist",
+			"Play", "Play next", "Add to queue", "Add album", "Add to playlist…", "Copy", "Details…",
+			"Go to album", "Go to artist",
 		},
-			menuLabels(lines[row+2:row+11], box))
+			menuLabels(lines[row+2:row+12], box))
 		assert.True(t, selected(t, tracks.Rig, "Glory Box"), "the cursor moves to the row")
 
 		tracks.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
@@ -314,6 +315,13 @@ func TestContextMenu(t *testing.T) {
 		tracks.RightClick(col, row)
 		tracks.Press("esc")
 		assert.NotContains(t, tracks.Lines()[row+2], "Play", "esc closes the menu")
+
+		tracks.RightClick(col, row)
+		tracks.clickText(t, "Details…", row)
+		require.Contains(t, tracks.Frame(), "─ Glory Box ─", "the details show")
+		assert.Contains(t, tracks.Frame(), "Artist  Portishead")
+		tracks.Press("esc")
+		assert.NotContains(t, tracks.Frame(), "Artist  Portishead", "esc closes the details")
 
 		tracks.RightClick(col, row)
 		tracks.clickText(t, "Go to album", row)

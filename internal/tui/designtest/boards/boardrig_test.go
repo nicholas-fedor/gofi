@@ -240,7 +240,7 @@ func designSources() []source.Connection {
 }
 
 // designSource returns a source of the design boards, in search, with the capabilities its browser
-// has and a searcher that finds nothing.
+// has and a searcher that finds nothing. The local files name each track's file by its Ref.
 //
 // Parameters:
 //   - browser: the source's browser.
@@ -255,12 +255,19 @@ func designSources() []source.Connection {
 func designSource(
 	browser source.Browser, key, name, host string, sorts []catalog.AlbumSort, status source.Status,
 ) source.Connection {
-	return library.WithCapabilities(&source.Connection{
+	conn := library.WithCapabilities(&source.Connection{
 		Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil,
 		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Link: nil, Art: nil,
-		Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: "", Label: "", Host: host,
-		Sorts: sorts, Status: status, InSearch: true, PlaylistsOnly: false,
+		Avail: nil, File: nil, Refresh: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: "", Label: "",
+		Host: host, Sorts: sorts, Status: status, InSearch: true, PlaylistsOnly: false,
 	})
+
+	// The local files name a track's file by its Ref, as the real local files do.
+	if key == source.LocalKey {
+		conn.File = func(ref string) string { return ref }
+	}
+
+	return conn
 }
 
 // withServer returns the design boards' sources with Navidrome listing from browser.

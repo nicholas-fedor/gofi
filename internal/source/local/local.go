@@ -27,6 +27,17 @@ var (
 
 var _ source.Source = (*Source)(nil)
 
+// File returns the file a track of the local files plays from, which is the track's Ref.
+//
+// Parameters:
+//   - ref: the track's Ref.
+//
+// Returns:
+//   - string: the file's absolute path.
+func File(ref string) string {
+	return ref
+}
+
 // Item returns a queue item for the file at path, which must be absolute.
 func Item(path string) queue.Item {
 	return queue.Item{

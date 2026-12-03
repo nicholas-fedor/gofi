@@ -72,16 +72,6 @@ const (
 	endInset = 1
 )
 
-// Now playing view copy for where a track sits on its album, from the 120x36 design board.
-const (
-	// placeDisc comes before a track's disc on an album of several discs, as in disc 2.
-	placeDisc = "disc "
-	// placeTrack comes before a track's number on its disc, as in track 6.
-	placeTrack = "track "
-	// placeOf comes between a track's number and its disc's track count, as in track 6 of 11.
-	placeOf = " of "
-)
-
 // Now playing view copy for the ReplayGain row, from the 120x36 design board, which reads
 // album  −7.1 dB  (peak 0.98).
 const (
@@ -245,7 +235,7 @@ func drawInfo(
 	// The artist and the album stand out more here than in the player. The album line says
 	// where the track sits on the album, which the player leaves out.
 	lines[1].Style, lines[2].Style = pal.Accent, pal.Muted
-	lines[2].Text = format.Join(lines[2].Text, trackPlace(&item))
+	lines[2].Text = format.Join(lines[2].Text, caption.TrackPlace(item.Disc, item.Number, item.TrackCount))
 
 	for i, line := range lines {
 		infoText(cv, inside, row+i, line.Text, line.Style)
@@ -327,33 +317,6 @@ func textAt(cv *canvas.Canvas, inside *layout.Rect, col, row int, text string, p
 	}
 
 	cv.Text(col, row, canvas.Fit(text, inside.Col+inside.Width-endInset-col), paint, -1)
-}
-
-// trackPlace says where a track sits on its album, such as track 6 of 11. On an album of
-// several discs the disc comes first, as in disc 2 · track 3 of 9, the way the album detail
-// numbers such a track 2-3. The count is left out while it is not known, as in track 6.
-//
-// Parameters:
-//   - item: the track.
-//
-// Returns:
-//   - string: the place, or "" when neither the disc nor the number is known.
-func trackPlace(item *queue.Item) string {
-	disc, track := "", ""
-
-	if item.Disc > 0 {
-		disc = placeDisc + strconv.Itoa(item.Disc)
-	}
-
-	if item.Number > 0 {
-		track = placeTrack + strconv.Itoa(item.Number)
-
-		if item.TrackCount > 0 {
-			track += placeOf + strconv.Itoa(item.TrackCount)
-		}
-	}
-
-	return format.Join(disc, track)
 }
 
 // gainText describes the ReplayGain applied to the current track, such as

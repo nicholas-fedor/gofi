@@ -48,6 +48,9 @@ type Connection struct {
 	// Avail tells how much of each listed track the source lets gofi play, or is nil for a
 	// source whose listed tracks all play in full.
 	Avail AvailabilityChecker
+	// File names the file a track of the source plays from, whose Ref is ref, for the track
+	// details the frontends show. It is nil for a source whose tracks are no files of the user's.
+	File func(ref string) string
 	// Refresh drops every answer kept for the source, so its next listings ask it again. It is
 	// nil for a source whose answers are not kept.
 	Refresh func()

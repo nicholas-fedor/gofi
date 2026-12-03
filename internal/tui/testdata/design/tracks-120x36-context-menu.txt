@@ -11,11 +11,11 @@
 │▎ ● Local       8,412 ││  Wor│ Add to playlist…      P │  J Dilla                  Donuts                        2:57 │
 │  ● Jellyfin          ││  Sin│ Favorite              * │  The Avalanches           Since I Left You              4:21 │
 │  ● Navidrome  23,565 ││  Xta│ Copy                    │  Aphex Twin               Selected Ambient Works 85…    4:54 │
-│  ▲ Plex      sign in ││  Roy│─────────────────────────│  Boards of Canada         Music Has the Right to Ch…    2:31 │
-│  + Add source        ││  Unf│ Go to album             │  Massive Attack           Blue Lines                    5:08 │
-│                      ││  Jóg│ Go to artist            │  Björk                    Homogenic                     5:05 │
-│                      ││  Sve╰─────────────────────────╯  Sigur Rós                Ágætis byrjun                10:04 │
-│                      ││  Rhymes Like Dimes               MF DOOM                  Mm..Food                      4:19 │
+│  ▲ Plex      sign in ││  Roy│ Details…                │  Boards of Canada         Music Has the Right to Ch…    2:31 │
+│  + Add source        ││  Unf│─────────────────────────│  Massive Attack           Blue Lines                    5:08 │
+│                      ││  Jóg│ Go to album             │  Björk                    Homogenic                     5:05 │
+│                      ││  Sve│ Go to artist            │  Sigur Rós                Ágætis byrjun                10:04 │
+│                      ││  Rhy╰─────────────────────────╯  MF DOOM                  Mm..Food                      4:19 │
 │                      ││  Hidden Place                    Björk                    Vespertine                    5:28 │
 │                      ││  Dawn Chorus                     Boards of Canada         Geogaddi                      3:53 │
 │                      ││  Running Up That Hill            Kate Bush                Hounds of Love                5:03 │

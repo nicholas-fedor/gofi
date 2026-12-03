@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -62,6 +63,16 @@ type CopyMsg struct {
 type PressMsg struct {
 	// Key is the key press, as [tea.KeyPressMsg.String] names it.
 	Key string
+}
+
+// DetailsMsg asks the TUI for the details of a track, as a context menu's Details… entry does.
+type DetailsMsg struct {
+	// Source names the track's source as the sidebar lists it, with a server's host.
+	Source string
+	// File is the file the track plays from, or "" for a track of a source that keeps no files.
+	File string
+	// Track is the track.
+	Track catalog.Track
 }
 
 // StopMsg asks the TUI to stop playback, as the Stop entry of the menu of what plays does. The

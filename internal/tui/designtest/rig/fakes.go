@@ -38,7 +38,7 @@ func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 // a refresh.
 //
 // Every source has a searcher, as a [source.Connection] does. A browser that does not search gets
-// one that finds nothing.
+// one that finds nothing. The local files name each track's file by its Ref.
 //
 // Parameters:
 //   - browsers: the browsers, the local files' first.
@@ -57,7 +57,8 @@ func Over(browsers ...source.Browser) []source.Connection {
 		// The capabilities come from the browser alone, before the source has a searcher.
 		conn := library.WithCapabilities(&source.Connection{
 			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: nil,
-			Link: nil, Art: nil, Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: key,
+			Link: nil, Art: nil, Avail: nil, File: nil, Refresh: nil, Test: nil, Err: nil,
+			Key: key, Name: name, Kind: key,
 			Label: "", Host: "", Sorts: nil, PlaylistSorts: nil,
 			Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 		})
@@ -65,6 +66,11 @@ func Over(browsers ...source.Browser) []source.Connection {
 		conn.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}
 		if searcher, ok := browser.(source.Searcher); ok {
 			conn.Searcher = searcher
+		}
+
+		// The local files name a track's file by its Ref, as the real local files do.
+		if key == source.LocalKey {
+			conn.File = func(ref string) string { return ref }
 		}
 
 		srcs = append(srcs, conn)

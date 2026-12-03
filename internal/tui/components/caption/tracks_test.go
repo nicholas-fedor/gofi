@@ -13,6 +13,38 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
+// TestTrackPlace covers where a track sits on its album:
+//   - its number and its disc's count.
+//   - the number alone while the count is not known.
+//   - the disc first on an album of several discs.
+//   - nothing while neither the disc nor the number is known.
+func TestTrackPlace(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each disc, number and count with the place they read.
+	tests := []struct {
+		name                string
+		want                string
+		disc, number, count int
+	}{
+		{name: "number and count", disc: 0, number: 6, count: 11, want: "track 6 of 11"},
+		{name: "number alone", disc: 0, number: 6, count: 0, want: "track 6"},
+		{name: "several discs", disc: 2, number: 3, count: 9, want: "disc 2 · track 3 of 9"},
+		{name: "first of several discs", disc: 1, number: 3, count: 9, want: "disc 1 · track 3 of 9"},
+		{name: "a disc without a number", disc: 2, number: 0, count: 9, want: "disc 2"},
+		{name: "a count without a number", disc: 0, number: 0, count: 9, want: ""},
+		{name: "nothing known", disc: 0, number: 0, count: 0, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, TrackPlace(tt.disc, tt.number, tt.count))
+		})
+	}
+}
+
 // TestTrackNumbers covers the numbers of an album's tracks: each track's number on its disc,
 // the disc before it on an album of several discs, and the position for a track whose number is
 // not known.

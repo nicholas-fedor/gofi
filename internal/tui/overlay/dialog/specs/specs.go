@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/link"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
+	detailsdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/details"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/folder"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
@@ -123,7 +124,7 @@ func List(deps *Deps) []dialog.Spec {
 	}
 
 	return []dialog.Spec{
-		keyringdialog.Spec(gate), confirmdialog.Spec(),
+		keyringdialog.Spec(gate), confirmdialog.Spec(), detailsdialog.Spec(),
 		themeeditordialog.Spec(deps.ThemeFiles, deps.Repaint, deps.Themes),
 		themeimportdialog.Spec(deps.ThemeFiles, deps.ReadTheme, deps.Themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(deps.Scrobble), listenbrainzdialog.Spec(deps.Scrobble),

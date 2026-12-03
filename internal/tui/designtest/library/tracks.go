@@ -153,6 +153,8 @@ func pageOf[T any](
 // BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
 // them to a full first page, so the window keeps the total the source reports. Each track's ref is
 // its row, and each named track carries its artist and album refs as the local files give them.
+// Dissolved Girl, the first, carries the tags the track details board shows, with its file's path
+// as its ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.
@@ -195,6 +197,16 @@ func BoardTracks() []catalog.Track {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
 		tracks[i].ArtistRef, tracks[i].AlbumRef = track.artist, track.artist+"\x1f"+track.album
 		tracks[i].Duration = track.length
+	}
+
+	girl := &tracks[0]
+
+	girl.Ref = "/music/Massive Attack/Mezzanine/06 Dissolved Girl.flac"
+	girl.Genre, girl.Year, girl.Number = "Trip hop", designtest.BoardYear, 6
+	girl.Format = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	girl.Gain = audio.Gain{
+		TrackGain: -8.2, TrackPeak: 0.97, AlbumGain: -7.1, AlbumPeak: 0.98,
+		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
 
 	return tracks

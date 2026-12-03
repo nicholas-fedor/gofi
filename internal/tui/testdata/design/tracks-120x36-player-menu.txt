@@ -14,15 +14,15 @@
 │  ▲ Plex      sign in ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31 │
 │  + Add source        ││  Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
 │                      ││  Jóga                            Björk                    Homogenic                     5:05 │
-│                      ││  Svefn-g-englar                  Sigur Rós                Ágætis byrjun                10:04 │
-│                      ││╭─ Dissolved Girl ────────╮       MF DOOM                  Mm..Food                      4:19 │
-│                      │││ Pause             space │       Björk                    Vespertine                    5:28 │
-│                      │││ Stop                    │       Boards of Canada         Geogaddi                      3:53 │
-│                      │││ Next                  n │       Kate Bush                Hounds of Love                5:03 │
-│                      │││ Previous              p │       My Bloody Valentine      Loveless                      4:17 │
-│                      │││ Add to playlist…      P │       Brian Eno                Ambient 1: Music for Airp…   17:21 │
-│                      │││ Favorite              * │       A Tribe Called Quest     The Low End Theory            3:36 │
-│                      │││ Copy                    │       Burial                   Untrue                        3:58 │
+│                      ││╭─ Dissolved Girl ────────╮       Sigur Rós                Ágætis byrjun                10:04 │
+│                      │││ Pause             space │       MF DOOM                  Mm..Food                      4:19 │
+│                      │││ Stop                    │       Björk                    Vespertine                    5:28 │
+│                      │││ Next                  n │       Boards of Canada         Geogaddi                      3:53 │
+│                      │││ Previous              p │       Kate Bush                Hounds of Love                5:03 │
+│                      │││ Add to playlist…      P │       My Bloody Valentine      Loveless                      4:17 │
+│                      │││ Favorite              * │       Brian Eno                Ambient 1: Music for Airp…   17:21 │
+│                      │││ Copy                    │       A Tribe Called Quest     The Low End Theory            3:36 │
+│                      │││ Details…                │       Burial                   Untrue                        3:58 │
 │                      │││─────────────────────────│       Daft Punk                Discovery                     4:58 │
 │                      │││ Open Now playing      o │       Cocteau Twins            Heaven or Las Vegas           3:12 │
 │                      │││ Open Queue            5 │       Nick Drake               Pink Moon                     2:04 │

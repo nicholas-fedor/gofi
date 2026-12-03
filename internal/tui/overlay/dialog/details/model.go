@@ -1,0 +1,152 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package details
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
+)
+
+// Dialog shows the details of one track over the main panel, titled with the track's title, above
+// a Close button at its bottom right. A row shows only where the track has something to say, so the ones below it
+// move up.
+//
+// A Dialog holds no lock, so only the update loop may use it.
+type Dialog struct {
+	// title is the track's title, in the top border.
+	title string
+	// rows are the details, in display order.
+	rows []Row
+}
+
+// Row is one detail: a label and what it says.
+type Row struct {
+	// Label names the detail, such as Artist.
+	Label string
+	// Value is what the detail says, such as Massive Attack.
+	Value string
+}
+
+// Labels of the details the dialog adds to the ones the Now playing view shares.
+const (
+	// artistLabel names the track's artist.
+	artistLabel = "Artist"
+	// albumLabel names the track's album.
+	albumLabel = "Album"
+	// yearLabel names the track's year.
+	yearLabel = "Year"
+	// genreLabel names the track's genre.
+	genreLabel = "Genre"
+	// trackLabel names where the track sits on its album.
+	trackLabel = "Track"
+	// lengthLabel names the track's length.
+	lengthLabel = "Length"
+	// fileLabel names the file the track plays from.
+	fileLabel = "File"
+)
+
+// Copy of the ReplayGain row, which reads track −7.1 dB · album −6.8 dB.
+const (
+	// trackGain comes before the track gain.
+	trackGain = "track "
+	// albumGain comes before the album gain.
+	albumGain = "album "
+)
+
+// closeControl is the Close button, the dialog's one control.
+const closeControl = 0
+
+// The details dialog is an open dialog, which shows over the main panel.
+var (
+	_ dialog.Dialog    = (*Dialog)(nil)
+	_ dialog.OverPanel = (*Dialog)(nil)
+)
+
+// New returns the dialog of a track's details.
+//
+// Parameters:
+//   - asked: the track, its source's name and its file.
+//
+// Returns:
+//   - *Dialog: the dialog.
+func New(asked *ask.DetailsMsg) *Dialog {
+	track := &asked.Track
+	year := ""
+
+	if track.Year > 0 {
+		year = strconv.Itoa(track.Year)
+	}
+
+	length := ""
+	if track.Duration > 0 {
+		length = format.Clock(track.Duration)
+	}
+
+	all := []Row{
+		{Label: artistLabel, Value: track.Artist},
+		{Label: albumLabel, Value: track.Album},
+		{Label: yearLabel, Value: year},
+		{Label: genreLabel, Value: track.Genre},
+		{Label: trackLabel, Value: caption.TrackPlace(track.Disc, track.Number, 0)},
+		{Label: lengthLabel, Value: length},
+		{Label: caption.FormatLabel, Value: caption.Encoding(track.Format)},
+		{Label: caption.GainLabel, Value: gains(&track.Gain)},
+		{Label: caption.SourceLabel, Value: asked.Source},
+		{Label: fileLabel, Value: asked.File},
+	}
+
+	return &Dialog{
+		title: track.Title,
+		rows:  slices.DeleteFunc(all, func(row Row) bool { return strings.TrimSpace(row.Value) == "" }),
+	}
+}
+
+// Land takes in no outcome, since the dialog makes no call of its own.
+//
+// Returns:
+//   - tea.Cmd: nil.
+//   - bool: false.
+//   - bool: false.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	return nil, false, false
+}
+
+// OverPanel marks the dialog as one that shows over the main panel, beside the row it tells of.
+func (d *Dialog) OverPanel() {}
+
+// Release drops nothing, since the dialog holds nothing that must not outlive it.
+func (d *Dialog) Release() {}
+
+// gains describes the ReplayGain tags of a track, such as track −7.1 dB · album −6.8 dB, with
+// each gain the track's tags give.
+//
+// Parameters:
+//   - gain: the track's tags.
+//
+// Returns:
+//   - string: the gains, or "" when the tags give none.
+func gains(gain *audio.Gain) string {
+	track, album := "", ""
+
+	if gain.TrackGainKnown {
+		track = trackGain + format.Decibels(gain.TrackGain)
+	}
+
+	if gain.AlbumGainKnown {
+		album = albumGain + format.Decibels(gain.AlbumGain)
+	}
+
+	return format.Join(track, album)
+}

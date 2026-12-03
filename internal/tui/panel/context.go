@@ -31,6 +31,13 @@ type addToAsk struct {
 	Row view.Row
 }
 
+// detailsAsk is the Details… entry of a context menu, which opens the details of the track the
+// menu opened on.
+type detailsAsk struct {
+	// Track is the track.
+	Track catalog.Track
+}
+
 // ContextClick opens the context menu of the zone a right click hit, at the pointer, as
 // [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
 // own entries and the row the shared entries act on. On the panel's background the view gives its
@@ -105,6 +112,8 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 		return p.favor(&chosen.Row)
 	case addToAsk:
 		return p.addTo.Open(&chosen.Row)
+	case detailsAsk:
+		return ask.Ask(p.details(&chosen.Track))
 	case view.PlayNextMsg:
 		part := p.cover.ShownPart()
 		if part == nil {
@@ -157,6 +166,7 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 //   - Add to playlist… on a track or an album.
 //   - Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
 //   - The row's Copy entry, as [view.Row.CopyEntry] gives it.
+//   - Details… on a track.
 //
 // Parameters:
 //   - row: the row.
@@ -185,7 +195,28 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 		entries = append(entries, copied)
 	}
 
+	if track, ok := row.Song(); ok {
+		entries = append(entries, menu.ContextItem{Ask: detailsAsk{Track: track}, Label: caption.DetailsLabel, Key: ""})
+	}
+
 	return entries
+}
+
+// details returns the ask for the details of a track, with its source's name and, for a source
+// that keeps files, the track's file.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - ask.DetailsMsg: the ask.
+func (p *Panel) details(track *catalog.Track) ask.DetailsMsg {
+	file := ""
+	if src, ok := p.follower.ByKey(track.Source); ok && src.File != nil {
+		file = src.File(track.Ref)
+	}
+
+	return ask.DetailsMsg{Source: p.listed.SourceTitle(track.Source), File: file, Track: *track}
 }
 
 // favored reports whether a row is a favorite. A row of Favorites is one, and a queue item, a

@@ -75,6 +75,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 │ Add to playlist…      P │
 │ Favorite              * │
 │ Copy                    │
+│ Details…                │
 │─────────────────────────│
 │ Go to album             │
 │ Go to artist            │
@@ -84,6 +85,32 @@ A right click on a track in the Tracks view, the album detail or the search's re
 Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 
 Copy puts the track's artist and title on the clipboard, as Artist - Title, and a toast shows what it copied. gofi sends the text with the terminal's OSC 52 sequence, so it also reaches your own clipboard over SSH. Some terminals ask first or need a setting turned on, as iTerm2 does. Some, such as GNOME Terminal and Apple's Terminal, do not support it, and the copy does nothing there.
+
+Details… opens the track's details over the main panel, titled with the track. `enter`, `esc` or a click on **Close** closes them. A detail the track lacks takes no row. The details are:
+
+- The artist, album, year and genre.
+- Where the track sits on its album, and its length.
+- The format, and the ReplayGain the track's tags give.
+- The source, and for the local files the track's file.
+
+```text
+╭─ Dissolved Girl ─────────────────────────────────────────────────────╮
+│                                                                      │
+│  Artist      Massive Attack                                          │
+│  Album       Mezzanine                                               │
+│  Year        1998                                                    │
+│  Genre       Trip hop                                                │
+│  Track       track 6                                                 │
+│  Length      6:05                                                    │
+│  Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps                   │
+│  ReplayGain  track −8.2 dB · album −7.1 dB                           │
+│  Source      Local                                                   │
+│  File        /music/Massive Attack/Mezzanine/06 Dissolved Girl.flac  │
+│                                                                      │
+│                                                              Close   │
+│                                                                      │
+╰──────────────────────────────────────────────────────────────────────╯
+```
 
 A right click on an album in the Albums view, a row of the list or a card of the grid, opens the album's menu.
 
@@ -143,12 +170,13 @@ In a playlist's detail, a right click on a track opens its menu with Play, Play 
 │ Add to playlist…      P │
 │ Favorite              * │
 │ Copy                    │
+│ Details…                │
 ╰─────────────────────────╯
 ```
 
 Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play, and no Copy, as gofi keeps no stream address for it there.
 
-A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite, Copy and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist…, and its Copy address copies its stream address.
+A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite, Copy, Details… and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist…, and its Copy address copies its stream address.
 
 ```text
 ╭─ Teardrop ──────────────╮
@@ -159,10 +187,11 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 │ Add to playlist…      P │
 │ Favorite              * │
 │ Copy                    │
+│ Details…                │
 ╰─────────────────────────╯
 ```
 
-A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](/cli-reference/stop/) does, and `space` then plays the track again from its start. Add to playlist…, Favorite, Copy and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](/cli-reference/stop/) does, and `space` then plays the track again from its start. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
 
 ```text
 ╭─ Dissolved Girl ────────╮
@@ -173,6 +202,7 @@ A right click on a player's title, artist or album, or on the title, artist, alb
 │ Add to playlist…      P │
 │ Favorite              * │
 │ Copy                    │
+│ Details…                │
 │─────────────────────────│
 │ Open Now playing      o │
 │ Open Queue            5 │

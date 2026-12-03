@@ -25,8 +25,8 @@
 │                      ││  11 │ Add to playlist…      P │     Aphex Twin                        YouTube           2:05 │
 │                      ││* 12 │ Favorite              * │     Boards of Canada                  Local             2:31 │
 │                      ││  13 │ Copy                    │     Miles Davis                       Local             9:22 │
-│                      ││  14 ╰─────────────────────────╯     Cocteau Twins                     Local             3:12 │
-│  ⚙ Settings          ││  15  Breathe Me                     Sia                               YouTube           4:31 │
+│                      ││  14 │ Details…                │     Cocteau Twins                     Local             3:12 │
+│  ⚙ Settings          ││  15 ╰─────────────────────────╯     Sia                               YouTube           4:31 │
 ╰──────────────────────╯╰───────────────────────────────────────────────────────────────────────────────── 1–15 of 27 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl *                            ╭─────╮                                         Man Next Door  │

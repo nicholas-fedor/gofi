@@ -46,6 +46,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksContextBoard, true
 	case "tracks-120x36-player-menu":
 		return tracksPlayerMenuBoard, true
+	case "tracks-120x36-details":
+		return tracksDetailsBoard, true
 	default:
 		return nil, false
 	}
@@ -87,6 +89,26 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 
 	r := tracksBoard(t, board, width, height)
 	r.RightClick(contextCol, contextRow)
+
+	return r
+}
+
+// tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open, as its context
+// menu's Details… entry opens them.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksDetailsBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksContextBoard(t, board, width, height)
+	r.Click(r.Cell("Details…"))
 
 	return r
 }
