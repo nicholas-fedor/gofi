@@ -48,6 +48,57 @@ func TestSourcesClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestSourcesContext covers a right click on a card or its button focusing the card and giving the
+// source's name with the card's buttons as entries, then the search entry:
+//   - the local files' card offers Edit… and Leave out of search.
+//   - a server's card offers Test, Edit… and Remove….
+//   - Plex, waiting to be linked, offers Sign in…, which asks for the sign-in, and Include in
+//     search.
+//
+// While the remove question or the add menu shows, a right click gives no menu.
+func TestSourcesContext(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
+
+	edit := menu.ContextItem{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit}
+	remove := menu.ContextItem{Ask: nil, Label: caption.RemoveAskLabel, Key: keymap.Remove}
+	leave := menu.ContextItem{Ask: nil, Label: caption.LeaveOutOfSearchLabel, Key: keymap.InSearch}
+	include := menu.ContextItem{Ask: nil, Label: caption.IncludeInSearchLabel, Key: keymap.InSearch}
+
+	// tests lists the zones right clicked, the card each focuses and the entries it gives.
+	tests := []struct {
+		tag  any
+		name string
+		want []menu.ContextItem
+		card int
+	}{
+		{cardZone{Index: 0}, "the local files", []menu.ContextItem{edit, leave}, 0},
+		{cardZone{Index: 2}, "a server", []menu.ContextItem{
+			{Ask: nil, Label: caption.TestCopy, Key: keymap.Test}, edit, remove, leave,
+		}, 2},
+		{buttonZone{Label: editButtonCopy, Index: 3}, "Plex, waiting to be linked", []menu.ContextItem{
+			{Ask: ask.AgainMsg{Key: accounts.PlexKey}, Label: caption.SignInLabel, Key: ""}, edit, remove, include,
+		}, 3},
+	}
+
+	for _, tt := range tests {
+		own, cmd, ok := s.Context(tt.tag)
+		require.True(t, ok, tt.name)
+		assert.Nil(t, cmd, tt.name)
+		assert.Equal(t, tt.card, s.cursor, tt.name)
+		assert.Equal(t, s.deps.Lineup.Sources()[tt.card].Name, own.Title, tt.name)
+		assert.Equal(t, tt.want, own.Entries, tt.name)
+	}
+
+	_, _, ok := s.Context(addZone{})
+	assert.False(t, ok, "the add button")
+
+	_, _ = s.Key(keymap.Remove, "")
+	_, _, ok = s.Context(cardZone{Index: 1})
+	assert.False(t, ok, "the remove question shows")
+}
+
 // TestSourcesRemoveClick covers the remove dialog's buttons. Cancel closes it and Remove removes
 // the source. A click on either while the dialog is closed does nothing.
 func TestSourcesRemoveClick(t *testing.T) {

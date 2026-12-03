@@ -71,6 +71,14 @@ const (
 	EditLabel = "Edit…"
 	// AddToStationsLabel adds a station the directory lists to the user's stations.
 	AddToStationsLabel = "Add to stations"
+	// SignInLabel opens the dialog that signs in to a source again.
+	SignInLabel = "Sign in…"
+	// RemoveAskLabel asks before a source is removed.
+	RemoveAskLabel = "Remove…"
+	// IncludeInSearchLabel makes a search of every source ask the source.
+	IncludeInSearchLabel = "Include in search"
+	// LeaveOutOfSearchLabel makes a search of every source pass the source over.
+	LeaveOutOfSearchLabel = "Leave out of search"
 	// RenameLabel opens the dialog that renames it.
 	RenameLabel = "Rename…"
 	// DeleteLabel opens the dialog that asks before it is deleted.

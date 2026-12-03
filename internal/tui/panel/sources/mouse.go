@@ -6,7 +6,10 @@ package sources
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -88,17 +91,45 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context opens no context menu, since no zone of the view has one.
+// Context acts on a right click of a source card: it selects the card, as a click does, and gives
+// the source's name and the entries of its context menu. They are the card's buttons, Test,
+// Sign in…, Edit… and Remove… as the card shows them, then Include in search or Leave out of
+// search.
 //
 // Parameters:
-//   - tag: unused.
+//   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: none.
-//   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Context(any) (view.ContextMenu, tea.Cmd, bool) {
-	return view.ContextMenu{}, nil, false
+//   - view.ContextMenu: the source's name and the view's own entries of its menu.
+//   - tea.Cmd: nil, as selecting a card starts no command.
+//   - bool: whether the zone is a card's while no menu or question shows.
+func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if s.menuOpen() || s.removeOpen() {
+		return view.ContextMenu{}, nil, false
+	}
+
+	switch zone := tag.(type) {
+	case cardZone:
+		s.cursor = zone.Index
+	case buttonZone:
+		s.cursor = zone.Index
+	default:
+		return view.ContextMenu{}, nil, false
+	}
+
+	src, ok := s.focusedSource()
+	if !ok {
+		return view.ContextMenu{}, nil, false
+	}
+
+	entries := buttonEntries(s.cards()[s.cursor].Buttons, src.Key)
+
+	search := menu.ContextItem{Ask: nil, Label: caption.IncludeInSearchLabel, Key: keymap.InSearch}
+	if src.InSearch {
+		search.Label = caption.LeaveOutOfSearchLabel
+	}
+
+	return view.ContextMenu{Title: src.Name, Entries: append(entries, search), Places: nil}, nil, true
 }
 
 // DoubleClick acts on a double-click of a card as enter does. It focuses the card and tests its
@@ -180,6 +211,38 @@ func (s *State) menuClick(tag any) tea.Cmd {
 
 		return nil
 	}
+}
+
+// buttonEntries returns the context menu entries of a source card's buttons, each naming the key
+// that does the same. Sign in… has no key of its own, so it asks for the sign-in itself.
+//
+// Parameters:
+//   - buttons: the card's buttons, from the left.
+//   - key: the source's key.
+//
+// Returns:
+//   - []menu.ContextItem: the entries, in the buttons' order.
+func buttonEntries(buttons []string, key string) []menu.ContextItem {
+	entries := make([]menu.ContextItem, 0, len(buttons))
+
+	for _, button := range buttons {
+		switch button {
+		case caption.TestCopy:
+			entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.TestCopy, Key: keymap.Test})
+		case caption.SignInCopy:
+			again := ask.AgainMsg{Key: key}
+
+			entries = append(entries, menu.ContextItem{Ask: again, Label: caption.SignInLabel, Key: ""})
+		case editButtonCopy:
+			entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.EditLabel, Key: keymap.Edit})
+		case box.RemoveCopy:
+			entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveAskLabel, Key: keymap.Remove})
+		default:
+			// A button the menu does not know has no entry.
+		}
+	}
+
+	return entries
 }
 
 // inMenu reports whether a zone belongs to the add source menu: its box or an entry.

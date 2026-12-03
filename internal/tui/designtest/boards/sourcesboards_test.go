@@ -26,6 +26,7 @@ import (
 //   - the Sources board, with Navidrome focused.
 //   - the Sources board with the add menu open on Jellyfin.
 //   - the Sources board with the help overlay over it.
+//   - the Sources board with a right click on Navidrome's card, which opens its context menu.
 //   - the Sources board with a YouTube card after Plex, of a Google account that is on and counts
 //     its 14 playlists, or that is off with no playlists counted in this run.
 //   - the Sources board with a SoundCloud card after Plex, whose test read nick's account and
@@ -45,6 +46,8 @@ func sourcesBoards(board string) (boardBuild, bool) {
 		return sourcesTabBoard(keymap.New), true
 	case "help-overlay-120x36-sources":
 		return sourcesTabBoard(keymap.Help), true
+	case "sources-120x36-context-menu":
+		return sourcesContextBoard, true
 	case "sources-120x36-youtube":
 		return cardBoard(youtubeCard(accountstest.YouTubeGoogleAccount()), "YouTube"), true
 	case "sources-120x36-youtube-google-off":
@@ -55,6 +58,26 @@ func sourcesBoards(board string) (boardBuild, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// sourcesContextBoard builds the Sources board with a right click on Navidrome's card, the card in
+// focus, which opens its context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func sourcesContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := sourcesTabBoard()(t, board, width, height)
+	r.RightClick(contextCol, sourcesContextRow)
+
+	return r
 }
 
 // sourcesTabBoard returns the build of the Sources board, after which the keys are pressed.

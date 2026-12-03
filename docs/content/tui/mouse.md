@@ -177,6 +177,17 @@ In the Radio view, a right click on a station opens its menu with Play, Add to q
 ╰─────────────────────╯
 ```
 
+In the Sources view, a right click on a card opens its menu with the card's buttons: Test, Sign in…, Edit… and Remove…, as the card shows them. Include in search or Leave out of search follows, as `i` does.
+
+```text
+╭─ Navidrome ────────────╮
+│ Test                 t │
+│ Edit…                e │
+│ Remove…              x │
+│ Leave out of search  i │
+╰────────────────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player
