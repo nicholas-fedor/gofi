@@ -231,3 +231,16 @@ func TestRowSubject(t *testing.T) {
 
 	assert.Equal(t, favorites.Subject{Kind: favorites.KindStation}, found.Subject())
 }
+
+// TestTrackRows covers the rows of tracks, one track's row each in order, and none for no tracks.
+func TestTrackRows(t *testing.T) {
+	t.Parallel()
+
+	tracks := []catalog.Track{{Title: "Teardrop"}, {Title: "Angel"}}
+	rows := TrackRows(tracks)
+
+	require.Len(t, rows, 2)
+	assert.Equal(t, favorites.KindTrack, rows[1].Kind)
+	assert.Equal(t, "Angel", rows[1].Title())
+	assert.Nil(t, TrackRows(nil))
+}

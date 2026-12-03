@@ -3,10 +3,6 @@
 
 package list
 
-import (
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-)
-
 // ExtendTo puts the cursor on a row a click picked and picks the rows from the anchor to it, in
 // place of the rows picked before, as shift and a click do. While nothing is picked, the range
 // starts at the row under the cursor before the click.
@@ -69,43 +65,26 @@ func (l *List[T]) Selecting() int {
 	return l.sel.Len()
 }
 
-// SelectKey acts on a key that picks rows:
-//   - t picks the loaded row under the cursor, or drops it while it is picked.
-//   - shift and up or down move the cursor and pick the rows from the anchor to it, in place of
-//     the rows picked before. While nothing is picked, the range starts at the row the cursor
-//     leaves.
-//   - esc drops every row picked.
+// SelectKey acts on a key that picks rows: t picks the one under the cursor or drops it, shift
+// and up or down pick a range from the anchor, and esc drops every one picked.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
-//   - bool: whether the list took the key. It leaves every other key, and esc while nothing is
-//     picked.
+//   - bool: whether the list took the key.
 func (l *List[T]) SelectKey(key string) bool {
-	from := l.pos.Cursor
+	cursor := func() (int, bool) {
+		_, loaded := l.Focused()
 
-	switch key {
-	case keymap.Select:
-		if _, ok := l.Focused(); ok {
-			l.sel.Toggle(from)
-		}
-	case keymap.SelectUp:
-		l.Move(keymap.Up)
-		l.sel.Range(from, l.pos.Cursor)
-	case keymap.SelectDown:
-		l.Move(keymap.Down)
-		l.sel.Range(from, l.pos.Cursor)
-	case keymap.Esc:
-		picked := l.sel.Len() > 0
-		l.sel.Clear()
-
-		return picked
-	default:
-		return false
+		return l.pos.Cursor, loaded
 	}
 
-	return true
+	return l.sel.Key(key, cursor, func(step string) int {
+		l.Move(step)
+
+		return l.pos.Cursor
+	})
 }
 
 // Unselect drops every row the user picked, as a plain click does.

@@ -60,6 +60,16 @@ func TestListKeys(t *testing.T) {
 	_, ok = r.s.gridKey(keymap.ViewToggle)
 	assert.False(t, ok, "the open takes the keys")
 
+	_, ok = r.s.Key(keymap.Select, "")
+	require.True(t, ok)
+	require.Len(t, r.s.Picked(), 1, "t picks the track under the cursor")
+
+	cmd, ok = r.s.Key(keymap.Esc, "")
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.True(t, r.s.detailed(), "esc drops the tracks picked first")
+	assert.Nil(t, r.s.Picked())
+
 	cmd, ok = r.s.Key(keymap.Esc, "")
 	require.True(t, ok)
 	assert.Nil(t, cmd)

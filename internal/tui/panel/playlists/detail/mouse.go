@@ -6,6 +6,8 @@ package detail
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
@@ -29,6 +31,7 @@ import (
 func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case detail.RowZone:
+		d.list.Unselect()
 		d.list.Point(zone.Index)
 
 		return nil, true
@@ -45,8 +48,9 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a row: it selects the row, as a click does, and gives its title
-// and the detail's own entries of its context menu.
+// Context acts on a right click of a row. On a row the user picked it gives the menu of every row
+// picked, titled with their count. On any other row it drops the rows picked, puts the cursor on
+// the row, as a click does, and gives its title and the detail's own entries of its context menu.
 //
 // A track takes Play, Add to queue and Add playlist. On one of the user's playlists it also takes
 // Move up and Move down, each left out where the entry cannot move that way, then Remove. An album
@@ -64,6 +68,13 @@ func (d *Detail) Context(tag any) (view.ContextMenu, bool) {
 		return view.ContextMenu{}, false
 	}
 
+	if d.list.Selected(zone.Index) {
+		d.list.Point(zone.Index)
+
+		return view.ContextMenu{Title: d.pickedTitle(), Entries: d.pickedEntries(), Places: nil}, true
+	}
+
+	d.list.Unselect()
 	d.list.Point(zone.Index)
 
 	row, ok := d.Focused()
@@ -96,6 +107,33 @@ func (d *Detail) CursorZone() any {
 //   - bool: whether the zone is a track of the detail.
 func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
+}
+
+// Pick acts on a click with ctrl or shift held on a row: ctrl picks the row, or drops it while it
+// is picked, and shift picks the rows from the anchor to it. The cursor moves to the row.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - pick: how the click picks.
+//
+// Returns:
+//   - bool: whether the zone is a row of the detail.
+func (d *Detail) Pick(tag any, pick view.Pick) bool {
+	zone, ok := tag.(detail.RowZone)
+	if !ok {
+		return false
+	}
+
+	switch pick {
+	case view.PickRange:
+		d.list.ExtendTo(zone.Index)
+	case view.PickOne:
+		d.list.SelectAt(zone.Index)
+	default:
+		return false
+	}
+
+	return true
 }
 
 // Scroll acts on a step of the wheel over a track, which moves the cursor as the arrow keys do.
@@ -164,4 +202,31 @@ func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
 	}
 
 	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
+}
+
+// pickedEntries returns the detail's own entries of the menu of the rows the user picked: Play,
+// Play next and Add to queue, and Remove on one of the user's playlists.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func (d *Detail) pickedEntries() []menu.ContextItem {
+	entries := view.PlayEntries()
+	if !d.edits() {
+		return entries
+	}
+
+	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
+}
+
+// pickedTitle returns the title of the menu of the rows the user picked: how many favorites of
+// Favorites, or how many tracks of any other list.
+//
+// Returns:
+//   - string: the title, such as 3 tracks.
+func (d *Detail) pickedTitle() string {
+	if d.builtin() == library.FavoritesRef {
+		return format.Plural(d.list.Selecting(), favoriteNoun)
+	}
+
+	return format.Tracks(d.list.Selecting())
 }

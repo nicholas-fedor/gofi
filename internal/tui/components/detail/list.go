@@ -20,6 +20,8 @@ import (
 type List struct {
 	// Err is why the tracks could not be loaded, or nil.
 	Err error
+	// sel is the tracks the user picked.
+	sel paging.Selection
 	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
 	// in disc and track order, or a playlist's in playlist order.
 	Tracks []catalog.Track
@@ -104,9 +106,9 @@ func (l *List) Resize(height int) {
 	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
 }
 
-// Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far,
-// so the detail shows its loading row until the answer lands. It puts the cursor on the first
-// track.
+// Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far
+// and the tracks the user picked, so the detail shows its loading row until the answer lands. It
+// puts the cursor on the first track.
 //
 // Parameters:
 //   - gen: the generation, which the answer must carry to land.
@@ -114,6 +116,7 @@ func (l *List) Start(gen uint64) {
 	l.Gen = gen
 	l.Err, l.Tracks, l.Loaded = nil, nil, false
 	l.Pos = paging.Position{Cursor: 0, Offset: 0}
+	l.sel.Clear()
 }
 
 // TrackRows returns how many tracks fit in a detail panel.

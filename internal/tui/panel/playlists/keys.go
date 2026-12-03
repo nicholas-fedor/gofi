@@ -276,7 +276,8 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// openKey acts on the keys of the playlist detail: esc closes it, and the detail takes its own.
+// openKey acts on the keys of the playlist detail: the detail takes its own, esc among them while
+// rows are picked, and any other esc closes it.
 //
 // Parameters:
 //   - key: the key press.
@@ -285,13 +286,17 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the detail took the key.
 func (s *State) openKey(key string) (tea.Cmd, bool) {
+	if cmd, ok := s.detail.Key(key); ok {
+		return cmd, true
+	}
+
 	if key == keymap.Esc {
 		s.close()
 
 		return nil, true
 	}
 
-	return s.detail.Key(key)
+	return nil, false
 }
 
 // own returns gofi's own playlists when a source is them.

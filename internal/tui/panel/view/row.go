@@ -56,6 +56,30 @@ func RowOf(kind favorites.Kind) Row {
 	}
 }
 
+// TrackRows returns the rows of tracks, such as the tracks the user picked, which the shared keys
+// act on.
+//
+// Parameters:
+//   - tracks: the tracks.
+//
+// Returns:
+//   - []Row: a track's row for each, in order, or nil for no tracks.
+func TrackRows(tracks []catalog.Track) []Row {
+	if len(tracks) == 0 {
+		return nil
+	}
+
+	rows := make([]Row, 0, len(tracks))
+	for _, track := range tracks {
+		row := RowOf(favorites.KindTrack)
+
+		row.Track = track
+		rows = append(rows, row)
+	}
+
+	return rows
+}
+
 // ItemRow returns the row of a queue item: a station's, or a track's.
 //
 // Parameters:

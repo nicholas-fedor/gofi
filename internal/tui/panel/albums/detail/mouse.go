@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -20,7 +21,7 @@ type artistZone struct {
 }
 
 // Click acts on a click of one of the album detail's zones:
-//   - a row selects its track.
+//   - a row puts the cursor on its track and drops the tracks the user picked.
 //   - Play and Shuffle play the album from its first track, Shuffle with shuffle turned on first.
 //   - Add to queue adds the album, as A does.
 //   - the back hint closes the detail, as esc does.
@@ -37,6 +38,7 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 
 	switch zone := tag.(type) {
 	case detail.RowZone:
+		list.Unselect()
 		list.Point(zone.Index)
 
 		return nil, true
@@ -59,8 +61,11 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a track's row: it selects the track, as a click does, and gives
-// the entries of its context menu that are the detail's own: Play, Add to queue and Add album.
+// Context acts on a right click of a track's row. On a track the user picked it gives the menu of
+// every track picked, titled with their count: Play, Play next and Add to queue. On any other
+// track it drops the tracks picked, puts the cursor on the track, as a click does, and gives the
+// entries of its context menu that are the detail's own: Play, Play next, Add to queue and Add
+// album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -75,6 +80,14 @@ func (d *Detail) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, nil, false
 	}
 
+	if d.list.Selected(zone.Index) {
+		d.list.Point(zone.Index)
+
+		return view.ContextMenu{Title: format.Tracks(d.list.Selecting()), Entries: view.PlayEntries(), Places: nil},
+			nil, true
+	}
+
+	d.list.Unselect()
 	d.list.Point(zone.Index)
 
 	row, _ := d.Focused()
@@ -106,6 +119,35 @@ func (d *Detail) CursorZone() any {
 //   - bool: whether the zone is one the album detail plays from.
 func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
+}
+
+// Pick acts on a click with ctrl or shift held on a track's row: ctrl picks the track, or drops it
+// while it is picked, and shift picks the tracks from the anchor to it. The cursor moves to the
+// track.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - pick: how the click picks.
+//
+// Returns:
+//   - tea.Cmd: nil, as picking a track loads nothing.
+//   - bool: whether the zone is a track's row.
+func (d *Detail) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
+	zone, ok := tag.(detail.RowZone)
+	if !ok {
+		return nil, false
+	}
+
+	switch pick {
+	case view.PickRange:
+		d.list.ExtendTo(zone.Index)
+	case view.PickOne:
+		d.list.SelectAt(zone.Index)
+	default:
+		return nil, false
+	}
+
+	return nil, true
 }
 
 // Scroll acts on a step of the wheel over a track row: it moves the cursor, as the arrow

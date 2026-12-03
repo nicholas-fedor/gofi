@@ -92,6 +92,19 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 	return view.TrackKeys(keys, s.tracks())
 }
 
+// Picked returns the rows the user picked in the playlist detail, which the shared keys act on.
+//
+// Returns:
+//   - []view.Row: the rows, or nil while the detail shows none picked or the list of playlists
+//     shows.
+func (s *State) Picked() []view.Row {
+	if s.detail == nil {
+		return nil
+	}
+
+	return s.detail.Picked()
+}
+
 // Menu reports whether the source or the sort menu shows.
 //
 // Returns:

@@ -209,7 +209,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 	case ask.CopyMsg:
 		return tea.Batch(tea.SetClipboard(msg.Text), m.toasts.Push(ask.Info, ask.CopiedTitle, msg.Text)), true
 	case panelview.UnfavorMsg:
-		return m.panel.Favorites().Remove(msg.Favorite), true
+		return m.panel.Favorites().Remove(msg.Favorites), true
 	case ask.ChangedMsg:
 		return m.panel.LibraryChanged(msg.Kind), true
 	case ask.StoreChangedMsg:

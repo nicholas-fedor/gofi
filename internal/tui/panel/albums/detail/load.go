@@ -95,14 +95,19 @@ func (d *Detail) Update(msg tea.Msg) bool {
 	return true
 }
 
-// EnqueueTrack hands the track under the cursor to the queue, as a and Play next do.
+// EnqueueTrack hands the tracks the user picked, or the track under the cursor, to the queue, as a
+// and Play next do.
 //
 // Parameters:
-//   - act: how the track joins the queue.
+//   - act: how the tracks join the queue.
 //
 // Returns:
 //   - tea.Cmd: the player's call, or nil while no track has loaded.
 func (d *Detail) EnqueueTrack(act view.Enqueue) tea.Cmd {
+	if picked := d.pickedItems(); len(picked) > 0 {
+		return d.enqueue(picked, act)
+	}
+
 	if len(d.list.Tracks) == 0 {
 		return nil
 	}
@@ -138,7 +143,8 @@ func (d *Detail) enqueue(items []queue.Item, act view.Enqueue) tea.Cmd {
 	return d.rt.Call(func(ctx context.Context) error { return act(ctx, player, items) })
 }
 
-// play replaces the queue with the album and plays it from the track under the cursor.
+// play replaces the queue with the album and plays it from the track under the cursor. With
+// tracks picked, it queues them alone and plays the first.
 //
 // Returns:
 //   - tea.Cmd: the play command, or nil while no track has loaded.
@@ -148,6 +154,9 @@ func (d *Detail) play() tea.Cmd {
 	}
 
 	items, start, player := queue.Of(d.list.Tracks), d.list.Pos.Cursor, d.rt.Player
+	if picked := d.pickedItems(); len(picked) > 0 {
+		items, start = picked, 0
+	}
 
 	return d.rt.Call(func(ctx context.Context) error {
 		err := player.Play(ctx, items, start)
@@ -157,4 +166,25 @@ func (d *Detail) play() tea.Cmd {
 
 		return nil
 	})
+}
+
+// pickedItems returns the queue items of the tracks the user picked, each knowing its place on the
+// whole album.
+//
+// Returns:
+//   - []queue.Item: the items, in album order, or nil while none is picked.
+func (d *Detail) pickedItems() []queue.Item {
+	places := d.list.PickedPlaces()
+	if len(places) == 0 {
+		return nil
+	}
+
+	album := queue.Of(d.list.Tracks)
+	items := make([]queue.Item, 0, len(places))
+
+	for _, at := range places {
+		items = append(items, album[at])
+	}
+
+	return items
 }

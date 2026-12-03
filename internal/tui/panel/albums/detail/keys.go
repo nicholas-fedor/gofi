@@ -11,8 +11,10 @@ import (
 )
 
 // Key acts on a key press of the album detail: enter plays the album from the track under the
-// cursor, a adds that track and A the album, esc closes the detail, and the list keys move the
-// cursor. It leaves every other key, such as [ and ] for another source, to the Albums view.
+// cursor, or the tracks the user picked, a adds that track or the tracks picked, A adds the album,
+// esc closes the detail, and the list keys move the cursor. t, shift and up or down pick tracks,
+// and esc drops them before it closes the detail. It leaves every other key, such as [ and ] for
+// another source, to the Albums view.
 //
 // Parameters:
 //   - key: the key press.
@@ -21,6 +23,10 @@ import (
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the detail took the key.
 func (d *Detail) Key(key string) (tea.Cmd, bool) {
+	if d.list.SelectKey(key) {
+		return nil, true
+	}
+
 	switch key {
 	case keymap.Enter:
 		return d.play(), true

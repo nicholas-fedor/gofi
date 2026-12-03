@@ -189,6 +189,24 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// Pick acts on a click with ctrl or shift held on a row of the playlist detail, which picks rows
+// as the detail says. The list of playlists picks none.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - pick: how the click picks.
+//
+// Returns:
+//   - tea.Cmd: nil, as picking a row loads nothing.
+//   - bool: whether the zone is a row of the detail that shows.
+func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
+	if s.detail == nil || s.Menu() {
+		return nil, false
+	}
+
+	return nil, s.detail.Pick(tag, pick)
+}
+
 // Scroll acts on a step of the wheel over a row, a card or a track of the detail. Over a row or a
 // track, it moves the cursor as the arrow keys do. Over a card, it moves the cursor a card row.
 //

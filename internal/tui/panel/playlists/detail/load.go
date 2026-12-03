@@ -14,8 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TracksMsg delivers the tracks of the playlist the detail asked for, or why they could not be
@@ -133,51 +131,6 @@ func (d *Detail) Reload(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 	return d.load(ctx, gen, rows.Lists.PlaylistTracks)
 }
 
-// addAlbum appends every track of the playlist that can play to the queue.
-//
-// Returns:
-//   - tea.Cmd: the add command, or nil while no track has loaded or none can play.
-func (d *Detail) addAlbum() tea.Cmd {
-	if len(d.list.Tracks) == 0 {
-		return nil
-	}
-
-	items, ctrl := d.queue(), d.ctrl
-	if len(items) == 0 {
-		return nil
-	}
-
-	return d.call(func(ctx context.Context) error { return view.AddToQueue(ctx, ctrl, items) })
-}
-
-// EnqueueTrack hands the track under the cursor to the queue, as a and Play next do, unless it is
-// an entry of one of gofi's own playlists that can no longer play, or a track its source found
-// cannot play.
-//
-// Parameters:
-//   - act: how the track joins the queue.
-//
-// Returns:
-//   - tea.Cmd: the player's call, or nil while no track has loaded.
-func (d *Detail) EnqueueTrack(act view.Enqueue) tea.Cmd {
-	if len(d.list.Tracks) == 0 {
-		return nil
-	}
-
-	if library.IsGone(d.gone, &d.list.Tracks[d.list.Pos.Cursor]) {
-		return nil
-	}
-
-	item, ok := d.openList().Item(d.list.Pos.Cursor)
-	if !ok {
-		return nil
-	}
-
-	ctrl := d.ctrl
-
-	return d.call(func(ctx context.Context) error { return act(ctx, ctrl, []queue.Item{item}) })
-}
-
 // load asks for the playlist's tracks in a generation.
 //
 // It drops the tracks loaded so far, so the detail shows its loading row until the answer lands.
@@ -204,52 +157,6 @@ func (d *Detail) openList() *library.OpenList {
 		Origin: library.OriginOf(&d.album), Gone: d.gone, Ref: d.builtin(), Tracks: d.list.Tracks,
 		Entries: d.entries, Favorites: d.favorites, Played: d.plays,
 	}
-}
-
-// play replaces the queue with the playlist and plays it from the track under the cursor.
-//
-// A gofi playlist's detail queues the entries that can still play, from the one under the cursor
-// or the first after it that can. Another playlist's detail leaves out the tracks its source
-// found cannot play the same way, so playing it runs nothing for them. Enter on a SoundCloud
-// track that does not play in full plays nothing.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
-//     cursor on can play.
-func (d *Detail) play() tea.Cmd {
-	if len(d.list.Tracks) == 0 || d.heldBack() {
-		return nil
-	}
-
-	items, start := d.openList().Queue(d.list.Pos.Cursor)
-	if start >= len(items) {
-		return nil
-	}
-
-	ctrl := d.ctrl
-
-	return d.call(func(ctx context.Context) error {
-		err := ctrl.Play(ctx, items, start)
-		if err != nil {
-			return fmt.Errorf("play: %w", err)
-		}
-
-		return nil
-	})
-}
-
-// queue returns the queue items that play the detail's tracks.
-//
-// For a playlist, they are the tracks its source does not know to be unavailable, as
-// [queue.OfList] makes them. For one of gofi's own playlists, they are the entries that can still
-// play, as they are. For Favorites or Recently played, they are the tracks that can play.
-//
-// Returns:
-//   - []queue.Item: the items, in order.
-func (d *Detail) queue() []queue.Item {
-	items, _ := d.openList().Queue(0)
-
-	return items
 }
 
 // loadTracks returns the command that loads the tracks of a playlist.

@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -46,8 +47,8 @@ func TestTrackRow(t *testing.T) {
 	assert.False(t, TrackRow("6", &track, false).Playing)
 }
 
-// TestTrackStyles covers the styles of a row away from the cursor: the playing title, and a row
-// that cannot play dim throughout.
+// TestTrackStyles covers the styles of a row away from the cursor: the playing title, a row that
+// cannot play dim throughout, and a row the user picked in the accent throughout.
 func TestTrackStyles(t *testing.T) {
 	t.Parallel()
 
@@ -64,4 +65,12 @@ func TestTrackStyles(t *testing.T) {
 		Selected: pal.Style(theme.Accent, theme.Background, false),
 	}, styles)
 	assert.Equal(t, pal.CursorBold, cursorStyles(pal).Secondary)
+
+	accent := pal.Style(theme.Accent, theme.Background, false)
+	styles = trackStyles(&table.Row{Selected: true}, pal)
+	assert.Equal(t, []canvas.Style{accent, accent, accent, accent}, []canvas.Style{
+		styles.Primary, styles.Secondary, styles.Other, styles.Selected,
+	}, "a picked row takes the accent throughout")
+	assert.Equal(t, pal.Style(theme.Accent, theme.Background, true),
+		trackStyles(&table.Row{Selected: true, Playing: true}, pal).Secondary, "its title bold while it plays")
 }

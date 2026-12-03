@@ -103,11 +103,11 @@ type Marks interface {
 	Queued(item *queue.Item) bool
 }
 
-// UnfavorMsg asks the TUI to unmark a favorite at once, as x does on a row of Favorites. The
-// favorite's mark follows, and a toast says what changed.
+// UnfavorMsg asks the TUI to unmark favorites at once, as x does on a row of Favorites or on the
+// rows the user picked there. Their marks follow, and a toast says what changed.
 type UnfavorMsg struct {
-	// Favorite is the favorite.
-	Favorite favorites.Favorite
+	// Favorites are the favorites.
+	Favorites []favorites.Favorite
 }
 
 // Lineup is the TUI's sources as a view lists from them: the generation of the requests made

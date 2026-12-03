@@ -6,6 +6,8 @@ package paging
 import (
 	"maps"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Selection is the rows of one list the user picked, by their place in the list, as desktop
@@ -48,6 +50,46 @@ func (s *Selection) Indices() []int {
 	}
 
 	return slices.Sorted(maps.Keys(s.picked))
+}
+
+// Key acts on a key that picks rows of a list:
+//   - t picks the loaded row under the cursor, or drops it while it is picked.
+//   - shift and up or down move the cursor and pick the rows from the anchor to it, in place of
+//     the rows picked before. While nothing is picked, the range starts at the row the cursor
+//     leaves.
+//   - esc drops every row picked.
+//
+// Parameters:
+//   - key: the key press.
+//   - cursor: returns the row under the cursor, and whether it holds a row the user can pick,
+//     such as one that has loaded.
+//   - move: moves the cursor as an arrow key names it, and returns the row it lands on.
+//
+// Returns:
+//   - bool: whether the key picked rows. It leaves every other key, and esc while nothing is
+//     picked.
+func (s *Selection) Key(key string, cursor func() (int, bool), move func(key string) int) bool {
+	at, pickable := cursor()
+
+	switch key {
+	case keymap.Select:
+		if pickable {
+			s.Toggle(at)
+		}
+	case keymap.SelectUp:
+		s.Range(at, move(keymap.Up))
+	case keymap.SelectDown:
+		s.Range(at, move(keymap.Down))
+	case keymap.Esc:
+		picked := s.Len() > 0
+		s.Clear()
+
+		return picked
+	default:
+		return false
+	}
+
+	return true
 }
 
 // Len returns how many rows are picked.

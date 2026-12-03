@@ -100,6 +100,19 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 	return s.detail.Marked(keys)
 }
 
+// Picked returns the tracks the user picked in the album detail, which the shared keys act on.
+//
+// Returns:
+//   - []view.Row: the rows of the tracks, or nil while the detail shows none picked or the list of
+//     albums shows.
+func (s *State) Picked() []view.Row {
+	if !s.detail.Showing() {
+		return nil
+	}
+
+	return s.detail.Picked()
+}
+
 // Menu reports whether a menu of the panel's pickers shows.
 //
 // Returns:

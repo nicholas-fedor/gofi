@@ -110,6 +110,7 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 		},
 		Title:      d.album.Title,
 		Footer:     footer(d, detail.TrackRows(area.Height)),
+		Picked:     caption.Selected(d.list.Selecting()),
 		Artist:     d.album.Artist,
 		ArtistLink: nil,
 		Meta:       meta(d),

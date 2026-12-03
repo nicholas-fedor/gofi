@@ -14,7 +14,8 @@ import (
 )
 
 // libraryBoards returns how the rig builds the album detail, Artists and Tracks boards:
-//   - the album detail boards, with Mezzanine's tracks or OK Computer OKNOTOK's two discs.
+//   - the album detail boards, with Mezzanine's tracks, three of them picked, or OK Computer
+//     OKNOTOK's two discs.
 //   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
 //   - the Tracks board, with the local files' tracks, with the track menu or the menu of what
@@ -34,6 +35,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return discsBoard, true
 	case "album-detail-120x36-add-to-playlist":
 		return addToPlaylistBoard, true
+	case "album-detail-120x36-selection":
+		return detailSelectionBoard, true
 	case "artists-120x36":
 		return artistsBoard, true
 	case "artists-120x36-context-menu":
@@ -225,6 +228,28 @@ func addToPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig 
 		keepCurrent(t, cfg, detailState())
 	})(t, board, width, height)
 	r.Press(keymap.AddTo)
+
+	return r
+}
+
+// detailSelectionBoard builds Mezzanine's detail with Risingson, Inertia Creeps and Exchange picked
+// by t, and the cursor moved on to Man Next Door.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func detailSelectionBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := albumDetailBoard(t, board, width, height)
+	r.Press(repeat(keymap.Up, library.DetailCursor-1)...)
+	r.Press(keymap.Select, keymap.Down, keymap.Down, keymap.Select, keymap.Down, keymap.Select)
+	r.Press(keymap.Down, keymap.Down)
 
 	return r
 }

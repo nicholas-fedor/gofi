@@ -28,6 +28,9 @@ type Page struct {
 	Title string
 	// Footer is the bottom border's text.
 	Footer string
+	// Picked follows the title in the top border, such as how many tracks the user picked, or is ""
+	// for none.
+	Picked string
 	// Artist is the line below the title.
 	Artist string
 	// ArtistLink is what a click on the artist line hits, or nil when the line links nowhere.
@@ -109,7 +112,7 @@ const (
 func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palette) {
 	spec := style.Panel{
 		Title: page.Title, Count: "",
-		Picked: "", Footer: page.Footer, Background: theme.Background, Toolbar: nil, Menus: nil,
+		Picked: page.Picked, Footer: page.Footer, Background: theme.Background, Toolbar: nil, Menus: nil,
 		CountCells: 0, Dashes: 0, Focused: true,
 	}
 

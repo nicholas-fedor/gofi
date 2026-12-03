@@ -129,6 +129,14 @@ func (d *Detail) Open(album *catalog.Album, track string) tea.Cmd {
 	return d.Load()
 }
 
+// Picked returns the tracks the user picked, in album order.
+//
+// Returns:
+//   - []view.Row: the rows of the tracks, or nil while none is picked.
+func (d *Detail) Picked() []view.Row {
+	return view.TrackRows(d.list.Picked())
+}
+
 // Resize fits the detail's tracks to the main panel's height, border included.
 //
 // Parameters:

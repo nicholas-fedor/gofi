@@ -11,6 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -276,6 +277,45 @@ func TestPickedSharedKeys(t *testing.T) {
 		added, err := own.Find(t.Context(), "Late Night")
 		require.NoError(t, err)
 		assert.Equal(t, 3, added.Count)
+	})
+}
+
+// TestDetailPicked covers picking tracks in the album detail through the whole TUI: ctrl and a
+// click pick, the title counts them, esc drops them and leaves the detail open, and * marks them
+// all.
+func TestDetailPicked(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		r.files.Tracks = library.DetailTracks()
+
+		col, top := r.Cell("╭─ Albums")
+		r.Click(col+3, top+3+2)
+		r.Press(keymap.Enter)
+		require.Contains(t, r.Lines()[0], "gofi › Albums ›", "the detail shows")
+
+		_, risingson := r.Cell("Risingson")
+		_, teardrop := r.Cell("Teardrop")
+
+		pick := func() {
+			r.Send(tea.MouseClickMsg{X: col + 10, Y: risingson, Button: tea.MouseLeft, Mod: tea.ModCtrl})
+			r.Send(tea.MouseClickMsg{X: col + 10, Y: teardrop, Button: tea.MouseLeft, Mod: tea.ModShift})
+		}
+
+		pick()
+		assert.Contains(t, r.Lines()[top], "· 2 selected")
+
+		r.Press(keymap.Esc)
+		assert.NotContains(t, r.Lines()[top], "selected")
+		assert.Contains(t, r.Lines()[0], "gofi › Albums ›", "the first esc drops the tracks picked")
+
+		pick()
+		r.Press(keymap.Favorite)
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoredTitle, Body: "2 tracks"})
+
+		r.Press(keymap.Esc, keymap.Esc, keymap.Esc)
+		assert.NotContains(t, r.Lines()[0], "gofi › Albums ›", "esc dismisses the toast, drops them, then goes back")
 	})
 }
 

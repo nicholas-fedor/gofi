@@ -35,6 +35,9 @@ const (
 // No board shows it.
 const noFavoritesCopy = "No favorites yet"
 
+// favoriteNoun counts the rows of Favorites the user picked, in the title of their menu.
+const favoriteNoun = "favorite"
+
 // builtin returns which of gofi's built-in lists the detail shows.
 //
 // Returns:

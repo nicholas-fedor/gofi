@@ -209,6 +209,39 @@ func TestFavoritesToggleAll(t *testing.T) {
 	assert.Nil(t, NewFavorites(nil, nil, &marks, now(t)).ToggleAll(subs), "gofi keeps no favorites")
 }
 
+// TestFavoritesRemoveSeveral covers unmarking several favorites at once, as x does on the rows of
+// Favorites the user picked: their marks drop with one toast that counts them, and none given
+// changes nothing.
+func TestFavoritesRemoveSeveral(t *testing.T) {
+	t.Parallel()
+
+	marks := New()
+	lib := &fakeLibrary{err: nil, kept: map[favorites.Key]bool{}}
+	f := NewFavorites(lib, fakeStations{}, &marks, now(t))
+
+	favs := []favorites.Favorite{
+		{Kind: favorites.KindTrack, Source: source.LocalKey, Ref: "teardrop", Title: "Teardrop"},
+		{Kind: favorites.KindTrack, Source: source.LocalKey, Ref: "angel", Title: "Angel"},
+	}
+
+	for i := range favs {
+		lib.kept[favs[i].Key()] = true
+		marks.set(favs[i].Key(), true)
+	}
+
+	cmd, ok := f.Land(f.Remove(favs)())
+	require.True(t, ok)
+	assert.False(t, marks.is(favs[0].Key()))
+	assert.False(t, marks.is(favs[1].Key()))
+	assert.Empty(t, lib.kept[favs[0].Key()])
+	assert.Equal(t, []tea.Msg{
+		ask.ToastMsg{Err: nil, Title: unfavoredTitle, Body: "2 tracks", Kind: ask.Info},
+		ask.ChangedMsg{Kind: changes.KindFavorites},
+	}, asks(cmd))
+
+	assert.Nil(t, f.Remove(nil))
+}
+
 // TestFavoritesFound covers a station Browse found: it is kept and marked in one step, and one
 // whose name another station has says so in a toast.
 func TestFavoritesFound(t *testing.T) {
@@ -254,7 +287,7 @@ func TestFavoritesFails(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, marks.is(fav.Key()))
 
-	removed, _ := f.Land(f.Remove(fav)())
+	removed, _ := f.Land(f.Remove([]favorites.Favorite{fav})())
 	require.ErrorIs(t, asks(removed)[0].(ask.ToastMsg).Err, errFake) //nolint:forcetypeassert // The ask is the toast.
 
 	_, ok = f.Land(tea.FocusMsg{})
@@ -262,7 +295,7 @@ func TestFavoritesFails(t *testing.T) {
 
 	kept := NewFavorites(nil, nil, &marks, now(t))
 	assert.Nil(t, kept.Toggle(&row, nil), "gofi keeps no favorites")
-	assert.Nil(t, kept.Remove(favorites.Favorite{}))
+	assert.Nil(t, kept.Remove([]favorites.Favorite{{}}))
 }
 
 // TestFavoriteOf covers the favorite each kind of subject resolves to: a play of a track, a play

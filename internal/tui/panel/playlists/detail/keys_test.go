@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -111,7 +112,7 @@ func TestFavoritesKeys(t *testing.T) {
 		{view.OpenArtistMsg{Artist: catalog.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
-		{view.UnfavorMsg{Favorite: favs[0]}, "x unmarks", keymap.Remove, 0},
+		{view.UnfavorMsg{Favorites: favs[:1]}, "x unmarks", keymap.Remove, 0},
 	}
 
 	for _, tt := range tests {
@@ -144,6 +145,34 @@ func TestFavoritesKeys(t *testing.T) {
 
 	_, ok = r.d.detailKey(keymap.Enter)
 	assert.False(t, ok)
+}
+
+// TestFavoritesPicked covers the keys on the favorites the user picked: t picks them, x asks to
+// unmark them all, and esc drops them before the caller goes back.
+func TestFavoritesPicked(t *testing.T) {
+	t.Parallel()
+
+	r := builtinRig(t, 0)
+	favs := playliststest.BoardFavorites()
+
+	for _, key := range []string{keymap.Select, keymap.SelectDown, keymap.SelectDown} {
+		_, ok := r.d.Key(key)
+		require.True(t, ok, key)
+	}
+
+	assert.Len(t, r.d.Picked(), 3)
+
+	cmd, ok := r.d.Key(keymap.Remove)
+	require.True(t, ok)
+	assert.Equal(t, []tea.Msg{view.UnfavorMsg{Favorites: favs[:3]}}, settled(t, cmd))
+
+	_, ok = r.d.Key(keymap.Esc)
+	assert.True(t, ok, "esc drops the favorites picked")
+	assert.Nil(t, r.d.Picked())
+
+	_, ok = r.d.Key(keymap.Esc)
+	assert.False(t, ok, "then esc is the caller's")
+	assert.Nil(t, unfavor([]view.Row{view.RowOf(favorites.KindTrack)}), "a row with no favorite asks nothing")
 }
 
 // TestStationKeys covers enter on a station of Favorites and on a station's play of Recently

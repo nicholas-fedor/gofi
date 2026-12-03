@@ -66,6 +66,31 @@ func TestDetailEditKeys(t *testing.T) {
 	assert.Nil(t, r.d.editEntry(nil), "the cursor is on no entry")
 }
 
+// TestDetailEditPicked covers the edit keys on the entries the user picked in one of the user's
+// playlists: x removes them all at once and drops them, and J moves the entry under the cursor and
+// drops the entries picked, whose places move.
+func TestDetailEditPicked(t *testing.T) {
+	t.Parallel()
+
+	r := builtinRig(t, playliststest.OwnCursor)
+	edited := []tea.Msg{EditedMsg{Err: nil}}
+
+	r.d.list.SelectAt(1)
+	r.d.list.SelectAt(3)
+
+	cmd, ok := r.d.Key(keymap.Remove)
+	assert.True(t, ok)
+	assert.Equal(t, edited, settled(t, cmd))
+	assert.Equal(t, []string{"Late Night [1 3]"}, r.lib.Removed)
+	assert.Nil(t, r.d.Picked())
+
+	r.d.list.SelectAt(2)
+
+	cmd, _ = r.d.Key(keymap.MoveDown)
+	assert.Equal(t, edited, settled(t, cmd))
+	assert.Nil(t, r.d.Picked(), "a move drops the entries picked")
+}
+
 // TestWrapped covers an error wrapped with what failed, and no error left as none.
 func TestWrapped(t *testing.T) {
 	t.Parallel()

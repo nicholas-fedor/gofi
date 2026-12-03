@@ -164,20 +164,7 @@ func (s *State) Open() tea.Cmd {
 // Returns:
 //   - []view.Row: the rows of the tracks, or nil while none is picked.
 func (s *State) Picked() []view.Row {
-	tracks := s.list.Picked()
-	if len(tracks) == 0 {
-		return nil
-	}
-
-	rows := make([]view.Row, 0, len(tracks))
-	for _, track := range tracks {
-		row := view.RowOf(favorites.KindTrack)
-
-		row.Track = track
-		rows = append(rows, row)
-	}
-
-	return rows
+	return view.TrackRows(s.list.Picked())
 }
 
 // Resize takes the panel the view draws in and keeps the cursor in view. It asks for the tracks

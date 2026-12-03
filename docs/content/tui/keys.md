@@ -76,15 +76,15 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `h`, `l`             | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
 | `←`, `→`             | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
 | `esc`                | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
-| `t`                  | Tracks                                     | Select the track under the cursor, or take it out of the selection          |
-| `shift+↑`, `shift+↓` | Tracks                                     | Move and select every track from where the selection started                |
-| `esc`                | Tracks                                     | Clear the selection                                                         |
+| `t`                  | Tracks, detail                             | Select the track under the cursor, or take it out of the selection          |
+| `shift+↑`, `shift+↓` | Tracks, detail                             | Move and select every track from where the selection started                |
+| `esc`                | Tracks, detail                             | Clear the selection, before it goes back                                    |
 
 `shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
 
 ### Selecting several tracks
 
-In the Tracks view you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
+In the Tracks view and the album and playlist details you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
 
 While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` adds them to one of gofi's playlists, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `*` marks them all as favorites, or unmarks them all when each is one already. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
 
@@ -102,9 +102,9 @@ On gofi's own lists:
 | `e`      | The list, a gofi playlist | Open Rename playlist on the playlist                                        |
 | `x`      | The list                  | Delete the playlist under the cursor, after you confirm with `y` or `enter` |
 | `X`      | A gofi playlist           | Delete the playlist, after you confirm                                      |
-| `x`      | A gofi playlist           | Remove the entry under the cursor at once                                   |
-| `J`, `K` | A gofi playlist           | Move the entry under the cursor down or up                                  |
-| `x`      | Favorites                 | Remove the favorite under the cursor at once                                |
+| `x`      | A gofi playlist           | Remove the selected entries, or the entry under the cursor, at once         |
+| `J`, `K` | A gofi playlist           | Move the entry under the cursor down or up, and clear the selection         |
+| `x`      | Favorites                 | Remove the selected favorites, or the one under the cursor, at once         |
 
 On the list, `n` opens New playlist rather than skipping to the next track. Favorites and Recently played are neither renamed nor deleted.
 

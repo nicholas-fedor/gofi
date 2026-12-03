@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
@@ -73,6 +74,48 @@ func TestDetailKeyActs(t *testing.T) {
 			assert.Nil(t, cmd())
 		})
 	}
+}
+
+// TestDetailKeySelect covers the keys on the tracks the user picked: t and shift and down pick
+// them, enter plays them alone, a and Play next queue them, esc drops them before it closes the
+// detail, and the shared keys read them.
+func TestDetailKeySelect(t *testing.T) {
+	t.Parallel()
+
+	items := queue.Of(library.DetailTracks())
+	ctrl := viewmocks.NewMockPlayer(t)
+	ctrl.EXPECT().Play(mock.Anything, items[1:3], 0).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, items[1:3]).Return(nil).Once()
+	ctrl.EXPECT().PlayNext(mock.Anything, items[1:3]).Return(nil).Once()
+
+	s := loadedDetail(t, ctrl, 15)
+	s.list.Pos.Cursor = 1
+
+	for _, key := range []string{keymap.Select, keymap.SelectDown} {
+		cmd, ok := s.Key(key)
+		require.True(t, ok, key)
+		assert.Nil(t, cmd, key)
+	}
+
+	assert.Len(t, s.Picked(), 2)
+
+	for _, key := range []string{keymap.Enter, keymap.Add} {
+		cmd, ok := s.Key(key)
+		require.True(t, ok)
+		require.NotNil(t, cmd)
+		assert.Nil(t, cmd())
+	}
+
+	next := s.EnqueueTrack(view.PlayNext)
+	require.NotNil(t, next)
+	assert.Nil(t, next())
+
+	_, ok := s.Key(keymap.Esc)
+	require.True(t, ok)
+	assert.Nil(t, s.Picked())
+
+	_, open := s.Album()
+	assert.True(t, open, "the first esc drops the tracks picked, not the detail")
 }
 
 // TestDetailKeyWaitsForTracks covers the acting keys doing nothing while the tracks load.

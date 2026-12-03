@@ -75,6 +75,44 @@ func TestContext(t *testing.T) {
 	}
 }
 
+// TestPickRows covers clicks with ctrl or shift held on rows, which pick them, the menu of a row
+// picked, titled with their count and with Remove on one of the user's playlists, and a plain
+// click, which drops them. Favorites counts favorites. A zone that is no row is left alone.
+func TestPickRows(t *testing.T) {
+	t.Parallel()
+
+	r := builtinRig(t, playliststest.OwnCursor)
+
+	require.True(t, r.d.Pick(detail.RowZone{Index: 1}, view.PickOne))
+	require.True(t, r.d.Pick(detail.RowZone{Index: 3}, view.PickRange))
+	assert.False(t, r.d.Pick(detail.BackZone{}, view.PickOne))
+	assert.Len(t, r.d.Picked(), 3)
+
+	own, ok := r.d.Context(detail.RowZone{Index: 2})
+	require.True(t, ok)
+	assert.Equal(t, "3 tracks", own.Title)
+	assert.Equal(t, append(view.PlayEntries(),
+		menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove}), own.Entries)
+
+	_, ok = r.d.Click(detail.RowZone{Index: 0})
+	require.True(t, ok)
+	assert.Nil(t, r.d.Picked())
+
+	favs := builtinRig(t, 0)
+	require.True(t, favs.d.Pick(detail.RowZone{Index: 0}, view.PickOne))
+	require.True(t, favs.d.Pick(detail.RowZone{Index: 1}, view.PickOne))
+
+	own, ok = favs.d.Context(detail.RowZone{Index: 1})
+	require.True(t, ok)
+	assert.Equal(t, "2 favorites", own.Title)
+	assert.Equal(t, view.PlayEntries(), own.Entries)
+
+	own, ok = favs.d.Context(detail.RowZone{Index: 3})
+	require.True(t, ok)
+	assert.Nil(t, favs.d.Picked(), "a row not picked drops them")
+	assert.NotEqual(t, "2 favorites", own.Title)
+}
+
 // TestContextZones covers right clicks the detail gives no menu for: the Play button, and a row
 // past the loaded ones.
 func TestContextZones(t *testing.T) {

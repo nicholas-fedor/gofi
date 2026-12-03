@@ -40,7 +40,8 @@ func (d *Detail) editEntry(change func(ctx context.Context, at int) error) tea.C
 // editKey handles the keys that edit one of the user's own playlists from its detail.
 //
 // e asks for the Rename playlist dialog, and X asks before the playlist is deleted. x removes the
-// entry under the cursor at once, and J and K move it down and up.
+// entries the user picked, or the entry under the cursor, at once. J and K move the entry under
+// the cursor down and up, and drop the entries picked.
 //
 // Parameters:
 //   - key: the key press.
@@ -57,12 +58,25 @@ func (d *Detail) editKey(key string) (tea.Cmd, bool) {
 	case keymap.DeletePlaylist, keymap.DeletePlaylistShift:
 		return d.askDelete(playlist), true
 	case keymap.Remove:
+		if positions := d.pickedPositions(); len(positions) > 0 {
+			d.list.Unselect()
+
+			return d.edit(func(ctx context.Context) error {
+				_, err := lib.Remove(ctx, playlist.Title, positions)
+
+				return wrapped("remove entries", err)
+			}), true
+		}
+
 		return d.editEntry(func(ctx context.Context, at int) error {
 			_, err := lib.Remove(ctx, playlist.Title, []int{at})
 
 			return wrapped("remove entry", err)
 		}), true
 	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveUp, keymap.MoveUpShift:
+		// The places move, so the entries picked are dropped.
+		d.list.Unselect()
+
 		return d.moveEntry(key), true
 	default:
 		return nil, false
@@ -103,6 +117,22 @@ func (d *Detail) moveEntry(key string) tea.Cmd {
 	}
 
 	return cmd
+}
+
+// pickedPositions returns the playlist positions of the entries the user picked.
+//
+// Returns:
+//   - []int: the positions, in the playlist's order, or nil while none is picked.
+func (d *Detail) pickedPositions() []int {
+	var positions []int
+
+	for _, at := range d.list.PickedPlaces() {
+		if at < len(d.entries) {
+			positions = append(positions, d.entries[at].Position)
+		}
+	}
+
+	return positions
 }
 
 // wrapped returns an error with what failed before it, or nil for no error.

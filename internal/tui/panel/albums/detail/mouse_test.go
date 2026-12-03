@@ -36,8 +36,44 @@ func TestDetailContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestDetailPick covers clicks with ctrl or shift held on the tracks' rows, which pick them, the
+// menu of a track picked, which acts on them all, and a plain click, which drops them. A zone that
+// is no row is left alone.
+func TestDetailPick(t *testing.T) {
+	t.Parallel()
+
+	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 15)
+
+	_, ok := s.Pick(widget.RowZone{Index: 2}, view.PickOne)
+	require.True(t, ok)
+
+	_, ok = s.Pick(widget.RowZone{Index: 4}, view.PickRange)
+	require.True(t, ok)
+	assert.Equal(t, 4, s.list.Pos.Cursor)
+	assert.Len(t, s.Picked(), 3)
+
+	_, ok = s.Pick(widget.BackZone{}, view.PickOne)
+	assert.False(t, ok)
+
+	own, _, ok := s.Context(widget.RowZone{Index: 3})
+	require.True(t, ok)
+	assert.Equal(t, view.ContextMenu{Title: "3 tracks", Entries: view.PlayEntries()}, own)
+
+	own, _, ok = s.Context(widget.RowZone{Index: 6})
+	require.True(t, ok)
+	assert.Equal(t, view.TrackEntries(), own.Entries, "a track not picked drops them")
+	assert.Nil(t, s.Picked())
+
+	_, ok = s.Pick(widget.RowZone{Index: 1}, view.PickOne)
+	require.True(t, ok)
+
+	_, ok = s.Click(widget.RowZone{Index: 5})
+	require.True(t, ok)
+	assert.Nil(t, s.Picked(), "a plain click drops them")
+}
+
 // TestDetailClick covers these clicks:
-//   - a click on a row selects its track.
+//   - a click on a row puts the cursor on its track.
 //   - Play plays the album from its first track.
 //   - Shuffle turns shuffle on and then does the same.
 //   - Add to queue adds the album.

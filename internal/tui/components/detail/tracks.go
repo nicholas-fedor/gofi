@@ -34,8 +34,9 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 }
 
 // trackStyles returns the styles of a track row away from the cursor: a dim number, the title in
-// the body text or the playing color, and a muted length. A row that cannot play, such as a gofi
-// playlist's entry whose source is gone, is dim throughout.
+// the body text or the playing color, and a muted length. A row the user picked draws every column
+// in the accent, its title bold while it plays. A row that cannot play, such as a gofi playlist's
+// entry whose source is gone, is dim throughout.
 //
 // Parameters:
 //   - data: the row, whose playing flag brightens the title and whose pending flag dims it.
@@ -50,6 +51,14 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	}
 
 	favorite := pal.Style(theme.Accent, theme.Background, false)
+
+	if data.Selected {
+		return table.Styles{
+			Primary: favorite, Secondary: pal.Style(theme.Accent, theme.Background, data.Playing), Other: favorite,
+			Marker: pal.Style(theme.Playing, theme.Background, false), Favorite: favorite,
+			Failed: pal.Style(theme.Error, theme.Background, false), Selected: favorite,
+		}
+	}
 
 	if data.Pending {
 		return table.Styles{
@@ -155,6 +164,8 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 
 		row := first + i
 		data := page.Row(at)
+
+		data.Selected = list.Selected(at)
 
 		styles := trackStyles(&data, pal)
 		if at == list.Pos.Cursor {

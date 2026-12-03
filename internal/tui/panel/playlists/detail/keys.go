@@ -51,7 +51,8 @@ func (d *Detail) Help() keymap.Group {
 
 // Key handles a key press of the playlist detail.
 //
-// First come the keys of gofi's own lists. On one of the user's playlists, they edit it. On
+// First come the keys that pick rows: t, shift and up or down, and esc while rows are picked. Then
+// come the keys of gofi's own lists. On one of the user's playlists, they edit it. On
 // Favorites and Recently played, enter on a station plays it, and on Favorites enter on an album
 // or an artist asks to open it and x unmarks the favorite under the cursor. Then enter plays the
 // playlist from the track under the cursor. a adds that track to the queue, and A adds the whole
@@ -65,6 +66,10 @@ func (d *Detail) Help() keymap.Group {
 //   - tea.Cmd: the command the key starts, such as the play command, or nil.
 //   - bool: whether the key was the detail's to handle.
 func (d *Detail) Key(key string) (tea.Cmd, bool) {
+	if d.list.SelectKey(key) {
+		return nil, true
+	}
+
 	if cmd, ok := d.detailKey(key); ok {
 		return cmd, true
 	}
@@ -84,7 +89,8 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave.
 //
 // Enter on a station plays it. On Favorites, enter on an album or an artist asks to open it on
-// its source, and x asks to unmark the favorite under the cursor at once. Enter on a track plays
+// its source, and x asks to unmark the favorites the user picked, or the one under the cursor, at
+// once. Enter on a track plays
 // the list's tracks from it, as the detail's own keys do.
 //
 // Parameters:
@@ -94,13 +100,17 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the ask, or nil.
 //   - bool: whether the key was one of them.
 func (d *Detail) builtinKey(key string) (tea.Cmd, bool) {
+	if picked := d.Picked(); key == keymap.Remove && len(picked) > 0 {
+		return unfavor(picked), true
+	}
+
 	row, ok := d.Focused()
 
 	switch {
 	case !ok:
 		return nil, key == keymap.Remove
 	case key == keymap.Remove && row.Favorite != nil:
-		return ask.Ask(view.UnfavorMsg{Favorite: *row.Favorite}), true
+		return unfavor([]view.Row{row}), true
 	case key != keymap.Enter:
 		return nil, false
 	default:
@@ -190,4 +200,27 @@ func (d *Detail) playStation(ref string) tea.Cmd {
 
 		return nil
 	})
+}
+
+// unfavor asks to unmark the favorites of rows of Favorites at once.
+//
+// Parameters:
+//   - rows: the rows. A row that holds no favorite is left out.
+//
+// Returns:
+//   - tea.Cmd: the ask, or nil when no row holds a favorite.
+func unfavor(rows []view.Row) tea.Cmd {
+	var favs []favorites.Favorite
+
+	for i := range rows {
+		if rows[i].Favorite != nil {
+			favs = append(favs, *rows[i].Favorite)
+		}
+	}
+
+	if len(favs) == 0 {
+		return nil
+	}
+
+	return ask.Ask(view.UnfavorMsg{Favorites: favs})
 }

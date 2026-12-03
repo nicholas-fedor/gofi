@@ -144,26 +144,41 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 		ask.Ask(ask.ChangedMsg{Kind: changes.KindFavorites})), true
 }
 
-// Remove unmarks a favorite at once, as a view's ask to unmark one does.
+// Remove unmarks favorites at once, as a view's ask to unmark them does. Several favorites get one
+// toast, which counts them.
 //
 // Parameters:
-//   - fav: the favorite.
+//   - favs: the favorites.
 //
 // Returns:
-//   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites.
-func (f *Favorites) Remove(fav favorites.Favorite) tea.Cmd {
+//   - tea.Cmd: the change, whose outcome Land takes in, or nil while gofi keeps no favorites or
+//     none is given.
+func (f *Favorites) Remove(favs []favorites.Favorite) tea.Cmd {
 	lib := f.lib
-	if lib == nil {
+	if lib == nil || len(favs) == 0 {
 		return nil
 	}
 
+	// The change runs outside the update loop, so it holds its own copy of the favorites.
+	held := slices.Clone(favs)
+
 	return f.run(func(ctx context.Context) tea.Msg {
-		_, err := lib.Remove(ctx, fav.Key())
-		if err != nil {
-			err = fmt.Errorf("remove favorite: %w", err)
+		var err error
+
+		for i := range held {
+			_, err = lib.Remove(ctx, held[i].Key())
+			if err != nil {
+				err = fmt.Errorf("remove favorite: %w", err)
+
+				break
+			}
 		}
 
-		return toggledMsg{err: err, fav: fav, stream: "", added: false}
+		if len(held) == 1 {
+			return toggledMsg{err: err, fav: held[0], stream: "", added: false}
+		}
+
+		return toggledAllMsg{err: err, favs: held, added: false}
 	})
 }
 
