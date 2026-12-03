@@ -73,6 +73,44 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestPick covers clicks with ctrl or shift held on entries, which pick them, the menu of an entry
+// picked, titled with their count and holding Remove, a right click on another entry, which drops
+// them, and a plain click, which drops them too. A zone that is no entry is left alone.
+func TestPick(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
+	state.Open()
+
+	_, ok := state.Pick(rowZone{Index: 2}, view.PickOne)
+	require.True(t, ok)
+
+	_, ok = state.Pick(rowZone{Index: 4}, view.PickRange)
+	require.True(t, ok)
+	assert.Equal(t, 4, state.cursor.Position(&st))
+	assert.Len(t, state.Picked(), 3)
+
+	_, ok = state.Pick(rowZone{Index: len(st.Queue)}, view.PickOne)
+	assert.False(t, ok)
+
+	own, _, ok := state.Context(rowZone{Index: 3})
+	require.True(t, ok)
+	assert.Equal(t, view.ContextMenu{Title: "3 tracks", Entries: pickedEntries()}, own)
+
+	own, _, ok = state.Context(rowZone{Index: 8})
+	require.True(t, ok)
+	assert.Nil(t, state.Picked())
+	assert.NotEqual(t, "3 tracks", own.Title)
+
+	_, ok = state.Pick(rowZone{Index: 1}, view.PickOne)
+	require.True(t, ok)
+
+	_, ok = state.Click(rowZone{Index: 6})
+	require.True(t, ok)
+	assert.Nil(t, state.Picked())
+}
+
 // TestDoubleClick covers a double-click on a row playing its entry. A double-click on a toolbar
 // button opens nothing and is left to the caller.
 func TestDoubleClick(t *testing.T) {

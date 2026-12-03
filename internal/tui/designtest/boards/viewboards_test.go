@@ -24,6 +24,7 @@ import (
 //   - the help overlay over the Queue board.
 //   - the Queue board with a right click on Teardrop, which opens its context menu.
 //   - the Queue board with a right click below the queue, which opens the view's own menu.
+//   - the Queue board with the three entries after Black Milk picked.
 //   - the Now playing board, with the board's audio output and the play sent to Last.fm and
 //     ListenBrainz.
 //
@@ -43,6 +44,8 @@ func viewBoards(board string) (boardBuild, bool) {
 		return queueContextBoard, true
 	case "queue-120x36-panel-menu":
 		return queuePanelMenuBoard, true
+	case "queue-120x36-selection":
+		return queueSelectionBoard, true
 	case "now-playing-120x36":
 		return nowPlayingBoard, true
 	default:
@@ -86,6 +89,27 @@ func queueContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 	r := queueBoard(t, board, width, height)
 	r.RightClick(contextCol, queueContextRow)
+
+	return r
+}
+
+// queueSelectionBoard builds the Queue board with 9 Mezzanine to 11 (Exchange) picked: t picks
+// Mezzanine, shift and down pick the two after it, and the cursor goes back up to Black Milk.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func queueSelectionBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := queueBoard(t, board, width, height)
+	r.Press(keymap.Down, keymap.Select, keymap.SelectDown, keymap.SelectDown)
+	r.Press(keymap.Up, keymap.Up, keymap.Up)
 
 	return r
 }

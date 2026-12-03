@@ -20,31 +20,31 @@ import (
 func TestSelection(t *testing.T) {
 	t.Parallel()
 
-	var sel Selection
+	var sel Selection[int]
 
 	assert.Zero(t, sel.Len())
-	assert.Nil(t, sel.Indices())
+	assert.Nil(t, sel.Keys())
 	assert.False(t, sel.Has(0))
 
 	sel.Toggle(5)
 	sel.Toggle(2)
-	assert.Equal(t, []int{2, 5}, sel.Indices(), "the rows come in list order")
+	assert.Equal(t, []int{2, 5}, sel.Keys(), "the rows come in list order")
 
 	sel.Toggle(5)
-	assert.Equal(t, []int{2}, sel.Indices(), "a second toggle drops the row")
+	assert.Equal(t, []int{2}, sel.Keys(), "a second toggle drops the row")
 
-	sel.Range(9, 3)
-	assert.Equal(t, []int{3, 4, 5}, sel.Indices(), "the range runs from the row the last toggle dropped")
+	sel.Range(9, 3, Places)
+	assert.Equal(t, []int{3, 4, 5}, sel.Keys(), "the range runs from the row the last toggle dropped")
 
-	sel.Range(9, 7)
-	assert.Equal(t, []int{5, 6, 7}, sel.Indices(), "a new range replaces the last one")
+	sel.Range(9, 7, Places)
+	assert.Equal(t, []int{5, 6, 7}, sel.Keys(), "a new range replaces the last one")
 	assert.True(t, sel.Has(6))
 
 	sel.Clear()
 	assert.Zero(t, sel.Len())
 
-	sel.Range(7, 9)
-	assert.Equal(t, []int{7, 8, 9}, sel.Indices(), "with nothing picked the range starts where told")
+	sel.Range(7, 9, Places)
+	assert.Equal(t, []int{7, 8, 9}, sel.Keys(), "with nothing picked the range starts where told")
 }
 
 // TestSelectionKey covers the keys that pick rows: t picks the row under the cursor only where it
@@ -53,7 +53,7 @@ func TestSelection(t *testing.T) {
 func TestSelectionKey(t *testing.T) {
 	t.Parallel()
 
-	var sel Selection
+	var sel Selection[int]
 
 	cursor, pickable := 3, true
 	at := func() (int, bool) { return cursor, pickable }
@@ -67,20 +67,28 @@ func TestSelectionKey(t *testing.T) {
 		return cursor
 	}
 
-	assert.True(t, sel.Key(keymap.Select, at, move))
-	assert.True(t, sel.Key(keymap.SelectDown, at, move))
-	assert.Equal(t, []int{3, 4}, sel.Indices())
+	assert.True(t, sel.Key(keymap.Select, at, move, Places))
+	assert.True(t, sel.Key(keymap.SelectDown, at, move, Places))
+	assert.Equal(t, []int{3, 4}, sel.Keys())
 
-	assert.True(t, sel.Key(keymap.SelectUp, at, move))
-	assert.True(t, sel.Key(keymap.SelectUp, at, move))
-	assert.Equal(t, []int{2, 3}, sel.Indices(), "the range runs from the anchor either way")
+	assert.True(t, sel.Key(keymap.SelectUp, at, move, Places))
+	assert.True(t, sel.Key(keymap.SelectUp, at, move, Places))
+	assert.Equal(t, []int{2, 3}, sel.Keys(), "the range runs from the anchor either way")
 
-	assert.False(t, sel.Key(keymap.Enter, at, move))
-	assert.True(t, sel.Key(keymap.Esc, at, move))
+	assert.False(t, sel.Key(keymap.Enter, at, move, Places))
+	assert.True(t, sel.Key(keymap.Esc, at, move, Places))
 	assert.Zero(t, sel.Len())
-	assert.False(t, sel.Key(keymap.Esc, at, move))
+	assert.False(t, sel.Key(keymap.Esc, at, move, Places))
 
 	pickable = false
-	assert.True(t, sel.Key(keymap.Select, at, move))
+	assert.True(t, sel.Key(keymap.Select, at, move, Places))
 	assert.Zero(t, sel.Len(), "a row that cannot be picked is not")
+}
+
+// TestPlaces covers the run of places between two rows, both included, either way.
+func TestPlaces(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []int{2, 3, 4}, Places(4, 2))
+	assert.Equal(t, []int{5}, Places(5, 5))
 }

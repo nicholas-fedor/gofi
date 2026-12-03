@@ -4,52 +4,42 @@
 package paging
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Selection is the rows of one list the user picked, by their place in the list, as desktop
-// lists select: a row toggles on its own, and a range runs from the anchor, the row last toggled
-// or the row where the range started. Its zero value selects nothing.
+// Selection is the rows of one list the user picked, as desktop lists select: a row toggles on its
+// own, and a range runs from the anchor, the row last toggled or the row where the range started.
+// A list keys its rows by their place, or by an ID that keeps to a row as rows move, such as a
+// queue entry's. Its zero value selects nothing.
 //
 // It holds no lock, so only the update loop may use it.
-type Selection struct {
-	// picked holds the places of the rows picked, or is nil before the first pick.
-	picked map[int]struct{}
+type Selection[K cmp.Ordered] struct {
+	// picked holds the keys of the rows picked, or is nil before the first pick.
+	picked map[K]struct{}
 	// anchor is the row a range runs from.
-	anchor int
+	anchor K
 }
 
 // Clear drops every row from the selection.
-func (s *Selection) Clear() {
+func (s *Selection[K]) Clear() {
 	s.picked = nil
 }
 
 // Has reports whether a row is picked.
 //
 // Parameters:
-//   - index: the row's place in the list.
+//   - key: the row's key.
 //
 // Returns:
 //   - bool: whether the row is picked.
-func (s *Selection) Has(index int) bool {
-	_, ok := s.picked[index]
+func (s *Selection[K]) Has(key K) bool {
+	_, ok := s.picked[key]
 
 	return ok
-}
-
-// Indices returns the places of the rows picked, in list order.
-//
-// Returns:
-//   - []int: the places, or nil while nothing is picked.
-func (s *Selection) Indices() []int {
-	if len(s.picked) == 0 {
-		return nil
-	}
-
-	return slices.Sorted(maps.Keys(s.picked))
 }
 
 // Key acts on a key that picks rows of a list:
@@ -64,11 +54,14 @@ func (s *Selection) Indices() []int {
 //   - cursor: returns the row under the cursor, and whether it holds a row the user can pick,
 //     such as one that has loaded.
 //   - move: moves the cursor as an arrow key names it, and returns the row it lands on.
+//   - run: returns the rows from one row to another, both included, as Range takes it.
 //
 // Returns:
 //   - bool: whether the key picked rows. It leaves every other key, and esc while nothing is
 //     picked.
-func (s *Selection) Key(key string, cursor func() (int, bool), move func(key string) int) bool {
+func (s *Selection[K]) Key(
+	key string, cursor func() (K, bool), move func(key string) K, run func(from, to K) []K,
+) bool {
 	at, pickable := cursor()
 
 	switch key {
@@ -77,9 +70,9 @@ func (s *Selection) Key(key string, cursor func() (int, bool), move func(key str
 			s.Toggle(at)
 		}
 	case keymap.SelectUp:
-		s.Range(at, move(keymap.Up))
+		s.Range(at, move(keymap.Up), run)
 	case keymap.SelectDown:
-		s.Range(at, move(keymap.Down))
+		s.Range(at, move(keymap.Down), run)
 	case keymap.Esc:
 		picked := s.Len() > 0
 		s.Clear()
@@ -92,11 +85,24 @@ func (s *Selection) Key(key string, cursor func() (int, bool), move func(key str
 	return true
 }
 
+// Keys returns the keys of the rows picked, in their order: the list's order for rows keyed by
+// their place.
+//
+// Returns:
+//   - []K: the keys, or nil while nothing is picked.
+func (s *Selection[K]) Keys() []K {
+	if len(s.picked) == 0 {
+		return nil
+	}
+
+	return slices.Sorted(maps.Keys(s.picked))
+}
+
 // Len returns how many rows are picked.
 //
 // Returns:
 //   - int: the count.
-func (s *Selection) Len() int {
+func (s *Selection[K]) Len() int {
 	return len(s.picked)
 }
 
@@ -106,36 +112,56 @@ func (s *Selection) Len() int {
 // Parameters:
 //   - from: where the range starts while nothing is picked, such as the cursor before it moves.
 //   - to: the row the range ends at.
-func (s *Selection) Range(from, to int) {
+//   - run: returns the rows from one row to another, both included, in either order, such as
+//     [Places] for rows keyed by their place.
+func (s *Selection[K]) Range(from, to K, run func(from, to K) []K) {
 	if len(s.picked) == 0 {
 		s.anchor = from
 	}
 
-	low, high := min(s.anchor, to), max(s.anchor, to)
+	rows := run(s.anchor, to)
 
-	s.picked = make(map[int]struct{}, high-low+1)
-
-	for i := low; i <= high; i++ {
-		s.picked[i] = struct{}{}
+	s.picked = make(map[K]struct{}, len(rows))
+	for _, row := range rows {
+		s.picked[row] = struct{}{}
 	}
 }
 
 // Toggle picks a row, or drops it while it is picked. The row becomes the anchor.
 //
 // Parameters:
-//   - index: the row's place in the list.
-func (s *Selection) Toggle(index int) {
-	s.anchor = index
+//   - key: the row's key.
+func (s *Selection[K]) Toggle(key K) {
+	s.anchor = key
 
-	if s.Has(index) {
-		delete(s.picked, index)
+	if s.Has(key) {
+		delete(s.picked, key)
 
 		return
 	}
 
 	if s.picked == nil {
-		s.picked = make(map[int]struct{})
+		s.picked = make(map[K]struct{})
 	}
 
-	s.picked[index] = struct{}{}
+	s.picked[key] = struct{}{}
+}
+
+// Places returns the places from one row to another, both included, for rows keyed by their place.
+//
+// Parameters:
+//   - from: one row's place.
+//   - to: the other's.
+//
+// Returns:
+//   - []int: the places, from the lower up.
+func Places(from, to int) []int {
+	low, high := min(from, to), max(from, to)
+
+	places := make([]int, 0, high-low+1)
+	for i := low; i <= high; i++ {
+		places = append(places, i)
+	}
+
+	return places
 }

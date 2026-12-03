@@ -6,6 +6,7 @@ package queue
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -40,6 +41,7 @@ type toolZone struct {
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case rowZone:
+		s.picked.Clear()
 		s.cursor.Point(s.rt.State(), zone.Index)
 
 		return nil, true
@@ -52,9 +54,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context acts on a right click of a row: it selects the entry, as a click does, and gives its
-// title and the queue's entries of its context menu: Play, Move up and Move down, each left out
-// where the entry cannot move that way, and Remove.
+// Context acts on a right click of a row. On an entry the user picked it gives the menu of every
+// entry picked, titled with their count, whose own entry is Remove. On any other entry it drops the
+// entries picked, puts the cursor on the entry, as a click does, and gives its title and the
+// queue's entries of its context menu: Play, Move up and Move down, each left out where the entry
+// cannot move that way, and Remove.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -74,6 +78,15 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	}
 
 	st := s.rt.State()
+
+	if zone.Index < len(st.Queue) && s.picked.Has(st.Queue[zone.Index].ID) {
+		s.cursor.Point(st, zone.Index)
+
+		return view.ContextMenu{Title: format.Tracks(len(s.pickedIDs(st))), Entries: pickedEntries(), Places: nil},
+			nil, true
+	}
+
+	s.picked.Clear()
 	s.cursor.Point(st, zone.Index)
 
 	row, ok := s.Focused()
@@ -121,6 +134,41 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	cmd, _ := s.Key(keymap.Enter, "")
 
 	return cmd, true
+}
+
+// Pick acts on a click with ctrl or shift held on a row: ctrl picks the entry, or drops it while it
+// is picked, and shift picks the entries from the anchor to it. The cursor moves to the entry.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//   - pick: how the click picks.
+//
+// Returns:
+//   - tea.Cmd: nil, as picking an entry starts no command.
+//   - bool: whether the zone is an entry's row.
+func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
+	zone, ok := tag.(rowZone)
+
+	st := s.rt.State()
+	if !ok || zone.Index >= len(st.Queue) {
+		return nil, false
+	}
+
+	from, _ := s.cursorEntry()
+	id := st.Queue[zone.Index].ID
+
+	s.cursor.Point(st, zone.Index)
+
+	switch pick {
+	case view.PickRange:
+		s.picked.Range(from, id, s.entriesBetween)
+	case view.PickOne:
+		s.picked.Toggle(id)
+	default:
+		return nil, false
+	}
+
+	return nil, true
 }
 
 // Scroll acts on a step of the wheel over one of the Queue view's zones: over a row it moves
@@ -185,4 +233,12 @@ func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, repea
 
 		col += width
 	}
+}
+
+// pickedEntries returns the queue's own entries of the menu of the entries the user picked: Remove.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func pickedEntries() []menu.ContextItem {
+	return []menu.ContextItem{{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove}}
 }

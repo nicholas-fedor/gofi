@@ -37,6 +37,8 @@ type Player interface {
 	PlayNext(ctx context.Context, items []queue.Item) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
+	// RemoveEntries removes the queue entries with ids in one command.
+	RemoveEntries(ctx context.Context, ids []uint64) error
 }
 
 // Enqueue hands items to a player's queue, as [AddToQueue] and [PlayNext] do, and reports the

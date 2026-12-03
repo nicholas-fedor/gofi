@@ -73,6 +73,41 @@ func (c *Controller) PlayNext(ctx context.Context, items []queue.Item) error {
 	})
 }
 
+// RemoveEntries removes the queue entries with ids, such as those the user picked, in one command.
+// An ID the queue no longer holds is passed over. The current entry goes last, so when it is among
+// them, the entry after it that stays plays where its item resumes, paused when playback is
+// paused. When none follows, playback stops and the state's error is cleared.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - ids: the entries' IDs.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
+func (c *Controller) RemoveEntries(ctx context.Context, ids []uint64) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		current := false
+
+		for _, id := range ids {
+			if id == c.state.Current {
+				current = true
+
+				continue
+			}
+
+			c.queue.Remove(id)
+		}
+
+		if current {
+			return c.removeCurrent(ctx)
+		}
+
+		c.syncNext(ctx)
+
+		return nil
+	})
+}
+
 // RemoveSource removes the queue entries of the source with key, such as a source the user
 // removed, in one command. The current entry goes last, so when it is the source's, the entry
 // of another source after it plays where its item resumes, paused when playback is paused. When

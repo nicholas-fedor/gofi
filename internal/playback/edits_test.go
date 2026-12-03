@@ -406,6 +406,60 @@ func TestQueueEditsPublish(t *testing.T) {
 	}
 }
 
+// TestRemoveEntries covers removing the entries the user picked in one command. The others stay in
+// their order, and an ID the queue no longer holds is passed over. When the current entry is among
+// them, it goes last, so the entry after it that stays plays. When none follows, playback stops.
+func TestRemoveEntries(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		want    []string
+		current string
+		picked  []int
+		start   int
+		status  Status
+	}{
+		{
+			name: "current entry kept", start: 0, picked: []int{1, 2}, want: []string{"a", "d"}, current: "a",
+			status: StatusPlaying,
+		},
+		{
+			name: "current entry picked", start: 1, picked: []int{1, 2}, want: []string{"a", "d"}, current: "d",
+			status: StatusPlaying,
+		},
+		{
+			name: "every entry after it picked", start: 2, picked: []int{2, 3}, want: []string{"a", "b"}, current: "",
+			status: StatusStopped,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			h := newHarness(t, uniform(1000, "a", "b", "c", "d"))
+
+			require.NoError(t, h.c.Play(ctx, items("a", "b", "c", "d"), tt.start))
+
+			st := h.settle(t)
+			ids := []uint64{9999}
+
+			for _, at := range tt.picked {
+				ids = append(ids, st.Queue[at].ID)
+			}
+
+			require.NoError(t, h.c.RemoveEntries(ctx, ids))
+
+			st = h.settle(t)
+			assert.Equal(t, tt.want, refs(&st))
+			assert.Equal(t, tt.current, current(&st))
+			assert.Equal(t, tt.status, st.Status)
+		})
+	}
+}
+
 // TestRemoveSource covers removing a removed source's entries in one command. Entries of other
 // sources stay in their order. When the current entry is the source's, it goes last, so the
 // entry of another source after it plays. When none follows, playback stops.

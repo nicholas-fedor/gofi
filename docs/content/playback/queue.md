@@ -54,7 +54,7 @@ In the [Queue view](/tui/queue/), in the Up next panel once it has the [focus](/
 |----------|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | `enter`  | [`gofi queue jump ID`](/cli-reference/queue/jump/)        | Plays the entry, leaving the queue as it is, even while paused                                                                     |
 | `x`      | [`gofi queue remove ID`](/cli-reference/queue/remove/)    | Removes the entry. Removing the current one plays the next, or stops at the end                                                    |
-| `J`, `K` | [`gofi queue move ID OFFSET`](/cli-reference/queue/move/) | Moves the entry down or up one place, as `shift+↓` and `shift+↑` do. The command moves it by OFFSET places, stopping at either end |
+| `J`, `K` | [`gofi queue move ID OFFSET`](/cli-reference/queue/move/) | Moves the entry down or up one place. The command moves it by OFFSET places, stopping at either end |
 | `c`      | [`gofi queue clear`](/cli-reference/queue/clear/)         | Removes every entry except the current one                                                                                         |
 | `S`      | [`gofi queue reshuffle`](/cli-reference/queue/reshuffle/) | Shuffles the entries after the current one once, with shuffle on or off                                                            |
 

@@ -98,9 +98,9 @@ func (c *QueueCursor) Key(key string) (tea.Cmd, bool) {
 		return c.withEntry(st, c.player.Jump), true
 	case keymap.Remove:
 		return c.withEntry(st, c.player.Remove), true
-	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveDownArrow:
+	case keymap.MoveDown, keymap.MoveDownShift:
 		return c.shift(st, 1), true
-	case keymap.MoveUp, keymap.MoveUpShift, keymap.MoveUpArrow:
+	case keymap.MoveUp, keymap.MoveUpShift:
 		return c.shift(st, -1), true
 	case keymap.Clear:
 		return c.call(c.player.Clear), true

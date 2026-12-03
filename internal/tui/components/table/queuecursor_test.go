@@ -123,7 +123,7 @@ func runKey(t *testing.T, cursor *QueueCursor, st *playback.State, key tea.KeyPr
 // TestKeysDriveTheController covers the keys that call the controller:
 //   - enter jumps to the entry under the cursor.
 //   - x removes it.
-//   - J and K and the shifted arrows move it.
+//   - J and K move it.
 //   - c clears the queue.
 //   - S shuffles the entries up next.
 //
@@ -142,8 +142,6 @@ func TestKeysDriveTheController(t *testing.T) {
 		ctrl.EXPECT().Move(mock.Anything, blackMilk, -1).Return(nil).Once(),
 		ctrl.EXPECT().Move(mock.Anything, blackMilk, 1).Return(nil).Once(),
 		ctrl.EXPECT().Move(mock.Anything, blackMilk, -1).Return(nil).Once(),
-		ctrl.EXPECT().Move(mock.Anything, blackMilk, 1).Return(nil).Once(),
-		ctrl.EXPECT().Move(mock.Anything, blackMilk, -1).Return(nil).Once(),
 		ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once(),
 		ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Twice(),
 	)
@@ -152,7 +150,7 @@ func TestKeysDriveTheController(t *testing.T) {
 	cursor.move(&st, "down")
 	cursor.move(&st, "down")
 
-	keys := []string{keymap.Enter, "x", "J", "K", "shift+down", "shift+up", "shift+j", "shift+k", "c", "S", "shift+s"}
+	keys := []string{keymap.Enter, "x", "J", "K", "shift+j", "shift+k", "c", "S", "shift+s"}
 
 	for _, key := range keys {
 		cmd, handled := keyAt(cursor, key, &st)

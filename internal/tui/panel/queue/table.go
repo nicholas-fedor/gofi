@@ -57,7 +57,7 @@ type cellStyles struct {
 	other canvas.Style
 	// length styles the length.
 	length canvas.Style
-	// favorite styles the favorite's mark.
+	// favorite styles the favorite's mark and the selection mark.
 	favorite canvas.Style
 }
 
@@ -223,6 +223,26 @@ func goneStyles(pal *style.Palette) cellStyles {
 		title:    pal.Dim,
 		other:    pal.Dim,
 		length:   pal.Dim,
+		favorite: pal.Accent,
+	}
+}
+
+// pickedStyles returns the styles of a row away from the cursor whose entry the user picked: every
+// column and the selection mark in the accent, the title bold while it plays.
+//
+// Parameters:
+//   - playing: whether the entry plays.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - cellStyles: the row's styles.
+func pickedStyles(playing bool, pal *style.Palette) cellStyles {
+	return cellStyles{
+		marker:   pal.Style(theme.Playing, theme.Background, false),
+		index:    pal.Accent,
+		title:    pal.Style(theme.Accent, theme.Background, playing),
+		other:    pal.Accent,
+		length:   pal.Accent,
 		favorite: pal.Accent,
 	}
 }

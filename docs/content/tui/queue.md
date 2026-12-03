@@ -10,20 +10,23 @@ The columns are **#**, **Title**, **Artist**, **Album** and **Length**. A `▶` 
 
 ## Keys
 
-| Key              | Does                                                                          |
-|------------------|-------------------------------------------------------------------------------|
-| `enter`          | Plays the entry under the cursor, leaving the queue as it is                  |
-| `x`              | Removes the entry. Removing the current one plays the next                    |
-| `J` or `shift+↓` | Moves the entry down one place                                                |
-| `K` or `shift+↑` | Moves the entry up one place                                                  |
-| `c`              | Clears every entry except the current one                                     |
-| `S`              | Shuffles the entries up next once, leaving shuffle mode as it was             |
-| `*`              | Marks the entry as a favorite, or unmarks it                                  |
-| `P`              | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the track |
+| Key                  | Does                                                                                                   |
+|----------------------|--------------------------------------------------------------------------------------------------------|
+| `enter`              | Plays the entry under the cursor, leaving the queue as it is                                           |
+| `x`                  | Removes the selected entries, or the entry. Removing the current one plays the next                    |
+| `J`                  | Moves the entry down one place                                                                         |
+| `K`                  | Moves the entry up one place                                                                           |
+| `t`                  | Selects the entry, or takes it out of the selection                                                    |
+| `shift+↑`, `shift+↓` | Moves and selects every entry from where the selection started                                         |
+| `esc`                | Clears the selection                                                                                   |
+| `c`                  | Clears every entry except the current one                                                              |
+| `S`                  | Shuffles the entries up next once, leaving shuffle mode as it was                                      |
+| `*`                  | Marks the selected entries, or the entry, as favorites, or unmarks them                                |
+| `P`                  | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the selected entries, or the track |
 
-None of them asks for confirmation. The cursor follows an entry you move, and any entry can move, the current one too. The playback keys keep their meaning here: `s` turns shuffle mode on or off, and `n` and `p` skip.
+None of them asks for confirmation. The cursor follows an entry you move, and any entry can move, the current one too. `J` and `K` clear the selection, since the places move. A selection keeps to its entries as the queue reshuffles, and `x` removes them in one change. When the current entry is among them, the next entry left plays. The playback keys keep their meaning here: `s` turns shuffle mode on or off, and `n` and `p` skip.
 
-In the full layout from 180 columns, the Up next panel takes the same keys once `tab` has moved the [focus](/tui/keys/#panel-focus) to it, so you can edit the queue from any view.
+In the full layout from 180 columns, the Up next panel takes the same keys once `tab` has moved the [focus](/tui/keys/#panel-focus) to it, so you can edit the queue from any view. It selects no entries.
 
 The panel's top border has three buttons for the mouse: **⇄ Shuffle** does what `S` does, **↻ Repeat** cycles the repeat mode as `r` does, and **Clear** does what `c` does. They hide when the panel is too narrow.
 

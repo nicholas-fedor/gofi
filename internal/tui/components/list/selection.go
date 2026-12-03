@@ -3,6 +3,10 @@
 
 package list
 
+import (
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+)
+
 // ExtendTo puts the cursor on a row a click picked and picks the rows from the anchor to it, in
 // place of the rows picked before, as shift and a click do. While nothing is picked, the range
 // starts at the row under the cursor before the click.
@@ -13,7 +17,7 @@ func (l *List[T]) ExtendTo(index int) {
 	from := l.pos.Cursor
 
 	l.Point(index)
-	l.sel.Range(from, l.pos.Cursor)
+	l.sel.Range(from, l.pos.Cursor, paging.Places)
 }
 
 // Picked returns the loaded rows the user picked, in listing order. A picked row that has not
@@ -24,7 +28,7 @@ func (l *List[T]) ExtendTo(index int) {
 func (l *List[T]) Picked() []T {
 	var rows []T
 
-	for _, index := range l.sel.Indices() {
+	for _, index := range l.sel.Keys() {
 		if row, ok := l.Row(index); ok {
 			rows = append(rows, row)
 		}
@@ -84,7 +88,7 @@ func (l *List[T]) SelectKey(key string) bool {
 		l.Move(step)
 
 		return l.pos.Cursor
-	})
+	}, paging.Places)
 }
 
 // Unselect drops every row the user picked, as a plain click does.

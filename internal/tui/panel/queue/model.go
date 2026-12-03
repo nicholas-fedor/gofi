@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/warm"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -27,6 +28,9 @@ type State struct {
 	cursor *table.QueueCursor
 	// rt is what the view drives and reads.
 	rt *view.Runtime
+	// picked is the entries the user picked, by their IDs, so they keep to their entries as the
+	// queue moves.
+	picked paging.Selection[uint64]
 }
 
 // The Queue view is a tab's view.
@@ -41,7 +45,9 @@ var _ view.View = (*State)(nil)
 // Returns:
 //   - *State: the state, with the cursor on the first entry.
 func New(rt *view.Runtime) *State {
-	return &State{cursor: table.NewQueueCursor(rt.Player, rt.Call, rt.State), rt: rt}
+	return &State{
+		cursor: table.NewQueueCursor(rt.Player, rt.Call, rt.State), rt: rt, picked: paging.Selection[uint64]{},
+	}
 }
 
 // Tab returns the Queue tab, which has no find and lists no source.
@@ -100,8 +106,7 @@ func (s *State) Help() keymap.Group {
 		{
 			Caps: keymap.MoveUp + " " + keymap.MoveDown, Text: "move",
 			Keys: []string{
-				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift, keymap.MoveUpArrow,
-				keymap.MoveDownArrow,
+				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift,
 			},
 		},
 		{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
@@ -151,6 +156,24 @@ func (s *State) Open() tea.Cmd {
 	s.cursor.Open()
 
 	return nil
+}
+
+// Picked returns the entries the user picked, in play order, which the shared keys act on.
+//
+// Returns:
+//   - []view.Row: the rows of the entries still queued, or nil while none is picked.
+func (s *State) Picked() []view.Row {
+	var rows []view.Row
+
+	queued := s.rt.State().Queue
+
+	for i := range queued {
+		if s.picked.Has(queued[i].ID) {
+			rows = append(rows, view.ItemRow(&queued[i].Item))
+		}
+	}
+
+	return rows
 }
 
 // Resize takes the panel the view draws in. The list shows as many entries as fit below the

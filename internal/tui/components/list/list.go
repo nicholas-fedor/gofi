@@ -53,12 +53,12 @@ type List[T any] struct {
 
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
+	// sel is the rows the user picked.
+	sel paging.Selection[int]
 	// wrap makes the view's own message of a page.
 	wrap func(page PageMsg[T]) tea.Msg
 	// key is the key of the source listed, or "" before any is.
 	key string
-	// sel is the rows the user picked.
-	sel paging.Selection
 	// pos is the cursor and the first visible row.
 	pos paging.Position
 	// rows is how many rows show at once, or 0 before the first resize.
@@ -84,7 +84,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		wrap:   wrap,
 		key:    "",
 		pos:    paging.Position{Cursor: 0, Offset: 0},
-		sel:    paging.Selection{},
+		sel:    paging.Selection[int]{},
 		rows:   0,
 		trail:  0,
 		gen:    0,

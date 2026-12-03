@@ -5,6 +5,7 @@ package detail
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
 // ExtendTo puts the cursor on a track a click picked and picks the tracks from the anchor to it,
@@ -17,7 +18,7 @@ func (l *List) ExtendTo(index int) {
 	from := l.Pos.Cursor
 
 	l.Point(index)
-	l.sel.Range(from, l.Pos.Cursor)
+	l.sel.Range(from, l.Pos.Cursor, paging.Places)
 }
 
 // Picked returns the tracks the user picked, in the list's order.
@@ -45,7 +46,7 @@ func (l *List) Picked() []catalog.Track {
 func (l *List) PickedPlaces() []int {
 	var places []int
 
-	for _, at := range l.sel.Indices() {
+	for _, at := range l.sel.Keys() {
 		if at < len(l.Tracks) {
 			places = append(places, at)
 		}
@@ -82,7 +83,7 @@ func (l *List) SelectKey(key string) bool {
 		l.Move(step)
 
 		return l.Pos.Cursor
-	})
+	}, paging.Places)
 }
 
 // Selected reports whether the user picked a track.

@@ -186,6 +186,19 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 	cv.Text(start, area.Row, " ", blank, 1)
 }
 
+// TitleEnd returns the first cell of a panel's top border past its title, its count, the count
+// of what the user picked and the space after them, where a view's own toolbar may start its rule.
+//
+// Parameters:
+//   - area: the panel area.
+//   - spec: what the borders show.
+//
+// Returns:
+//   - int: the column.
+func TitleEnd(area *layout.Rect, spec *Panel) int {
+	return area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
+}
+
 // toolbarCol returns the column where the toolbar of a panel starts: past the title, the count,
 // the space after them and the rule that follows.
 //
@@ -196,9 +209,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *layout.Rect, spec *Panel, edge canv
 // Returns:
 //   - int: the column of the toolbar's first segment.
 func toolbarCol(area *layout.Rect, spec *Panel) int {
-	col := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
-
-	return col + toolbarDashes(spec) + 1
+	return TitleEnd(area, spec) + toolbarDashes(spec) + 1
 }
 
 // MarkToolbar marks the segments of a panel's toolbar, each with the tag tags gives it. A segment
@@ -258,8 +269,7 @@ func MenusCol(area *layout.Rect, menus []Segment) int {
 // Returns:
 //   - bool: whether the menus fit.
 func MenusFit(area *layout.Rect, spec *Panel) bool {
-	// The first cell past the title, the count and the space after them.
-	end := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
+	end := TitleEnd(area, spec)
 
 	if len(spec.Toolbar) > 0 {
 		end = toolbarCol(area, spec) + MenusWidth(spec.Toolbar) + 1

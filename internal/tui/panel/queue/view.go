@@ -6,6 +6,7 @@ package queue
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -48,10 +49,10 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	st := frame.Playback
 	count := countText(st.Queue)
 
-	inside := style.DrawPanel(cv, area, &style.Panel{
+	spec := style.Panel{
 		Title:      title,
 		Count:      count,
-		Picked:     "",
+		Picked:     caption.Selected(len(s.pickedIDs(st))),
 		Footer:     footerText(len(st.Queue), st.Index()),
 		Toolbar:    nil,
 		Menus:      nil,
@@ -59,12 +60,9 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		CountCells: 0,
 		Dashes:     0,
 		Focused:    true,
-	}, pal)
-
-	titleEnd := area.Col + layout.Margin + canvas.Width(" "+title) + 1
-	if count != "" {
-		titleEnd += canvas.Width(" " + count)
 	}
+	inside := style.DrawPanel(cv, area, &spec, pal)
+	titleEnd := style.TitleEnd(area, &spec)
 
 	toolbar := toolbarSegments(st, pal)
 	markToolbar(cv, area.Row, drawToolbar(cv, area, titleEnd, toolbar, pal), toolbar, frame.Control(keymap.Repeat))
@@ -178,6 +176,11 @@ func drawList(
 			styles, length = goneStyles(pal), table.Unavailable
 		}
 
+		picked := state.picked.Has(entries[at].ID)
+		if picked {
+			styles = pickedStyles(at == playing, pal)
+		}
+
 		if at == cursor {
 			styles = cursorStyles(pal)
 			cv.Fill(inside.Col, row, inside.Width-1, 1, styles.other)
@@ -187,6 +190,8 @@ func drawList(
 		switch {
 		case at == playing:
 			cv.Text(cols.marker, row, style.GlyphPlaying, styles.marker, 1)
+		case picked:
+			cv.Text(cols.marker, row, style.GlyphSelected, styles.favorite, 1)
 		case favorite(item):
 			cv.Text(cols.marker, row, style.GlyphFavorite, styles.favorite, 1)
 		default:

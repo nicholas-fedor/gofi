@@ -40,7 +40,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Playlist detail | Selects a track, and clears the selection            | Plays from that track                                                                                                     | Moves                              |
 | Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                                    | Moves the column under the pointer |
 | Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Moves                              |
-| Queue           | Selects                                              | Plays the entry                                                                                                           | Moves                              |
+| Queue           | Selects, and clears the selection                    | Plays the entry                                                                                                           | Moves                              |
 | Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Moves                              |
 | Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                |
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                              |
@@ -48,7 +48,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                            |
 | Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                    |
 
-In the Tracks view and the album and playlist details, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
+In the Tracks view, the album and playlist details and the Queue view, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
 
 The panels' borders hold more controls:
 

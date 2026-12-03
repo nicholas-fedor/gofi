@@ -94,8 +94,7 @@ func TestHelp(t *testing.T) {
 		{
 			Caps: "K J", Text: "move",
 			Keys: []string{
-				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift, keymap.MoveUpArrow,
-				keymap.MoveDownArrow,
+				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift,
 			},
 		},
 		{Caps: "x", Text: "remove", Keys: []string{keymap.Remove}},

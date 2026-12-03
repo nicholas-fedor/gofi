@@ -84,7 +84,7 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 
 ### Selecting several tracks
 
-In the Tracks view and the album and playlist details you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
+In the Tracks view, the album and playlist details and the [Queue view](#queue-view) you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
 
 While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` adds them to one of gofi's playlists, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `*` marks them all as favorites, or unmarks them all when each is one already. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
 
@@ -110,14 +110,19 @@ On the list, `n` opens New playlist rather than skipping to the next track. Favo
 
 ## Queue view
 
-| Key            | Does                                   |
-|----------------|----------------------------------------|
-| `enter`        | Play the entry                         |
-| `x`            | Remove the entry                       |
-| `J`, `shift+↓` | Move the entry down                    |
-| `K`, `shift+↑` | Move the entry up                      |
-| `c`            | Clear everything but the current entry |
-| `S`            | Reshuffle what is up next              |
+| Key                  | Does                                                           |
+|----------------------|----------------------------------------------------------------|
+| `enter`              | Play the entry                                                 |
+| `x`                  | Remove the selected entries, or the entry                      |
+| `J`                  | Move the entry down, and clear the selection                   |
+| `K`                  | Move the entry up, and clear the selection                     |
+| `t`                  | Select the entry, or take it out of the selection              |
+| `shift+↑`, `shift+↓` | Move and select every entry from where the selection started   |
+| `esc`                | Clear the selection                                            |
+| `c`                  | Clear everything but the current entry                         |
+| `S`                  | Reshuffle what is up next                                      |
+
+The Queue view selects entries as the [track lists](#selecting-several-tracks) select tracks. The selection keeps to its entries as the queue moves or reshuffles. The menu of a selected entry holds Remove, then Add to playlist… and Favorite, which act on every selected entry. The Up next panel selects no entries.
 
 ## Radio view
 

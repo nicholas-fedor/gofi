@@ -21,7 +21,7 @@ type List struct {
 	// Err is why the tracks could not be loaded, or nil.
 	Err error
 	// sel is the tracks the user picked.
-	sel paging.Selection
+	sel paging.Selection[int]
 	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
 	// in disc and track order, or a playlist's in playlist order.
 	Tracks []catalog.Track
