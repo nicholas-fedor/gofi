@@ -23,6 +23,9 @@ const (
 	testControl = "test"
 	// copyControl is the Copy link button, which a code that shows alone shows at the left.
 	copyControl = "copy"
+	// copyCodeControl is the Copy code button, which follows the buttons at the left while a code
+	// shows.
+	copyCodeControl = "copycode"
 	// relinkControl is the button at the left of the edit of a kind that relinks.
 	relinkControl = "relink"
 	// switchControl is the button at the left that switches to the next method.
@@ -39,16 +42,16 @@ const (
 	removeControl = "remove"
 )
 
-// actionButtons is the most buttons the dialog shows below its fields: Test and the switch at the
-// left, Cancel and the action.
-const actionButtons = 4
+// actionButtons is the most buttons the dialog shows below its fields: Test, the switch and Copy
+// code at the left, Cancel and the action.
+const actionButtons = 5
 
 // control returns the place in the focus order of a field or a button, as [Dialog.Click] and the
 // dialog's [dialog.ControlZone] tags count.
 //
 // A field goes by its sign-in name, by "name" for an edit's Name or by "paste" for the address the
-// browser ended on. The buttons at the left go by "test", "switch", "copy", "relink" or "remove",
-// whichever the dialog shows. The others go by "cancel", "action" and "done".
+// browser ended on. The buttons at the left go by "test", "switch", "copy", "copycode", "relink" or
+// "remove", whichever the dialog shows. The others go by "cancel", "action" and "done".
 //
 // Parameters:
 //   - name: the field or the button.
@@ -130,12 +133,18 @@ func (d *Dialog) buttons() []string {
 //   - Remove over a target that removes, and none over any other target, which tests no sign-in.
 //   - the shown method's own, as [kind.Method] lays them out.
 //
+// Copy code follows Copy link or the method's own buttons while a code shows.
+//
 // Returns:
 //   - []string: the buttons' names, by which the dialog finds each place, or nil.
 func (d *Dialog) leftNames() []string {
+	var names []string
+
 	switch {
-	case d.paste.Shown(), d.alone():
+	case d.paste.Shown():
 		return []string{copyControl}
+	case d.alone():
+		names = []string{copyControl}
 	case d.renames() && d.kind.Decl.Relink:
 		return []string{relinkControl}
 	case d.deps.Target != nil && d.deps.Target.Remove != nil:
@@ -143,8 +152,14 @@ func (d *Dialog) leftNames() []string {
 	case d.renames(), d.deps.Target != nil:
 		return nil
 	default:
-		return leftNames(d.shown())
+		names = leftNames(d.shown())
 	}
+
+	if d.pending.Code() != "" {
+		names = append(names, copyCodeControl)
+	}
+
+	return names
 }
 
 // renames reports whether the dialog is the edit of a kind that renames, which shows the name

@@ -4,13 +4,12 @@
 package keyring
 
 import (
-	"fmt"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -79,7 +78,7 @@ func TestDialogKeyOthers(t *testing.T) {
 	cmd, closed = d.Key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, fmt.Sprintf("%T", tea.SetClipboard(doctorCopy)()), fmt.Sprintf("%T", cmd()))
+	assert.Equal(t, ask.CopyMsg{Text: doctorCopy}, cmd())
 
 	assert.Nil(t, d.Paste("text"))
 }

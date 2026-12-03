@@ -268,7 +268,8 @@ func (d *Dialog) pressAction() (tea.Cmd, bool) {
 
 // pressLeft presses a button at the left. Link again hands the source over to the dialog that
 // signs in to it again. Copy link copies the page a code is entered on, or the page the browser
-// opens once the sign-in started. The switch opens the next method. Remove asks the target to
+// opens once the sign-in started. Copy code copies the code as the service gave it, without the
+// spacing the code's box adds. The switch opens the next method. Remove asks the target to
 // remove what the dialog edits. Test tests the login.
 //
 // Parameters:
@@ -285,6 +286,8 @@ func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 		return func() tea.Msg { return ask.AgainMsg{Key: key} }, true
 	case copyControl:
 		return d.copyLink(), false
+	case copyCodeControl:
+		return ask.Ask(ask.CopyMsg{Text: d.pending.Code()}), false
 	case switchControl:
 		d.switchMethod()
 
@@ -300,15 +303,15 @@ func (d *Dialog) pressLeft(name string) (tea.Cmd, bool) {
 // that waits for it started.
 //
 // Returns:
-//   - tea.Cmd: the copy, or nil before the sign-in started.
+//   - tea.Cmd: the ask to copy, or nil before the sign-in started.
 func (d *Dialog) copyLink() tea.Cmd {
 	switch {
 	case !d.paste.Shown():
-		return tea.SetClipboard(d.shown().Code.Link)
+		return ask.Ask(ask.CopyMsg{Text: d.shown().Code.Link})
 	case d.pending.Flow() == nil:
 		return nil
 	default:
-		return tea.SetClipboard(d.paste.Prompt().URL)
+		return ask.Ask(ask.CopyMsg{Text: d.paste.Prompt().URL})
 	}
 }
 

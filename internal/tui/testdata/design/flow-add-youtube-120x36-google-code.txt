@@ -17,7 +17,7 @@
 │                      ││╰──────│  ◐ Waiting for approval · expires in 29:41           │─────────────────────────────╯ │
 │                      ││       │                                                      │                               │
 │                      ││╭─ Plex│                                                      │────────────── ▲ not linked ─╮ │
-│                      │││ Not l│   Copy link                                 Cancel   │                             │ │
+│                      │││ Not l│   Copy link    Copy code                    Cancel   │                             │ │
 │                      │││ Crede│                                                      │  Sign in    Edit    Remove  │ │
 │                      ││╰──────╰──────────────────────────────────────────────────────╯─────────────────────────────╯ │
 │                      ││                                                                                              │

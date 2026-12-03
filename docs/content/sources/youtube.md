@@ -237,12 +237,12 @@ In the TUI, **Add source** with **Google account** checked asks Google for a cod
 │  ◐ Waiting for approval · expires in 29:41           │
 │                                                      │
 │                                                      │
-│   Copy link                                 Cancel   │
+│   Copy link    Copy code                    Cancel   │
 │                                                      │
 ╰──────────────────────────────────────────────────────╯
 ```
 
-**Copy link** copies `https://www.google.com/device`, and **Cancel** or `esc` stops the sign-in. Once you approve, the source joins the Sources view and gofi tests it. When the sign-in stops, the form comes back with your fields and says why:
+**Copy link** copies `https://www.google.com/device`, **Copy code** copies the code, and **Cancel** or `esc` stops the sign-in. Once you approve, the source joins the Sources view and gofi tests it. When the sign-in stops, the form comes back with your fields and says why:
 
 | Line                                                      | Means                                                                                                |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------|

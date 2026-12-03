@@ -6,6 +6,7 @@ package keyring
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -43,15 +44,15 @@ func (d *noKeyring[F]) Key(key, _ string) (tea.Cmd, bool) {
 //   - tea.Cmd: nil.
 func (d *noKeyring[F]) Paste(string) tea.Cmd { return nil }
 
-// press presses the control in focus. The gofi doctor button copies the command that checks the
-// keyring. A choice or Continue closes the dialog and asks the TUI to carry out the choice.
+// press presses the control in focus. The gofi doctor button asks the TUI to copy the command that
+// checks the keyring. A choice or Continue closes the dialog and asks the TUI to carry out the choice.
 //
 // Returns:
-//   - tea.Cmd: the copy, or the command that asks the TUI to carry out the choice.
+//   - tea.Cmd: the ask to copy, or the command that asks the TUI to carry out the choice.
 //   - bool: whether the dialog closed.
 func (d *noKeyring[F]) press() (tea.Cmd, bool) {
 	if d.focus.At == doctorControl {
-		return tea.SetClipboard(doctorCopy), false
+		return ask.Ask(ask.CopyMsg{Text: doctorCopy}), false
 	}
 
 	flow, choice := d.flow, d.choice

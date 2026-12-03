@@ -175,7 +175,9 @@ func TestLinks(t *testing.T) {
 
 	copied, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
-	assert.Contains(t, copied(), settings.BoardPage, "the clipboard gets the page")
+	asked, isCopy := copied().(ask.CopyMsg)
+	require.True(t, isCopy, "Copy link asks the TUI to copy")
+	assert.Contains(t, asked.Text, settings.BoardPage, "the clipboard gets the page")
 
 	told, closed, ok := d.Land(wait())
 	require.True(t, ok)

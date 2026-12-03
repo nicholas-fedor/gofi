@@ -27,6 +27,8 @@ const (
 	ClientSecretWhat = "client secret"
 	// CopyLinkCopy is the button that copies the page to visit.
 	CopyLinkCopy = "Copy link"
+	// CopyCodeCopy is the button that copies the code to enter on that page.
+	CopyCodeCopy = "Copy code"
 	// OpenCopy starts the line that names the page to visit.
 	OpenCopy = "Open "
 	// GoToCopy starts the line that names Google's device page, the page to visit.

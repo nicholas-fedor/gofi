@@ -91,6 +91,7 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **Could not load album**, **Details in gofi.log**                | An album's tracks did not load to play or queue them                                                                           |
 | **Audio device unavailable**, **Run gofi doctor**                | gofi lost the audio device, or could not open it                                                                               |
 | **ffmpeg not installed**, **Install it, then run gofi doctor**   | A track or station [needs ffmpeg](/playback/output/#formats-that-need-ffmpeg)                                                  |
+| **Copied** and what was copied                                   | You copied text from a menu or a dialog. See [Context menus](/tui/mouse/#context-menus)                                        |
 | **Navidrome needs sign in**, **Open Sources to sign in**         | A server refused its stored credentials. Sign in again from the [Sources view](/sources/#signing-in-again)                     |
 | **Plex not linked**, **Open Sources to sign in**                 | The same for a Plex server                                                                                                     |
 | **3 scrobbles queued**, **Sent when Last.fm is reachable**       | Plays wait in the [offline queue](/scrobbling/#the-offline-queue)                                                              |

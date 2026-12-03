@@ -153,8 +153,8 @@ func TestCodeWaits(t *testing.T) {
 }
 
 // TestQuickConnect covers adding a Jellyfin server with Quick Connect. The address's enter starts
-// the sign-in, whose code shows while it waits. The approval adds the server and closes the
-// dialog. A refused add says why.
+// the sign-in, whose code shows while it waits, with Copy code after Use password. Copy code copies
+// the code. The approval adds the server and closes the dialog. A refused add says why.
 func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +173,14 @@ func TestQuickConnect(t *testing.T) {
 	assert.Equal(t, "Waiting for approval in Jellyfin", d.status.Text)
 	assert.Contains(t, drawn(t, d).Plain(), "Waiting for approval in Jellyfin")
 	assert.Equal(t, -1, d.control(actionControl), "an add that waits on a code has no action button")
+	assert.Equal(t, []string{switchControl, copyCodeControl, cancelControl}, d.buttons())
 
-	_, closed := land(t, d, wait)
+	copied, closed := d.Click(d.control(copyCodeControl))
+	require.NotNil(t, copied)
+	assert.False(t, closed)
+	assert.Equal(t, ask.CopyMsg{Text: accounts.BoardQuickCode}, copied())
+
+	_, closed = land(t, d, wait)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start", "add"}, adder.Calls)
 
@@ -207,6 +213,7 @@ func TestQuickConnectStops(t *testing.T) {
 
 	d.Key("x", "x")
 	assert.Empty(t, d.pending.Code(), "the address changed")
+	assert.Equal(t, -1, d.control(copyCodeControl), "no code, no Copy code")
 
 	_, _, ok := d.Land(wait())
 	assert.True(t, ok)

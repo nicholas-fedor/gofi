@@ -148,7 +148,7 @@ func TestYouTubeEditAlone(t *testing.T) {
 	assert.Equal(t, 0, d.offset(), "the name hides while the code shows")
 	assert.Equal(t, -1, d.control(nameControl))
 	assert.Nil(t, d.field())
-	assert.Equal(t, []string{copyControl, cancelControl}, d.buttons())
+	assert.Equal(t, []string{copyControl, copyCodeControl, cancelControl}, d.buttons())
 
 	frame := drawn(t, d).Plain()
 	assert.Contains(t, frame, "╭─ Edit YouTube")
@@ -333,7 +333,7 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, tea.SetClipboard("https://www.google.com/device")(), cmd())
+	assert.Equal(t, ask.CopyMsg{Text: "https://www.google.com/device"}, cmd())
 
 	designtest.Keys(t, d, keymap.Space, "a")
 	assert.True(t, d.alone())

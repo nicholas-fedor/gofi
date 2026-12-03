@@ -229,7 +229,7 @@ func TestPasteWaitKeys(t *testing.T) {
 	copied, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
 	assert.False(t, closed)
-	assert.Equal(t, tea.SetClipboard(d.paste.Prompt().URL)(), copied(), "Copy link copies the sign-in page's link")
+	assert.Equal(t, ask.CopyMsg{Text: d.paste.Prompt().URL}, copied(), "Copy link copies the sign-in page's link")
 
 	d.Key(keymap.NextFocus, "")
 	assert.Equal(t, d.control(cancelControl), d.focus.At)

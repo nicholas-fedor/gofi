@@ -5,8 +5,6 @@ package account
 
 import (
 	"errors"
-	"fmt"
-	"strings"
 	"testing"
 	"time"
 
@@ -140,7 +138,8 @@ func TestCountdown(t *testing.T) {
 }
 
 // TestCopyLink covers Copy link, which is in focus as the dialog opens. It copies the page to
-// enter the code on, by key and by click. It also covers Cancel, which closes the dialog.
+// enter the code on, by key and by click. Copy code follows it and copies the code as plex.tv gave
+// it. It also covers Cancel, which closes the dialog.
 func TestCopyLink(t *testing.T) {
 	t.Parallel()
 
@@ -151,11 +150,19 @@ func TestCopyLink(t *testing.T) {
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
-	assert.Contains(t, strings.ToLower(fmt.Sprintf("%T", cmd())), "clipboard")
+	assert.Equal(t, ask.CopyMsg{Text: d.shown().Code.Link}, cmd())
 
 	cmd, closed = d.Click(d.control(copyControl))
 	assert.NotNil(t, cmd)
 	assert.False(t, closed)
+
+	require.NotEmpty(t, d.pending.Code())
+	assert.Equal(t, []string{copyControl, copyCodeControl, cancelControl}, d.buttons())
+
+	cmd, closed = d.Click(d.control(copyCodeControl))
+	require.NotNil(t, cmd)
+	assert.False(t, closed)
+	assert.Equal(t, ask.CopyMsg{Text: d.pending.Code()}, cmd())
 
 	_, closed = d.Click(d.control(cancelControl))
 	assert.True(t, closed)

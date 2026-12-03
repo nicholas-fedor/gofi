@@ -18,7 +18,7 @@
 │                      ││     │  ◐ Waiting for approval in Jellyfin                      │                             │
 │                      ││╭─ Pl│                                                          │──────────── ▲ not linked ─╮ │
 │                      │││ Not│                                                          │                           │ │
-│                      │││ Cre│   Use password                                  Cancel   │Sign in    Edit    Remove  │ │
+│                      │││ Cre│   Use password    Copy code                     Cancel   │Sign in    Edit    Remove  │ │
 │                      ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     ╰──────────────────────────────────────────────────────────╯                             │
 │                      ││                                                                                              │

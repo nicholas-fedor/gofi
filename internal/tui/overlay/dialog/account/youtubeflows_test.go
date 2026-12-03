@@ -148,7 +148,7 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	assert.True(t, d.alone())
 	assert.Equal(t, googletest.UserCode, d.pending.Code())
 	assert.Equal(t, d.control(copyControl), designtest.Focused(t, d))
-	assert.Equal(t, []string{copyControl, cancelControl}, d.buttons())
+	assert.Equal(t, []string{copyControl, copyCodeControl, cancelControl}, d.buttons())
 	_, countdown, found := strings.Cut(designtest.StatusLine(t, d).Text, signindialog.ExpiresCopy)
 	require.True(t, found, "the status line counts the code down")
 
