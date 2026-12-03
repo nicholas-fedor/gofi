@@ -546,7 +546,7 @@ func TestTab(t *testing.T) {
 }
 
 // TestHelp covers the keys the help overlay names for the view: the keys that add and find
-// stations while the stations show, and none while Browse shows in their place.
+// stations while the stations show, and Browse's own while Browse shows in their place.
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
@@ -557,7 +557,13 @@ func TestHelp(t *testing.T) {
 		{Caps: "b", Text: "browse", Keys: []string{keymap.Browse}},
 	}}, newEmpty(t, time.Now).Help())
 
-	assert.Equal(t, keymap.Group{Title: "", Entries: nil}, browsingOver(t, nil).Help(), "Browse shows")
+	assert.Equal(t, keymap.Group{Title: "BROWSE", Entries: []keymap.Entry{
+		{Caps: "/", Text: "search", Keys: []string{keymap.Search}},
+		{Caps: "f", Text: "filter", Keys: []string{keymap.Filter}},
+		{Caps: "ctrl+o", Text: "sort", Keys: []string{keymap.SortMenu}},
+		{Caps: "a", Text: "add station", Keys: []string{keymap.Add}},
+		{Caps: "ctrl+r", Text: "refresh", Keys: []string{keymap.Refresh}},
+	}}, browsingOver(t, nil).Help(), "Browse shows")
 }
 
 // TestRadioOpen covers the first opening listing the stations and later ones listing nothing,

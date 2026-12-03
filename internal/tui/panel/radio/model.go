@@ -201,14 +201,13 @@ func Tab() view.Tab {
 }
 
 // Help returns the keys that add and find stations, which the help overlay names after the
-// global groups while the stations show. Browse, while it shows in their place, takes keys of its
-// own, which the help does not name.
+// global groups while the stations show. While Browse shows in their place, it names Browse's own.
 //
 // Returns:
-//   - keymap.Group: the RADIO group, or a group with no entries while Browse shows.
+//   - keymap.Group: the RADIO group, or Browse's BROWSE group while Browse shows.
 func (s *State) Help() keymap.Group {
 	if s.browse.Showing() {
-		return keymap.Group{Title: "", Entries: nil}
+		return s.browse.Help()
 	}
 
 	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{

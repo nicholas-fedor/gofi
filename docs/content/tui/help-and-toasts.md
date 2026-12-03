@@ -54,14 +54,15 @@ esc       back
 P         add to playlist
 ```
 
-| Where                          | Its group                                                  |
-|--------------------------------|------------------------------------------------------------|
-| Sources                        | `n` add, `e` edit, `t` test, `i` in search, `x` remove     |
-| Queue                          | `K` `J` move, `x` remove, `c` clear, `S` shuffle           |
-| Radio, while the stations show | `n` add station, `e` edit, `i` import, `b` browse          |
-| Playlists, over gofi's lists   | `n` new playlist, `e` rename, `x` delete                   |
-| One of your playlists          | `K` `J` move, `x` remove, `e` rename, `X` delete           |
-| Favorites                      | `x` remove                                                 |
+| Where                          | Its group                                                                |
+|--------------------------------|--------------------------------------------------------------------------|
+| Sources                        | `n` add, `e` edit, `t` test, `i` in search, `x` remove                   |
+| Queue                          | `K` `J` move, `x` remove, `c` clear, `S` shuffle                         |
+| Radio, while the stations show | `n` add station, `e` edit, `i` import, `b` browse                        |
+| Radio, while Browse shows      | `/` search, `f` filter, `ctrl+o` sort, `a` add station, `ctrl+r` refresh |
+| Playlists, over gofi's lists   | `n` new playlist, `e` rename, `x` delete                                 |
+| One of your playlists          | `K` `J` move, `x` remove, `e` rename, `X` delete                         |
+| Favorites                      | `x` remove                                                               |
 
 Elsewhere the overlay shows only the first three groups.
 

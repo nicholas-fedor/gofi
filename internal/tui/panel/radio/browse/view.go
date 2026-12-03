@@ -51,6 +51,8 @@ const (
 const (
 	// Title is the panel's title and the last part of the breadcrumb.
 	Title = "Browse"
+	// helpTitle heads Browse's keys in the help overlay.
+	helpTitle = "BROWSE"
 	// searchCopy is the hint in the empty search field.
 	searchCopy = "Search stations…"
 	// loadingCopy follows style.GlyphLoading while the first stations load.

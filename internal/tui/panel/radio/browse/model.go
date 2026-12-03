@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/form"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -137,6 +138,24 @@ func (s *Browser) ClosePicker() {
 	if s.Picking() {
 		s.filters.Close()
 	}
+}
+
+// Help returns the keys Browse takes in its own way, which the help overlay names after the global
+// groups while Browse shows:
+//   - / for the search field, f for the first filter and ctrl+o for the sort.
+//   - a to add the station under the cursor to the user's own.
+//   - ctrl+r to ask radio-browser.info again.
+//
+// Returns:
+//   - keymap.Group: the BROWSE group.
+func (s *Browser) Help() keymap.Group {
+	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
+		{Caps: keymap.Search, Text: "search", Keys: []string{keymap.Search}},
+		{Caps: keymap.Filter, Text: "filter", Keys: []string{keymap.Filter}},
+		{Caps: keymap.SortMenu, Text: "sort", Keys: []string{keymap.SortMenu}},
+		{Caps: keymap.Add, Text: "add station", Keys: []string{keymap.Add}},
+		{Caps: keymap.Refresh, Text: "refresh", Keys: []string{keymap.Refresh}},
+	}}
 }
 
 // Open shows Browse in the Radio list's place. Its first query starts the first time it opens,
