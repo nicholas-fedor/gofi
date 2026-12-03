@@ -49,18 +49,18 @@ const (
 
 // The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
 // order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
-// then exactly.
+// then exactly. An album missing what an order sorts by comes after every album that has it.
 const (
-	// artistOrder lists the albums by artist and then title.
-	artistOrder = "a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
+	// artistOrder lists the albums by artist and then title, the albums without an artist last.
+	artistOrder = "a.who = '', a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
 	// addedOrder lists the albums with the latest change to any of their files first.
 	addedOrder = "a.added DESC, " + artistOrder
-	// nameOrder lists the albums by title.
-	nameOrder = "a.album COLLATE NOCASE, a.album, " + artistOrder
+	// nameOrder lists the albums by title, the albums without a title last.
+	nameOrder = "a.album = '', a.album COLLATE NOCASE, a.album, " + artistOrder
 	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
-	// carries. It lists the oldest first and then by title. Albums without a year have year 0, so
-	// they come first.
-	yearOrder = "a.year, " + nameOrder
+	// carries. It lists the oldest first and then by title. Albums without a year have year 0,
+	// and come last.
+	yearOrder = "a.year = 0, a.year, " + nameOrder
 )
 
 // errBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.

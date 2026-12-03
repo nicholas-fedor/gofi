@@ -82,6 +82,8 @@ The grid shows each album as its cover with the title, artist and year below. `â
 | Most played    | By the server's play counts                                       |
 | Random         | One shuffled sample of up to 100 albums. `ctrl+r` draws a new one |
 
+In your music folders, albums without a title, an artist or a year come last in the order that sorts by it.
+
 An artist's albums, opened from a search, have their own order, **Year** by default. Both choices last until gofi quits. When you switch to a source without the chosen order, the list falls back to Recently added, and the order comes back on a source that has it.
 
 Below a rule, the menu offers **Favorites only**, which lists the source's favorite albums alone, newest first, each with its track count and length as the source gives its tracks. The sort picker then reads `sort Favorites only â–¾`, and the panel's title and its bottom border count the favorites. An artist's albums offer no Favorites only.
@@ -131,7 +133,7 @@ An artist's albums join the queue one at a time, each as soon as its tracks load
 
 ## Tracks
 
-`3` opens Tracks, every track of the source with its **Title**, **Artist**, **Album** and **Length**. Local tracks are listed by artist, then album, disc and track number. A server lists them in its own order. A Subsonic server without OpenSubsonic support lists no tracks, and the view says `no track listing on` and the server's name.
+`3` opens Tracks, every track of the source with its **Title**, **Artist**, **Album** and **Length**. Local tracks are listed by artist, then album, disc and track number, with the tracks that have no artist tag last. A server lists them in its own order. A Subsonic server without OpenSubsonic support lists no tracks, and the view says `no track listing on` and the server's name.
 
 | Key     | Does                                                                                       |
 |---------|--------------------------------------------------------------------------------------------|

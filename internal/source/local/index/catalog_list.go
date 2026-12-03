@@ -19,10 +19,12 @@ const (
 	// trackTotal selects how many local tracks the index holds.
 	trackTotal = "SELECT COUNT(*) FROM tracks"
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
-	// album. Each compares ignoring ASCII case first and then by the exact name, so the tracks of
-	// an artist's album stay together. Disc, track number and path follow, so every page of the
-	// listing is stable.
-	trackOrder = "t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
+	// album, with the tracks without an artist last. Each name compares ignoring ASCII case first
+	// and then exactly, so the tracks of an artist's album stay together. Disc, track number and
+	// path follow, so every page of the listing is stable. The tracks_listing index holds the same
+	// terms.
+	trackOrder = "t.artist = '', t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, " +
+		"t.track_no, t.path"
 )
 
 // Artists returns one page of the local album artists, by name ignoring ASCII case and then

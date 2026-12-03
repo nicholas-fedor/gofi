@@ -18,11 +18,8 @@ import (
 // listOrder lists the paths of the listing tests' index in the order of the track listing, by
 // each track's own artist. So Black Milk, whose artist is Massive Attack feat. Elizabeth
 // Fraser, follows every track of Massive Attack. It does not sit in Mezzanine, the album it is
-// filed under.
+// filed under. The tracks without an artist come last.
 var listOrder = []string{
-	"/music/Loose/untagged.wav",
-	"/music/Demos/a.wav",
-	"/music/Demos/b.wav",
 	"/music/AIR/Talkie Walkie/01 Venus.flac",
 	"/music/air/Moon Safari/01 La femme d'argent.flac",
 	"/music/Björk/Homogenic/02 Jóga.ogg",
@@ -36,6 +33,9 @@ var listOrder = []string{
 	"/music/Loose/jam.flac",
 	"/music/YOASOBI/THE BOOK/01 夜に駆ける.flac",
 	"/music/宇多田ヒカル/First Love/01 Automatic.flac",
+	"/music/Loose/untagged.wav",
+	"/music/Demos/a.wav",
+	"/music/Demos/b.wav",
 }
 
 // TestCatalogArtists covers paging through the local album artists:
@@ -172,7 +172,7 @@ func TestCatalogTracks(t *testing.T) {
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 
-	page, err := listCatalog(t).Tracks(t.Context(), catalog.ListQuery{Offset: 12, Limit: 1})
+	page, err := listCatalog(t).Tracks(t.Context(), catalog.ListQuery{Offset: 9, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Track]{Items: []catalog.Track{{
 		Source:    testKey,
@@ -325,6 +325,37 @@ func listRows() []indexRow {
 			trackNo: 1, year: 2004,
 		},
 	)
+}
+
+// TestCatalogTracksUsesIndex covers the track listing's order matching the tracks_listing index
+// term for term, so SQLite serves each page from the index rather than sorting every track. An
+// order that drifts from the index would still list right, but slowly on a large library.
+func TestCatalogTracksUsesIndex(t *testing.T) {
+	t.Parallel()
+
+	c := listCatalog(t)
+
+	rows, err := c.db.Read().QueryContext(t.Context(),
+		`EXPLAIN QUERY PLAN SELECT `+trackColumns+` FROM tracks t ORDER BY `+trackOrder+` LIMIT 5 OFFSET 0`)
+	require.NoError(t, err)
+
+	defer func() { require.NoError(t, rows.Close()) }()
+
+	var plan []string
+
+	for rows.Next() {
+		var (
+			id, parent, unused int
+			detail             string
+		)
+
+		require.NoError(t, rows.Scan(&id, &parent, &unused, &detail))
+
+		plan = append(plan, detail)
+	}
+
+	require.NoError(t, rows.Err())
+	assert.Equal(t, []string{"SCAN t USING INDEX tracks_listing"}, plan)
 }
 
 // listCatalog returns a catalog over the small test index and two more albums whose artists
