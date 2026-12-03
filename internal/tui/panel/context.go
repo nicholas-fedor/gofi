@@ -103,9 +103,9 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 	return places
 }
 
-// sharedEntries returns the entries of a track's, an album's or an artist's context menu that the
-// shared keys act with: Add to playlist… on a track or an album, and Favorite, or Unfavorite on a
-// favorite, while gofi keeps favorites.
+// sharedEntries returns the entries of a track's, an album's or an artist's context menu, or a
+// favorite's, that the shared keys act with: Add to playlist… on a track or an album, and
+// Favorite, or Unfavorite on a favorite, while gofi keeps favorites.
 //
 // Parameters:
 //   - row: the row.
@@ -113,34 +113,47 @@ func (p *Panel) places(row *view.Row) []menu.ContextItem {
 // Returns:
 //   - []menu.ContextItem: the entries, or none for a row of any other kind.
 func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
-	var (
-		entries  []menu.ContextItem
-		favorite bool
-	)
+	var entries []menu.ContextItem
 
-	addTo := menu.ContextItem{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo}
+	if _, ok := rowAlbum(row); ok {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.AddToPlaylistLabel, Key: keymap.AddTo})
+	}
 
+	favorite, ok := p.favored(row)
+	if !ok || p.lookup == nil {
+		return entries
+	}
+
+	label := caption.FavoriteLabel
+	if favorite {
+		label = caption.UnfavoriteLabel
+	}
+
+	return append(entries, menu.ContextItem{Ask: nil, Label: label, Key: keymap.Favorite})
+}
+
+// favored reports whether a row is a favorite. A row of Favorites is one, and a track, an album or
+// an artist is one when the marks say so.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - favorite: whether the row is a favorite.
+//   - ok: whether the row is one the favorite key acts on here.
+func (p *Panel) favored(row *view.Row) (favorite, ok bool) { //nolint:nonamedreturns // Same-type returns need names.
 	switch {
+	case row.Favorite != nil:
+		return true, true
 	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
-		entries, favorite = append(entries, addTo), p.marks.Track(&row.Track)
+		return p.marks.Track(&row.Track), true
 	case row.Kind == favorites.KindAlbum && row.Album.Ref != "":
-		entries, favorite = append(entries, addTo), p.marks.Album(&row.Album)
+		return p.marks.Album(&row.Album), true
 	case row.Kind == favorites.KindArtist && row.Artist.Ref != "":
-		favorite = p.marks.Artist(&row.Artist)
+		return p.marks.Artist(&row.Artist), true
 	default:
-		return nil
+		return false, false
 	}
-
-	if p.lookup != nil {
-		label := caption.FavoriteLabel
-		if favorite {
-			label = caption.UnfavoriteLabel
-		}
-
-		entries = append(entries, menu.ContextItem{Ask: nil, Label: label, Key: keymap.Favorite})
-	}
-
-	return entries
 }
 
 // rowAlbum returns the album a track's or an album's row belongs to, as far as the row knows it.
@@ -150,9 +163,11 @@ func (p *Panel) sharedEntries(row *view.Row) []menu.ContextItem {
 //
 // Returns:
 //   - catalog.Album: the album: a track's names its source, its ref, its title and its artist.
-//   - bool: whether the row is a track or an album with a ref.
+//   - bool: whether the row is a track or an album with a ref, or an album of Favorites.
 func rowAlbum(row *view.Row) (catalog.Album, bool) {
 	switch {
+	case row.Kind == favorites.KindAlbum && row.Favorite != nil:
+		return row.Favorite.AsAlbum(), true
 	case row.Kind == favorites.KindTrack && row.Track.Ref != "":
 		track := &row.Track
 

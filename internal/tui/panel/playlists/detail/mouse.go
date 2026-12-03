@@ -6,7 +6,12 @@ package detail
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // Click acts on a click of one of the detail's zones.
@@ -38,6 +43,35 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// Context acts on a right click of a row: it selects the row, as a click does, and gives its title
+// and the detail's own entries of its context menu.
+//
+// A track takes Play, Add to queue and Add playlist. On one of the user's playlists it also takes
+// Move up and Move down, each left out where the entry cannot move that way, then Remove. An album
+// or an artist of Favorites takes Open, and a station takes Play.
+//
+// Parameters:
+//   - tag: the tag of the zone the right click hit.
+//
+// Returns:
+//   - view.ContextMenu: the row's title and the detail's own entries of its menu.
+//   - bool: whether the zone is a loaded row of the detail.
+func (d *Detail) Context(tag any) (view.ContextMenu, bool) {
+	zone, ok := tag.(detail.RowZone)
+	if !ok {
+		return view.ContextMenu{}, false
+	}
+
+	d.list.Point(zone.Index)
+
+	row, ok := d.Focused()
+	if !ok {
+		return view.ContextMenu{}, false
+	}
+
+	return view.ContextMenu{Title: row.Title(), Entries: d.contextEntries(&row)}, true
 }
 
 // DoubleClick acts on a double-click of a track, which selects the track and plays from it.
@@ -81,4 +115,41 @@ func (*Detail) Backs(tag any) bool {
 	_, ok := tag.(detail.BackZone)
 
 	return ok
+}
+
+// contextEntries returns the detail's own entries of a row's context menu, each naming the key
+// that does the same.
+//
+// Parameters:
+//   - row: the row under the cursor.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
+	switch row.Kind {
+	case favorites.KindAlbum, favorites.KindArtist:
+		return []menu.ContextItem{{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter}}
+	case favorites.KindStation:
+		return []menu.ContextItem{{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter}}
+	default:
+		// A track takes the entries below.
+	}
+
+	entries := append(view.PlayEntries(),
+		menu.ContextItem{Ask: nil, Label: caption.AddPlaylistLabel, Key: keymap.AddAlbum})
+	if !d.edits() {
+		return entries
+	}
+
+	at := d.list.Pos.Cursor
+
+	if at > 0 {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveUpLabel, Key: keymap.MoveUp})
+	}
+
+	if at < len(d.entries)-1 {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveDownLabel, Key: keymap.MoveDown})
+	}
+
+	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
 }

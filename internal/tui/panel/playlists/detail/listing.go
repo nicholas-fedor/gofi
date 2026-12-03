@@ -4,39 +4,28 @@
 package detail
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Row is the Row under the cursor of the playlist detail, which the favorite and add to playlist
-// keys act on: a favorite of Favorites, a play of Recently played, or a track.
-type Row struct {
-	// Favorite is the row of Favorites, or nil.
-	Favorite *favorites.Favorite
-	// Play is the row of Recently played, or nil.
-	Play *history.Play
-	// Track is the row's track.
-	Track catalog.Track
-	// Kind is what the row is.
-	Kind favorites.Kind
-}
-
-// Row returns the row under the cursor.
+// Focused returns the row under the cursor, which the shared keys act on: a favorite of Favorites,
+// a play of Recently played, or a track.
 //
 // Returns:
-//   - Row: the row.
+//   - view.Row: the row.
 //   - bool: whether the cursor is on a loaded row.
-func (d *Detail) Row() (Row, bool) {
+func (d *Detail) Focused() (view.Row, bool) {
 	at := d.list.Pos.Cursor
 
 	if at >= len(d.list.Tracks) {
-		return Row{Favorite: nil, Play: nil, Track: catalog.Track{}, Kind: favorites.AnyKind}, false
+		return view.Row{}, false
 	}
 
-	row := Row{Favorite: nil, Play: nil, Track: d.list.Tracks[at], Kind: favorites.KindTrack}
+	row := view.RowOf(favorites.KindTrack)
+
+	row.Track = d.list.Tracks[at]
 
 	switch d.builtin() {
 	case library.FavoritesRef:

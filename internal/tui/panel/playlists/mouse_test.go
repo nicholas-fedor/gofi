@@ -89,7 +89,8 @@ func TestListZones(t *testing.T) {
 
 // TestContext covers a right click on a playlist's row or card selecting it and giving its title
 // with Open, Play, Shuffle and Add to queue. A playlist of a source's own has no Rename… or
-// Delete…. A zone that is not a playlist's, and any zone while the detail shows, has no menu.
+// Delete…. A zone that is not a playlist's has no menu. While the detail shows, a right click of
+// its row gives the detail's menu of the row, titled with the row.
 func TestContext(t *testing.T) {
 	t.Parallel()
 
@@ -117,6 +118,11 @@ func TestContext(t *testing.T) {
 
 	_, _, ok = r.s.Context(rowZone{Index: 0})
 	assert.False(t, ok, "the detail shows")
+
+	own, cmd, ok = r.s.Context(widget.RowZone{Index: 1})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, lister.Tracks[1].Title, own.Title, "the detail's menu of its row")
 }
 
 // TestDetailZones covers the zones of the detail. A click selects a video and the wheel moves the

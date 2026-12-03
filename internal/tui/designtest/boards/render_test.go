@@ -195,7 +195,7 @@ func stateFor(file string) playback.State {
 	case strings.HasPrefix(board, "album-detail-120x36") && board != "album-detail-120x36-discs":
 		return detailState()
 	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
-		board == "playlist-detail-120x36-delete":
+		board == "playlist-detail-120x36-delete", board == "playlist-detail-120x36-context-menu":
 		return playlists.LateNightPlayback()
 	case strings.HasPrefix(board, "radio-120x36"), board == "help-overlay-120x36-radio":
 		return radiotest.ScreenPlayback()

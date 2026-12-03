@@ -121,6 +121,23 @@ In the Playlists view, a right click on a playlist's row or card opens its menu 
 ╰─────────────────────╯
 ```
 
+In a playlist's detail, a right click on a track opens its menu with Play, Add to queue and Add playlist, which adds the whole playlist as `A` does there. In one of gofi's own playlists, Move up, Move down and Remove follow, as `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down.
+
+```text
+╭─ Roads ─────────────────╮
+│ Play              enter │
+│ Add to queue          a │
+│ Add playlist          A │
+│ Move up               K │
+│ Move down             J │
+│ Remove                x │
+│ Add to playlist…      P │
+│ Favorite              * │
+╰─────────────────────────╯
+```
+
+Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play.
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

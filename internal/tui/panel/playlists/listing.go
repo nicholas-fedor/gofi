@@ -78,16 +78,7 @@ func (s *State) Focused() (view.Row, bool) {
 		return view.Row{}, false
 	}
 
-	focused, ok := s.detail.Row()
-	if !ok {
-		return view.Row{}, false
-	}
-
-	row := view.RowOf(focused.Kind)
-
-	row.Track, row.Favorite, row.Play = focused.Track, focused.Favorite, focused.Play
-
-	return row, true
+	return s.detail.Focused()
 }
 
 // Marked appends the keys of the tracks of the playlist detail that have loaded.

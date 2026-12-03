@@ -89,17 +89,20 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 // Context acts on a right click of a row or a card: it selects the playlist, as a click does, and
 // gives its title and the entries of its context menu: Open, Play, Shuffle and Add to queue, and
 // on one of gofi's own playlists Rename… and Delete…. The row that creates a playlist has no menu.
+// While the detail shows, a right click of its row gives the detail's menu of the row.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
 //
 // Returns:
-//   - view.ContextMenu: the playlist's title and the view's own entries of its menu.
+//   - view.ContextMenu: the row's title and the view's own entries of its menu.
 //   - tea.Cmd: what selecting the playlist started, or nil.
 //   - bool: whether the zone has a menu.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	if s.detail != nil {
-		return view.ContextMenu{}, nil, false
+		own, ok := s.detail.Context(tag)
+
+		return own, nil, ok
 	}
 
 	switch tag.(type) {

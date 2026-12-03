@@ -43,6 +43,26 @@ func ownListsContextBoard(t *testing.T, board string, width, height int) *rig.Ri
 	return r
 }
 
+// ownDetailContextBoard builds the board of Late Night's detail with a right click on Roads, its
+// second entry, which moves the cursor there and opens the entry's context menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func ownDetailContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := ownBoard(keepLateNight, playlists.OwnCursor)(t, board, width, height)
+	r.RightClick(contextCol, playlistDetailContextRow)
+
+	return r
+}
+
 // ownBoards returns how the rig builds these Playlists boards of gofi's own lists:
 //   - the listing, newest first, with the cursor on Late Night.
 //   - the same with the help overlay open.
@@ -53,6 +73,7 @@ func ownListsContextBoard(t *testing.T, board string, width, height int) *rig.Ri
 //   - the Recently played detail, with its 1,204 plays and the cursor on Glory Box.
 //   - Late Night's detail, with three of its entries favorites, and with the Rename playlist dialog
 //     or the dialog that asks before it is deleted open over it.
+//   - the same with a right click on Roads, which opens its context menu.
 //
 // Each board plays Dissolved Girl from YouTube. The sidebar counts Navidrome's 11 playlists and
 // YouTube's 14, which the Playlists view listed before it listed gofi's own.
@@ -81,6 +102,8 @@ func ownBoards(board string) (boardBuild, bool) {
 		return ownBoard(keepPlays, 1, repeat(keymap.Down, 5)...), true
 	case "playlist-detail-120x36-gofi":
 		return ownBoard(keepLateNight, playlists.OwnCursor, repeat(keymap.Down, 6)...), true
+	case "playlist-detail-120x36-context-menu":
+		return ownDetailContextBoard, true
 	case "playlist-detail-120x36-rename":
 		return ownBoard(keepLateNight, playlists.OwnCursor, append(repeat(keymap.Down, 6), keymap.Edit)...), true
 	case "playlist-detail-120x36-delete":

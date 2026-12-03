@@ -94,7 +94,7 @@ func (d *Detail) Key(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the ask, or nil.
 //   - bool: whether the key was one of them.
 func (d *Detail) builtinKey(key string) (tea.Cmd, bool) {
-	row, ok := d.Row()
+	row, ok := d.Focused()
 
 	switch {
 	case !ok:
@@ -142,7 +142,7 @@ func (d *Detail) detailKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the play or the ask, or nil.
 //   - bool: whether the row is one enter acts on.
-func (d *Detail) openRow(row *Row) (tea.Cmd, bool) {
+func (d *Detail) openRow(row *view.Row) (tea.Cmd, bool) {
 	switch {
 	case row.Kind == favorites.KindStation && row.Favorite != nil:
 		return d.playStation(row.Favorite.Ref), true

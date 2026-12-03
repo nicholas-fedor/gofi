@@ -1,0 +1,110 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package detail
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
+)
+
+// TestContext covers the detail's own entries of a row's context menu, which a right click of the
+// row gives after it moves the cursor there:
+//   - a track of another source's playlist takes Play, Add to queue and Add playlist.
+//   - a track of one of the user's playlists also takes Move up, Move down and Remove, without
+//     Move up on its first entry or Move down on its last.
+//   - an album or an artist of Favorites takes Open, and a station of Favorites or of Recently
+//     played takes Play.
+func TestContext(t *testing.T) {
+	t.Parallel()
+
+	tracks := []menu.ContextItem{
+		{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+		{Ask: nil, Label: caption.AddPlaylistLabel, Key: keymap.AddAlbum},
+	}
+	up := menu.ContextItem{Ask: nil, Label: caption.MoveUpLabel, Key: keymap.MoveUp}
+	down := menu.ContextItem{Ask: nil, Label: caption.MoveDownLabel, Key: keymap.MoveDown}
+	remove := menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove}
+	open := []menu.ContextItem{{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter}}
+	play := []menu.ContextItem{{Ask: nil, Label: caption.PlayLabel, Key: keymap.Enter}}
+
+	last := playliststest.LateNightTracks - 1
+
+	// tests lists the rows right clicked and the entries each gives.
+	tests := []struct {
+		rig  func(t *testing.T) *rig
+		name string
+		want []menu.ContextItem
+		row  int
+	}{
+		{likedRig, "a video of Liked Music", tracks, 1},
+		{ownRig, "the first entry of Late Night", append(tracks[:3:3], down, remove), 0},
+		{ownRig, "an entry of Late Night", append(tracks[:3:3], up, down, remove), 1},
+		{ownRig, "the last entry of Late Night", append(tracks[:3:3], up, remove), last},
+		{favoritesRig, "a favorite track", tracks, 0},
+		{favoritesRig, "a favorite album", open, 1},
+		{favoritesRig, "a favorite station", play, 3},
+		{favoritesRig, "a favorite artist", open, 4},
+		{recentRig, "a station's play", play, 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := tt.rig(t)
+
+			own, ok := r.d.Context(detail.RowZone{Index: tt.row})
+			require.True(t, ok)
+			assert.Equal(t, tt.row, r.d.list.Pos.Cursor)
+
+			row, _ := r.d.Focused()
+			assert.Equal(t, view.ContextMenu{Title: row.Title(), Entries: tt.want}, own)
+		})
+	}
+}
+
+// TestContextZones covers right clicks the detail gives no menu for: the Play button, and a row
+// past the loaded ones.
+func TestContextZones(t *testing.T) {
+	t.Parallel()
+
+	r := likedRig(t)
+
+	_, ok := r.d.Context(detail.PlayZone{Shuffle: false})
+	assert.False(t, ok, "the Play button")
+
+	_, ok = r.d.Context(detail.RowZone{Index: len(r.d.list.Tracks)})
+	assert.False(t, ok, "no loaded row")
+}
+
+// ownRig returns Late Night's detail, as builtinRig does.
+func ownRig(t *testing.T) *rig {
+	t.Helper()
+
+	return builtinRig(t, playliststest.OwnCursor)
+}
+
+// favoritesRig returns the Favorites detail, as builtinRig does.
+func favoritesRig(t *testing.T) *rig {
+	t.Helper()
+
+	return builtinRig(t, 0)
+}
+
+// recentRig returns the Recently played detail, as builtinRig does.
+func recentRig(t *testing.T) *rig {
+	t.Helper()
+
+	return builtinRig(t, 1)
+}

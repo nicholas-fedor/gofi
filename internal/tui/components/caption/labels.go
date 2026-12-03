@@ -75,6 +75,14 @@ const (
 	AddToQueueLabel = "Add to queue"
 	// AddAlbumLabel adds a track's whole album to the queue.
 	AddAlbumLabel = "Add album"
+	// AddPlaylistLabel adds a track's whole playlist to the queue.
+	AddPlaylistLabel = "Add playlist"
+	// MoveUpLabel moves an entry of a playlist one place up.
+	MoveUpLabel = "Move up"
+	// MoveDownLabel moves an entry of a playlist one place down.
+	MoveDownLabel = "Move down"
+	// RemoveLabel removes an entry from a playlist.
+	RemoveLabel = "Remove"
 	// AddToPlaylistLabel opens the Add to playlist menu for it.
 	AddToPlaylistLabel = "Add to playlist…"
 	// FavoriteLabel marks it as a favorite.
