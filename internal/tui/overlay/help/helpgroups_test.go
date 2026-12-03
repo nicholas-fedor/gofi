@@ -382,7 +382,7 @@ func TestDrawHelpBoard(t *testing.T) {
 
 		frame := designtest.Frame(t, "help-overlay-120x36.txt")
 		// box is where the board draws the overlay, border included.
-		box := layout.Rect{Col: 14, Row: 5, Width: 92, Height: 19}
+		box := layout.Rect{Col: 14, Row: 5, Width: 92, Height: 20}
 		before := r.Lines()
 
 		require.Len(t, frame, 36)
@@ -431,7 +431,7 @@ func TestDrawHelpStyles(t *testing.T) {
 		{name: "description", want: pal.Style(theme.TextMuted, theme.Surface, false), col: 57, row: 12, grid: false},
 		{name: "blank", want: pal.Style(theme.Text, theme.Surface, false), col: 60, row: 18, grid: false},
 		{name: "mouse line", want: pal.Style(theme.TextDim, theme.Surface, false), col: 17, row: 22, grid: false},
-		{name: "close hint", want: pal.Style(theme.TextDim, theme.Surface, false), col: 95, row: 22, grid: false},
+		{name: "close hint", want: pal.Style(theme.TextDim, theme.Surface, false), col: 95, row: 23, grid: false},
 		{name: "dimmed text", want: pal.Style(theme.TextDim, theme.Background, false), col: 27, row: 4, grid: false},
 		{
 			name: "dimmed cursor row", want: pal.Style(theme.TextDim, theme.SurfaceAlt, false), col: 110,

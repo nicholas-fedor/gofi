@@ -65,7 +65,7 @@ P         add to playlist
 
 Elsewhere the overlay shows only the first three groups.
 
-Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
+Its footer covers the mouse: `Mouse: click selects · double-click plays · right-click opens a menu · scroll · click the bar to seek`.
 
 In a short window the overlay leaves out its blank rows first, then its footer, and its lowest keys only after that. Without the footer, `esc close` shows in the overlay's bottom border. At 80×24 every key still shows this way.
 

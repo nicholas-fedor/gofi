@@ -20,9 +20,9 @@
 │             │  ctrl+s    source menu                                                                   │  23   66:07 │
 │             │  ctrl+o    sort menu                                                                     │  12   47:36 │
 │             │                                                                                          │  11   48:36 │
-│             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │   4   48:27 │
-│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯  14   48:03 │
-│                      ││  Untrue                                  Burial                            2007   13   50:42 │
+│             │  Mouse: click selects · double-click plays · right-click opens a menu · scroll           │   4   48:27 │
+│             │  click the bar to seek                                                         esc close │  14   48:03 │
+│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯  13   50:42 │
 │                      ││  Discovery                               Daft Punk                         2001   14   60:50 │
 │                      ││  Heaven or Las Vegas                     Cocteau Twins                     1990   10   37:47 │
 │                      ││  Pink Moon                               Nick Drake                        1972   11   28:22 │

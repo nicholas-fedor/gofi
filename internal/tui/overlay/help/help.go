@@ -149,5 +149,7 @@ func Groups(bound *Bindings) []keymap.Group {
 // Returns:
 //   - []string: the parts, in order.
 func mouse() []string {
-	return []string{"Mouse: click selects", "double-click plays", "scroll", "click the bar to seek"}
+	return []string{
+		"Mouse: click selects", "double-click plays", "right-click opens a menu", "scroll", "click the bar to seek",
+	}
 }

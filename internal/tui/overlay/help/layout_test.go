@@ -8,13 +8,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // boardBox returns where the help overlay board draws the overlay, border included.
 func boardBox() layout.Rect {
-	return layout.Rect{Col: 14, Row: 5, Width: 92, Height: 19}
+	return layout.Rect{Col: 14, Row: 5, Width: 92, Height: 20}
 }
 
 // boardArea returns the area the overlay centers in on the board: the window above the player.
@@ -44,10 +45,10 @@ func TestFit(t *testing.T) {
 		// footer is how many lines the mouse line takes.
 		footer int
 	}{
-		{name: "board", area: boardArea(), want: boardBox(), columns: 3, footer: 1},
+		{name: "board", area: boardArea(), want: boardBox(), columns: 3, footer: 2},
 		{
 			name: "offset", area: layout.Rect{Col: 10, Row: 5, Width: 100, Height: 20}, want: boardBox(), columns: 3,
-			footer: 1,
+			footer: 2,
 		},
 		{
 			name: "packed", area: layout.Rect{Col: 0, Row: 0, Width: 80, Height: 22}, want: layout.Rect{Col: 0, Row: 1, Width: 79, Height: 20},
@@ -59,15 +60,15 @@ func TestFit(t *testing.T) {
 		},
 		{
 			name: "two columns", area: layout.Rect{Col: 0, Row: 0, Width: 60, Height: 34},
-			want: layout.Rect{Col: 2, Row: 2, Width: 55, Height: 30}, columns: 2, footer: 2,
+			want: layout.Rect{Col: 2, Row: 1, Width: 55, Height: 31}, columns: 2, footer: 3,
 		},
 		{
 			name: "one column", area: layout.Rect{Col: 0, Row: 0, Width: 37, Height: 20},
-			want: layout.Rect{Col: 3, Row: 0, Width: 30, Height: 20}, columns: 1, footer: 5,
+			want: layout.Rect{Col: 3, Row: 0, Width: 30, Height: 20}, columns: 1, footer: 6,
 		},
 		{
 			name: "narrower than a column", area: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 10},
-			want: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 10}, columns: 1, footer: 5,
+			want: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 10}, columns: 1, footer: 6,
 		},
 	}
 
@@ -89,12 +90,16 @@ func TestFit(t *testing.T) {
 func TestWrapFooter(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []string{"Mouse: click selects · double-click plays · scroll · click the bar to seek"},
-		wrapFooter(87))
-	assert.Equal(t, []string{"Mouse: click selects · double-click plays · scroll · click the bar to seek", ""},
-		wrapFooter(85))
-	assert.Equal(t, []string{"Mouse: click selects · double-click plays · scroll", "click the bar to seek"},
-		wrapFooter(72))
+	full := "Mouse: click selects · double-click plays · right-click opens a menu · scroll · click the bar to seek"
+
+	assert.Equal(t, []string{full}, wrapFooter(200))
+	assert.Equal(t, []string{full, ""}, wrapFooter(canvas.Width(full)), "no room for the close hint")
+	assert.Equal(t, []string{
+		"Mouse: click selects · double-click plays · right-click opens a menu · scroll", "click the bar to seek",
+	}, wrapFooter(87))
+	assert.Equal(t, []string{
+		"Mouse: click selects · double-click plays", "right-click opens a menu · scroll · click the bar to seek", "",
+	}, wrapFooter(60))
 }
 
 // TestFitFourGroups covers a view's own group after the global table: at the board's width,
