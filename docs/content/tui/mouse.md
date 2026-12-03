@@ -190,6 +190,25 @@ In the Sources view, a right click on a card opens its menu with the card's butt
 
 In Settings › Appearance, a right click on a theme moves the cursor to it, which previews it, and opens its menu with Use theme, New from this…, Edit… and Export…. They do what `enter`, `n`, `e` and the Export… button do.
 
+A right click on the main panel where it holds no row, such as below a short list, opens the view's own menu, titled with the view:
+
+| View | Entries |
+|------|---------|
+| Albums, Playlists | Show as grid or Show as list, Sort…, Source…, Find…, Refresh. gofi's own lists offer New playlist… in place of Find…. |
+| Tracks | Sort…, Source…, Find…, Refresh |
+| Artists | Source…, Find…, Refresh |
+| Queue | Shuffle, Repeat with the mode it switches to, Clear |
+| Radio | Add station…, Import M3U/PLS…, Browse, Refresh |
+| Sources | Add source |
+
+```text
+╭─ Queue ───────╮
+│ Shuffle     S │
+│ Repeat one  r │
+│ Clear       c │
+╰───────────────╯
+```
+
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
 ## The mini player

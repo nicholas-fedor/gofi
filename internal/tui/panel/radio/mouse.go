@@ -88,6 +88,10 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return own, cmd, true
 	}
 
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	zone, ok := tag.(rowZone)
 	if !ok {
 		return view.ContextMenu{}, nil, false
@@ -185,4 +189,24 @@ func (s *State) favoriteEntry(stream string) []menu.ContextItem {
 	}
 
 	return []menu.ContextItem{{Ask: nil, Label: label, Key: keymap.Favorite}}
+}
+
+// background returns the Radio view's own menu, for a right click where no station lies: Add
+// station…, Import M3U/PLS…, Browse where the view has the directory, and Refresh.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	entries := []menu.ContextItem{
+		{Ask: nil, Label: caption.AddStationLabel, Key: keymap.New},
+		{Ask: nil, Label: caption.ImportStationsLabel, Key: keymap.Import},
+	}
+
+	if s.browse != nil {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.BrowseLabel, Key: keymap.Browse})
+	}
+
+	entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.RefreshLabel, Key: keymap.Refresh})
+
+	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }

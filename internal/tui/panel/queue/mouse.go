@@ -6,6 +6,9 @@ package queue
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -61,6 +64,10 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: nil, as selecting an entry starts no command.
 //   - bool: whether the zone is an entry's row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	zone, ok := tag.(rowZone)
 	if !ok {
 		return view.ContextMenu{}, nil, false
@@ -120,6 +127,21 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	cmd, _ := s.Key(key, "")
 
 	return cmd, true
+}
+
+// background returns the Queue view's own menu, for a right click where no entry lies: Shuffle,
+// Repeat with the mode r switches to, and Clear, as the toolbar's buttons do.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	next := playback.NextRepeat(s.rt.State().Repeat)
+
+	return view.ContextMenu{Title: title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.ShuffleLabel, Key: keymap.ShuffleQueue},
+		{Ask: nil, Label: caption.RepeatLabel + " " + next.String(), Key: keymap.Repeat},
+		{Ask: nil, Label: caption.ClearLabel, Key: keymap.Clear},
+	}, Places: nil}
 }
 
 // markToolbar marks the buttons of the Queue toolbar, which act as their keys do:

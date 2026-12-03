@@ -64,6 +64,18 @@ const (
 	Halves = 2
 )
 
+// Holds reports whether a cell lies inside the rectangle.
+//
+// Parameters:
+//   - col: the cell's column.
+//   - row: the cell's row.
+//
+// Returns:
+//   - bool: whether it does.
+func (r Rect) Holds(col, row int) bool {
+	return col >= r.Col && col < r.Col+r.Width && row >= r.Row && row < r.Row+r.Height
+}
+
 // For picks the layout for a window size.
 //
 // Parameters:

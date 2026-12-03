@@ -21,13 +21,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
+// Cells of the 120x36 board where nothing is drawn: below the queue in the main panel, and in the
+// sidebar beside it.
+const (
+	// blankCol is a column of the main panel.
+	blankCol = 60
+	// blankRow is a row below the queue's entries.
+	blankRow = 20
+	// sidebarBlankCol is a column of the sidebar.
+	sidebarBlankCol = 5
+)
+
 // TestContextClick covers the context menu of an album, which the main panel opens on a right click
 // of its row:
 //   - titled with the album, with the shared entries after the view's own and Go to artist below
 //     the rule, since the local files name the album's artist and gofi lists them.
 //   - its Favorite entry presses the favorite key on the album, after which the entry reads
 //     Unfavorite.
-//   - a right click on the table's head opens no menu.
+//   - a right click on the table's head opens the Albums view's own menu, which acts on no album.
 func TestContextClick(t *testing.T) {
 	t.Parallel()
 
@@ -54,10 +65,13 @@ func TestContextClick(t *testing.T) {
 
 		r.Press(keymap.Esc)
 
-		before := r.Frame()
 		col, row = r.Cell("Length")
 		r.RightClick(col, row)
-		assert.Equal(t, before, r.Frame(), "no menu on the table's head")
+
+		frame = r.Frame()
+		require.Contains(t, frame, "─ Albums ─", "the table's head opens the view's own menu")
+		assert.Contains(t, frame, "│ Sort…")
+		assert.NotContains(t, frame, "Add to playlist…")
 	})
 }
 
@@ -209,5 +223,36 @@ func TestPlayingContext(t *testing.T) {
 		r.RightClick(col, row)
 		require.Contains(t, r.Frame(), "─ "+angel.Title+" ─")
 		assert.NotContains(t, r.Frame(), "Open Now playing", "the view shows")
+	})
+}
+
+// TestBackgroundContext covers a right click where the main panel holds no zone, which opens the
+// view's own menu titled with the view and with no shared entries, and one on the sidebar's empty
+// rows, which opens none.
+func TestBackgroundContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		angel := queue.ItemOf(library.LocalTrack("Angel"))
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		}))
+		r.Press(panelview.TabQueue.Key())
+
+		r.RightClick(blankCol, blankRow)
+
+		frame := r.Frame()
+		require.Contains(t, frame, "─ Queue ─")
+		assert.Contains(t, frame, "│ Shuffle")
+		assert.Contains(t, frame, "│ Clear")
+		assert.NotContains(t, frame, "Add to playlist…", "no row, no shared entries")
+
+		r.Press(keymap.Esc)
+
+		before := r.Frame()
+		r.RightClick(sidebarBlankCol, blankRow)
+		assert.Equal(t, before, r.Frame(), "no menu on the sidebar's empty rows")
 	})
 }

@@ -104,6 +104,10 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return s.detail.Context(tag)
 	}
 
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	switch tag.(type) {
 	case rowZone, cardZone:
 		cmd, _ := s.Click(tag)
@@ -188,6 +192,22 @@ func (s *State) pointRow(index int) tea.Cmd {
 	s.albums.Point(index)
 
 	return s.load()
+}
+
+// background returns the Albums view's own menu, for a right click where no row or card lies:
+// Show as grid or Show as list, Sort…, Source…, Find… and Refresh.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	layout := caption.ShowGridLabel
+	if s.grid.On() {
+		layout = caption.ShowListLabel
+	}
+
+	entries := append([]menu.ContextItem{view.LayoutEntry(layout), view.SortEntry()}, view.BrowseEntries()...)
+
+	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }
 
 // markColumns marks the titles of the Albums table's columns that name an order the active source

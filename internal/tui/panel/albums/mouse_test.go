@@ -170,3 +170,20 @@ func TestColumnOrder(t *testing.T) {
 	_, ok := columnOrder(3)
 	assert.False(t, ok, "the length names no order")
 }
+
+// TestBackground covers a right click on the panel's background giving the Albums view's own menu:
+// Show as grid while the list shows, Sort…, Source…, Find… and Refresh.
+func TestBackground(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	own, cmd, ok := s.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{
+		Title: title, Entries: append([]menu.ContextItem{
+			view.LayoutEntry(caption.ShowGridLabel), view.SortEntry(),
+		}, view.BrowseEntries()...), Places: nil,
+	}, own)
+}

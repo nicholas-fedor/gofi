@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -103,6 +104,10 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		own, ok := s.detail.Context(tag)
 
 		return own, nil, ok
+	}
+
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
 	}
 
 	switch tag.(type) {
@@ -224,4 +229,34 @@ func (s *State) pointRow(index int) tea.Cmd {
 	s.playlists.Point(index)
 
 	return s.load()
+}
+
+// background returns the Playlists view's own menu, for a right click where no row or card lies:
+// Show as grid or Show as list, Sort…, then Source…, Find… and Refresh. gofi's own lists take New
+// playlist… in place of Find…, which finds only in a source's playlists.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	layout := caption.ShowGridLabel
+	if s.grid.On() {
+		layout = caption.ShowListLabel
+	}
+
+	entries := []menu.ContextItem{view.LayoutEntry(layout), view.SortEntry()}
+
+	if s.key != source.PlaylistsKey {
+		return view.ContextMenu{Title: title, Entries: append(entries, view.BrowseEntries()...), Places: nil}
+	}
+
+	if s.editsList() {
+		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.NewPlaylistLabel, Key: keymap.New})
+	}
+
+	entries = append(entries,
+		menu.ContextItem{Ask: nil, Label: caption.SourceMenuLabel, Key: keymap.SourceMenu},
+		menu.ContextItem{Ask: nil, Label: caption.RefreshLabel, Key: keymap.Refresh},
+	)
+
+	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }

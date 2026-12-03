@@ -33,7 +33,8 @@ type addToAsk struct {
 
 // ContextClick opens the context menu of the zone a right click hit, at the pointer, as
 // [Panel.OpenContext] does. The view the main panel shows puts its cursor on the row and gives its
-// own entries and the row the shared entries act on. A zone with no menu leaves the menu closed.
+// own entries and the row the shared entries act on. On the panel's background the view gives its
+// own menu alone. A zone with no menu leaves the menu closed.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit, or nil for no zone.
@@ -57,8 +58,11 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 
 	var focused *view.Row
 
-	if shown, ok := part.Focused(); ok {
-		focused = &shown
+	// The view's own menu of the panel's background acts on no row.
+	if _, background := tag.(view.BackgroundZone); !background {
+		if shown, ok := part.Focused(); ok {
+			focused = &shown
+		}
 	}
 
 	p.OpenContext(own, focused, col, row)

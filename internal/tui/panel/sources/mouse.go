@@ -108,6 +108,10 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, nil, false
 	}
 
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	switch zone := tag.(type) {
 	case cardZone:
 		s.cursor = zone.Index
@@ -211,6 +215,17 @@ func (s *State) menuClick(tag any) tea.Cmd {
 
 		return nil
 	}
+}
+
+// background returns the Sources view's own menu, for a right click where no card lies: Add
+// source, which opens the add source menu as n does.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	return view.ContextMenu{Title: Title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.AddSourceLabel, Key: keymap.New},
+	}, Places: nil}
 }
 
 // buttonEntries returns the context menu entries of a source card's buttons, each naming the key

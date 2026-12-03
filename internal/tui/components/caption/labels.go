@@ -85,6 +85,30 @@ const (
 	NewFromThemeLabel = "New from this…"
 	// ExportLabel exports a theme as a file.
 	ExportLabel = "Export…"
+	// ShowGridLabel shows a list's items as a grid of covers.
+	ShowGridLabel = "Show as grid"
+	// ShowListLabel shows a list's items as rows.
+	ShowListLabel = "Show as list"
+	// SortLabel opens the sort menu of a list.
+	SortLabel = "Sort…"
+	// SourceMenuLabel opens the source menu of a list.
+	SourceMenuLabel = "Source…"
+	// FindLabel opens a find in the open list.
+	FindLabel = "Find…"
+	// RefreshLabel asks the source for its list again.
+	RefreshLabel = "Refresh"
+	// RepeatLabel cycles the repeat mode, followed by the mode it switches to.
+	RepeatLabel = "Repeat"
+	// ClearLabel removes every queue entry but the current one.
+	ClearLabel = "Clear"
+	// NewPlaylistLabel opens the dialog that names a new playlist.
+	NewPlaylistLabel = "New playlist…"
+	// AddStationLabel opens the Add station dialog.
+	AddStationLabel = "Add station…"
+	// ImportStationsLabel opens the Import M3U/PLS dialog.
+	ImportStationsLabel = "Import M3U/PLS…"
+	// BrowseLabel opens the station finder.
+	BrowseLabel = "Browse"
 	// RenameLabel opens the dialog that renames it.
 	RenameLabel = "Rename…"
 	// DeleteLabel opens the dialog that asks before it is deleted.

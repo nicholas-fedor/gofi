@@ -10,6 +10,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
+// BackgroundZone is the main panel where no zone of the view lies. A right click there opens the
+// view's own menu, such as a list's Sort… and Refresh, which the view gives for this tag.
+type BackgroundZone struct{}
+
 // ContextMenu is a view's part of the context menu of the row a right click hit: the title the
 // menu shows and the entries that are the view's own. The TUI adds the entries the shared keys
 // act with on the row [Shown.Focused] returns.
@@ -20,6 +24,39 @@ type ContextMenu struct {
 	Entries []menu.ContextItem
 	// Places are the view's own places, such as Open Queue, which follow the row's own places.
 	Places []menu.ContextItem
+}
+
+// BrowseEntries returns the entries a list of a source takes from the keys every such list binds:
+// Source…, Find… and Refresh, as ctrl+s, f and ctrl+r do.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func BrowseEntries() []menu.ContextItem {
+	return []menu.ContextItem{
+		{Ask: nil, Label: caption.SourceMenuLabel, Key: keymap.SourceMenu},
+		{Ask: nil, Label: caption.FindLabel, Key: keymap.Find},
+		{Ask: nil, Label: caption.RefreshLabel, Key: keymap.Refresh},
+	}
+}
+
+// LayoutEntry returns the entry that switches a list between its rows and its grid, as v does.
+//
+// Parameters:
+//   - label: the layout the list does not show yet, [caption.ShowGridLabel] or
+//     [caption.ShowListLabel].
+//
+// Returns:
+//   - menu.ContextItem: the entry.
+func LayoutEntry(label string) menu.ContextItem {
+	return menu.ContextItem{Ask: nil, Label: label, Key: keymap.ViewToggle}
+}
+
+// SortEntry returns the entry that opens a list's sort menu, as ctrl+o does.
+//
+// Returns:
+//   - menu.ContextItem: the entry.
+func SortEntry() menu.ContextItem {
+	return menu.ContextItem{Ask: nil, Label: caption.SortLabel, Key: keymap.SortMenu}
 }
 
 // PlayEntries returns the entries a track's context menu takes from a list where enter plays the

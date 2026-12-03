@@ -183,3 +183,16 @@ func TestArtistsSourceMenu(t *testing.T) {
 	s.Open()
 	assert.False(t, s.Menu())
 }
+
+// TestBackground covers a right click on the panel's background giving the Artists view's own
+// menu: Source…, Find… and Refresh.
+func TestBackground(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	own, cmd, ok := s.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{Title: title, Entries: view.BrowseEntries(), Places: nil}, own)
+}

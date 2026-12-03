@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestClick covers a click on a row selecting its track, keeping the rows that show where they
@@ -127,4 +128,19 @@ func runCommands(cmd tea.Cmd) []tea.Msg {
 	}
 
 	return msgs
+}
+
+// TestBackground covers a right click on the panel's background giving the Tracks view's own menu:
+// Sort…, Source…, Find… and Refresh.
+func TestBackground(t *testing.T) {
+	t.Parallel()
+
+	state, _, _ := shownTracks(t, 250, 250)
+
+	own, cmd, ok := state.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{
+		Title: title, Entries: append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...), Places: nil,
+	}, own)
 }

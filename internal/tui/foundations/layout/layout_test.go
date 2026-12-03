@@ -74,3 +74,17 @@ func TestWide(t *testing.T) {
 	assert.False(t, Wide(FullMinWidth-SidebarWidth-1))
 	assert.False(t, Wide(compactMinWidth))
 }
+
+// TestRectHolds covers the cells a rectangle holds: its corners inside, and the cells just past its
+// right and bottom edges outside.
+func TestRectHolds(t *testing.T) {
+	t.Parallel()
+
+	r := Rect{Col: 2, Row: 3, Width: 4, Height: 5}
+
+	assert.True(t, r.Holds(2, 3))
+	assert.True(t, r.Holds(5, 7))
+	assert.False(t, r.Holds(6, 3), "past the right edge")
+	assert.False(t, r.Holds(2, 8), "past the bottom edge")
+	assert.False(t, r.Holds(1, 3), "before the left edge")
+}

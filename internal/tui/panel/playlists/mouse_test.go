@@ -185,3 +185,30 @@ func TestDetailZones(t *testing.T) {
 func second[T any](_ T, handled bool) bool {
 	return handled
 }
+
+// TestBackground covers a right click on the panel's background giving the Playlists view's own
+// menu: Show as grid, Sort…, Source…, Find… and Refresh on a source's playlists, and none while a
+// detail shows.
+func TestBackground(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
+
+	own, cmd, ok := r.s.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{
+		Title: title, Entries: append([]menu.ContextItem{
+			view.LayoutEntry(caption.ShowGridLabel), view.SortEntry(),
+		}, view.BrowseEntries()...), Places: nil,
+	}, own)
+
+	cmd, _ = r.s.DoubleClick(rowZone{Index: 1})
+	settle(t, r.s, cmd)
+	require.True(t, r.s.detailed())
+
+	_, _, ok = r.s.Context(view.BackgroundZone{})
+	assert.False(t, ok, "the detail shows")
+}

@@ -23,6 +23,7 @@ import (
 //     on Black Milk. Black Milk, Glory Box and Kelly Watch the Stars are favorites.
 //   - the help overlay over the Queue board.
 //   - the Queue board with a right click on Teardrop, which opens its context menu.
+//   - the Queue board with a right click below the queue, which opens the view's own menu.
 //   - the Now playing board, with the board's audio output and the play sent to Last.fm and
 //     ListenBrainz.
 //
@@ -40,11 +41,33 @@ func viewBoards(board string) (boardBuild, bool) {
 		return queueHelpBoard, true
 	case "queue-120x36-context-menu":
 		return queueContextBoard, true
+	case "queue-120x36-panel-menu":
+		return queuePanelMenuBoard, true
 	case "now-playing-120x36":
 		return nowPlayingBoard, true
 	default:
 		return nil, false
 	}
+}
+
+// queuePanelMenuBoard builds the Queue board with a right click on the blank rows below the queue,
+// which opens the Queue's own menu below the pointer.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func queuePanelMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := queueBoard(t, board, width, height)
+	r.RightClick(queueBlankCol, queueBlankRow)
+
+	return r
 }
 
 // queueContextBoard builds the Queue board with a right click on Teardrop, the third entry,

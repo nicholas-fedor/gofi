@@ -62,6 +62,10 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: what selecting the row started, or nil.
 //   - bool: whether the zone has a menu.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	zone, ok := tag.(rowZone)
 	if !ok {
 		return view.ContextMenu{}, nil, false
@@ -159,6 +163,15 @@ func (s *State) point(pane pane, index int) tea.Cmd {
 	default:
 		return nil
 	}
+}
+
+// background returns the Artists view's own menu, for a right click where no row lies: Source…,
+// Find… and Refresh.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	return view.ContextMenu{Title: title, Entries: view.BrowseEntries(), Places: nil}
 }
 
 // markColumn marks the rows of a column of the Artists view. Notes, such as a loading line, get

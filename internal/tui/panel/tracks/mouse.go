@@ -6,6 +6,7 @@ package tracks
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -52,6 +53,10 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 //   - bool: whether the zone is a row.
 func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
+	if _, ok := tag.(view.BackgroundZone); ok {
+		return s.background(), nil, true
+	}
+
 	zone, ok := tag.(rowZone)
 	if !ok {
 		return view.ContextMenu{}, nil, false
@@ -120,4 +125,15 @@ func (s *State) point(index int) tea.Cmd {
 	s.list.Point(index)
 
 	return s.load()
+}
+
+// background returns the Tracks view's own menu, for a right click where no row lies: Sort…,
+// Source…, Find… and Refresh.
+//
+// Returns:
+//   - view.ContextMenu: the menu.
+func (s *State) background() view.ContextMenu {
+	entries := append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...)
+
+	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }

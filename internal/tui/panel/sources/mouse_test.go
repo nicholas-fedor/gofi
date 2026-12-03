@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestSourcesClick covers clicks on the view's zones:
@@ -225,4 +226,19 @@ func TestSourcesResize(t *testing.T) {
 
 	assert.Nil(t, s.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}))
 	assert.False(t, s.menuOpen())
+}
+
+// TestSourcesBackground covers a right click on the panel's background giving the Sources view's
+// own menu, Add source.
+func TestSourcesBackground(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
+
+	own, cmd, ok := s.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{Title: Title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.AddSourceLabel, Key: keymap.New},
+	}, Places: nil}, own)
 }

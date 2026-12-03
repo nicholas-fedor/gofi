@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // TestRadioClicks covers the mouse on the view's zones:
@@ -268,4 +269,29 @@ func browseZone(t *testing.T, s *State, text, want string) any {
 	require.Equal(t, want, fmt.Sprintf("%T %+v", tag, tag), "the zone under %q", text)
 
 	return tag
+}
+
+// TestRadioBackground covers a right click on the panel's background giving the Radio view's own
+// menu: Add station…, Import M3U/PLS… and Refresh, with Browse where the view has the directory.
+func TestRadioBackground(t *testing.T) {
+	t.Parallel()
+
+	s := radioWith(t, &fakePlayer{}, 27)
+
+	own, cmd, ok := s.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, title, own.Title)
+	assert.Equal(t, []menu.ContextItem{
+		{Ask: nil, Label: caption.AddStationLabel, Key: keymap.New},
+		{Ask: nil, Label: caption.ImportStationsLabel, Key: keymap.Import},
+		{Ask: nil, Label: caption.RefreshLabel, Key: keymap.Refresh},
+	}, own.Entries, "no directory, no Browse")
+
+	browsing, _, _ := browsingRadio(t)
+	browsing.browse.Close()
+
+	own, _, ok = browsing.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Contains(t, own.Entries, menu.ContextItem{Ask: nil, Label: caption.BrowseLabel, Key: keymap.Browse})
 }

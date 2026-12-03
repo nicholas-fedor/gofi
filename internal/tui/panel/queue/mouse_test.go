@@ -10,6 +10,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -144,4 +147,22 @@ func TestMarkToolbar(t *testing.T) {
 	narrow := canvas.New(area.Width, area.Height, pal.Base)
 	markToolbar(narrow, 0, -1, toolbarSegments(&st, pal), repeatZone{})
 	assert.Empty(t, narrow.Zones())
+}
+
+// TestBackground covers a right click on the panel's background giving the Queue view's own menu:
+// Shuffle, Repeat with the mode r switches to, and Clear.
+func TestBackground(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
+
+	own, cmd, ok := state.Context(view.BackgroundZone{})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, view.ContextMenu{Title: title, Entries: []menu.ContextItem{
+		{Ask: nil, Label: caption.ShuffleLabel, Key: keymap.ShuffleQueue},
+		{Ask: nil, Label: caption.RepeatLabel + " " + playback.NextRepeat(st.Repeat).String(), Key: keymap.Repeat},
+		{Ask: nil, Label: caption.ClearLabel, Key: keymap.Clear},
+	}, Places: nil}, own)
 }
