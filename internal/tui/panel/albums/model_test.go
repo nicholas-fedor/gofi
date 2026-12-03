@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -197,7 +198,7 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 
 	s := New(&view.Runtime{
 		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Call: testCall(t), Load: testLoad,
-		State: nil, Gone: nil, Now: library.BoardNow,
+		Run: designtest.Run(t), State: nil, Gone: nil, Now: library.BoardNow,
 	})
 
 	// The panel is measured before the source shows, which drops what the measure asked for.

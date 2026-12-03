@@ -59,6 +59,8 @@ type columnZone struct {
 //   - bool: whether the zone is the Albums view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	if cmd, ok := s.pickers.Click(tag); ok {
+		s.settleShelf()
+
 		return cmd, true
 	}
 

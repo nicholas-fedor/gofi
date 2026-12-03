@@ -37,7 +37,7 @@ func TestArtistsAsk(t *testing.T) {
 		files.ArtistQueries[len(files.ArtistQueries)-1])
 	assert.Nil(t, artistPager(nil), "a source that cannot list its artists has no pager")
 
-	albums, err := view.AlbumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
+	albums, err := view.AlbumPager(files, catalog.AlbumQuery{Artist: "artist-14", Sort: catalog.SortYear})(t.Context(), 0, catalog.DefaultPageSize)
 	require.NoError(t, err)
 	assert.Len(t, albums.Items, 5)
 	assert.Equal(t, catalog.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortYear},
@@ -54,7 +54,7 @@ func TestArtistsAsk(t *testing.T) {
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load artists")
 
-	_, err = view.AlbumPager(files, "artist-14", catalog.SortYear)(t.Context(), 0, catalog.DefaultPageSize)
+	_, err = view.AlbumPager(files, catalog.AlbumQuery{Artist: "artist-14", Sort: catalog.SortYear})(t.Context(), 0, catalog.DefaultPageSize)
 	require.ErrorContains(t, err, "load albums")
 
 	tracks, _ = s.askTracks()().(tracksMsg)

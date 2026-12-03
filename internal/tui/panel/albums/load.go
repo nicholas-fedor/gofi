@@ -100,6 +100,10 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 		s.startOver(msg.Why)
 
 		return s.load(), true
+	case shelvesMsg:
+		s.landShelves(&msg)
+
+		return nil, true
 	case view.TabKeyMsg:
 		s.detail.Close()
 
@@ -147,9 +151,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 	}
 
 	total, more := s.albums.Length()
-	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != catalog.SortRandom && !s.listsFavorites()
-
-	if !more && counts {
+	if !more && s.listsEvery() {
 		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
@@ -167,7 +169,8 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 }
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.
-// While the artist filter is set, the pages are filtered to the artist. While Favorites only
+// While the artist filter is set, the pages are filtered to the artist, and while a genre or a
+// decade is, to the genre's or the decade's albums. While Favorites only
 // lists them, the pages hold the source's favorite albums alone.
 //
 // Parameters:
@@ -176,13 +179,17 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 // Returns:
 //   - list.Pager[catalog.Album]: the pager, which reads nothing of the state when it asks.
 func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
-	browser, artist, order := src.Browser, s.artist.Ref, s.order.inUse(s.artist)
+	browser := src.Browser
+	query := catalog.AlbumQuery{
+		Artist: s.artist.Ref, Genre: s.shelf.genre, Decade: s.shelf.decade, Offset: 0, Limit: 0,
+		Sort: s.order.inUse(s.artist),
+	}
 
 	if s.listsFavorites() {
 		browser = library.FavoriteAlbums{Lister: s.rt.Favorites, Browser: browser, Key: src.Key}
 	}
 
-	return view.AlbumPager(browser, artist, order)
+	return view.AlbumPager(browser, query)
 }
 
 // startOver readies the listing to start over, as the reason it does asks.
@@ -193,6 +200,8 @@ func (s *State) startOver(why view.Relist) {
 	switch why {
 	case view.Switched:
 		s.filter(listedArtist{Ref: "", Name: ""})
+
+		s.shelf.genres, s.shelf.decades, s.shelf.menu = nil, nil, menuOrders
 		s.detail.Close()
 		s.Show()
 	case view.Rescanned:

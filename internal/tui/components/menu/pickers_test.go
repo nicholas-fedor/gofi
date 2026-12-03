@@ -196,6 +196,22 @@ func TestPickersAlone(t *testing.T) {
 	assert.Len(t, pickers.rows(designtest.Palette(t)), 1)
 }
 
+// TestPickersOpenSort covers opening the sort menu without its key, as a tab does once its entries
+// change: it opens on the entry in use, and a tab with no sort side opens nothing.
+func TestPickersOpenSort(t *testing.T) {
+	t.Parallel()
+
+	var sorted []int
+
+	pickers := NewPickers(fakeSources{entries: nil}, fakeSorts{sorted: &sorted, names: []string{"a", "b"}, inUse: 1})
+	pickers.OpenSort()
+	assert.Equal(t, sortPicker, pickers.bar.showing())
+
+	alone := NewPickers(fakeSources{entries: nil}, nil)
+	alone.OpenSort()
+	assert.False(t, alone.Menu())
+}
+
 // TestPickersSortsEmpty covers a sort menu with nothing to offer: it stays closed, and its picker
 // takes no click mark.
 func TestPickersSortsEmpty(t *testing.T) {

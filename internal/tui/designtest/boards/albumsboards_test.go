@@ -19,7 +19,8 @@ import (
 //   - the boards of the local files, with Moon Safari, the third album, under the cursor, and with
 //     or without the source or sort menu open, with the sidebar in focus, or as cards with
 //     Jellyfin offline.
-//   - the 120x36 sort menu board, which lists Navidrome's albums.
+//   - the 120x36 sort menu board, which lists Navidrome's albums, with Genre… and Decade… in it,
+//     with the menu of Navidrome's genres in its place, and with Trip hop's albums listed.
 //   - the 80x24 boards of Navidrome loading its first or second page, or failing to load its
 //     first or its sixth page.
 //   - the 80x24 board of one artist's local albums.
@@ -52,6 +53,13 @@ func albumsBoards(board string) (boardBuild, bool) {
 		return gridBoard, true
 	case "albums-120x36-sort-menu":
 		return serverSortBoard, true
+	case "albums-120x36-sort-menu-browse":
+		return shelfBoard(keymap.Down, keymap.Down, keymap.SortMenu), true
+	case "albums-120x36-genre-menu":
+		return shelfBoard(keymap.Down, keymap.Down, keymap.SortMenu, genreEntry, keymap.Enter), true
+	case "albums-120x36-genre":
+		return shelfBoard(keymap.Down, keymap.Down, keymap.SortMenu, genreEntry, keymap.Enter, tripHopEntry,
+			keymap.Enter), true
 	case "albums-80x24-first-page-loading":
 		return firstPageBoard, true
 	case "albums-80x24-load-failed":

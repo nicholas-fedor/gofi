@@ -4,6 +4,8 @@
 package caption
 
 import (
+	"strconv"
+
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -158,6 +160,19 @@ const (
 	GoToArtistLabel = "Go to artist"
 )
 
+// Entries of the sort menu that browse a source's albums by genre or decade, and the first entry
+// of each menu they open, from the Albums sort menu boards.
+const (
+	// GenreMenuLabel opens the menu of the source's genres.
+	GenreMenuLabel = "Genre…"
+	// DecadeMenuLabel opens the menu of the decades the source's albums come from.
+	DecadeMenuLabel = "Decade…"
+	// AnyGenreLabel lists the albums of every genre.
+	AnyGenreLabel = "Any genre"
+	// AnyDecadeLabel lists the albums of every decade.
+	AnyDecadeLabel = "Any decade"
+)
+
 // AppearanceLabel returns how an appearance choice names a ui.appearance value.
 //
 // Parameters:
@@ -189,4 +204,15 @@ func Selected(count int) string {
 	}
 
 	return format.Thousands(count) + " selected"
+}
+
+// Decade names a decade by its first year, as the decade menu and the breadcrumb show it.
+//
+// Parameters:
+//   - first: the decade's first year, such as 1990.
+//
+// Returns:
+//   - string: such as 1990s.
+func Decade(first int) string {
+	return strconv.Itoa(first) + "s"
 }

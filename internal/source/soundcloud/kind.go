@@ -163,6 +163,7 @@ func (k Kind) Connect(
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
+		Genres: nil, Decades: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: []catalog.AlbumSort{catalog.SortAdded},
 		PlaylistSorts: playlistSorts(),
 		Key:           acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: host,

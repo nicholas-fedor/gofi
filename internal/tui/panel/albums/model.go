@@ -54,6 +54,8 @@ type State struct {
 	held string
 	// pickers is the source and sort pickers in the panel's top border, with their menus.
 	pickers menu.Pickers
+	// shelf is the genre or decade the view lists, and what the sort menu lists.
+	shelf shelf
 	// order is the order of the listing and the orders the active source offers.
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
@@ -99,6 +101,7 @@ func New(rt *view.Runtime) *State {
 		order:   newOrder(),
 		grid:    grid.New(),
 		pickers: menu.Pickers{},
+		shelf:   shelf{genre: "", genres: nil, decades: nil, decade: 0, menu: menuOrders},
 	}
 
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
@@ -161,13 +164,14 @@ func (s *State) Show() {
 	s.held = ""
 }
 
-// filter sets the artist whose albums the view lists, or the zero filter for every album. The
-// caller lists the source again with Show and load.
+// filter sets the artist whose albums the view lists, or the zero filter for every album, in
+// place of a genre or a decade. The caller lists the source again with Show and load.
 //
 // Parameters:
 //   - artist: the artist.
 func (s *State) filter(artist listedArtist) {
 	s.artist = artist
+	s.shelf.genre, s.shelf.decade = "", 0
 }
 
 // keep moves the cursor back to the album it was on before the local files were listed again,
@@ -188,12 +192,22 @@ func (s *State) keep() {
 	s.held = ""
 }
 
+// listsEvery reports whether the view lists every album of the active source, in an order that
+// lists each once, so the listing's length counts the source's albums.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *State) listsEvery() bool {
+	return s.artist.Ref == "" && !s.shelf.filtered() && s.order.inUse(s.artist) != catalog.SortRandom &&
+		!s.listsFavorites()
+}
+
 // listsFavorites reports whether the view lists the active source's favorite albums alone.
 //
 // Returns:
 //   - bool: whether it does.
 func (s *State) listsFavorites() bool {
-	return s.order.favoritesOnly(s.artist, s.rt.Favorites != nil)
+	return s.order.favoritesOnly(s.artist, s.rt.Favorites != nil) && !s.shelf.filtered()
 }
 
 // rescan lists the active source again with the cursor and the scroll position kept, as after a

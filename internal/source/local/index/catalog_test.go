@@ -130,6 +130,38 @@ func TestCatalogAlbums(t *testing.T) {
 	}
 }
 
+// TestCatalogShelves covers browsing the index by genre and decade: the genres its albums carry in
+// name order, the decades they come from newest first, and the albums of one genre or one decade
+// in the listing's order, with the count of that listing.
+func TestCatalogShelves(t *testing.T) {
+	t.Parallel()
+
+	lib := fixtureCatalog(t)
+	ctx := t.Context()
+
+	genres, err := lib.Genres(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"J-Pop", "Trip Hop"}, genres)
+
+	decades, err := lib.Decades(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []int{2020, 2010, 1990}, decades)
+
+	page, err := lib.Albums(ctx, catalog.AlbumQuery{Genre: "Trip Hop", Limit: 10})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Mezzanine"}, albumTitles(page.Items))
+	assert.Equal(t, 1, page.Total)
+
+	page, err = lib.Albums(ctx, catalog.AlbumQuery{Decade: 1990, Limit: 10})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Blue Lines", "Protection", "First Love", "Homogenic"}, albumTitles(page.Items))
+	assert.Equal(t, 4, page.Total)
+
+	page, err = lib.Albums(ctx, catalog.AlbumQuery{Decade: 1990, Offset: 9, Limit: 10})
+	require.NoError(t, err)
+	assert.Equal(t, 4, page.Total, "a page past the end counts the decade's albums")
+}
+
 // TestCatalogAlbumOverlong covers an album whose tracks add up past the longest Duration, about
 // 292 years, as two files whose headers claim such lengths do. Its length is the longest
 // Duration rather than one that wraps.
@@ -345,9 +377,25 @@ func TestCatalogClosedStore(t *testing.T) {
 			},
 		},
 		{
+			name: "genres",
+			call: func(ctx context.Context) error {
+				_, err := lib.Genres(ctx)
+
+				return err
+			},
+		},
+		{
+			name: "decades",
+			call: func(ctx context.Context) error {
+				_, err := lib.Decades(ctx)
+
+				return err
+			},
+		},
+		{
 			name: "count albums",
 			call: func(ctx context.Context) error {
-				filter, args := albumFilter("Björk")
+				filter, args := albumFilter(&catalog.AlbumQuery{Artist: "Björk"})
 				_, err := lib.countAlbums(ctx, filter, args)
 
 				return err

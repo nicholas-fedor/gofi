@@ -149,7 +149,7 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		p.open(sortPicker)
+		p.OpenSort()
 
 		return nil, true
 	default:
@@ -163,6 +163,14 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 //   - bool: whether the source or the sort menu shows.
 func (p *Pickers) Menu() bool {
 	return p.bar.showing() != noPicker
+}
+
+// OpenSort opens the sort menu on the entry in use, as ctrl+o does, such as once its entries
+// change to what the last one chosen lists. A tab with no sort picker opens nothing.
+func (p *Pickers) OpenSort() {
+	if p.sorts != nil {
+		p.open(sortPicker)
+	}
 }
 
 // Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's

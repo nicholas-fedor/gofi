@@ -201,19 +201,20 @@ func PlayNext(ctx context.Context, player Player, items []queue.Item) error {
 	return nil
 }
 
-// AlbumPager returns what asks a source for a page of its albums, or of one artist's albums, in
-// an order.
+// AlbumPager returns what asks a source for a page of the albums a query names, such as one
+// artist's, one genre's or every album, in its order.
 //
 // Parameters:
 //   - browser: the source's browser.
-//   - artist: the Ref of the artist, or "" for every album.
-//   - order: the order of the albums.
+//   - query: the listing: its filter and its order. The pager sets its offset and limit.
 //
 // Returns:
 //   - list.Pager[catalog.Album]: the pager.
-func AlbumPager(browser source.Browser, artist string, order catalog.AlbumSort) list.Pager[catalog.Album] {
+func AlbumPager(browser source.Browser, query catalog.AlbumQuery) list.Pager[catalog.Album] {
 	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
-		page, err := browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: order})
+		query.Offset, query.Limit = offset, limit
+
+		page, err := browser.Albums(ctx, query)
 		if err != nil {
 			return catalog.Page[catalog.Album]{}, fmt.Errorf("load albums: %w", err)
 		}

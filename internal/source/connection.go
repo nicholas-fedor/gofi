@@ -51,6 +51,14 @@ type Connection struct {
 	// File names the file a track of the source plays from, whose Ref is ref, for the track
 	// details the frontends show. It is nil for a source whose tracks are no files of the user's.
 	File func(ref string) string
+	// Genres lists the genres the source's albums carry, in name order, for a source that lists
+	// the albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that
+	// cannot.
+	Genres func(ctx context.Context) ([]string, error)
+	// Decades lists the decades the source's albums come from, newest first, each by its first
+	// year, such as 1990, for a source that lists the albums of one decade when
+	// [catalog.AlbumQuery] names it. It is nil for a source that cannot.
+	Decades func(ctx context.Context) ([]int, error)
 	// Refresh drops every answer kept for the source, so its next listings ask it again. It is
 	// nil for a source whose answers are not kept.
 	Refresh func()

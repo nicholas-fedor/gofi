@@ -141,7 +141,7 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	filter, args := albumFilter(query.Artist)
+	filter, args := albumFilter(&query)
 
 	// The window count runs over the albums before LIMIT applies, so it counts the listing.
 	rows, err := c.db.Read().QueryContext(ctx, `
@@ -170,6 +170,86 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	}
 
 	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+}
+
+// Decades lists the decades the indexed albums come from, newest first, each by its first year.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []int: the decades, such as 1990, or none for an index with no dated album.
+//   - error: the query failure.
+func (c *Catalog) Decades(ctx context.Context) ([]int, error) {
+	rows, err := c.db.Read().QueryContext(ctx, `
+		SELECT DISTINCT a.year / ? * ? FROM albums a
+		WHERE a.album != '' AND a.year > 0
+		ORDER BY 1 DESC`, catalog.DecadeYears, catalog.DecadeYears)
+	if err != nil {
+		return nil, fmt.Errorf("list decades: %w", err)
+	}
+
+	defer rows.Close()
+
+	var decades []int
+
+	for rows.Next() {
+		var decade int
+
+		err = rows.Scan(&decade)
+		if err != nil {
+			return nil, fmt.Errorf("read decade: %w", err)
+		}
+
+		decades = append(decades, decade)
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("list decades: %w", err)
+	}
+
+	return decades, nil
+}
+
+// Genres lists the genres the indexed albums carry, in name order.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []string: the genres, or none for an index with no album that names one.
+//   - error: the query failure.
+func (c *Catalog) Genres(ctx context.Context) ([]string, error) {
+	rows, err := c.db.Read().QueryContext(ctx, `
+		SELECT DISTINCT a.genre FROM albums a
+		WHERE a.album != '' AND a.genre != ''
+		ORDER BY a.genre COLLATE NOCASE`)
+	if err != nil {
+		return nil, fmt.Errorf("list genres: %w", err)
+	}
+
+	defer rows.Close()
+
+	var genres []string
+
+	for rows.Next() {
+		var genre string
+
+		err = rows.Scan(&genre)
+		if err != nil {
+			return nil, fmt.Errorf("read genre: %w", err)
+		}
+
+		genres = append(genres, genre)
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("list genres: %w", err)
+	}
+
+	return genres, nil
 }
 
 // collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
@@ -274,20 +354,33 @@ func (c *Catalog) sourceTracks(tracks []local.Track) []catalog.Track {
 	return out
 }
 
-// albumFilter returns the condition that selects the albums of an album listing.
+// albumFilter returns the condition that selects the albums of an album listing: an artist's, a
+// genre's, a decade's, or every album.
 //
 // Parameters:
-//   - artist: the artist whose albums to list, or "" for every album.
+//   - query: the listing, whose artist, genre and decade the condition keeps to where they are set.
 //
 // Returns:
 //   - string: the condition on the albums table, aliased a.
 //   - []any: the arguments of the condition.
-func albumFilter(artist string) (string, []any) {
-	if artist == "" {
-		return "a.album != ''", nil
+func albumFilter(query *catalog.AlbumQuery) (string, []any) {
+	filter, args := "a.album != ''", []any{}
+
+	if query.Artist != "" {
+		filter, args = filter+" AND a.who = ?", append(args, query.Artist)
 	}
 
-	return "a.album != '' AND a.who = ?", []any{artist}
+	if query.Genre != "" {
+		filter, args = filter+" AND a.genre = ?", append(args, query.Genre)
+	}
+
+	if query.Decade != 0 {
+		filter += " AND a.year >= ? AND a.year < ?"
+
+		args = append(args, query.Decade, query.Decade+catalog.DecadeYears)
+	}
+
+	return filter, args
 }
 
 // albumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently

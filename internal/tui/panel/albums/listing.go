@@ -63,8 +63,8 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 	return s.grid.Art(s.albums, area)
 }
 
-// Crumbs returns the view's place: its title, then the artist while it lists one artist's albums,
-// then the album its detail shows.
+// Crumbs returns the view's place: its title, then the artist, the genre or the decade while it
+// lists their albums, then the album its detail shows.
 //
 // Returns:
 //   - []string: the place.
@@ -73,6 +73,10 @@ func (s *State) Crumbs() []string {
 
 	if s.artist.Ref != "" {
 		crumbs = append(crumbs, s.artist.Name)
+	}
+
+	if s.shelf.filtered() {
+		crumbs = append(crumbs, s.shelf.crumb())
 	}
 
 	if album, ok := s.detail.Album(); ok {

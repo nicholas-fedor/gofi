@@ -22,6 +22,12 @@ type ListQuery struct {
 type AlbumQuery struct {
 	// Artist is the Ref of the artist whose albums to list, or "" for every album.
 	Artist string
+	// Genre is the genre whose albums to list, as the source's genre list names it, or "" for
+	// every genre.
+	Genre string
+	// Decade is the first year of the decade whose albums to list, such as 1990, or 0 for every
+	// year.
+	Decade int
 	// Offset is how many albums of the listing come before the page.
 	Offset int
 	// Limit is the most albums the page holds.
@@ -70,6 +76,9 @@ type AlbumSort int
 // sorts them itself, and ties fall to the playlists' names and then their refs. Where a server
 // sorts them, ties fall to the server's own tiebreak. The zero value names no order.
 type PlaylistSort int
+
+// DecadeYears is how many years the decade [AlbumQuery.Decade] names spans.
+const DecadeYears = 10
 
 // TotalUnknown is the [Page.Total] of a listing whose source does not report its size.
 const TotalUnknown = -1

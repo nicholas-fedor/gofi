@@ -173,6 +173,11 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 		total = len(listing)
 	}
 
+	if query.Genre != "" || query.Decade != 0 {
+		listing = shelved(listing, &query)
+		total = len(listing)
+	}
+
 	first := min(query.Offset, len(listing))
 	last := min(first+query.Limit, len(listing))
 
@@ -196,7 +201,7 @@ func (b *AlbumsBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
 	page, err := b.Albums(ctx, catalog.AlbumQuery{
-		Artist: "", Offset: query.Offset, Limit: query.Limit, Sort: catalog.SortAdded,
+		Artist: "", Genre: "", Decade: 0, Offset: query.Offset, Limit: query.Limit, Sort: catalog.SortAdded,
 	})
 	if err != nil {
 		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
@@ -370,6 +375,21 @@ func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
 	}
 
 	return albums
+}
+
+// shelved returns the albums of a listing that the genre and the decade a query names hold.
+//
+// Parameters:
+//   - listing: the albums.
+//   - query: the query, whose genre and decade keep to where they are set.
+//
+// Returns:
+//   - []catalog.Album: the albums, in the listing's order.
+func shelved(listing []catalog.Album, query *catalog.AlbumQuery) []catalog.Album {
+	return slices.DeleteFunc(slices.Clone(listing), func(album catalog.Album) bool {
+		return (query.Genre != "" && album.Genre != query.Genre) ||
+			(query.Decade != 0 && (album.Year < query.Decade || album.Year >= query.Decade+catalog.DecadeYears))
+	})
 }
 
 // daysAgo returns an age of n days and five hours, so the board's added times stay clear of the

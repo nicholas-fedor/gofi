@@ -30,3 +30,11 @@ func TestSelected(t *testing.T) {
 	assert.Equal(t, "4 selected", Selected(4))
 	assert.Equal(t, "1,204 selected", Selected(1204))
 }
+
+// TestDecade covers a decade named by its first year.
+func TestDecade(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "1990s", Decade(1990))
+	assert.Equal(t, "2020s", Decade(2020))
+}

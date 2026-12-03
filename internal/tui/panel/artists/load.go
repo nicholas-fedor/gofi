@@ -253,7 +253,9 @@ func (s *State) pickArtist() tea.Cmd {
 	var pager list.Pager[catalog.Album]
 
 	if ref != "" {
-		pager = view.AlbumPager(s.browser, ref, s.order())
+		pager = view.AlbumPager(s.browser, catalog.AlbumQuery{
+			Artist: ref, Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: s.order(),
+		})
 	}
 
 	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager)

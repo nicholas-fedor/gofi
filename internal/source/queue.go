@@ -61,7 +61,9 @@ func ArtistAlbums(
 	ctx context.Context, browser Browser, artist string, order catalog.AlbumSort,
 ) ([]catalog.Album, error) {
 	page := func(ctx context.Context, offset int) (catalog.Page[catalog.Album], error) {
-		return browser.Albums(ctx, catalog.AlbumQuery{Artist: artist, Offset: offset, Limit: albumPage, Sort: order})
+		return browser.Albums(ctx, catalog.AlbumQuery{
+			Artist: artist, Genre: "", Decade: 0, Offset: offset, Limit: albumPage, Sort: order,
+		})
 	}
 
 	albums, err := catalog.Collect(ctx, albumPage, page)
@@ -86,7 +88,7 @@ func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
 	totals := Totals{Albums: catalog.TotalUnknown, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}
 
 	albums, err := conn.Browser.Albums(ctx,
-		catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortAdded})
+		catalog.AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortAdded})
 	if err != nil {
 		return Totals{}, fmt.Errorf("count albums: %w", err)
 	}

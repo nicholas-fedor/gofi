@@ -88,6 +88,12 @@ An artist's albums, opened from a search, have their own order, **Year** by defa
 
 Below a rule, the menu offers **Favorites only**, which lists the source's favorite albums alone, newest first, each with its track count and length as the source gives its tracks. The sort picker then reads `sort Favorites only ▾`, and the panel's title and its bottom border count the favorites. An artist's albums offer no Favorites only.
 
+### Browsing by genre or decade
+
+Below Favorites only, the menu offers **Genre…** and **Decade…** on a source that can list its albums that way: the local files for now. Genre… asks the source for its genres and shows them in the sort menu's place, with **Any genre** first. Decade… does the same with the decades the source's albums come from, newest first, such as `1990s`. Choosing one lists the albums of that genre or decade in the order chosen, and the breadcrumb ends with it, such as `gofi › Albums › Trip hop`. `esc` lists every album again, and Any does the same from the menu.
+
+One filter applies at a time: a genre, a decade or an artist's albums replaces the one before, and Favorites only lists every favorite album again. In the local files an album takes one genre, the last in name order among its tracks' genres, and the year of its latest track.
+
 ### Loading
 
 | Row                                | Means                                            |

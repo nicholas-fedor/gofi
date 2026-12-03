@@ -1,0 +1,36 @@
+  gofi › Albums › Trip hop             / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Albums 4 ─────  ≡ List  ▦ Grid  ─────────────── source Navidrome ▾ · sort Recently added ▾ ─╮
+│  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
+│▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││  Mezzanine                               Massive Attack                    1998   11   63:23 │
+│  ◇ Playlists       4 ││  Dummy                                   Portishead                        1994   11   49:16 │
+│  ≡ Queue 18        5 ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
+│  ◎ Radio           6 ││  Maxinquaye                              Tricky                            1995   12   57:50 │
+│                      ││                                                                                              │
+│  SOURCES           7 ││                                                                                              │
+│  ● Local       1,046 ││                                                                                              │
+│  ● Jellyfin          ││                                                                                              │
+│▎ ● Navidrome   2,104 ││                                                                                              │
+│  ▲ Plex      sign in ││                                                                                              │
+│  + Add source        ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────── 1–4 of 4 ─╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%                     Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                               ● Local  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

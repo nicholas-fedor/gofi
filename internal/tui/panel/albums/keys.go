@@ -39,7 +39,7 @@ var _ menu.Sorts = sorts{state: nil}
 //   - the grid's keys move between its cards and v shows the list or the grid.
 //   - enter opens the album under the cursor in the album detail.
 //   - a and A add the album under the cursor to the queue.
-//   - esc leaves an artist's albums, which the TUI handles.
+//   - esc leaves a genre's or a decade's albums, and an artist's albums, which the TUI handles.
 //   - the list keys move the cursor.
 //
 // Parameters:
@@ -51,7 +51,10 @@ var _ menu.Sorts = sorts{state: nil}
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	switch {
 	case s.pickers.Menu():
-		return s.pickers.Key(key)
+		cmd, ok := s.pickers.Key(key)
+		s.settleShelf()
+
+		return cmd, ok
 	case s.detail.Showing():
 		if key == keymap.PrevSource || key == keymap.NextSource {
 			return s.pickers.Key(key)
@@ -84,6 +87,7 @@ func (s *State) listFavorites() tea.Cmd {
 	}
 
 	s.order.favorites = true
+	s.shelf.genre, s.shelf.decade = "", 0
 
 	return s.listAgain()
 }
@@ -116,21 +120,27 @@ func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
 	return s.listAgain()
 }
 
-// InUse returns the entry the view lists in: Favorites only, or the order in use.
+// InUse returns the entry the view lists in: the genre or the decade in its menu, Favorites only,
+// or the order in use.
 //
 // Returns:
 //   - int: the entry.
 func (o sorts) InUse() int {
 	state := o.state
-	if state.listsFavorites() {
-		return len(state.order.offered)
-	}
 
-	return max(slices.Index(state.order.offered, state.order.inUse(state.artist)), 0)
+	switch {
+	case state.shelf.menu != menuOrders:
+		return state.shelf.inUse()
+	case state.listsFavorites():
+		return len(state.order.offered)
+	default:
+		return max(slices.Index(state.order.offered, state.order.inUse(state.artist)), 0)
+	}
 }
 
-// Names returns the sort menu's entries: each order the active source offers, and Favorites only
-// last while the view offers it.
+// Names returns the sort menu's entries: each order the active source offers, then Favorites only,
+// Genre… and Decade… where the view offers them. While a menu of genres or decades shows in its
+// place, its entries are Any and each genre or decade.
 //
 // Returns:
 //   - []string: the entries, or nil while the album detail shows.
@@ -140,47 +150,80 @@ func (o sorts) Names() []string {
 		return nil
 	}
 
-	names := make([]string, 0, len(state.order.offered)+1)
+	if state.shelf.menu != menuOrders {
+		return state.shelf.names()
+	}
+
+	extras := state.extras()
+
+	names := make([]string, 0, len(state.order.offered)+len(extras))
 	for _, order := range state.order.offered {
 		names = append(names, caption.SortName(order))
 	}
 
-	if state.favoritesOffered() {
-		names = append(names, caption.FavoritesOnly)
+	for _, entry := range extras {
+		switch entry {
+		case extraFavorites:
+			names = append(names, caption.FavoritesOnly)
+		case extraGenres:
+			names = append(names, caption.GenreMenuLabel)
+		default:
+			names = append(names, caption.DecadeMenuLabel)
+		}
 	}
 
 	return names
 }
 
-// Rule returns the entry a rule shows above: Favorites only, while the view offers it.
+// Rule returns the entry a rule shows above: the first entry below the orders, or the first genre
+// or decade below Any.
 //
 // Returns:
 //   - int: the entry, or 0 for no rule.
 func (o sorts) Rule() int {
-	if !o.state.favoritesOffered() {
+	switch {
+	case o.state.shelf.menu != menuOrders:
+		return 1
+	case len(o.state.extras()) == 0:
 		return 0
+	default:
+		return len(o.state.order.offered)
 	}
-
-	return len(o.state.order.offered)
 }
 
-// Sort lists the albums in the order chosen, or the favorite albums alone for Favorites only.
+// Sort acts on the entry chosen: an order lists the albums in it, Favorites only the favorite
+// albums alone, and Genre… or Decade… asks the source for the menu that shows in the sort menu's
+// place. In that menu, a genre or a decade lists its albums, and Any lists every album.
 //
 // Parameters:
 //   - at: the entry chosen.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists in it already.
+//   - tea.Cmd: the commands for the first pages or for the menu, or nil when the view lists in the
+//     entry already.
 func (o sorts) Sort(at int) tea.Cmd {
 	state := o.state
 
-	switch {
-	case at < len(state.order.offered):
+	if state.shelf.menu != menuOrders {
+		return state.chooseShelf(at)
+	}
+
+	if at < len(state.order.offered) {
 		return state.sortBy(state.order.offered[at])
-	case state.favoritesOffered():
-		return state.listFavorites()
-	default:
+	}
+
+	extras := state.extras()
+	if at-len(state.order.offered) >= len(extras) {
 		return nil
+	}
+
+	switch extras[at-len(state.order.offered)] {
+	case extraFavorites:
+		return state.listFavorites()
+	case extraGenres:
+		return state.askShelves(menuGenres)
+	default:
+		return state.askShelves(menuDecades)
 	}
 }
 
@@ -272,6 +315,12 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.add(), true
 	case keymap.Esc:
+		if s.shelf.filtered() {
+			s.shelf.genre, s.shelf.decade = "", 0
+
+			return s.listAgain(), true
+		}
+
 		if s.artist.Ref == "" {
 			return nil, false
 		}
