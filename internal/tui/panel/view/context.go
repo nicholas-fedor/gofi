@@ -90,7 +90,8 @@ func PlayEntries() []menu.ContextItem {
 }
 
 // PlayingMenu returns the context menu of what plays, titled with the current item: Pause while it
-// plays, or Play, then Next and Previous, as the playback keys do, and Open Queue as a place.
+// plays, or Play, then Stop unless stopped, then Next and Previous, as the playback keys do, and
+// Open Queue as a place.
 //
 // Parameters:
 //   - st: the playback state.
@@ -112,14 +113,21 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 		toggle = caption.PauseLabel
 	}
 
+	entries := []menu.ContextItem{{Ask: nil, Label: toggle, Key: keymap.Space}}
+
+	if st.Status != playback.StatusStopped {
+		entries = append(entries, menu.ContextItem{Ask: ask.StopMsg{}, Label: caption.StopLabel, Key: ""})
+	}
+
+	entries = append(entries,
+		menu.ContextItem{Ask: nil, Label: caption.NextLabel, Key: keymap.Next},
+		menu.ContextItem{Ask: nil, Label: caption.PreviousLabel, Key: keymap.Prev},
+	)
+
 	return ContextMenu{
-		Title: row.Title(),
-		Entries: []menu.ContextItem{
-			{Ask: nil, Label: toggle, Key: keymap.Space},
-			{Ask: nil, Label: caption.NextLabel, Key: keymap.Next},
-			{Ask: nil, Label: caption.PreviousLabel, Key: keymap.Prev},
-		},
-		Places: []menu.ContextItem{{Ask: nil, Label: caption.OpenQueueLabel, Key: TabQueue.Key()}},
+		Title:   row.Title(),
+		Entries: entries,
+		Places:  []menu.ContextItem{{Ask: nil, Label: caption.OpenQueueLabel, Key: TabQueue.Key()}},
 	}, row, true
 }
 

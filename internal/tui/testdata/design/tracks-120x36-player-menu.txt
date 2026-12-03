@@ -15,9 +15,9 @@
 │  + Add source        ││  Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
 │                      ││  Jóga                            Björk                    Homogenic                     5:05 │
 │                      ││  Svefn-g-englar                  Sigur Rós                Ágætis byrjun                10:04 │
-│                      ││  Rhymes Like Dimes               MF DOOM                  Mm..Food                      4:19 │
-│                      ││╭─ Dissolved Girl ────────╮       Björk                    Vespertine                    5:28 │
-│                      │││ Pause             space │       Boards of Canada         Geogaddi                      3:53 │
+│                      ││╭─ Dissolved Girl ────────╮       MF DOOM                  Mm..Food                      4:19 │
+│                      │││ Pause             space │       Björk                    Vespertine                    5:28 │
+│                      │││ Stop                    │       Boards of Canada         Geogaddi                      3:53 │
 │                      │││ Next                  n │       Kate Bush                Hounds of Love                5:03 │
 │                      │││ Previous              p │       My Bloody Valentine      Loveless                      4:17 │
 │                      │││ Add to playlist…      P │       Brian Eno                Ambient 1: Music for Airp…   17:21 │

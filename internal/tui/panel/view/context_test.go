@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
@@ -32,8 +33,8 @@ func TestEntries(t *testing.T) {
 }
 
 // TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it
-// plays and Play while it is paused, then Next and Previous, with Open Queue as its place. With
-// nothing current there is no menu.
+// plays and Play while it is paused, then Stop unless it is stopped, then Next and Previous, with
+// Open Queue as its place. With nothing current there is no menu.
 func TestPlayingMenu(t *testing.T) {
 	t.Parallel()
 
@@ -43,17 +44,22 @@ func TestPlayingMenu(t *testing.T) {
 	own, row, ok := PlayingMenu(&st)
 	require.True(t, ok)
 	assert.Equal(t, "Angel", own.Title)
-	assert.Equal(t, []string{"Pause", "Next", "Previous"}, labelsOf(own.Entries))
-	assert.Equal(t, []string{keymap.Space, keymap.Next, keymap.Prev}, []string{
-		own.Entries[0].Key, own.Entries[1].Key, own.Entries[2].Key,
+	assert.Equal(t, []string{"Pause", "Stop", "Next", "Previous"}, labelsOf(own.Entries))
+	assert.Equal(t, []string{keymap.Space, "", keymap.Next, keymap.Prev}, []string{
+		own.Entries[0].Key, own.Entries[1].Key, own.Entries[2].Key, own.Entries[3].Key,
 	})
+	assert.Equal(t, ask.StopMsg{}, own.Entries[1].Ask, "Stop asks the TUI, since no key stops")
 	assert.Equal(t, []string{"Open Queue"}, labelsOf(own.Places))
 	assert.Equal(t, TabQueue.Key(), own.Places[0].Key)
 	assert.Equal(t, ItemRow(&item), row)
 
 	st.Status = playback.StatusPaused
 	own, _, _ = PlayingMenu(&st)
-	assert.Equal(t, "Play", own.Entries[0].Label)
+	assert.Equal(t, []string{"Play", "Stop", "Next", "Previous"}, labelsOf(own.Entries))
+
+	st.Status = playback.StatusStopped
+	own, _, _ = PlayingMenu(&st)
+	assert.Equal(t, []string{"Play", "Next", "Previous"}, labelsOf(own.Entries), "a stopped item has no Stop")
 
 	_, _, ok = PlayingMenu(&playback.State{})
 	assert.False(t, ok, "nothing current")

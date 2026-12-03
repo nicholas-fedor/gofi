@@ -139,6 +139,8 @@ const (
 	CopyAddressLabel = "Copy address"
 	// PauseLabel pauses what plays.
 	PauseLabel = "Pause"
+	// StopLabel stops what plays and keeps the queue.
+	StopLabel = "Stop"
 	// NextLabel skips to the next entry of the queue.
 	NextLabel = "Next"
 	// PreviousLabel goes back to the previous entry of the queue.

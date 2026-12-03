@@ -64,6 +64,10 @@ type PressMsg struct {
 	Key string
 }
 
+// StopMsg asks the TUI to stop playback, as the Stop entry of the menu of what plays does. The
+// queue stays, with the current entry at its start.
+type StopMsg struct{}
+
 // WelcomeMsg asks for the first run's Welcome dialog, which shows in place of the open tab.
 type WelcomeMsg struct{}
 

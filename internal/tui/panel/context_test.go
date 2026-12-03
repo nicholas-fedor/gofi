@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -186,9 +187,10 @@ func TestQueueContext(t *testing.T) {
 
 // TestPlayingContext covers the menu of what plays, which a right click on the player's title
 // opens:
-//   - it offers Pause, Next and Previous, then Add to playlist… and Favorite for the current item,
-//     then Go to album, Open Now playing and Open Queue.
+//   - it offers Pause, Stop, Next and Previous, then Add to playlist… and Favorite for the current
+//     item, then Go to album, Open Now playing and Open Queue.
 //   - Favorite marks the current item.
+//   - Stop stops playback.
 //   - while the Now playing view shows, the menu leaves out Open Now playing.
 func TestPlayingContext(t *testing.T) {
 	t.Parallel()
@@ -208,15 +210,16 @@ func TestPlayingContext(t *testing.T) {
 		require.Contains(t, frame, "─ "+angel.Title+" ─")
 
 		for _, line := range []string{
-			"│ Pause             space │", "│ Next                  n │", "│ Previous              p │",
+			"│ Pause             space │", "│ Stop                    │", "│ Next                  n │",
+			"│ Previous              p │",
 			"│ Add to playlist…      P │", "│ Favorite              * │", "│ Go to album             │",
 			"│ Open Now playing      o │", "│ Open Queue            5 │",
 		} {
 			assert.Contains(t, frame, line)
 		}
 
-		// Favorite is the fifth entry, after Pause, Next, Previous and Add to playlist….
-		r.Press(slices.Repeat([]string{keymap.Down}, 4)...)
+		// Favorite is the sixth entry, after Pause, Stop, Next, Previous and Add to playlist….
+		r.Press(slices.Repeat([]string{keymap.Down}, 5)...)
 		r.Press(keymap.Enter)
 		synctest.Wait()
 
@@ -229,6 +232,10 @@ func TestPlayingContext(t *testing.T) {
 		r.RightClick(col, row)
 		require.Contains(t, r.Frame(), "─ "+angel.Title+" ─")
 		assert.NotContains(t, r.Frame(), "Open Now playing", "the view shows")
+
+		r.Ctrl.EXPECT().Stop(mock.Anything).Return(nil).Once()
+		r.Press(keymap.Down, keymap.Enter)
+		synctest.Wait()
 	})
 }
 

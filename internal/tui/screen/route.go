@@ -181,6 +181,7 @@ func (m *Model) reported(msg tea.Msg) (tea.Cmd, bool) {
 // told takes the views' asks that show no other place:
 //   - a toast, whose failure it logs.
 //   - a failure to log.
+//   - a stop of playback.
 //   - text to copy, which it sends to the terminal with OSC 52 and tells of in a toast.
 //   - a favorite to unmark.
 //   - a change to gofi's own libraries or to where credentials go, which it tells every part of.
@@ -203,6 +204,8 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
 
 		return nil, true
+	case ask.StopMsg:
+		return m.keys.Stop(), true
 	case ask.CopyMsg:
 		return tea.Batch(tea.SetClipboard(msg.Text), m.toasts.Push(ask.Info, ask.CopiedTitle, msg.Text)), true
 	case panelview.UnfavorMsg:

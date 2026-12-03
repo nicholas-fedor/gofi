@@ -33,6 +33,8 @@ type Controls interface {
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
+	// Stop stops output and releases the current track, keeping the queue.
+	Stop(ctx context.Context) error
 }
 
 // Keys is the transport keys of every player.
@@ -133,6 +135,14 @@ func (k *Keys) Mute(st *playback.State) tea.Cmd {
 //   - tea.Cmd: the seek command.
 func (k *Keys) Seek(target time.Duration) tea.Cmd {
 	return k.call(func(ctx context.Context) error { return k.ctrl.Seek(ctx, target) })
+}
+
+// Stop stops playback and keeps the queue, with the current entry at its start.
+//
+// Returns:
+//   - tea.Cmd: the stop command.
+func (k *Keys) Stop() tea.Cmd {
+	return k.call(k.ctrl.Stop)
 }
 
 // Volume changes the volume for a volume key, and ends mute.

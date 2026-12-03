@@ -717,6 +717,57 @@ func (_c *MockControls_SetVolume_Call) RunAndReturn(run func(ctx context.Context
 	return _c
 }
 
+// Stop provides a mock function for the type MockControls
+func (_mock *MockControls) Stop(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Stop")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_Stop_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Stop'
+type MockControls_Stop_Call struct {
+	*mock.Call
+}
+
+// Stop is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockControls_Expecter) Stop(ctx any) *MockControls_Stop_Call {
+	return &MockControls_Stop_Call{Call: _e.mock.On("Stop", ctx)}
+}
+
+func (_c *MockControls_Stop_Call) Run(run func(ctx context.Context)) *MockControls_Stop_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_Stop_Call) Return(err error) *MockControls_Stop_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_Stop_Call) RunAndReturn(run func(ctx context.Context) error) *MockControls_Stop_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Toggle provides a mock function for the type MockControls
 func (_mock *MockControls) Toggle(ctx context.Context) error {
 	ret := _mock.Called(ctx)

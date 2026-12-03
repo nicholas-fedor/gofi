@@ -126,6 +126,18 @@ func TestMute(t *testing.T) {
 	keys.Volume(keymap.VolumeUp, &st)()
 }
 
+// TestStop covers Stop asking the controller to stop, as the Stop entry of the menu of what plays
+// does.
+func TestStop(t *testing.T) {
+	t.Parallel()
+
+	ctrl := mocks.NewMockControls(t)
+	keys := NewKeys(ctrl, runCall(t))
+
+	ctrl.EXPECT().Stop(t.Context()).Return(nil).Once()
+	keys.Stop()()
+}
+
 // TestSeek covers a seek to a position, as a drag of the progress bar ends.
 func TestSeek(t *testing.T) {
 	t.Parallel()
