@@ -62,8 +62,8 @@ func TestMarkToolbar(t *testing.T) {
 	zones := cv.Zones()
 	require.Len(t, zones, 1)
 	assert.Equal(t, "list", zones[0].Tag)
-	assert.Equal(t, toolbarCol(&area, &spec), zones[0].Col)
-	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Width)
+	assert.Equal(t, toolbarCol(&area, &spec), zones[0].Cells.Col)
+	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Cells.Width)
 }
 
 // TestDrawPanel covers a drawn panel:

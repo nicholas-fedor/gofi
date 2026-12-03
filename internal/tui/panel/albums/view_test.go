@@ -256,7 +256,7 @@ func gridShape(t *testing.T, s *State, width, height int) (cols, rows int) {
 
 	for _, zone := range listCanvas(t, s, width, height).Zones() {
 		if _, ok := zone.Tag.(cardZone); ok {
-			across[zone.Col], down[zone.Row] = true, true
+			across[zone.Cells.Col], down[zone.Cells.Row] = true, true
 		}
 	}
 

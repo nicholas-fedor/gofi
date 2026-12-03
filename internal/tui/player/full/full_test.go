@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/player"
 )
 
@@ -29,7 +30,8 @@ func TestNowPlayingArtZone(t *testing.T) {
 
 	zone, found := cv.Zones().At(artCol, 31)
 	require.True(t, found)
-	assert.Equal(t, canvas.Zone{Tag: player.NowViewZone{}, Col: 2, Row: 31, Width: 8, Height: 4}, zone)
+	want := layout.Rect{Col: 2, Row: 31, Width: 8, Height: 4}
+	assert.Equal(t, canvas.Zone{Tag: player.NowViewZone{}, Cells: want}, zone)
 }
 
 // TestTrackFormat covers the format the Now playing panel names after the source: the codec, the

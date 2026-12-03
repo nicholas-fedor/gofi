@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // TestPasteRows covers copying some rows of a canvas onto another:
@@ -40,9 +42,9 @@ func TestPasteRows(t *testing.T) {
 	assert.Equal(t, ".aaaaaa.\n.cRRccc.\n.d夜ddd.\n.eeeeee.", dst.Plain())
 	assert.Equal(t, red, dst.StyleAt(2, 1), "the styles come along")
 	assert.Equal(t, Zones{
-		{Tag: "under", Col: 0, Row: 0, Width: 8, Height: 4},
-		{Tag: "box", Col: 1, Row: 0, Width: 6, Height: 4},
-		{Tag: "wide", Col: 5, Row: 2, Width: 2, Height: 1},
+		{Tag: "under", Cells: layout.Rect{Col: 0, Row: 0, Width: 8, Height: 4}},
+		{Tag: "box", Cells: layout.Rect{Col: 1, Row: 0, Width: 6, Height: 4}},
+		{Tag: "wide", Cells: layout.Rect{Col: 5, Row: 2, Width: 2, Height: 1}},
 	}, dst.Zones(), "a zone of rows left out goes, and the rest close up and keep to the columns")
 }
 

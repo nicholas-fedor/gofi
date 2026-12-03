@@ -33,5 +33,5 @@ func TestDrawTabs(t *testing.T) {
 	zones := cv.Zones()
 	albums := slices.IndexFunc(zones, func(zone canvas.Zone) bool { return zone.Tag == Zone{Number: 2} })
 	require.GreaterOrEqual(t, albums, 0, "the Albums tab has a zone")
-	assert.Equal(t, [2]int{13, 10}, [2]int{zones[albums].Col, zones[albums].Width})
+	assert.Equal(t, [2]int{13, 10}, [2]int{zones[albums].Cells.Col, zones[albums].Cells.Width})
 }

@@ -168,7 +168,7 @@ func TestUpNextPanelZones(t *testing.T) {
 		zone, ok := zones.At(1, 2+i)
 		require.True(t, ok, "entry %d", i+1)
 		assert.Equal(t, PanelZone{ID: st.Queue[i].ID, Rows: 19}, zone.Tag)
-		assert.Equal(t, boardPanelWidth-style.BorderCells, zone.Width)
+		assert.Equal(t, boardPanelWidth-style.BorderCells, zone.Cells.Width)
 	}
 
 	_, ok := zones.At(1, 2+len(st.Queue))

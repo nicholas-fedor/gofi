@@ -149,7 +149,7 @@ func cursorAnchor(cv *canvas.Canvas, panel *layout.Rect) (layout.Rect, bool) {
 	zones := cv.Zones()
 	for _, zone := range slices.Backward(zones) {
 		if _, ok := zone.Tag.(table.CursorZone); ok {
-			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: 1, Height: 1}, true
+			return layout.Rect{Col: zone.Cells.Col, Row: zone.Cells.Row, Width: 1, Height: 1}, true
 		}
 	}
 

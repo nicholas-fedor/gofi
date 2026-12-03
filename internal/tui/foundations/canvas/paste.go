@@ -3,6 +3,8 @@
 
 package canvas
 
+import "github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+
 // PasteRows copies rows of src onto the canvas and closes up the rows it leaves out. Row
 // rows[i] of src lands on row at+i. It covers width cells from col, at the same columns as in
 // src. The zones of src that lie in the copied rows move with them, clipped to the columns. A
@@ -31,9 +33,9 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 	}
 
 	for _, zone := range src.zones {
-		first, count := landed(&zone, landing)
+		first, count := landed(zone.Cells, landing)
 
-		zoneLeft, zoneRight := max(zone.Col, left), min(zone.Col+zone.Width, right)
+		zoneLeft, zoneRight := max(zone.Cells.Col, left), min(zone.Cells.Col+zone.Cells.Width, right)
 		if count > 0 && zoneLeft < zoneRight {
 			c.Mark(zoneLeft, first, zoneRight-zoneLeft, count, zone.Tag)
 		}
@@ -44,7 +46,7 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 // how many there are. They land one below another, since the rows are copied top down.
 //
 // Parameters:
-//   - zone: the zone of the source canvas.
+//   - cells: the zone's rectangle in the source canvas.
 //   - landing: the row each copied row lands on, by its row in the source canvas.
 //
 // Returns:
@@ -52,10 +54,10 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 //   - count: how many of the zone's rows are copied.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func landed(zone *Zone, landing map[int]int) (first, count int) {
+func landed(cells layout.Rect, landing map[int]int) (first, count int) {
 	first = -1
 
-	for row := zone.Row; row < zone.Row+zone.Height; row++ {
+	for row := cells.Row; row < cells.Row+cells.Height; row++ {
 		if dst, ok := landing[row]; ok {
 			if first < 0 {
 				first = dst

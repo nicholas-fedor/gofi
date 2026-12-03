@@ -152,7 +152,7 @@ func TestYouTubeFormZones(t *testing.T) {
 		var found any
 
 		for _, zone := range cv.Zones() {
-			if col >= zone.Col && col < zone.Col+zone.Width && row >= zone.Row && row < zone.Row+zone.Height {
+			if col >= zone.Cells.Col && col < zone.Cells.Col+zone.Cells.Width && row >= zone.Cells.Row && row < zone.Cells.Row+zone.Cells.Height {
 				found = zone.Tag
 			}
 		}

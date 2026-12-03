@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // TestMarkClips covers Mark clipping a zone to the canvas. It also covers Mark leaving out a
@@ -24,8 +26,8 @@ func TestMarkClips(t *testing.T) {
 	c.Mark(3, 1, 2, 0, "no height")
 
 	assert.Equal(t, Zones{
-		{Tag: "corner", Col: 0, Row: 0, Width: 3, Height: 2},
-		{Tag: "edge", Col: 8, Row: 3, Width: 2, Height: 1},
+		{Tag: "corner", Cells: layout.Rect{Col: 0, Row: 0, Width: 3, Height: 2}},
+		{Tag: "edge", Cells: layout.Rect{Col: 8, Row: 3, Width: 2, Height: 1}},
 	}, c.Zones())
 }
 
@@ -86,7 +88,7 @@ func TestZonesCopy(t *testing.T) {
 
 	c.Mark(1, 1, 1, 1, 3)
 
-	assert.Equal(t, Zones{{Tag: 1, Col: 0, Row: 0, Width: 1, Height: 1}, {Tag: 3, Col: 1, Row: 1, Width: 1, Height: 1}},
+	assert.Equal(t, Zones{{Tag: 1, Cells: layout.Rect{Col: 0, Row: 0, Width: 1, Height: 1}}, {Tag: 3, Cells: layout.Rect{Col: 1, Row: 1, Width: 1, Height: 1}}},
 		c.Zones())
 	assert.Empty(t, New(4, 4, Style{}).Zones(), "a new canvas has no zones")
 }

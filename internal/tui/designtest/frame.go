@@ -256,7 +256,7 @@ func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 func Box(cv *canvas.Canvas) (layout.Rect, bool) {
 	for _, zone := range cv.Zones() {
 		if _, ok := zone.Tag.(box.Zone); ok {
-			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: zone.Width, Height: zone.Height}, true
+			return zone.Cells, true
 		}
 	}
 
@@ -321,7 +321,7 @@ func wholeRun(tb testing.TB, cv *canvas.Canvas, line string, row, col int, text 
 
 	var shown strings.Builder
 
-	for at := zone.Col; at < zone.Col+zone.Width; at++ {
+	for at := zone.Cells.Col; at < zone.Cells.Col+zone.Cells.Width; at++ {
 		shown.WriteString(CellText(tb, line, at))
 	}
 

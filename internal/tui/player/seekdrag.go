@@ -90,7 +90,7 @@ func (d *SeekDrag) Pos() time.Duration {
 //   - col: the column pressed.
 //   - length: the length of the current track.
 func (d *SeekDrag) Start(zone *canvas.Zone, col int, length time.Duration) {
-	bar := layout.Rect{Col: zone.Col, Row: zone.Row, Width: zone.Width, Height: zone.Height}
+	bar := zone.Cells
 
 	*d = SeekDrag{bar: bar, pos: barPosition(&bar, col, length), on: true}
 }

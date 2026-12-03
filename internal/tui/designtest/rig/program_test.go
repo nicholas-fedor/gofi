@@ -54,7 +54,7 @@ func TestHostedModel(t *testing.T) {
 
 	idle := hosted.Frame().Plain()
 
-	hosted.Update(tea.MouseClickMsg{X: zones[bar].Col, Y: zones[bar].Row, Button: tea.MouseLeft, Mod: 0})
+	hosted.Update(tea.MouseClickMsg{X: zones[bar].Cells.Col, Y: zones[bar].Cells.Row, Button: tea.MouseLeft, Mod: 0})
 	require.NotEqual(t, idle, hosted.Frame().Plain(), "a press on the progress bar starts a drag")
 
 	quit := tea.KeyPressMsg{Code: 'q', Text: "q", Mod: 0, ShiftedCode: 0, BaseCode: 0, IsRepeat: false}

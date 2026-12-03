@@ -323,7 +323,7 @@ func rowOf(t *testing.T, s *State, key, label string, index int) results.RowKey 
 			continue
 		}
 
-		if labelAbove(rows, zone.Row) == label {
+		if labelAbove(rows, zone.Cells.Row) == label {
 			return row.Row
 		}
 	}

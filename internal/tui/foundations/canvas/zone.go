@@ -3,21 +3,19 @@
 
 package canvas
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+)
 
 // Zone is a rectangle of a canvas that the pointer can hit, with a tag that says what hitting it
 // does.
 type Zone struct {
 	// Tag says what the zone does. The canvas keeps it without reading it.
 	Tag any
-	// Col is the left column.
-	Col int
-	// Row is the top row.
-	Row int
-	// Width is the width in cells.
-	Width int
-	// Height is the height in cells.
-	Height int
+	// Cells is the rectangle the zone covers.
+	Cells layout.Rect
 }
 
 // Zones are the zones of one frame, in the order they were marked.
@@ -34,25 +32,13 @@ type Zones []Zone
 //   - Zone: the zone.
 //   - bool: false when no zone holds the cell.
 func (z Zones) At(col, row int) (Zone, bool) {
-	for i := len(z) - 1; i >= 0; i-- {
-		if z[i].holds(col, row) {
-			return z[i], true
+	for _, zone := range slices.Backward(z) {
+		if zone.Cells.Holds(col, row) {
+			return zone, true
 		}
 	}
 
-	return Zone{Tag: nil, Col: 0, Row: 0, Width: 0, Height: 0}, false
-}
-
-// holds reports whether the zone covers a cell.
-//
-// Parameters:
-//   - col: the column of the cell.
-//   - row: the row of the cell.
-//
-// Returns:
-//   - bool: whether the cell is inside the zone.
-func (z *Zone) holds(col, row int) bool {
-	return col >= z.Col && col < z.Col+z.Width && row >= z.Row && row < z.Row+z.Height
+	return Zone{Tag: nil, Cells: layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}}, false
 }
 
 // Mark records a zone over a rectangle, clipped to the canvas. The pointer then hits only what
@@ -72,7 +58,9 @@ func (c *Canvas) Mark(x, y, w, h int, tag any) {
 		return
 	}
 
-	c.zones = append(c.zones, Zone{Tag: tag, Col: left, Row: top, Width: right - left, Height: bottom - top})
+	cells := layout.Rect{Col: left, Row: top, Width: right - left, Height: bottom - top}
+
+	c.zones = append(c.zones, Zone{Tag: tag, Cells: cells})
 }
 
 // Zones returns the zones marked on the canvas, in the order they were marked.

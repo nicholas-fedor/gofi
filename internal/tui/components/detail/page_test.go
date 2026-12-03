@@ -84,15 +84,15 @@ func TestDrawPageArtistLink(t *testing.T) {
 	}
 
 	require.Len(t, marked, 1)
-	assert.Equal(t, artistRow+1, marked[0].Row)
-	assert.Equal(t, canvas.Width("gofi"), marked[0].Width)
+	assert.Equal(t, artistRow+1, marked[0].Cells.Row)
+	assert.Equal(t, canvas.Width("gofi"), marked[0].Cells.Width)
 
 	plain := emptyPage(BackHint, "")
 	cv = canvas.New(area.Width, area.Height, pal.Base)
 	DrawPage(cv, &area, &plain, pal)
 
 	for _, zone := range cv.Zones() {
-		assert.NotEqual(t, artistRow+1, zone.Row, "no zone on the artist line")
+		assert.NotEqual(t, artistRow+1, zone.Cells.Row, "no zone on the artist line")
 	}
 }
 

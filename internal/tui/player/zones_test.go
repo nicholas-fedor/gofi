@@ -66,7 +66,8 @@ func TestMarkInfoBlock(t *testing.T) {
 			require.Len(t, zones, layout.BlockRows)
 
 			for i, end := range infoEnds(tr) {
-				assert.Equal(t, canvas.Zone{Tag: tt.want[i], Col: 3, Row: i, Width: end - 3, Height: 1}, zones[i])
+				cells := layout.Rect{Col: 3, Row: i, Width: end - 3, Height: 1}
+				assert.Equal(t, canvas.Zone{Tag: tt.want[i], Cells: cells}, zones[i])
 			}
 		})
 	}

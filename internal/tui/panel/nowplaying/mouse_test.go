@@ -64,14 +64,14 @@ func TestZones(t *testing.T) {
 		zone, ok := zones.At(nowViewTextCol, tt.row)
 		require.True(t, ok, "row %d", tt.row)
 		assert.Equal(t, tt.tag, zone.Tag, "row %d", tt.row)
-		assert.Equal(t, tt.width, zone.Width, "row %d", tt.row)
+		assert.Equal(t, tt.width, zone.Cells.Width, "row %d", tt.row)
 	}
 
 	for i := range upNextMax {
 		zone, ok := zones.At(nowViewTextCol, 15+i)
 		require.True(t, ok, "entry %d", i+1)
 		assert.Equal(t, upNextZone{ID: next[i].ID}, zone.Tag)
-		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Width, "entry %d", i+1)
+		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Cells.Width, "entry %d", i+1)
 	}
 
 	item.ArtistRef, item.AlbumRef = "", ""
@@ -162,7 +162,7 @@ func TestMarkSpan(t *testing.T) {
 
 	zones := cv.Zones()
 	require.Len(t, zones, 1, "left of the panel and below it mark nothing")
-	assert.Equal(t, inside.Col+inside.Width-endInset-4, zones[0].Width, "cut before the panel's end")
+	assert.Equal(t, inside.Col+inside.Width-endInset-4, zones[0].Cells.Width, "cut before the panel's end")
 }
 
 // TestCursorZone covers the zone the menu key opens a menu at: the current track's title, and none

@@ -86,12 +86,12 @@ func TestDrawHeaderZones(t *testing.T) {
 
 	compact := header(t, 80, []string{"Albums"}, layout.Compact)
 	place := zoneOf(t, compact, BoxZone{})
-	assert.Equal(t, [2]int{20, 40}, [2]int{place.Col, place.Width})
+	assert.Equal(t, [2]int{20, 40}, [2]int{place.Cells.Col, place.Cells.Width})
 
 	help := zoneOf(t, compact, HelpZone{})
-	assert.Equal(t, [2]int{72, 6}, [2]int{help.Col, help.Width})
+	assert.Equal(t, [2]int{72, 6}, [2]int{help.Cells.Col, help.Cells.Width})
 
 	full := header(t, 120, []string{"Albums"}, layout.Full)
 	place = zoneOf(t, full, BoxZone{})
-	assert.Equal(t, [2]int{38, 44}, [2]int{place.Col, place.Width})
+	assert.Equal(t, [2]int{38, 44}, [2]int{place.Cells.Col, place.Cells.Width})
 }

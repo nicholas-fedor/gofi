@@ -237,14 +237,14 @@ func cursorTheme(t *testing.T, state *State) (string, bool) {
 			continue
 		}
 
-		if !slices.Contains(fills, designtest.CellStyle(t, rendered[zone.Row], zone.Col+zone.Width-1)) {
+		if !slices.Contains(fills, designtest.CellStyle(t, rendered[zone.Cells.Row], zone.Cells.Col+zone.Cells.Width-1)) {
 			continue
 		}
 
 		var text strings.Builder
 
-		for col := zone.Col; col < zone.Col+zone.Width; col++ {
-			text.WriteString(designtest.CellText(t, plain[zone.Row], col))
+		for col := zone.Cells.Col; col < zone.Cells.Col+zone.Cells.Width; col++ {
+			text.WriteString(designtest.CellText(t, plain[zone.Cells.Row], col))
 		}
 
 		rows = append(rows, strings.Join(strings.Fields(text.String()), " "))

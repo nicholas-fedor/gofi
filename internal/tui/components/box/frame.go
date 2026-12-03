@@ -105,7 +105,7 @@ func drawFrame(cv *canvas.Canvas, box *layout.Rect, title string, pal *style.Pal
 func drawnBox(cv *canvas.Canvas) (layout.Rect, bool) {
 	for _, zone := range cv.Zones() {
 		if _, ok := zone.Tag.(Zone); ok {
-			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: zone.Width, Height: zone.Height}, true
+			return zone.Cells, true
 		}
 	}
 
