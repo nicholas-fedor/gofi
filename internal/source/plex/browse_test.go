@@ -613,6 +613,57 @@ func TestServerSearch(t *testing.T) {
 	}
 }
 
+// TestServerSearchKind covers a search of one kind, which asks the server only what that kind
+// needs. A search of artists or of albums sends the hubs search without the call that fetches
+// the tracks' files. A search of tracks or of every kind sends both. A search of playlists
+// sends nothing, since gofi shows no Plex playlists among the matches.
+func TestServerSearchKind(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each kind and the requests a search of it should send.
+	tests := []struct {
+		// name names the case.
+		name string
+		// kind is the kind searched for.
+		kind catalog.Kind
+		// searches is how many hubs searches should be sent.
+		searches int
+		// lookups is how many calls should fetch the tracks' files.
+		lookups int
+		// artists is how many artists the search should find.
+		artists int
+		// albums is how many albums the search should find.
+		albums int
+		// tracks is how many tracks the search should find.
+		tracks int
+	}{
+		{name: "every kind", kind: catalog.KindAll, searches: 1, lookups: 1, artists: 1, albums: 1, tracks: 2},
+		{name: "artists", kind: catalog.KindArtists, searches: 1, lookups: 0, artists: 1, albums: 1, tracks: 0},
+		{name: "albums", kind: catalog.KindAlbums, searches: 1, lookups: 0, artists: 1, albums: 1, tracks: 0},
+		{name: "tracks", kind: catalog.KindTracks, searches: 1, lookups: 1, artists: 1, albums: 1, tracks: 2},
+		{name: "playlists", kind: catalog.KindPlaylists, searches: 0, lookups: 0, artists: 0, albums: 0, tracks: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count, _ := countedServer(t, [2]int{3, 2})
+
+			results, err := server.Search(t.Context(), "3-0", tt.kind, 5)
+			require.NoError(t, err)
+			assert.Len(t, results.Artists, tt.artists)
+			assert.Len(t, results.Albums, tt.albums)
+			assert.Len(t, results.Tracks, tt.tracks)
+			assert.Equal(t, tt.searches, count.calls("/hubs/search"))
+			assert.Equal(t, tt.lookups, count.calls("/library/metadata/330,331"))
+
+			// The trade for a transient token is the only other request.
+			assert.Equal(t, tt.searches+tt.lookups+min(tt.searches, 1), count.total())
+		})
+	}
+}
+
 // TestServerFormat covers:
 //   - A track's codec falling back from its encoding's to its audio stream's and then to its
 //     container.

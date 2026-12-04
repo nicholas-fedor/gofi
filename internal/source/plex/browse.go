@@ -97,20 +97,22 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 // one hubs search. The tracks it returns without their files are looked up together in one
 // more call, and tracks still without a file are left out.
 //
-// The hubs search finds every kind in the one call, so a search of one kind sends the same
-// call, and its caller keeps the one kind.
+// The hubs search finds every kind in the one call and takes no kind to narrow it. So a search
+// of artists or of albums sends the hubs search alone and finds no tracks, and its caller keeps
+// the one kind. A search of playlists sends no request, since gofi shows no Plex playlists among
+// the matches.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
 //   - query: the words to match. A blank query sends no request.
-//   - _: the kind of match asked for, which the hubs search cannot narrow.
+//   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
 //   - catalog.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit int) (catalog.Results, error) {
-	if strings.TrimSpace(query) == "" || limit < 1 {
+func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
+	if strings.TrimSpace(query) == "" || limit < 1 || kind == catalog.KindPlaylists {
 		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
@@ -130,6 +132,17 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
+	results := catalog.Results{
+		Artists:   catalog.Convert(catalog.PageItems(found[pms.ItemArtist], 0, limit), s.artist),
+		Albums:    catalog.Convert(catalog.PageItems(found[pms.ItemAlbum], 0, limit), s.album),
+		Tracks:    nil,
+		Playlists: nil,
+	}
+
+	if kind == catalog.KindArtists || kind == catalog.KindAlbums {
+		return results, nil
+	}
+
 	tracks := catalog.PageItems(found[pms.ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
@@ -137,12 +150,9 @@ func (s *server) Search(ctx context.Context, query string, _ catalog.Kind, limit
 		return catalog.Results{}, err
 	}
 
-	return catalog.Results{
-		Artists:   catalog.Convert(catalog.PageItems(found[pms.ItemArtist], 0, limit), s.artist),
-		Albums:    catalog.Convert(catalog.PageItems(found[pms.ItemAlbum], 0, limit), s.album),
-		Tracks:    catalog.Playable(tracks, s.track),
-		Playlists: nil,
-	}, nil
+	results.Tracks = catalog.Playable(tracks, s.track)
+
+	return results, nil
 }
 
 // Shelves returns no genre or decade listings: gofi lists a Plex server's albums in their orders
