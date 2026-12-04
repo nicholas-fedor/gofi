@@ -125,8 +125,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 }
 
 // OpenAt opens an episode partway through, for a seek or a resume. An MP3, FLAC or WAV file is
-// read by a range request from the byte where offset lies, as a media server's songs are. Other
-// formats, and hosts that do not send ranges, cannot start partway through.
+// read by a range request from the byte where offset lies, and a WebM or fragmented MP4 file from
+// the last cluster or fragment its index names at or before it, as a media server's songs are.
+// Other formats, and hosts that do not send ranges, cannot start partway through.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
