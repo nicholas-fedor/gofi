@@ -135,7 +135,7 @@ func checkItems(t *testing.T, server *server, items []pms.Metadata) {
 	catalog.Convert(items, server.album)
 	catalog.Convert(items, server.artist)
 	catalog.Convert(items, server.playlist)
-	server.keepPlaylistArt(items)
+	server.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: items, Total: len(items)}, 0)
 
 	for _, track := range catalog.Playable(items, server.track) {
 		checkTrack(t, &track)

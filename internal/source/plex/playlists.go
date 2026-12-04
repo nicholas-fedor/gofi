@@ -94,15 +94,23 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 // keepPlaylistArt records the image path of each listed playlist that names one, so a
 // playlist's image is found by its rating key.
 //
+// A page that holds every playlist replaces the paths kept before, so a deleted playlist's path
+// goes. Any other page adds to them.
+//
 // Parameters:
-//   - lists: the listed playlists.
-func (s *server) keepPlaylistArt(lists []pms.Metadata) {
+//   - listed: the page of playlists, with how many the listing holds.
+//   - start: how many playlists come before the page.
+func (s *server) keepPlaylistArt(listed catalog.Page[pms.Metadata], start int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	for i := range lists {
-		if art := lists[i].Art(); art != "" {
-			s.playlistArt[string(lists[i].RatingKey)] = art
+	if start == 0 && len(listed.Items) >= listed.Total {
+		clear(s.playlistArt)
+	}
+
+	for i := range listed.Items {
+		if art := listed.Items[i].Art(); art != "" {
+			s.playlistArt[string(listed.Items[i].RatingKey)] = art
 		}
 	}
 }
@@ -185,7 +193,7 @@ func (s *server) playlistPage(
 		return catalog.Page[pms.Metadata]{}, err
 	}
 
-	s.keepPlaylistArt(listed.Items)
+	s.keepPlaylistArt(listed, start)
 
 	return listed, nil
 }
@@ -211,6 +219,8 @@ func (s *server) playlistsByCount(
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
+
+	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: all, Total: len(all)}, 0)
 
 	dated := catalog.Convert(all, func(list *pms.Metadata) catalog.DatedPlaylist {
 		return catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: s.playlist(list)}

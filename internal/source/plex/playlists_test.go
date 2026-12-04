@@ -312,3 +312,21 @@ func TestServerPlaylistsRenewToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }
+
+// TestKeepPlaylistArt covers the playlist images kept from listings. A page of part of the listing
+// adds to those kept. A listing of every playlist replaces them, so a playlist no longer listed is
+// forgotten.
+func TestKeepPlaylistArt(t *testing.T) {
+	t.Parallel()
+
+	s := &server{playlistArt: map[string]string{}}
+
+	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: []pms.Metadata{
+		{RatingKey: "1", Thumb: "/one"}, {RatingKey: "2", Composite: "/two"},
+	}, Total: 3}, 0)
+	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: []pms.Metadata{{RatingKey: "3", Thumb: "/three"}}, Total: 3}, 2)
+	assert.Equal(t, map[string]string{"1": "/one", "2": "/two", "3": "/three"}, s.playlistArt)
+
+	s.keepPlaylistArt(catalog.Page[pms.Metadata]{Items: []pms.Metadata{{RatingKey: "2", Composite: "/two"}}, Total: 1}, 0)
+	assert.Equal(t, map[string]string{"2": "/two"}, s.playlistArt, "a listing of every playlist forgets the rest")
+}
