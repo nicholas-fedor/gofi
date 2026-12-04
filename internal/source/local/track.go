@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Track is an indexed local file.
@@ -92,24 +93,28 @@ func (t *Track) ArtistRef() string {
 	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
-// AsTrack returns the track that plays the track's file from its path, with the track's display
-// metadata, the ref of its album and its ReplayGain data.
+// AsTrack returns the track that plays the track's file from its path, with all of its metadata:
+// the refs of its artist and album, its genre, disc and number, and its ReplayGain data.
 //
 // Returns:
-//   - catalog.Track: the track.
+//   - catalog.Track: the track, from the local files.
 func (t *Track) AsTrack() catalog.Track {
-	track := FileTrack(t.Path)
-
-	track.Title = t.Title
-	track.Artist = t.Artist
-	track.Album = t.Album
-	track.AlbumRef = t.AlbumRef()
-	track.Year = t.Year
-	track.Duration = t.Duration
-	track.Format = t.Format()
-	track.Gain = t.Gain
-
-	return track
+	return catalog.Track{
+		Source:    source.LocalKey,
+		Ref:       t.Path,
+		Title:     t.Title,
+		Artist:    t.Artist,
+		ArtistRef: t.ArtistRef(),
+		Album:     t.Album,
+		AlbumRef:  t.AlbumRef(),
+		Genre:     t.Genre,
+		Format:    t.Format(),
+		Gain:      t.Gain,
+		Year:      t.Year,
+		Disc:      t.DiscNo,
+		Number:    t.TrackNo,
+		Duration:  t.Duration,
+	}
 }
 
 // Format returns how the track's file is encoded, for display. The codec is the one its stream

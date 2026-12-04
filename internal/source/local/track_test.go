@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -154,28 +155,23 @@ func TestTrackFormat(t *testing.T) {
 	}
 }
 
-// TestTrackAsTrack covers the catalog track of an indexed track, which plays its file from its
-// path with its display metadata, the ref of its album, its format and its ReplayGain data.
+// TestTrackAsTrack covers the track an indexed file plays as, with all of its metadata, as the
+// catalog lists it.
 func TestTrackAsTrack(t *testing.T) {
 	t.Parallel()
 
 	track := Track{
 		Path: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel", Artist: "Massive Attack",
-		Album: "Mezzanine", Year: 1998, Duration: 6 * time.Minute, StreamCodec: "FLAC", BitDepth: 16,
-		SampleRate: 44_100, Gain: audio.NewGain(new(-6.5), nil, nil, nil),
+		AlbumArtist: "Massive Attack", Album: "Mezzanine", Genre: "Trip hop", Year: 1998, DiscNo: 2,
+		TrackNo: 1, Duration: 6 * time.Minute, StreamCodec: "FLAC", BitDepth: 16, SampleRate: 44_100,
+		Gain: audio.NewGain(new(-6.5), nil, nil, nil),
 	}
 
-	got := track.AsTrack()
-	assert.Equal(t, source.LocalKey, got.Source)
-	assert.Equal(t, track.Path, got.Ref)
-	assert.Equal(t, "Angel", got.Title)
-	assert.Equal(t, "Massive Attack", got.Artist)
-	assert.Equal(t, "Mezzanine", got.Album)
-	assert.Equal(t, track.AlbumRef(), got.AlbumRef)
-	assert.Equal(t, 1998, got.Year)
-	assert.Equal(t, 6*time.Minute, got.Duration)
-	assert.Equal(t, track.Format(), got.Format)
-	assert.Equal(t, track.Gain, got.Gain)
+	assert.Equal(t, catalog.Track{
+		Source: source.LocalKey, Ref: track.Path, Title: "Angel", Artist: "Massive Attack",
+		ArtistRef: "Massive Attack", Album: "Mezzanine", AlbumRef: track.AlbumRef(), Genre: "Trip hop",
+		Format: track.Format(), Gain: track.Gain, Year: 1998, Disc: 2, Number: 1, Duration: 6 * time.Minute,
+	}, track.AsTrack())
 }
 
 // TestCodecName covers naming a track's codec in upper case when its header named none. It also
